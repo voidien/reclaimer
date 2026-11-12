@@ -120,6 +120,20 @@ public final class CoreChestGameTests {
                 // The item's container component holds 256 stacks and refuses more: it carries the plain slots and does not throw.
                 var carried = core.collectComponents().get(net.minecraft.core.component.DataComponents.CONTAINER);
                 helper.assertTrue(carried != null && carried.nonEmptyStream().count() == start + 1, "the item's container component: " + carried);
+                // A creative pick-block copy, placed: the item's block entity data is loaded, then its components, as BlockItem does.
+                ItemStack copy = new ItemStack(ModBlocks.STATION_CORE.get());
+                core.saveToItem(copy, level.registryAccess());
+                BlockPos beside = pos.east(2);
+                level.setBlock(beside, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+                StationCoreBlockEntity placed = (StationCoreBlockEntity) level.getBlockEntity(beside);
+                net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(level, null, beside, copy);
+                placed.applyComponentsFromItemStack(copy);
+                boolean whole = placed.getItem(0).getCount() == 5 && placed.getItem(255).is(Items.REDSTONE) && placed.getItem(256).is(Items.LAPIS_LAZULI)
+                        && placed.getItem(256).getCount() == 11 && placed.getItem(far).is(Items.EMERALD) && placed.filledSlots() == core.filledSlots();
+                String copied = placed.filledSlots() + " of " + core.filledSlots() + " slots";
+                placed.clearContent();
+                level.setBlock(beside, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(whole, "a Core placed from a copy of this one did not hold what it holds: " + copied);
                 core.setItem(255, ItemStack.EMPTY);
                 core.setItem(256, ItemStack.EMPTY);
                 helper.assertTrue(!core.getUpdateTag(level.registryAccess()).contains("Items"), "the client is sent the chest");

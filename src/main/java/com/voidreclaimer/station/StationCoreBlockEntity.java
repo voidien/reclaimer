@@ -182,7 +182,13 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     /** A Station Core item renamed in an anvil names the station it becomes. */
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
+        // The item's container component knows the plain slots only and empties every slot past its own: the slots it cannot
+        // hold were loaded from the item's block entity data just before (a creative pick-block copy), and are put back.
+        java.util.List<ItemStack> past = new java.util.ArrayList<>(items.subList(PLAIN_SLOTS, SLOTS));
         super.applyImplicitComponents(input);
+        for (int slot = PLAIN_SLOTS; slot < SLOTS; slot++) {
+            items.set(slot, past.get(slot - PLAIN_SLOTS));
+        }
         Component custom = input.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
         if (custom != null) {
             stationName = custom.getString().strip();
