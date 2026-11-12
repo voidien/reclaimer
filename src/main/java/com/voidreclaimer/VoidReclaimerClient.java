@@ -61,6 +61,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.LaunchStreakPayload.clientHandler = com.voidreclaimer.client.render.DeepSpaceEffects::onLaunchStreak;
         com.voidreclaimer.network.HeldStatePayload.clientHandler = com.voidreclaimer.client.hold.HeldClient::onState;
         ReplicatorData.clientSyncListener = ClientReplicatorController::onSync;
+        com.voidreclaimer.replicator.ReplicatorSync.clientDelay = com.voidreclaimer.client.debug.ReplicatorLag::hold;
         BackupCoreBlock.screenOpener = pos -> Minecraft.getInstance().setScreen(new BackupCoreScreen(pos));
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
         com.voidreclaimer.network.ProbeChartPayload.clientHandler = com.voidreclaimer.client.screen.ProbeScreen::showChart;
