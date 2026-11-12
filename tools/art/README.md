@@ -82,6 +82,11 @@ Filters combine. Each can be given more than once:
 
 Rows that are hand work are never sent: the `_accent` masks, and the skins that come with a model.
 
+## The art page
+`python3 tools/art/art_page.py OUT.html` builds the art-needs page (every row by section, the commands above for a section or for rows a reader ticks, their prices, and how each result comes into the mod) from `docs/art/assets.csv`. Rebuild it whenever the list changes (`asset_list.py` writes it), then publish it. The page's look is `art_page.html`; a section's text is `META` in `art_page.py`.
+
+The commands the page prints for a section and for the whole list are built in `art_page.py` (`commands`), not in the page. `selection` reads one the way this tool reads its own command line, and `art_page.py` runs every printed command through it before it writes a page: a command that picks other rows than the page counts for it (a section name that is part of another name, a status the filter reads differently) stops the build with the rows named. `test_art_page.py` runs the same check on the real list, so `tools/verify.sh` runs it when `docs/art/` or `tools/art/` changes.
+
 ## Examples
 ```
 python3 tools/art/rd_generate.py --status placeholder --dry-run

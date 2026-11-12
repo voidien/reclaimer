@@ -69,8 +69,8 @@ if [ "${1:-}" = "all" ] || [ -n "$server" ] || touches '^src/main/java/com/voidr
     run data timeout 300 ./gradlew runData
     if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/art/'; then
-    run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py'
+if [ "${1:-}" = "all" ] || touches '^(tools/art/|docs/art/)'; then
+    run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship)'; then
     run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh'
