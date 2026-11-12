@@ -555,6 +555,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **i061 dropped as already answered.** Default taken: no "a set speed is no crash" switch for `debug shipspeed`; a ship
   set flying into a block that touches it still breaks blocks, as a real hit. Say so if the command should never break
   anything.
+- **The ranges of the five hold numbers (n1112l).** Closing 0.05 to 10, top speed 0.1 to 1,000, braking share 0.05 to 1, arrival 0.001 to 1 block, damping 0.5 to 64. Wide on purpose; a closing speed far above 1, or a damping far below 4, can make a ship overshoot. Say if any should be narrower.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4160,6 +4161,38 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
   2026-11-06: a ship whose speed is set breaks something only if it closes on it
   (`ShipCrashGameTests.aShipSpeedingAwayFromABlockBreaksNothing`), and a ship set flying into a block beside it really
   does hit it.
+
+## List rows have names in the GUI debug list (i002)
+- **What changed.** `quick.sh gui` and F6's `debug/gui.txt` listed a list row as a bare box, since a row draws itself and
+  carries no message. A widget with no message is now listed by the title it gives the narrator, cut to 60 characters
+  (`GuiLayout.name`, pure; `client/debug/GuiDebug.narrated` asks the widget). Every row on every screen gets it, rows
+  written later too, with no change to any widget.
+- **Not done as the idea worded it:** the rows' own messages stay empty. Each row already gives the narrator its own
+  title (`RecipeRows`), so narration gained nothing from a message, and a row's content changes as the list scrolls.
+- **Tests:** `GuiLayoutTest` (a button keeps its words, a row goes by its narration, a long one is cut). Seen in the
+  headless client: the Replicator's rows read "Body Blueprint, 2 Metallic, 3 Silicate, 10 seconds. Desig..." and so on.
+
+## CC: the position hold's numbers are server config (n1112l, 2026-11-12)
+`holdPosition` and `approachDock` closed on their spot by five numbers fixed in code (`PositionHold.Rules.DEFAULT`). They are now the server's, in the `ship` section of the config:
+
+- `helmHoldClosing` (1.0; 0.05 to 10): the speed asked for each block of distance left, blocks a second.
+- `helmHoldTopSpeed` (8.0; 0.1 to 1,000): the most the hold ever asks for. `helmSpeedCap` still holds above it.
+- `helmHoldBraking` (0.5; 0.05 to 1): the share of the thrusters' braking the approach counts on.
+- `helmHoldArrived` (0.01; 0.001 to 1): how near its spot, in blocks along each axis, the vessel counts as there.
+- `helmHoldDamping` (4; 0.5 to 64): how gently an axis with weak thrusters closes: for each block left, no faster than its weaker thrust over this.
+
+The last two were first left in code; **the owner's answer of 2026-11-12, "Make arrival and damping config too"**, put them in.
+
+The defaults are the old numbers, so nothing flies differently. `Autopilot` and `PositionHold` stay pure: the Helm's tick builds a `PositionHold.Rules` from `Config` (`Rules.of`) and hands it to the command on its `Autopilot.Situation` (a new last part, `hold`; the older constructors give the code's defaults). The damping's default is four times the dampener's ramp: a much lower value can swing a weak ship past its spot, and the config's tooltip says so.
+
+Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` (`holdPosition`); the five config names and tooltips are generated (`en_us.json`).
+
+**Tests:** unit `PositionHoldTest.aServersNumbersChangeHowTheHoldCloses` (all five numbers) and `theConfigsDefaultsAreTheCodesOwn`; GameTest `AeronauticsGameTests.theServersTopSpeedHoldsAScriptsHoldPositionDown` (aero, X 366_000, a batch of its own since it sets a config value every Helm reads).
+
+**Seen to fail** (`tools/fault.py`): six faults, six caught (the last two for the arrival distance and the damping: `Rules.of` dropping each, the unit test). The Helm handing the autopilot the code's own numbers instead of the config's (the GameTest: "with the hold's top speed at 0.5 the ship went 5.69 blocks a second on its way"); `HoldPosition` ignoring the vessel's numbers; `ApproachDock` ignoring them; `Rules.of` dropping the braking share (the unit tests).
+
+## Known issues
+- No GameTest sets `helmHoldArrived` or `helmHoldDamping` in a running server: the Helm handing them over is one line beside the three that are tested, and the maths is in the unit test.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
