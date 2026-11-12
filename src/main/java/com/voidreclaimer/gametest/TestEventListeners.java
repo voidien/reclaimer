@@ -611,6 +611,17 @@ public final class TestEventListeners {
      */
     public static final java.util.List<net.neoforged.bus.api.Event> SHIP_DOCKINGS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** The Relays, by their ids, whose comings online and goings dark are kept for a test in {@link #RELAY_POWER}. Nothing is changed. */
+    public static final java.util.Set<java.util.UUID> WATCHED_RELAYS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.List<com.voidreclaimer.api.event.RelayPowerEvent> RELAY_POWER = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onRelayPower(com.voidreclaimer.api.event.RelayPowerEvent event) {
+        if (WATCHED_RELAYS.contains(event.getRelay())) {
+            RELAY_POWER.add(event);
+        }
+    }
+
     @SubscribeEvent
     static void onShipDocked(com.voidreclaimer.api.event.ShipDockedEvent event) {
         if (event.getName().startsWith("vr_test_")) {

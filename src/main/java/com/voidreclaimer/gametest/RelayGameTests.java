@@ -163,6 +163,48 @@ public final class RelayGameTests {
     }
 
     /**
+     * A Relay tells the game bus when it comes online and when it goes dark ({@code RelayPowerEvent}): once each, with its block and its
+     * id, after the block says so; a Relay that is only placed, or given too little to start, tells nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRelayTellsWhenItComesOnlineAndGoesDark(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(176_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            RelayBlockEntity relay = place(level, pos);
+            UUID id = relay.id();
+            TestEventListeners.WATCHED_RELAYS.add(id);
+            java.util.function.Supplier<java.util.List<com.voidreclaimer.api.event.RelayPowerEvent>> told =
+                    () -> TestEventListeners.RELAY_POWER.stream().filter(event -> id.equals(event.getRelay())).toList();
+            int perTick = Config.LINK_RELAY_FE_PER_TICK.get();
+            helper.startSequence()
+                    .thenExecuteAfter(3, () -> relay.energy().receiveEnergy(perTick, false))
+                    .thenExecuteAfter(3, () -> {
+                        helper.assertTrue(told.get().isEmpty(), "a Relay that never ran told " + told.get().size() + " changes");
+                        // Enough to start and to run a few ticks more.
+                        relay.energy().receiveEnergy(perTick * (com.voidreclaimer.link.RelayPower.RESTART_TICKS + 4), false);
+                    })
+                    .thenExecuteAfter(2, () -> {
+                        var events = told.get();
+                        helper.assertTrue(relay.isLit() && events.size() == 1, "a Relay that came online (" + relay.isLit() + ") told " + events.size() + " changes");
+                        var on = events.get(0);
+                        helper.assertTrue(on.isOnline() && on.getLevel() == level && on.getPos().equals(pos) && id.equals(on.getRelay()),
+                                "coming online read " + on.isOnline() + " at " + on.getPos());
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(!level.getBlockState(pos).getValue(RelayBlock.LIT), "the Relay ran out and stayed lit"))
+                    .thenExecuteAfter(2, () -> {
+                        var events = told.get();
+                        TestEventListeners.WATCHED_RELAYS.remove(id);
+                        TestEventListeners.RELAY_POWER.removeAll(events);
+                        level.removeBlock(pos, false);
+                        helper.assertTrue(events.size() == 2 && !events.get(1).isOnline() && events.get(1).getPos().equals(pos) && id.equals(events.get(1).getRelay()),
+                                "a Relay that went dark told " + events.size() + " changes");
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
      * A shell past a seat's reach and inside a relay's: the lit relay carries the signal, a dark one and a relay in another dimension do
      * not, and a relay does nothing for a place past its own reach. The rows are written by hand: what makes a row lit has its own test.
      */
