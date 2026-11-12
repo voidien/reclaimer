@@ -64,6 +64,8 @@ final class BodyPanel {
     private static final int MIN_TREE_ROWS = 3;
     /** Part places with a widget: a full inventory of parts that fit, and a section's mounts. */
     private static final int PART_SPOTS = 48;
+    /** The most text buttons the details show at once: chips, [Remove], [Repair] (i001). */
+    private static final int TEXT_SPOTS = 24;
     /** Room under the tree for its summary and page lines. */
     private static final int FOOTER = 24;
     /** The least room between the tree's summary line and its page counter beside it. */
@@ -93,6 +95,9 @@ final class BodyPanel {
     private final List<TreeRow> treeRows = new ArrayList<>();
     /** One widget per part place the details can show (UI 4.4f): mounts, parts that fit, designs to queue; placed as they are drawn. */
     private final List<PartSpot> partSpots = new ArrayList<>();
+    /** One widget per text button the panel can show (i001, 2026-11-12): the area filters, the chips, [Remove] and [Repair]. */
+    private final List<TextSpot> textSpots = new ArrayList<>();
+    private int textCount;
     /** Part places given out this frame, and how many the last frame had, for "Part N of M". */
     private int partCount;
     private int lastPartCount;
@@ -140,12 +145,19 @@ final class BodyPanel {
         for (int i = 0; i < PART_SPOTS; i++) {
             partSpots.add(new PartSpot(i));
         }
+        for (int i = 0; i < TEXT_SPOTS; i++) {
+            textSpots.add(new TextSpot());
+        }
     }
 
-    /** The panel's widgets, the tree's rows then the part places, for the host screen to add where they belong in its Tab order. */
+    /**
+     * The panel's widgets, the tree's rows, the part places, then the text buttons, for the host screen to add where they belong in its
+     * Tab order.
+     */
     List<? extends AbstractButton> widgets() {
         List<AbstractButton> widgets = new ArrayList<>(treeRows);
         widgets.addAll(partSpots);
+        widgets.addAll(textSpots);
         return widgets;
     }
 
@@ -155,7 +167,27 @@ final class BodyPanel {
         if (!shown) {
             treeRows.forEach(row -> row.visible = false);
             partSpots.forEach(spot -> spot.visible = false);
+            textSpots.forEach(spot -> spot.visible = false);
         }
+    }
+
+    /**
+     * A text button at that place (i001): a click there runs {@code action}, and so does Enter once Tab or the arrows reach it; the
+     * narrator reads {@code label}. Rings it when the keyboard reached it.
+     */
+    private void press(GuiGraphics graphics, int bx, int by, int bw, int bh, Component label, Runnable action) {
+        regions.add(new Region(bx, by, bw, bh, action));
+        if (textCount < textSpots.size()) {
+            TextSpot spot = textSpots.get(textCount);
+            spot.setRectangle(bw, bh, bx, by);
+            spot.setMessage(label);
+            spot.action = action;
+            spot.visible = shown;
+            if (spot.ringed()) {
+                graphics.renderOutline(bx - 1, by - 1, bw + 2, bh + 2, Kit.ACCENT);
+            }
+        }
+        textCount++;
     }
 
     /**
@@ -189,6 +221,7 @@ final class BodyPanel {
     void render(GuiGraphics graphics, LocalPlayer player, int mouseX, int mouseY) {
         regions.clear();
         partCount = 0;
+        textCount = 0;
         preview = null;
         BodyView view = Bodies.view(player);
         if (selectedSocket != null && view.chassis().socket(selectedSocket) == null) {
@@ -208,6 +241,9 @@ final class BodyPanel {
             partSpots.get(i).visible = false;
         }
         lastPartCount = partCount;
+        for (int i = textCount; i < textSpots.size(); i++) {
+            textSpots.get(i).visible = false;
+        }
         // The assembly view shows a fitting part on the model, and says so beside it: a tooltip here would cover the ghost.
         boolean shownOnModel = preview != null && layout.bottom() != Integer.MAX_VALUE;
         if (!hover.stack.isEmpty()) {
@@ -265,10 +301,10 @@ final class BodyPanel {
             }
             boolean active = java.util.Objects.equals(filter, area);
             chip(graphics, fx, fy, w, label, active, mouseX, mouseY);
-            regions.add(new Region(fx, fy, w, 11, () -> {
+            press(graphics, fx, fy, w, 11, label, () -> {
                 area = filter;
                 scroll = 0;
-            }));
+            });
             fx += w + 2;
         }
         int top = fy + 14;
@@ -432,8 +468,8 @@ final class BodyPanel {
                 int rx = rightX() + rightWidth() - font.width(remove) - 2;
                 boolean over = inside(mouseX, mouseY, rx, ty + 1, font.width(remove), 10);
                 graphics.drawString(font, remove, rx, ty + 2, over ? Kit.CAUTION : Kit.DIM, false);
-                regions.add(new Region(rx, ty + 1, font.width(remove), 10,
-                        () -> PacketDistributor.sendToServer(BodyActionPayload.removeSection(socketId))));
+                press(graphics, rx, ty + 1, font.width(remove), 10, remove,
+                        () -> PacketDistributor.sendToServer(BodyActionPayload.removeSection(socketId)));
             }
         }
         ty += 13;
@@ -490,7 +526,7 @@ final class BodyPanel {
             Component remove = Component.translatable("body.void_reclaimer.remove_module");
             boolean over = inside(mouseX, mouseY, tx, ty, font.width(remove), 10);
             graphics.drawString(font, remove, tx, ty, over ? Kit.CAUTION : Kit.DIM, false);
-            regions.add(new Region(tx, ty, font.width(remove), 10, () -> PacketDistributor.sendToServer(BodyActionPayload.removeModule(mount))));
+            press(graphics, tx, ty, font.width(remove), 10, remove, () -> PacketDistributor.sendToServer(BodyActionPayload.removeModule(mount)));
             ty += 11;
         }
 
@@ -662,7 +698,7 @@ final class BodyPanel {
         int rx = tx + font.width(label) + 6;
         boolean over = inside(mouseX, mouseY, rx, ty - 1, font.width(repair), 10);
         graphics.drawString(font, repair, rx, ty, !affordable ? Kit.DIM : over ? Kit.ACCENT : Kit.TEXT, false);
-        regions.add(new Region(rx, ty - 1, font.width(repair), 10, () -> PacketDistributor.sendToServer(BodyActionPayload.repair(socketId))));
+        press(graphics, rx, ty - 1, font.width(repair), 10, repair, () -> PacketDistributor.sendToServer(BodyActionPayload.repair(socketId)));
         return ty + 11;
     }
 
@@ -687,7 +723,7 @@ final class BodyPanel {
         Component casing = Component.translatable("body.void_reclaimer.paint", casingName);
         int w = font.width(casing) + 6;
         chip(graphics, tx, ty, w, casing, false, mouseX, mouseY);
-        regions.add(new Region(tx, ty, w, 11, () -> {
+        press(graphics, tx, ty, w, 11, casing, () -> {
             // Default -> each available casing in order -> Default.
             List<com.voidreclaimer.registry.OrderedRegistry.Entry<Casing>> casings = Cosmetics.casings(access).stream()
                     .filter(e -> Cosmetics.isAvailable(e.value(), replicator::isUnlocked)).toList();
@@ -703,7 +739,7 @@ final class BodyPanel {
                     ? java.util.Optional.of(casings.get(index + 1).key()) : java.util.Optional.empty();
             PacketDistributor.sendToServer(BodyActionPayload.cosmetics(cosmetics.withPaint(socketId,
                     new Cosmetics.SectionPaint(next, paint.accent()))));
-        }));
+        });
         ty += 13;
         int sx = tx;
         // "Default" swatch, then the palette.
@@ -755,7 +791,7 @@ final class BodyPanel {
             }
             int chipY = by;
             chip(graphics, x0, chipY, w, label, false, mouseX, mouseY);
-            regions.add(new Region(x0, chipY, w, 11, () -> PacketDistributor.sendToServer(BodyActionPayload.blueprint(action, blueprintSlot))));
+            press(graphics, x0, chipY, w, 11, label, () -> PacketDistributor.sendToServer(BodyActionPayload.blueprint(action, blueprintSlot)));
             x0 += w + 3;
         }
     }
@@ -779,9 +815,9 @@ final class BodyPanel {
         int casingWidth = whole ? -4 : font.width(casing) + 6;
         if (!whole) {
             chip(graphics, cx, cy, casingWidth, casing, false, mouseX, mouseY);
-            regions.add(new Region(cx, cy, casingWidth, 11, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
+            press(graphics, cx, cy, casingWidth, 11, casing, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
                     cosmetics.withCasing(Cosmetics.next(access, VoidReclaimerRegistries.CASING, Casing::order, cosmetics.casing(),
-                            replicator::isUnlocked))))));
+                            replicator::isUnlocked)))));
         }
         int trailX = cx + casingWidth + 4;
         int trailY = cy;
@@ -792,9 +828,9 @@ final class BodyPanel {
             trailY = cy + 13;
         }
         chip(graphics, trailX, trailY, trailWidth, trail, false, mouseX, mouseY);
-        regions.add(new Region(trailX, trailY, trailWidth, 11, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
+        press(graphics, trailX, trailY, trailWidth, 11, trail, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
                 cosmetics.withTrail(Cosmetics.next(access, VoidReclaimerRegistries.TRAIL, Trail::order, cosmetics.trail(),
-                        replicator::isUnlocked))))));
+                        replicator::isUnlocked)))));
         int sy = trailY + 14;
         graphics.drawString(font, Component.translatable(whole ? "body.void_reclaimer.tint" : "body.void_reclaimer.accent"), cx, sy + 1, Kit.DIM, false);
         int sx = cx + 40;
@@ -1033,6 +1069,50 @@ final class BodyPanel {
                 return;
             }
             output.add(NarratedElementType.TITLE, line.apply(index, lastPartCount));
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
+    }
+
+    /** A text button the keyboard can reach (i001): placed as it is drawn, it draws nothing but its ring, and a click goes to its region. */
+    private final class TextSpot extends AbstractButton {
+        Runnable action = () -> {};
+
+        TextSpot() {
+            super(0, 0, 0, 0, Component.empty());
+            visible = false;
+        }
+
+        boolean ringed() {
+            return visible && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            return false;
+        }
+
+        /** Silent, as the text was before it was a widget. */
+        @Override
+        public void playDownSound(SoundManager sounds) {}
+
+        @Override
+        public void onPress() {
+            if (visible) {
+                action.run();
+            }
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            if (!visible) {
+                return;
+            }
+            output.add(NarratedElementType.TITLE, getMessage());
             if (isFocused()) {
                 output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
             }
