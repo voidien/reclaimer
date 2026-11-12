@@ -17,8 +17,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * The Station Anchor: the small starter station core of First Structure. Sneak-use assembles the blocks connected to it
  * (up to {@code station.anchorMaxBlocks}) into a station, which is listed and marked on the HUD like any other, with a
  * Replicator speed of {@code station.anchorReplicatorSpeed} nearby, and a share of a Station Core's other perks: half its
- * Helper Drone charging and a quarter of its Uplink Seat perks (the owner's answer of 2026-11-06). It has no chest; holding its station still on its
- * charge comes next (the owner's answers of 2026-11-05).
+ * Helper Drone charging and a quarter of its Uplink Seat perks (the owner's answer of 2026-11-06).
+ *
+ * <p>It holds its station still on Forge Energy (Station Anchor A2, the owner's answers of 2026-11-05): assembled, switched to hold
+ * and with charge, it takes the station's speeds away after every physics step ({@link AnchorHold}), paying for each stop from its
+ * reserve by the energy of the motion, and using a small upkeep each tick, more for a station over its block limit. Empty, it lets
+ * go and the station drifts; it takes hold again on its own once it has charge. It has no chest yet.
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
@@ -32,6 +36,14 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /** The station's own name; empty means the default. Set from the item's custom name when placed, or by CC. */
     private String stationName = "";
     private final StationGoggles goggles = new StationGoggles();
+    /** Forge Energy in the reserve. */
+    private int stored;
+    /** The switch: true holds the station while there is charge, false lets it drift. */
+    private boolean hold = true;
+    /** The station it holds now, by Sable's id; null while it holds none. Saved, so a load tells no one twice. */
+    @Nullable
+    private UUID held;
+    private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
 
     public StationAnchorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_ANCHOR.get(), pos, state);
@@ -82,8 +94,112 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return Config.ANCHOR_SEAT_SHARE.get();
     }
 
+    /** Forge Energy input; nothing can be taken out. */
+    public net.neoforged.neoforge.energy.IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.ANCHOR_FE_BUFFER.get();
+    }
+
+    /** The switch: whether it holds its station while it has charge. */
+    public boolean holdSwitch() {
+        return hold;
+    }
+
+    /** Sets the switch: true holds the station while there is charge, false lets it drift. */
+    public void setHoldSwitch(boolean hold) {
+        if (this.hold != hold) {
+            this.hold = hold;
+            setChanged();
+        }
+    }
+
+    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station. */
+    public boolean holds() {
+        return hold && stored > 0 && !isRemoved() && ship() != null;
+    }
+
+    /** Whether it has told the world it holds a station ({@link com.voidreclaimer.api.event.ShipAnchoredEvent}) and not yet that it let go. */
+    public boolean holding() {
+        return held != null;
+    }
+
+    /** Forge Energy it uses each tick it holds, for its station as it is now. */
+    public int energyPerTick() {
+        return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.state(this).blocks(), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());
+    }
+
+    /** Takes up to {@code cost} from the reserve for a stop, and says how much it took. */
+    long pay(long cost) {
+        int paid = (int) Math.max(0L, Math.min(stored, cost));
+        if (paid > 0) {
+            stored -= paid;
+            setChanged();
+        }
+        return paid;
+    }
+
     public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, StationAnchorBlockEntity anchor) {
         anchor.goggles.tick(anchor);
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return;
+        }
+        if (anchor.holds()) {
+            anchor.stored = Math.max(0, anchor.stored - anchor.energyPerTick());
+            anchor.setChanged();
+        }
+        anchor.tell(server);
+    }
+
+    /**
+     * Tells addons when it takes hold of a station and when it lets one go: each tick, and from {@link AnchorHold} before it pays for
+     * a stop, so it never holds unannounced. An empty reserve lets go at its next tick. A handler that throws is logged and changes nothing.
+     */
+    void tell(net.minecraft.server.level.ServerLevel server) {
+        var ship = ship();
+        UUID now = hold && stored > 0 && ship != null ? ship.getUniqueId() : null;
+        if (java.util.Objects.equals(now, held)) {
+            return;
+        }
+        if (held != null && !AnchorHold.toldLetGo(server, held)) {
+            com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipLetGoEvent(server, held, worldPosition, hold && ship != null && stored <= 0), "the Anchor has let go all the same");
+        }
+        held = now;
+        setChanged();
+        if (now != null) {
+            com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipAnchoredEvent(server, now, worldPosition), "the Anchor holds all the same");
+        }
+    }
+
+    /**
+     * The block is going (broken, or moved as its station is set down): it lets go now, since this block entity will not tick again
+     * to say so. A copy of it set down in the world still remembers the station, and {@link AnchorHold#toldLetGo} keeps it quiet.
+     */
+    void letGoRemoved(net.minecraft.server.level.ServerLevel server) {
+        if (held != null) {
+            UUID was = held;
+            held = null;
+            AnchorHold.letGoTold(server, was);
+            com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipLetGoEvent(server, was, worldPosition, false), "the Anchor has let go all the same");
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        AnchorHold.remove(this);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        AnchorHold.remove(this);
     }
 
     @Override
@@ -113,6 +229,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         super.onLoad();
         if (level != null && !level.isClientSide()) {
             Stations.track(this);
+            AnchorHold.add(this);
         }
     }
 
@@ -143,6 +260,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         stationName = tag.getString("station_name");
+        stored = Math.max(0, tag.getInt("energy"));
+        hold = !tag.contains("hold") || tag.getBoolean("hold");
+        held = tag.hasUUID("held") ? tag.getUUID("held") : null;
         goggles.load(tag);
     }
 
@@ -154,5 +274,48 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             tag.putUUID("owner", owner);
         }
         tag.putString("station_name", stationName);
+        tag.putInt("energy", stored);
+        tag.putBoolean("hold", hold);
+        if (held != null) {
+            tag.putUUID("held", held);
+        }
+    }
+
+    /** Takes energy up to the configured reserve; gives none back. */
+    private final class Energy implements net.neoforged.neoforge.energy.IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.max(0, Math.min(maxReceive, energyCapacity() - stored));
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
     }
 }

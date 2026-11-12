@@ -52,6 +52,42 @@ public final class StationAnchorPeripheral implements GenericPeripheral {
         return StationPeripheral.preview(StationAssembly.check(anchor));
     }
 
+    /** Forge Energy in the anchor's reserve. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergy(StationAnchorBlockEntity anchor) {
+        return anchor.storedEnergy();
+    }
+
+    /** The most Forge Energy the reserve holds. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergyCapacity(StationAnchorBlockEntity anchor) {
+        return anchor.energyCapacity();
+    }
+
+    /** Forge Energy the anchor uses each tick it holds its station as it is now; a stop costs more, by the energy of the motion. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergyUse(StationAnchorBlockEntity anchor) {
+        return anchor.energyPerTick();
+    }
+
+    /** The switch: true holds the station still while there is charge, false lets it drift. */
+    @LuaFunction(mainThread = true)
+    public final boolean getHold(StationAnchorBlockEntity anchor) {
+        return anchor.holdSwitch();
+    }
+
+    /** Sets the switch. */
+    @LuaFunction(mainThread = true)
+    public final void setHold(StationAnchorBlockEntity anchor, boolean hold) {
+        anchor.setHoldSwitch(hold);
+    }
+
+    /** Whether the anchor holds its station still right now: assembled, switched to hold and with charge. */
+    @LuaFunction(mainThread = true)
+    public final boolean isHolding(StationAnchorBlockEntity anchor) {
+        return anchor.holds();
+    }
+
     /** The most blocks the anchor assembles into one station. */
     @LuaFunction(mainThread = true)
     public final int getMaxBlocks(StationAnchorBlockEntity anchor) {

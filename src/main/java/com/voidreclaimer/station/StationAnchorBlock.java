@@ -87,7 +87,17 @@ public class StationAnchorBlock extends BaseEntityBlock {
         return InteractionResult.CONSUME;
     }
 
-    /** Only to tell the client what the goggles say. */
+    /** An Anchor that holds its station lets go as its block goes. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
+                && level.getBlockEntity(pos) instanceof StationAnchorBlockEntity anchor) {
+            anchor.letGoRemoved(server);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** Tells the client what the goggles say, uses the upkeep, and tells addons when it takes hold and lets go. */
     @Nullable
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
