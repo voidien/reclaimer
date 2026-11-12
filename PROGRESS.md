@@ -4284,6 +4284,13 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - No reviewer agent: the save change is one optional field with a default, covered by the old-save unit test.
 - Not done (still i004 in `docs/approved-ideas.md`): the hints seen have no times, so the Journal's order is unchanged. Nothing a player sees changed in this PR, so there was no client check.
 
+## A game time per hint seen (i004, part two; 2026-11-12)
+- `hint/HintData` keeps, beside the ids seen, the game time each was seen at (`Hints.see`, so a hint marked seen without a card has one too). The save keeps the old `seen` list as it was and adds a `times` list in the same order; a log with no times saves exactly as before, and an old save's hints read as "unknown" (0). Forgetting a hint forgets its time. Synced with the ids.
+- `hint list` shows the time of a seen hint when it has one.
+- Tests: `HintDataTest` (a hint keeps its first time; times save beside the old list; an old save has none; a short or negative time list; the synced copy) and `HintGameTests.aHintShowsOnceAfterItsMilestone` checks the time. Fault check: marking seen with time 0.
+- No reviewer agent: one optional list with a default, covered by the old-save unit tests.
+- Left of i004: the Journal's order itself (client only, its own PR; the order is a row on the Running Decisions page, `n1112w-journal-timeline-order`).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

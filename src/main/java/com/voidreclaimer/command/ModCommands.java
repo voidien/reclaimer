@@ -1091,7 +1091,7 @@ public final class ModCommands {
         for (var entry : com.voidreclaimer.hint.Hints.ordered(hints)) {
             ResourceLocation id = entry.getKey().location();
             com.voidreclaimer.api.hint.Hint hint = entry.getValue();
-            String line = (data.has(id) ? "seen  " : "unseen  ") + id + ", order " + hint.order() + ", when " + hint.when()
+            String line = (data.has(id) ? "seen  " : "unseen  ") + id + (data.time(id) > 0 ? ", at game time " + data.time(id) : "") + ", order " + hint.order() + ", when " + hint.when()
                     + hint.until().map(until -> ", until " + until).orElse("")
                     + hint.after().map(after -> ", after " + after.location()).orElse("");
             source.sendSuccess(() -> Component.literal(line), false);

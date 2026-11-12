@@ -165,7 +165,7 @@ public final class Hints {
     }
 
     private static void see(ServerPlayer player, ResourceLocation id) {
-        store(player, data(player).with(id));
+        store(player, data(player).with(id, player.serverLevel().getGameTime()));
     }
 
     private static void store(ServerPlayer player, HintData data) {

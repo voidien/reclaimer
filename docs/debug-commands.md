@@ -47,7 +47,7 @@ Socket names and module kinds tab-complete.
 |---|---|
 | `milestone grant <player> <milestone>`, `milestone revoke <player> <milestone>` | A revoked milestone whose condition still holds comes back at the next check |
 | `milestone why <player> <milestone>` | Each part of a milestone and how far the player has come, as the next check sees it: "dust gathered, the most of one kind: 143/200", "items made: 3/4, missing [...]", "milestone void_reclaimer:expansion not reached yet" (`replicator/MilestoneWhy`) |
-| `hint list <player>` | The card on show and its seconds left, then every hint in its order: seen or unseen, `when`, `until`, `after`; ids seen that no hint has any more are listed as kept (`hint/Hints`, docs/design/ui.md, "Hints") |
+| `hint list <player>` | The card on show and its seconds left, then every hint in its order: seen or unseen, the game time it was seen at when that was saved (from 2026-11-12), `when`, `until`, `after`; ids seen that no hint has any more are listed as kept (`hint/Hints`, docs/design/ui.md, "Hints") |
 | `hint show <player> <hint>` | Shows that hint now, whatever its conditions and whether it was seen; a bare name is ours |
 | `hint reset <player> [<hint>]` | Forgets one hint, or every hint, and ends the card on show: due hints come again at the next check (about a second) |
 | `codex list <player>` | Every Codex page under its category's heading, as the Systems list groups them, open or locked for that player, with its `order`, `after`, `icon`, `sprite`, `keys`, `ponder`, `recipes` and `uses`; under "Other", a page naming a category no pack has says which (`codex/Codex`, docs/design/ui.md, "The Codex") |
