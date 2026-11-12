@@ -322,4 +322,23 @@ public final class ExtensionGameTests {
             TestPlayers.remove(player);
         }
     }
+
+    /**
+     * The check a server runs as it starts ({@link com.voidreclaimer.registry.DatapackChecks}) finds the two ids the test pack
+     * leaves dangling on purpose and nothing else: every id our own data names exists, so a typo in a recipe's milestone or a
+     * chassis's size class fails here and not in a player's game.
+     */
+    @GameTest(template = "empty")
+    public static void onlyTheTestPacksDanglingIdsAreFound(GameTestHelper helper) {
+        java.util.List<String> problems = com.voidreclaimer.registry.DatapackChecks.problems(helper.getLevel().getServer());
+        java.util.List<String> meant = java.util.List.of(
+                "Hint void_reclaimer_test:unknown_condition names the hint condition void_reclaimer_test:no_such_condition in \"when\","
+                        + " which does not exist",
+                "Codex entry void_reclaimer_test:test_entry names the codex category void_reclaimer_test:no_such_category in"
+                        + " \"category\", which does not exist");
+        if (!java.util.Set.copyOf(problems).equals(java.util.Set.copyOf(meant)) || problems.size() != meant.size()) {
+            helper.fail("the ids that name nothing: " + String.join("; ", problems));
+        }
+        helper.succeed();
+    }
 }
