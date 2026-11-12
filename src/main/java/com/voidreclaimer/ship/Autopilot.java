@@ -42,9 +42,17 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
      * @param matched       the velocity in the world of the vessel the Helm matches speed with, or null with none in range
      * @param dock          the way in to the Docking Clamp the Helm shows the approach to, or null with none in range; only a command
      *                      that docks is told
+     * @param hold          the numbers a command that goes to a spot closes on it by: the server's ({@code Config}), handed in so
+     *                      that this stays pure
      */
     record Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
-                     @Nullable Vector3dc matched, @Nullable Dock dock) {
+                     @Nullable Vector3dc matched, @Nullable Dock dock, PositionHold.Rules hold) {
+        /** With the hold's numbers as the code has them. */
+        Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
+                  @Nullable Vector3dc matched, @Nullable Dock dock) {
+            this(position, velocity, orientation, stopsPositive, stopsNegative, matched, dock, PositionHold.Rules.DEFAULT);
+        }
+
         Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
                   @Nullable Vector3dc matched) {
             this(position, velocity, orientation, stopsPositive, stopsNegative, matched, null);
@@ -183,7 +191,7 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
             }
             Vector3d spot = new Vector3d(dock.normal()).mul(dock.ready() ? -SEAT : STAND_OFF).add(dock.toFace());
             Quaterniond toShip = new Quaterniond(vessel.orientation()).conjugate();
-            Vector3d closing = PositionHold.wanted(toShip.transform(spot), vessel.stopsPositive(), vessel.stopsNegative(), PositionHold.Rules.DEFAULT);
+            Vector3d closing = PositionHold.wanted(toShip.transform(spot), vessel.stopsPositive(), vessel.stopsNegative(), vessel.hold());
             return vessel.orientation().transform(closing).add(dock.faceVelocity());
         }
 
@@ -286,7 +294,7 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         public Vector3d velocity(Situation vessel) {
             Quaterniond toShip = new Quaterniond(vessel.orientation()).conjugate();
             Vector3d offset = toShip.transform(new Vector3d(x, y, z).sub(vessel.position()));
-            Vector3d wanted = PositionHold.wanted(offset, vessel.stopsPositive(), vessel.stopsNegative(), PositionHold.Rules.DEFAULT);
+            Vector3d wanted = PositionHold.wanted(offset, vessel.stopsPositive(), vessel.stopsNegative(), vessel.hold());
             return vessel.orientation().transform(wanted);
         }
     }

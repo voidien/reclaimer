@@ -1056,7 +1056,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             stopsNegative = ThrustAllocator.stoppable(model, new Vector3d(-FASTER_THAN_ANY), mass, 1.0);
         }
         return new Autopilot.Situation(new Vector3d(at.x, at.y, at.z), body.getLinearVelocity(new Vector3d()),
-                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative, matchedSpeed, dock);
+                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative, matchedSpeed, dock,
+                PositionHold.Rules.of(Config.HELM_HOLD_CLOSING.get(), Config.HELM_HOLD_TOP_SPEED.get(), Config.HELM_HOLD_BRAKING.get(),
+                        Config.HELM_HOLD_ARRIVED.get(), Config.HELM_HOLD_DAMPING.get()));
     }
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */

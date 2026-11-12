@@ -2684,6 +2684,49 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1112l, the hold's numbers are the server's: with {@code ship.helmHoldTopSpeed} at half a block a second, the rig's ship sent
+     * to a spot 20 blocks north never goes faster than that (by the code's own numbers it would pass 2), and still goes: 150 ticks
+     * on it is more than two blocks nearer. In a batch of its own, since every Helm reads the number.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helmHoldNumbers")
+    public static void theServersTopSpeedHoldsAScriptsHoldPositionDown(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[3];
+        double[] fastest = {0.0};
+        double before = com.voidreclaimer.Config.HELM_HOLD_TOP_SPEED.get();
+        com.voidreclaimer.Config.HELM_HOLD_TOP_SPEED.set(0.5);
+        autopilotShip(helper, new BlockPos(366_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
+            at[0] = helm.worldSpot();
+            at[1] = at[0].add(0, 0, -20);
+            var ship = com.voidreclaimer.ship.Ships.shipAt((ServerLevel) helm.getLevel(), helm.getBlockPos());
+            eachTick(helper, 148, () -> {
+                var body = ship == null || ship.isRemoved() ? null : dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                if (body != null && body.isValid()) {
+                    fastest[0] = Math.max(fastest[0], body.getLinearVelocity(new org.joml.Vector3d()).length());
+                }
+            });
+            try {
+                peripheral.setDampener(helm, computer, false);
+                return peripheral.holdPosition(helm, computer, java.util.Optional.of(at[1].x), java.util.Optional.of(at[1].y), java.util.Optional.of(at[1].z));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("holdPosition(x, y, z) was refused: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> at[2] = helm.worldSpot(), helm -> {
+            com.voidreclaimer.Config.HELM_HOLD_TOP_SPEED.set(before);
+            if (at[1] == null || at[2] == null) {
+                helper.fail("the Helm was never read");
+            } else if (fastest[0] > 0.6) {
+                helper.fail("with the hold's top speed at 0.5 the ship went " + fastest[0] + " blocks a second on its way");
+            } else if (at[0].distanceTo(at[1]) - at[2].distanceTo(at[1]) < 2.0) {
+                helper.fail("with the hold's top speed at 0.5 the ship went from " + at[0] + " to " + at[2] + " in 150 ticks, toward " + at[1]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR G: {@code holdPosition(x, y, z)} takes a ship to a spot. The rig's ship is told to hold a spot six blocks north
      * and two east of its Helm, its script's dampener off (the command's own hold must do it): 150 ticks on the Helm is within half a
      * block of it and the ship is still, and on the way the Helm was never more than a quarter block past it. Not three numbers, or one that is no number, is an error.
