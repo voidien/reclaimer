@@ -173,6 +173,11 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`tools/gametest.sh --without-cc`**, so the run gets the script's clean world and JVM kill instead of a bare Gradle call.
 - **Split the nine classes** so only their CC tests need CC (the decision above): a run without CC would then cover most of both suites.
 - **`ShipWatch` for the `approachDock` rig and the anchor tests**, which sample a ship from their own tasks: the same skipped ticks can hide a peak there. Not looked at one by one.
+- **More ids for the start-up check:** it does not yet look at ids that name items or blocks (an asteroid vein's `block`, a
+  monolith shape's `block`, a codex entry's `icon`), a milestone criterion's dust `kind` or `dimension`, a relic's `kind`,
+  or a module's weather list. Each is a few lines in `DatapackChecks.problems`; say if they are wanted.
+- **A command for the same list** (`/voidreclaimer debug datapack`), so a pack maker can check after `/reload` without
+  restarting: the check runs only at server start today.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -526,6 +531,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
   it stays at five until the owner says a number.
 - **i191 is a mixin on NeoForge's GameTest registration, not what the idea's text named** (CC types loaded by reflection, or those tests moved to a class registered only with CC). Why: 15 GameTest classes name CC types now (`AeronauticsGameTests` 53 times), a captured test computer in a lambda is enough to break a class, and registering through `RegisterGameTestsEvent` instead of `@GameTestHolder` loses the template namespace on every test. Default taken: the mixin, which is two small redirects and one line to remove. Say if the tests should be split into CC and non-CC classes instead, so that the non-CC tests of those nine classes also run without CC.
 - **`-PwithoutCC` is a new Gradle switch.** Default taken: added and listed in `docs/debug-commands.md`, since without it the fix cannot be seen to work. Say if it should go.
+- **A dangling id only warns** (my default): the entry stays loaded exactly as before, so no pack that works today breaks.
+  The other way is to drop the entry, or to refuse to start; say if either is wanted.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3978,6 +3985,21 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
 **Tests:** `ShipWatchTest` (unit, in `fastTest`): only ticks after the start; overlapping reads add each tick once; 100 ticks through a history of 40; a tick sampled again replaces its first sample; a gap stays a gap. `ShipHistoryGameTests.aWatchHasEveryTickLongerThanTheHistoryKeeps` (main): a drifting deck watched for 60 ticks has every one, in order, where the history has 40, and a closed watch stays as it was.
 
 **Seen to fail:** 4 of 4 faults caught (`tools/fault.py`): ticks from before the start taken; a tick sampled again kept twice; the watch not filled each tick ("40 samples over 60 game ticks"); a closed watch going on ("65 samples, 60 when it was closed").
+
+## Datapacks: a warning at server start for an id that names nothing (i104)
+- **`registry/DatapackChecks`**: as a server starts it looks up every id these entries name and warns once in the log for
+  each that does not exist, with the entry and the field it is written in: a Replicator recipe's `category` and `milestone`,
+  a fabricating recipe's `milestone`, a chassis's `size_class`, a space weather's `milestone`, `exposure` and effect types,
+  a hint's `when`, `until` and `after`, a codex entry's `after` and `category`, a relic's `loot` and `prize`. For example:
+  `Replicator recipe pack:drill names the milestone void_reclaimer:frist_dust in "milestone", which does not exist`.
+  It only warns: the entry stays as loaded.
+- **Our own data is clean.** `ExtensionGameTests.onlyTheTestPacksDanglingIdsAreFound` runs the check on the GameTest server
+  and expects exactly the two ids the test pack leaves dangling on purpose (a hint's condition, a codex entry's category),
+  so a typo in our own recipes or chassis now fails a test. `DatapackChecksTest` (unit) covers the line and the optional
+  fields.
+- **Seen to fail:** a typo put into a generated recipe's milestone was found by the GameTest (`tools/fault.py`).
+- `docs/design/extension-points.md` has the list, and says a new id field joins the check.
+- **Not seen in a real server log** (the GameTest server's log shows the two warnings).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
