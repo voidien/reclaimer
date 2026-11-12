@@ -13,6 +13,7 @@ import dan200.computercraft.api.peripheral.NotAttachedException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 
 /**
@@ -111,13 +112,61 @@ public final class HelmPeripheral implements GenericPeripheral {
         return helm.scriptAutopilot(new Computer(computer), new com.voidreclaimer.ship.Autopilot.FaceVelocity());
     }
 
+    /**
+     * Autopilot: keeps the Helm at a spot in the world. With no argument the spot is where the Helm is now; with three it is
+     * {@code (x, y, z)}, as {@link #getPosition} reads it. The vessel goes there, no faster than its thrusters can stop from, and
+     * stays: shoved, it comes back. The Helm's dampener does it, whatever the script set its own to, each of the ship's axes on its
+     * own: an axis with no thruster both ways is not flown, only held still. Given again with no numbers it holds where the Helm is
+     * then, so a script renews it with a hold setting or the three numbers. The heading is the script's (its RCS lock, its axes). A move axis the
+     * script sets with {@link #setInput} is the script's while it is set. It never ends by itself; it stands and is renewed as
+     * {@link #faceDirection} is, and answers false as it does.
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean holdPosition(HelmBlockEntity helm, IComputerAccess computer, Optional<Double> x, Optional<Double> y, Optional<Double> z) throws LuaException {
+        com.voidreclaimer.ship.Autopilot.HoldPosition command;
+        if (x.isEmpty() && y.isEmpty() && z.isEmpty()) {
+            net.minecraft.world.phys.Vec3 here = helm.worldSpot();
+            if (here == null) {
+                return false;
+            }
+            command = new com.voidreclaimer.ship.Autopilot.HoldPosition(here.x, here.y, here.z);
+        } else if (x.isPresent() && y.isPresent() && z.isPresent()) {
+            try {
+                command = new com.voidreclaimer.ship.Autopilot.HoldPosition(x.get(), y.get(), z.get());
+            } catch (IllegalArgumentException e) {
+                throw new LuaException(e.getMessage());
+            }
+        } else {
+            throw new LuaException("holdPosition takes no numbers (here) or three (x, y, z)");
+        }
+        return helm.scriptAutopilot(new Computer(computer), command);
+    }
+
+    /** Where the Helm is in the world right now: {@code x}, {@code y}, {@code z}. The spot {@link #holdPosition} keeps. Nil in a ship's plot with the ship gone. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Double> getPosition(HelmBlockEntity helm) {
+        net.minecraft.world.phys.Vec3 here = helm.worldSpot();
+        if (here == null) {
+            return null;
+        }
+        Map<String, Double> out = new LinkedHashMap<>();
+        out.put("x", here.x);
+        out.put("y", here.y);
+        out.put("z", here.z);
+        return out;
+    }
+
     /** Ends the calling computer's autopilot command: true if it had one. It keeps the Helm, its axes and its holds. */
     @LuaFunction(mainThread = true)
     public final boolean clearAutopilot(HelmBlockEntity helm, IComputerAccess computer) {
         return helm.clearAutopilot(new Computer(computer));
     }
 
-    /** The script's autopilot command: {@code command} (its function's name) and, for {@code faceDirection}, {@code x}, {@code y}, {@code z} (a unit vector); nil with none. */
+    /**
+     * The script's autopilot command: {@code command} (its function's name) and {@code x}, {@code y}, {@code z} for
+     * {@code faceDirection} (a unit vector) and {@code holdPosition} (the spot); nil with none.
+     */
     @Nullable
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getAutopilot(HelmBlockEntity helm) {
@@ -131,6 +180,10 @@ public final class HelmPeripheral implements GenericPeripheral {
             out.put("x", way.x());
             out.put("y", way.y());
             out.put("z", way.z());
+        } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.HoldPosition spot) {
+            out.put("x", spot.x());
+            out.put("y", spot.y());
+            out.put("z", spot.z());
         }
         return out;
     }

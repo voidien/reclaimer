@@ -24,8 +24,8 @@ class AutopilotTest {
         assertEquals(new Autopilot.FaceDirection(1, 0, 0), east);
         assertEquals("faceDirection", east.name());
         // Whatever the vessel does, the way stands.
-        assertWay(1, 0, 0, east.facing(new Vector3d(0, 0, -9)));
-        assertWay(0, 0.6, -0.8, Autopilot.FaceDirection.of(0, 3, -4).facing(new Vector3d()));
+        assertWay(1, 0, 0, east.facing(Autopilot.Situation.moving(new Vector3d(0, 0, -9))));
+        assertWay(0, 0.6, -0.8, Autopilot.FaceDirection.of(0, 3, -4).facing(Autopilot.Situation.moving(new Vector3d())));
     }
 
     @Test
@@ -47,28 +47,28 @@ class AutopilotTest {
     @Test
     void aDirectionAsLongOrAsShortAsANumberGoesIsStillAWay() {
         // Their squares overflow or vanish; the ways do not.
-        assertWay(0.6, 0, -0.8, Autopilot.FaceDirection.of(3e200, 0, -4e200).facing(new Vector3d()));
-        assertWay(0, 0.6, 0.8, Autopilot.FaceDirection.of(0, 3e-200, 4e-200).facing(new Vector3d()));
-        assertWay(1, 0, 0, Autopilot.FaceDirection.of(1e-7, 0, 0).facing(new Vector3d()));
-        assertWay(0, -1, 0, Autopilot.FaceDirection.of(0, -Double.MIN_VALUE, 0).facing(new Vector3d()));
+        assertWay(0.6, 0, -0.8, Autopilot.FaceDirection.of(3e200, 0, -4e200).facing(Autopilot.Situation.moving(new Vector3d())));
+        assertWay(0, 0.6, 0.8, Autopilot.FaceDirection.of(0, 3e-200, 4e-200).facing(Autopilot.Situation.moving(new Vector3d())));
+        assertWay(1, 0, 0, Autopilot.FaceDirection.of(1e-7, 0, 0).facing(Autopilot.Situation.moving(new Vector3d())));
+        assertWay(0, -1, 0, Autopilot.FaceDirection.of(0, -Double.MIN_VALUE, 0).facing(Autopilot.Situation.moving(new Vector3d())));
     }
 
     @Test
     void faceVelocityLooksTheWayTheVesselGoes() {
         Autopilot.FaceVelocity prograde = new Autopilot.FaceVelocity();
         assertEquals("faceVelocity", prograde.name());
-        assertWay(0.6, 0, -0.8, prograde.facing(new Vector3d(3, 0, -4)));
-        assertWay(0, -1, 0, prograde.facing(new Vector3d(0, -0.2, 0)));
+        assertWay(0.6, 0, -0.8, prograde.facing(Autopilot.Situation.moving(new Vector3d(3, 0, -4))));
+        assertWay(0, -1, 0, prograde.facing(Autopilot.Situation.moving(new Vector3d(0, -0.2, 0))));
     }
 
     @Test
     void faceVelocityAsksNothingOfAVesselGoingNowhere() {
         Autopilot.FaceVelocity prograde = new Autopilot.FaceVelocity();
-        assertNull(prograde.facing(new Vector3d()));
-        assertNull(prograde.facing(new Vector3d(0.05, 0, 0.05)));
-        assertNull(prograde.facing(new Vector3d(0, 0, 0.0999)));
-        assertWay(0, 0, 1, prograde.facing(new Vector3d(0, 0, Autopilot.FaceVelocity.SLOWEST)));
-        assertNull(prograde.facing(new Vector3d(Double.NaN, 0, 0)));
+        assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d())));
+        assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d(0.05, 0, 0.05))));
+        assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d(0, 0, 0.0999))));
+        assertWay(0, 0, 1, prograde.facing(Autopilot.Situation.moving(new Vector3d(0, 0, Autopilot.FaceVelocity.SLOWEST))));
+        assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d(Double.NaN, 0, 0))));
     }
 
     /** What the Helm does with a command's way: hands it to the aim steering as the look, which turns the nose toward it. */
@@ -76,7 +76,7 @@ class AutopilotTest {
     void theAimSteeringTurnsTheNoseTowardACommandsWay() {
         // A ship facing north: right is east, up is up. East is to the right, so the nose must turn right: a turn about up, negative.
         Frame frame = new Frame(new Vector3d(0, 0, -1), new Vector3d(1, 0, 0), new Vector3d(0, 1, 0), new Vector3d(0, 0, 0));
-        Vector3d east = Autopilot.FaceDirection.of(5, 0, 0).facing(new Vector3d());
+        Vector3d east = Autopilot.FaceDirection.of(5, 0, 0).facing(Autopilot.Situation.moving(new Vector3d()));
         AimController.Request request = new AimController.Request(PilotAxes.NONE, 0, 0, east, new Vector3d(), true, new AimController.Authority(1, 1, 1), Math.toRadians(90));
         Vector3d torque = AimController.Aimed.DEFAULT.torque(frame, request);
         assertEquals(-1.0, torque.y, EPS);
@@ -85,5 +85,25 @@ class AutopilotTest {
         // A yaw the script holds itself wins on that axis.
         AimController.Request held = new AimController.Request(new PilotAxes(0, 0, 0, 0, 0, 1), 0, 0, east, new Vector3d(), true, new AimController.Authority(1, 1, 1), Math.toRadians(90));
         assertEquals(1.0, AimController.Aimed.DEFAULT.torque(frame, held).y, EPS);
+    }
+
+    @Test
+    void theLastOfADriftIsTakenOffOnlyWhereTheCommandWantsNoSpeed() {
+        Vector3d slow = new Vector3d(0.04, -0.03, 0.02);
+        // The command wants speed along x and z: there the thrusters do the work.
+        assertEquals(new Vector3d(0, -0.03, 0), Autopilot.atRest(slow, new Vector3d(0.5, 0, -0.001)));
+        // At its spot it wants none: every slow axis.
+        assertEquals(slow, Autopilot.atRest(slow, new Vector3d()));
+    }
+
+    @Test
+    void aCommandsVelocityStaysUnderTheHelmsCap() {
+        // A cap of 5 and a ramp of 1: 4, the same way.
+        assertWay(0, 2.4, -3.2, Autopilot.underCap(new Vector3d(0, 4.8, -6.4), 5, 1));
+        assertWay(0, 3, 0, Autopilot.underCap(new Vector3d(0, 3, 0), 5, 1));
+        // A cap as small as the ramp: half of it.
+        assertWay(0.5, 0, 0, Autopilot.underCap(new Vector3d(8, 0, 0), 1, 1));
+        // No cap.
+        assertWay(8, 0, 0, Autopilot.underCap(new Vector3d(8, 0, 0), 0, 1));
     }
 }

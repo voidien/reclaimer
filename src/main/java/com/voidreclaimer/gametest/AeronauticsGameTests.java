@@ -2444,7 +2444,7 @@ public final class AeronauticsGameTests {
 
     /**
      * The autopilot's rig (CC item 2, PR F): the parking hold's ship, its pilot up from the chair, and {@code command} given to the Helm
-     * two ticks later by a test computer. The script speaks again at 80 ticks (its dampener, on as it was, so a test's own RCS lock stands) so the dead man's switch leaves it the Helm, and
+     * two ticks later by a test computer. The script speaks again at 80 ticks (its RCS lock, on as it was, so a test's own dampener stands) so the dead man's switch leaves it the Helm, and
      * {@code look} reads the ship 150 ticks after the command, while it is still there.
      */
     private static void autopilotShip(GameTestHelper helper, BlockPos pos, java.util.function.BiConsumer<dev.ryanhcode.sable.sublevel.ServerSubLevel, com.voidreclaimer.ship.HelmBlockEntity> shove,
@@ -2463,11 +2463,21 @@ public final class AeronauticsGameTests {
             helper.runAfterDelay(2, () -> {
                 helper.assertTrue(command.apply(helm, computer), "the command was not kept at an empty Helm");
                 helper.runAfterDelay(80, () -> {
-                    peripheral.setDampener(helm, computer, true);
+                    peripheral.setRcsLock(helm, computer, true);
                     helper.runAfterDelay(70, () -> look.accept(helm, ship));
                 });
             });
         }, log -> then.accept(found[0]));
+    }
+
+    /** Runs {@code look} on each of the next {@code ticks} ticks: a new task each tick, each asking for the next (the `gametest` skill). */
+    private static void eachTick(GameTestHelper helper, int ticks, Runnable look) {
+        if (ticks > 0) {
+            helper.runAfterDelay(1, () -> {
+                look.run();
+                eachTick(helper, ticks - 1, look);
+            });
+        }
     }
 
     private static org.joml.Vector3d noseOf(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
@@ -2620,6 +2630,112 @@ public final class AeronauticsGameTests {
                     });
                 });
             });
+        });
+    }
+
+    /**
+     * CC item 2, PR G: {@code holdPosition()} keeps a ship where it is. The rig's ship is told to hold and is then shoved north and
+     * east, hard enough to carry it blocks away under a plain dampener: 150 ticks on its Helm is back within half a block of the spot
+     * and the ship is still. The command reads back with its spot, and the Helm's own position is what it was given.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsHoldPositionBringsAShovedShipBack(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[2];
+        double[] speed = {Double.NaN};
+        String[] said = new String[2];
+        autopilotShip(helper, new BlockPos(351_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
+            try {
+                at[0] = helm.worldSpot();
+                boolean kept = peripheral.holdPosition(helm, computer, java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty());
+                said[0] = String.valueOf(peripheral.getAutopilot(helm));
+                said[1] = String.valueOf(peripheral.getPosition(helm));
+                var ship = com.voidreclaimer.ship.Ships.shipAt((ServerLevel) helm.getLevel(), helm.getBlockPos());
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(1.5, 0, -3.0), new org.joml.Vector3d());
+                return kept && peripheral.hasControl(helm, computer);
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("holdPosition() was refused: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> {
+            at[1] = helm.worldSpot();
+            speed[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d()).length();
+        }, helm -> {
+            if (at[0] == null || at[1] == null) {
+                helper.fail("the Helm was never read");
+            } else if (!("{command=holdPosition, x=" + at[0].x + ", y=" + at[0].y + ", z=" + at[0].z + "}").equals(said[0])) {
+                helper.fail("told to hold at " + at[0] + ", getAutopilot said " + said[0]);
+            } else if (!("{x=" + at[0].x + ", y=" + at[0].y + ", z=" + at[0].z + "}").equals(said[1])) {
+                helper.fail("at " + at[0] + " getPosition said " + said[1]);
+            } else if (at[1].distanceTo(at[0]) > 0.5) {
+                helper.fail("shoved, 150 ticks on the Helm is " + at[1].distanceTo(at[0]) + " blocks from the spot it holds: " + at[1] + ", not " + at[0]);
+            } else if (speed[0] > 0.1) {
+                helper.fail("back at its spot the ship still moves: " + speed[0]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * CC item 2, PR G: {@code holdPosition(x, y, z)} takes a ship to a spot. The rig's ship is told to hold a spot six blocks north
+     * and two east of its Helm, its script's dampener off (the command's own hold must do it): 150 ticks on the Helm is within half a
+     * block of it and the ship is still, and on the way the Helm was never more than a quarter block past it. Not three numbers, or one that is no number, is an error.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsHoldPositionTakesTheShipToASpot(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[3];
+        double[] speed = {Double.NaN};
+        // How far past the spot the Helm ever was, along the way it came, and how far from that line.
+        double[] past = {0.0, 0.0};
+        String[] refused = new String[2];
+        autopilotShip(helper, new BlockPos(352_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
+            at[0] = helm.worldSpot();
+            at[1] = at[0].add(2, 0, -6);
+            net.minecraft.world.phys.Vec3 way = at[1].subtract(at[0]).normalize();
+            eachTick(helper, 148, () -> {
+                net.minecraft.world.phys.Vec3 now = helm.worldSpot();
+                if (now != null) {
+                    double along = now.subtract(at[1]).dot(way);
+                    past[0] = Math.max(past[0], along);
+                    past[1] = Math.max(past[1], now.subtract(at[1]).subtract(way.scale(along)).length());
+                }
+            });
+            try {
+                peripheral.holdPosition(helm, computer, java.util.Optional.of(1.0), java.util.Optional.of(2.0), java.util.Optional.empty());
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                refused[0] = e.getMessage();
+            }
+            try {
+                peripheral.holdPosition(helm, computer, java.util.Optional.of(1.0), java.util.Optional.of(Double.NaN), java.util.Optional.of(3.0));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                refused[1] = e.getMessage();
+            }
+            try {
+                peripheral.setDampener(helm, computer, false);
+                return peripheral.holdPosition(helm, computer, java.util.Optional.of(at[1].x), java.util.Optional.of(at[1].y), java.util.Optional.of(at[1].z));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("holdPosition(x, y, z) was refused: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> {
+            at[2] = helm.worldSpot();
+            speed[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d()).length();
+        }, helm -> {
+            if (at[1] == null || at[2] == null) {
+                helper.fail("the Helm was never read");
+            } else if (!"holdPosition takes no numbers (here) or three (x, y, z)".equals(refused[0]) || !"bad argument #2 (number expected, got nan)".equals(refused[1])) {
+                helper.fail("two numbers were answered with " + refused[0] + ", and not a number with " + refused[1]);
+            } else if (past[0] > 0.25) {
+                helper.fail("sent to " + at[1] + " from " + at[0] + ", the Helm swung " + past[0] + " blocks past it");
+            } else if (at[2].distanceTo(at[1]) > 0.5) {
+                helper.fail("sent to " + at[1] + " from " + at[0] + ", 150 ticks on the Helm is at " + at[2] + ", " + at[2].distanceTo(at[1]) + " blocks off");
+            } else if (speed[0] > 0.1) {
+                helper.fail("at its spot the ship still moves: " + speed[0]);
+            } else {
+                helper.succeed();
+            }
         });
     }
 
