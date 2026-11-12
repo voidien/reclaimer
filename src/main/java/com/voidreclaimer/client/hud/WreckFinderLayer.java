@@ -13,9 +13,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** A Wreck Finder's marks: a dot on or at the edge of the screen for each wreck, shell and the home body, with how far off the nearest few are. An ion storm blinds it, as it does any sensor. */
 public final class WreckFinderLayer {
-    private static final int WRECK = 0xFFFFB74D;
-    private static final int SHELL = 0xFF80DEEA;
-    private static final int HOME = 0xFFC5E1A5;
+    static final int WRECK = 0xFFFFB74D;
+    static final int SHELL = 0xFF80DEEA;
+    static final int HOME = 0xFFC5E1A5;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     private static final int LABELLED = 4;
