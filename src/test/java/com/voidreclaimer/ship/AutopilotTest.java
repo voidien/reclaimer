@@ -129,4 +129,94 @@ class AutopilotTest {
         // No cap.
         assertWay(8, 0, 0, Autopilot.underCap(new Vector3d(8, 0, 0), 0, 1));
     }
+
+    private static Autopilot.Situation docking(Autopilot.Dock dock) {
+        return new Autopilot.Situation(new Vector3d(), new Vector3d(), new org.joml.Quaterniond(), new Vector3d(4, 4, 4), new Vector3d(4, 4, 4), null, dock);
+    }
+
+    /** A clamp facing south (its normal +z), the hull's nearest point {@code out} blocks south of the cell in front of it and 2 east. */
+    private static Autopilot.Dock dock(org.joml.Quaterniond station, Vector3d nose, double out, boolean ready, boolean refused) {
+        return new Autopilot.Dock(new Vector3d(-2, 0, -out), new Vector3d(0, 0, 1), new Vector3d(0, 0.25, 0), station, nose, ready, refused);
+    }
+
+    @Test
+    void approachDockTurnsTheNoseToTheStationsNearestQuarterTurnAndTheUpToItsUp() {
+        Autopilot.ApproachDock command = new Autopilot.ApproachDock();
+        assertEquals("approachDock", command.name());
+        // A station turned 30 degrees about its up and leaning 20: a nose pointing north is nearest the station's own north.
+        org.joml.Quaterniond station = new org.joml.Quaterniond().rotateZ(Math.toRadians(20)).rotateY(Math.toRadians(30));
+        Autopilot.Situation vessel = docking(dock(station, new Vector3d(0, 0, -1), 5, true, false));
+        Vector3d north = station.transform(new Vector3d(0, 0, -1));
+        assertWay(north.x, north.y, north.z, command.facing(vessel));
+        Vector3d up = station.transform(new Vector3d(0, 1, 0));
+        assertWay(up.x, up.y, up.z, command.level(vessel));
+        // Past 45 degrees the next quarter turn is nearer: a nose 50 degrees to the east of the station's north goes to its east.
+        Vector3d eastish = station.transform(new Vector3d(Math.sin(Math.toRadians(50)), 0.3, -Math.cos(Math.toRadians(50))).normalize());
+        Vector3d east = station.transform(new Vector3d(1, 0, 0));
+        assertWay(east.x, east.y, east.z, command.facing(docking(dock(station, eastish, 5, true, false))));
+        // A nose straight along the station's up still gets a way.
+        assertEquals(1.0, command.facing(docking(dock(station, up, 5, true, false))).length(), EPS);
+        // With no clamp in range it asks nothing.
+        assertNull(command.facing(docking(null)));
+        assertNull(command.level(docking(null)));
+        assertNull(command.velocity(docking(null)));
+        // The other commands ask nothing of the roll.
+        assertNull(new Autopilot.FaceVelocity().level(vessel));
+    }
+
+    @Test
+    void approachDockClosesOnAClampThatWouldTakeItAndWaitsOffOneThatWouldNot() {
+        Autopilot.ApproachDock command = new Autopilot.ApproachDock();
+        org.joml.Quaterniond square = new org.joml.Quaterniond();
+        Vector3d north = new Vector3d(0, 0, -1);
+        // Ready, five blocks out and two to the side: north toward the face and west across, on top of the station's own velocity.
+        Vector3d far = command.velocity(docking(dock(square, north, 5, true, false)));
+        assertEquals(true, far.z < -0.5 && far.x < -0.5, "closing " + far);
+        assertEquals(0.25, far.y, EPS);
+        // Nearer, slower.
+        Vector3d near = command.velocity(docking(dock(square, north, 1, true, false)));
+        assertEquals(true, near.z < 0 && near.z > far.z, near.z + " against " + far.z);
+        // Touching the cell's middle it still presses on, half a block to the clamp's face: a block of the hull must fill the cell.
+        assertEquals(true, command.velocity(docking(dock(square, north, 0, true, false))).z < 0);
+        // Not ready (not powered, blocked, or not lined up): it waits three blocks out, and backs off from nearer.
+        assertEquals(true, command.velocity(docking(dock(square, north, 1, false, false))).z > 0);
+        Vector3d waiting = command.velocity(docking(new Autopilot.Dock(new Vector3d(0, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, false, false)));
+        assertWay(0, 0, 0, waiting);
+    }
+
+    @Test
+    void approachDockEndsWhenRefusedOrWithNoClampInRange() {
+        Autopilot.ApproachDock command = new Autopilot.ApproachDock();
+        org.joml.Quaterniond square = new org.joml.Quaterniond();
+        assertNull(command.ended(docking(dock(square, new Vector3d(0, 0, -1), 5, true, false))));
+        assertNull(command.ended(docking(dock(square, new Vector3d(0, 0, -1), 5, false, false))));
+        assertEquals("refused", command.ended(docking(dock(square, new Vector3d(0, 0, -1), 0, true, true))));
+        assertEquals("out_of_range", command.ended(docking(null)));
+        assertEquals(false, command.keepsPace());
+    }
+
+    /** What the Helm does with a command's up: hands it to the aim steering, which rolls the ship toward it. */
+    @Test
+    void theAimSteeringRollsTheShipTowardACommandsUp() {
+        Frame frame = new Frame(new Vector3d(0, 0, -1), new Vector3d(1, 0, 0), new Vector3d(0, 1, 0), new Vector3d(0, 0, 0));
+        AimController.Authority authority = new AimController.Authority(1, 1, 1);
+        // The wanted up leans east, the ship's right: a roll to the right, which is a turn about forward.
+        Vector3d leansRight = new Vector3d(1, 1, 0).normalize();
+        assertEquals(Math.toRadians(45), AimController.Aimed.rollToward(frame, leansRight), EPS);
+        assertEquals(-Math.toRadians(45), AimController.Aimed.rollToward(frame, new Vector3d(-1, 1, 0).normalize()), EPS);
+        assertEquals(0.0, AimController.Aimed.rollToward(frame, new Vector3d(0, 0, -1)), EPS);
+        // The RCS lock off: the command still rolls it.
+        AimController.Request request = new AimController.Request(PilotAxes.NONE, 0, 0, frame.forward(), new Vector3d(), false, authority, Math.toRadians(90), leansRight);
+        Vector3d torque = AimController.Aimed.DEFAULT.torque(frame, request);
+        assertWay(0, 0, -1, torque);
+        // Level already: nothing, and a roll under way is stopped.
+        AimController.Request level = new AimController.Request(PilotAxes.NONE, 0, 0, frame.forward(), new Vector3d(0, 0, -0.01), false, authority, Math.toRadians(90), new Vector3d(0, 1, 0));
+        assertEquals(true, AimController.Aimed.DEFAULT.torque(frame, level).z > 0);
+        // No wanted up, no lock: the roll is left alone, as it was.
+        AimController.Request free = new AimController.Request(PilotAxes.NONE, 0, 0, frame.forward(), new Vector3d(0, 0, -0.01), false, authority, Math.toRadians(90));
+        assertWay(0, 0, 0, AimController.Aimed.DEFAULT.torque(frame, free));
+        // A roll key the script holds wins.
+        AimController.Request held = new AimController.Request(new PilotAxes(0, 0, 0, -1, 0, 0), 0, 0, frame.forward(), new Vector3d(), false, authority, Math.toRadians(90), leansRight);
+        assertEquals(true, AimController.Aimed.DEFAULT.torque(frame, held).z > 0);
+    }
 }

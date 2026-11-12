@@ -101,6 +101,30 @@ public record DockingApproach(String station, double distance, double closing, d
                 level.getBlockState(front).isAir(), clamp.refusal(ship.getUniqueId(), level.getGameTime()), point);
     }
 
+    /**
+     * The way in to {@code clamp} for a script's {@code approachDock}, which {@code approach} (from {@link #of}, this tick) already
+     * reads for the pilot; null if the clamp no longer stands on a ship other than {@code ship}.
+     */
+    @Nullable
+    static Autopilot.Dock dock(ServerLevel level, ServerSubLevel ship, ThrustAllocator.Frame frame, DockingClampBlockEntity clamp, DockingApproach approach) {
+        BlockPos at = clamp.getBlockPos();
+        ServerSubLevel station = Ships.shipAt(level, at);
+        if (clamp.isRemoved() || station == null || station == ship || station.isRemoved()) {
+            return null;
+        }
+        BlockPos front = clamp.front();
+        Vec3 local = ship.logicalPose().transformPositionInverse(approach.point());
+        BoundingBox3ic box = ship.getPlot().getBoundingBox();
+        Vector3d near = StationMath.nearestInBlocks(local.x, local.y, local.z, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+        Vec3 hull = ship.logicalPose().transformPosition(new Vec3(near.x, near.y, near.z));
+        Vec3 faceVelocity = ShipHistory.pointVelocity(station, approach.point());
+        Quaterniond turned = new Quaterniond(Ships.orientation(station));
+        Vector3d normal = turned.transform(new Vector3d(front.getX() - at.getX(), front.getY() - at.getY(), front.getZ() - at.getZ()));
+        return new Autopilot.Dock(new Vector3d(approach.point().x - hull.x, approach.point().y - hull.y, approach.point().z - hull.z), normal,
+                new Vector3d(faceVelocity.x, faceVelocity.y, faceVelocity.z), turned, new Quaterniond(Ships.orientation(ship)).transform(new Vector3d(frame.forward())),
+                approach.ready(), approach.refused() != DockingClampBlockEntity.Status.IDLE);
+    }
+
     /** Blocks from {@code ship}'s plot bounds to {@code world}, a point in the world. */
     private static double hullDistance(ServerSubLevel ship, Vec3 world) {
         Vec3 local = ship.logicalPose().transformPositionInverse(world);

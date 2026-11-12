@@ -14,9 +14,13 @@ import org.joml.Vector3dc;
  * axis, as a key wins over a hold. The commands are the Helm's Lua functions, one each, so the set is closed: a new one is a new
  * function.
  */
-public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition, Autopilot.MatchVelocity {
+public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition, Autopilot.MatchVelocity {
     /** How a command ends when the vessel it keeps pace with is too far off, or gone. */
     String OUT_OF_RANGE = "out_of_range";
+    /** How a command ends when the Docking Clamp it flew in to took the vessel. */
+    String DOCKED = "docked";
+    /** How a command ends when the Docking Clamp it flew in to turned the vessel away. */
+    String REFUSED = "refused";
 
     /**
      * What a command is told of the vessel each tick.
@@ -28,14 +32,34 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
      *                      second; the ship's frame
      * @param stopsNegative the same for a motion along each axis's negative way
      * @param matched       the velocity in the world of the vessel the Helm matches speed with, or null with none in range
+     * @param dock          the way in to the Docking Clamp the Helm shows the approach to, or null with none in range; only a command
+     *                      that docks is told
      */
     record Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
-                     @Nullable Vector3dc matched) {
+                     @Nullable Vector3dc matched, @Nullable Dock dock) {
+        Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
+                  @Nullable Vector3dc matched) {
+            this(position, velocity, orientation, stopsPositive, stopsNegative, matched, null);
+        }
+
         /** A vessel of which only the velocity matters. */
         static Situation moving(Vector3dc velocity) {
             return new Situation(new Vector3d(), velocity, new Quaterniond(), new Vector3d(), new Vector3d(), null);
         }
     }
+
+    /**
+     * The way in to a Docking Clamp, as {@link DockingApproach} sees it; everything in the world's frame.
+     *
+     * @param toFace       from the point of the vessel's hull nearest the clamp to the middle of the cell in front of the clamp's face, blocks
+     * @param normal       the face's outward normal, a unit vector: from the clamp to that cell
+     * @param faceVelocity the station's velocity at that cell, its spin counted, blocks a second
+     * @param station      turns the station's frame into the world's
+     * @param nose         the way the vessel's nose points, a unit vector
+     * @param ready        whether the clamp would take the vessel if it touched now ({@link DockingApproach#ready})
+     * @param refused      whether the clamp turned the vessel away in the last two seconds
+     */
+    record Dock(Vector3dc toFace, Vector3dc normal, Vector3dc faceVelocity, Quaterniondc station, Vector3dc nose, boolean ready, boolean refused) {}
 
     /** The command's name, as the Lua function that gives it. */
     String name();
@@ -46,6 +70,15 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
      */
     @Nullable
     Vector3d facing(Situation vessel);
+
+    /**
+     * The way the vessel's up should point this tick, a unit vector in the world, or null when the command asks nothing of the roll
+     * (the script's RCS lock then only stops it). Only read while {@link #facing} names a way.
+     */
+    @Nullable
+    default Vector3d level(Situation vessel) {
+        return null;
+    }
 
     /**
      * The velocity the vessel should have this tick, in the world, or null when the command has no wish (the script's own dampener
@@ -93,6 +126,64 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
         double most = cap > 2.0 * ramp ? cap - ramp : cap / 2.0;
         double speed = wanted.length();
         return cap > 0.0 && speed > most ? wanted.mul(most / speed) : wanted;
+    }
+
+    /**
+     * Fly in to the Docking Clamp the Helm shows the approach to, until it takes the vessel: the nose to the nearest quarter turn of
+     * the station, the up to the station's, the velocity the station's own at the clamp plus a closing speed that falls with the
+     * distance ({@link PositionHold}). While the clamp would not take the vessel (not powered, its face blocked, the vessel not yet
+     * lined up) it waits {@link #STAND_OFF} blocks out. It ends {@link #OUT_OF_RANGE} with no clamp in range and {@link #REFUSED} when
+     * the clamp turns the vessel away; the clamp taking it ends it too ({@link #DOCKED}), which the Helm tells, since the vessel
+     * is then no more.
+     */
+    record ApproachDock() implements Autopilot {
+        /** How far from the cell in front of the clamp the hull waits while the clamp would not take it, blocks. */
+        static final double STAND_OFF = 3.0;
+        /** How far past the middle of that cell the hull is sent: to the clamp's own face, so a block of the hull fills the cell. */
+        static final double SEAT = 0.5;
+
+        @Override
+        public String name() {
+            return "approachDock";
+        }
+
+        @Nullable
+        @Override
+        public Vector3d facing(Situation vessel) {
+            Dock dock = vessel.dock();
+            if (dock == null) {
+                return null;
+            }
+            // The nose in the station's frame, laid level there and taken to the nearest of its four ways.
+            Vector3d nose = new Quaterniond(dock.station()).conjugate().transform(new Vector3d(dock.nose()));
+            Vector3d way = Math.abs(nose.x) > Math.abs(nose.z) ? new Vector3d(Math.signum(nose.x), 0, 0) : new Vector3d(0, 0, nose.z < 0 ? -1 : 1);
+            return dock.station().transform(way);
+        }
+
+        @Nullable
+        @Override
+        public Vector3d level(Situation vessel) {
+            return vessel.dock() == null ? null : vessel.dock().station().transform(new Vector3d(0, 1, 0));
+        }
+
+        @Nullable
+        @Override
+        public Vector3d velocity(Situation vessel) {
+            Dock dock = vessel.dock();
+            if (dock == null) {
+                return null;
+            }
+            Vector3d spot = new Vector3d(dock.normal()).mul(dock.ready() ? -SEAT : STAND_OFF).add(dock.toFace());
+            Quaterniond toShip = new Quaterniond(vessel.orientation()).conjugate();
+            Vector3d closing = PositionHold.wanted(toShip.transform(spot), vessel.stopsPositive(), vessel.stopsNegative(), PositionHold.Rules.DEFAULT);
+            return vessel.orientation().transform(closing).add(dock.faceVelocity());
+        }
+
+        @Nullable
+        @Override
+        public String ended(Situation vessel) {
+            return vessel.dock() == null ? OUT_OF_RANGE : vessel.dock().refused() ? REFUSED : null;
+        }
     }
 
     /** Hold the nose along a way in the world, given as a unit vector. */
