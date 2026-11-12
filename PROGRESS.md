@@ -125,6 +125,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A turn should not open a main engine for a sliver of torque** (see "Found while testing"). The allocator could leave out a thruster whose push is mostly not torque on the axis asked (say, under a tenth of its force times the ship's length), or the steering could ask nothing on an axis whose authority is under some floor. Either changes how every ship turns, so it is yours to decide; not built.
 - **`faceVelocity` against a matched vessel.** Today it follows the velocity in the world. Facing the drift against the vessel the Helm matches would be the useful one near a station. Not built.
 - **From the reviewer:** `debug helm` for a Helm a script flies (by position or the block looked at), since today's needs a pilot; a "reached" signal for `faceDirection` (an event or a `getAutopilot` field), so a script need not poll the attitude; hysteresis for `faceVelocity` around its 0.1 blocks a second, so a ship hovering at that speed does not flick between turning and holding. (Its fourth, a context record for a command, is built in PR G.)
+- **Left Alt does two things away from a Helm** (found by `KeyDefaultsTest`): it opens the Module Wheel on a body with tool mounts, and it is the free look. With tool mounts, holding it opens the wheel and the free look never starts. If free look should work on such a body too, one of the two needs another default key.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -3573,6 +3574,13 @@ The owner's yes to idea i166 (`docs/approved-ideas.md`, "Debug tools"); struck t
 The owner's yes to idea i106 (`docs/approved-ideas.md`, "Tests and CI"); struck there.
 - `StationGameTests.everyBlockThatHoldsItemsDropsThemWhenBroken` (aero suite): each of the 14 blocks of `HOLDERS` is set in the world with 5 nuggets, broken, and must drop exactly 5 (a railgun's spill counts as its flight). The twin of `everyBlockThatHoldsItemsKeepsThemOnceAboardAStation`; a new block that holds items goes in `HOLDERS` and gets both.
 - Test-only; nothing in the mod changes.
+
+## Tests: `KeyDefaultsTest` catches default keys that share a key (2026-11-12)
+The owner's yes to idea i101 (`docs/approved-ideas.md`, "Tests and CI"); struck there.
+- `KeyDefaultsTest` reads `ModKeyMappings.java` and fails when two of our default keys share a key where both can act (the Helm's keys and the body's never act together, as `SeatKeyContext` has it), or when one takes a key vanilla uses in the game, unless the share is in the test's `KNOWN` list with its reason.
+- It also fails when a key is written in a shape it can't read, so no key is skipped silently.
+- Eight shares are listed as known: Left Alt for the Module Wheel and the body's free look; Q and E for roll against vanilla's drop and inventory keys (at the Helm and in flight, where our code makes vanilla's step aside); X against vanilla's load-hotbar key (twice); P against vanilla's social screen.
+- No change to the game.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
