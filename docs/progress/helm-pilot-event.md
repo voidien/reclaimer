@@ -10,6 +10,8 @@ The event of our own that the Helm's pilot-override CC events need first (CLAUDE
 
 **Test:** `AeronauticsGameTests.aHelmTellsOfItsPilot` (aero): told once when a pilot sits, with their id, name, the Helm and the level; not again when the Helm is read back from what it saved with the pilot seated; told once when they get up, and the Helm forgets them. A Helm saved before this PR (no told tags) with a pilot seated tells of them once; and a Helm removed under a second pilot tells `Left` for them, with the ship.
 
+**Fault checks** (`tools/fault.py`, 2026-11-11): 6 of 6 faults caught, the seat's `Left` among them. The test listener hears `Seated` and `Left` each by its own class: the bus refuses a listener for the abstract `HelmPilotEvent` (an addon must do the same; the javadoc says so).
+
 **Reviewer agent** (rule 9; Opus, on B, C and D together): no blocking bug. Taken from it: `Left` from the seat when the Helm is gone, the read-back step of the test, and the javadoc's "not told". Not verified by it or by a test: that a Helm is saved and read back when its vessel docks (docking does make a new block entity); the told tags are there for that case.
 
 **Not yet:** the CC events `vr_pilot_seated` and `vr_pilot_left` (PR E, on `CCEventBridge`).

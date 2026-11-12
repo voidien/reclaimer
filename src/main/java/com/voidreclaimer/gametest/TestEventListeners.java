@@ -628,8 +628,18 @@ public final class TestEventListeners {
      */
     public static final java.util.List<com.voidreclaimer.api.event.HelmPilotEvent> HELM_PILOTS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    // The event's class is abstract, and the bus takes a listener only for a class that is not: one each.
     @SubscribeEvent
-    static void onHelmPilot(com.voidreclaimer.api.event.HelmPilotEvent event) {
+    static void onHelmPilotSeated(com.voidreclaimer.api.event.HelmPilotEvent.Seated event) {
+        onHelmPilot(event);
+    }
+
+    @SubscribeEvent
+    static void onHelmPilotLeft(com.voidreclaimer.api.event.HelmPilotEvent.Left event) {
+        onHelmPilot(event);
+    }
+
+    private static void onHelmPilot(com.voidreclaimer.api.event.HelmPilotEvent event) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getHelm());
         if (ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_")) {
             HELM_PILOTS.add(event);

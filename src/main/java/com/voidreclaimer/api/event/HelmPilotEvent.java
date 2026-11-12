@@ -16,6 +16,8 @@ import net.neoforged.bus.api.Event;
  * a Helm replaced by another in the same place within a tick, which tells {@code Seated} again with no {@code Left}; and a copy of a
  * Helm (a schematic, {@code /clone}) carries whom the first one told of, and tells of them as gone.
  *
+ * <p>Listen to {@link Seated} and {@link Left} each by its own class: the bus refuses a listener for this abstract class.
+ *
  * <p>Posted from the Helm's own tick, so within a tick of the change. Told only, nothing to change: to keep a player out of the chair,
  * cancel the interaction that seats them. A pilot who stays seated while the vessel docks or is let go is not told of again.
  */
