@@ -337,7 +337,13 @@ hud)
     ;;
 stop)
     p=$(pid)
-    [ -z "$p" ] || kill "$p"
+    [ -n "$p" ] || exit 0
+    kill "$p"
+    # Wait for it to go: a ship or a rebase straight after must not find it still there. Once (2026-11-12) a client closed its
+    # world, saved, and then never exited; after 20 s it is killed outright, which loses nothing once the world has saved.
+    for _ in $(seq 1 40); do kill -0 "$p" 2>/dev/null || exit 0; sleep 0.5; done
+    echo "the client did not exit in 20 s after closing: killed (pid $p)" >&2
+    kill -9 "$p"
     ;;
 *)
     sed -n '2,25p' "$0" | sed 's/^# \?//'
