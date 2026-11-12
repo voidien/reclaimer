@@ -2,9 +2,14 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.api.event.FabricatorJobFinishedEvent;
 import com.voidreclaimer.api.event.MassDriverLaunchEvent;
+import com.voidreclaimer.api.event.MonolithRaisedEvent;
 import com.voidreclaimer.api.event.ProbeFiredEvent;
+import com.voidreclaimer.api.event.PylonChargedEvent;
 import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.api.event.RailgunFiredEvent;
+import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
+import com.voidreclaimer.api.event.VillageTributeEvent;
+import com.voidreclaimer.api.event.VillagerArrivedEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +36,18 @@ public final class CCEventBridge {
     public static final String PROBE_FIRED = "vr_probe_fired";
     /** A Launch Controller's mass driver fired: the payload as {name, count}, then the satellites and trusses it counted for. */
     public static final String LAUNCH = "vr_launch";
+
+    /** A Climate Shield pylon is fully charged: no values. */
+    public static final String PYLON_CHARGED = "vr_pylon_charged";
+
+    /** A Data Monolith's shape was filled and it began to call villagers: no values. */
+    public static final String MONOLITH_RAISED = "vr_monolith_raised";
+    /** Villagers finished a house round a Data Monolith, a repair included: the house's corner x, y and z, then its design's id. */
+    public static final String HOUSE_BUILT = "vr_house_built";
+    /** A survivor came to a Data Monolith's village: no values. */
+    public static final String VILLAGER_ARRIVED = "vr_villager_arrived";
+    /** A village gave its tribute: the trust it was sized by, then the items as a list of {name, count}. */
+    public static final String TRIBUTE = "vr_tribute";
 
     private CCEventBridge() {}
 
@@ -71,6 +88,36 @@ public final class CCEventBridge {
         long satellites = event.isCanceled() ? 0L : event.getSatellites();
         long trusses = event.isCanceled() ? 0L : event.getTrusses();
         ListeningComputers.queue(event.getLevel(), event.getDriverPos(), LAUNCH, LuaValues.item(event.getPayload()), satellites, trusses);
+    }
+
+    @SubscribeEvent
+    static void onPylonCharged(PylonChargedEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getPos(), PYLON_CHARGED);
+    }
+
+    @SubscribeEvent
+    static void onMonolithRaised(MonolithRaisedEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getPos(), MONOLITH_RAISED);
+    }
+
+    @SubscribeEvent
+    static void onHouseBuilt(VillageHouseBuiltEvent event) {
+        BlockPos house = event.getHouse();
+        ListeningComputers.queue(event.getLevel(), event.getMonolith(), HOUSE_BUILT, house.getX(), house.getY(), house.getZ(), event.getDesign().toString());
+    }
+
+    @SubscribeEvent
+    static void onVillagerArrived(VillagerArrivedEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getMonolith(), VILLAGER_ARRIVED);
+    }
+
+    /**
+     * Heard last: {@link VillageTributeEvent} can be cancelled, for no tribute today, and its listeners may change the items. The items
+     * are what the village gave; what the Monolith's slots had no room for stayed in the village.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onTribute(VillageTributeEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getMonolith(), TRIBUTE, event.getTrust(), items(event.getItems()));
     }
 
     private static List<Map<String, Object>> items(List<ItemStack> stacks) {

@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.shield.PylonBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 
 /** Lua functions of a Climate Shield pylon (CC: Tweaked generic peripheral). Read-only. */
 public final class PylonPeripheral implements GenericPeripheral {
@@ -12,13 +13,28 @@ public final class PylonPeripheral implements GenericPeripheral {
         return VoidReclaimer.id("shield_pylon").toString();
     }
 
-    /** Whether its whole shape has been filled. */
+    /**
+     * Asks for this block's events on the calling computer: {@code vr_pylon_charged} ({@link CCEventBridge}). False if it was
+     * listening already. Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(PylonBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.listen(block, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(PylonBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.stop(block, computer);
+    }
+
     /** Whether a Quantum Receiver (or another of {@code #void_reclaimer:pylon_drivers}) turns it: nothing else charges it. */
     @LuaFunction(mainThread = true)
     public final boolean isReceiverDriven(PylonBlockEntity pylon) {
         return pylon.drivenByReceiver();
     }
 
+    /** Whether its whole shape has been filled. */
     @LuaFunction(mainThread = true)
     public final boolean isRaised(PylonBlockEntity pylon) {
         return pylon.raised();
