@@ -96,6 +96,12 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - Send the low share to the screen (one data slot), so the amber bar follows the config.
 - A `scene anchor` debug scene: a small assembled, charged station with an Anchor. Seeing "Holding" in the client took two failed tries by hand.
 - A CC event for a hard landing on a ship (`vr_ship_landing`, with the speed), now that the addon event carries it: a deck computer could sound an alarm or log who dropped in.
+- **A "resolved" mark for known issues.** 33 of 163 bullets are stale and every reader pays for them. A short slug on each (`ki-held-login`) and a line the fold understands would let a fix PR close one by grep. (The agent's idea.)
+- **One played-run checklist from every "not seen in the client" bullet**, in the order of play: about 25 bullets become one session. (The agent's idea.)
+- **`debug thrusters on|off`**, so client checks do not depend on the X key's timing (raised before, at the boots work).
+- **`CLAUDE.md` says `PROGRESS.md` is 290 KB; it is 632 KB.** A one-line fix when a rule next changes there.
+- **A docking an addon can refuse.** `ShipDockedEvent` comes after the ship is docked and cannot be cancelled. A second, cancellable event just before the blocks move would let an addon or a datapack script refuse a docking (a locked port, a toll). Not built: say if you want it.
+- **Tell the docked ship too.** `vr_docked` goes only to the clamp's computers. The visiting ship's Helm already answers `isDocked()` and `getDockedTo()`; it could also hear `vr_docked` (the station's name) and `vr_undocked`, so a ship's own computer can shut its engines down on arrival. Not built: say if you want it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -418,6 +424,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The Station Core's growing storage is not built.** Your answer says it grows too, "from a bigger start to a bigger cap"; I need the two numbers, and whether it is the same paged chest. On the running page as `n1112b-core-storage`. Default: wait.
 - **The Anchor's low-reserve line** (`n1112c-anchor-low` on the running decisions page): I took 25% of capacity, one chat line at low and one at empty, each once until the reserve has been back above the line. Say if the share, the wording or the channel (chat, toast, HUD) should differ.
 - **A new Anchor that was never charged says "reserve empty" once when it is assembled** (`n1112c-anchor-low` on the running decisions page, second half). Kept, since it tells a new player why the station drifts. The other choice: stay quiet until it has held at least once.
+- **`vr_ship_crash` once a tick for a ship, or once for each block?** Default taken: once a tick, with the first block's speed, because a hull losing hundreds of blocks would fill a computer's event queue (CC drops what does not fit) and push the ship's other events out. The other way is one line in `CCEventBridge.onShipCrash`; a middle way would add the count of blocks, which needs the event held until the tick ends.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3202,6 +3209,56 @@ The owner asked for the showcase to be updated after Station Anchor A2. The ship
 ## Known issues: the Anchor exhibit
 - Building it sends the visitor the Anchor's "reserve empty" chat line once, because a freshly assembled Anchor with no charge counts as run out (part three's rule). That is true of any new Anchor in survival too; see the decision below.
 - Not looked at in the client.
+
+## CC events, PR 6: the Helm (CC track, item 1)
+- **The events of a ship go to every Helm built into it** that a computer listens to. A Helm on no ship hears nothing.
+  - `vr_ship_hit`: how fast the two were closing (blocks a second), then the share of the stop this Helm's ship takes. Both ships' Helms are told; the other ship's get one minus the share. Heard at the lowest priority, so the share is what the listeners left. `ShipHitEvent` fires just before a physics step, where a handler may change nothing but the event: the bridge only queues a computer's event.
+  - `vr_ship_crash`: how fast the first broken block was hit. **Once a tick for a ship**, not once a block as `ShipCrashEvent` comes. A block an addon keeps (a cancelled event) tells nothing, and a block of the world that a ship broke is on no ship, so nobody is told.
+  - `vr_ship_rested` and `vr_ship_resumed`: no values. A return an addon cancelled is not told.
+- `Ships.idAt(level, pos)`: Sable's id for the ship a block is part of, so `compat/cc` names no Sable type.
+- `listen()` and `stopListening()` on `HelmPeripheral`.
+- Docs: `docs/CC_PERIPHERALS.md` (the Helm's functions, events and an alarm script), `docs/design/ships-and-stations.md` (the "Done, PR 6" line).
+- Tests: GameTest `AeronauticsGameTests.aListeningComputerHearsItsShip` (aero suite): a real assembled ship with a Helm, and the four events posted as the ship layer posts them. It hears its own ship's rest, return, a hit against the world (share 1), a hit from a ship that takes a quarter (share 0.75) and one crash for two blocks in a tick, in order; nothing for another ship's events, a cancelled return, a kept block, a world block; a Helm in the world hears nothing; the next tick's crash is told again.
+- `WarmRuns.SESSION_STATE` names `CCEventBridge` now: it keeps the tick of each ship's last crash told and clears it when the server stops (`WarmRunsTest` caught the missing name).
+- **Fault checks (`tools/fault.py`), each caught by the test:** the Helms of every ship told, whichever ship it was; the other ship given the same share, not the rest; a crash told for every block; a cancelled return told; `listen` answering `false`.
+- `AeronauticsGameTests` (aero, 75 tests) and `CCPeripheralGameTests` (main, 32 tests) pass whole.
+- **Rides along (docs):** `HANDOFF.md`'s CI line: the full CI ran on 8048fea9 on the T14, green in 1945 s; five code merges since (the Anchor's chest, its screen, the hard-landing event, the Anchor exhibit, this one), so the next run is due.
+- **Not tested:** the events as the ship layer itself posts them in a real collision (its own tests cover when they fire).
+- **In-game check still to do** (needs the client): the alarm script on a ship that is flown into a rock.
+- **No reviewer agent** (rule 9): no saved data, no networking, no new extension point; nothing in `ship/motion` changes.
+
+## Fix: a broken Heater drops its fuel (2026-11-12)
+A known issue from the 11-01 to 11-06 archive, found again by a sort of every "Known issues" section (below): a Heater that was broken took the fuel waiting in it along. `HeaterBlock.onRemove` now drops it. The piece already burning is spent, and the power stored goes with the block, as before. A change of the Heater's own heat level is not a break and drops nothing.
+- Test: `HeaterGameTests.aBrokenHeaterDropsItsFuel` (7 Carbon Flakes in, a heat change keeps them, a break drops 7). Fault check: with the drop taken out, the test fails with "a broken Heater with 7 Carbon Flakes waiting dropped 0".
+
+## Known issues, sorted (2026-11-12)
+An agent read all 61 "Known issues" sections of `PROGRESS.md` (163 bullets) and the archive's, read-only, and I checked its "fix now" items against the code. Counts: 3 to fix now (4 with the Heater, fixed here; the agent's fifth, a helper miner digging a base's rock, the owner answered on 2026-11-11: leave it), 29 to check in a played run, 1 for the reprice, about 96 accepted limits, 33 stale (already fixed by later work). The list is on the state-of-the-mod page.
+- **Still to fix, none built here** (each is in `space/hold`, where a fix wants its own careful PR):
+  - A held player can be free on its own client at login while the server still holds it (Held bodies 1.9): the client's `travel` finds no ship yet and lets go, and the later syncs go to others only.
+  - A body is resumed inside a block placed on the vessel while it was away (`Holds.waitForShip` does not look).
+  - A held body deeper than one tick's push in a world block is pushed twice on the server (a parked big body, 2026-11-11).
+
+## Ship docked and undocked events (CC track, item 1, the first half of PR 7)
+- **Two new events in `api.event`,** for addons and for the Docking Clamp's CC events that come next:
+  - `ShipDockedEvent`: a Docking Clamp has just docked a ship. Carries the clamp's block, the station's id, the id and name the ship had, and where its blocks are now in the station's plot. Posted last in `DockingClampBlockEntity.dock`, with the clamp already reading as docked.
+  - `ShipUndockedEvent`: a clamp has just let its ship go. Carries where the clamp is or was, the station's id (null if no ship is there any more), the new ship's id and its name. Posted where the ship is made again, so a clamp that was broken or blown off tells it too, a tick later.
+- Both are told only: nothing to change or cancel. A ship turned away, a clamp that already holds its ship, a clamp holding nothing and a ship with no block left fire nothing.
+- Docs: two rows in `docs/design/extension-points.md`.
+- Tests: GameTest `StationGameTests.aClampTellsOfAShipDockedAndLetGo` (aero suite) with the test listeners (`TestEventListeners.SHIP_DOCKINGS`, ships named `vr_test_...`): no ship at the face tells nothing; a docking is told once with the right clamp, station, ship and blocks; docking again tells nothing; letting go is told once with the new ship's id; letting go of nothing tells nothing; a second docking and a broken clamp are told too.
+- **Fault checks (`tools/fault.py`), each caught by the test:** a docking not told; the station's id given as the ship's; the blocks' old places given, not the new; the letting go told for the block above the clamp; the letting go told with no name.
+- `StationGameTests` passes whole (aero, 29 tests).
+- **No reviewer agent** (rule 9): nothing saved changes, no networking; the extension point is two told-only events.
+
+## CC events, PR 7: the Docking Clamp (CC track, item 1)
+- `vr_docked` and `vr_undocked` go to the computers listening to a Docking Clamp, each with the ship's name (an empty string for a ship never named), from `ShipDockedEvent` and `ShipUndockedEvent`.
+- `listen()` and `stopListening()` on `DockingClampPeripheral`.
+- A clamp that is broken lets its ship go a tick later; by then it is no peripheral, so no computer is told (the game-bus event still fires).
+- Docs: `docs/CC_PERIPHERALS.md` (the clamp's functions, events and a greeting script), `docs/design/ships-and-stations.md` (the "Done, PR 7" line).
+- Tests: GameTest `StationGameTests.aListeningComputerHearsItsClamp` (aero suite): a real station, clamp and visiting ship; `listen()` and `stopListening()` called through CC's own peripheral object; docking and letting go asked of the clamp itself, because `dock()` and `release()` need the main thread and the test has no Lua machine to wait on one. The listening computer hears one `vr_docked` and one `vr_undocked` with the ship's name; letting go of nothing tells nothing; a computer that never asked hears nothing; `stopListening()` empties the list. `CCPeripheralGameTests.theDockingClampIsAPeripheral` now asks for `listen` and `stopListening` too.
+- **Fault checks (`tools/fault.py`), each caught by the test:** `vr_docked` queued for the block above the clamp; `vr_undocked` with no name; `listen` answering `false`; `stopListening` answering `true` and ending nothing.
+- `StationGameTests` (aero, 30 tests) and `CCPeripheralGameTests` (main, 32 tests) pass whole.
+- **In-game check still to do** (needs the client): the greeting script on a station with a monitor.
+- **No reviewer agent** (rule 9): no saved data, no networking, no new extension point in this half.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
