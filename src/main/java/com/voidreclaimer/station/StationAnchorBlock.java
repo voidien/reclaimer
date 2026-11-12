@@ -2,7 +2,6 @@ package com.voidreclaimer.station;
 
 import com.mojang.serialization.MapCodec;
 import javax.annotation.Nullable;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -82,7 +81,8 @@ public class StationAnchorBlock extends BaseEntityBlock {
                 StationAssembly.use(anchor, server);
             }
         } else {
-            player.displayClientMessage(status(anchor), true);
+            // The screen says the rest: the reserve, the switch, and how to assemble.
+            player.openMenu(anchor);
         }
         return InteractionResult.CONSUME;
     }
@@ -93,6 +93,9 @@ public class StationAnchorBlock extends BaseEntityBlock {
         if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
                 && level.getBlockEntity(pos) instanceof StationAnchorBlockEntity anchor) {
             anchor.letGoRemoved(server);
+            for (int slot = 0; slot < anchor.chest().getSlots(); slot++) {
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), anchor.chest().getStackInSlot(slot));
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
@@ -105,10 +108,9 @@ public class StationAnchorBlock extends BaseEntityBlock {
         return level.isClientSide() ? null : createTickerHelper(type, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(), StationAnchorBlockEntity::serverTick);
     }
 
-        /** What a plain right-click says: the station's name, whether it is assembled, and the most blocks it takes. */
-    static Component status(StationAnchorBlockEntity anchor) {
-        String key = anchor.ship() == null ? "message.void_reclaimer.station_anchor.status_unassembled" : "message.void_reclaimer.station_anchor.status_assembled";
-        return Component.translatable(key, anchor.stationName(), anchor.maxBlocks(), Component.keybind("key.sneak"), Component.keybind("key.use"))
-                .withStyle(ChatFormatting.AQUA);
+    /** How to assemble the station or set it down, as the Anchor's screen says it: its name and the most blocks it takes. */
+    public static Component status(boolean assembled, Component name, int maxBlocks) {
+        String key = assembled ? "message.void_reclaimer.station_anchor.status_assembled" : "message.void_reclaimer.station_anchor.status_unassembled";
+        return Component.translatable(key, name, maxBlocks, Component.keybind("key.sneak"), Component.keybind("key.use"));
     }
 }
