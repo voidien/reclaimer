@@ -189,9 +189,19 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
     }
 
-    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station. */
+    /**
+     * The station it can hold: the ship it is built into, when an Anchor aboard assembled that ship ({@link AnchorHold#anchored}).
+     * Null in the world as plain blocks, and aboard a ship that is not an Anchor's station.
+     */
+    @Nullable
+    private dev.ryanhcode.sable.sublevel.ServerSubLevel station() {
+        var ship = isRemoved() ? null : ship();
+        return ship != null && level instanceof net.minecraft.server.level.ServerLevel server && AnchorHold.anchored(server, ship) ? ship : null;
+    }
+
+    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station an Anchor assembled. */
     public boolean holds() {
-        return hold && stored > 0 && !isRemoved() && ship() != null;
+        return hold && stored > 0 && station() != null;
     }
 
     /** Whether it has told the world it holds a station ({@link com.voidreclaimer.api.event.ShipAnchoredEvent}) and not yet that it let go. */
@@ -201,7 +211,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
 
     /** What it is doing ({@link AnchorRules#state}): on the server as it is, on a client as it was told. */
     public int state() {
-        return level != null && level.isClientSide() ? seenState : AnchorRules.state(ship() != null, hold, stored);
+        return level != null && level.isClientSide() ? seenState : AnchorRules.state(station() != null, hold, stored);
     }
 
     /** Its reserve as a whole percent: on the server as it is, on a client as it was told. */
@@ -215,12 +225,12 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     }
 
     /**
-     * Warns its owner in chat, once each: when a holding Anchor's reserve falls under config {@code anchorLowReserve}, with how long
+     * Warns its owner with a toast ({@link com.voidreclaimer.network.NoticePayload}; the owner's answer of 2026-11-12: not in chat), once each: when a holding Anchor's reserve falls under config {@code anchorLowReserve}, with how long
      * it lasts, and when it runs out and the station drifts. Both are ready again once the reserve is back above that share, or
      * the Anchor is switched off or set down. A share of 0 warns of neither.
      */
     private void warn(net.minecraft.server.level.ServerLevel server) {
-        boolean assembled = ship() != null;
+        boolean assembled = station() != null;
         boolean empty = assembled && hold && stored <= 0;
         boolean low = assembled && hold && stored > 0 && AnchorRules.low(stored, energyCapacity(), Config.ANCHOR_LOW_RESERVE.get());
         boolean wasLow = toldLow;
@@ -231,9 +241,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             toldEmpty = false;
         } else {
             if (empty && !toldEmpty) {
-                tellOwner(server, Component.translatable("message.void_reclaimer.station_anchor.empty", getDisplayName()));
+                tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"));
             } else if (low && !toldLow) {
-                tellOwner(server, Component.translatable("message.void_reclaimer.station_anchor.low", getDisplayName(), reservePercent(),
+                tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.low", reservePercent(),
                         Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()))));
             }
             // Empty stays told while the reserve is low, so a trickle of charge that keeps running out says it once.
@@ -248,13 +258,26 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private void tellOwner(net.minecraft.server.level.ServerLevel server, Component line) {
         net.minecraft.server.level.ServerPlayer player = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
         if (player != null) {
-            player.sendSystemMessage(line);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.voidreclaimer.network.NoticePayload(getDisplayName(), line, true));
         }
     }
 
-    /** Forge Energy it uses each tick it holds, for its station as it is now. */
-    public int energyPerTick() {
+    /** Forge Energy holding its station costs each tick, for the station as it is now: one upkeep, however many Anchors hold it. */
+    public int stationUpkeep() {
         return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.blocks(this), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());
+    }
+
+    /**
+     * Forge Energy it uses each tick it holds: its part of the station's upkeep, shared with the other Anchors holding the same
+     * station (rounded up; one that does not hold now is counted as if it joined them).
+     */
+    public int energyPerTick() {
+        var ship = station();
+        if (ship == null || !(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return stationUpkeep();
+        }
+        int[] holders = AnchorHold.holders(server, ship, this);
+        return AnchorRules.shareShown(stationUpkeep(), holders[1] < 0 ? holders[0] + 1 : holders[0]);
     }
 
     /** Takes up to {@code cost} from the reserve for a stop, and says how much it took. */
@@ -277,9 +300,14 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             anchor.stored = anchor.energyCapacity();
             anchor.setChanged();
         }
-        if (anchor.holds()) {
-            anchor.stored = Math.max(0, anchor.stored - anchor.energyPerTick());
-            anchor.setChanged();
+        var ship = anchor.station();
+        if (ship != null && anchor.hold && anchor.stored > 0) {
+            int[] holders = AnchorHold.holders(server, ship, anchor);
+            int cost = AnchorRules.share(anchor.stationUpkeep(), holders[0], Math.max(0, holders[1]), server.getGameTime());
+            if (cost > 0) {
+                anchor.stored = Math.max(0, anchor.stored - cost);
+                anchor.setChanged();
+            }
         }
         anchor.tell(server);
         anchor.warn(server);
@@ -290,7 +318,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * a stop, so it never holds unannounced. An empty reserve lets go at its next tick. A handler that throws is logged and changes nothing.
      */
     void tell(net.minecraft.server.level.ServerLevel server) {
-        var ship = ship();
+        var ship = station();
         UUID now = hold && stored > 0 && ship != null ? ship.getUniqueId() : null;
         if (java.util.Objects.equals(now, held)) {
             return;
