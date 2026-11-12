@@ -95,7 +95,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i071) **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
 - (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
-- (i119) **A landed ship on Earth never sleeps**, so `ShipRestedEvent` never fires there. Cause found 2026-11-12: the precision corrector and `WindDrift` together (`PROGRESS.md`, "A landed hull on Earth never sleeps: the cause"); the fix waits for the owner's go-ahead, and the failing test is on the local branch `earth-rest`.
 - (i180) `tools/client-test/quick.sh start` does not take the heavy lock, so a client can start beside a CI run; a `heavy.sh --hold` (or quick.sh taking the lock until `stop`) would keep the machine from running out of memory.
 
 ### UI and HUD
