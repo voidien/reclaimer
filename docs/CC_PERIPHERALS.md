@@ -307,6 +307,29 @@ A ship light shines while it is switched on, has power and has no redstone signa
 | `getTarget()` | a railgun only: where its Catcher is, as `x`, `y` and `z`, or nothing |
 | `canFire()` | a railgun only: `true`, or `false` and why not: `empty`, `no_target`, `out_of_range`, `no_energy` or `reloading` |
 | `fire()` | a railgun only: fires all it holds: `true`, or `false` and why not, which can also be `refused` |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_railgun_fired` | its Catcher's `x`, `y` and `z`; how many stacks went | a railgun fires. A shot that was stopped or `refused` sends nothing |
+| `vr_railgun_arrived` | `true` if the Catcher caught the crate, `false` if it came down beside it or was knocked off course on the way | a Catcher only: a crate sent to it ends its flight |
+
+A dispatcher that fires again only when the last crate is in:
+
+```lua
+local gun, catcher = peripheral.wrap("left"), peripheral.wrap("void_reclaimer:railgun_0")
+catcher.listen()
+while true do
+  if gun.fire() then
+    local event, name, caught = os.pullEvent("vr_railgun_arrived")
+    if not caught then print("a crate was lost") end
+  else
+    sleep(5)
+  end
+end
+```
 
 ## Probe Launcher (`ProbeLauncherPeripheral`)
 | Function | Returns |

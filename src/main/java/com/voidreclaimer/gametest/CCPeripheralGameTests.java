@@ -991,6 +991,89 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * CC events, PR 2: a computer listening to a Cargo Railgun gets vr_railgun_fired when it fires, with its Catcher's place and how
+     * many stacks went, and one listening to the Catcher gets vr_railgun_arrived when the crate is caught. A shot an addon refused
+     * queues nothing, and neither end hears the other's event.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void listeningComputersHearARailgunShotAndItsArrival(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_400, 80, 0);
+        BlockPos far = pos.south(20);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Runnable clear = () -> {
+                com.voidreclaimer.railgun.RailgunFlights.of(level).stream().filter(flight -> flight.link().catcher().pos().equals(far))
+                        .toList().forEach(flight -> com.voidreclaimer.railgun.RailgunFlights.forget(level, flight.id()));
+                for (BlockPos at : List.of(pos, far)) {
+                    if (level.getBlockEntity(at) instanceof net.minecraft.world.Clearable holds) {
+                        holds.clearContent();
+                    }
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(at).inflate(6), entity -> !(entity instanceof net.minecraft.world.entity.player.Player))
+                            .forEach(net.minecraft.world.entity.Entity::discard);
+                }
+            };
+            clear.run();
+            var gun = place(level, pos, ModBlocks.CARGO_RAILGUN.get(), com.voidreclaimer.railgun.CargoRailgunBlockEntity.class);
+            var catcher = place(level, far, ModBlocks.RAILGUN_CATCHER.get(), com.voidreclaimer.railgun.RailgunCatcherBlockEntity.class);
+            Lookup atGun = Lookup.whole(level, pos);
+            Lookup atCatcher = Lookup.whole(level, far);
+            requireMethods(helper, atGun, "Cargo Railgun", "listen", "stopListening", "fire");
+            requireMethods(helper, atCatcher, "Railgun Catcher", "listen", "stopListening", "getLoad");
+            TestComputer byGun = new TestComputer("left");
+            TestComputer byCatcher = new TestComputer("void_reclaimer:railgun_1");
+            TestComputer silent = new TestComputer("right");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(atGun.call(byGun, "listen")[0]) && Boolean.FALSE.equals(atGun.call(byGun, "listen")[0]), "the railgun's listen() answered wrongly");
+                helper.assertTrue(Boolean.TRUE.equals(atCatcher.call(byCatcher, "listen")[0]), "the Catcher's listen() did not answer true");
+                helper.assertTrue(Boolean.FALSE.equals(atCatcher.call(silent, "stopListening")[0]), "stopListening() answered true for a computer that never listened");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            gun.setTarget(new com.voidreclaimer.railgun.SensorLink(net.minecraft.core.GlobalPos.of(level.dimension(), far), net.minecraft.world.phys.Vec3.atCenterOf(far)), null);
+            gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            for (int slot = 0; slot < TestEventListeners.REFUSED_CRATE_STACKS; slot++) {
+                gun.crate().setItem(slot, new ItemStack(net.minecraft.world.item.Items.DIRT));
+            }
+            String refused = gun.fire();
+            helper.assertTrue("refused".equals(refused), "the test's listener did not refuse the shot: " + refused);
+            helper.assertTrue(byGun.events.isEmpty(), "a refused shot was told as fired: " + describe(byGun));
+            gun.crate().clearContent();
+            gun.crate().setItem(3, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 40));
+            gun.crate().setItem(9, new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 3));
+            String answer = gun.fire();
+            helper.assertTrue(answer == null, "the railgun answered " + answer);
+            helper.assertTrue(byGun.events.size() == 1, "the railgun's computer got " + describe(byGun));
+            Object[] fired = byGun.events.get(0);
+            helper.assertTrue(fired.length == 6 && com.voidreclaimer.compat.cc.CCEventBridge.RAILGUN_FIRED.equals(fired[0]) && "vr_railgun_fired".equals(fired[0])
+                    && "left".equals(fired[1]) && Integer.valueOf(far.getX()).equals(fired[2]) && Integer.valueOf(far.getY()).equals(fired[3])
+                    && Integer.valueOf(far.getZ()).equals(fired[4]) && Integer.valueOf(2).equals(fired[5]), "the event reads " + describe(byGun));
+            helper.assertTrue(byCatcher.events.isEmpty(), "the Catcher's computer heard before the crate came: " + describe(byCatcher));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(!byCatcher.events.isEmpty(), "the Catcher's computer has heard nothing"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(catcher.load() == 2, "the Catcher holds " + catcher.load() + " stacks");
+                        helper.assertTrue(byCatcher.events.size() == 1, "the Catcher's computer got " + describe(byCatcher));
+                        Object[] arrived = byCatcher.events.get(0);
+                        helper.assertTrue(arrived.length == 3 && com.voidreclaimer.compat.cc.CCEventBridge.RAILGUN_ARRIVED.equals(arrived[0]) && "vr_railgun_arrived".equals(arrived[0])
+                                && "void_reclaimer:railgun_1".equals(arrived[1]) && Boolean.TRUE.equals(arrived[2]), "the event reads " + describe(byCatcher));
+                        helper.assertTrue(byGun.events.size() == 1 && silent.events.isEmpty(), "the wrong computer heard: " + describe(byGun) + describe(silent));
+                        try {
+                            helper.assertTrue(Boolean.TRUE.equals(atGun.call(byGun, "stopListening")[0]) && Boolean.TRUE.equals(atCatcher.call(byCatcher, "stopListening")[0]),
+                                    "stopListening() did not answer true");
+                        } catch (LuaException e) {
+                            helper.fail("Lua error: " + e.getMessage());
+                        }
+                        helper.assertTrue(com.voidreclaimer.compat.cc.ListeningComputers.count(level, pos) == 0 && com.voidreclaimer.compat.cc.ListeningComputers.count(level, far) == 0,
+                                "a list was not emptied");
+                        clear.run();
+                        helper.succeed();
+                    });
+        });
+    }
+
     private static String describe(TestComputer computer) {
         return computer.events.stream().map(Arrays::deepToString).toList().toString();
     }

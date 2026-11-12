@@ -31,13 +31,13 @@ public final class FabricatorPeripheral implements GenericPeripheral {
      */
     @LuaFunction
     public final boolean listen(FabricatorBlockEntity fabricator, IComputerAccess computer) {
-        return fabricator.getLevel() != null && ListeningComputers.listen(fabricator.getLevel(), fabricator.getBlockPos(), computer);
+        return ListeningComputers.listen(fabricator, computer);
     }
 
     /** Ends {@link #listen} for the calling computer; false if it was not listening. */
     @LuaFunction
     public final boolean stopListening(FabricatorBlockEntity fabricator, IComputerAccess computer) {
-        return fabricator.getLevel() != null && ListeningComputers.stop(fabricator.getLevel(), fabricator.getBlockPos(), computer);
+        return ListeningComputers.stop(fabricator, computer);
     }
 
     /** The queue, the job being worked first: one {recipe, name, count, progress} each, progress from 0 to 1. */
