@@ -210,7 +210,7 @@ public final class RelayGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aListeningComputerHearsItsRelay(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(176_800, 80, 0);
+        BlockPos pos = new BlockPos(176_700, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             RelayBlockEntity relay = place(level, pos);
