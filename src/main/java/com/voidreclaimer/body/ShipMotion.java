@@ -49,6 +49,7 @@ public final class ShipMotion {
         Level level = body.level();
         ShipMotion motion = of(level);
         long tick = level.getGameTime();
+        motion.forget(tick);
         for (SubLevelAccess ship : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(body.getBoundingBox().inflate(WATCH_REACH)))) {
             motion.see(ship, tick);
         }
@@ -90,6 +91,20 @@ public final class ShipMotion {
             seen.removeFirst();
         }
         return seen;
+    }
+
+    /**
+     * Drops every ship not seen within the window as of game tick {@code tick}: one that has gone, or is far from every body. Nothing
+     * reads poses that old, so only the map shrinks. One seen "after" {@code tick} goes too: it is another world's, left in this
+     * session, and its ticks mean nothing here.
+     */
+    void forget(long tick) {
+        ships.values().removeIf(seen -> seen.isEmpty() || seen.peekLast().tick() < tick - LONG_TICKS || seen.peekLast().tick() > tick);
+    }
+
+    /** How many ships this side keeps poses of. */
+    int kept() {
+        return ships.size();
     }
 
     /** How far {@code point}, in the ship's own coordinates, goes in a tick, as of game tick {@code tick}. */

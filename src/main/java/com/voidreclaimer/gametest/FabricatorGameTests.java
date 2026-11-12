@@ -1031,6 +1031,50 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * The goggles and Jade say how many saved things a Fabricator keeps for a missing mod (i141), on the server and on a client,
+     * which is sent the count alone and none of the things. A Fabricator that keeps none says nothing of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theGogglesSayWhatIsKeptForAMissingMod(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_740, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            try {
+                var registries = level.registryAccess();
+                helper.assertTrue(unreadLine(fabricator) == -1, "a Fabricator that keeps nothing unread says " + unreadLine(fabricator));
+                helper.assertTrue(!fabricator.getUpdateTag(registries).contains("unread_held"), "the client is sent a count of nothing");
+                fabricator.keepUnread(List.of(goneItem("gone_mod:item"), goneComponent("minecraft:stick")));
+                helper.assertTrue(unreadLine(fabricator) == 2, "the server's line counts " + unreadLine(fabricator) + ", not 2");
+                CompoundTag sent = fabricator.getUpdateTag(registries);
+                helper.assertTrue(!sent.contains("unread_output"), "the client is sent the unread things themselves");
+                FabricatorBlockEntity client = new FabricatorBlockEntity(pos, fabricator.getBlockState());
+                client.loadCustomOnly(sent, registries);
+                helper.assertTrue(client.unreadHeld() == 0, "the client holds " + client.unreadHeld() + " unread things");
+                helper.assertTrue(unreadLine(client) == 2, "the client's line counts " + unreadLine(client) + ", not 2");
+                // The count is never saved: a save read back counts what it really holds.
+                CompoundTag saved = fabricator.saveCustomOnly(registries);
+                helper.assertTrue(!saved.contains("unread_held"), "the count is saved");
+            } finally {
+                TestPlayers.remove(player);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** The count in the "kept for a missing mod" line of what the goggles and Jade show, or -1 without the line. */
+    private static int unreadLine(FabricatorBlockEntity fabricator) {
+        List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
+        fabricator.addMachineLines(lines);
+        for (var line : lines) {
+            if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
+                    && said.getKey().equals("goggles.void_reclaimer.fabricator.unread")) {
+                return (Integer) said.getArgs()[0];
+            }
+        }
+        return -1;
+    }
+
     private static CompoundTag goneComponent(String id) {
         CompoundTag item = goneItem(id);
         CompoundTag components = new CompoundTag();

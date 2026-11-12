@@ -178,6 +178,11 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
   or a module's weather list. Each is a few lines in `DatapackChecks.problems`; say if they are wanted.
 - **A command for the same list** (`/voidreclaimer debug datapack`), so a pack maker can check after `/reload` without
   restarting: the check runs only at server start today.
+- **A serial number for each command** (the reviewer's): each command call returns a rising id, carried in `vr_autopilot_done` and on the event. Why: `replaced` is told after the new command stands and CC events arrive late, so a script cannot tell whether an end is about the command it just gave or the one before.
+- **A "self" flag on the end** (the reviewer's): a third argument saying the Helm's own script caused it (`clearAutopilot`, a command of another name). Why: it answers the pending question about a script hearing its own clear as noise, without taking the end off the game bus.
+- **The script's state as a pure class with a table-driven unit test** (already in "Ideas for the owner"; the review adds weight): ends are now told from about ten places, and both older bugs found were "the match goes with the command" transitions such a test would have caught.
+- **`DockingAutopilots.flying` prunes its map on every call**, now for every Helm under any command: fine today, worth one prune a tick if scripted fleets grow.
+- **`getAutopilot()` could say how the last command ended** (`lastEnd = { command, reason }`), for a script that polls and does not listen. Small, server only.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -533,6 +538,20 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`-PwithoutCC` is a new Gradle switch.** Default taken: added and listed in `docs/debug-commands.md`, since without it the fix cannot be seen to work. Say if it should go.
 - **A dangling id only warns** (my default): the entry stays loaded exactly as before, so no pack that works today breaks.
   The other way is to drop the entry, or to refuse to start; say if either is wanted.
+- **The Fabricator's "kept for a missing mod" line (i141):** yellow (the caution colour), on the goggles and Jade only,
+  not on the Fabricator's screen; one number for everything kept (whole jobs and single items together); the words are
+  "N kept for a missing mod". Default taken: as written. Say if the screen should show it too, or if it should say
+  that breaking the block loses them.
+- **Where the tooltip command lives (i132):** the idea said "such as `/vrclient tooltip`"; there is no `/vrclient`, and
+  every client debug command is under `/vrphoto`. Default taken: `/vrphoto tooltip [item]`, main hand only (no offhand
+  or slot argument). Say if you want a separate `/vrclient` root for client commands that are not about photos.
+- **The reason words for an autopilot command's end (n1112l).** Built with `cleared`, `replaced`, `pilot`, `script_lost`, and `docked` reused for a clamp taking the vessel under any command (the command's name says which). Other choices: a word of its own for the clamp under another command; a word of its own for another computer taking the Helm (now `replaced`). Words are strings, so a rename is one constant and the docs, but scripts written meanwhile would break.
+- **A script hears its own `clearAutopilot()` as `vr_autopilot_done ... cleared`.** The assignment said every end. If that is noise for scripts, the default to fall back to is: told on the game bus, not queued to the computer that made the call.
+- **A renewal is not an end.** `faceDirection` or `holdPosition` given again with new numbers by the same computer tells nothing, and so does `matchVelocity` given again even when it picks another vessel. The other choice, an end whenever the numbers change, would tell `replaced` every time a script renews `holdPosition()`.
+- **A command that goes with its Helm (block broken, chunk unloaded) is still not told.** The script is not saved, so an unload ends the command silently, as before. Telling it would need the Helm's removal to tell breaking from unloading.
+- **Where `debug layers` lives (i156):** the idea called it `debug layers`; layers exist only on the client, so it is
+  `/vrphoto layers`, with the other client debug commands. Default taken: as built.
+- **Seen in the headless client (2026-11-12):** `/vrphoto layers` listed 60 layers in the log, ours, vanilla's, Create's and its addons', none hidden. A hidden layer's "(hidden)" is held by `LayerCensusTest` only.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4015,6 +4034,113 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
 - **Not seen in the game:** the command typed by hand, and the Fabricator's screen with a planted item.
 - **Left of i192:** `link census` counting Fabricators' unread entries (`ItemCensus` is compared for equality in many link
   tests, so it wants a careful pass), and the strict "can't be read" rule written beside extensibility rule 9.
+
+## Fabricator: the goggles say "N kept for a missing mod" (i141)
+- **The line.** A Fabricator that keeps saved things it can't read (a job, a job's items or the output's items, from a mod
+  that has gone) now says so on Create's goggles and in Jade, in yellow: "N kept for a missing mod". So a player sees why
+  items seem gone before breaking it, which loses them. With none kept there is no line.
+- **How the client knows.** The client is still sent none of the unread things. The update tag carries their count alone
+  (`unread_held`, written only when above zero, never saved); `addMachineLines` shows the larger of that and
+  `unreadHeld()`, so the server and the client build the same line. The Fabricator's own check every `SYNC_TICKS` sends
+  the change.
+- **Test:** `FabricatorGameTests.theGogglesSayWhatIsKeptForAMissingMod`: no line and no count with nothing kept; with two
+  kept, the server's line says 2, the update tag holds no `unread_output`, and a block entity loaded from that tag holds
+  nothing unread yet says 2; a save holds no count. Seen to fail with the count sent as 0, and with the unread things
+  left in the update tag.
+- `docs/design/replicator-and-tools.md` ("Saved jobs") says it.
+- **Not seen in the game:** the line under real goggles and in Jade. `/void_reclaimer fabricator unreadable <pos>` shows it.
+
+## `ShipMotion` forgets ships it no longer sees (i055)
+- **What changed.** `body/ShipMotion` kept a gone ship's last poses for the whole session. `watch`, which each body runs
+  every tick, now first drops every ship not seen within the 20-tick window (`forget`). Nothing reads poses that old, so
+  speeds, spin and `history` are as before; only the map shrinks. It runs every tick and not at a world unload, so it
+  needs no event and is the same on both sides.
+- **A second case it closes.** The map is one per side for the session, keyed by ship id with game ticks. Poses from a
+  world left in this session whose game time was ahead of the next world's are dropped at once: before, a ship with the
+  same id there would have been measured against them.
+- **Tests:** `ShipMotionTest.aShipNotSeenForTheWindowIsForgotten` (kept through 20 ticks, dropped at 21, the ship still
+  near keeps its history) and `aShipSeenInAnotherWorldsFutureIsForgotten`. Both seen to fail with `forget` cut down to
+  empty entries only. `aBodyKeepsTrackOfAShipBeforeTouchingIt` and four spin tests pass with it.
+- **Not tested:** that `watch` calls `forget`; it needs Sable's lookup, so no unit test reaches it, and the server's map
+  is shared by a whole GameTest run.
+
+## Debug: `/vrphoto tooltip [item]` prints a tooltip as text (i132)
+- **The command.** `/vrphoto tooltip` prints the tooltip of what the main hand holds; `/vrphoto tooltip <item>` that of any
+  item written as `/give` takes it, components in brackets included. The lines are the ones the game would draw (other
+  mods' lines, and the advanced ones when F3+H is on), numbered, in chat and in the log under `[tooltip]`; a blank line
+  reads "(blank)" and a coloured line ends with its colour. An empty hand says "Nothing in the main hand". It does not
+  enter photo mode. In the headless client: `tools/client-test/quick.sh cmd "/vrphoto tooltip"`, then grep the log.
+- `client/debug/TooltipText` is the pure formatter (`TooltipTextTest`); `client/camera/PhotoScript` holds the command, with
+  the other client debug commands. `docs/debug-commands.md` lists it (`DebugCommandsListedTest` failed until it did).
+- **Seen in the headless client:** an empty hand, a held compass, `minecraft:diamond_sword` (six lines, the blank one and
+  the colours said) and a stick with a custom name in brackets.
+
+## GameTest failures say the game tick (i020, the first half)
+- **The line.** After the game's own "NAME failed at X, Y, Z! ..." the log now has "NAME failed in game tick N, M ms into
+  the test" (`gametest/TickReporter`, set as the reporter when the GameTest server is about to start, and nowhere else).
+  It hands every call on to the game's own reporter first, so nothing that reads "failed at" changes.
+- `tools/verify.sh` and `tools/ci-local.sh` print that line with the failure.
+- **Tests:** `TickReporterTest` (the words). Seen in a real run: a test made to fail printed
+  "thedebugcommandplantsunreadableitems failed in game tick 34, 379 ms into the test" under the game's line.
+- **Left of i020:** a log line when a ship is assembled or removed. It needs a hook on Sable's side that we do not use
+  yet; the line in `docs/approved-ideas.md` now says so.
+
+## CC: every end of an autopilot command is told, with its cause (n1112l, 2026-11-12)
+`HelmAutopilotEndedEvent`, and `vr_autopilot_done` to a computer listening to the Helm, were told only for a command's own end (`out_of_range`, `refused`, `docked` for `approachDock`). A script that lost its command to a pilot, to another computer or to its own crash heard nothing. Now every end is told once.
+
+- **New reason words** (constants on the event, mirrored on `ship/Autopilot`):
+  - `cleared`: the script ended the command (`clearAutopilot`), let go of the Helm (`clearInput`), or the match `matchVelocity` kept pace with was ended by hand (`clearMatchedVessel`, a `matchNearestVessel` that found none).
+  - `replaced`: a command of another name from the same computer took its place, or another computer took the Helm, with a command or without (`setInput`, `setDampener`, `setRcsLock`).
+  - `pilot`: a player took the chair.
+  - `script_lost`: the computer was cut off, or silent past `helmScriptTimeout`.
+  - `docked` now also for a clamp that takes the vessel under any command, not only `approachDock`'s own clamp.
+- **A renewal is no end.** A command of the same name given again by the same computer goes on and tells nothing: scripts renew `faceDirection` and `holdPosition` that way, with new numbers, every few seconds.
+- **Where they are posted** (`ship/HelmBlockEntity`): `tellEnded` from `scriptAutopilot`, the three input setters (`tellTaken`), `clearAutopilot`, `clearScript`, `dropPaceCommand`, `scriptLost` and the tick that idles a script which cannot fly. Each posts after the Helm's state is set, so a listener that reads the Helm sees it as it now is.
+- **`ship/DockingAutopilots`** now follows every Helm under any command, keyed by ship and Helm block (it was one Helm a ship), and a command says it stands from the call that gives it (`scriptAutopilot`), not from the Helm's next tick: a clamp can take the vessel in between.
+- `getShip()` on the event can be null: a Helm on no ship keeps a command and can have it ended.
+- **Not told:** a command that goes with its Helm, the block broken, its chunk unloaded or the server stopped.
+- Docs: `docs/CC_PERIPHERALS.md` (`vr_autopilot_done`), `docs/design/extension-points.md` (the event's row), `docs/design/ships-and-stations.md` ("The autopilot").
+
+**Tests** (`AeronauticsGameTests`, aero suite):
+- `aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd` now expects the five ends in order (`cleared`, `replaced` twice, `cleared` for the match ended by hand, `out_of_range`), on the bus and at the listening computer.
+- `aDockAfterTheScriptEndedItsApproachIsNotToldAsTheCommandsEnd` now expects `approachDock cleared` and no `docked`.
+- New: `aClampTakingAShipUnderAnotherCommandEndsThatCommandDocked` (X 365_000), `aPilotTakingTheSeatEndsAScriptsCommandAndTellsOfIt` (362_000), `aLostScriptsCommandIsToldAsEnded` (363_000), `aCommandGivenAgainGoesOnAndOneTakenAwayIsToldReplaced` (364_000).
+
+- New after the review: `aClampTakingAShipThatHeldAWhileEndsItsHoldDocked` (367_000; the hold stands ten ticks before the dock, so only the Helm's tick has spoken for it) and `anotherComputersMatchVelocityKeepsItsMatchUntilAPilotSits` (368_000).
+
+**Review** (the reviewer agent, Opus; nothing blocking). Three fixes came of it, two for bugs older than this change that it would now have told scripts of:
+- Another computer's `matchVelocity()` answered true and lost its match in the same call (the takeover dropped it), so it ended `out_of_range` a tick later. The match is now set after the takeover.
+- A pilot taking the seat from a script's `matchVelocity` left the match behind, so the pilot's dampener kept pace with the script's vessel. The match now goes with the command.
+- A Helm that is gone (its vessel docked, its block broken) tells nothing more: a computer's call that still reaches the old block entity can no longer tell a second end after `docked`. No test covers this one (the test listener does not record an end with no ship).
+- Docs made exact: where each reason is posted from, what stands after `replaced`, and that a vessel taken apart by something other than a clamp is not told.
+
+**Seen to fail** (`tools/fault.py`, cold): ten faults, ten caught, and after the review three more, three caught: the tick speaking to `DockingAutopilots` for `approachDock` only (the held-a-while test: "the game bus was told [approachDock cleared]"), the match set before the takeover, and the match left behind under a pilot. No `pilot` tell from the tick; no `script_lost` tell; the same-name rule dropped both ways (every new command an end; no end for a command of another name); no tell when another computer takes the Helm; `DockingAutopilots` back to `approachDock` only; no word to `DockingAutopilots` from the call that gives a command (the first form of the dock test did not catch this one, the approach's own line was still fresh, so the test now ends the approach six ticks before the hold); no `cleared` from `clearAutopilot`, from `clearInput`, from a match ended by hand.
+
+**In-game check still owed (client):** a real computer running `os.pullEvent("vr_autopilot_done")` while a player sits down at its Helm, and while its own program calls `clearAutopilot()`.
+
+## Known issues
+- Not covered by a test (the reviewer's list): `pilot` told from a script's own call while a pilot sits; a ship with two Helms taken by a clamp; a Helm on no ship (an end with no ship); a gone Helm telling nothing.
+- `aLostScriptsCommandIsToldAsEnded`'s lost computer never listened, so "it hears nothing" is not checked there.
+
+## The log says when a ship joins or leaves a level (i020, the second half)
+- **The owner's answers (2026-11-12, the running page):** "Build the ship lines next", then "Also in the real game, at
+  debug level".
+- **The lines.** `[ships] ship 1a2b3c4d added to LEVEL in game tick N`, and `unloaded from` (still in the save) or
+  `removed from` (gone for good) when it leaves (`ship/ShipLog`, started beside `Relays.init()`). They come from Sable's
+  public observer (`SubLevelObserver`, the hook `link/Relays` already uses), so no new hook on Sable's side was needed.
+- **At debug level, everywhere.** A player's `latest.log` stays quiet; `debug.log`, and every dev, GameTest and CI run
+  (which log at debug level), have them. "Added" covers a ship newly assembled and one loaded from the save: the observer
+  does not tell them apart.
+- **Tests:** `ShipLogTest` (the words). Seen in a real GameTest run's log.
+- i020 is done and off `docs/approved-ideas.md`.
+
+## Debug: `/vrphoto layers` lists every HUD layer (i156)
+- **The command.** `/vrphoto layers` prints every HUD layer of the next frame, ours, vanilla's and other mods', numbered in
+  the order drawn, in chat and the log (`[layers]`), with "(hidden)" after one whose drawing was cancelled: by the client
+  config's `hud.hiddenLayers`, by the goggles rule at a Helm, or by another mod. The ids are the ones `hiddenLayers` takes.
+- **How.** `client/debug/LayerCensus` listens to NeoForge's layer event last of all, cancelled ones included, for one frame
+  when asked, and prints at the frame's end. It reads no private field of the game. `lines` is pure (`LayerCensusTest`).
+- `docs/debug-commands.md` lists it; `docs/design/ui.md` ("Hiding a layer") points to it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

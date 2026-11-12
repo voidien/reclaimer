@@ -27,7 +27,7 @@ The rules for tests are in `CLAUDE.md`, "Testing": every phase adds GameTests, e
 - `./gradlew runGameTestServer` (or `tools/gametest.sh main`): look for `All N required tests passed`. `-PgametestFilter=ZeroGMining` runs only the tests whose class or method name contains the text (comma-separated alternatives, ignoring case): about 30 s for one class. `-PgametestHeap=12G` runs the server in another heap (default 8G, `build.gradle`). `-PgametestChunkSaves` runs real chunk saves and a real stop, as CI does on `main`: use it when a suite passes locally but fails after merging. A test that passes with saves and fails without them is using a chunk it holds no ticket on. Deleting `run/world` gives a fresh world, as on CI.
 - `./gradlew runGameTestAeronautics` (or `tools/gametest.sh aero`): the Aeronautics suite, separate world in `run-aero/`, own CI job.
 - `./gradlew runData`: commit the output in `src/generated/resources`. CI fails if it's stale.
-- For a GameTest failure, grep the log for `failed at` and the message.
+- For a GameTest failure, grep the log for `failed at` and the message. The line after it, `failed in game tick N`, gives the game tick, to set against other log lines (`TickReporter`). A ship joining or leaving a level logs `[ships] ship 1a2b3c4d added to|unloaded from|removed from LEVEL in game tick N` (`ship/ShipLog`, at debug level).
 
 ## Writing GameTests
 - **Kinetic block entities:** Create resets the speed of a block with no source, so a test sets the speed before every tick (`MachineGameTests.tick`). Call `tick()` once first so the block settles onto the network.

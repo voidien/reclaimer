@@ -459,6 +459,7 @@
   "goggles.void_reclaimer.fabricator.output": "%s items to take",
   "goggles.void_reclaimer.fabricator.powered": "On Forge Energy: %sx as fast",
   "goggles.void_reclaimer.fabricator.queue": "Queue: %s of %s",
+  "goggles.void_reclaimer.fabricator.unread": "%s kept for a missing mod",
   "goggles.void_reclaimer.fabricator.waiting": "%s is done: no room to put it",
   "goggles.void_reclaimer.gravity_generator.dark": "Dark: it needs Forge Energy",
   "goggles.void_reclaimer.gravity_generator.field": "%s field, %s, strength %s%%",
