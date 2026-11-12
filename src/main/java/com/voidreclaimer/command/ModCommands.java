@@ -307,7 +307,12 @@ public final class ModCommands {
             case "raise" -> com.voidreclaimer.debug.VillageReadout.raise(level, monolith);
             case "power" -> com.voidreclaimer.debug.VillageReadout.power(monolith);
             case "hurry" -> com.voidreclaimer.debug.VillageReadout.hurry(level, monolith);
-            default -> { }
+            default -> {
+                if (action.startsWith("trust ") && !monolith.debugStandFor(Integer.parseInt(action.substring(6)))) {
+                    source.sendFailure(Component.literal("It isn't raised yet, or trust per day is 0 in the config"));
+                    return 0;
+                }
+            }
         }
         com.voidreclaimer.debug.VillageReadout.lines(level, monolith).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
@@ -530,7 +535,9 @@ public final class ModCommands {
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
                                 .then(Commands.literal("power").executes(ctx -> village(ctx.getSource(), "power")))
-                                .then(Commands.literal("hurry").executes(ctx -> village(ctx.getSource(), "hurry"))))
+                                .then(Commands.literal("hurry").executes(ctx -> village(ctx.getSource(), "hurry")))
+                                .then(Commands.literal("trust").then(Commands.argument("trust", IntegerArgumentType.integer(0, com.voidreclaimer.monolith.Trust.MOST))
+                                        .executes(ctx -> village(ctx.getSource(), "trust " + IntegerArgumentType.getInteger(ctx, "trust"))))))
                         .then(Commands.literal("prospect")
                                 .executes(ctx -> prospect(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())

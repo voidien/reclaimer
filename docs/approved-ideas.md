@@ -44,7 +44,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i011) **Climbing a pylon's shaft while looking up doesn't work (T14):** thrust follows the body's own up, so looking up and pressing Space pushes into the wall. It reads as a bug to anyone in a shaft.
 - (i043) **A later milestone for the Bio Engine:** nothing comes after Earthfall yet, so it has only a high price to hold it back.
 - (i068) **A log when the first Monolith rises:** nothing marks the moment, though it is the first thing built on healed ground.
-- (i092) **A Monolith a datapack can grow:** the village shows three houses because trust starts at five per healed sector. A config or command to set a Monolith's trust would let the showcase show a full eight-house village.
 
 ### Saves, code and extension points
 

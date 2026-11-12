@@ -202,6 +202,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
   airship will creep however the sleep question ends: in the test the hull had crept about a tenth of a block in 15 seconds.
 - The corrector pushing a held hull into what holds it may also explain small creeping of docked or clamped ships far from the origin; worth one GameTest (a ship pressed on a wall by a thruster in deep space) when the fix is built.
 - **A corner-first crash breaks very little, at any speed (from the bench above):** a deck turned 30 or 45 degrees breaks 1 to 3 glass blocks at 8 b/s and the same at 30 b/s, then stops dead; flat-on it breaks all 9 it meets at every speed. So what a crash breaks goes by how many blocks touch, hardly by speed, between 8 and 30 b/s. If a fast crash should plough deeper, the bench is now there to tune it against. Nothing changed.
+- The showcase's village exhibit (`debug/showcase/earth/VillageExhibit`) could call this to show all eight houses; not changed, as the exhibit's look is yours.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4486,6 +4487,12 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 | 45 | 3 | 3 | 3 | 3 | 1 / 1 / 3 / 3 |
 
 - In every case the deck ended nearly stopped (under 2.5 b/s along its way), at 30 b/s too.
+
+## A debug command sets a Monolith's trust (i092, 2026-11-12)
+- `/void_reclaimer debug village trust <0..100>`: the Data Monolith of the sector you're in has then stood as many days as reach that trust with the sectors healed now (`MonolithBlockEntity.debugStandFor`, `Trust.daysFor`), so the showcase can show a full eight-house village; `debug village hurry` then makes each house due. It only moves the saved "raised at" time back: no new saved field, and trust stays worked out as before.
+- It can't go under what the healed sectors already give, and fails with a line when the Monolith isn't raised or trust per day is 0 in the config.
+- Tests: `TrustTest.theDaysForATrustAreTheFewestThatReachIt`, `noDaysReachATrustWhenADayGivesNothing`; `MonolithGameTests.theVillageReadoutRaisesAndHurries` now asks for 40 more trust and checks it (seen to fail with the time not moved).
+- Listed in `docs/debug-commands.md`. Not typed in a client: the command line itself was only compiled; its method is what the GameTest calls.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
