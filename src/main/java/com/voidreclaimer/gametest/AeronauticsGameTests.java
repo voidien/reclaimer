@@ -3009,6 +3009,7 @@ public final class AeronauticsGameTests {
         java.util.UUID[] id = new java.util.UUID[1];
         BlockPos[] helmAt = new BlockPos[1];
         boolean[] docked = new boolean[1];
+        String[] gone = new String[1];
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         holdShip(helper, pos, false, 8000, 500, (player, ship) -> {
             var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
@@ -3057,6 +3058,9 @@ public final class AeronauticsGameTests {
                             + approach.distance() + " blocks out, yaw " + approach.yaw() + ", level " + approach.level() + ", drift " + java.util.Arrays.toString(approach.drift())
                             + ", ready " + approach.ready() + ", refused " + approach.refused() + " at " + tick[0];
                     said[2] = String.valueOf(peripheral.getAutopilot(helm));
+                    if (gone[0] == null && peripheral.getAutopilot(helm) == null) {
+                        gone[0] = "no command from tick " + tick[0] + " (the script's still " + peripheral.hasControl(helm, computer) + ")";
+                    }
                     if (++tick[0] % 60 == 0) {
                         peripheral.setRcsLock(helm, computer, true);
                     }
@@ -3067,6 +3071,9 @@ public final class AeronauticsGameTests {
             List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
                     .map(event -> event.getCommand() + " " + event.getReason() + (event.getHelm().equals(helmAt[0]) ? "" : " at " + event.getHelm() + ", not the Helm's " + helmAt[0])).toList();
             TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            // Every failure's message says how the rig stood, so a run that went wrong before the test's own step can be read.
+            said[1] += "; the command was kept " + kept[1] + ", the Helm said " + said[0] + " then and " + said[2] + " at the end, "
+                    + (gone[0] == null ? "a command to the last" : gone[0]) + ", ends told " + ended;
             check.accept(docked[0], ended);
         });
     }

@@ -1231,8 +1231,10 @@ public final class StationGameTests {
      * A Helm shows the way in to the nearest free clamp (docking mode, UI 5.3): the station's name, how far the hull is from the
      * clamp's face, and how far off it is turned, against the tolerance. When the clamp then turns the ship away for being turned
      * too far, the readout says why.
+     * In a batch of its own: for 12 ticks it sets the config {@code ship.dockingRange} to 1, which every Helm on the server reads, and a
+     * script's {@code approachDock} flying beside it in another test then ended {@code out_of_range} (seen 2026-11-12).
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "docking_range")
     public static void aHelmShowsTheWayInToAClamp(GameTestHelper helper) {
         BlockPos pos = new BlockPos(117_800, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
