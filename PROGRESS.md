@@ -186,6 +186,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - Name the Replicate key where the player looks: in the Codex's Controls page, or as a small "Ctrl+Enter" hint beside the Replicate button when the keyboard was the last input.
 - The first sheet with chat shows that at the smallest GUI (640x480 at 2) three chat lines sit right over the boots readout and reach the far-left signal markers' height; a full chat (ten lines) covers the markers on the left half. Worth a look when the HUD is next tuned: the chat could be narrowed there, or the markers drawn over it.
 - **The same lag for the body and dust syncs** (`/vrphoto synclag` taking a kind): the Body tab reads `BodyData`, which this lag does not hold, so a race between a body change and a queued design can't be made with it yet.
+- **A second test world for the headless client** (`quick.sh world NAME`): leaving one world and joining another is the only way to see a cross-world leak, and `/vrclient statics` is made for exactly that check.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4243,6 +4244,12 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - A row in `docs/debug-commands.md`.
 - **Seen in the client:** with `synclag 5000`, Ctrl+Enter on a Body Blueprint left the queue at 0/5; six seconds later it read 1/5 with the job under way.
 - **The same PR** writes the full CI's result into `HANDOFF.md` (green on 9e5aa54b in 1157 s) and starts the merge counter again.
+
+## One client reset point, and `/vrclient statics` (i102, part one, 2026-11-12)
+- **What:** `client/ClientResets` is the one place client state that belongs to a world is emptied when the player leaves it. A client class registers its state from its static initializer (a name, a count, how to empty it); `ClientResetEvents` empties them all on logout and answers `/vrclient statics`, which lists each by name with how many things it holds.
+- **On it now (six):** the test black hole and the station preview (their own logout handlers are gone), and four that were never cleared: the gravity previews a player switched on (kept by dimension and position, so another world's generator at the same spot showed its field), the launch streaks in the sky, the Cloud Scanner's shapes, and the dust meter's last amounts.
+- **Tests:** `ClientResetsTest` (everything is emptied, one that throws stops nothing, a name registered twice is kept once). **Seen in the client:** `/vrclient statics` listed the six, with the dust meter holding 4 and the rest 0. **Not yet seen across two worlds:** the headless client has one world.
+- **Left of i102:** relic marks, beacons, the Leave Shell confirm, pilot state, holo caches, the boot layer, the death screen's cards. Each needs a look at what it holds and when; one small PR an area. The line in `docs/approved-ideas.md` says so.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
