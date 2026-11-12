@@ -752,19 +752,25 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      */
     private record LogRow(Component title, Component text) {}
 
-    /** The milestones' logs in the order they were reached, then the hints seen, then the systems that came online, each in the order they came. */
+    /**
+     * The milestones' logs in the order they were reached, then the hints seen and the systems that came online as one timeline
+     * ({@link JournalOrder}): those from before times were saved first, hints then systems, as it always read.
+     */
     private List<LogRow> logRows(ReplicatorData data) {
         var access = minecraft.level.registryAccess();
         List<LogRow> rows = new ArrayList<>();
         for (ResourceKey<Milestone> log : data.unlocked()) {
             rows.add(new LogRow(Milestones.logTitle(access, log), Milestones.logText(access, log)));
         }
+        record Timed(long time, LogRow row) {}
+        List<Timed> timed = new ArrayList<>();
         var hints = access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.HINT).orElse(null);
         if (hints != null && minecraft.player != null) {
-            for (ResourceLocation id : minecraft.player.getData(ModAttachments.HINTS).seen()) {
+            com.voidreclaimer.hint.HintData seen = minecraft.player.getData(ModAttachments.HINTS);
+            for (ResourceLocation id : seen.seen()) {
                 com.voidreclaimer.api.hint.Hint hint = hints.get(id);
                 if (hint != null) {
-                    rows.add(new LogRow(Component.translatable("replicator.void_reclaimer.hint_log", hint.title(id)), hint.text(id)));
+                    timed.add(new Timed(seen.time(id), new LogRow(Component.translatable("replicator.void_reclaimer.hint_log", hint.title(id)), hint.text(id))));
                 }
             }
         }
@@ -772,9 +778,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             for (com.voidreclaimer.body.OnlineSystems.Entry entry : minecraft.player.getData(ModAttachments.ONLINE_SYSTEMS).online()) {
                 com.voidreclaimer.client.hud.BootLayer.Row online = com.voidreclaimer.client.hud.BootLayer.row(access, entry);
                 if (online != null) {
-                    rows.add(new LogRow(Component.translatable("replicator.void_reclaimer.online_log", online.name()), online.text()));
+                    timed.add(new Timed(entry.time(), new LogRow(Component.translatable("replicator.void_reclaimer.online_log", online.name()), online.text())));
                 }
             }
+        }
+        for (Timed row : JournalOrder.byTime(timed, Timed::time)) {
+            rows.add(row.row());
         }
         return rows;
     }
