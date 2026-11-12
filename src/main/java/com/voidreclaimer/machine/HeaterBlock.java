@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -69,6 +70,18 @@ public class HeaterBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.HEATER.get(), HeaterBlockEntity::serverTick);
+    }
+
+    /** A broken Heater drops the fuel waiting in it. The piece already burning is spent, and its power goes with the block. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide() && level.getBlockEntity(pos) instanceof HeaterBlockEntity heater) {
+            ItemStack waiting = heater.fuel().extractItem(0, Integer.MAX_VALUE, false);
+            if (!waiting.isEmpty()) {
+                level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, waiting));
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     /** Fuel goes in by hand; anything else falls through to the readout. */

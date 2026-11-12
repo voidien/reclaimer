@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import com.simibubi.create.content.processing.recipe.HeatCondition;
 import com.voidreclaimer.VoidReclaimer;
@@ -9,13 +10,16 @@ import com.voidreclaimer.compat.cc.HeaterPeripheral;
 import com.voidreclaimer.machine.HeaterBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModMaterials;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -101,6 +105,33 @@ public class HeaterGameTests {
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * A broken Heater drops the fuel waiting in it, all of it and once. A change of its own state (the heat level a Basin reads)
+     * is not a break and drops nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBrokenHeaterDropsItsFuel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(217_000, 300, 48);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            AABB around = new AABB(pos).inflate(3.0);
+            level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(heater.fuel().insertItem(0, new ItemStack(ModMaterials.CARBON_FLAKES.get(), 7), false).isEmpty(), "it refused Carbon Flakes");
+            level.setBlock(pos, level.getBlockState(pos).setValue(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.KINDLED), 3);
+            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, around).isEmpty(), "a change of heat dropped the fuel");
+            helper.assertTrue(level.getBlockEntity(pos) instanceof HeaterBlockEntity still && still.fuel().getStackInSlot(0).getCount() == 7,
+                    "a change of heat lost the fuel");
+            level.destroyBlock(pos, false);
+            List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, around);
+            int flakes = dropped.stream().filter(item -> item.getItem().is(ModMaterials.CARBON_FLAKES.get())).mapToInt(item -> item.getItem().getCount()).sum();
+            dropped.forEach(ItemEntity::discard);
+            helper.assertTrue(flakes == 7, "a broken Heater with 7 Carbon Flakes waiting dropped " + flakes);
+            helper.succeed();
         });
     }
 }
