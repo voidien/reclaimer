@@ -821,7 +821,8 @@ public final class HeldPlayerGameTests {
      * answers of 2026-11-11): a cow's landing moves a sleeping deck along its own down, and a calf's, an eighth of the cow's box, far
      * less. Before that, on the same deck, three landings push nothing: an armour stand's, since only mobs and bodies have a mass here;
      * a cow's whose {@code ShipPushedEvent} a listener cancels; and a cow's ten-block fall from rest inside the field, which the
-     * field's pull on the deck cancels.
+     * field's pull on the deck cancels. That last landing still posts its event, with a zero push and the speed it landed with
+     * (the owner's answer of 2026-11-12).
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "held_mob_landing_push")
     public static void aMobsHardLandingPushesTheDeckByItsSize(GameTestHelper helper) {
@@ -836,12 +837,16 @@ public final class HeldPlayerGameTests {
                 quiet.addTag(TestEventListeners.NO_SHIP_PUSH);
                 var calf = net.minecraft.world.entity.EntityType.COW.create(space);
                 calf.setBaby(true);
+                var fromRest = net.minecraft.world.entity.EntityType.COW.create(space);
+                fromRest.addTag(TestEventListeners.LOG_SHIP_PUSH);
+                TestEventListeners.SHIP_PUSH_LOG.clear();
                 mobLandsOn(helper, space, deck, net.minecraft.world.entity.EntityType.ARMOR_STAND.create(space), 0.5, () -> {
                     after[0] = speedAlong(deck, down);
                     mobLandsOn(helper, space, deck, quiet, 0.5, () -> {
                         after[1] = speedAlong(deck, down);
-                        mobLandsOn(helper, space, deck, net.minecraft.world.entity.EntityType.COW.create(space), 0.0, () -> {
+                        mobLandsOn(helper, space, deck, fromRest, 0.0, () -> {
                             after[2] = speedAlong(deck, down);
+                            List<double[]> posted = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
                             mobLandsOn(helper, space, deck, calf, 0.5, () -> {
                                 after[3] = speedAlong(deck, down);
                                 mobLandsOn(helper, space, deck, net.minecraft.world.entity.EntityType.COW.create(space), 0.5, () -> {
@@ -855,6 +860,9 @@ public final class HeldPlayerGameTests {
                                     helper.assertTrue(Math.abs(after[0]) < 1.0e-4, "an armour stand's landing pushed the deck: " + facts);
                                     helper.assertTrue(Math.abs(after[1]) < 1.0e-4, "a cancelled landing pushed the deck: " + facts);
                                     helper.assertTrue(Math.abs(after[2]) < 1.0e-4, "a fall from rest inside the field pushed the deck: " + facts);
+                                    helper.assertTrue(posted.size() == 1 && posted.get(0)[2] == 1.0 && posted.get(0)[0] == 0.0
+                                            && posted.get(0)[1] * 20.0 >= Config.BODY_LAND_SPEED.get(), "a fall from rest should post one landing with a zero push "
+                                            + "and its landing speed; posted " + posted.stream().map(java.util.Arrays::toString).toList());
                                     helper.assertTrue(byCalf > 1.0e-4, "a calf's hard landing did not push the deck: " + facts);
                                     helper.assertTrue(byCow > 0.01 && byCow > 3.0 * byCalf, "a cow did not push far harder than a calf: " + facts);
                                     helper.succeed();
