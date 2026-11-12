@@ -568,6 +568,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Swatches wait for words.** A swatch as a Tab stop needs something for the narrator to read. Default taken: left click-only. Options: "Colour 3 of 8" (one new lang key), or a name per colour (eight keys, yours to word).
 - **i004, how the Journal should sort once hints have times too:** my default for part two is one list by time, with rows from before times were saved first, in their old order (hints, then systems). The milestones' logs would stay first as now, unless you want them in the same timeline (they have no saved time either).
 - **When "Working, low" shows (i165).** Default taken: under `homeBelow` (20%), the level a drone goes to charge at, so it marks a drone that has nowhere to charge. The idea's words were "before the drone turns for home": an earlier warning (say from 30%) needs a new number, which is yours. Also: the mark keeps the ✓ of the idea's wording, in amber; ▲ would match the other caution marks.
+- **Toasts over the signal map (i162): the map moves, not the toast.** Default taken, as I recommended on 2026-11-12: the corner steps down under our toasts. The other way was to draw the toast under the map. Also yours: whether the step should slide rather than jump.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4352,6 +4353,13 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 ## The Anchor label over a distance number is gone (i184, 2026-11-12)
 - Nothing to build: the shared label placer of 2026-11-11 (`HudKeepOut.label`) already fixed it, and the entry only waited for a shot. Shot now with `quick.sh hud anchorlabel marks`: at all eight GUI sizes the three Anchor labels ("Anchor Omega 112 b", "Algol Anchor 113 b", "Anchor Mintaka 113 b") stack a line apart, and none sits over another's distance. i184 is off `docs/approved-ideas.md`.
 - Still as the known issue says: at GUI 427 x 240 the top label comes right up under Jade's box.
+
+## The signal bars and map step down under our toasts (i162, 2026-11-12)
+- A milestone toast (and a notice toast) drew over the signal map at the top right for its ten seconds. Now the whole top right corner (`HudCorners.topRight`: the signal bars and the map) starts under the lowest of our toasts on show, and comes back up when it has gone.
+- How: each of our toasts says where its bottom edge is as it draws (`HudCorners.noteToast`, read from the toast's own pose, so no reach into vanilla's hidden toast list); the pure `client/hud/ToastClearance` keeps the lowest for a few frames (`ToastClearanceTest`, five tests). The marks' keep-out box follows, since it is read through the same pose. The state is on `ClientResets` ("toast clearance").
+- Seen in the headless client at GUI 427 x 240: with a Signal Mapper fitted, the map sat at the top right; a granted milestone's toast came in and the map drew under it, whole.
+- **Not seen:** two toasts at once, the corner at other GUI sizes or with HUD scale above the GUI scale, and the signal bars (the test player has no link).
+- Known limits: vanilla's own toasts (advancements, recipes) say nothing and still draw over the corner; the corner steps at once, with no slide; on the smallest GUI a tall toast pushes the map past the screen's upper half.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
