@@ -1973,6 +1973,12 @@ public final class AeronauticsGameTests {
     /** The same with {@code charge} FE in each thruster: none and they can't fire. */
     private static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, int charge, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
                                  java.util.function.Consumer<List<String>> then) {
+        holdShip(helper, pos, holdsOn, charge, HOLD_TICKS, act, then);
+    }
+
+    /** The same, looked at {@code ticks} after {@code act}. */
+    private static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, int charge, int ticks, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
+                                 java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -2019,7 +2025,7 @@ public final class AeronauticsGameTests {
                     whenAboardTicks(helper, space, pos, 0, () -> {
                         act.accept(player, shipNamed(space, pos));
                         log.add("acted");
-                        helper.runAfterDelay(HOLD_TICKS, () -> {
+                        helper.runAfterDelay(ticks, () -> {
                             List<String> info = command(server, space, pos, "sable info " + shipSelector(pos));
                             removeShip(server, space, pos);
                             TestPlayers.remove(player);
@@ -2736,6 +2742,126 @@ public final class AeronauticsGameTests {
             } else {
                 helper.succeed();
             }
+        });
+    }
+
+    /**
+     * CC item 2, PR I: {@code approachDock()} flies a vessel in to a Docking Clamp. The rig's ship, its pilot up, stands with its bow
+     * three and a half blocks south of the cell in front of a station's clamp, two blocks to the east of the line in and turned 20
+     * degrees off it. With a redstone signal at the clamp the script's command turns it square, takes it across and in, and the clamp
+     * takes it: the game bus is told once ({@code HelmAutopilotEndedEvent}, {@code approachDock}, {@code docked}). Before the station
+     * is there the answer is false.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockFliesInUntilTheClampTakesTheShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(354_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        approachDock(helper, pos, true, said, kept, (docked, ended) -> {
+            if (kept[0]) {
+                helper.fail("approachDock answered true with no clamp in range");
+            } else if (!kept[1] || !"{command=approachDock}".equals(said[0])) {
+                helper.fail("beside a clamp approachDock was kept " + kept[1] + ", and the Helm said " + said[0]);
+            } else if (!docked) {
+                helper.fail("the clamp did not take the ship; " + said[1]);
+            } else if (!ended.equals(List.of("approachDock docked"))) {
+                helper.fail("the ship docked, the game bus was told " + ended);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * CC item 2, PR I: a clamp with no redstone signal would not take the vessel, so {@code approachDock()} lines it up and waits
+     * three blocks out, never touching: the command stands, nothing docks and no end is told.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockWaitsOffAClampThatWouldNotTakeIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(355_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        approachDock(helper, pos, false, said, kept, (docked, ended) -> {
+            if (!kept[1] || docked || !ended.isEmpty()) {
+                helper.fail("at a clamp with no signal approachDock was kept " + kept[1] + ", docked " + docked + ", ends told " + ended);
+            } else if (!"{command=approachDock}".equals(said[2])) {
+                helper.fail("waiting off the clamp the Helm said " + said[2]);
+            } else if (!said[1].startsWith("waits")) {
+                helper.fail("the ship does not wait lined up three blocks out: " + said[1]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The rig for {@code approachDock}: the autopilot's ship, a station built north of it with a clamp facing it ({@code powered} or
+     * not), the ship then set two blocks east and 20 degrees off, and a script that gives the command and renews it. {@code said[1]}
+     * is how the approach read at the end ("waits" first when the hull is 2.5 to 3.5 blocks out and lined up within 3 degrees).
+     */
+    private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, String[] said, boolean[] kept,
+                                     java.util.function.BiConsumer<Boolean, List<String>> check) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String station = "vr_test_" + pos.getX() + "_dock";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        java.util.UUID[] id = new java.util.UUID[1];
+        boolean[] docked = new boolean[1];
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        holdShip(helper, pos, false, 8000, 500, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            kept[0] = peripheral.approachDock(helm, computer);
+            // The bow's face is at z - 4: the clamp at z - 9 looks south at the cell z - 8.
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z - 11) + " void_reclaimer:station_core[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z - 10) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z - 9) + " void_reclaimer:docking_clamp[facing=south]");
+            if (powered) {
+                command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z - 9) + " minecraft:redstone_block");
+            }
+            var core = (com.voidreclaimer.station.StationCoreBlockEntity) space.getBlockEntity(pos.north(11));
+            core.setStationName(station);
+            if (com.voidreclaimer.station.StationAssembly.assemble(core) != com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED) {
+                said[1] = "station assembly failed";
+                return;
+            }
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.teleport(new org.joml.Vector3d(ship.logicalPose().position()).add(2, 0, 0), new org.joml.Quaterniond(ship.logicalPose().orientation()).rotateY(Math.toRadians(20)));
+            helper.runAfterDelay(5, () -> {
+                kept[1] = peripheral.approachDock(helm, computer) && peripheral.hasControl(helm, computer);
+                said[0] = String.valueOf(peripheral.getAutopilot(helm));
+                // Every tick: the script speaks every 60 for the dead man's switch, until the clamp has the ship and the Helm is no more.
+                int[] tick = new int[1];
+                eachTick(helper, 480, () -> {
+                    var clamp = StationGameTests.clampOf(space, station);
+                    if (docked[0] || clamp == null) {
+                        return;
+                    }
+                    if (clamp.isDocked()) {
+                        docked[0] = true;
+                        said[1] = "docked after " + tick[0] + " ticks";
+                        return;
+                    }
+                    var approach = helm.readout().approach();
+                    said[1] = approach == null ? "no approach" : (Math.abs(approach.distance() - 3.0) <= 0.5 && approach.yaw() <= 3.0 && approach.level() <= 3.0 ? "waits " : "flies ")
+                            + approach.distance() + " blocks out, yaw " + approach.yaw() + ", level " + approach.level() + ", drift " + java.util.Arrays.toString(approach.drift())
+                            + ", ready " + approach.ready() + ", refused " + approach.refused() + " at " + tick[0];
+                    said[2] = String.valueOf(peripheral.getAutopilot(helm));
+                    if (++tick[0] % 60 == 0) {
+                        peripheral.setRcsLock(helm, computer, true);
+                    }
+                });
+            });
+        }, log -> {
+            StationGameTests.remove(server, space, pos, station);
+            List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
+                    .map(event -> event.getCommand() + " " + event.getReason()).toList();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            check.accept(docked[0], ended);
         });
     }
 

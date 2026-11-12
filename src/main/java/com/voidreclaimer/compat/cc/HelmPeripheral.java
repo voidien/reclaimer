@@ -154,6 +154,20 @@ public final class HelmPeripheral implements GenericPeripheral {
         return helm.scriptMatchVelocity(new Computer(computer));
     }
 
+    /**
+     * Autopilot: flies in to the nearest free Docking Clamp in range ({@link #getApproach} reads the way in) until it takes the vessel.
+     * The Helm turns the nose to the nearest quarter turn of the station and the up to the station's, takes off the drift across and
+     * closes at a speed that falls with the distance. While the clamp would not take the vessel (no redstone signal, its face blocked,
+     * the vessel not yet lined up) it waits three blocks out. It ends by itself {@code "docked"}, {@code "refused"} (the clamp turned
+     * the vessel away) or {@code "out_of_range"} (no free clamp in range any more): {@code HelmAutopilotEndedEvent}, and
+     * {@code vr_autopilot_done} to a listening computer, but a docked vessel's computer was moved with it and does not hear it. False
+     * with no free clamp in range, on no ship, and when a command is not kept ({@link #faceDirection}).
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean approachDock(HelmBlockEntity helm, IComputerAccess computer) {
+        return helm.scriptApproachDock(new Computer(computer));
+    }
+
     /** Where the Helm is in the world right now: {@code x}, {@code y}, {@code z}. The spot {@link #holdPosition} keeps. Nil in a ship's plot with the ship gone. */
     @Nullable
     @LuaFunction(mainThread = true)
