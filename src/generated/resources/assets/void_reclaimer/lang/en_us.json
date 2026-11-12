@@ -530,6 +530,7 @@
   "goggles.void_reclaimer.relay.online": "Online",
   "goggles.void_reclaimer.relay.reach": "Uses %s FE a tick, reaches %s blocks",
   "goggles.void_reclaimer.relay.shielded": "Ion-shielded",
+  "goggles.void_reclaimer.ship_light.colour": "Colour: %s",
   "goggles.void_reclaimer.ship_light.dark": "Dark: no power",
   "goggles.void_reclaimer.ship_light.lit": "Lit",
   "goggles.void_reclaimer.ship_light.off": "Switched off",

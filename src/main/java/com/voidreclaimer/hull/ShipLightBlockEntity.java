@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -58,6 +59,18 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
     /** Whether a redstone signal holds it off. */
     public boolean heldByRedstone() {
         return getBlockState().getValue(ShipLightBlock.POWERED);
+    }
+
+    /** The dye its face is tinted with: white until it is dyed. */
+    public DyeColor color() {
+        return getBlockState().getValue(ShipLightBlock.COLOR);
+    }
+
+    /** Dyes it, as a dye does: the block's state changes, so every client sees it. */
+    public void setColor(DyeColor color) {
+        if (level != null && !level.isClientSide() && color != color()) {
+            level.setBlock(worldPosition, getBlockState().setValue(ShipLightBlock.COLOR, color), Block.UPDATE_ALL);
+        }
     }
 
     /** Whether it is switched on; a switched-on light still needs power and no redstone signal to shine. */
@@ -153,6 +166,9 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
         lines.add(state());
         lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("goggles.void_reclaimer.ship_light.use", energyPerTick()).withStyle(ChatFormatting.GRAY));
+        if (color() != DyeColor.WHITE) {
+            lines.add(Component.translatable("goggles.void_reclaimer.ship_light.colour", Component.translatable("color.minecraft." + color().getName())).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     @Override

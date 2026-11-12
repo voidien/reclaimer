@@ -236,6 +236,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.ship_light.off", "Switched off");
         add("goggles.void_reclaimer.ship_light.redstone", "Held off by redstone");
         add("goggles.void_reclaimer.ship_light.use", "Uses %s FE/t while lit");
+        add("goggles.void_reclaimer.ship_light.colour", "Colour: %s");
         add("message.void_reclaimer.ship_light.energy", ", %s / %s FE, %s FE/t");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
