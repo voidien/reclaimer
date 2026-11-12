@@ -22,6 +22,13 @@ class LinkMarksTest {
     }
 
     @Test
+    void aMinersReachIsTheCubeRoundItsMinePoint() {
+        LinkMarks.Reach reach = LinkMarks.mineReach(new BlockPos(10, 80, -4), 8);
+        assertEquals(new BlockPos(2, 72, -12), reach.min());
+        assertEquals(new BlockPos(18, 88, 4), reach.max(), "both corners are searched, so it is 17 blocks wide");
+    }
+
+    @Test
     void aMinerRunsFromItsMinePoint() {
         HelperLinks miner = HelperLinks.EMPTY.withMine(C).withDestination(B);
         assertEquals("hud.void_reclaimer.helper.link.mine", LinkMarks.marks(miner).get(0).key());
