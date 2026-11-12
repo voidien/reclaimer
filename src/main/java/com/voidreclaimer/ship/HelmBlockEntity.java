@@ -76,6 +76,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** What a parked Helm holds with: the dampener and the RCS lock, steered by nothing. */
     private static final FlightSettings PARKED = new FlightSettings(true, false, true, false);
     private static final String PARKED_TAG = "parked";
+    /** Saved: the pilot the Helm last told of ({@link com.voidreclaimer.api.event.HelmPilotEvent}), by id and name; absent with none. */
+    private static final String TOLD_PILOT_TAG = "told_pilot";
+    private static final String TOLD_PILOT_NAME_TAG = "told_pilot_name";
     /** Saved: whether a Helm that lost its script coasts (absent or false: it holds), and whether it is holding after such a loss. */
     private static final String SCRIPT_COAST_TAG = "script_loss_coast";
     private static final String LOSS_HOLD_TAG = "script_loss_hold";
@@ -119,6 +122,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     @Nullable
     private Script script;
+    /**
+     * The pilot the Helm last told the game bus of (saved), or null: a change from it is a {@code HelmPilotEvent}. Saved because a Helm
+     * is written out and read back when its vessel docks, with its pilot still seated, and because a pilot seated when the server
+     * stops has left by the time the Helm is loaded again.
+     */
+    @Nullable
+    private java.util.UUID toldPilot;
+    private String toldPilotName = "";
     /**
      * What a Helm does when its script's computer is lost (saved): false, the default, it holds the vessel as the parking hold would;
      * true, it coasts, an empty Helm.
@@ -485,6 +496,24 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return true;
     }
 
+    /** Tells the game bus when the pilot is not the one last told of: that one has left, and this one, if any, is seated. */
+    private void tellOfPilot(ServerLevel server, @Nullable Player pilot) {
+        java.util.UUID now = pilot == null ? null : pilot.getUUID();
+        if (java.util.Objects.equals(now, toldPilot)) {
+            return;
+        }
+        java.util.UUID ship = Ships.idAt(server, worldPosition);
+        if (toldPilot != null) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmPilotEvent.Left(server, worldPosition, ship, toldPilot, toldPilotName));
+        }
+        toldPilot = now;
+        toldPilotName = pilot == null ? "" : pilot.getGameProfile().getName();
+        setChanged();
+        if (pilot != null) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmPilotEvent.Seated(server, worldPosition, ship, now, toldPilotName));
+        }
+    }
+
     /** Who sits in the chair, or null. */
     @Nullable
     public Player pilot() {
@@ -550,6 +579,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             HelmBlock.growTop(level, pos);
         }
         Player pilot = helm.pilot();
+        helm.tellOfPilot(server, pilot);
         if ((pilot != null) != helm.chairTurned) {
             helm.chairTurned = pilot != null;
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -860,6 +890,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (coastOnScriptLoss) {
             tag.putBoolean(SCRIPT_COAST_TAG, true);
         }
+        if (toldPilot != null) {
+            tag.putUUID(TOLD_PILOT_TAG, toldPilot);
+            tag.putString(TOLD_PILOT_NAME_TAG, toldPilotName);
+        }
         // A script flying now will be gone when this is read: a Helm that holds is saved as holding.
         if (lossHold || (script != null && !coastOnScriptLoss)) {
             tag.putBoolean(LOSS_HOLD_TAG, true);
@@ -879,6 +913,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // Only the server saves these two; a client's update tag has neither, and a client steers nothing.
         coastOnScriptLoss = tag.getBoolean(SCRIPT_COAST_TAG);
         lossHold = tag.getBoolean(LOSS_HOLD_TAG) && !coastOnScriptLoss;
+        toldPilot = tag.hasUUID(TOLD_PILOT_TAG) ? tag.getUUID(TOLD_PILOT_TAG) : null;
+        toldPilotName = tag.getString(TOLD_PILOT_NAME_TAG);
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
         }

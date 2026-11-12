@@ -706,6 +706,62 @@ public final class AeronauticsGameTests {
         }));
     }
 
+    /** What the game bus was told of the pilots of the Helms on {@code ship}, in order: "seated NAME" or "left NAME". */
+    private static List<String> pilotsTold(java.util.UUID ship) {
+        return TestEventListeners.HELM_PILOTS.stream().filter(event -> ship.equals(event.getShip()))
+                .map(event -> (event instanceof com.voidreclaimer.api.event.HelmPilotEvent.Seated ? "seated " : "left ") + event.getPilotName()).toList();
+    }
+
+    /**
+     * A Helm tells the game bus of its pilot ({@code HelmPilotEvent}): once when a player takes the chair, with their id and name, the
+     * Helm and its ship; once when they get up; and not again for a pilot who is still seated when the Helm is read back from what it
+     * saved, as it is when its vessel docks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHelmTellsOfItsPilot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(346_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                java.util.UUID ship = shipNamed(space, pos).getUniqueId();
+                helper.assertTrue(pilotsTold(ship).isEmpty(), "an empty Helm told of " + pilotsTold(ship));
+                ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                String name = player.getGameProfile().getName();
+                helper.runAfterDelay(5, () -> {
+                    List<String> seated = pilotsTold(ship);
+                    var first = TestEventListeners.HELM_PILOTS.stream().filter(event -> ship.equals(event.getShip())).findFirst().orElse(null);
+                    boolean whole = first != null && first.getPilot().equals(player.getUUID()) && first.getHelm().equals(helm.getBlockPos()) && first.getLevel() == space;
+                    // Read back from what it saves, as a docking does to it, the Helm knows whom it told of.
+                    var saved = helm.saveWithoutMetadata(space.registryAccess());
+                    helm.loadWithComponents(saved, space.registryAccess());
+                    helper.runAfterDelay(5, () -> {
+                        List<String> readBack = pilotsTold(ship);
+                        player.stopRiding();
+                        helper.runAfterDelay(5, () -> {
+                            List<String> left = pilotsTold(ship);
+                            boolean forgot = !helm.saveWithoutMetadata(space.registryAccess()).contains("told_pilot");
+                            removeShip(server, space, pos);
+                            TestPlayers.remove(player);
+                            TestEventListeners.HELM_PILOTS.removeIf(event -> ship.equals(event.getShip()));
+                            if (!seated.equals(List.of("seated " + name)) || !whole) {
+                                helper.fail("a pilot sat down and the bus was told " + seated + ", whole " + whole);
+                            } else if (!saved.hasUUID("told_pilot") || !readBack.equals(seated)) {
+                                helper.fail("read back with its pilot seated (saved " + saved + ") the Helm told " + readBack);
+                            } else if (!left.equals(List.of("seated " + name, "left " + name)) || !forgot) {
+                                helper.fail("the pilot got up and the bus was told " + left + "; the Helm forgot them " + forgot);
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
     /** W at the Helm opens the stern thruster: the ship moves the way the chair faces (north, -Z). */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aSeatedPilotPressingForwardMovesTheShipAhead(GameTestHelper helper) {
