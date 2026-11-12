@@ -6,6 +6,7 @@ import com.voidreclaimer.probe.ProbeMath;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 
@@ -14,6 +15,21 @@ public final class ProbeLauncherPeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("probe_launcher").toString();
+    }
+
+    /**
+     * Asks for this block's events on the calling computer: {@code vr_probe_fired} ({@link CCEventBridge}). False if it was listening already.
+     * Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(ProbeLauncherBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.listen(block, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(ProbeLauncherBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.stop(block, computer);
     }
 
     /** How far it fires now, in blocks. */

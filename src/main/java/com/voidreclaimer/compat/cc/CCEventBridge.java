@@ -1,6 +1,8 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.api.event.FabricatorJobFinishedEvent;
+import com.voidreclaimer.api.event.MassDriverLaunchEvent;
+import com.voidreclaimer.api.event.ProbeFiredEvent;
 import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.api.event.RailgunFiredEvent;
 import java.util.ArrayList;
@@ -25,6 +27,11 @@ public final class CCEventBridge {
     /** A crate ended its flight to a Railgun Catcher: whether the Catcher caught it. */
     public static final String RAILGUN_ARRIVED = "vr_railgun_arrived";
 
+    /** A Probe Launcher fired: its target's x, y and z, then the payload as {name, count}. */
+    public static final String PROBE_FIRED = "vr_probe_fired";
+    /** A Launch Controller's mass driver fired: the payload as {name, count}, then the satellites and trusses it counted for. */
+    public static final String LAUNCH = "vr_launch";
+
     private CCEventBridge() {}
 
     @SubscribeEvent
@@ -46,6 +53,24 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onRailgunArrived(RailgunArrivedEvent event) {
         ListeningComputers.queue(event.level(), event.catcher(), RAILGUN_ARRIVED, event.caught());
+    }
+
+    /** As {@link #onRailgunFired}: {@link ProbeFiredEvent} comes before the shot and can be cancelled, so this hears it last. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onProbeFired(ProbeFiredEvent event) {
+        BlockPos target = event.target();
+        ListeningComputers.queue(event.level(), event.launcher(), PROBE_FIRED, target.getX(), target.getY(), target.getZ(), LuaValues.item(event.payload()));
+    }
+
+    /**
+     * Heard last, so the counts are what the listeners left. A cancelled launch still uses its payload and is still a launch, so it is
+     * told too, as counting for nothing.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    static void onMassDriverLaunch(MassDriverLaunchEvent event) {
+        long satellites = event.isCanceled() ? 0L : event.getSatellites();
+        long trusses = event.isCanceled() ? 0L : event.getTrusses();
+        ListeningComputers.queue(event.getLevel(), event.getDriverPos(), LAUNCH, LuaValues.item(event.getPayload()), satellites, trusses);
     }
 
     private static List<Map<String, Object>> items(List<ItemStack> stacks) {
