@@ -476,6 +476,8 @@
   "goggles.void_reclaimer.helm.not_on_vessel": "Not on a vessel: build it into one",
   "goggles.void_reclaimer.helm.parked": "Parking hold on: holds still while empty",
   "goggles.void_reclaimer.helm.pilot": "Pilot: %s",
+  "goggles.void_reclaimer.helm.script": "A computer has the Helm",
+  "goggles.void_reclaimer.helm.script_lost": "Its computer was lost: holding still",
   "goggles.void_reclaimer.helm.thrusters": "Thrusters: %s",
   "goggles.void_reclaimer.helm.vessel": "Vessel: %s",
   "goggles.void_reclaimer.helm.vessel_unnamed": "Vessel: unnamed",

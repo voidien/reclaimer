@@ -2199,7 +2199,8 @@ public final class AeronauticsGameTests {
         lostScriptShip(helper, new BlockPos(344_000, 200, 3_000), "hold", (helm, log) -> {
             double speed = linearSpeed(log), spin = angularSpeed(log);
             var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
-            String says = ClimateShieldGameTests.goggles(helm::addMachineLines);
+            // What the goggles are sent: the rig's ship is gone by now, so the lines themselves would only say "not on a vessel".
+            int says = helm.getUpdateTag(helper.getLevel().registryAccess()).getCompound("goggles").getInt("script");
             boolean held = helm.holdsAfterScriptLoss() && peripheral.isHoldingAfterScriptLoss(helm);
             var script = helm.script();
             boolean parked = helm.parked();
@@ -2220,8 +2221,8 @@ public final class AeronauticsGameTests {
                 helper.fail("the Helm that lost its script did not stop its ship: speed " + speed + ", spin " + spin + "; " + log);
             } else if (parked) {
                 helper.fail("losing a script turned the parking hold's own switch on");
-            } else if (!says.contains("Its computer was lost")) {
-                helper.fail("the goggles say " + says);
+            } else if (says != 2) {
+                helper.fail("the goggles are sent script state " + says + ", not 2 (its computer was lost)");
             } else if (!letGo || !read || !ended) {
                 helper.fail("told to coast it let go " + letGo + "; read back it holds " + read + "; a new script ended the hold " + ended);
             } else {
@@ -2230,11 +2231,14 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going, and nothing holds. */
+    /**
+     * CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going, and nothing holds. Its
+     * spin is not looked at: the script's RCS lock, always on, had stopped it before the computer went.
+     */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aHelmSetToCoastLetsItsShipGoWhenItsScriptIsLost(GameTestHelper helper) {
         lostScriptShip(helper, new BlockPos(345_000, 200, 3_000), "coast", (helm, log) -> {
-            double speed = linearSpeed(log), spin = angularSpeed(log);
+            double speed = linearSpeed(log);
             String refused = null;
             try {
                 new com.voidreclaimer.compat.cc.HelmPeripheral().setOnScriptLoss(helm, "drift");
@@ -2246,8 +2250,8 @@ public final class AeronauticsGameTests {
                 helper.fail("lost the ship: " + log);
             } else if (helm.script() != null || helm.holdsAfterScriptLoss()) {
                 helper.fail("the computer was lost and the Helm, set to coast, has script " + helm.script() + ", holding " + helm.holdsAfterScriptLoss());
-            } else if (speed < 1.0 || spin < 0.3) {
-                helper.fail("something slowed a ship whose Helm was set to coast: speed " + speed + ", spin " + spin + "; " + log);
+            } else if (speed < 1.0) {
+                helper.fail("something slowed a ship whose Helm was set to coast: speed " + speed + "; " + log);
             } else if (refused == null || !helm.coastsOnScriptLoss()) {
                 helper.fail("a mode that is neither was taken: " + refused);
             } else if (!saved.getBoolean("script_loss_coast") || saved.contains("script_loss_hold")) {
