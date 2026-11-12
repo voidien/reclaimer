@@ -42,6 +42,13 @@ public final class Ships {
         return ship instanceof ServerSubLevel server && !server.isRemoved() ? server : null;
     }
 
+    /** Sable's id for the ship the block at {@code pos} is part of, as our ship events name it, or null when the block sits in the normal world. */
+    @Nullable
+    public static java.util.UUID idAt(ServerLevel level, BlockPos pos) {
+        ServerSubLevel ship = shipAt(level, pos);
+        return ship == null ? null : ship.getUniqueId();
+    }
+
     /** Whether {@code pos} lies in Sable's plot region at all (a ship's own coordinates), whether or not a ship is there. */
     public static boolean inPlots(Level level, BlockPos pos) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);

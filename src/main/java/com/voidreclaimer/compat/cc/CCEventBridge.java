@@ -8,18 +8,27 @@ import com.voidreclaimer.api.event.PylonChargedEvent;
 import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.api.event.RailgunFiredEvent;
 import com.voidreclaimer.api.event.SectorRestoredEvent;
+import com.voidreclaimer.api.event.ShipCrashEvent;
+import com.voidreclaimer.api.event.ShipHitEvent;
+import com.voidreclaimer.api.event.ShipRestedEvent;
+import com.voidreclaimer.api.event.ShipResumeEvent;
 import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
 import com.voidreclaimer.api.event.VillageTributeEvent;
 import com.voidreclaimer.api.event.VillagerArrivedEvent;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * Turns our own events ({@code api.event}) into CC events on the computers listening to the block each one names
@@ -54,6 +63,21 @@ public final class CCEventBridge {
 
     /** A sector of ruined Earth was restored, told to every Terraforming Spire on the planet: the sector, then how many are restored now. */
     public static final String SECTOR_RESTORED = "vr_sector_restored";
+
+    /**
+     * A ship met the world's blocks or another ship at speed, told to every Helm on either ship: how fast they were closing, in blocks a
+     * second, then the share of the stop this Helm's ship takes, 0 to 1.
+     */
+    public static final String SHIP_HIT = "vr_ship_hit";
+    /** A hit is breaking blocks of this Helm's ship: how fast the first of them was hit, in blocks a second. Once a tick for a ship. */
+    public static final String SHIP_CRASH = "vr_ship_crash";
+    /** This Helm's ship, which was moving, has come to rest: no values. */
+    public static final String SHIP_RESTED = "vr_ship_rested";
+    /** This Helm's ship came back, its chunks loaded again, and was given the speeds it went with: no values. */
+    public static final String SHIP_RESUMED = "vr_ship_resumed";
+
+    /** The game time each ship's last {@link #SHIP_CRASH} was told at. The server's thread only. */
+    private static final Map<UUID, Long> CRASH_TOLD = new HashMap<>();
 
     private CCEventBridge() {}
 
@@ -135,6 +159,56 @@ public final class CCEventBridge {
         ServerLevel level = event.getLevel();
         ListeningComputers.queueWhere(level, pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpireBlockEntity, SECTOR_RESTORED,
                 event.getSector(), event.getRestored());
+    }
+
+    /**
+     * Heard last, so the share is what the listeners left. Only told: this runs just before a physics step, where a handler may change
+     * nothing but the event, and queueing a computer's event changes nothing in the world.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onShipHit(ShipHitEvent event) {
+        toHelms(event.getLevel(), event.getShip(), SHIP_HIT, event.getClosing(), event.getShare());
+        if (event.getOther() != null) {
+            toHelms(event.getLevel(), event.getOther(), SHIP_HIT, event.getClosing(), 1.0 - event.getShare());
+        }
+    }
+
+    /**
+     * {@link ShipCrashEvent} comes once for each block a hit breaks, and can be cancelled for a block that stays, so this hears it last
+     * and tells a ship's Helms once a tick: a hull losing hundreds of blocks would fill a computer's queue and push its other events out.
+     * A block of the world that a ship broke is on no ship, and nobody is told.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onShipCrash(ShipCrashEvent event) {
+        UUID ship = Ships.idAt(event.getLevel(), event.getPos());
+        if (ship == null) {
+            return;
+        }
+        Long now = event.getLevel().getGameTime();
+        if (!now.equals(CRASH_TOLD.put(ship, now))) {
+            toHelms(event.getLevel(), ship, SHIP_CRASH, event.getSpeed());
+        }
+    }
+
+    @SubscribeEvent
+    static void onShipRested(ShipRestedEvent event) {
+        toHelms(event.getLevel(), event.getShip(), SHIP_RESTED);
+    }
+
+    /** {@link ShipResumeEvent} can be cancelled, for a ship that keeps what Sable gave it: heard last, a cancelled one never comes. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onShipResume(ShipResumeEvent event) {
+        toHelms(event.getLevel(), event.getShip(), SHIP_RESUMED);
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        CRASH_TOLD.clear();
+    }
+
+    /** Queues {@code event} on every computer listening to a Helm built into {@code ship}. */
+    private static int toHelms(ServerLevel level, UUID ship, String event, Object... values) {
+        return ListeningComputers.queueWhere(level, pos -> ship.equals(Ships.idAt(level, pos)) && level.getBlockEntity(pos) instanceof HelmBlockEntity, event, values);
     }
 
     private static List<Map<String, Object>> items(List<ItemStack> stacks) {
