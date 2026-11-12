@@ -53,6 +53,9 @@ public final class HintGameTests {
         Hints.check(player);
         helper.assertTrue(AFTER_BOOT.equals(Hints.showing(player).id()), "not shown after the boot: " + Hints.showing(player));
         helper.assertTrue(Hints.data(player).has(AFTER_BOOT), "not remembered");
+        // Seen at the game time of the check (i004), which the Journal's timeline reads.
+        long now = player.serverLevel().getGameTime();
+        helper.assertTrue(now > 0 && Hints.data(player).time(AFTER_BOOT) == now, "seen at " + Hints.data(player).time(AFTER_BOOT) + ", not " + now);
         player.setData(ModAttachments.HINT_SHOWING, Hints.Showing.NONE);
         Hints.check(player);
         helper.assertTrue(Hints.showing(player).id() == null, "a remembered hint came again");
