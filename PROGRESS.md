@@ -537,6 +537,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
   not on the Fabricator's screen; one number for everything kept (whole jobs and single items together); the words are
   "N kept for a missing mod". Default taken: as written. Say if the screen should show it too, or if it should say
   that breaking the block loses them.
+- **Where the tooltip command lives (i132):** the idea said "such as `/vrclient tooltip`"; there is no `/vrclient`, and
+  every client debug command is under `/vrphoto`. Default taken: `/vrphoto tooltip [item]`, main hand only (no offhand
+  or slot argument). Say if you want a separate `/vrclient` root for client commands that are not about photos.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4048,6 +4051,17 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
   empty entries only. `aBodyKeepsTrackOfAShipBeforeTouchingIt` and four spin tests pass with it.
 - **Not tested:** that `watch` calls `forget`; it needs Sable's lookup, so no unit test reaches it, and the server's map
   is shared by a whole GameTest run.
+
+## Debug: `/vrphoto tooltip [item]` prints a tooltip as text (i132)
+- **The command.** `/vrphoto tooltip` prints the tooltip of what the main hand holds; `/vrphoto tooltip <item>` that of any
+  item written as `/give` takes it, components in brackets included. The lines are the ones the game would draw (other
+  mods' lines, and the advanced ones when F3+H is on), numbered, in chat and in the log under `[tooltip]`; a blank line
+  reads "(blank)" and a coloured line ends with its colour. An empty hand says "Nothing in the main hand". It does not
+  enter photo mode. In the headless client: `tools/client-test/quick.sh cmd "/vrphoto tooltip"`, then grep the log.
+- `client/debug/TooltipText` is the pure formatter (`TooltipTextTest`); `client/camera/PhotoScript` holds the command, with
+  the other client debug commands. `docs/debug-commands.md` lists it (`DebugCommandsListedTest` failed until it did).
+- **Seen in the headless client:** an empty hand, a held compass, `minecraft:diamond_sword` (six lines, the blank one and
+  the colours said) and a stick with a custom name in brackets.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
