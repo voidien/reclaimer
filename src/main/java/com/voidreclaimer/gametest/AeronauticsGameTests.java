@@ -2795,11 +2795,211 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * CC item 2, PR I: a clamp that turns the vessel away for a landing cell that is taken ends {@code approachDock}
+     * {@code refused}, once, and the script keeps the Helm. The cell freed and the command given again while the clamp still
+     * remembers that refusal, the old refusal does not end the new command: it flies in and docks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockIsRefusedByATakenCellAndGivenAgainDocks(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(356_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] step = new int[1];
+        boolean[] again = new boolean[1];
+        String[] after = new String[1];
+        approachDock(helper, pos, true, said, kept, (rig, clamp) -> {
+            if (clamp == null || clamp.isDocked()) {
+                return;
+            }
+            // The cell behind the one at the clamp's face, where the block behind the bow would land: taken by a block nothing bumps into.
+            BlockPos cell = clamp.front().south();
+            if (step[0] == 0) {
+                rig.space().setBlockAndUpdate(cell, net.minecraft.world.level.block.Blocks.STRUCTURE_VOID.defaultBlockState());
+                step[0] = 1;
+            } else if (step[0] == 1 && !rig.ended().isEmpty()) {
+                after[0] = rig.reads();
+                rig.space().setBlockAndUpdate(cell, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                again[0] = rig.peripheral().approachDock(rig.helm(), rig.computer());
+                step[0] = 2;
+            }
+        }, (docked, ended) -> {
+            if (!kept[1]) {
+                helper.fail("beside a clamp approachDock was not kept");
+            } else if (step[0] != 2) {
+                helper.fail("a landing cell taken, the command was not ended; " + said[1] + ", ends told " + ended);
+            } else if (!"null true".equals(after[0]) || !again[0]) {
+                helper.fail("refused, the Helm read " + after[0] + " (no command, the script's still), and the command given again was kept " + again[0]);
+            } else if (!docked || !ended.equals(List.of("approachDock refused", "approachDock docked"))) {
+                helper.fail("the cell freed and the command given again: docked " + docked + ", the game bus was told " + ended + "; " + said[1]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * CC item 2, PR I: the station gone while the vessel waits off its clamp, {@code approachDock} ends {@code out_of_range},
+     * once, and the script keeps the Helm.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockEndsWhenItsClampIsGone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(357_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] step = new int[1];
+        String[] after = new String[1];
+        approachDock(helper, pos, false, said, kept, (rig, clamp) -> {
+            if (step[0] == 0 && said[1] != null && said[1].startsWith("waits")) {
+                StationGameTests.remove(rig.server(), rig.space(), rig.pos(), rig.station());
+                step[0] = 1;
+            } else if (step[0] > 0 && ++step[0] == 12) {
+                after[0] = rig.reads();
+            }
+        }, (docked, ended) -> {
+            if (step[0] == 0) {
+                helper.fail("the ship never waited off the clamp: " + said[1]);
+            } else if (docked || !ended.equals(List.of("approachDock out_of_range"))) {
+                helper.fail("the station gone: docked " + docked + ", the game bus was told " + ended);
+            } else if (!"null true".equals(after[0])) {
+                helper.fail("ten ticks after the station went the Helm read " + after[0] + " (no command, the script's still)");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * CC item 2, PR I: the command keeps its clamp, so a clamp that takes another vessel ends it {@code out_of_range} too. While
+     * the rig's ship waits, a block of stone is made a vessel in the cell at the clamp's face and the clamp docks it by hand: the
+     * command ends once, nothing is told {@code docked} for the ship that still flies, and the script keeps the Helm.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockEndsWhenItsClampTakesAnotherVessel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(358_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] step = new int[1];
+        String[] after = new String[2];
+        approachDock(helper, pos, false, said, kept, (rig, clamp) -> {
+            if (clamp == null) {
+                return;
+            }
+            if (step[0] == 0 && said[1] != null && said[1].startsWith("waits")) {
+                var approach = rig.helm().readout().approach();
+                if (approach != null) {
+                    BlockPos at = BlockPos.containing(approach.point());
+                    command(rig.server(), rig.space(), rig.pos(), "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+                    command(rig.server(), rig.space(), rig.pos(), "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+                    step[0] = 1;
+                }
+            } else if (step[0] > 0 && ++step[0] == 7) {
+                // The new vessel has ticked: the clamp, which has no signal, is worked by hand.
+                after[0] = String.valueOf(clamp.dock());
+            } else if (step[0] == 18) {
+                after[1] = rig.reads();
+            }
+        }, (docked, ended) -> {
+            if (step[0] == 0) {
+                helper.fail("the ship never waited off the clamp: " + said[1]);
+            } else if (!"DOCKED".equals(after[0])) {
+                // Not taken, the stone is a vessel of its own still, with no name to remove it by: the next run starts with no ships.
+                helper.fail("the clamp did not take the stone at its face: " + after[0]);
+            } else if (!ended.equals(List.of("approachDock out_of_range"))) {
+                helper.fail("its clamp took another vessel, the game bus was told " + ended);
+            } else if (!"null true".equals(after[1])) {
+                helper.fail("ten ticks after its clamp took another vessel the Helm read " + after[1] + " (no command, the script's still)");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * CC item 2, PR I: a dock is told as the command's end only while the command stands. The rig's ship, waiting off a clamp
+     * with no signal, is set with its bow in the cell at the clamp's face; two ticks on, in one tick, the script ends its command
+     * and the clamp is worked by hand. The clamp takes the ship and no end is told: the Helm said it flew in a tick before, and
+     * that alone is not the command.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDockAfterTheScriptEndedItsApproachIsNotToldAsTheCommandsEnd(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(359_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] step = new int[1];
+        String[] after = new String[1];
+        approachDock(helper, pos, false, said, kept, (rig, clamp) -> {
+            if (clamp == null || clamp.isDocked()) {
+                return;
+            }
+            if (step[0] == 0 && said[1] != null && said[1].startsWith("waits")) {
+                var approach = rig.helm().readout().approach();
+                if (approach == null) {
+                    return;
+                }
+                var pose = rig.ship().logicalPose();
+                Vec3 local = pose.transformPositionInverse(approach.point());
+                BlockPos bow = null;
+                double least = Double.MAX_VALUE;
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(rig.space(), rig.ship())) {
+                    double far = block.distToCenterSqr(local.x, local.y, local.z);
+                    if (far < least) {
+                        least = far;
+                        bow = block.immutable();
+                    }
+                }
+                Vec3 middle = pose.transformPosition(Vec3.atCenterOf(bow));
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(rig.ship()).teleport(new org.joml.Vector3d(pose.position())
+                        .add(approach.point().x - middle.x, approach.point().y - middle.y, approach.point().z - middle.z), new org.joml.Quaterniond(pose.orientation()));
+                step[0] = 1;
+            } else if (step[0] > 0 && ++step[0] == 4) {
+                boolean stood = rig.peripheral().getAutopilot(rig.helm()) != null;
+                after[0] = stood + " " + rig.peripheral().clearAutopilot(rig.helm(), rig.computer()) + " " + clamp.dock();
+            }
+        }, (docked, ended) -> {
+            if (step[0] == 0) {
+                helper.fail("the ship never waited off the clamp: " + said[1]);
+            } else if (!"true true DOCKED".equals(after[0]) || !docked) {
+                helper.fail("the command stood, was ended and the clamp took the ship: " + after[0] + ", docked " + docked);
+            } else if (!ended.isEmpty()) {
+                helper.fail("the script ended its command before the dock, the game bus was told " + ended);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * The rig for {@code approachDock}: the autopilot's ship, a station built north of it with a clamp facing it ({@code powered} or
      * not), the ship then set two blocks east, 20 degrees off and rolled 15, and a script that gives the command and renews it. {@code said[1]}
      * is how the approach read at the end ("waits" first when the hull is 2.5 to 3.5 blocks out and lined up within 3 degrees).
      */
     private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, String[] said, boolean[] kept,
+                                     java.util.function.BiConsumer<Boolean, List<String>> check) {
+        approachDock(helper, pos, powered, said, kept, null, check);
+    }
+
+    /** What a test's own step in the {@code approachDock} rig works with; {@code said[1]} is how the approach read a tick ago. */
+    private record DockRig(MinecraftServer server, ServerLevel space, BlockPos pos, String station, com.voidreclaimer.compat.cc.HelmPeripheral peripheral,
+                           CCPeripheralGameTests.TestComputer computer, com.voidreclaimer.ship.HelmBlockEntity helm,
+                           dev.ryanhcode.sable.sublevel.ServerSubLevel ship, String[] said) {
+        /** The ends told of this rig's ship so far, as "command reason". */
+        List<String> ended() {
+            return TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> ship.getUniqueId().equals(event.getShip()))
+                    .map(event -> event.getCommand() + " " + event.getReason()).toList();
+        }
+
+        /** What the script reads of its command and of the Helm: "null true" for no command and the Helm still its own. */
+        String reads() {
+            return peripheral.getAutopilot(helm) + " " + peripheral.hasControl(helm, computer);
+        }
+    }
+
+    /**
+     * The same, with {@code each} run first on every tick the rig watches: the rig and the station's clamp (null once the station is
+     * gone). Once the clamp holds a vessel the rig's Helm may be no more: a step looks at {@code clamp.isDocked()} before it asks the Helm.
+     */
+    private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, String[] said, boolean[] kept,
+                                     @javax.annotation.Nullable java.util.function.BiConsumer<DockRig, com.voidreclaimer.station.DockingClampBlockEntity> each,
                                      java.util.function.BiConsumer<Boolean, List<String>> check) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
@@ -2838,12 +3038,16 @@ public final class AeronauticsGameTests {
                 said[0] = String.valueOf(peripheral.getAutopilot(helm));
                 // Every tick: the script speaks every 60 for the dead man's switch, until the clamp has the ship and the Helm is no more.
                 int[] tick = new int[1];
+                var rig = new DockRig(server, space, pos, station, peripheral, computer, helm, ship, said);
                 eachTick(helper, 480, () -> {
                     var clamp = StationGameTests.clampOf(space, station);
-                    if (docked[0] || clamp == null) {
+                    if (each != null) {
+                        each.accept(rig, clamp);
+                    }
+                    if (docked[0]) {
                         return;
                     }
-                    if (clamp.isDocked()) {
+                    if (clamp != null && clamp.isDocked()) {
                         docked[0] = true;
                         said[1] = "docked after " + tick[0] + " ticks";
                         return;

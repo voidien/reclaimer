@@ -997,6 +997,9 @@ public final class StationGameTests {
                         helper.assertTrue(in.getBlocks().size() == 3 && in.getBlocks().contains(clamp.front())
                                 && in.getBlocks().stream().allMatch(at -> space.getBlockState(at).is(Blocks.STONE) && clamp.holds(at)),
                                 "the docking's blocks are not the three-stone bar in the station: " + in.getBlocks());
+                        // No Helm flew this ship in under a script: the dock is no autopilot command's end.
+                        helper.assertTrue(TestEventListeners.AUTOPILOTS_ENDED.stream().noneMatch(event -> was.equals(event.getShip())),
+                                "a ship docked by hand was told as an autopilot command's end");
                         // Docking again while it holds a ship is no new docking.
                         clamp.dock();
                         helper.assertTrue(dockings(name).size() == 1, "a clamp that already held its ship told of another docking");
