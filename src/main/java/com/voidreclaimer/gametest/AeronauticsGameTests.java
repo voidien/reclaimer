@@ -129,7 +129,7 @@ public final class AeronauticsGameTests {
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, id, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 3.0, 10.0, Double.POSITIVE_INFINITY, 1.0));
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, id, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 4.0, 30.0, 10.0, 0.25));
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 9.0, 30.0, Double.POSITIVE_INFINITY, 1.0));
-                    // Two blocks of one hit in one tick are one event; a block that an addon keeps is none; a block of the world is nobody's.
+                    // Two blocks of one hit in one tick are one event, told as the tick ends; a block that an addon keeps is none; a block of the world is nobody's.
                     var kept = new com.voidreclaimer.api.event.ShipCrashEvent(space, hull, 7.0);
                     kept.setCanceled(true);
                     bus.post(kept);
@@ -138,28 +138,39 @@ public final class AeronauticsGameTests {
                     bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, ashore, 8.0));
 
                     String heard = CCPeripheralGameTests.describe(aboard);
-                    helper.assertTrue(aboard.events.size() == 5, "the Helm's computer got " + heard);
+                    helper.assertTrue(aboard.events.size() == 4, "the Helm's computer got " + heard);
                     helper.assertTrue(reads(aboard.events.get(0), "vr_ship_rested") && reads(aboard.events.get(1), "vr_ship_resumed")
                             && reads(aboard.events.get(2), "vr_ship_hit", 3.0, 1.0) && reads(aboard.events.get(3), "vr_ship_hit", 4.0, 0.75)
-                            && reads(aboard.events.get(4), "vr_ship_crash", 5.0), "the events read " + heard);
-                    helper.assertTrue(com.voidreclaimer.compat.cc.CCEventBridge.SHIP_HIT.equals(aboard.events.get(2)[0]) && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_CRASH.equals(aboard.events.get(4)[0])
+                            , "the events read " + heard);
+                    helper.assertTrue(com.voidreclaimer.compat.cc.CCEventBridge.SHIP_HIT.equals(aboard.events.get(2)[0]) && "vr_ship_crash".equals(com.voidreclaimer.compat.cc.CCEventBridge.SHIP_CRASH)
                             && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_RESTED.equals(aboard.events.get(0)[0]) && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_RESUMED.equals(aboard.events.get(1)[0]), "the names changed");
                     helper.assertTrue(onShore.events.isEmpty(), "a Helm on no ship heard " + CCPeripheralGameTests.describe(onShore));
                     helper.assertTrue(Boolean.TRUE.equals(lookup.call(aboard, "stopListening")[0]), "stopListening() did not answer true");
                     bus.post(new com.voidreclaimer.api.event.ShipRestedEvent(space, id, Vec3.ZERO, Vec3.ZERO));
-                    helper.assertTrue(aboard.events.size() == 5, "it heard on after it stopped listening");
-                    // The next tick, the same ship's crash is told again.
+                    helper.assertTrue(aboard.events.size() == 4, "it heard on after it stopped listening");
+                    // As this tick ends the crash is told, once, with the first block's speed and both blocks counted; a later tick's
+                    // crash is told again, with its own count.
+                    @SuppressWarnings("unchecked")
+                    List<Object[]>[] first = new List[1];
                     BlockPos helmAt = helm;
                     BlockPos hullAt = hull;
                     lookup.call(aboard, "listen");
                     helper.runAfterDelay(2, () -> {
+                        first[0] = List.copyOf(aboard.events);
                         bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, hullAt, 2.5));
-                        boolean again = aboard.events.size() == 6 && reads(aboard.events.get(5), "vr_ship_crash", 2.5);
+                    });
+                    helper.runAfterDelay(4, () -> {
+                        boolean once = first[0].size() == 5 && reads(first[0].get(4), "vr_ship_crash", 5.0, 2);
+                        boolean again = aboard.events.size() == 6 && reads(aboard.events.get(5), "vr_ship_crash", 2.5, 1);
+                        String onShoreHeard = CCPeripheralGameTests.describe(onShore);
+                        boolean quiet = onShore.events.isEmpty();
                         com.voidreclaimer.compat.cc.ListeningComputers.stop(space, helmAt, aboard);
                         com.voidreclaimer.compat.cc.ListeningComputers.stop(space, ashore, onShore);
                         space.setBlock(ashore, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                         removeShip(server, space, pos);
+                        helper.assertTrue(once, "the crash of two blocks in one tick read " + CCPeripheralGameTests.describe(aboard));
                         helper.assertTrue(again, "a later tick's crash read " + CCPeripheralGameTests.describe(aboard));
+                        helper.assertTrue(quiet, "a Helm on no ship heard " + onShoreHeard);
                         helper.succeed();
                     });
                 } catch (dan200.computercraft.api.lua.LuaException | RuntimeException e) {
