@@ -33,7 +33,7 @@ public final class AnchorHoldGameTests {
     }
 
     /** A deck with an Anchor on its middle, its reserve empty, a second after it was assembled. */
-    private static void withAnchoredDeck(GameTestHelper helper, BlockPos pos, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
+    static void withAnchoredDeck(GameTestHelper helper, BlockPos pos, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),

@@ -159,6 +159,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.gravity_generator.dark", "Gravity Generator dark: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t");
         add("message.void_reclaimer.gravity_generator.switched_off", "Gravity Generator switched off by redstone: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
         add("screen.void_reclaimer.gravity_generator.mode", "Pulls");
+        add("screen.void_reclaimer.station_anchor.slots", "Chest: %1$s slots");
+        add("screen.void_reclaimer.station_anchor.slots_paged", "Chest: %1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");
         add("screen.void_reclaimer.gravity_generator.mode.plane", "Onto its face");
         add("screen.void_reclaimer.gravity_generator.shape", "Shape");

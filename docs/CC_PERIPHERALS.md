@@ -210,6 +210,8 @@ What a player can do at the anchor by hand.
 | `getEnergyUse()` | Forge Energy it uses each tick it holds its station as it is now; a stop costs more, by the energy of the motion |
 | `getHold()`, `setHold(hold)` | its switch: `true` holds the station still while there is charge, `false` lets it drift |
 | `isHolding()` | whether it holds its station still right now: assembled, switched to hold and with charge |
+| `getChestSize()` | how many slots of its chest are open now (`station.anchorChestSlots`, one more for each `station.anchorChestBlocksPerSlot` blocks of station, up to `station.anchorChestMaxSlots`) |
+| `list()` | what its chest holds: slot number to `{ name, count }`, empty slots left out. A slot past `getChestSize()` can still hold something from when the station was bigger |
 | `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
 

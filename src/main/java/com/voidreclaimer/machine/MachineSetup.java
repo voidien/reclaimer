@@ -122,6 +122,7 @@ public final class MachineSetup {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(),
                 (entity, side) -> entity.items());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get(), (entity, side) -> entity.insertOnly());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(), (entity, side) -> entity.chest());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_CORE.get(),
                 (entity, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(entity));
     }

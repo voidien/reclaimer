@@ -88,6 +88,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - A `debug anchor` readout: the reserve, the last stop's cost, the FE paid in the last second and how far the station has shifted since it took hold.
 - (the reviewer) CC events for the Anchor, `vr_anchor_held` and `vr_anchor_let_go` through `listen()`, as the Railgun just got: a script could sound an alarm when the reserve runs dry.
 - (the reviewer) A broken Anchor keeps its charge on the item, as it keeps its name; breaking a full one now loses up to 100,000 FE.
+- From the reviewer: an item-count fuzzer for menus, a GameTest helper that opens any menu, fires a few hundred random clicks (pick up, shift-click, number keys, throw, buttons) and checks that the items in the block, the inventory, the cursor and the world still add up. It would have caught the page bug at once, and would cover the Station Core's storage to come.
+- From the reviewer: keep the chest's filled-slot count in the block entity instead of scanning 128 slots each time it is asked; it also gives a `debug anchor` line its number.
+- A closed slot that still holds something could be drawn with a red rim, so a player sees why nothing more goes in.
+- `debug anchor`: one line with the chest's open and filled slots beside the reserve readout the reviewer asked for.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -406,6 +410,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **What a steady push costs a held station.** By energy, as you answered for hits, a steady push is nearly free (see the known issues). The other way is to price by the push itself (mass times the speed taken away), which costs the same however the steps fall and makes a thruster a real drain. Default: by energy, with the small parts carried over.
 - **An Anchor on a ship that is no station of its own** (a Helm ship, a docked visitor) holds that ship too. Default: leave it, since the switch lets it go; the other way is to hold only the station the Anchor assembled.
 - **Two Anchors on one station each pay the full upkeep.** Default: leave it; the other way is to share one upkeep.
+- **The Anchor's chest numbers (taken alone, placeholders):** starts at 3 slots, one more per 16 blocks, 128 at the 2,000-block limit. Your answer gave "1 to 5" and "about 128"; the step between is mine. On the running page as `n1112b-chest-numbers`.
+- **The Station Core's growing storage is not built.** Your answer says it grows too, "from a bigger start to a bigger cap"; I need the two numbers, and whether it is the same paged chest. On the running page as `n1112b-core-storage`. Default: wait.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3118,6 +3124,32 @@ The owner's go of 2026-11-12 ("Go, all three"), from the answers of 2026-11-05. 
 - **No reviewer agent** (rule 9): no saved data, no networking, no new extension point.
 - **Fault checks (`tools/fault.py`), each caught by its test:** the pylon's event queued one block above it; the pylon's `listen` answering `false`; the Monolith's rise queued one block above; the house's design sent as an empty string; the villager's arrival queued one block above; the tribute's handler at the highest priority (it then tells of a stopped tribute); the tribute's items sent empty.
 - `ClimateShieldGameTests`, `MonolithGameTests` and `CCPeripheralGameTests` pass whole.
+
+## Station Anchor A2, part two: the chest (2026-11-12)
+The Anchor has a chest, built to the owner's answer of 2026-11-06 (not the "nine slots" an earlier note of mine said): it starts small and grows with the station.
+
+- **The chest** (`station/StationAnchorBlockEntity`, `AnchorRules.chestSlots`): `station.anchorChestSlots` (3) slots to start, one more for every `station.anchorChestBlocksPerSlot` (16) blocks of the assembled station, up to `station.anchorChestMaxSlots` (128). All 128 slots always exist; a slot past the open ones refuses items but gives up what it holds, so a shrinking station or a lowered config loses nothing. Saved as `chest`; dropped when the Anchor breaks; the item capability on every face; `HoldsItems`, so it keeps its items once aboard a station.
+- **The menu** (`station/StationAnchorMenu`, `ModMenus.STATION_ANCHOR`): 27 slots a page, with previous and next buttons. The server's slots look into the chest at the player's page; the client's are a plain 27-slot handler, because slot contents reach a client before the page number does. Pages cover the open slots and anything a closed slot still holds.
+- **A plain screen** (`client/screen/StationAnchorScreen`): the kit frame, the station's name, "Chest: N slots" (and "page P of Q" with the two buttons when there is more than one page). A plain right-click opens it, which is the owner's answer. The reserve, the switch, the upkeep and the warnings are part three; until then the old status line still goes to the action bar on open.
+- **CC:** `getChestSize()` and `list()` on the Anchor's peripheral (`docs/CC_PERIPHERALS.md`).
+- **Tests:** unit `StationAnchorMenuTest` and one more case in `AnchorRulesTest`; GameTests `AnchorChestGameTests` (`theAnchorsChestOpensOnlyItsSlotsAndTurnsItsPages`, `theAnchorsChestGrowsWithItsStation`), the Anchor added to `everyBlockThatHoldsItemsKeepsThemOnceAboardAStation`, and the two new names in the peripheral test.
+- **Fault checks, each caught:** every slot open; no drop on break; the page button doing nothing; the chest not growing.
+- **The review (one pass of the reviewer agent) found an item loss, fixed here:** the menu clamped its page whenever it was read, so a shift-click that emptied the last page changed the page in the middle of the click, and the click's last write emptied the same slot of the page before. The page now changes only between clicks (`settlePage`, from `broadcastChanges` and the page buttons). The test puts a stack in that slot first; with the old clamp back it fails: "emptying the last page wiped the first page's slot 13". The review found the rest sound: assembly with the menu open, drops, the update tag, old saves, closed slots.
+- **Seen in the client:** the screen with three slots and no page buttons; with a stack in closed slot 40, "page 1 of 2", the two buttons, and the stack alone on page 2. `quick.sh gui` reports no overlaps.
+
+## Known issues: the Anchor's chest
+- A pipe, a hopper or CC sees all 128 slots; the closed ones refuse items. `list()` gives only the filled slots.
+- A shift-click from the inventory fills only the page shown.
+- The status line still goes to the action bar behind the screen (until part three moves it into the screen).
+- Helper Drones were not tested against the chest; they reach it through the same item capability as a hopper.
+- On a paged chest the page text ends right against the `<` button (no overlap, but tight); part three lays the screen out again.
+- Rows two and three of the player's inventory draw dim in the screen (most likely the body's locked storage rows, as in the inventory screen); not looked into.
+
+## Fix: the Anchor's steady-push test could crash the GameTest server
+- `AnchorHoldGameTests.aSteadyPushIsPaidForBitByBit` asked for its 80 nudges in a loop of `helper.runAfterDelay(tick, ...)` from inside a delayed step. That grows the framework's map of delayed steps while `GameTestInfo.tickInternal` walks it; when the map is rebuilt the walk can throw a `NullPointerException` ("this.wrapped is null") and the whole server stops. It did on the T14 in the verify of CC events PR 5 (batch `anchor_steady`, main at 341b8bc4); it does not every run, since it hangs on where the steps land in the map.
+- Now each nudge asks for the next, with a new lambda each time, and the reckoning comes three ticks after the last, as before. Nothing in the mod changes.
+- The `gametest` skill's gotchas say so.
+- Checked: the test passes 5 times running; `AnchorHoldGameTests` passes whole.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

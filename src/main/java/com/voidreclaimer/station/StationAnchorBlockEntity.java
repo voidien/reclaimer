@@ -22,10 +22,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>It holds its station still on Forge Energy (Station Anchor A2, the owner's answers of 2026-11-05): assembled, switched to hold
  * and with charge, it takes the station's speeds away after every physics step ({@link AnchorHold}), paying for each stop from its
  * reserve by the energy of the motion, and using a small upkeep each tick, more for a station over its block limit. Empty, it lets
- * go and the station drifts; it takes hold again on its own once it has charge. It has no chest yet.
+ * go and the station drifts; it takes hold again on its own once it has charge. Its chest starts small and grows with the station
+ * (the owner's answer of 2026-11-06), open to hoppers and Helper Drones on any face.
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
-        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
+        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
@@ -44,6 +46,23 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Nullable
     private UUID held;
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
+    /** The most slots the chest can ever have; how many are open is {@link #chestSlots}. */
+    public static final int CHEST_LIMIT = 128;
+    /**
+     * The chest. Every slot is always there, so nothing is lost when the station shrinks or the config changes: a closed slot takes
+     * nothing in, and gives up what it holds.
+     */
+    private final net.neoforged.neoforge.items.ItemStackHandler chest = new net.neoforged.neoforge.items.ItemStackHandler(CHEST_LIMIT) {
+        @Override
+        public boolean isItemValid(int slot, net.minecraft.world.item.ItemStack stack) {
+            return slot < chestSlots();
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
 
     public StationAnchorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_ANCHOR.get(), pos, state);
@@ -92,6 +111,50 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Override
     public double seatShare() {
         return Config.ANCHOR_SEAT_SHARE.get();
+    }
+
+    /** The chest, for hoppers, Helper Drones and its screen: slots from {@link #chestSlots} on are closed. */
+    public net.neoforged.neoforge.items.ItemStackHandler chest() {
+        return chest;
+    }
+
+    @Override
+    public net.neoforged.neoforge.items.ItemStackHandler inventory() {
+        return chest;
+    }
+
+    /** How many of the chest's slots are open: it grows with the station (the block count is read at most once in ten seconds). */
+    public int chestSlots() {
+        int max = Math.min(CHEST_LIMIT, Config.ANCHOR_CHEST_MAX_SLOTS.get());
+        return AnchorRules.chestSlots(goggles.blocks(this), Math.min(max, Config.ANCHOR_CHEST_SLOTS.get()), max, Config.ANCHOR_CHEST_BLOCKS_PER_SLOT.get());
+    }
+
+    /** One more than the last slot that holds anything, so a screen can reach what a shrunken chest still holds. */
+    public int chestFilled() {
+        for (int slot = CHEST_LIMIT - 1; slot >= 0; slot--) {
+            if (!chest.getStackInSlot(slot).isEmpty()) {
+                return slot + 1;
+            }
+        }
+        return 0;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.literal(stationName());
+    }
+
+    /** Its screen; none for a spectator, who hears vanilla's "can't open". */
+    @Nullable
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new StationAnchorMenu(id, inventory, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
     }
 
     /** Forge Energy input; nothing can be taken out. */
@@ -269,6 +332,20 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         stored = Math.max(0, tag.getInt("energy"));
         hold = !tag.contains("hold") || tag.getBoolean("hold");
         held = tag.hasUUID("held") ? tag.getUUID("held") : null;
+        if (tag.contains("chest")) {
+            chest.deserializeNBT(registries, tag.getCompound("chest"));
+            // A save made under a larger limit: keep to this build's size (the handler takes its size from the tag).
+            if (chest.getSlots() != CHEST_LIMIT) {
+                net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> kept = net.minecraft.core.NonNullList.withSize(CHEST_LIMIT, net.minecraft.world.item.ItemStack.EMPTY);
+                for (int slot = 0; slot < Math.min(CHEST_LIMIT, chest.getSlots()); slot++) {
+                    kept.set(slot, chest.getStackInSlot(slot));
+                }
+                chest.setSize(CHEST_LIMIT);
+                for (int slot = 0; slot < CHEST_LIMIT; slot++) {
+                    chest.setStackInSlot(slot, kept.get(slot));
+                }
+            }
+        }
         goggles.load(tag);
     }
 
@@ -285,6 +362,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (held != null) {
             tag.putUUID("held", held);
         }
+        tag.put("chest", chest.serializeNBT(registries));
     }
 
     /** Takes energy up to the configured reserve; gives none back. */
