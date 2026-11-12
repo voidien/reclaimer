@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
-        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider {
+        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider, PagedChestMenu.Host {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
