@@ -179,13 +179,15 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
 | `isDocked()` | whether a station's Docking Clamp holds the vessel |
 | `getDockedTo()` | the name of the station holding it, or nil when not docked or the station has no name |
-| `setInput(surge, sway, heave, roll, pitch, yaw)` | flies the vessel: each axis from -1 to 1 (a value outside is held to the range; not a number is an error). Positive is forward, right, up, roll right, nose up, turn left. This computer becomes the Helm's script, in place of any other, and the input stands until it sets another or lets go |
-| `setDampener(on)` | the script's dampener: on, the Helm stops the drift along every axis left at 0; off, the vessel coasts. On when a computer first takes the Helm. Takes the Helm too, with no axis touched. A script's RCS lock is always on: a turn axis left at 0 is held still |
+| `setInput(surge, sway, heave, roll, pitch, yaw)` | flies the vessel: each axis from -1 to 1 (a value outside is held to the range; not a number is an error). Positive is forward, right, up, roll right, nose up, turn left. This computer becomes the Helm's script, in place of any other, and the input stands until it sets another, lets go, or says nothing for too long (`getScriptTimeout()`) |
+| `setDampener(on)` | the script's dampener: on, the Helm stops the drift along every axis left at 0; off, the vessel coasts. On when a computer first takes the Helm. Takes the Helm too, with no axis touched |
+| `setRcsLock(on)` | the script's RCS lock: on, the Helm stops the spin about every turn axis left at 0 and holds the heading; off, the vessel keeps its spin. On when a computer first takes the Helm. Takes the Helm too, with no axis touched |
 | `clearInput()` | lets go of the Helm; true if this computer was its script. The Helm is then empty, or parked |
-| `getInput()` | what the Helm's script last set: `{ surge, sway, heave, roll, pitch, yaw, dampener }`, or nil with no script |
+| `getInput()` | what the Helm's script last set: `{ surge, sway, heave, roll, pitch, yaw, dampener, rcsLock }`, or nil with no script |
 | `hasControl()` | whether this computer's input flies the vessel now: false when it is not the Helm's script, while a player sits at the Helm, while docked, and on no ship |
-| `setOnScriptLoss(mode)`, `getOnScriptLoss()` | what the Helm does when its script's computer is lost (shut down, moved, broken or cut off; the Helm looks once a second): `"hold"`, the default, holds the vessel still as the parking hold would, until a player sits or a script sets input again; `"coast"` leaves the Helm empty, so the engines stop and the vessel keeps its speed. Saved with the Helm. A vessel saved while a script flew it comes back as one that lost its script, and so does one a Docking Clamp took and let go |
+| `setOnScriptLoss(mode)`, `getOnScriptLoss()` | what the Helm does when its script is lost: its computer shut down, moved, broken or cut off (the Helm looks once a second), or the script silent for longer than `getScriptTimeout()`: `"hold"`, the default, holds the vessel still as the parking hold would, until a player sits or a script sets input again; `"coast"` leaves the Helm empty, so the engines stop and the vessel keeps its speed. Saved with the Helm. A vessel saved while a script flew it comes back as one that lost its script, and so does one a Docking Clamp took and let go |
 | `isHoldingAfterScriptLoss()` | whether the Helm holds its vessel because its script was lost |
+| `getScriptTimeout()` | the dead man's switch, in seconds (5 unless the server's `helmScriptTimeout` says otherwise; 0 when it is off): a script that calls none of `setInput`, `setDampener` and `setRcsLock` for this long has lost the Helm, exactly as if its computer had gone, so a program that crashed or ended does not fly on. A script that only holds the vessel renews too: call `setDampener(true)` every few seconds |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the Helm's ship (see "Events" at the top) |
 
 Events, after `listen()`, for the ship the Helm is built into (a Helm on no ship hears nothing):
@@ -220,7 +222,11 @@ What a player can do at the core by hand.
 | `assemble()` | assembles the connected blocks into a station: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
 | `disassemble()` | sets the station down as blocks: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked` (a clamp holds a ship), `outside_world`, `nothing` or `failed` |
 | `getPosition()` | `{ x, y, z }` where the core is in the world right now |
-| `getFilledSlots()` | how many of the station chest's 27 slots hold something |
+| `getFilledSlots()` | how many of the station chest's slots hold something |
+| `getChestSize()` | how many slots of the station's chest are open now (`station.coreChestSlots`, one more for each `station.coreChestBlocksPerSlot` blocks of station, up to `station.coreChestMaxSlots`) |
+| `list()` | what the chest holds: slot number to `{ name, count }`, empty slots left out |
+
+CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). Its `size()` is every slot the chest can ever have, 256, most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing.
 | `preview()` | what sneak-use would do now, changing nothing: `{ action, blocks, limit, problem, count }`; `action` is `assemble` or `set_down`, `problem` is `none` or what `assemble()`/`disassemble()` would return, `count` the blocks that are the problem (or the degrees off level for `not_level`) |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |
 

@@ -65,12 +65,21 @@ public final class HelmPeripheral implements GenericPeripheral {
 
     /**
      * Turns the script's dampener on or off: on, the Helm stops the drift along every axis the script leaves at 0; off, the vessel
-     * coasts. On when a computer first takes the Helm. Calling it takes the Helm too, with no axis touched. The RCS lock is always on for
-     * a script: a turn axis left at 0 is held still.
+     * coasts. On when a computer first takes the Helm. Calling it takes the Helm too, with no axis touched.
      */
     @LuaFunction(mainThread = true)
     public final void setDampener(HelmBlockEntity helm, IComputerAccess computer, boolean on) {
         helm.scriptDampener(new Computer(computer), on);
+    }
+
+    /**
+     * Turns the script's RCS lock on or off (the owner's answer of 2026-11-11): on, the Helm stops the spin about every turn axis the
+     * script leaves at 0 and holds the heading; off, the vessel keeps its spin. On when a computer first takes the Helm. Calling it
+     * takes the Helm too, with no axis touched.
+     */
+    @LuaFunction(mainThread = true)
+    public final void setRcsLock(HelmBlockEntity helm, IComputerAccess computer, boolean on) {
+        helm.scriptRcsLock(new Computer(computer), on);
     }
 
     /** Lets go of the Helm: true if the calling computer was its script. The Helm is then empty (or parked, with its parking hold on). */
@@ -79,7 +88,7 @@ public final class HelmPeripheral implements GenericPeripheral {
         return helm.clearScript(new Computer(computer));
     }
 
-    /** What the Helm's script last set: {@code surge}, {@code sway}, {@code heave}, {@code roll}, {@code pitch}, {@code yaw} and {@code dampener}; nil with no script. */
+    /** What the Helm's script last set: {@code surge}, {@code sway}, {@code heave}, {@code roll}, {@code pitch}, {@code yaw}, {@code dampener} and {@code rcsLock}; nil with no script. */
     @Nullable
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getInput(HelmBlockEntity helm) {
@@ -96,6 +105,7 @@ public final class HelmPeripheral implements GenericPeripheral {
         out.put("pitch", axes.pitch());
         out.put("yaw", axes.yaw());
         out.put("dampener", script.dampener());
+        out.put("rcsLock", script.rcsLock());
         return out;
     }
 
@@ -121,6 +131,16 @@ public final class HelmPeripheral implements GenericPeripheral {
             case "coast" -> helm.setCoastOnScriptLoss(true);
             default -> throw new LuaException("bad argument #1 (\"hold\" or \"coast\" expected, got \"" + mode + "\")");
         }
+    }
+
+    /**
+     * The dead man's switch, in seconds: a script that calls none of {@code setInput}, {@code setDampener} and {@code setRcsLock} for
+     * this long has lost the Helm, as one whose computer went ({@link #setOnScriptLoss}). 0 with the switch off (the server's
+     * {@code helmScriptTimeout}).
+     */
+    @LuaFunction(mainThread = true)
+    public final double getScriptTimeout(HelmBlockEntity helm) {
+        return com.voidreclaimer.Config.HELM_SCRIPT_TIMEOUT.get() / 20.0;
     }
 
     /** {@code "hold"} or {@code "coast"}: {@link #setOnScriptLoss}. */

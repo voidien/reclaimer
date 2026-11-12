@@ -611,7 +611,7 @@ public final class AeronauticsGameTests {
                     // Beyond the range is held to it.
                     scriptInput(helper, helm, computer, 7, 0, 0, 0, 0, 0);
                     var said = peripheral.getInput(helm);
-                    helper.assertTrue(said != null && said.get("surge").equals(1.0) && said.get("yaw").equals(0.0) && said.get("dampener").equals(true), "getInput says " + said);
+                    helper.assertTrue(said != null && said.get("surge").equals(1.0) && said.get("yaw").equals(0.0) && said.get("dampener").equals(true) && said.get("rcsLock").equals(true), "getInput says " + said);
                     Vec3 first = shipPosition(server, space, pos);
                     helper.runAfterDelay(SAMPLE_TICKS, () -> {
                         Vec3 second = shipPosition(server, space, pos);
@@ -626,6 +626,13 @@ public final class AeronauticsGameTests {
                         // Another computer takes the Helm, with its own dampener; the first no longer flies and cannot let go for it.
                         peripheral.setDampener(helm, other, false);
                         var taken = peripheral.getInput(helm);
+                        // Its RCS lock is its own to set too, and neither hold touches the other or an axis.
+                        peripheral.setRcsLock(helm, other, false);
+                        var unlocked = peripheral.getInput(helm);
+                        peripheral.setDampener(helm, other, true);
+                        var both = peripheral.getInput(helm);
+                        boolean holds = unlocked.get("rcsLock").equals(false) && unlocked.get("dampener").equals(false) && both.get("rcsLock").equals(false)
+                                && both.get("dampener").equals(true) && both.get("surge").equals(0.0);
                         boolean others = peripheral.hasControl(helm, other) && !peripheral.hasControl(helm, computer) && !peripheral.clearInput(helm, computer);
                         boolean letGo = peripheral.clearInput(helm, other) && peripheral.getInput(helm) == null && !peripheral.hasControl(helm, other);
                         helper.runAfterDelay(3, () -> {
@@ -639,8 +646,10 @@ public final class AeronauticsGameTests {
                                 helper.fail("all of surge opened the stern engine to " + full);
                             } else if (refused == null || !refused.contains("#1")) {
                                 helper.fail("not a number was taken: " + refused);
-                            } else if (taken == null || !taken.get("surge").equals(0.0) || !taken.get("dampener").equals(false) || !others) {
+                            } else if (taken == null || !taken.get("surge").equals(0.0) || !taken.get("dampener").equals(false) || !taken.get("rcsLock").equals(true) || !others) {
                                 helper.fail("a second computer did not take the Helm: " + taken + ", " + others);
+                            } else if (!holds) {
+                                helper.fail("the script's two holds read " + unlocked + ", then " + both);
                             } else if (!letGo) {
                                 helper.fail("clearInput did not empty the Helm");
                             } else if (after != 0.0) {
@@ -2175,8 +2184,10 @@ public final class AeronauticsGameTests {
                 helper.fail("setOnScriptLoss refused " + mode + ": " + e.getMessage());
             }
             helper.assertTrue(mode.equals(peripheral.getOnScriptLoss(helm)), "getOnScriptLoss says " + peripheral.getOnScriptLoss(helm));
-            // The script itself holds nothing: what stops the ship, if anything does, is the Helm after the loss.
+            // The script itself holds nothing, neither the drift nor the spin: what stops the ship, if anything does, is the Helm
+            // after the loss.
             peripheral.setDampener(helm, computer, false);
+            peripheral.setRcsLock(helm, computer, false);
             var registries = player.level().registryAccess();
             var saved = helm.saveWithoutMetadata(registries);
             boolean hold = mode.equals("hold");
@@ -2184,8 +2195,9 @@ public final class AeronauticsGameTests {
                     "a Helm under a script, set to " + mode + ", is saved as " + saved);
             helper.assertTrue(!helm.holdsAfterScriptLoss(), "the Helm holds after a loss while its script is there");
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
-            // The computer is shut down: nothing tells the Helm, which asks within a second.
-            computer.attached = false;
+            // The computer is shut down, a little later so the script is seen to hold nothing meanwhile: nothing tells the Helm,
+            // which asks within a second.
+            helper.runAfterDelay(10, () -> computer.attached = false);
         }, log -> then.accept(found[0], log));
     }
 
@@ -2232,13 +2244,13 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going, and nothing holds. Its
-     * spin is not looked at: the script's RCS lock, always on, had stopped it before the computer went.
+     * CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going and keeps turning (the
+     * script had its RCS lock off, too), and nothing holds.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aHelmSetToCoastLetsItsShipGoWhenItsScriptIsLost(GameTestHelper helper) {
         lostScriptShip(helper, new BlockPos(345_000, 200, 3_000), "coast", (helm, log) -> {
-            double speed = linearSpeed(log);
+            double speed = linearSpeed(log), spin = angularSpeed(log);
             String refused = null;
             try {
                 new com.voidreclaimer.compat.cc.HelmPeripheral().setOnScriptLoss(helm, "drift");
@@ -2250,8 +2262,8 @@ public final class AeronauticsGameTests {
                 helper.fail("lost the ship: " + log);
             } else if (helm.script() != null || helm.holdsAfterScriptLoss()) {
                 helper.fail("the computer was lost and the Helm, set to coast, has script " + helm.script() + ", holding " + helm.holdsAfterScriptLoss());
-            } else if (speed < 1.0) {
-                helper.fail("something slowed a ship whose Helm was set to coast: speed " + speed + "; " + log);
+            } else if (speed < 1.0 || spin < 0.3) {
+                helper.fail("something slowed a ship whose Helm was set to coast: speed " + speed + ", spin " + spin + "; " + log);
             } else if (refused == null || !helm.coastsOnScriptLoss()) {
                 helper.fail("a mode that is neither was taken: " + refused);
             } else if (!saved.getBoolean("script_loss_coast") || saved.contains("script_loss_hold")) {
@@ -2260,6 +2272,49 @@ public final class AeronauticsGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /**
+     * CC item 2, PR C, the dead man's switch (the owner's answer of 2026-11-11): a script that sets nothing for
+     * {@code helmScriptTimeout} ticks has lost the Helm, its computer still attached. Anything it sets starts the time anew.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aScriptThatStopsRenewingLosesTheHelm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(348_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        int timeout = com.voidreclaimer.Config.HELM_SCRIPT_TIMEOUT.get();
+        helper.assertTrue(timeout == 100 && peripheral.getScriptTimeout(null) == 5.0, "the dead man's switch is not 5 seconds: " + timeout + " ticks, Lua says " + peripheral.getScriptTimeout(null));
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                // The script only holds the ship, so the ship stays where it is for the test's eight seconds.
+                peripheral.setDampener(helm, computer, true);
+                helper.runAfterDelay(60, () -> {
+                    boolean early = peripheral.hasControl(helm, computer);
+                    peripheral.setRcsLock(helm, computer, true);
+                    // 105 ticks after it took the Helm, 45 after it last spoke: still its.
+                    helper.runAfterDelay(45, () -> {
+                        boolean renewed = peripheral.hasControl(helm, computer) && !helm.holdsAfterScriptLoss();
+                        // 105 ticks after it last spoke: lost, and the Helm holds, as it is set to.
+                        helper.runAfterDelay(60, () -> {
+                            boolean lost = helm.script() == null && !peripheral.hasControl(helm, computer) && helm.holdsAfterScriptLoss();
+                            removeShip(server, space, pos);
+                            if (!early || !renewed) {
+                                helper.fail("a script that spoke in time lost the Helm: at 60 ticks " + early + ", 45 ticks after it spoke again " + renewed);
+                            } else if (!lost) {
+                                helper.fail("a script silent for 105 ticks still has the Helm: script " + helm.script() + ", holding " + helm.holdsAfterScriptLoss());
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        }));
     }
 
     /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */

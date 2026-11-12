@@ -81,8 +81,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private static final String LOSS_HOLD_TAG = "script_loss_hold";
     /** Ticks between asking a script's computer whether it is still there: nothing tells the Helm when it goes. */
     static final int SCRIPT_TICKS = 20;
-    /** What a script flies with when it turned its dampener off: the RCS lock alone. With it on, a script's settings are {@link #PARKED}. */
-    private static final FlightSettings SCRIPT_FREE = new FlightSettings(false, false, true, false);
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -103,11 +101,21 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     private java.util.UUID matched;
     /**
-     * The script flying this Helm (server only, not saved), or null: a computer's six axes and its dampener, used only while nobody sits
-     * here and no clamp holds the vessel. {@code computer} is whatever the computer side knows its computer by, compared with
+     * The script flying this Helm (server only, not saved), or null: a computer's six axes, its dampener and its RCS lock, used only
+     * while nobody sits here and no clamp holds the vessel. Both holds are on for a computer new to the Helm. {@code computer} is whatever the computer side knows its computer by, compared with
      * {@code equals}; this class learns nothing more of it.
      */
-    public record Script(Computer computer, PilotAxes axes, boolean dampener) {}
+    public record Script(Computer computer, PilotAxes axes, boolean dampener, boolean rcsLock) {
+        /** {@code computer} new to a Helm: no axis touched, both holds on. */
+        static Script fresh(Computer computer) {
+            return new Script(computer, PilotAxes.NONE, true, true);
+        }
+
+        /** What the steering is told for this script: its two holds, and never aim steering or creative thrusters. */
+        FlightSettings settings() {
+            return new FlightSettings(dampener, false, rcsLock, false);
+        }
+    }
 
     /**
      * A script's computer, as the Helm knows it: something to compare ({@code equals}) and to ask whether it is still attached. A
@@ -119,6 +127,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     @Nullable
     private Script script;
+    /**
+     * The game time the script last set anything (not saved). The dead man's switch (the owner's answer of 2026-11-11): a script
+     * that sets nothing for {@link Config#HELM_SCRIPT_TIMEOUT} ticks is lost, as one whose computer went.
+     */
+    private long scriptRenewed;
     /**
      * What a Helm does when its script's computer is lost (saved): false, the default, it holds the vessel as the parking hold would;
      * true, it coasts, an empty Helm.
@@ -324,18 +337,33 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /**
-     * {@code computer} takes this Helm with these axes, in place of any other script. Its dampener stays as it set it, and is on for a
-     * computer new to the Helm. While a pilot sits or a clamp holds the vessel the axes are not kept ({@link #scriptFlies}).
+     * {@code computer} takes this Helm with these axes, in place of any other script. Its dampener and RCS lock stay as it set them,
+     * and are on for a computer new to the Helm. While a pilot sits or a clamp holds the vessel the axes are not kept
+     * ({@link #scriptFlies}).
      */
     public void scriptInput(Computer computer, PilotAxes axes) {
+        Script mine = scriptOf(computer);
         scriptArrives();
-        script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, script == null || !script.computer().equals(computer) || script.dampener());
+        script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, mine.dampener(), mine.rcsLock());
     }
 
     /** {@code computer} sets its dampener, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptDampener(Computer computer, boolean dampener) {
+        Script mine = scriptOf(computer);
         scriptArrives();
-        script = new Script(computer, script != null && script.computer().equals(computer) ? script.axes() : PilotAxes.NONE, dampener);
+        script = new Script(computer, mine.axes(), dampener, mine.rcsLock());
+    }
+
+    /** {@code computer} sets its RCS lock, taking this Helm (with no axis touched) if it was not its script already. */
+    public void scriptRcsLock(Computer computer, boolean rcsLock) {
+        Script mine = scriptOf(computer);
+        scriptArrives();
+        script = new Script(computer, mine.axes(), mine.dampener(), rcsLock);
+    }
+
+    /** What {@code computer} has set at this Helm, or what a computer new to it starts with. */
+    private Script scriptOf(Computer computer) {
+        return script != null && script.computer().equals(computer) ? script : Script.fresh(computer);
     }
 
     /** {@code computer} lets go of this Helm: true if it was its script. The Helm is then empty, or parked. */
@@ -348,15 +376,25 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return true;
     }
 
-    /** A script takes the Helm: a hold after an earlier loss ends, and what is saved changes. */
+    /**
+     * A script takes the Helm, or the one that has it speaks again: its time starts anew ({@link Config#HELM_SCRIPT_TIMEOUT}), a hold
+     * after an earlier loss ends, and what is saved changes.
+     */
     private void scriptArrives() {
+        scriptRenewed = level == null ? 0 : level.getGameTime();
         if (script == null || lossHold) {
             lossHold = false;
             setChanged();
         }
     }
 
-    /** The script's computer is gone: its input is dropped, and the Helm holds the vessel or lets it coast, as it was set to. */
+    /** Whether the script has set nothing for longer than the dead man's switch allows; never with the switch off (0). */
+    private boolean scriptTimedOut(long gameTime) {
+        int timeout = Config.HELM_SCRIPT_TIMEOUT.get();
+        return timeout > 0 && gameTime - scriptRenewed > timeout;
+    }
+
+    /** The script's computer is gone, or it stopped renewing: its input is dropped, and the Helm holds the vessel or lets it coast, as it was set to. */
     private void scriptLost() {
         script = null;
         lossHold = !coastOnScriptLoss;
@@ -570,10 +608,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // A script's input is not kept while it cannot fly: the vessel must not lurch under an old order when the pilot gets up or the
         // clamp lets go. The script is still the Helm's, and sets its input again.
         if (helm.script != null && helm.script.axes().isActive() && !helm.scriptCanFly()) {
-            helm.script = new Script(helm.script.computer(), PilotAxes.NONE, helm.script.dampener());
+            helm.script = new Script(helm.script.computer(), PilotAxes.NONE, helm.script.dampener(), helm.script.rcsLock());
         }
-        // Nothing tells the Helm that its script's computer was shut down, moved or cut off, so it asks.
-        if (helm.script != null && (level.getGameTime() % SCRIPT_TICKS == 0 && !helm.script.computer().attached())) {
+        // Nothing tells the Helm that its script's computer was shut down, moved or cut off, so it asks. And a script that has set
+        // nothing for too long is lost too, its computer still on or not: a program that crashed must not fly on.
+        if (helm.script != null && (level.getGameTime() % SCRIPT_TICKS == 0 && !helm.script.computer().attached() || helm.scriptTimedOut(level.getGameTime()))) {
             helm.scriptLost();
         }
         // A pilot's hand ends the hold after a loss: from here the Helm is the pilot's, and theirs to park.
@@ -585,6 +624,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // is the hold after a script's loss, which is the parking hold without its switch.
         Script script = ship != null && helm.scriptCanFly() ? helm.script : null;
         boolean parking = pilot == null && script == null && ship != null && (helm.parked || helm.lossHold) && !helm.docked;
+        if (pilot == null) {
+            // No pilot, no mouse: the next one to sit must not turn by the last one's sweep. An empty and a parked Helm forget it
+            // below, as they always did; this is for a Helm its script flies.
+            helm.lastMouse = PilotMouse.NONE;
+        }
         if ((pilot == null && !parking && script == null) || ship == null) {
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
@@ -634,7 +678,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             toShip.transform(body.getLinearVelocity(velocity));
             toShip.transform(body.getAngularVelocity(spin));
         }
-        FlightSettings settings = parking ? PARKED : script != null ? (script.dampener() ? PARKED : SCRIPT_FREE) : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
+        FlightSettings settings = parking ? PARKED : script != null ? script.settings() : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
         // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
         // ship layer keeps a sleeping slow ship moving, and its corrector keeps a drifting one awake. So the keeper is told this
         // one rests, and each axis slower than the take-off band has its drift taken off here, as far as the ship's working

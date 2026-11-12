@@ -1224,9 +1224,13 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
             var core = place(level, pos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview");
+            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview", "getChestSize", "list");
             lua.setName(core, "Relay Nine");
             helper.assertTrue("Relay Nine".equals(lua.getName(core)) && !lua.isAssembled(core) && lua.getFilledSlots(core) == 0, "a fresh core reads wrongly");
+            core.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 4));
+            helper.assertTrue(lua.getChestSize(core) == com.voidreclaimer.Config.CORE_CHEST_SLOTS.get() && lua.list(core).size() == 1
+                    && Integer.valueOf(4).equals(lua.list(core).get(3).get("count")), "the core's chest by CC: " + lua.getChestSize(core) + " slots, " + lua.list(core));
+            core.clearContent();
             helper.assertTrue(lua.getPosition(core).get("x") == pos.getX() + 0.5, "position " + lua.getPosition(core));
             var preview = lua.preview(core);
             helper.assertTrue("assemble".equals(preview.get("action")) && "nothing".equals(preview.get("problem"))
@@ -1340,7 +1344,9 @@ public final class CCPeripheralGameTests {
             HelmPeripheral lua = new HelmPeripheral();
             HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
-                    "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach", "isParked", "setParked", "getMatchedVessel", "matchNearestVessel", "clearMatchedVessel");
+                    "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach", "isParked", "setParked", "getMatchedVessel", "matchNearestVessel", "clearMatchedVessel",
+                    "setInput", "setDampener", "setRcsLock", "clearInput", "getInput", "hasControl",
+                    "setOnScriptLoss", "getOnScriptLoss", "isHoldingAfterScriptLoss", "getScriptTimeout");
             helper.assertTrue(!lua.isOnShip(helm) && lua.getPilot(helm) == null && lua.getThrusterCount(helm) == 0, "a Helm in the world reads as a ship");
             helper.assertTrue(lua.getApproach(helm) == null, "a Helm in the world sees a clamp");
             helper.assertTrue(lua.getVesselName(helm) == null && !lua.isDocked(helm) && lua.getDockedTo(helm) == null, "a Helm in the world names a vessel");

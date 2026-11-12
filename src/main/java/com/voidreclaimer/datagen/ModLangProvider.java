@@ -160,6 +160,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.gravity_generator.switched_off", "Gravity Generator switched off by redstone: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
         add("screen.void_reclaimer.gravity_generator.mode", "Pulls");
         add("screen.void_reclaimer.station_anchor.slots", "Chest: %1$s slots");
+        add("screen.void_reclaimer.station_core.slots", "Chest: %1$s slots");
+        add("screen.void_reclaimer.station_core.slots_paged", "Chest: %1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.station_anchor.reserve", "Reserve");
         add("screen.void_reclaimer.station_anchor.reserve_amount", "%1$s / %2$s FE");
         add("screen.void_reclaimer.station_anchor.hold_on", "Hold: on");
