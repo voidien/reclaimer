@@ -10,12 +10,78 @@ import com.voidreclaimer.relic.Archives;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.PagedChestMenu;
 import com.voidreclaimer.station.StationAnchorMenu;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class DebugScreensTest {
+    /**
+     * The screens of ours that {@code /vrphoto screen} does not open, and why: each needs more than a made-up menu. A new screen is in
+     * {@code DebugScreens} or here, with its reason, in the same PR ({@code docs/design/ui.md}).
+     */
+    private static final Map<String, String> NO_OPENER = Map.of(
+            "PhotoModeScreen", "the photo tool itself, which /vrphoto opens",
+            "ModuleWheelScreen", "closes itself on its first tick unless the player has tool mounts and holds the wheel key",
+            "BackupCoreScreen", "closes itself unless the client level has a Backup Core at its place and the player is within reach of it",
+            "FabricatorScreen", "reads its queue and pattern from the Fabricator at its menu's place",
+            "ProbeScreen", "draws a probe chart that only a Probe's own menu data and chart view hold");
+
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
+    }
+
+    /** The classes under {@code client/} that extend {@code Screen} or {@code AbstractContainerScreen}, by their source. */
+    private static Set<String> screens() throws IOException {
+        Pattern screen = Pattern.compile("class\\s+(\\w+)\\s+extends\\s+(?:Screen|AbstractContainerScreen)\\b");
+        Set<String> names = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(root().resolve("src/main/java/com/voidreclaimer/client"))) {
+            for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+                Matcher matcher = screen.matcher(Files.readString(file));
+                while (matcher.find()) {
+                    names.add(matcher.group(1));
+                }
+            }
+        }
+        return names;
+    }
+
+    /** Whether {@code DebugScreens} makes one: {@code new X(...)}, or a {@code picture} factory of X. */
+    private static boolean opens(String opener, String screen) {
+        return Pattern.compile("new\\s+" + screen + "\\s*\\(|\\b" + screen + "\\s*\\.\\s*picture\\s*\\(").matcher(opener).find();
+    }
+
+    @Test
+    void everyScreenHasAnOpenerOrAReasonItHasNone() throws IOException {
+        Set<String> screens = screens();
+        assertTrue(screens.size() >= 14, "the scan found only " + screens + ", so it has stopped working");
+        String opener = Files.readString(root().resolve("src/main/java/com/voidreclaimer/client/debug/DebugScreens.java"));
+        Set<String> without = new TreeSet<>();
+        for (String screen : screens) {
+            if (!opens(opener, screen) && !NO_OPENER.containsKey(screen)) {
+                without.add(screen);
+            }
+        }
+        assertEquals(Set.of(), without, "screens with no opener in DebugScreens and no reason in NO_OPENER: give each an opener (docs/design/ui.md)");
+        for (Map.Entry<String, String> reason : NO_OPENER.entrySet()) {
+            assertTrue(screens.contains(reason.getKey()), reason.getKey() + " has a reason for having no opener but is not a screen any more");
+            assertFalse(opens(opener, reason.getKey()), reason.getKey() + " has an opener now: drop its reason");
+            assertFalse(reason.getValue().isBlank(), reason.getKey() + " has no reason");
+        }
+    }
+
     @Test
     void everyNameIsOneWordSaidOnceWithAWordAboutIt() {
         Set<String> seen = new HashSet<>();
