@@ -1,0 +1,210 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.AnchorRules;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Matrix3d;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/** A Station Anchor holding its station still on its reserve (Station Anchor A2): a deck with an Anchor aboard, pushed through Sable's handle as a hit pushes. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class AnchorHoldGameTests {
+    private AnchorHoldGameTests() {}
+
+    private static ServerLevel space(GameTestHelper helper) {
+        return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+    }
+
+    /** A deck with an Anchor on its middle, its reserve empty, a second after it was assembled. */
+    private static void withAnchoredDeck(GameTestHelper helper, BlockPos pos, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, top) -> level.setBlock(top, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3));
+            helper.runAfterDelay(20, () -> {
+                StationAnchorBlockEntity anchor = null;
+                for (BlockPos at : Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(at) instanceof StationAnchorBlockEntity found) {
+                        anchor = found;
+                    }
+                }
+                if (anchor == null) {
+                    deck.remove(space);
+                    helper.fail("no Station Anchor aboard the deck");
+                    return;
+                }
+                test.accept(deck, anchor);
+            });
+        });
+    }
+
+    private static double speed(HeldDecks.Deck deck) {
+        return RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d()).length();
+    }
+
+    private static double turning(HeldDecks.Deck deck) {
+        return RigidBodyHandle.of(deck.ship()).getAngularVelocity(new Vector3d()).length();
+    }
+
+    /** What stopping the deck from {@code speed} blocks a second costs, in Forge Energy. */
+    private static long stopCost(HeldDecks.Deck deck, double speed) {
+        double energy = AnchorRules.energy(deck.ship().getMassTracker().getMass(), new Vector3d(speed, 0, 0), new Vector3d(), new Matrix3d());
+        return AnchorRules.cost(energy, Config.ANCHOR_FE_PER_ENERGY.get());
+    }
+
+    private static List<String> eventsOf(HeldDecks.Deck deck) {
+        String id = deck.ship().getUniqueId().toString();
+        return TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+    }
+
+    private static void push(HeldDecks.Deck deck, double speed, double spin) {
+        RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(speed, 0, 0), new Vector3d(0, spin, 0));
+    }
+
+    /**
+     * A charged Anchor holds: a push and a spin are gone within ticks and the deck has hardly moved, the stop is paid for from the
+     * reserve by its energy, and it stays still. With no charge the same push sets the deck drifting. Switched to drift it lets
+     * go, pays nothing and the deck drifts. Addons hear it take hold and let go ({@code ShipAnchoredEvent}, {@code ShipLetGoEvent}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_hold")
+    public static void aChargedAnchorHoldsItsStationStill(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(5_200, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            helper.assertTrue(!anchor.holds() && eventsOf(deck).isEmpty(), "an empty Anchor holds: " + eventsOf(deck));
+            push(deck, 1.0, 0.0);
+            helper.runAfterDelay(5, () -> {
+                double drifting = speed(deck);
+                anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+                helper.runAfterDelay(3, () -> {
+                    // Taking hold stopped the drift; now a hit and a spin.
+                    double caught = speed(deck);
+                    int before = anchor.storedEnergy();
+                    Vec3 from = deck.world(deck.top());
+                    long cost = stopCost(deck, 2.0);
+                    push(deck, 2.0, 0.5);
+                    helper.runAfterDelay(60, () -> {
+                        double moved = deck.world(deck.top()).distanceTo(from);
+                        int spent = before - anchor.storedEnergy();
+                        int upkeep = 61 * anchor.energyPerTick();
+                        String facts = String.format(Locale.ROOT, "drifted at %.3f with no charge, %.5f once charged; after a hit moved %.4f, speed %.6f, turning %.6f, spent %d FE"
+                                + " (the stop alone %d, upkeep up to %d), events %s", drifting, caught, moved, speed(deck), turning(deck), spent, cost, upkeep, eventsOf(deck));
+                        VoidReclaimer.LOGGER.info("ANCHOR hold: {}, mass {}", facts, deck.ship().getMassTracker().getMass());
+                        try {
+                            helper.assertTrue(drifting > 0.9, "an empty Anchor held: " + facts);
+                            helper.assertTrue(caught == 0.0 && speed(deck) == 0.0 && turning(deck) == 0.0 && moved < 0.25, "a charged Anchor did not hold: " + facts);
+                            helper.assertTrue(cost > 100 && spent > cost && spent <= cost * 3 + upkeep, "the stop was not paid for by its energy: " + facts);
+                            helper.assertTrue(eventsOf(deck).equals(List.of("anchored " + deck.ship().getUniqueId())), "taking hold was not told once: " + facts);
+                        } catch (RuntimeException failed) {
+                            deck.remove(space);
+                            throw failed;
+                        }
+                        anchor.setHoldSwitch(false);
+                        helper.runAfterDelay(2, () -> {
+                            int switched = anchor.storedEnergy();
+                            push(deck, 1.0, 0.0);
+                            helper.runAfterDelay(10, () -> {
+                                String after = String.format(Locale.ROOT, "switched to drift: speed %.3f, spent %d FE, events %s", speed(deck), switched - anchor.storedEnergy(), eventsOf(deck));
+                                List<String> events = eventsOf(deck);
+                                double drift = speed(deck);
+                                int left = anchor.storedEnergy();
+                                deck.remove(space);
+                                helper.assertTrue(drift > 0.9 && switched == left, "an Anchor switched to drift still held or used energy: " + after);
+                                helper.assertTrue(events.size() == 2 && events.get(1).equals("let_go " + deck.ship().getUniqueId()), "letting go was not told: " + after);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A hit the reserve can't pay for: it pays what it has and the deck keeps the speed of the energy left (half the cost paid leaves
+     * 0.71 of the speed), the empty Anchor lets go, and with charge again it takes hold on its own and stops the deck where it is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_give_way")
+    public static void anAnchorGivesWayToAHitItsReserveCannotPay(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(5_400, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            // Fast enough that the stop costs 40,000 FE, far over a few ticks of upkeep.
+            double hit = Math.sqrt(40_000.0 / stopCost(deck, 1.0));
+            long cost = stopCost(deck, hit);
+            anchor.energy().receiveEnergy((int) (cost / 2), false);
+            push(deck, hit, 0.0);
+            helper.runAfterDelay(5, () -> {
+                double left = speed(deck) / hit;
+                int stored = anchor.storedEnergy();
+                List<String> events = eventsOf(deck);
+                anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+                helper.runAfterDelay(5, () -> {
+                    String facts = String.format(Locale.ROOT, "a hit at %.2f costing %d FE with %d in the reserve left %.4f of the speed and %d FE, events %s;"
+                            + " charged again: speed %.6f, %d FE, events %s", hit, cost, cost / 2, left, stored, events, speed(deck), anchor.storedEnergy(), eventsOf(deck));
+                    VoidReclaimer.LOGGER.info("ANCHOR give way: {}", facts);
+                    String id = deck.ship().getUniqueId().toString();
+                    List<String> all = eventsOf(deck);
+                    double still = speed(deck);
+                    int charged = anchor.storedEnergy();
+                    deck.remove(space);
+                    helper.assertTrue(Math.abs(left - Math.sqrt(0.5)) < 0.02 && stored == 0, "the hit was not let through by what the reserve couldn't pay: " + facts);
+                    helper.assertTrue(events.equals(List.of("anchored " + id, "let_go_empty " + id)), "an empty Anchor did not let go: " + facts);
+                    helper.assertTrue(still == 0.0 && charged < anchor.energyCapacity() - cost / 3 && charged > anchor.energyCapacity() - cost,
+                            "an Anchor with charge again did not take hold and pay for the rest: " + facts);
+                    helper.assertTrue(all.equals(List.of("anchored " + id, "let_go_empty " + id, "anchored " + id)), "taking hold again was not told: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A steady small push, each step of it costing under one Forge Energy: the parts add up and the reserve pays for them, so a
+     * thruster leaning on a held station is not held for nothing. The deck stays still all the while.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_steady")
+    public static void aSteadyPushIsPaidForBitByBit(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(5_600, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                int before = anchor.storedEnergy();
+                double nudge = 0.04;
+                double each = AnchorRules.exactCost(AnchorRules.energy(deck.ship().getMassTracker().getMass(), new Vector3d(nudge, 0, 0), new Vector3d(), new Matrix3d()),
+                        Config.ANCHOR_FE_PER_ENERGY.get());
+                int nudges = 80;
+                for (int tick = 0; tick < nudges; tick++) {
+                    helper.runAfterDelay(tick, () -> push(deck, nudge, 0.0));
+                }
+                helper.runAfterDelay(nudges + 2, () -> {
+                    int spent = before - anchor.storedEnergy();
+                    int upkeep = (nudges + 3) * anchor.energyPerTick();
+                    double still = speed(deck);
+                    String facts = String.format(Locale.ROOT, "%d nudges of %.2f, each %.3f FE: spent %d FE, upkeep up to %d, speed %.6f", nudges, nudge, each, spent, upkeep, still);
+                    VoidReclaimer.LOGGER.info("ANCHOR steady: {}", facts);
+                    deck.remove(space);
+                    helper.assertTrue(each > 0.5 && each < 1.0, "the nudge is not under one Forge Energy: " + facts);
+                    helper.assertTrue(still == 0.0, "the Anchor did not hold against the nudges: " + facts);
+                    helper.assertTrue(spent >= upkeep + (int) (nudges * each * 0.5), "the nudges were held for nothing: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+}
