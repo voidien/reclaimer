@@ -111,7 +111,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i158) **Jade's tooltip** also sits at the top centre by default and is not part of the stack, so it can still cover the sensor's lines. Jade lets a player move it; our own default could move it lower, or the stack could step aside while it shows. Not built.
 - (i159) **Reduce flashing could also steady Running Lights:** their patterns come from data, so a datapack pattern could strobe. With the option on, a body's lights could hold their brightest level. Not built: it changes how a part the player chose looks.
 - (i161) **One label placer for every marker layer**, so labels of different kinds never overlap (the known issue above): each layer would hand its marks to a shared list drawn last, the way the stacks place their pieces. It fits 2.5b, which moves the markers' labels to once a tick.
-- (i162) **Milestone toasts at the top right cover the signal map** for a few seconds; the toast could go under the map, or the map could move down while one shows.
 
 ### Workflow and tools
 
