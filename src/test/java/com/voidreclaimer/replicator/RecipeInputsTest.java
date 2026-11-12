@@ -73,6 +73,22 @@ class RecipeInputsTest {
     }
 
     @Test
+    void endingALostBodysJobsKeepsWhatWasWrittenSince() {
+        Optional<UUID> shell = Optional.of(UUID.randomUUID());
+        ReplicatorJob home = jobPaidBy(Optional.empty(), true);
+        ReplicatorData before = ReplicatorData.EMPTY.withJobs(List.of(jobPaidBy(shell, true), home));
+        var gone = ReplicatorLogic.loseBody(before, com.voidreclaimer.dust.DustData.of(1, 0, 0, 0), shell, 100f);
+        // The body woke in another dimension between the two: the visit is written to the data the job is then taken from.
+        net.minecraft.resources.ResourceLocation earth = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ruined_earth");
+        ReplicatorData since = before.withDimensionVisited(earth).withBlocksPlaced(3);
+        ReplicatorData ended = ReplicatorLogic.endJobs(since, gone);
+        assertEquals(List.of(home), ended.jobs());
+        assertEquals(List.of(earth), ended.dimensionsVisited(), "the visit was written over");
+        assertEquals(3, ended.blocksPlaced());
+        assertEquals(gone.data().unreadItems(), ended.unreadItems());
+    }
+
+    @Test
     void aBodyWithNoJobsChangesNothing() {
         ReplicatorData data = ReplicatorData.EMPTY.withJobs(List.of(jobPaidBy(Optional.empty(), true)));
         var gone = ReplicatorLogic.loseBody(data, com.voidreclaimer.dust.DustData.of(1, 0, 0, 0), Optional.of(UUID.randomUUID()), 100f);

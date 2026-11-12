@@ -23,7 +23,7 @@ All start with `/void_reclaimer`.
 | `body remove <player> <socket>` | Takes a section off into the inventory, with its modules and child sections |
 | `body remove <player> <socket> <kind> <index>` | Takes one module off, such as `rotor_front_left thruster 0` |
 | `body reset <player>` | Back to the starter Drone, issued as a new one as a death would (the next starter issue number, so parts of the old body no longer fit) |
-| `body get <player>` | Size, mass, inventory slots and top speed |
+| `body get <player>` | Size, mass, inventory slots and top speed, then how many saved sections, modules and handed-back items the body keeps that can't be read (`debug/UnreadReadout`): above none, an addon is missing |
 | `wear <player> <condition>` | Sets every section's condition, 1 new and 0 spent |
 
 Socket names and module kinds tab-complete.
@@ -36,6 +36,7 @@ Socket names and module kinds tab-complete.
 | `core list <player>` | The player's Backup Core list as the server keeps it: each listed core (name, position, dimension, charges, id, the selected one marked), the waiting line in order, and the ticks until waiting cores are next offered a slot |
 | `core charge <player>` | Fills every Backup Core the player owns |
 | `replicator unreadable <player>` | Queues a job whose result can't be read back and that took nothing, behind what is queued: the queue marks it, and it is given back when it reaches the front |
+| `replicator unread <player>` | How many queued jobs and output items the player's Replicator keeps that can't be read, as saved: above none, an addon is missing |
 
 ### Move progress
 | Command | What it does |
@@ -67,6 +68,7 @@ Socket names and module kinds tab-complete.
 | `debug held`, `debug held <targets>` | What the server has of each one's hold: the ship and face holding it, what took it (the hold rule, its Mag Boots, or a command or test), its exact up and how far it leans off the face, its pull, feet, speed and fall in the ship's coordinates, whether it stands and on what face, the up its box stands along where that isn't its exact up (still turning, or the up its client turned to), and its look; or that it isn't held, or that its saved hold waits for its ship and for how long; a body another mod carries (`CarriedEntities`) says what carries it, the flag or the test's id (`space/hold/HoldReadout`) |
 | `debug held waiting`, `debug held forget <targets>` | Lists every body in your dimension waiting for a ship that isn't loaded (where it is, the ship, ticks waited and ticks until it gives up), or lets the targets' waits end now: the saved hold is forgotten and the body floats free |
 | `debug attractor here <edge>`, `debug attractor clear`, `debug attractor` | A test black hole at your feet in this level (`debug/DebugAttractor`), or clears it, or says where it is: one point that pulls vessels only, a step of the ship layer, as strong as a planned black hole with that edge radius (`space/OrbitMath`: GM = 12 x (3 edge) squared, no pull beyond 20 edges). No bodies, no edge, no danger. Drawn on every client there with the Interstellar look. Saved with the level until cleared, so an orbit survives a restart. One per level |
+| `debug stations` | Every station of the level you're in, nearest first: its heart's block (Station Core or Station Anchor), its blocks against the most it assembles, its Replicator speed, how many chest slots are open, how far it is and whether you are in its reach. A station whose chunk has unloaded is given as it was last seen |
 | `debug orbit` | Every loaded vessel within this level's test black hole's reach, nearest first: how far out, how fast, the speed of a circle there, the lap its speed gives (vis-viva, so an ellipse's too, or "not bound"), and the speed it would come back with after an unload (`ship/motion/ShipResume`); also how many vessels the level remembers speeds for (`debug/OrbitReadout`) |
 | `debug holdbodies on\|off` | Turns config `gravity.holdBodies` on or off while the game runs: whether a Gravity Generator's field holds bodies in its frame, its ship's or the world's own |
 | `debug rockwear` | Each big rock whose gravity field, whole, reaches you, nearest first: about how many blocks it has, where its core block is and how far, how far its field reaches, whether the core block is there, gone or not loaded, the share of the rock left on record (`RockWear`, measured every five seconds near a player), and its pull where you are, worn and whole (`NaturalFields.readout`); or that none reaches you, with how many mined rocks the level has on record |

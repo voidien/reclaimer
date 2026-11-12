@@ -121,6 +121,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`clearInput()` could end the hold after a loss, or `setParked(false)` could** (the reviewer's). Today the only way out from Lua without changing the saved setting is to take the Helm again (`setDampener(false)`), then `clearInput()`. Not built.
 - A check at the start of a GameTest run (or in `tools/verify.sh`) that warns when a run directory's config file differs from the defaults: a stale file turns a changed default into a red test on one machine only. (The reviewer's idea.)
 - Give a Core placed from a pick-block copy a fresh station id and no owner, so creative testing cannot make two Cores of one station. (The reviewer's idea.)
+- **`debug helm` for a Helm with no pilot.** Today the command finds the Helm by the player seated at it. To trace a script's flying it would need another way in: the Helm the player looks at, or the nearest Helm. Then it could also say who flies (pilot, script, the hold after a loss, nobody). Not built: say if you want it, and which way in.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -3482,6 +3483,57 @@ The owner's note on `n1112i-core-start`, "Start with 16, cap at 512", and the an
 - An item whose id no longer exists is dropped from `more_items` on load, as a plain container drops it from `Items`.
 - A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id (it did before this change too).
 - While an item's components are collected the Core hands out a copy of its first 256 slots; every caller found runs on the server thread. Whether Sable or Aeronautics collect components from another thread was not checked (their source is not read).
+
+## CC item 2, PR E: a script hears the pilot come and go (`vr_pilot_seated`, `vr_pilot_left`)
+- A computer listening to a Helm (`listen()`) now hears two more events, each with the player's name: `vr_pilot_seated` when a player takes that Helm's chair, `vr_pilot_left` when they are gone from it.
+- They are `HelmPilotEvent.Seated` and `.Left` (PR D) passed on by `CCEventBridge.onHelmPilotSeated` and `.onHelmPilotLeft` (one listener each: the bus refuses one for the abstract class), to the computers listening to **that Helm only**, not to every Helm on the ship: the chair is the Helm's own. A Helm on no ship is told too.
+- This closes the loop of the "player wins" rule (PR B): a seated pilot zeroes the script's input, and `vr_pilot_left` is the script's cue to set it again.
+- Docs: `docs/CC_PERIPHERALS.md` (the Helm's event table), `docs/design/ships-and-stations.md` (the event table).
+- Test: `AeronauticsGameTests.aListeningComputerHearsItsPilot` (aero suite, X 347,000): a real test player sits and gets up; the listening computer hears one of each with the name; a computer that flies the Helm without listening hears nothing.
+- **Fault checks** (`tools/fault.py`, 2026-11-11): 4 of 4 faults caught (the wrong event name, the name left out of each, `vr_pilot_seated` not sent). `AeronauticsGameTests` passes whole.
+- **Not in this PR:** `debug helm` naming who flies (the plan put it in C, then here). `debug helm` finds its Helm through a seated player, so a Helm under a script has nobody to find it by; it needs a way to name a Helm with no pilot, which is a small design choice of its own. Left as an idea below.
+- **No reviewer agent** (rule 9): the bridge only queues; no saved data, no networking, no new extension point.
+
+## CC item 2, PR D: `HelmPilotEvent` (2026-11-11)
+The event of our own that the Helm's pilot-override CC events need first (CLAUDE.md "Extensibility", rule 4; `docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The plan").
+
+- **`api.event.HelmPilotEvent.Seated` and `.Left`** (told only): a player took a Helm's chair, or the one who sat there is gone from it. Each carries the level, the Helm's block, its ship's id (null on no ship) and the player's id and name. Posted from the Helm's own tick (`HelmBlockEntity.tellOfPilot`), so within a tick of the change; one pilot giving way to another in a tick is a `Left`, then a `Seated`.
+- **The Helm saves whom it last told of** (`told_pilot`, `told_pilot_name`; new, optional): a Helm is written out and read back when its vessel docks or is let go, with its pilot still seated, and must not tell of them again; and a pilot seated when the server stops is told of as gone when the Helm next loads.
+- **A Helm broken or taken away under its pilot** has no tick left to tell from, so its seat tells `Left` as it goes (`HelmSeat.tellOfLostHelm`, when the Helm's place is loaded and holds no Helm), with the ship the Helm was on.
+- **Not told** (in the event's javadoc): a player who quits a world seated and comes back seated; a Helm replaced by another in the same place within a tick tells `Seated` again with no `Left`; a copy of a Helm (a schematic, `/clone`) carries whom the first told of and tells of them as gone.
+- Row in `docs/design/extension-points.md`; `TestEventListeners.HELM_PILOTS` records the events of Helms on ships named `vr_test_...`.
+
+**Test:** `AeronauticsGameTests.aHelmTellsOfItsPilot` (aero): told once when a pilot sits, with their id, name, the Helm and the level; not again when the Helm is read back from what it saved with the pilot seated; told once when they get up, and the Helm forgets them. A Helm saved before this PR (no told tags) with a pilot seated tells of them once; and a Helm removed under a second pilot tells `Left` for them, with the ship.
+
+**Fault checks** (`tools/fault.py`, 2026-11-11): 6 of 6 faults caught, the seat's `Left` among them. The test listener hears `Seated` and `Left` each by its own class: the bus refuses a listener for the abstract `HelmPilotEvent` (an addon must do the same; the javadoc says so).
+
+**Reviewer agent** (rule 9; Opus, on B, C and D together): no blocking bug. Taken from it: `Left` from the seat when the Helm is gone, the read-back step of the test, and the javadoc's "not told". Not verified by it or by a test: that a Helm is saved and read back when its vessel docks (docking does make a new block entity); the told tags are there for that case.
+
+**Not yet:** the CC events `vr_pilot_seated` and `vr_pilot_left` (PR E, on `CCEventBridge`).
+
+## Fix: losing a shell no longer writes over what its wake wrote (2026-11-12)
+- The mod review of 2026-11-06 ("`Links.wake` stores the Replicator data from before the shell's arrival", older, confirmed): when a shell is lost its item-paid Replicator jobs end. `Replicator.leftBy` works that out before the mind moves home, and `Replicator.settle` stored that older data after the move, so a dimension the move marked as visited (`noteDimension`) was written over and a set-foot milestone waited for the next login. The same held for `Links.leaveWreck` and the death drops.
+- `Replicator.settle` now stores `ReplicatorLogic.endJobs(now, lost)`: the data as it is now, with only the jobs and the unread items taken from what `leftBy` worked out. The order of the saves is unchanged.
+- Test: `RecipeInputsTest.endingALostBodysJobsKeepsWhatWasWrittenSince` (a unit test of the pure rule). Fault check: taking the visited list from the older data is caught.
+- `HANDOFF.md`: the Station Core's growing storage is no longer "left"; it is built (16 to 512 slots).
+
+## Known issues
+- No GameTest drives a lost shell's wake across two dimensions with an item-paid job queued; the existing lost-shell tests cover that the jobs still end.
+
+## Debug: `debug stations` lists every station of a level (2026-11-12)
+The owner's yes to idea i124 (`docs/approved-ideas.md`, "Debug tools"); struck there.
+- `/void_reclaimer debug stations` (`debug/StationsReadout`): nearest first, each station's name, its heart's block id (a Station Core, a Station Anchor or an addon's heart), its blocks against the most it assembles (or "not assembled"), its Replicator speed, how many of its chest's slots are open, how far it is and whether the asker is in its reach (`station.range`). A station whose chunk has unloaded is given as the level's list last saw it.
+- `Stations.hearts(level)`: the loaded hearts of a level, read-only, for the readout.
+- Listed in `docs/debug-commands.md`.
+- Test: `CoreChestGameTests.theCoresChestGrowsWithItsStation` reads the readout for a Core in the world and for the same Core assembled (50 blocks, from 5,000 blocks away).
+
+## Debug: unread counts for a body and a Replicator (2026-11-12)
+The owner's yes to ideas i142 and i148 (`docs/approved-ideas.md`, "Debug tools"); both struck there.
+- `/void_reclaimer body get <player>` adds a line: how many saved sections, modules and handed-back items the body keeps that can't be read ("Unread parts kept: 3 (1 section, 2 modules, 0 items to hand back); a missing addon?", or "none").
+- `/void_reclaimer replicator unread <player>`: the same for the Replicator's queued jobs and output items; it returns the count.
+- Both lines come from `debug/UnreadReadout`, plain functions of the unread lists.
+- Listed in `docs/debug-commands.md`.
+- Tests: `UnreadReadoutTest` (three unit tests). No GameTest: the commands only print these lines.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

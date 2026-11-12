@@ -41,6 +41,17 @@ public final class Stations {
         CORES.add(core);
     }
 
+    /** The hearts of {@code level} that are loaded now, for a readout. Server thread only. */
+    public static List<StationHeart> hearts(ServerLevel level) {
+        List<StationHeart> hearts = new ArrayList<>();
+        for (StationHeart heart : CORES) {
+            if (!heart.isRemoved() && heart.getLevel() == level) {
+                hearts.add(heart);
+            }
+        }
+        return hearts;
+    }
+
     /**
      * How many Replicator ticks of progress the player makes this game tick: the fastest station within range sets the
      * speed, and a fraction of one (an Anchor's 1.5) is spread over ticks by the level's game time.
