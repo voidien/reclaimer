@@ -25,10 +25,17 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     /**
      * The most slots the chest can ever have; how many are open is {@link #chestSlots}. Every slot is always there, so nothing is
-     * lost when the station shrinks or the config changes: a closed slot takes nothing in, and gives up what it holds. 256 is the
-     * most a container's save holds (it writes the slot as one byte).
+     * lost when the station shrinks or the config changes: a closed slot takes nothing in, and gives up what it holds. (The owner's
+     * note of 2026-11-12: "cap at 512".)
      */
-    public static final int SLOTS = 256;
+    public static final int SLOTS = 512;
+    /**
+     * The most slots a container's own save holds: it writes the slot as one byte, and the item's container component stops there
+     * too. Slots below this are saved as a plain container saves them, so a save from before loads; the rest go under {@link #MORE_ITEMS}.
+     */
+    static final int PLAIN_SLOTS = 256;
+    /** The saved list of the slots from {@link #PLAIN_SLOTS} on: each entry a {@code slot} (an int) and its {@code item}. */
+    static final String MORE_ITEMS = "more_items";
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.station";
@@ -43,6 +50,8 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     /** The chest as hoppers, Helper Drones and its screen see it: it asks {@link #canPlaceItem}, so closed slots take nothing. */
     private final net.neoforged.neoforge.items.wrapper.InvWrapper chest = new net.neoforged.neoforge.items.wrapper.InvWrapper(this);
     private final OpenSlots open = new OpenSlots();
+    /** Set while the item's components are collected: see {@link #collectImplicitComponents}. */
+    private boolean collecting;
 
     public StationCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_CORE.get(), pos, state);
@@ -173,7 +182,13 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     /** A Station Core item renamed in an anvil names the station it becomes. */
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
+        // The item's container component knows the plain slots only and empties every slot past its own: the slots it cannot
+        // hold were loaded from the item's block entity data just before (a creative pick-block copy), and are put back.
+        java.util.List<ItemStack> past = new java.util.ArrayList<>(items.subList(PLAIN_SLOTS, SLOTS));
         super.applyImplicitComponents(input);
+        for (int slot = PLAIN_SLOTS; slot < SLOTS; slot++) {
+            items.set(slot, past.get(slot - PLAIN_SLOTS));
+        }
         Component custom = input.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
         if (custom != null) {
             stationName = custom.getString().strip();
@@ -183,7 +198,13 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     /** Breaking the core keeps the station's name on the item. */
     @Override
     protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
+        // A container component holds 256 stacks at most and refuses more: it is given the plain slots only, as it always was.
+        collecting = true;
+        try {
+            super.collectImplicitComponents(components);
+        } finally {
+            collecting = false;
+        }
         if (!stationName.isBlank()) {
             components.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(stationName));
         }
@@ -191,12 +212,26 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
 
     @Override
     protected NonNullList<ItemStack> getItems() {
-        return items;
+        return collecting ? plainSlots() : items;
+    }
+
+    /** A copy of the slots a plain container's save can hold. */
+    private NonNullList<ItemStack> plainSlots() {
+        NonNullList<ItemStack> plain = NonNullList.withSize(PLAIN_SLOTS, ItemStack.EMPTY);
+        for (int slot = 0; slot < PLAIN_SLOTS; slot++) {
+            plain.set(slot, items.get(slot));
+        }
+        return plain;
     }
 
     @Override
     protected void setItems(NonNullList<ItemStack> items) {
-        this.items = items;
+        // Never a shorter list than the chest: a slot past its end would throw.
+        NonNullList<ItemStack> all = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+        for (int slot = 0; slot < Math.min(SLOTS, items.size()); slot++) {
+            all.set(slot, items.get(slot));
+        }
+        this.items = all;
     }
 
     @Override
@@ -220,6 +255,14 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         super.loadAdditional(tag, registries);
         items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
+        net.minecraft.nbt.ListTag more = tag.getList(MORE_ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int index = 0; index < more.size(); index++) {
+            CompoundTag entry = more.getCompound(index);
+            int slot = entry.getInt("slot");
+            if (slot >= PLAIN_SLOTS && slot < SLOTS) {
+                items.set(slot, ItemStack.parse(registries, entry.getCompound("item")).orElse(ItemStack.EMPTY));
+            }
+        }
         // Saved under "id" before, which a chunk's save overwrites with the block entity's type: read it only where it survived.
         if (tag.hasUUID("station_id")) {
             id = tag.getUUID("station_id");
@@ -234,7 +277,20 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, items, registries);
+        ContainerHelper.saveAllItems(tag, plainSlots(), registries);
+        net.minecraft.nbt.ListTag more = new net.minecraft.nbt.ListTag();
+        for (int slot = PLAIN_SLOTS; slot < SLOTS; slot++) {
+            ItemStack stack = items.get(slot);
+            if (!stack.isEmpty()) {
+                CompoundTag entry = new CompoundTag();
+                entry.putInt("slot", slot);
+                entry.put("item", stack.save(registries));
+                more.add(entry);
+            }
+        }
+        if (!more.isEmpty()) {
+            tag.put(MORE_ITEMS, more);
+        }
         tag.putUUID("station_id", id);
         if (owner != null) {
             tag.putUUID("owner", owner);
