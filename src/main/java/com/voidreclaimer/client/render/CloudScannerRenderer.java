@@ -43,6 +43,10 @@ public final class CloudScannerRenderer {
 
     private static final Map<Key, CompletableFuture<CloudShape>> SHAPES = new HashMap<>();
 
+    static {
+        com.voidreclaimer.client.ClientResets.register("cloud scanner shapes", SHAPES::size, SHAPES::clear);
+    }
+
     private CloudScannerRenderer() {}
 
     private record Key(long seed, DustCloud cloud) {}

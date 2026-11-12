@@ -175,6 +175,13 @@ All start with `/vrphoto`, and they run on the client.
 | `reload` | Reloads resources |
 | `exit` | Leaves photo mode |
 
+### Client state: `/vrclient`
+Runs on the client, as `/vrphoto` does.
+
+| Command | What it does |
+|---|---|
+| `/vrclient statics` | Every piece of client state kept for the world you are in, by name, with how many things each holds (`client/ClientResets`): "gravity previews shown: 2". Leaving a world empties them all, so join a second world and read it again: a count that is not 0 straight after joining is a leak from the last world. A client class registers its state from its static initializer, so a class the game has not used yet is not listed |
+
 ## Keys
 
 **Photo mode** (its own key binding):

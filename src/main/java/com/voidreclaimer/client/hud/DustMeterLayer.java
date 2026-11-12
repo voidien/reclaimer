@@ -32,6 +32,14 @@ public final class DustMeterLayer {
     public static final int TRACK = 0x90202028;
 
     private static final Map<ResourceLocation, Integer> SHOWN = new HashMap<>();
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("dust meter amounts", SHOWN::size, () -> {
+            SHOWN.clear();
+            lastChange = 0;
+        });
+    }
+
     private static long lastChange;
     /** The kinds in order, sorted once a tick rather than for each row of each frame. */
     private static final PerTick<List<DustKinds.Entry>> KINDS = new PerTick<>();
