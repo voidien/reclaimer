@@ -184,7 +184,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Tests and CI
 
 - (i093) A Ponder-style "start it" button for exhibits: a lever or a `/void_reclaimer showcase run <exhibit>` that scrolls its motors up and feeds it from its chest, as `FactoryRunGameTests` does, for a quick look without the steps.
-- (i101) **`KeyDefaultsTest`:** fails when two of our default keys share one, or one shares a vanilla in-game key; would have caught J and Q/E.
 
 ### UI and HUD
 
