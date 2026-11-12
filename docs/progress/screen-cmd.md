@@ -1,0 +1,13 @@
+## `/vrphoto screen NAME`: our screens with made-up data (i072, 2026-11-12)
+- `client/debug/DebugScreens` and the client command `/vrphoto screen [NAME]` (in `PhotoScript`): opens one of our screens with made-up numbers, so a layout is looked at, shot and sized with no raised Monolith, no seat with shells and no scene to build first. With no name it lists them in chat and the log. Two screens in this first step, the two the idea names: `shell_picker` (eleven shells over two pages, one of every status, one in another dimension, no seat so it does not close itself) and `monolith` (a menu built with its client constructor and `setData`, every line at its widest, a tribute row, a Data Core in the archive).
+- It is a picture and nothing else: the menu's container id (126) is above the 1 to 100 a server hands out, the client never makes it its own menu, so a click in it is turned down by the client with a warning in the log and reaches no real menu. A button that sends an order (the picker's) sends it for a shell that does not exist and the server turns it down, as it does anything a client sends. The command opens the screen on the next tick, after the chat screen has closed itself.
+- Tests: `DebugScreensTest` (names are one word each and unique; the shell rows have every status, another dimension and more than one page; the Monolith's made-up numbers cover every data slot its menu holds, so a new slot fails until it has a number). Listed in `docs/debug-commands.md` and `docs/design/ui.md`.
+- Seen in the game (headless client, 427x240 GUI): both open, `quick.sh gui` reads their buttons with no overlaps, and the shots read right for the Monolith.
+
+## Known issues
+- The tool found a real fault at once: the Shell Picker clips long rows at GUI 427x240. "Shell 5, 26500 blocks off: old copy, recover?" and "Shell 7, in void_reclaimer:ruined_earth: out of range" are wider than their 220 px button, and another dimension shows as its raw id. Next PR (`shell-picker-fit`).
+- Only two screens have an opener so far; the others follow one PR each (the station screens, the Gravity Generator, the Artificial Mass, the Fabricator, the Probe, the Backup Core), then a test that fails for a screen class with no opener and no reason.
+- The made-up Monolith shows one archive state (decoding). The other four lines ("no power to decode", "needs shards" and the rest) have not been shot.
+
+## Ideas for the owner
+- `quick.sh screen NAME` could shoot a made-up screen at the eight GUI sizes on one sheet, as `quick.sh hud` does for the HUD: a screen's layout depends on the GUI size the same way, and the clipped Shell Picker rows were found at one size only. It needs the same resize step as `hud`; say yes and it is one small PR.
