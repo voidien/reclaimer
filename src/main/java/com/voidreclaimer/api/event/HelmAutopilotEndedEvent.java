@@ -16,6 +16,9 @@ import net.neoforged.bus.api.Event;
  * <p>Posted from the Helm's own tick. Told only, nothing to change.
  */
 public class HelmAutopilotEndedEvent extends Event {
+    /** A reason: the vessel the command kept pace with is too far off, or gone. */
+    public static final String OUT_OF_RANGE = "out_of_range";
+
     private final ServerLevel level;
     private final BlockPos helm;
     @Nullable
@@ -40,7 +43,7 @@ public class HelmAutopilotEndedEvent extends Event {
         return helm;
     }
 
-    /** The ship the Helm is built into, by Sable's id for it, or null for a Helm on no ship. */
+    /** The ship the Helm is built into, by Sable's id for it. Never null today: only a Helm on a ship flies. */
     @Nullable
     public UUID getShip() {
         return ship;
@@ -51,7 +54,7 @@ public class HelmAutopilotEndedEvent extends Event {
         return command;
     }
 
-    /** How it ended, a word: {@code "out_of_range"} (the matched vessel is too far off, or gone). More may come with more commands. */
+    /** How it ended, a word: {@link #OUT_OF_RANGE}. More may come with more commands. */
     public String getReason() {
         return reason;
     }
