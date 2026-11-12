@@ -22,7 +22,7 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -93,7 +93,7 @@ public final class CCEventBridge {
     public static final String UNPOWERED = "unpowered";
 
     /** The crashes of this tick that are still to tell, by ship, in the order they began. The server's thread only. */
-    private static final Map<UUID, Crash> CRASHES = new java.util.LinkedHashMap<>();
+    private static final Map<UUID, Crash> CRASHES = new LinkedHashMap<>();
 
     /** One ship's crash in one tick: where, how fast its first block was hit, and how many blocks have gone so far. */
     private static final class Crash {
