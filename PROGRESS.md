@@ -169,6 +169,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
   datapack entry points to (a recipe's milestone and category, a chassis's size class, a relic's schematic) and warn the same way.
 - **A failing fold of two branches onto one test class:** `ReplicatorLogicTest` is the catch-all for milestone unit tests and boots
   the game; a small `MilestoneChecksTest` beside it would need the same `fastTest` exclusion. Left in the one class for now.
+- **A run without CC in the full CI** (`tools/ci-local.sh`): one filtered start with `-PwithoutCC`, about 20 s, would keep "optional" true; today nothing fails when a class outside `compat/cc` and the GameTests starts to need CC.
+- **`tools/gametest.sh --without-cc`**, so the run gets the script's clean world and JVM kill instead of a bare Gradle call.
+- **Split the nine classes** so only their CC tests need CC (the decision above): a run without CC would then cover most of both suites.
+- **`ShipWatch` for the `approachDock` rig and the anchor tests**, which sample a ship from their own tasks: the same skipped ticks can hide a peak there. Not looked at one by one.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -516,6 +520,12 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`getModes()` gives the names `getMode()` gives** (`"text"`, not `"void_reclaimer:text"`), so `setMode(getMode())` and a loop over `getModes()` read alike. `getSources()` gives whole ids. Default taken: match `getMode()`. Say if both lists should be whole ids.
 - **A built-in mode chosen by `setMode` is checked as its own function checks it**, and is not put through raw. Default taken: checked, since `setMode("globe", "mars")` straight through would show a globe that is none. Say if `setMode` should refuse the built-ins and leave them to their own functions.
 - **256 characters for an addon mode's subject.** Default taken: a constant in the peripheral (`HoloPeripheral.MAX_SUBJECT`); the API's `show` has no limit of its own. Say if it should be config, or a limit in `show` for every caller.
+- **Full CI every tenth game-code merge instead of every fifth?** The owner asked on 2026-11-12 whether the number can go past 5.
+  My recommendation was 10, with a full run forced by any merge that touches saved data, chunk handling or a restart test
+  (nine full runs in the last stretch found nothing; both colliding tests were caught by the local verify). Not answered yet:
+  it stays at five until the owner says a number.
+- **i191 is a mixin on NeoForge's GameTest registration, not what the idea's text named** (CC types loaded by reflection, or those tests moved to a class registered only with CC). Why: 15 GameTest classes name CC types now (`AeronauticsGameTests` 53 times), a captured test computer in a lambda is enough to break a class, and registering through `RegisterGameTestsEvent` instead of `@GameTestHolder` loses the template namespace on every test. Default taken: the mixin, which is two small redirects and one line to remove. Say if the tests should be split into CC and non-CC classes instead, so that the non-CC tests of those nine classes also run without CC.
+- **`-PwithoutCC` is a new Gradle switch.** Default taken: added and listed in `docs/debug-commands.md`, since without it the fix cannot be seen to work. Say if it should go.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3911,6 +3921,63 @@ Not seen in a running server's log with a broken datapack: the listener itself (
 
 Riding along (idea i014, docs only): the `gametest` skill now says that a test for what Create carries uses a real pipe or funnel.
 It went into the skill, not `CLAUDE.md`, by the "Where text goes" rule (how-to lives in a skill).
+
+## Tests: the Backup Core waiting line aboard ships (approved idea i138, 2026-11-12)
+The reviewer asked for four tests of the waiting line (`BackupCores.admit`). Two were already there (`BackupCoreGameTests.theLineJoinsInOrderAndAGoneCoreLeavesIt`: a gone waiting core leaves the line, two waiting cores are taken in order). This adds the two that need a ship. Tests only (`StationGameTests`, the aero suite).
+
+- **`aWaitingBackupCoreKeepsItsPlaceWhileItsShipIsUnloaded`**: a core aboard a ship is put in line with room on the list while its ship is unloaded; offered the slot, it neither joins (nothing can be read there) nor leaves the line; once the ship is back it joins.
+- **`aWaitingCoreDoesNotTakeTheSlotOfACoreBuiltIntoAStation`**: a full list, one of its cores on a station's hull, and a fourth core waiting. The station is assembled (a real Sable assembly) and set down again (`StationAssembly.disassemble`); 50 ticks after each, the moved core has its slot (aboard, then in the world) and the fourth still waits: `ADMIT_DELAY_TICKS` (40) covers both moves. Then a listed core is broken and the fourth joins.
+- The idea's line is gone from `docs/approved-ideas.md`.
+
+**Seen to fail:** 3 of 3 faults caught (`tools/fault.py`, each in `BackupCores`): `admit` not skipping a core aboard an unloaded ship ("the waiting core left the line while its ship was unloaded"); `ADMIT_DELAY_TICKS` at 0 ("built into the station: the core lost its slot; the fourth core is not waiting", so the wait is what keeps a moved core's slot); `admit` not stopping at a full list.
+
+## Rule: only game code counts toward the full CI (owner, 2026-11-12)
+The owner's answer of 2026-11-12: a merge that touches only tests (`gametest/`, `gametest_pack`, `src/test`), tools or docs no
+longer counts toward the full CI after every fifth merge. `CLAUDE.md` rule 8, `HANDOFF.md` and `docs/testing.md` say so.
+
+## Tests: no two GameTests clear the same blocks (the owner's yes of 2026-11-12)
+- **`GameTestSpotsTest`** (a unit test, in `fastTest`) reads every class in `gametest/`, works out the cube each
+  `inLoadedArea` and `inEntityTickingArea` call sets to air, and fails with the list when two tests' cubes share a block.
+  It reads a `new BlockPos` of numbers, a local or a class constant holding one, and `east`, `offset` and the like on those:
+  430 calls today. The 84 others (a method's parameter, a cloud's centre, another class's constant) it leaves out, and a
+  second test fails if fewer than 400 are worked out or the ones left out pass a quarter of them, so the net cannot quietly
+  catch less.
+- **What may share a spot:** tests in batches of different names (they never run together), and restart tests (each runs
+  alone on its own world). A helper that several tests call with one constant (`AsteroidGameTests.withRock`) counts as one
+  test: those bodies clear, check and clean up within one tick.
+- **It found 19 pairs, and 15 tests moved** to their own spots, each by a multiple of 16 blocks so nothing shifts within its
+  chunk: eight in `CCPeripheralGameTests`, two in `HullGameTests`,
+  and one each in `AsteroidGameTests`, `BackupCoreGameTests`, `MainWreckGameTests`, `MiningLaserGameTests` and
+  `SchematicGameTests`. Six of the pairs stood on the very same block. None was failing: most bodies run within one tick, so sharing only bites once a test waits. All 15
+  pass at their new spots.
+- **Seen to fail:** on the 19 real pairs before the moves, and its own sample with two cubes one block apart, then touching.
+
+## Tests: a dev run without CC: Tweaked starts (approved idea i191, 2026-11-12)
+CC: Tweaked is optional, and a dev run without it died on start: outside production NeoForge loads every `@GameTestHolder` class and asks it for its methods, and a class with a CC type anywhere in it cannot be loaded with CC absent (`NoClassDefFoundError`, first seen 2026-11-07). Test infrastructure only; nothing a player runs changes, since production registers no GameTests.
+
+- **`gametest/GameTestHolders`** and **`mixin/GameTestHoldersMixin`**: two redirects in NeoForge's `GameTestHooks.addGameTestMethods`, of the class load and of `getDeclaredMethods()`. A class of ours (`com.voidreclaimer.gametest.`) that fails on a CC class (`dan200/computercraft/`) while CC is not loaded registers no tests, and the log says "GameTests of X are not registered: they need CC: Tweaked, which is not loaded". With CC loaded, for any other missing class, or for another mod's holder, the error is thrown as before.
+- **Both redirects are needed.** The first try guarded only `getDeclaredMethods()` and the run still died one line earlier: the class load itself fails when a CC type is in a catch clause (`LuaException`) or a field.
+- **`-PwithoutCC`** (`build.gradle`) leaves CC off `localRuntime` for any Gradle run. `docs/testing.md` and `docs/debug-commands.md` have the command; `docs/design/ships-and-stations.md` ("Optional like JEI") says a dev run without CC starts. The idea's line is gone from `docs/approved-ideas.md`.
+- **Seen working:** `./gradlew runGameTestServer -PwithoutCC -PgametestFilter=GameTestMemoryTests` started, logged nine classes left out (`AeronauticsGameTests`, `CCPeripheralGameTests`, `ClimateShieldGameTests`, `HeaterGameTests`, `LaunchComplexGameTests`, `MonolithGameTests`, `RelayGameTests`, `SectorGameTests`, `StationGameTests`) and ended "All 2 required tests passed"; with only the second redirect it ended with the error. With CC as usual, `CCPeripheralGameTests` registers and passes and no class is left out.
+- **What a run without CC does not show:** the nine classes hold a large part of both suites, so it proves the mod starts and the other classes' tests run, not that those nine pass without CC. No client was started without CC.
+
+**Tests:** `GameTestHoldersTest` (unit, in `fastTest`): the rule that decides a class is left out (`skips`): ours, a CC class by slashes or dots, CC absent; never with CC loaded, for another missing class, no class named, another mod's holder, or a package that only starts alike. The mixin has no automatic test, since every checked run has CC: after changing either class, run the command above by hand.
+
+**Seen to fail:** 3 of 3 faults caught (`tools/fault.py`, unit): left out with CC loaded too; left out for any missing class; another package that starts alike taken for ours. And the run itself: with only the `getDeclaredMethods()` redirect the server died without CC.
+
+**Correction to the `cc-dock-ends` entry** ("A guard for config set by a GameTest" under "Ideas for the owner"; it is folded into `PROGRESS.md`, which is not edited by hand, so the correction stands here): 58 GameTests set a config value, 44 in a batch of their own and 14 in the shared default batch; it said "two dozen GameTest classes ... most beside every other test of their batch". The 14 are listed for the owner in `~/Projects/reclaimer-scratch/config-set-shared-batch.md`.
+
+## Tests: a watch of a ship's history that outlasts what the history keeps (approved idea i139, 2026-11-12)
+`ShipHistory` keeps 40 ticks (`KEPT`). A test that read it once at its end lost a peak when its 20 watches took 42 game ticks under load (2026-11-06), and the fix then was to fold the history in by hand at every watch. Tests only; `ship/motion` is not touched.
+
+- **`gametest/ShipWatch`**: `ShipWatch.of(ship, since)` copies the ship's samples from after game tick `since`, what the history still has of them at once and then every tick as it comes, until `close()` or until the ship is gone. `samples()` gives them oldest first. It is filled after every level tick from the history itself (`TestEventListeners.watchShips`, lowest priority, so after the history's own sample), which only the GameTest server has on its bus.
+- **Where the idea put it:** the idea's text said `ShipHistory.watch(ship, since)`. It is a class of its own in `gametest/`, so nothing a player runs holds test state.
+- **`ShipSpeedLimitGameTests.pushIntoPlate`** (the five push tests) reads the pushed deck's highest top and both decks' furthest tick through two watches, once, when its watches end; `highestTop` and `furthestInATick` take a watch's samples. The same ticks are read as before.
+- The `gametest` skill says to use it.
+
+**Tests:** `ShipWatchTest` (unit, in `fastTest`): only ticks after the start; overlapping reads add each tick once; 100 ticks through a history of 40; a tick sampled again replaces its first sample; a gap stays a gap. `ShipHistoryGameTests.aWatchHasEveryTickLongerThanTheHistoryKeeps` (main): a drifting deck watched for 60 ticks has every one, in order, where the history has 40, and a closed watch stays as it was.
+
+**Seen to fail:** 4 of 4 faults caught (`tools/fault.py`): ticks from before the start taken; a tick sampled again kept twice; the watch not filled each tick ("40 samples over 60 game ticks"); a closed watch going on ("65 samples, 60 when it was closed").
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
