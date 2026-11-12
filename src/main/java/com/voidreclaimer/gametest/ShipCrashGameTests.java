@@ -2,7 +2,9 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.CrashTrace;
 import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.ship.ShipCrash;
 import com.voidreclaimer.ship.motion.ShipSpeedLimit;
 import java.util.ArrayList;
 import java.util.List;
@@ -379,9 +381,29 @@ public final class ShipCrashGameTests {
                     if (!deck.ship().isRemoved()) {
                         deck.remove(space);
                     }
+                    checkTrace(helper, deck, broken, what);
                     helper.succeed();
                 });
             });
         });
+    }
+
+    /**
+     * What {@code debug crash} would say of the deck ({@link ShipCrash#trace}): a tick with a contact, and the blocks it says broke are the
+     * glass that is gone, no more and no fewer.
+     */
+    private static void checkTrace(GameTestHelper helper, HeldDecks.Deck deck, int broken, String what) {
+        CrashTrace trace = ShipCrash.trace(deck.ship());
+        helper.assertTrue(trace != null, what + ": the crash check kept nothing of the deck");
+        int recorded = 0;
+        int contacts = 0;
+        for (CrashTrace.Tick tick : trace.ticks()) {
+            recorded += tick.broke.size();
+            contacts += tick.contacts;
+        }
+        List<String> lines = trace.lines("the deck");
+        helper.assertTrue(contacts >= 1, what + ": no contact in the trace: " + lines);
+        helper.assertTrue(recorded == broken, what + ": the trace says " + recorded + " broke and " + broken + " are gone: " + lines);
+        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("result: ") && line.contains("; broke ") && !line.contains("broke nothing")), what + ": no result line: " + lines);
     }
 }
