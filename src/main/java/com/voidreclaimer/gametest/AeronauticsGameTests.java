@@ -96,14 +96,13 @@ public final class AeronauticsGameTests {
                 helper.assertTrue(ship != null, "it did not assemble: " + gathered.assemblyState());
                 ship.setName("vr_test_" + pos.getX());
                 BlockPos helm = null;
-                BlockPos hull = null;
                 for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
                     if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity) {
                         helm = at.immutable();
-                    } else if (space.getBlockState(at).is(net.minecraft.world.level.block.Blocks.IRON_BLOCK)) {
-                        hull = at.immutable();
                     }
                 }
+                // The Helm stands on the first block of the hull, and assembly turns nothing.
+                BlockPos hull = helm != null && space.getBlockState(helm.below()).is(net.minecraft.world.level.block.Blocks.IRON_BLOCK) ? helm.below() : null;
                 helper.assertTrue(helm != null && hull != null, "the ship has no Helm or no hull: " + helm + ", " + hull);
                 // A Helm in the world, on no ship, with a computer listening: it hears nothing of any ship.
                 BlockPos ashore = pos.east(8);

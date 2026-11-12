@@ -111,6 +111,10 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ANCHOR_REPLICATOR_SPEED;
     public static final ModConfigSpec.DoubleValue ANCHOR_DRONE_CHARGE_SHARE;
     public static final ModConfigSpec.DoubleValue ANCHOR_SEAT_SHARE;
+    public static final ModConfigSpec.IntValue ANCHOR_FE_BUFFER;
+    public static final ModConfigSpec.IntValue ANCHOR_FE_UPKEEP;
+    public static final ModConfigSpec.DoubleValue ANCHOR_OVER_DRAIN;
+    public static final ModConfigSpec.DoubleValue ANCHOR_FE_PER_ENERGY;
     public static final ModConfigSpec.DoubleValue CLOUD_SPEED_PENALTY;
     public static final ModConfigSpec.DoubleValue PULSE_ENERGY_COST;
     public static final ModConfigSpec.IntValue PULSE_COOLDOWN_SECONDS;
@@ -552,6 +556,14 @@ public final class Config {
                 .defineInRange("anchorDroneChargeShare", 0.5, 0.0, 1.0);
         ANCHOR_SEAT_SHARE = BUILDER.comment("The share of a Station Core's Uplink Seat perks (link.stationRange, stationStaticBand, stationCharge) a Station Anchor gives, 0 to 1.")
                 .defineInRange("anchorSeatShare", 0.25, 0.0, 1.0);
+        ANCHOR_FE_BUFFER = BUILDER.comment("Forge Energy a Station Anchor's reserve holds. It holds its station still only while it has charge. Placeholder.")
+                .defineInRange("anchorFeBuffer", 100_000, 1, 100_000_000);
+        ANCHOR_FE_UPKEEP = BUILDER.comment("Forge Energy a Station Anchor uses each tick it holds its station. 0 holds for free. Placeholder.")
+                .defineInRange("anchorFeUpkeep", 10, 0, 1_000_000);
+        ANCHOR_OVER_DRAIN = BUILDER.comment("How much more a holding Station Anchor uses for a station over station.anchorMaxBlocks: the upkeep times one plus this times the share over (at twice the limit and 4, five times). Placeholder.")
+                .defineInRange("anchorOverDrain", 4.0, 0.0, 1_000.0);
+        ANCHOR_FE_PER_ENERGY = BUILDER.comment("Forge Energy a Station Anchor pays to stop its station, for each unit of the motion's energy (half the station's mass times its speed in blocks a second, squared, and the same of its turning): a hit twice as fast costs four times as much. Placeholder.")
+                .defineInRange("anchorFePerEnergy", 10.0, 0.0, 1_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");

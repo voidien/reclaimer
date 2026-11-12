@@ -1245,7 +1245,14 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition", "preview");
+            requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition", "preview",
+                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding");
+            anchor.energy().receiveEnergy(500, false);
+            helper.assertTrue(lua.getEnergy(anchor) == 500 && lua.getEnergyCapacity(anchor) == com.voidreclaimer.Config.ANCHOR_FE_BUFFER.get()
+                    && lua.getEnergyUse(anchor) == com.voidreclaimer.Config.ANCHOR_FE_UPKEEP.get(), "the reserve reads " + lua.getEnergy(anchor) + " of " + lua.getEnergyCapacity(anchor) + ", use " + lua.getEnergyUse(anchor));
+            helper.assertTrue(lua.getHold(anchor) && !lua.isHolding(anchor), "a charged Anchor in the world: switch " + lua.getHold(anchor) + ", holding " + lua.isHolding(anchor));
+            lua.setHold(anchor, false);
+            helper.assertTrue(!lua.getHold(anchor), "the switch did not turn");
             lua.setName(anchor, "Waystone");
             helper.assertTrue("Waystone".equals(lua.getName(anchor)) && !lua.isAssembled(anchor), "a fresh anchor reads wrongly");
             helper.assertTrue(lua.getMaxBlocks(anchor) == com.voidreclaimer.Config.ANCHOR_MAX_BLOCKS.get(), "max blocks " + lua.getMaxBlocks(anchor));
