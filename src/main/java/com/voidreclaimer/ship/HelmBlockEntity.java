@@ -506,6 +506,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // A script flies an empty Helm as a pilot would, with its own six axes; the parking hold is for a Helm with neither.
         Script script = ship != null && helm.scriptCanFly() ? helm.script : null;
         boolean parking = pilot == null && script == null && ship != null && helm.parked && !helm.docked;
+        if (pilot == null) {
+            // No pilot, no mouse: the next one to sit must not turn by the last one's sweep. An empty and a parked Helm forget it
+            // below, as they always did; this is for a Helm its script flies.
+            helm.lastMouse = PilotMouse.NONE;
+        }
         if ((pilot == null && !parking && script == null) || ship == null) {
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
