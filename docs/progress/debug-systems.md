@@ -12,7 +12,8 @@ Journal and only grew by fitting parts. Three commands under `/void_reclaimer sy
 No saved data changes shape: the commands store an `OnlineSystems` the codec already writes.
 
 Tests: `OnlineSystemsTest.forgettingAnIdTakesItsEntriesAndKeepsTheOrderOfTheRest`, `SystemsReadoutTest` (3),
-`SystemsLogGameTests.theSystemsCommandsForgetAndClearTheLog` (main suite, at 405,000). Fault check: FAULT_LINE
+`SystemsLogGameTests.theSystemsCommandsForgetAndClearTheLog` (main suite, at 405,000). Fault checks, both caught by the GameTest: `clear` storing the log as it was ("clear left ..."), and
+`without` keeping every entry ("forgetting a logged id returned 0").
 
 Not seen in the game: whether the HUD's boot plays again after a `forget` or `clear`. The boot is played by the client watching the
 body (`BootLayer`), so it may not; the Journal's rows and the event do follow the log.
