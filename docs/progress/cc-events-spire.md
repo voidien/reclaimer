@@ -7,3 +7,5 @@
 - Tests: GameTest `SectorGameTests.listeningSpiresHearASectorRestored`: two Spires each get one event with sector 6 and a count of 2; a listened-to place with no Spire and a computer that never listened get nothing; `EarthRestoration.set` and a sector already restored tell nothing; a Spire that stopped listening misses the next one.
 - **In-game check still to do** (needs the client): a real computer on a Spire while a pulse finishes.
 - **No reviewer agent** (rule 9): no saved data, no networking, no new extension point.
+- **Fault checks (`tools/fault.py`), each caught by the test:** the event sent to every listened-to block, a Spire or not; the count sent as the sector; `queueWhere` stopping after the first block; `stopListening` answering `true` without stopping; `listen` answering `false`.
+- `SectorGameTests` and `CCPeripheralGameTests` pass whole.

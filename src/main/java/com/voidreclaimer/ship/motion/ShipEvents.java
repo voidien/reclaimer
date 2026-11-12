@@ -12,7 +12,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * or every ship stops being swept, kept moving and held to its limit with it. A throw is logged once for each event and place it was
  * thrown, so one that throws every step doesn't fill the log, and the caller goes on as if no addon had answered.
  */
-final class ShipEvents {
+public final class ShipEvents {
     /** Where the handlers' exceptions already logged were thrown, by event. */
     private static final Set<String> THROWN = ConcurrentHashMap.newKeySet();
 
@@ -23,7 +23,7 @@ final class ShipEvents {
      * hit stays a dead stop shared by mass".
      */
     @Nullable
-    static <E extends Event> E ask(E event, String afterwards) {
+    public static <E extends Event> E ask(E event, String afterwards) {
         try {
             return NeoForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError | StackOverflowError thrown) {

@@ -63,7 +63,7 @@ public final class StationAnchorGameTests {
         });
     }
 
-    /** The anchor keeps its station's id, name and owner through a save, as a chunk saves it. */
+    /** The anchor keeps its station's id, name, owner, reserve and switch through a save, as a chunk saves it. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anAnchorKeepsItsStationThroughASave(GameTestHelper helper) {
         BlockPos pos = new BlockPos(68_000, 80, 300);
@@ -74,11 +74,13 @@ public final class StationAnchorGameTests {
             StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) space.getBlockEntity(pos);
             anchor.setStationName("Waystone");
             anchor.setOwner(java.util.UUID.nameUUIDFromBytes("owner".getBytes()));
+            anchor.energy().receiveEnergy(1_234, false);
+            anchor.setHoldSwitch(false);
             CompoundTag saved = anchor.saveWithFullMetadata(space.registryAccess());
             BlockEntity loaded = BlockEntity.loadStatic(pos, anchor.getBlockState(), saved, space.registryAccess());
             space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             helper.assertTrue(loaded instanceof StationAnchorBlockEntity again && again.id().equals(anchor.id())
-                    && "Waystone".equals(again.stationName()) && anchor.owner().equals(again.owner()), "the anchor did not come back from its save: " + saved);
+                    && "Waystone".equals(again.stationName()) && anchor.owner().equals(again.owner()) && again.storedEnergy() == 1_234 && !again.holdSwitch(), "the anchor did not come back from its save: " + saved);
             helper.succeed();
         });
     }
