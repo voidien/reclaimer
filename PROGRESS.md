@@ -552,6 +552,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Where `debug layers` lives (i156):** the idea called it `debug layers`; layers exist only on the client, so it is
   `/vrphoto layers`, with the other client debug commands. Default taken: as built.
 - **Seen in the headless client (2026-11-12):** `/vrphoto layers` listed 60 layers in the log, ours, vanilla's, Create's and its addons', none hidden. A hidden layer's "(hidden)" is held by `LayerCensusTest` only.
+- **i061 dropped as already answered.** Default taken: no "a set speed is no crash" switch for `debug shipspeed`; a ship
+  set flying into a block that touches it still breaks blocks, as a real hit. Say so if the command should never break
+  anything.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4141,6 +4144,22 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
 - **How.** `client/debug/LayerCensus` listens to NeoForge's layer event last of all, cancelled ones included, for one frame
   when asked, and prints at the frame's end. It reads no private field of the game. `lines` is pure (`LayerCensusTest`).
 - `docs/debug-commands.md` lists it; `docs/design/ui.md` ("Hiding a layer") points to it.
+
+## A throwing addon handler no longer breaks a crash or a push (i153)
+- **What changed.** `ShipCrashEvent` (`ship/ShipCrash.breakBlock`) and `ShipPushedEvent` (both posts in `ship/ShipPush`) now
+  go through `ShipEvents.ask`, as the ship layer's own events do: a handler that throws is logged once for each place it
+  throws, and the block breaks, or the push goes on, as if no addon had answered. Before, the throw ended the server tick
+  or the entity's tick it ran in.
+- **`ShipEvents` stays in `ship/motion`.** The idea said to move it to `ship/` and make it public; it is public already and
+  `station/` uses it from there, so nothing moved (the owner, 2026-11-12, the running page: keep it where it is).
+- **Tests:** `ExtensionGameTests.aThrowingCrashListenerCostsOnlyItself` (a block whose listener throws breaks; one whose
+  listener cancels stays; fault caught); `HeldPlayerGameTests.aMobsHardLandingPushesTheDeckByItsSize`, whose last cow's listener now
+  throws and still pushes (fault caught). `ShipCrash.breakBlock` is public for the first.
+- `docs/design/extension-points.md`: the two events' rows say it.
+- **i061 (`debug shipspeed` reads as a crash) is off the list, unbuilt.** The "real stop only" rule answers it since
+  2026-11-06: a ship whose speed is set breaks something only if it closes on it
+  (`ShipCrashGameTests.aShipSpeedingAwayFromABlockBreaksNothing`), and a ship set flying into a block beside it really
+  does hit it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
