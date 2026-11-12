@@ -1,0 +1,13 @@
+{
+  "type": "void_reclaimer:replicator",
+  "result": {
+    "id": "void_reclaimer:drone_shell",
+    "count": 1,
+    "components": {"void_reclaimer:shell_body": "void_reclaimer_test:tripod"}
+  },
+  "cost": {"void_reclaimer:metallic": 5},
+  "ticks": 20,
+  "description": "A Remote Shell of a datapack's chassis.",
+  "category": "void_reclaimer:tools",
+  "milestone": "void_reclaimer:awakening"
+}

@@ -67,7 +67,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps.
 - (i117) **`helper/` rule:** any block lookup outside the drone's own cell checks `isLoaded` first.
 - (i118) **Probe payloads and drone cargo as raw tags**, as `BodyHost` keeps its items, so a removed mod's item waits instead of vanishing.
-- (i122) **Show datapack makers how to make a shell of their chassis:** a Replicator recipe can give a Remote Shell with a `shell_body` component, but nothing documents or tests it. One line in `docs/design/extension-points.md` and one test-pack recipe would.
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea): the body, a wreck's salvage and the Cargo Crate each keep unreadable stacks their own way; one helper in `ModCodecs` would keep them alike.
 - (i146) **Unreadable jobs could wait instead of being given back** (the reviewer's idea): now that the codec keeps a gone result, a job whose results are all from a gone mod could wait at the back of the queue and finish when its mod returns, at the cost of a queue slot. Today it is given back when it reaches the front.
 - (i153) **The same guard for `ShipCrashEvent` and `ShipPushedEvent`** (`ship/ShipCrash.java`, `ship/ShipPush.java`), which post outside `ship/motion`: `ShipEvents` would move to `ship/` and go public. Left out to keep this PR to the physics step.
@@ -109,11 +108,9 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i047) **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
 - (i049) **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
 - (i071) **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
-- (i081) **`aSignalMapperShowsTheSeatAndTheRelays` still depends on order:** run with `tools/gametest.sh main Relay` it fails on `main` ("the seat's reach is not on the map: radius 29261, seat range 1024"); alone and in the full suite it passes. It has its own batch since `signal-map-batch`, so a row another relay test leaves in the level's list reaches it in a filtered run; each relay test removing its rows would close it.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
 - (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
 - (i119) **`WindDrift` may keep Earth ships from ever sleeping**, so `ShipRestedEvent` may never fire there: a GameTest with a landed ship would settle it.
-- (i128) **Test a neighbour rule by swapping in another block, not by breaking one:** the portal's `updateShape` fault was not caught at first, because breaking a frame block takes every pane whatever the check says. Worth a line in the `gametest` skill.
 - (i138) **Tests the reviewer asked for:** `admit` dropping a gone waiting core, keeping one aboard an unloaded ship, a line of two admitted in order, and a waiting fourth core in the `StationGameTests` core-in-station test, to prove 40 ticks covers a real Sable assembly and set-down.
 - (i139) A test helper that reads `ShipHistory` should never wait longer than `KEPT` ticks: a small `ShipHistory.watch(ship, since)` that copies samples into the test as they come would close this for every future test, instead of each test folding them in by hand.
 - (i152) **A crash bench** like `shipSweepTurnedBench`: decks yawed 0/10/30/45 degrees and spinning, at 8 to 30 b/s, logging glass broken.

@@ -170,6 +170,55 @@ public final class RemoteShellGameTests {
         helper.succeed();
     }
 
+    /**
+     * A datapack's Replicator recipe can give a shell of its own chassis: the result's {@code shell_body} component comes through
+     * the job to the item in the hand, and that item unfolds into the chassis (the test pack's {@code replicator/tripod_shell}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aRecipeGivesAShellOfADatapackChassis(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(149_800, 80, 1_200);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                net.minecraft.resources.ResourceLocation tripod =
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod");
+                player.getInventory().clearContent();
+                com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.Replicator.data(player)
+                        .withUnlocked(com.voidreclaimer.replicator.Milestones.AWAKENING));
+                player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10, 0, 0, 0));
+                helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "replicator/tripod_shell"))
+                        == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED, "the shell recipe was not queued");
+                var data = com.voidreclaimer.replicator.Replicator.data(player);
+                var job = data.jobs().get(0);
+                com.voidreclaimer.replicator.Replicator.store(player, data.withJobs(List.of(new com.voidreclaimer.replicator.ReplicatorJob(
+                        job.recipe(), job.results(), job.paid(), job.items(), job.paidBy(), job.total() - 1, job.total()))));
+                player.doTick();
+                player.doTick();
+                int slot = -1;
+                for (int i = 0; i < player.getInventory().items.size(); i++) {
+                    if (player.getInventory().items.get(i).is(ModItems.DRONE_SHELL.get())) {
+                        slot = i;
+                    }
+                }
+                helper.assertTrue(slot >= 0, "no shell was delivered");
+                ItemStack shell = player.getInventory().removeItemNoUpdate(slot);
+                helper.assertTrue(tripod.equals(shell.get(com.voidreclaimer.registry.ModDataComponents.SHELL_BODY.get())),
+                        "the delivered shell is of " + shell.get(com.voidreclaimer.registry.ModDataComponents.SHELL_BODY.get()));
+                player.setItemInHand(InteractionHand.MAIN_HAND, shell);
+                shell.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+                List<BodyHost> found = shells(player);
+                helper.assertTrue(found.size() == 1, "it unfolded into " + found.size() + " shells");
+                Chassis worn = Bodies.chassis(player.registryAccess(), Bodies.data(found.get(0)));
+                helper.assertTrue(worn.equals(tripod(player)), "it wears a body with core socket " + worn.coreSocket());
+                helper.succeed();
+            } finally {
+                shells(player).forEach(Entity::discard);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     private static Chassis tripod(ServerPlayer player) {
         return player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
                 .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod"));
