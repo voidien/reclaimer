@@ -206,6 +206,10 @@ What a player can do at the anchor by hand.
 | `assemble()` | assembles the connected blocks into a station, as at a Station Core: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
 | `disassemble()` | sets the station down as blocks, as at a Station Core: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked`, `outside_world`, `nothing` or `failed` |
 | `getMaxBlocks()` | the most blocks it assembles into one station (`station.anchorMaxBlocks`, 2,000) |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in its reserve, and the most it holds (`station.anchorFeBuffer`) |
+| `getEnergyUse()` | Forge Energy it uses each tick it holds its station as it is now; a stop costs more, by the energy of the motion |
+| `getHold()`, `setHold(hold)` | its switch: `true` holds the station still while there is charge, `false` lets it drift |
+| `isHolding()` | whether it holds its station still right now: assembled, switched to hold and with charge |
 | `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
 
