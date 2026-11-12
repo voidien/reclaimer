@@ -14,7 +14,10 @@ import org.joml.Vector3dc;
  * axis, as a key wins over a hold. The commands are the Helm's Lua functions, one each, so the set is closed: a new one is a new
  * function.
  */
-public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition {
+public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition, Autopilot.MatchVelocity {
+    /** How a command ends when the vessel it keeps pace with is too far off, or gone. */
+    String OUT_OF_RANGE = "out_of_range";
+
     /**
      * What a command is told of the vessel each tick.
      *
@@ -24,11 +27,13 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
      * @param stopsPositive what the thrusters can take off a motion along each of the ship's axes, its positive way, blocks a second each
      *                      second; the ship's frame
      * @param stopsNegative the same for a motion along each axis's negative way
+     * @param matched       the velocity in the world of the vessel the Helm matches speed with, or null with none in range
      */
-    record Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative) {
+    record Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
+                     @Nullable Vector3dc matched) {
         /** A vessel of which only the velocity matters. */
         static Situation moving(Vector3dc velocity) {
-            return new Situation(new Vector3d(), velocity, new Quaterniond(), new Vector3d(), new Vector3d());
+            return new Situation(new Vector3d(), velocity, new Quaterniond(), new Vector3d(), new Vector3d(), null);
         }
     }
 
@@ -48,6 +53,15 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
      */
     @Nullable
     default Vector3d velocity(Situation vessel) {
+        return null;
+    }
+
+    /**
+     * How the command has come to its own end this tick, a word for {@code HelmAutopilotEndedEvent}, or null while it stands. The Helm
+     * then drops the command and tells of it. Most commands never end.
+     */
+    @Nullable
+    default String ended(Situation vessel) {
         return null;
     }
 
@@ -145,6 +159,35 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
             Vector3d offset = toShip.transform(new Vector3d(x, y, z).sub(vessel.position()));
             Vector3d wanted = PositionHold.wanted(offset, vessel.stopsPositive(), vessel.stopsNegative(), PositionHold.Rules.DEFAULT);
             return vessel.orientation().transform(wanted);
+        }
+    }
+
+    /**
+     * Keep pace with the vessel the Helm matches speed with: the Helm's dampener holds the vessel to that one's velocity, whatever the
+     * script set its own dampener to. It ends when that vessel is out of range or gone ({@link #OUT_OF_RANGE}).
+     */
+    record MatchVelocity() implements Autopilot {
+        @Override
+        public String name() {
+            return "matchVelocity";
+        }
+
+        @Nullable
+        @Override
+        public Vector3d facing(Situation vessel) {
+            return null;
+        }
+
+        @Nullable
+        @Override
+        public Vector3d velocity(Situation vessel) {
+            return vessel.matched() == null ? null : new Vector3d(vessel.matched());
+        }
+
+        @Nullable
+        @Override
+        public String ended(Situation vessel) {
+            return vessel.matched() == null ? OUT_OF_RANGE : null;
         }
     }
 }

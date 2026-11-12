@@ -391,8 +391,24 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         Script mine = scriptOf(computer);
         scriptArrives();
         boolean kept = scriptCanFly();
+        if (mine.autopilot() instanceof Autopilot.MatchVelocity && !(command instanceof Autopilot.MatchVelocity)) {
+            // One command at a time: the match was the old command's.
+            matched = null;
+        }
         script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
         return kept;
+    }
+
+    /**
+     * {@code computer} tells this Helm to keep pace with the nearest other vessel in range, as {@link #scriptAutopilot} gives any
+     * command. False when there is none (a command it had before then stands), on no ship, and when a command would not be kept.
+     */
+    public boolean scriptMatchVelocity(Computer computer) {
+        ServerSubLevel ship = level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
+        if (ship == null || !scriptCanFly() || matchNearest((ServerLevel) level, ship) == null) {
+            return false;
+        }
+        return scriptAutopilot(computer, new Autopilot.MatchVelocity());
     }
 
     /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
@@ -401,6 +417,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return false;
         }
         scriptArrives();
+        if (script.autopilot() instanceof Autopilot.MatchVelocity) {
+            matched = null;
+        }
         script = new Script(computer, script.axes(), script.dampener(), script.rcsLock(), null);
         return true;
     }
@@ -738,19 +757,31 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
-            Autopilot.Situation vessel = script == null || script.autopilot() == null ? null : helm.situation(ship, body, model);
-            Vector3d wanted = vessel == null ? null : script.autopilot().facing(vessel);
+            ServerSubLevel other = helm.docked ? null : helm.matchedVessel();
+            RigidBodyHandle otherBody = other == null ? null : RigidBodyHandle.of(other);
+            if (otherBody != null && !otherBody.isValid()) {
+                otherBody = null;
+            }
+            Autopilot command = script == null ? null : script.autopilot();
+            Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, otherBody == null ? null : otherBody.getLinearVelocity(new Vector3d()));
+            String ended = vessel == null ? null : command.ended(vessel);
+            if (ended != null) {
+                // The command's own end: the Helm drops it and says so. The script keeps the Helm, its axes and its holds.
+                helm.script = new Script(script.computer(), script.axes(), script.dampener(), script.rcsLock(), null);
+                script = helm.script;
+                vessel = null;
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended));
+            }
+            Vector3d wanted = vessel == null ? null : command.facing(vessel);
             if (wanted != null) {
                 facing = toShip.transform(wanted);
             }
-            Vector3d wantedSpeed = vessel == null ? null : script.autopilot().velocity(vessel);
-            ServerSubLevel other = helm.docked || wantedSpeed != null ? null : helm.matchedVessel();
-            RigidBodyHandle otherBody = other == null ? null : RigidBodyHandle.of(other);
+            Vector3d wantedSpeed = vessel == null ? null : command.velocity(vessel);
             if (wantedSpeed != null) {
                 moving = true;
                 matchedSpeed = wantedSpeed;
                 drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
-            } else if (otherBody != null && otherBody.isValid()) {
+            } else if (otherBody != null) {
                 matchedSpeed = otherBody.getLinearVelocity(new Vector3d());
                 drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
             }
@@ -845,7 +876,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /** What a script's command is told of the vessel this tick. */
-    private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model) {
+    private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model, @Nullable Vector3d matchedSpeed) {
         Vec3 at = worldSpot();
         double mass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         // What a second of every thruster against a motion takes off it, each axis and each way: more than any real speed, so the
@@ -856,7 +887,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             stopsNegative = ThrustAllocator.stoppable(model, new Vector3d(-FASTER_THAN_ANY), mass, 1.0);
         }
         return new Autopilot.Situation(at == null ? new Vector3d() : new Vector3d(at.x, at.y, at.z), body.getLinearVelocity(new Vector3d()),
-                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative);
+                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative, matchedSpeed);
     }
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */

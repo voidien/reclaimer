@@ -74,13 +74,13 @@ class PositionHoldTest {
         Autopilot.HoldPosition hold = new Autopilot.HoldPosition(10, 64, 20);
         assertEquals("holdPosition", hold.name());
         Vector3d noseOnly = new Vector3d(0, 0, 100);
-        Autopilot.Situation west = new Autopilot.Situation(new Vector3d(13, 64, 20), new Vector3d(), turned, noseOnly, noseOnly);
+        Autopilot.Situation west = new Autopilot.Situation(new Vector3d(13, 64, 20), new Vector3d(), turned, noseOnly, noseOnly, null);
         Vector3d wanted = hold.velocity(west);
         assertEquals(-3.0, wanted.x, EPS);
         assertEquals(0.0, wanted.y, EPS);
         assertEquals(0.0, wanted.z, EPS);
         // A spot off to its side, where it has no thruster: nothing, and nothing asked of the heading either.
-        Autopilot.Situation north = new Autopilot.Situation(new Vector3d(10, 64, 26), new Vector3d(), turned, noseOnly, noseOnly);
+        Autopilot.Situation north = new Autopilot.Situation(new Vector3d(10, 64, 26), new Vector3d(), turned, noseOnly, noseOnly, null);
         assertEquals(0.0, hold.velocity(north).length(), EPS);
         assertNull(hold.facing(north));
         // The other commands name no velocity.

@@ -141,6 +141,18 @@ public final class HelmPeripheral implements GenericPeripheral {
         return helm.scriptAutopilot(new Computer(computer), command);
     }
 
+    /**
+     * Autopilot: keeps pace with the nearest other vessel in range ({@link #matchNearestVessel} finds it, {@link #getMatchedVessel}
+     * names it). The Helm's dampener holds the vessel to that one's velocity, whatever the script set its own to; an axis the script
+     * sets with {@link #setInput} is the script's while it is set. It ends by itself when that vessel is out of range or gone, and the
+     * Helm's listening computers then hear {@code vr_autopilot_done}. False with no vessel in range, on no ship, and when a command is
+     * not kept ({@link #faceDirection}).
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean matchVelocity(HelmBlockEntity helm, IComputerAccess computer) {
+        return helm.scriptMatchVelocity(new Computer(computer));
+    }
+
     /** Where the Helm is in the world right now: {@code x}, {@code y}, {@code z}. The spot {@link #holdPosition} keeps. Nil in a ship's plot with the ship gone. */
     @Nullable
     @LuaFunction(mainThread = true)
