@@ -8,3 +8,7 @@ The first PR of ship control at the Helm (`docs/design/ships-and-stations.md`, C
 - **`HelmBlockEntity.serverTick`** turns the pilot's keys into axes once and steers from them. `PilotInput` itself, its packet and its attachment are untouched: it is still what the client sends.
 
 **Tests:** `PilotAxesTest` (7): all 4,096 key combinations give the same throttles, force and holds through `PilotInput` and through its axes; the range and not-a-number; half and quarter axes through the allocator; a touched axis against the dampener and the lock; half a turn axis against the key rate. The older `ThrustAllocatorTest`, `AimControllerTest` and `KeyRotationTest` pass unchanged, which is the proof that nothing moved.
+
+**Fault checks:** 5 of 5 caught (`tools/fault.py`, `PilotAxesTest`): the range not held, pitch and yaw swapped in `PilotAxes.of`, a lightly touched axis taken by the dampener, a part turn axis asking the whole key rate, a part surge asking the whole force.
+
+**No reviewer agent** (rule 9): pure code, and the older tests passing unchanged is the proof.
