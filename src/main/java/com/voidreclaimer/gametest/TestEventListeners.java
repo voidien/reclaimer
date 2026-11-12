@@ -604,4 +604,24 @@ public final class TestEventListeners {
             SHIP_RESTS.add(event);
         }
     }
+
+    /**
+     * The dockings ({@code ShipDockedEvent}) and lettings go ({@code ShipUndockedEvent}) of ships whose names start {@code vr_test_}, in
+     * order, for the tests to read. Nothing is changed.
+     */
+    public static final java.util.List<net.neoforged.bus.api.Event> SHIP_DOCKINGS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onShipDocked(com.voidreclaimer.api.event.ShipDockedEvent event) {
+        if (event.getName().startsWith("vr_test_")) {
+            SHIP_DOCKINGS.add(event);
+        }
+    }
+
+    @SubscribeEvent
+    static void onShipUndocked(com.voidreclaimer.api.event.ShipUndockedEvent event) {
+        if (event.getName().startsWith("vr_test_")) {
+            SHIP_DOCKINGS.add(event);
+        }
+    }
 }
