@@ -192,8 +192,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **i161 (one label placer for every marker layer) reads as built too:** every marker layer has placed its label through `HudKeepOut.label` since 2026-11-11. If nothing more was meant by it, it can come off `docs/approved-ideas.md`.
 - A debug command that sets the link's signal for a minute (`link signal <player> <0..1>`) would make the static, the bars,
   this warning and the countdown checkable in seconds; finding the range edge by teleport took most of this item's time.
-- `link spawn` shells did not appear in the seat's picker (eight rows, no scroll seen), so a fresh seat could not link to one.
-  Worth a look: either the picker cuts its list at eight or a spawned shell is not on the player's list.
+- (Corrected the same day.) The seat's picker shows eight shells a page and has a next-page button (`ShellPickerScreen`), which I missed in the test client: a `link spawn` shell was most likely on a later page. Nothing to fix; the test world's list is long with old wrecks, and a `link forget-wrecks` debug command would shorten it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4395,6 +4394,10 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
   at a real weak signal: in the test world the seat is at a station, the link held past 4,000 blocks and the edge was not
   found in the time; nor together with the static, or at other GUI sizes.
 - At a station's seat the static band is narrower, so the warning's stretch of space there is short.
+
+## The picker idea of i023's note, corrected (2026-11-12)
+- Docs only. `signal-warn`'s note said a `link spawn` shell did not show in the seat's picker. The picker pages at eight rows
+  (`ShellPickerScreen.ROWS_ON_A_PAGE`), so it was most likely on a later page; the idea in `PROGRESS.md` now says so.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
