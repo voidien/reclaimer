@@ -58,7 +58,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i055) **`ShipMotion`'s map never shrinks:** an entry for a gone ship keeps its last few poses for the session. Small, and only worth clearing on a world unload, if at all. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
-- (i075) **From the reviewer agent:** Milestones could warn at load when `milestone_reached` names an unknown milestone, or one ordered after it.
 - (i085) Gravity: an `api` gravity-source interface, so an addon block can make a field too (today only the Gravity Generator does).
 - (i102) **One client reset point** on logout (relic marks, beacons, Leave Shell confirm, pilot state, holo caches), and a `/vrclient statics` readout of client caches, so leaks across worlds show in the headless client.
 - (i104) **A datapack check at server start** (or a command) that resolves every id a datapack entry points to and logs dangling ones once, before a typo crashes a pulse.
@@ -96,7 +95,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Tests and CI
 
-- (i014) **GameTests for what Create carries should use a real pipe or funnel, not the capability alone (T14):** that's the only reason the pylon's pipe bug got through. Worth a line in `CLAUDE.md`.
 - (i015) **The `raised`-style test helper declares success when its body returns:** an async body proves nothing, and my first pump test passed under both faults because of that.
 - (i016) **A second fault-free look at near-ghost clicks:** a lever, door, or the top of a Helm can't be used with the Swarm active near a ghost. A cleaner rule would need to know which blocks do something.
 - (i020) **Show the game tick in GameTest failures,** and log when ships are assembled and removed. A flake that depends on two things landing in the same tick is invisible in a CI log today.

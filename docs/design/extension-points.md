@@ -7,7 +7,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | Extension point | Kind | Notes |
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
-| `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
+| `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text`. As a server starts it warns once in the log for each `milestone_reached` that names a milestone that does not exist, itself, or one ordered after the milestone asking (`replicator.MilestoneChecks`) |
 | `#void_reclaimer:shield_cells` | Item tag | What a Shield Pylon takes |
 | `#void_reclaimer:not_fabricated` | Item tag | Items the Fabricator never makes: a crafting recipe whose result is in it is neither listed in its screen nor run. Empty by default (the owner's answer of 2026-11-04) |
 | `#void_reclaimer:never_held` | Entity type tag | Entities a Gravity Generator's field on a ship never holds in the ship's frame (`space/hold`); they stay with vanilla's and Sable's movement. Empty by default (`HeldRuleGameTests`, the GameTest pack adds cows) |

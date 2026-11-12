@@ -160,6 +160,15 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The docked end as a pure class** (the reviewer's): given, flying, ended and docked ticks in, told or not out, so the attribution's cases are unit tests.
 
 **Reviewer:** the reviewer agent (Opus) read the diff. One blocking finding, taken: any refusal of the ship in the clamp's two-second memory ended a new command at once, and for a misaligned hull touching a powered clamp every retry did; now only a taken landing cell ends it, only for a command older than that memory, and a misaligned refusal backs the ship off to line up. Also taken: `docked` told for a command that had gone a tick before (the Helm's script is now asked); a hull already in the cell docking before the Helm's first tick; the command changing clamps under itself; no margin on going in (half the tolerance, then the whole); the bounds' nearest point missing the hull, which the test ship showed at once (a real block now); the docs' "a clamp took" lines, the stand-off's wording, the redstone line; the roll and the Helm's block tested on the real ship. Not taken, under "Known limits": a clamp worked without redstone, the pilot sitting down in the dock's tick, four GameTest cases.
+- **A guard for config set by a GameTest**: two dozen GameTest classes set a config value for a few ticks and put it back (in the aero suite `ANCHOR_MAX_BLOCKS`, `STATION_MAX_BLOCKS`, `BODY_PUSH_SPIN`, `TRACTOR_MOST_MASS`, `HELM_SPEED_CAP`), most beside every other test of their batch. A unit test could fail for a GameTest that calls `Config.X.set(` without a batch of its own, or list the ones allowed, as `RestartListedTest` guards restart tests; it would have caught this one before it cost a ship.
+- **A block of stone as a second visitor is enough to test a clamp from the autopilot's side**: the same step could test "prefer a clamp that would take the ship" if that idea is taken.
+- **`getSubject()`**: a program can set a mode's subject and cannot read it back (`getModel()` reads it only for a model).
+- **A limit on the subject in `HoloProjector.show` itself**, so an addon's own code and the debug command (i179) cannot save a huge string either.
+- **A mode's own check of its subject**: `HoloMode` could carry a predicate, so `setMode("addon:radar", "sideways")` could answer `bad_subject` from the addon, as ours do.
+- **`MilestoneChecks` is a start on idea i104** (a datapack check at server start): the same listener could resolve the other ids a
+  datapack entry points to (a recipe's milestone and category, a chassis's size class, a relic's schematic) and warn the same way.
+- **A failing fold of two branches onto one test class:** `ReplicatorLogicTest` is the catch-all for milestone unit tests and boots
+  the game; a small `MilestoneChecksTest` beside it would need the same `fastTest` exclusion. Left in the one class for now.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -504,6 +513,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`refused` means a landing cell is taken, and nothing else.** A clamp that turns the ship away as misaligned does not end the command: the ship backs off, lines up and tries again. A refusal from before the command is ignored. Default taken: as built (the reviewer's finding: a script that retried on `refused` could spin for ever). Say if a misaligned refusal should end the command after some tries.
 - **`scene ship` renames a helmless Test Ship and keeps it, instead of removing it.** Default taken: rename and keep, since a removal
   cannot be undone and the wreck may be what you were looking at. Say if the scene should delete its wrecks.
+- **`getModes()` gives the names `getMode()` gives** (`"text"`, not `"void_reclaimer:text"`), so `setMode(getMode())` and a loop over `getModes()` read alike. `getSources()` gives whole ids. Default taken: match `getMode()`. Say if both lists should be whole ids.
+- **A built-in mode chosen by `setMode` is checked as its own function checks it**, and is not put through raw. Default taken: checked, since `setMode("globe", "mars")` straight through would show a globe that is none. Say if `setMode` should refuse the built-ins and leave them to their own functions.
+- **256 characters for an addon mode's subject.** Default taken: a constant in the peripheral (`HoloPeripheral.MAX_SUBJECT`); the API's `show` has no limit of its own. Say if it should be config, or a limit in `show` for every caller.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3853,6 +3865,52 @@ The idea's second half (a warning at load when `milestone_reached` names an unkn
 the approved list.
 
 Tests: `ReplicatorLogicTest.partsLookInsideAnAddonsCombiningCriterion` (unit; it boots the game, so `./gradlew test`, not `fastTest`). Fault check, caught: `parts` looking inside `all_of` only, by class ("22 tests completed, 1 failed").
+
+## CC item 2: the dock ends' GameTests (2026-11-12)
+Tests only: the GameTest cases PR I's note (`approachDock`) left owed. No game code changed.
+
+- **The rig takes a step.** `AeronauticsGameTests.approachDock(...)` has a second form with a step run first on every tick it watches (`DockRig`: the server, the station's name, the peripheral, the computer, the Helm, the ship). The rig now also keeps the script speaking after the station is gone.
+- `aScriptsApproachDockIsRefusedByATakenCellAndGivenAgainDocks` (clamp powered): a block nothing bumps into (`structure_void`) stands in the station's plot where the block behind the bow would land. The command ends `refused` once, the Helm reads no command and is still the script's. The cell freed and the command given again in the same tick, while the clamp still remembers the refusal, the game bus hears `refused` then `docked`.
+- `aScriptsApproachDockEndsWhenItsClampIsGone` (no signal): the station removed while the ship waits; `out_of_range` once, the script keeps the Helm.
+- `aScriptsApproachDockEndsWhenItsClampTakesAnotherVessel` (no signal): a block of stone made a vessel in the cell at the clamp's face and docked by hand while the ship waits; `out_of_range` once, nothing told `docked` for the ship that still flies.
+- `aDockAfterTheScriptEndedItsApproachIsNotToldAsTheCommandsEnd` (no signal): the waiting ship set with its bow in the cell; two ticks on, in one tick, `clearAutopilot()` and the clamp's `dock()` by hand. The clamp takes the ship and no end is told.
+- `StationGameTests.aClampTellsOfAShipDockedAndLetGo` (the reviewer's assert): a ship docked by hand, with no Helm flying it in, is no autopilot command's end.
+
+- **A fix to a test on `main`: `StationGameTests.aHelmShowsTheWayInToAClamp` runs in a batch of its own (`docking_range`).** For 12 ticks it sets the config `ship.dockingRange` to 1, which every Helm on the server reads. A script's `approachDock` in another test that stood during those ticks ended `out_of_range` at once, and its ship never moved: the first whole-suite run of this PR failed that way, the same test each time (`aDockAfterTheScriptEndedItsApproachIsNotToldAsTheCommandsEnd`). PR I's two tests on `main` share the rig and passed only by where they fall in the run. Tests of one batch run side by side; batches run one after another.
+- **The rig's failures say how it stood**: whether the command was kept, what the Helm said then and at the end, the tick the command went and the ends told. That is how the cause above was read.
+
+**Seen to fail:** 5 of 5 faults caught (`tools/fault.py`): a refusal that never ends the command; one that ends a command given a moment ago (the retry then reads `refused` twice and no `docked`); no `out_of_range` for a clamp that is gone; a command that keeps a clamp holding another vessel; `docked` told without asking the Helm's script. The assert in `StationGameTests` has no fault of its own: nothing in the code today can make it fail short of removing the whole attribution.
+
+**Known limits** (of PR I's list, what is still not on a real ship): a station that is turned or moves, and a second clamp in range. The one-tick false `docked` for a pilot sitting down stays as it was.
+
+## CC: `setMode` and `getModes` on the Holo Projector (approved idea i167, 2026-11-12)
+A program can now choose any registered Holo Projector mode, an addon's too, the way `setSource` chooses a readout. Only the peripheral changed (`compat/cc/HoloPeripheral`): no saved data, no packet, nothing in `display/`.
+
+- **`getModes()`**: every id in `void_reclaimer:holo_mode`, by the names `getMode()` gives (ours bare, an addon's by its whole id), sorted.
+- **`setMode(mode[, subject])`**: a bare id means ours. A mode that is not registered is refused (`false, "unknown_mode"`), so a program cannot put a projector into the kept-and-does-nothing state of a removed addon's mode.
+  - **An addon's mode** goes through `HoloProjector.show(mode, subject)`, the same call an addon's own code makes: the subject is handed over as it is and the mode's refresh runs at once. A subject longer than 256 characters is refused (`"bad_subject"`): it is saved with the block and sent to every client.
+  - **Ours are set up as their own functions set them**: `"model"` needs a model id (`setModel`'s rule), `"globe"` a globe's name (`"unknown_globe"` otherwise), `"map"` takes `"network"` or nothing, and `"text"`, `"readout"`, `"body"` and `"ship"` take no subject (one given is dropped). `"readout"` keeps the chosen source and composes at once; `"text"` starts empty.
+- `docs/CC_PERIPHERALS.md` has both rows; `docs/design/plans.md` ("Modes") and the `holo_mode` row of `docs/design/extension-points.md` say a program can choose one. The idea's line is gone from `docs/approved-ideas.md`.
+
+**Tests:** `CCPeripheralGameTests.theHoloProjectorIsAPeripheral` (main): both functions are on the block; `getModes()` is the seven built-ins and the GameTest pack's `void_reclaimer_test:tally`; `setMode` for that mode with a subject (the mode, the subject and the first refresh's line), an unregistered id, a bare `tally`, a subject of 257 characters and of 256; each built-in with a good and a bad subject, by a bare and a whole id; the four with no subject drop one given.
+
+**Seen to fail:** 9 of 9 faults caught (`tools/fault.py`): an unregistered mode taken; the subject not handed to an addon's mode; a subject kept by one of ours; the length limit off by one; `model` with no id taken; `globe` not checked; `map network` showing a plain map; `map` with any subject taken; `getModes` giving whole ids.
+
+**Still owed in the game:** a real computer calling `setMode` (no addon mode exists outside the GameTest pack, so `setMode("globe", "earth")` and `getModes()` are what a player can try).
+
+## Milestones: a warning at server start for a `milestone_reached` that cannot work (idea i075, second half, 2026-11-12)
+The owner's yes to idea i075. A datapack's `milestone_reached` naming a milestone that does not exist (a typo) could never be
+met, so the milestone behind it and every recipe it gates stayed locked with nothing said. `replicator.MilestoneChecks` now reads
+every milestone as the server starts and warns once in the log for each `milestone_reached` that names an unknown milestone,
+its own milestone, or one ordered after the milestone asking. It only logs: nothing is refused or changed, and saves load as before.
+
+Tests: `ReplicatorLogicTest.aMilestoneThatWaitsForAnUnknownOrLaterOneIsReported` and `theBuiltInMilestonesWaitOnlyForEarlierOnes`
+(unit; they boot the game, so `./gradlew test`, not `fastTest`). Fault check, caught: an unknown milestone read as the first one ("24 tests completed, 1 failed", the unknown-or-later test).
+
+Not seen in a running server's log with a broken datapack: the listener itself (`ServerStartedEvent`) is two lines and has no test.
+
+Riding along (idea i014, docs only): the `gametest` skill now says that a test for what Create carries uses a real pipe or funnel.
+It went into the skill, not `CLAUDE.md`, by the "Where text goes" rule (how-to lives in a skill).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
