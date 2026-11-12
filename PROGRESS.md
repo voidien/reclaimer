@@ -122,6 +122,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - A check at the start of a GameTest run (or in `tools/verify.sh`) that warns when a run directory's config file differs from the defaults: a stale file turns a changed default into a red test on one machine only. (The reviewer's idea.)
 - Give a Core placed from a pick-block copy a fresh station id and no owner, so creative testing cannot make two Cores of one station. (The reviewer's idea.)
 - **`debug helm` for a Helm with no pilot.** Today the command finds the Helm by the player seated at it. To trace a script's flying it would need another way in: the Helm the player looks at, or the nearest Helm. Then it could also say who flies (pilot, script, the hold after a loss, nobody). Not built: say if you want it, and which way in.
+- **A turn should not open a main engine for a sliver of torque** (see "Found while testing"). The allocator could leave out a thruster whose push is mostly not torque on the axis asked (say, under a tenth of its force times the ship's length), or the steering could ask nothing on an axis whose authority is under some floor. Either changes how every ship turns, so it is yours to decide; not built.
+- **`faceVelocity` against a matched vessel.** Today it follows the velocity in the world. Facing the drift against the vessel the Helm matches would be the useful one near a station. Not built.
+- **From the reviewer:** `debug helm` for a Helm a script flies (by position or the block looked at), since today's needs a pilot; a "reached" signal for `faceDirection` (an event or a `getAutopilot` field), so a script need not poll the attitude; hysteresis for `faceVelocity` around its 0.1 blocks a second, so a ship hovering at that speed does not flick between turning and holding. (Its fourth, a context record for a command, is built in PR G.)
+- **Left Alt does two things away from a Helm** (found by `KeyDefaultsTest`): it opens the Module Wheel on a body with tool mounts, and it is the free look. With tool mounts, holding it opens the wheel and the free look never starts. If free look should work on such a body too, one of the two needs another default key.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -3534,6 +3538,58 @@ The owner's yes to ideas i142 and i148 (`docs/approved-ideas.md`, "Debug tools")
 - Both lines come from `debug/UnreadReadout`, plain functions of the unread lists.
 - Listed in `docs/debug-commands.md`.
 - Tests: `UnreadReadoutTest` (three unit tests). No GameTest: the commands only print these lines.
+
+## CC item 2, PR F: the autopilot's frame, `faceDirection` and `faceVelocity` (2026-11-11)
+The first autopilot PR of ship control at the Helm (`docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The plan", "The autopilot").
+
+- **`ship/Autopilot`**, pure: a command a script gives the Helm in place of flying every axis. A sealed interface with one record a command (each is a Lua function of the Helm, so the set is closed); each tick it says where the nose should point, in the world, or nothing. `FaceDirection` (a unit vector, from a way of any length a number can hold; three zeros or a part that is not a finite number is refused, the argument named) and `FaceVelocity` (the way the vessel goes; under its own `SLOWEST`, 0.1 blocks a second, nothing).
+- **In the Helm's tick** the command's way is turned into the ship's frame and handed to `AimController.Aimed` as the look, where a pilot's look goes with aim steering: the script's settings say "aim steering" only on a tick its command names a way. So the turn is the pilot's own: no faster than the vessel can stop, eased at the end, through the real thrusters and gyroscopes. A turn axis the script sets with `setInput` wins on that axis; roll is held by the script's RCS lock.
+- **The command is part of the script** (`HelmBlockEntity.Script.autopilot`, not saved): it goes with the script's loss and `clearInput()`, and a pilot taking the seat or a clamp taking the vessel ends it where the script's axes are zeroed. Giving a command takes the Helm and counts for the dead man's switch, as ending one does; a command must be renewed like any input. The switch's wording everywhere (the config comment, `docs/CC_PERIPHERALS.md`, the plan) now says so, and that a command ends the hold after a loss.
+- **New Lua functions:** `faceDirection(x, y, z)`, `faceVelocity()` (both answer whether the command was kept), `getAutopilot()`, `clearAutopilot()`.
+- **Not in this PR, against the plan's line for F:** the wanted velocity (it comes with `holdPosition`, PR G, its first user) and `vr_autopilot_done` (with PR H: neither of these two commands ends, so the event could not be tested here). The plan's line says so.
+
+**Tests:** `AutopilotTest` (unit, 6: the unit vector, what is refused and how it is said, ways of 1e200 and 1e-200, prograde, nothing when going nowhere, and the aim steering turning toward a command's way with a held axis winning). `AeronauticsGameTests` (aero), on the parking hold's rig with its pilot up: `aScriptsFaceDirectionTurnsTheShip` (a ship facing north told to face east points east within a degree 150 ticks on, and is still; the command reads back; three zeros are refused; `clearAutopilot` ends it and leaves the script the Helm) and `aScriptsFaceVelocityTurnsTheShipTheWayItGoes` (its own ship, a gyroscope and no thrusters, so turning does not push it: shoved north, east and up with the script's dampener off it coasts as shoved and turns its nose onto its way within a degree, up as well as round; the turn is made with the script's RCS lock off; `setDampener` and `setInput` leave the command standing; a pilot takes the seat, the command is gone and a new one is answered false). `theHelmIsAPeripheral` lists the four functions.
+
+**Seen to fail** (`tools/fault.py`, `~/Projects/reclaimer-scratch/apf-faults.sh`): 15 of 15 faults caught (5 through `aScriptsFaceDirectionTurnsTheShip`, 7 through `aScriptsFaceVelocityTurnsTheShipTheWayItGoes`, 3 in `FaceDirection.of` through `AutopilotTest`).
+
+**Reviewer agent** (Opus, xhigh; rule 9, an extension of the Helm's script logic): no blocking bug. Taken: the dead man's switch's wording; `FaceDirection.of` scaled by its largest part, with its own message for not-a-number and a constructor that refuses one; "on no ship a command is kept and nothing flies" in the docs; the tests above for the renewal, the seated pilot and the lock off, with a fault each; `FaceVelocity`'s own threshold; the line under "Fixed sets". Not taken: the one-degree checks read a single tick (the largest error over 20 ticks would be stricter).
+
+**Known limits**
+- With the script's RCS lock off a command still turns the nose, but the roll is free (the aim steering's rule for a pilot too). On the parking hold's rig, whose yaw jets also roll it, `faceDirection` with the lock off was 34 degrees out after 150 ticks; the lock-off turn is tested on the gyroscope ship.
+- **Found while testing, not new with this PR: a ship whose jets cannot turn it cleanly is pushed by the turn.** On the parking hold's rig (yaw and roll jets, no pitch jets, main engines a little off the centre of mass) `faceVelocity` with the dampener off went from 1.2 to 4 blocks a second in seven seconds: the steering asked for pitch, the only thrusters with any pitch were the main engines, and the allocator opened them. A pilot with aim steering and the dampener off looking above that ship's level gets the same. With the dampener on (the default) the hold takes the push back out. It is the allocator's rule that a turn may use any thruster with a lever; see the idea below.
+- `faceDirection`'s GameTest turns in yaw only (that rig has no pitch jets); `faceVelocity`'s turns in pitch too, on a gyroscope.
+- A way dead astern turns left about (the aim steering's rule).
+- `faceVelocity` follows the velocity in the world, not the drift against a matched vessel.
+
+**Still owed in the game:** a real computer calling each function, and a look at a ship turning to a way and following its velocity through a curve.
+
+## Debug: `debug spires` lists the towers the server sees (2026-11-12)
+The owner's yes to idea i166 (`docs/approved-ideas.md`, "Debug tools"); struck there.
+- `/void_reclaimer debug spires` (`debug/SpiresReadout`): the assembled Terraforming Spire towers of the level, nearest first, each with its position, sector, whether it is at work, and how far it is. It reads the list the Planetary Grid is drawn from (`SpireList`), so it holds only towers in loaded chunks; it returns the count.
+- Listed in `docs/debug-commands.md`.
+- Tests: `SpiresReadoutTest` (three unit tests). The readout is a plain function of the list.
+- Also struck from `docs/approved-ideas.md`: i127 (a test that every enum is under "Fixed sets"), which was already built as `ExtensionPointsListedTest`.
+
+## Test: every block that holds items drops them when broken (2026-11-12)
+The owner's yes to idea i106 (`docs/approved-ideas.md`, "Tests and CI"); struck there.
+- `StationGameTests.everyBlockThatHoldsItemsDropsThemWhenBroken` (aero suite): each of the 14 blocks of `HOLDERS` is set in the world with 5 nuggets, broken, and must drop exactly 5 (a railgun's spill counts as its flight). The twin of `everyBlockThatHoldsItemsKeepsThemOnceAboardAStation`; a new block that holds items goes in `HOLDERS` and gets both.
+- Test-only; nothing in the mod changes.
+
+## Tests: `KeyDefaultsTest` catches default keys that share a key (2026-11-12)
+The owner's yes to idea i101 (`docs/approved-ideas.md`, "Tests and CI"); struck there.
+- `KeyDefaultsTest` reads `ModKeyMappings.java` and fails when two of our default keys share a key where both can act (the Helm's keys and the body's never act together, as `SeatKeyContext` has it), or when one takes a key vanilla uses in the game, unless the share is in the test's `KNOWN` list with its reason.
+- It also fails when a key is written in a shape it can't read, so no key is skipped silently.
+- Eight shares are listed as known: Left Alt for the Module Wheel and the body's free look; Q and E for roll against vanilla's drop and inventory keys (at the Helm and in flight, where our code makes vanilla's step aside); X against vanilla's load-hotbar key (twice); P against vanilla's social screen.
+- No change to the game.
+
+## Tests: every wither keeps the unread entries (2026-11-12)
+The owner's yes to idea i145 (the reviewer's idea; `docs/approved-ideas.md`, "Tests and CI"); struck there.
+- `WithersKeepUnreadTest` finds, by reflection, every public method of `BodyData` and of `ReplicatorData` that returns its own type (`withSection`, `plusPending`, `withoutUnlocked` and the rest), calls it on an object that keeps unread entries, and fails naming any method that lost one. A new method is covered the day it is written.
+- `BodyData.withUnread` is left out by name: replacing them is its job.
+- A third test proves the check can fail, with a stand-in record whose one bad method drops the list.
+- The Fabricator is not covered: it keeps its unread lists in the block entity's own fields, not in a value that methods rebuild.
+- It boots the game, so it is on `fastTest`'s exclude list in `build.gradle` and runs in `./gradlew test`.
+- No change to the game.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

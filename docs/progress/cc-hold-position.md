@@ -39,6 +39,6 @@ The second autopilot PR of ship control at the Helm (`docs/design/ships-and-stat
 - **Hold against the matched vessel**: a spot in a station's frame, so a ship keeps its place beside a moving station.
 - **`debug helm` naming a script's command and its spot** (with the reviewer's `debug helm` for a Helm a script flies).
 
-**Seen to fail:** FAULTS_LINE
+**Seen to fail:** 18 of 18 faults caught (`tools/fault.py`): 9 in the two GameTests (the command's velocity not fed in, the dampener not forced on, the place, the braking read each way, the Lua forms and the read-back, an approach 20 times too eager failing the overshoot check) and 9 in the unit tests (frames, the stoppable rule, push and brake, arrival, the gentle closing, the at-rest rule, the cap).
 
 **Reviewer (Opus, xhigh), on the committed diff.** Taken: the free braking and speeding up (finding 1: the exact snap toward a wanted speed that is not zero; now only at rest, with the gentle closing for weak axes it had hidden the need for); the speed cap (2); renewal moving the spot (3, in the docs); the origin as a fallback place (5); the two wrong sentences in the docs (7); a match not looked up under a command (8). Tests added for an overshoot, the at-rest rule, the cap and the spot being in the world. Not taken: the Helm's own speed in the dampener (4), the high braking estimate (6), `holdPosition()` answering false before the script arrives when the Helm has no place (8), and GameTests for fuel drawn, a matched vessel under a command and a move axis under the hold; each is under "Known limits".

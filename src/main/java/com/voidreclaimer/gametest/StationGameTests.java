@@ -605,6 +605,57 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * The twin of the test above (the owner's yes to idea i106): every block of HOLDERS, broken where it sits in the world, drops what
+     * it holds, once. A block that forgets to drop loses the items; one that drops and is also copied gives them twice.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void everyBlockThatHoldsItemsDropsThemWhenBroken(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(273_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            for (var flight : com.voidreclaimer.railgun.RailgunFlights.of(space)) {
+                if (nuggetsIn(space, flight) > 0) {
+                    com.voidreclaimer.railgun.RailgunFlights.forget(space, flight.id());
+                }
+            }
+            for (Holder holder : HOLDERS) {
+                BlockPos at = pos.offset(holder.offset());
+                space.setBlock(at, holder.block().get().defaultBlockState(), 3);
+                var slots = holder.slots().apply(space.getBlockEntity(at));
+                slots.setStackInSlot(holder.offset().equals(BlockPos.ZERO) ? slots.getSlots() - 1 : 0,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
+            }
+            helper.assertTrue(nuggetsAround(space, pos) == 0, "nuggets lie about before anything broke: " + nuggetsAround(space, pos));
+            List<String> wrong = new java.util.ArrayList<>();
+            int before = 0;
+            for (Holder holder : HOLDERS) {
+                space.destroyBlock(pos.offset(holder.offset()), false);
+                int now = nuggetsAround(space, pos);
+                if (now - before != 5) {
+                    wrong.add(holder.name() + "=" + (now - before));
+                }
+                before = now;
+            }
+            int dropped = before;
+            helper.runAfterDelay(5, () -> {
+                int later = nuggetsAround(space, pos);
+                space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
+                for (var flight : com.voidreclaimer.railgun.RailgunFlights.of(space)) {
+                    if (nuggetsIn(space, flight) > 0) {
+                        com.voidreclaimer.railgun.RailgunFlights.forget(space, flight.id());
+                    }
+                }
+                clearArea(server, space, pos);
+                helper.assertTrue(wrong.isEmpty() && later == dropped, "broken, these did not drop their 5 nuggets once: " + wrong + "; " + dropped + " dropped, " + later + " a moment later");
+                helper.succeed();
+            });
+        });
+    }
+
     /** What each holder among {@code places} holds, as "name=nuggets" in HOLDERS' order. */
     private static String held(ServerLevel space, List<BlockPos> places) {
         List<String> out = new java.util.ArrayList<>();

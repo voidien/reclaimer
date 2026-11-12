@@ -36,7 +36,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i151) **A `debug crash [ship]` trace** like `debug sweep`: per tick the change, the gate, and for each contact the closing before and now, the stop, the sweep's cap and what broke. There is no crash tool in `docs/debug-commands.md`.
 - (i156) **A `debug layers` command** that lists every GUI layer registered this session, ours, vanilla's and other mods', with whether each is hidden: the ids for `hiddenLayers` without reading code, and a quick way to find which layer draws something odd.
 - (i160) **A `debug markers` command** that puts one fake mark of every kind on the HUD (rock, ore, dust cloud, station, the lost body, relic, wreck), some in view and some on the screen's edges, with their labels. UI 2.3's shapes could then be checked in one shot of the HUD sweep; today only the lost body's cross is quick to light (`/kill` and a respawn), and the others need a storm, a scan or a named station.
-- (i166) A `debug spires` command listing the towers the server sees (where, sector, at work), as `debug village` does for a Monolith: today the list can only be seen through the grid.
 - (i169) **A docking debug tool:** `debug dock` (power or unpower the nearest clamp, and print `getApproach()` for the ship the player sits in), or a docking-approach scene. In the headless client the clamp's lever can't be reached from the Helm's seat, so 5.3b's "docked: the block goes" was never seen.
 - (i174) **`debug use <pos> [sneak]` (T14's idea, 2026-11-07):** a command that uses a block as the player would, sneaking or not. In zero-G Shift thrusts, so a scripted sneak-use drifts off the block, and 6.1b had to land without a client check of its sneak-use.
 - (i179) A `holo <pos> mode <id> [setting]` debug command, so an addon's mode (or a missing one) can be shown without CC or `/data merge`.
@@ -117,16 +116,13 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i071) **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
 - (i081) **`aSignalMapperShowsTheSeatAndTheRelays` still depends on order:** run with `tools/gametest.sh main Relay` it fails on `main` ("the seat's reach is not on the map: radius 29261, seat range 1024"); alone and in the full suite it passes. It has its own batch since `signal-map-batch`, so a row another relay test leaves in the level's list reaches it in a filtered run; each relay test removing its rows would close it.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
-- (i106) **`everyBlockThatHoldsItemsDropsThemWhenBroken`:** the twin of `StationGameTests.HOLDERS`, filling and breaking every item-holding block.
 - (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
 - (i119) **`WindDrift` may keep Earth ships from ever sleeping**, so `ShipRestedEvent` may never fire there: a GameTest with a landed ship would settle it.
 - (i123) **A `Chassis` codec test for `basic_body`:** the codec refuses a section for an unknown socket and a basic body with nothing in its core socket, but only a GameTest can read item stacks, so that check has no test yet.
-- (i127) **A unit test that every enum is listed under "Fixed sets"**, like `DebugCommandsListedTest` for debug tools: 30 enums were found unlisted on 2026-11-06 and listed by hand in `docs/design/extension-points.md`.
 - (i128) **Test a neighbour rule by swapping in another block, not by breaking one:** the portal's `updateShape` fault was not caught at first, because breaking a frame block takes every pane whatever the check says. Worth a line in the `gametest` skill.
 - (i134) **A GameTest for drone charging at an Anchor.** Unit tests cover the half share (`HelperBatteryTest`, `StationListTest`), and a GameTest covers the seat at an Anchor, but no GameTest flies a drone near an Anchor and reads its battery.
 - (i138) **Tests the reviewer asked for:** `admit` dropping a gone waiting core, keeping one aboard an unloaded ship, a line of two admitted in order, and a waiting fourth core in the `StationGameTests` core-in-station test, to prove 40 ticks covers a real Sable assembly and set-down.
 - (i139) A test helper that reads `ShipHistory` should never wait longer than `KEPT` ticks: a small `ShipHistory.watch(ship, since)` that copies samples into the test as they come would close this for every future test, instead of each test folding them in by hand.
-- (i145) **A test that finds withers by reflection** (the reviewer's idea): every `with*` method of a record that keeps unread lists is called and must pass them on, so a new wither can't drop them. The body, the Replicator and the Fabricator all repeat this.
 - (i152) **A crash bench** like `shipSweepTurnedBench`: decks yawed 0/10/30/45 degrees and spinning, at 8 to 30 b/s, logging glass broken.
 - (i171) **A GameTest for "no approach while docked":** the Helm's readout gives no approach once its ship is docked, so the HUD block goes. 5.3a's server rule does this, but no test covers it.
 - (i180) `tools/client-test/quick.sh start` does not take the heavy lock, so a client can start beside a CI run; a `heavy.sh --hold` (or quick.sh taking the lock until `stop`) would keep the machine from running out of memory.
@@ -187,7 +183,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Tests and CI
 
 - (i093) A Ponder-style "start it" button for exhibits: a lever or a `/void_reclaimer showcase run <exhibit>` that scrolls its motors up and feeds it from its chest, as `FactoryRunGameTests` does, for a quick look without the steps.
-- (i101) **`KeyDefaultsTest`:** fails when two of our default keys share one, or one shares a vanilla in-game key; would have caught J and Q/E.
 
 ### UI and HUD
 
