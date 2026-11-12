@@ -4395,6 +4395,10 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
   found in the time; nor together with the static, or at other GUI sizes.
 - At a station's seat the static band is narrower, so the warning's stretch of space there is short.
 
+## The picker idea of i023's note, corrected (2026-11-12)
+- Docs only. `signal-warn`'s note said a `link spawn` shell did not show in the seat's picker. The picker pages at eight rows
+  (`ShellPickerScreen.ROWS_ON_A_PAGE`), so it was most likely on a later page; the idea in `PROGRESS.md` now says so.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
