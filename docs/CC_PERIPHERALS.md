@@ -213,7 +213,11 @@ What a player can do at the core by hand.
 | `assemble()` | assembles the connected blocks into a station: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
 | `disassemble()` | sets the station down as blocks: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked` (a clamp holds a ship), `outside_world`, `nothing` or `failed` |
 | `getPosition()` | `{ x, y, z }` where the core is in the world right now |
-| `getFilledSlots()` | how many of the station chest's 27 slots hold something |
+| `getFilledSlots()` | how many of the station chest's slots hold something |
+| `getChestSize()` | how many slots of the station's chest are open now (`station.coreChestSlots`, one more for each `station.coreChestBlocksPerSlot` blocks of station, up to `station.coreChestMaxSlots`) |
+| `list()` | what the chest holds: slot number to `{ name, count }`, empty slots left out |
+
+CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). Its `size()` is every slot the chest can ever have, 256, most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing.
 | `preview()` | what sneak-use would do now, changing nothing: `{ action, blocks, limit, problem, count }`; `action` is `assemble` or `set_down`, `problem` is `none` or what `assemble()`/`disassemble()` would return, `count` the blocks that are the problem (or the degrees off level for `not_level`) |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |
 

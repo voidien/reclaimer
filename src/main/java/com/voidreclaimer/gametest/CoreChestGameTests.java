@@ -1,0 +1,188 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.AnchorRules;
+import com.voidreclaimer.station.StationAssembly;
+import com.voidreclaimer.station.StationCoreBlockEntity;
+import com.voidreclaimer.station.StationCoreMenu;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
+/** The Station Core's chest (the owner's answer of 2026-11-12): the 27 slots it always had, growing with the station to 256. */
+@GameTestHolder(AeronauticsGameTests.NAMESPACE)
+@PrefixGameTestTemplate(false)
+public final class CoreChestGameTests {
+    private CoreChestGameTests() {}
+
+    private static int slotOf(StationCoreMenu menu, ItemStack kind) {
+        for (int slot = StationCoreMenu.PAGE_SLOTS; slot < menu.slots.size(); slot++) {
+            if (menu.getSlot(slot).getItem().is(kind.getItem())) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * A Core in the world has its first 27 slots: a hopper's side of it (the item capability) fills those and no more, CC reads
+     * them, and a right-click opens the paged screen. Something left in a closed slot (the station was bigger once) gets its own
+     * page and can be taken out but not put back. A save from when the chest had 27 slots loads with every item where it was, the
+     * last of the 256 slots comes back from a save too, and a broken Core drops all it holds, closed slots as well.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theCoresChestOpensOnlyItsSlotsAndTurnsItsPages(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(60_700, 80, 4_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            AABB around = new AABB(pos).inflate(6);
+            level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            level.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            StationCoreBlockEntity core = (StationCoreBlockEntity) level.getBlockEntity(pos);
+            int start = Config.CORE_CHEST_SLOTS.get();
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            try {
+                IItemHandler side = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
+                helper.assertTrue(side != null && side.getSlots() == StationCoreBlockEntity.SLOTS && core.chestSlots() == start && start == StationCoreMenu.PAGE_SLOTS,
+                        "a fresh Core's chest: " + core.chestSlots() + " slots, side " + side);
+                ItemStack over = ItemHandlerHelper.insertItemStacked(side, new ItemStack(Items.COBBLESTONE, 64 * (start + 1)), false);
+                var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
+                helper.assertTrue(over.getCount() == 64 && lua.getChestSize(core) == start && lua.list(core).size() == start && lua.getFilledSlots(core) == start
+                        && core.chestFilled() == start, "the open slots did not fill and no more: " + over + " left over, CC lists " + lua.list(core));
+
+                level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+                helper.assertTrue(player.containerMenu instanceof StationCoreMenu opened && opened.stillValid(player), "a right-click did not open the chest: " + player.containerMenu);
+                StationCoreMenu menu = (StationCoreMenu) player.containerMenu;
+                var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                core.writeClientSideData(menu, written);
+                helper.assertTrue(written.readBlockPos().equals(pos), "the client's menu is not told where the Core is");
+                helper.assertTrue(menu.openSlots() == start && menu.pages() == 1 && menu.page() == 0 && menu.getSlot(0).isActive(),
+                        "the screen's numbers: " + menu.openSlots() + " slots, " + menu.pages() + " pages");
+
+                player.getInventory().add(new ItemStack(Items.DIAMOND, 5));
+                menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.DIAMOND)));
+                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 5, "a shift-click went into a full chest, or a closed slot: " + lua.list(core));
+                side.extractItem(0, 64, false);
+                menu.quickMoveStack(player, slotOf(menu, new ItemStack(Items.DIAMOND)));
+                helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0 && core.getItem(0).is(Items.DIAMOND) && core.getItem(0).getCount() == 5,
+                        "a shift-click did not go into the free slot: " + lua.list(core));
+
+                // What a bigger station left behind, in a slot now closed: the chest's very last.
+                int far = StationCoreBlockEntity.SLOTS - 1;
+                int lastPage = far / StationCoreMenu.PAGE_SLOTS;
+                int shown = far % StationCoreMenu.PAGE_SLOTS;
+                core.setItem(far, new ItemStack(Items.EMERALD, 2));
+                helper.assertTrue(menu.pages() == lastPage + 1 && !menu.clickMenuButton(player, 7), "no page for a closed slot that holds something: " + menu.pages() + " pages");
+                for (int turn = 0; turn < lastPage + 2; turn++) {
+                    menu.clickMenuButton(player, StationCoreMenu.NEXT);
+                }
+                helper.assertTrue(menu.page() == lastPage, "the page went past the last, or not to it: " + menu.page());
+                var left = menu.getSlot(shown);
+                helper.assertTrue(left.getItem().is(Items.EMERALD) && left.isActive() && !left.mayPlace(new ItemStack(Items.EMERALD)) && !menu.getSlot(shown - 1).isActive()
+                        && !menu.getSlot(shown + 1).isActive() && side.insertItem(far, new ItemStack(Items.EMERALD), true).getCount() == 1
+                        && !core.canPlaceItem(far, new ItemStack(Items.EMERALD)), "a closed slot shows wrongly or takes items: " + left.getItem());
+
+                CompoundTag saved = core.saveWithFullMetadata(level.registryAccess());
+                BlockEntity loaded = BlockEntity.loadStatic(pos, core.getBlockState(), saved, level.registryAccess());
+                helper.assertTrue(loaded instanceof StationCoreBlockEntity again && again.getContainerSize() == StationCoreBlockEntity.SLOTS && again.getItem(0).getCount() == 5
+                        && again.getItem(1).is(Items.COBBLESTONE) && again.getItem(far).is(Items.EMERALD) && again.getItem(far).getCount() == 2,
+                        "the chest did not come back from its save: " + saved);
+                helper.assertTrue(!core.getUpdateTag(level.registryAccess()).contains("Items"), "the client is sent the chest");
+
+                // A save from before the chest grew: 27 slots, written as a plain container writes them.
+                NonNullList<ItemStack> old = NonNullList.withSize(27, ItemStack.EMPTY);
+                old.set(0, new ItemStack(Items.IRON_INGOT, 3));
+                old.set(26, new ItemStack(Items.GOLD_INGOT, 7));
+                CompoundTag before = core.saveWithFullMetadata(level.registryAccess());
+                before.remove("Items");
+                ContainerHelper.saveAllItems(before, old, level.registryAccess());
+                BlockEntity grown = BlockEntity.loadStatic(pos, core.getBlockState(), before, level.registryAccess());
+                helper.assertTrue(grown instanceof StationCoreBlockEntity kept && kept.getContainerSize() == StationCoreBlockEntity.SLOTS && kept.getItem(0).getCount() == 3
+                        && kept.getItem(26).is(Items.GOLD_INGOT) && kept.getItem(26).getCount() == 7 && kept.chestFilled() == 27, "a 27-slot save did not load as it was: " + before);
+
+                // The same slot of the first page holds something too: emptying the last page must not reach it.
+                core.setItem(shown, new ItemStack(Items.GOLD_INGOT, 4));
+                menu.quickMoveStack(player, shown);
+                helper.assertTrue(core.getItem(shown).is(Items.GOLD_INGOT) && core.getItem(shown).getCount() == 4, "emptying the last page wiped the first page's slot: " + lua.list(core));
+                menu.broadcastChanges();
+                helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 2 && core.getItem(far).isEmpty() && menu.pages() == 1 && menu.page() == 0,
+                        "the closed slot did not empty, or its page stayed: " + lua.list(core) + ", " + menu.pages() + " pages, on " + menu.page());
+                helper.assertTrue(menu.getSlot(0).getItem().is(Items.DIAMOND), "back on the first page the slots show " + menu.getSlot(0).getItem());
+                player.closeContainer();
+
+                core.setItem(far, new ItemStack(Items.EMERALD, 1));
+                level.destroyBlock(pos, false);
+                List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, around);
+                int diamonds = dropped.stream().filter(item -> item.getItem().is(Items.DIAMOND)).mapToInt(item -> item.getItem().getCount()).sum();
+                int cobble = dropped.stream().filter(item -> item.getItem().is(Items.COBBLESTONE)).mapToInt(item -> item.getItem().getCount()).sum();
+                int emeralds = dropped.stream().filter(item -> item.getItem().is(Items.EMERALD)).mapToInt(item -> item.getItem().getCount()).sum();
+                dropped.forEach(ItemEntity::discard);
+                helper.assertTrue(diamonds == 5 && cobble == 64 * (start - 2) && emeralds == 1,
+                        "a broken Core dropped " + diamonds + " diamonds, " + cobble + " cobblestone and " + emeralds + " emeralds");
+            } finally {
+                TestPlayers.remove(player);
+                level.removeBlock(pos, false);
+                level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Built into a station, the chest has one more slot for each few blocks of it, and the first of them takes items. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theCoresChestGrowsWithItsStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(100_000, 200, 9_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            AeronauticsGameTests.command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+            // Seven by seven under the Core: 50 blocks with it.
+            AeronauticsGameTests.command(server, space, pos, "fill " + (x - 3) + " " + (y - 1) + " " + (z - 3) + " " + (x + 3) + " " + (y - 1) + " " + (z + 3) + " minecraft:stone");
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Chest Yard");
+            int start = Config.CORE_CHEST_SLOTS.get();
+            helper.assertTrue(core.chestSlots() == start, "a Core in the world has " + core.chestSlots() + " slots");
+            StationAssembly.Result result = StationAssembly.assemble(core);
+            helper.assertTrue(result == StationAssembly.Result.ASSEMBLED, "assembly: " + result);
+            helper.runAfterDelay(10, () -> {
+                StationCoreBlockEntity moved = StationGameTests.coreOf(space, "Chest Yard");
+                helper.assertTrue(moved != null && moved.ship() != null, "no assembled core named Chest Yard");
+                int counted = 50;
+                int slots = moved.chestSlots();
+                int expected = AnchorRules.chestSlots(counted, start, Config.CORE_CHEST_MAX_SLOTS.get(), Config.CORE_CHEST_BLOCKS_PER_SLOT.get());
+                boolean takes = moved.chest().insertItem(start, new ItemStack(Items.DIAMOND), true).isEmpty();
+                boolean refuses = moved.chest().insertItem(slots, new ItemStack(Items.DIAMOND), true).getCount() == 1;
+                AeronauticsGameTests.command(server, space, pos, "sable remove @e[name=Chest Yard,limit=1]");
+                helper.assertTrue(counted >= Config.CORE_CHEST_BLOCKS_PER_SLOT.get() && slots == expected && slots > start && takes && refuses,
+                        "a station of " + counted + " blocks has a chest of " + slots + " slots, not " + expected + " (the first new slot takes: " + takes + ", the one past refuses: " + refuses + ")");
+                helper.succeed();
+            });
+        });
+    }
+}
