@@ -17,6 +17,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class ClientLinkController {
     private static final LeaveConfirm CONFIRM = new LeaveConfirm();
 
+    static {
+        // i102, 2026-11-12: a first press in one world must not count toward leaving a shell in the next.
+        com.voidreclaimer.client.ClientResets.register("leave shell first press", () -> CONFIRM.armed() ? 1 : 0, CONFIRM::reset);
+    }
+
     private ClientLinkController() {}
 
     @SubscribeEvent
