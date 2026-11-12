@@ -40,14 +40,32 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     private Button preview;
     private final Button[][] steppers = new Button[GravityGeneratorMenu.STRENGTH + 1][];
 
+    /** For a picture ({@code /vrphoto screen}): the made-up generator it shows, which stands in no world. */
+    @javax.annotation.Nullable
+    private final GravityGeneratorBlockEntity picture;
+
     public GravityGeneratorScreen(GravityGeneratorMenu menu, Inventory inventory, Component title) {
+        this(menu, inventory, title, null);
+    }
+
+    /** Private, so that {@code GravityGeneratorScreen::new} in the menu registration stays the one constructor it can see. */
+    private GravityGeneratorScreen(GravityGeneratorMenu menu, Inventory inventory, Component title, @javax.annotation.Nullable GravityGeneratorBlockEntity picture) {
         super(menu, inventory, title);
+        this.picture = picture;
         imageWidth = WIDTH;
         imageHeight = HEIGHT;
     }
 
+    /** A screen that shows {@code picture}, a generator that stands in no world, in place of the generator at the menu's place. */
+    public static GravityGeneratorScreen picture(GravityGeneratorMenu menu, Inventory inventory, Component title, GravityGeneratorBlockEntity picture) {
+        return new GravityGeneratorScreen(menu, inventory, title, picture);
+    }
+
     @javax.annotation.Nullable
     private GravityGeneratorBlockEntity generator() {
+        if (picture != null) {
+            return picture;
+        }
         return minecraft.level != null && minecraft.level.getBlockEntity(menu.pos()) instanceof GravityGeneratorBlockEntity found ? found : null;
     }
 
