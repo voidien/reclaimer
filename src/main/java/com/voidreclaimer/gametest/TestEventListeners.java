@@ -78,6 +78,14 @@ public final class TestEventListeners {
     /** A ship by this name comes back with half the speeds it went with, from an addon ({@code ShipResumeEvent}). */
     public static final String RESUME_HALF = "vr_test_resume_half";
 
+    /** Fills the tests' ship watches ({@link ShipWatch}) after the ship history has taken the tick's samples. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    static void watchShips(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+            ShipWatch.afterTick(level);
+        }
+    }
+
     @SubscribeEvent
     static void resumeHalf(com.voidreclaimer.api.event.ShipResumeEvent event) {
         var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());

@@ -80,4 +80,46 @@ public final class ShipHistoryGameTests {
             });
         });
     }
+
+    /**
+     * A watch ({@link ShipWatch}) has every tick of a drifting deck over more ticks than the history keeps, in order, and ends when
+     * closed: what a test that runs longer than {@link ShipHistory#KEPT} ticks reads the history through.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_history")
+    public static void aWatchHasEveryTickLongerThanTheHistoryKeeps(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2_600, 230, 2_400);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                com.voidreclaimer.debug.ShipSpeed.set(deck.ship(), new Vec3(1.0, 0, 0));
+                long since = space.getGameTime();
+                ShipWatch watch = ShipWatch.of(deck.ship(), since);
+                int ticks = ShipHistory.KEPT + 20;
+                helper.runAfterDelay(ticks, () -> {
+                    var samples = watch.samples();
+                    long now = space.getGameTime();
+                    boolean everyTick = !samples.isEmpty() && samples.get(0).tick() == since + 1 && samples.get(samples.size() - 1).tick() == now;
+                    for (int i = 1; i < samples.size(); i++) {
+                        everyTick &= samples.get(i).tick() == samples.get(i - 1).tick() + 1;
+                    }
+                    double went = samples.isEmpty() ? 0.0 : samples.get(samples.size() - 1).centreOfMass().x - samples.get(0).centreOfMass().x;
+                    String facts = String.format(Locale.ROOT, "%d samples over %d game ticks (%s to %s), the history keeps %d; the deck went %.2f",
+                            samples.size(), now - since, samples.isEmpty() ? "-" : samples.get(0).tick(), samples.isEmpty() ? "-" : samples.get(samples.size() - 1).tick(),
+                            ShipHistory.size(deck.ship()), went);
+                    helper.assertTrue(now - since >= ticks && samples.size() == now - since && everyTick, "the watch missed ticks: " + facts);
+                    helper.assertTrue(ShipHistory.size(deck.ship()) == ShipHistory.KEPT && samples.size() > ShipHistory.KEPT,
+                            "the watch has no more than the history: " + facts);
+                    helper.assertTrue(Math.abs(went - (samples.size() - 1) / 20.0) < 0.1, "the watch's samples are not the deck's motion: " + facts);
+                    watch.close();
+                    helper.runAfterDelay(5, () -> {
+                        helper.assertTrue(watch.samples().equals(samples) && ShipHistory.latest(deck.ship()).tick() > now,
+                                "a closed watch went on: " + watch.samples().size() + " samples, " + samples.size() + " when it was closed");
+                        deck.remove(space);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
 }

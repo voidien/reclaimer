@@ -105,14 +105,14 @@ public final class ShipSpeedLimitGameTests {
         });
     }
 
-    /** The highest {@code deck}'s top got from game tick {@code since} on, from its kept history; for a deck that doesn't turn. */
-    static double highestTop(HeldDecks.Deck deck, long since) {
-        double above = deck.world(deck.top()).y - com.voidreclaimer.ship.motion.ShipHistory.centreOfMass(deck.ship()).y;
+    /**
+     * The highest a deck's top got after game tick {@code since}, from a watch of its history ({@link ShipWatch}); {@code above} is how far
+     * the top is above its centre of mass, for a deck that doesn't turn.
+     */
+    static double highestTop(java.util.List<com.voidreclaimer.api.ship.ShipSample> samples, double above, long since) {
         double highest = Double.NEGATIVE_INFINITY;
-        int kept = com.voidreclaimer.ship.motion.ShipHistory.size(deck.ship());
-        for (int ago = 0; ago < kept; ago++) {
-            var sample = com.voidreclaimer.ship.motion.ShipHistory.ago(deck.ship(), ago);
-            if (sample != null && sample.tick() > since) {
+        for (var sample : samples) {
+            if (sample.tick() > since) {
                 highest = Math.max(highest, sample.centreOfMass().y + above);
             }
         }
@@ -120,17 +120,15 @@ public final class ShipSpeedLimitGameTests {
     }
 
     /**
-     * The furthest {@code deck}'s centre of mass went in one tick from game tick {@code since} on, over its kept history ({@code ShipHistory},
-     * sampled after every tick's physics): a test's own tasks can skip ticks when several reschedule themselves, so they can't measure this.
-     * From after the test's own teleports.
+     * The furthest a ship's centre of mass went in one tick, over a watch of its history ({@code ShipHistory}, sampled after every tick's
+     * physics): a test's own tasks can skip ticks when several reschedule themselves, so they can't measure this.
      */
-    static double furthestInATick(HeldDecks.Deck deck, long since) {
+    static double furthestInATick(java.util.List<com.voidreclaimer.api.ship.ShipSample> samples) {
         double furthest = 0.0;
-        int kept = com.voidreclaimer.ship.motion.ShipHistory.size(deck.ship());
-        for (int ago = 0; ago + 1 < kept; ago++) {
-            var now = com.voidreclaimer.ship.motion.ShipHistory.ago(deck.ship(), ago);
-            var before = com.voidreclaimer.ship.motion.ShipHistory.ago(deck.ship(), ago + 1);
-            if (now != null && before != null && before.tick() >= since && now.tick() - before.tick() == 1) {
+        for (int i = 1; i < samples.size(); i++) {
+            var now = samples.get(i);
+            var before = samples.get(i - 1);
+            if (now.tick() - before.tick() == 1) {
                 furthest = Math.max(furthest, now.centreOfMass().distanceTo(before.centreOfMass()));
             }
         }
@@ -650,17 +648,21 @@ public final class ShipSpeedLimitGameTests {
                     double[] highestRam = {Double.NEGATIVE_INFINITY};
                     double[] furthestSeen = {0.0};
                     // The test's own sampling can skip ticks: the highest the pushed deck's top got, and the furthest either went in one tick
-                    // (faster than the limit for a step shows as more than the limit's tick), from the ship history's exact samples. Read at
-                    // every watch, not once at the end: the history keeps ShipHistory.KEPT ticks, and 20 watches have taken over 40 ticks when
-                    // the server lagged, so a peak early in the push had dropped out by the end (a deck that reached the plate read as 10 short).
+                    // (faster than the limit for a step shows as more than the limit's tick), from the ship history's exact samples. Through a
+                    // watch, which copies them as they come: the history keeps ShipHistory.KEPT ticks, and 20 watches have taken over 40 ticks
+                    // when the server lagged, so a peak early in the push had dropped out by the end (a deck that reached the plate read as
+                    // 10 short). From the sample of this tick on, taken before the teleport above, as the pairs of ticks were always read.
+                    double pushedAbove = pushed.world(pushed.top()).y - com.voidreclaimer.ship.motion.ShipHistory.centreOfMass(pushed.ship()).y;
+                    ShipWatch pushedWatch = ShipWatch.of(pushed.ship(), since - 1);
+                    ShipWatch ramWatch = ShipWatch.of(ram.ship(), since - 1);
                     Runnable fromHistory = () -> {
-                        if (!pushed.ship().isRemoved() && !ram.ship().isRemoved()) {
-                            highestPushed[0] = Math.max(highestPushed[0], highestTop(pushed, since));
-                            furthestSeen[0] = Math.max(furthestSeen[0], Math.max(furthestInATick(ram, since), furthestInATick(pushed, since)));
-                        }
+                        highestPushed[0] = Math.max(highestPushed[0], highestTop(pushedWatch.samples(), pushedAbove, since));
+                        furthestSeen[0] = Math.max(furthestInATick(ramWatch.samples()), furthestInATick(pushedWatch.samples()));
                     };
-                    watch(helper, pushed, 20, highestPushed, fromHistory, () -> {});
-                    watch(helper, ram, 20, highestRam, fromHistory, () -> {
+                    watch(helper, pushed, 20, highestPushed, () -> {});
+                    watch(helper, ram, 20, highestRam, () -> {
+                        pushedWatch.close();
+                        ramWatch.close();
                         fromHistory.run();
                         double pushedTop = pushed.world(pushed.top()).y;
                         double ramTop = ram.world(ram.top()).y;

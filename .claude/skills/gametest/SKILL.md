@@ -42,6 +42,7 @@ The rules for tests are in `CLAUDE.md`, "Testing": every phase adds GameTests, e
 - **Don't call `helper.onEachTick` inside a running `runAfterDelay`:** it adds to the map `GameTestInfo` is iterating, and the task runs a second time. Call it from the test's top level, or use `startSequence().thenWaitUntil`.
 - **Long jobs:** to skip a long Replicator job, rewrite the job's progress with `Replicator.store` (see `ReplicatorGameTests.kitsDeliverEveryPartAndKeepSalvagePrices`).
 - Timeouts are at most 900 ticks; a test that needs more splits its work.
+- **Reading a ship's history over time:** `ShipHistory` keeps `KEPT` (40) ticks, and a test's tasks can take more game ticks than they count (20 watches took 42 under load), so a peak had dropped out before the test read it. Start a `ShipWatch.of(ship, since)` (`gametest/ShipWatch`) and read `samples()` at the end: it copies every tick as it comes, for as long as the test runs. `close()` it, or remove the ship.
 
 - A filter that matches nothing ends with "No test functions were given!", and `gametest.sh` reports that as a server with no summary: the test is in the other suite. `StationGameTests`, `RuinedEarthShipGameTests` and `AeronauticsGameTests` are `aero`.
 - Milestones are read from the generated JSON at runtime, not from `Milestones.java`, so a fault check goes in `src/generated/.../milestone/*.json`; changing the Java alone does nothing.
