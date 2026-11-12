@@ -4,12 +4,28 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.link.RelayBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 
-/** Lua functions of the Relay (CC: Tweaked generic peripheral). Read-only: a relay does nothing but run. */
+/** Lua functions of the Relay (CC: Tweaked generic peripheral). Read-only, but for asking to be told: a relay does nothing but run. */
 public final class RelayPeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("relay").toString();
+    }
+
+    /**
+     * Asks for this relay's events on the calling computer: {@code vr_relay_online}, and {@code vr_relay_offline} with the reason
+     * ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(RelayBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.listen(block, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(RelayBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.stop(block, computer);
     }
 
     /** The relay's id, which it keeps for good. */

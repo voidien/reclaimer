@@ -283,7 +283,7 @@ Read-only: a link needs a player to take it.
 | `isShielded()` | whether it has an Ion Shield Upgrade |
 
 ## Relay (`RelayPeripheral`)
-Read-only: a relay does nothing but run, and it runs while it has power.
+Read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
 
 | Function | Returns |
 |---|---|
@@ -294,6 +294,26 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
+| `listen()`, `stopListening()` | starts and ends this computer's events from the relay (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_relay_offline` | why: `unpowered`, the only reason today (a storm thins a link, but darkens no relay) | the relay ran out of Forge Energy and went dark |
+| `vr_relay_online` | none | the relay has power again and runs |
+
+```lua
+-- Switches a backup generator on (redstone at the back) while the relay is dark.
+local relay = peripheral.find("void_reclaimer:relay")
+relay.listen()
+redstone.setOutput("back", not relay.isOnline())
+while true do
+  local event = os.pullEvent()
+  if event == "vr_relay_offline" then redstone.setOutput("back", true)
+  elseif event == "vr_relay_online" then redstone.setOutput("back", false) end
+end
+```
 
 ## Gravity Generator (`GravityGeneratorPeripheral`)
 Its field is on while it has power and no redstone signal switches it off. A script sets what a wrench and a sneak-click set, and the strength, which only a script sets.
