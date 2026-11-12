@@ -19,7 +19,7 @@ import java.util.List;
 public final class StationMarkerLayer {
     static final double ARRIVED = 24.0;
     static final int MOST = 3;
-    private static final int COLOR = 0xFF9FE8FF;
+    static final int COLOR = 0xFF9FE8FF;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     /** The nearest few stations and their labels, found and measured once a tick. */

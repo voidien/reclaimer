@@ -39,6 +39,8 @@ public final class DustSensorLayer {
     private static final int BAR_HEIGHT = 3;
     /** Between the dust icon and the title. */
     private static final int ICON_GAP = 3;
+    /** The colour of the pulse's echo mark, without its fade. */
+    static final int ECHO_COLOUR = 0xFFE08A;
     private static final int MARKER_MARGIN = 24;
     /** Keeps pinned markers above the hotbar, health/energy bars and the flight readout. */
     private static final int MARKER_BOTTOM_MARGIN = 72;
@@ -95,7 +97,7 @@ public final class DustSensorLayer {
                         width / 2, height / 2 + 20, (alpha << 24) | 0x8899AA);
             } else {
                 Component label = Component.translatable("hud.void_reclaimer.sensor.echo." + echo.strength().name().toLowerCase(java.util.Locale.ROOT));
-                marker(graphics, font, camera, echo.direction(), fov, width, height, label, (alpha << 24) | 0xFFE08A);
+                marker(graphics, font, camera, echo.direction(), fov, width, height, label, (alpha << 24) | ECHO_COLOUR);
             }
         }
     }

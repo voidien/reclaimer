@@ -100,6 +100,11 @@ public final class PhotoScript {
                     later(mc -> PhotoDebug.setLabels(on));
                     return 1;
                 })))
+                // One fake mark of every kind on the HUD, some in view and some at the edge, to see the shapes and labels in one shot.
+                .then(Commands.literal("markers").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
+                    com.voidreclaimer.client.hud.DebugMarkers.set(BoolArgumentType.getBool(c, "on"));
+                    return 1;
+                })))
                 .then(Commands.literal("overlay").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
                     boolean on = BoolArgumentType.getBool(c, "on");
                     later(mc -> PhotoDebug.setOverlay(on));

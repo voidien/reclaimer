@@ -12,7 +12,7 @@ import java.util.List;
 
 /** With a Storm Scanner: a small mark towards each debris rock in the air nearby, on the screen's edge when it is out of view. */
 public final class RockMarkerLayer {
-    private static final int COLOR = 0xFFFFC080;
+    static final int COLOR = 0xFFFFC080;
     /** A rock starts this far off, so nothing is further when it matters. */
     private static final double REACH = 48.0;
     private static final int MARGIN = 24;
