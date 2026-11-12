@@ -44,6 +44,8 @@ public final class RuinedEarthShipGameTests {
     /** A drifting hull has at least this much horizontal speed (blocks per second) after {@link #DRIFT_TICKS}. */
     private static final double DRIFTING = 0.1;
     private static final int DRIFT_TICKS = 40;
+    /** Long enough for a hull dropped three blocks to land and Sable to put it to sleep. */
+    private static final int LANDED_TICKS = 300;
     private static final AtomicBoolean EARLIER_RUNS_CLEARED = new AtomicBoolean();
 
     static {
@@ -249,6 +251,48 @@ public final class RuinedEarthShipGameTests {
                     Vec3 sideways = new Vec3(velocity.x, 0, velocity.z);
                     if (sideways.length() < DRIFTING || sideways.dot(wind) <= 0) {
                         helper.fail("the hull is not carried by the wind: moving " + sideways + " in wind " + wind + "; " + info);
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * A hull that lands on Earth's ground goes to sleep there (i119, 2026-11-12): the wind's nudge every tick must not keep it
+     * awake for ever, or it never comes to rest ({@code ShipRestedEvent}) and Sable simulates it for good. Asleep is speeds of
+     * exactly nothing, as Sable leaves them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aLandedHullSleepsOnEarth(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(98_008, 200, 3_008);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = earth(server);
+        earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            prepare(server, earth, pos);
+            // Ground three blocks under the hull, wider than it.
+            for (BlockPos floor : BlockPos.betweenClosed(pos.offset(-4, -4, -4), pos.offset(4, -4, 4))) {
+                earth.setBlockAndUpdate(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+            List<String> log = new ArrayList<>(command(server, earth, pos, "sable spawn platform 2 minecraft:stone"));
+            helper.runAfterDelay(1, () -> {
+                nameShip(server, earth, pos);
+                helper.runAfterDelay(LANDED_TICKS, () -> {
+                    List<String> info = command(server, earth, pos, "sable info " + shipSelector(pos));
+                    Vec3 velocity = linearVelocity(info);
+                    Vec3 where = shipPosition(server, earth, pos);
+                    removeShip(server, earth, pos);
+                    for (BlockPos floor : BlockPos.betweenClosed(pos.offset(-4, -4, -4), pos.offset(4, -4, 4))) {
+                        earth.setBlockAndUpdate(floor, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    }
+                    if (velocity == null || where == null) {
+                        helper.fail("lost the hull: " + info + "; setup: " + log);
+                    } else if (where.y < pos.getY() - 4.5) {
+                        helper.fail("the hull fell past the ground, to " + where + "; " + info);
+                    } else if (velocity.lengthSqr() > 0.0) {
+                        helper.fail("the landed hull is still awake, moving " + velocity + " at " + where + "; " + info);
                     } else {
                         helper.succeed();
                     }

@@ -25,7 +25,8 @@ import org.joml.Vector3d;
  * step, on the server thread, the true place of each ship's centre of mass is carried on in double precision from the speed Sable gives
  * it, as Sable's own integrator does, and the ship is put there with Sable's public {@code teleport}, its turn as it is. Contacts and
  * pushes reach the ship through its speed, so they are kept. A ship found much further from its true place than rounding could put it
- * (a teleport, a split, a command) starts again from where it is.
+ * (a teleport, a split, a command) starts again from where it is. A nearly still ship (under {@link ShipKinematics#HELD_SPEED} and
+ * {@link ShipKinematics#HELD_SPIN}) is left alone: what holds it would be taken for rounding (i119).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPrecision {
@@ -69,6 +70,13 @@ public final class ShipPrecision {
             return;
         }
         var speed = handle.getLinearVelocity();
+        if (speed.lengthSquared() < ShipKinematics.HELD_SPEED * ShipKinematics.HELD_SPEED
+                && handle.getAngularVelocity().lengthSquared() < ShipKinematics.HELD_SPIN * ShipKinematics.HELD_SPIN) {
+            // Nearly still: what holds it (the ground under gravity) would be taken for rounding and the ship put back into it every step,
+            // which keeps it awake for good (i119). Where it is is the truth.
+            watch.truth = centre;
+            return;
+        }
         Vec3 expected = watch.truth.add(speed.x() * seconds, speed.y() * seconds, speed.z() * seconds);
         Vec3 gap = centre.subtract(expected);
         double far = Math.max(Math.abs(gap.x), Math.max(Math.abs(gap.y), Math.abs(gap.z)));
