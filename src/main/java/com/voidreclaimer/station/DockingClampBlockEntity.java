@@ -1,5 +1,7 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.api.event.ShipDockedEvent;
+import com.voidreclaimer.api.event.ShipUndockedEvent;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -273,6 +276,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         dockedName = visitor.getName() == null ? "" : visitor.getName();
         dockedData = visitor.getUserDataTag() == null ? new CompoundTag() : visitor.getUserDataTag().copy();
+        UUID vessel = visitor.getUniqueId();
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
         SimAssemblyHelper.disassembleSubLevel(server, visitor, touching, front, rotation, true);
         seats.forEach((helm, seat) -> seat.moveTo(transform.apply(helm), station));
@@ -280,7 +284,10 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         docked.addAll(landing);
         dockedByPower = false;
         setChanged();
-        return set(Status.DOCKED);
+        set(Status.DOCKED);
+        // Last, with the clamp as it will stay: a listener reads a clamp that holds the ship.
+        NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, worldPosition, station.getUniqueId(), vessel, dockedName, landing));
+        return Status.DOCKED;
     }
 
     /** Lets the docked ship go: its blocks become their own ship again, moving as the station moves. */
@@ -351,6 +358,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (!dockedData.isEmpty()) {
             ship.setUserDataTag(dockedData.copy());
         }
+        NeoForge.EVENT_BUS.post(new ShipUndockedEvent(server, clamp, station == null ? null : station.getUniqueId(), ship.getUniqueId(), dockedName));
         return Status.RELEASED;
     }
 
