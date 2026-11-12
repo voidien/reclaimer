@@ -1208,7 +1208,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.DockingClampPeripheral();
             var clamp = place(level, pos, ModBlocks.DOCKING_CLAMP.get(), com.voidreclaimer.station.DockingClampBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Docking Clamp", "isDocked", "getDockedName", "getStatus", "dock", "release");
+            requireMethods(helper, Lookup.of(level, pos), "Docking Clamp", "isDocked", "getDockedName", "getStatus", "dock", "release", "listen", "stopListening");
             helper.assertTrue(!lua.isDocked(clamp) && "".equals(lua.getDockedName(clamp)) && "idle".equals(lua.getStatus(clamp)), "a fresh clamp reads wrongly");
             helper.assertTrue("not_on_ship".equals(lua.dock(clamp)), "docking in the world: " + lua.getStatus(clamp));
             helper.assertTrue("empty".equals(lua.release(clamp)), "releasing nothing: " + lua.getStatus(clamp));
