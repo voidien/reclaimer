@@ -10,14 +10,23 @@ import net.neoforged.bus.api.Event;
  * A command a script gave a Helm's autopilot has come to its own end, on the game bus and the server side: the vessel it kept pace with
  * went out of range, say. The Helm has dropped the command; its script still has the Helm, with its axes and its holds.
  *
- * <p>Not told: a command the script ended or replaced itself, and one that went with a pilot taking the seat, a clamp taking the
- * vessel, or the script's loss. Those are not the command's own end.
+ * <p>Not told: a command the script ended or replaced itself, and one that went with a pilot taking the seat, the script's
+ * loss, or a clamp taking the vessel under any command but {@code approachDock}, whose end that is ({@link #DOCKED}). Those are not
+ * the command's own end.
  *
- * <p>Posted from the Helm's own tick. Told only, nothing to change.
+ * <p>Posted from the Helm's own tick, but for {@link #DOCKED}, which is posted as the clamp takes the vessel (inside
+ * {@code ShipDockedEvent}). Told only, nothing to change.
  */
 public class HelmAutopilotEndedEvent extends Event {
-    /** A reason: the vessel the command kept pace with is too far off, or gone. */
+    /** A reason: the vessel the command kept pace with is too far off or gone, or the Docking Clamp it flew in to is out of range, gone or took another vessel. */
     public static final String OUT_OF_RANGE = "out_of_range";
+    /**
+     * A reason: the Docking Clamp {@code approachDock} flew in to took the vessel. The vessel is then no more, its blocks the station's:
+     * {@link #getHelm} is where the Helm stood in the vessel's plot, and {@link #getShip} the vessel's id that was.
+     */
+    public static final String DOCKED = "docked";
+    /** A reason: the Docking Clamp {@code approachDock} flew in to turned the vessel away for good: a cell it would land in is taken. Not lined up is not this: the command lines up again. */
+    public static final String REFUSED = "refused";
 
     private final ServerLevel level;
     private final BlockPos helm;
@@ -49,12 +58,12 @@ public class HelmAutopilotEndedEvent extends Event {
         return ship;
     }
 
-    /** The command that ended, by the name of the Lua function that gives it: {@code "matchVelocity"}. */
+    /** The command that ended, by the name of the Lua function that gives it: {@code "matchVelocity"} or {@code "approachDock"}. */
     public String getCommand() {
         return command;
     }
 
-    /** How it ended, a word: {@link #OUT_OF_RANGE}. More may come with more commands. */
+    /** How it ended, a word: {@link #OUT_OF_RANGE}, {@link #DOCKED} or {@link #REFUSED}. More may come with more commands. */
     public String getReason() {
         return reason;
     }

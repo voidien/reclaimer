@@ -645,7 +645,9 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onHelmAutopilotEnded(com.voidreclaimer.api.event.HelmAutopilotEndedEvent event) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getHelm());
-        if (ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_")) {
+        // A docked vessel is no more, and its Helm's place in its plot is empty: tests tell their own by the vessel's id.
+        if (com.voidreclaimer.api.event.HelmAutopilotEndedEvent.DOCKED.equals(event.getReason())
+                || ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_")) {
             AUTOPILOTS_ENDED.add(event);
         }
     }

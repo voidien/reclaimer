@@ -185,6 +185,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     private DockingClampBlockEntity approachClamp;
     private long approachPicked = -APPROACH_TICKS;
+    /** A script's {@code approachDock}: the game time it was given, and whether it is sending the hull in to the face (server only, not saved). */
+    private long approachSince;
+    private boolean approachSeating;
+    /** The block of the ship that command brings to the clamp's cell, in the ship's plot, and the game time it was picked. */
+    @Nullable
+    private BlockPos approachHull;
+    private long approachHullPicked;
     /** What the goggles said when the client was last told (server), and what it was told (client). */
     private int shown;
     private Goggles seen = Goggles.NONE;
@@ -415,6 +422,39 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         matched = nearest.getUniqueId();
         return scriptAutopilot(computer, new Autopilot.MatchVelocity());
+    }
+
+    /**
+     * {@code computer} tells this Helm to fly in to the nearest free Docking Clamp in range, the one the Helm shows the approach to,
+     * as {@link #scriptAutopilot} gives any command. False when there is none (a command it had before then stands), on no ship,
+     * and when a command would not be kept.
+     */
+    public boolean scriptApproachDock(Computer computer) {
+        if (script != null && script.computer().equals(computer) && script.autopilot() instanceof Autopilot.ApproachDock) {
+            // Given again while it stands: the same command to the same clamp, and the script has spoken.
+            return scriptAutopilot(computer, script.autopilot());
+        }
+        ServerSubLevel ship = level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
+        DockingClampBlockEntity clamp = ship == null || !scriptCanFly() ? null : DockingApproach.nearestClamp((ServerLevel) level, ship, Config.DOCKING_RANGE.get());
+        if (clamp == null) {
+            if (script != null && script.computer().equals(computer)) {
+                scriptArrives();
+            }
+            return false;
+        }
+        // The clamp the pilot's approach shows from now, and the command flies to: picked again every few ticks, as it always is.
+        // The command keeps this clamp until it ends.
+        approachClamp = clamp;
+        approachPicked = level.getGameTime();
+        approachSince = level.getGameTime();
+        approachSeating = false;
+        approachHull = null;
+        boolean kept = scriptAutopilot(computer, new Autopilot.ApproachDock());
+        if (kept) {
+            // A hull already in a powered clamp's cell can be taken before this Helm ticks again.
+            DockingAutopilots.flying((ServerLevel) level, ship.getUniqueId(), this);
+        }
+        return kept;
     }
 
     /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
@@ -793,6 +833,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         Vector3d matchedSpeed = null;
         // Where the script's command wants the nose, in the ship's frame; null with no command, or one with no wish this tick.
         Vector3d facing = null;
+        // Where it wants the ship's up, in the ship's frame; null when it asks nothing of the roll.
+        Vector3d levelTo = null;
         // Whether the command names a velocity this tick: the dampener is then on for it.
         boolean moving = false;
         // That velocity in the ship's frame, or null: toward a speed that is not zero nothing is taken off for nothing.
@@ -806,7 +848,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 otherBody = null;
             }
             Autopilot command = script == null ? null : script.autopilot();
-            Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, otherBody == null ? null : otherBody.getLinearVelocity(new Vector3d()));
+            Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, otherBody == null ? null : otherBody.getLinearVelocity(new Vector3d()),
+                    command instanceof Autopilot.ApproachDock ? helm.dock(server, ship, frame) : null);
             String ended = vessel == null ? null : command.ended(vessel);
             if (ended != null) {
                 // The command's own end: the Helm drops it and says so. The script keeps the Helm, its axes and its holds.
@@ -819,9 +862,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 }
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended));
             }
+            if (vessel != null && command instanceof Autopilot.ApproachDock) {
+                // The clamp that takes the vessel takes this Helm with it: what tells of that end must know of the Helm from here.
+                DockingAutopilots.flying(server, ship.getUniqueId(), helm);
+            }
             Vector3d wanted = vessel == null ? null : command.facing(vessel);
             if (wanted != null) {
                 facing = toShip.transform(wanted);
+                Vector3d up = command.level(vessel);
+                levelTo = up == null ? null : toShip.transform(up);
             }
             Vector3d wantedSpeed = vessel == null ? null : command.velocity(vessel);
             if (wantedSpeed != null) {
@@ -866,7 +915,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         List<GyroscopeBlockEntity> gyroscopes = Ships.gyroscopesOf(server, ship);
         double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         double gyroTurn = gyroscopes.stream().mapToDouble(gyroscope -> gyroscope.maxTurn(shipMass)).sum();
-        Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn, facing);
+        Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn, facing, levelTo);
         int gyroEnergy = gyroscopes.stream().mapToInt(GyroscopeBlockEntity::storedEnergy).sum();
         for (GyroscopeBlockEntity gyroscope : gyroscopes) {
             gyroscope.command(turn, gyroscope.maxTurn(shipMass), spin, gyroEnergy);
@@ -928,7 +977,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** What a script's command is told of the vessel this tick; null when the Helm has no place in the world, and the command then asks nothing. */
     @Nullable
-    private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model, @Nullable Vector3d matchedSpeed) {
+    private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model, @Nullable Vector3d matchedSpeed,
+                                          @Nullable Autopilot.Dock dock) {
         Vec3 at = worldSpot();
         if (at == null) {
             return null;
@@ -942,12 +992,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             stopsNegative = ThrustAllocator.stoppable(model, new Vector3d(-FASTER_THAN_ANY), mass, 1.0);
         }
         return new Autopilot.Situation(new Vector3d(at.x, at.y, at.z), body.getLinearVelocity(new Vector3d()),
-                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative, matchedSpeed);
+                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative, matchedSpeed, dock);
     }
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */
     private Vector3d steer(@Nullable Player pilot, ServerSubLevel ship, List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, PilotAxes input,
-                           Vector3d spin, FlightSettings settings, double gyroTurn, @Nullable Vector3d facing) {
+                           Vector3d spin, FlightSettings settings, double gyroTurn, @Nullable Vector3d facing, @Nullable Vector3d levelTo) {
         PilotMouse mouse = pilot == null ? PilotMouse.NONE : heldMouse(pilot);
         // With the RCS lock off and nothing asked of it, a ship keeps spinning: that is what the lock's off position promises.
         boolean idle = mouse.right() == 0f && mouse.up() == 0f && !settings.aimSteering() && !input.turns();
@@ -961,7 +1011,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 : new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(look.x, look.y, look.z));
         AimController steering = settings.aimSteering() ? AimController.Aimed.DEFAULT : AimController.Direct.DEFAULT;
         AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor(), gyroTurn);
-        Vector3d torque = steering.torque(frame, new AimController.Request(input, mouse.right(), mouse.up(), lookInShip, spin, settings.rcsLock(), authority, Math.toRadians(Config.HELM_KEY_RATE.get())));
+        Vector3d torque = steering.torque(frame, new AimController.Request(input, mouse.right(), mouse.up(), lookInShip, spin, settings.rcsLock(), authority, Math.toRadians(Config.HELM_KEY_RATE.get()), levelTo));
         trace.setup(new double[] {Math.toDegrees(authority.pitch()), Math.toDegrees(authority.yaw()), Math.toDegrees(authority.roll())}, settings.aimSteering() ? "aim" : "mouse");
         trace.record(new HelmTrace.Sample(mouse.right(), mouse.up(), axes(torque, frame), degrees(axes(spin, frame))));
         return torque;
@@ -1035,11 +1085,41 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get());
     }
 
-    /** The way in to the nearest free clamp within range, or null; the clamp is picked again every {@link #APPROACH_TICKS}, or once it goes. */
+    /**
+     * The way in to the command's clamp, for a script's {@code approachDock}; null once that clamp is gone, taken or out of range.
+     * Whether the hull is sent in is kept from tick to tick ({@link DockingApproach#readyToSeat}).
+     */
+    @Nullable
+    private Autopilot.Dock dock(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
+        DockingApproach approach = approach(server, ship, frame);
+        if (approach == null || approachClamp == null) {
+            return null;
+        }
+        approachSeating = approach.readyToSeat(approachSeating);
+        long now = server.getGameTime();
+        // The block that goes to the cell: the nearest, looked for again as the ship turns, but kept while it is going in.
+        if (approachHull == null || server.getBlockState(approachHull).isAir() || !approachSeating && now - approachHullPicked >= APPROACH_TICKS) {
+            approachHull = DockingApproach.hullBlock(server, ship, approach);
+            approachHullPicked = now;
+        }
+        if (approachHull == null) {
+            return null;
+        }
+        return DockingApproach.dock(server, ship, frame, approachClamp, approach, approachHull, approachSeating, approach.turnedAway(server.getGameTime() - approachSince));
+    }
+
+    /**
+     * The way in to the nearest free clamp within range, or null; the clamp is picked again every {@link #APPROACH_TICKS}, or once it
+     * goes. Under a script's {@code approachDock} the clamp is the command's: it is not picked again, and none is shown once it goes.
+     */
     @Nullable
     private DockingApproach approach(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
         long now = server.getGameTime();
-        if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
+        if (script != null && script.autopilot() instanceof Autopilot.ApproachDock) {
+            if (approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
+                approachClamp = null;
+            }
+        } else if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
             approachClamp = DockingApproach.nearestClamp(server, ship, Config.DOCKING_RANGE.get());
             approachPicked = now;
         }

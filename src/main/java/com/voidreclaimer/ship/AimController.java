@@ -36,14 +36,21 @@ public interface AimController {
      * @param holdRoll   whether a roll with no key held is stopped: the RCS lock
      * @param authority  what the thrusters can do
      * @param keyRate    the fastest a held key spins the ship, radians per second: nothing else in space would stop it
+     * @param level      where the ship's up should point, a unit vector in the ship frame, for {@link Aimed}: it rolls the ship there.
+     *                   Null asks nothing of the roll, as a pilot's look does not
      */
-    record Request(PilotAxes keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate) {
+    record Request(PilotAxes keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate,
+                   @javax.annotation.Nullable Vector3dc level) {
+        public Request(PilotAxes keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate) {
+            this(keys, mouseRight, mouseUp, look, spin, holdRoll, authority, keyRate, null);
+        }
+
         public Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate) {
-            this(PilotAxes.of(keys), mouseRight, mouseUp, look, spin, holdRoll, authority, keyRate);
+            this(PilotAxes.of(keys), mouseRight, mouseUp, look, spin, holdRoll, authority, keyRate, null);
         }
 
         public Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority) {
-            this(PilotAxes.of(keys), mouseRight, mouseUp, look, spin, holdRoll, authority, Double.POSITIVE_INFINITY);
+            this(PilotAxes.of(keys), mouseRight, mouseUp, look, spin, holdRoll, authority, Double.POSITIVE_INFINITY, null);
         }
     }
 
@@ -93,7 +100,7 @@ public interface AimController {
 
         @Override
         public Vector3d torque(ThrustAllocator.Frame frame, Request request) {
-            return steer(frame, request, rate(request.mouseUp(), request.authority().pitch()), rate(-request.mouseRight(), request.authority().yaw()));
+            return steer(frame, request, rate(request.mouseUp(), request.authority().pitch()), rate(-request.mouseRight(), request.authority().yaw()), null);
         }
 
         private double rate(double degreesThisTick, double authority) {
@@ -115,7 +122,18 @@ public interface AimController {
         @Override
         public Vector3d torque(ThrustAllocator.Frame frame, Request request) {
             Vector3d turn = turnToward(frame, request.look());
-            return steer(frame, request, rate(turn.dot(frame.right()), request.authority().pitch()), rate(turn.dot(frame.up()), request.authority().yaw()));
+            Double rollRight = request.level() == null ? null : rate(rollToward(frame, request.level()), request.authority().roll());
+            return steer(frame, request, rate(turn.dot(frame.right()), request.authority().pitch()), rate(turn.dot(frame.up()), request.authority().yaw()), rollRight);
+        }
+
+        /**
+         * The roll about {@code forward}, in radians, that takes {@code up} onto {@code level} as far as a roll can: only the part of
+         * {@code level} across the nose counts. Nothing when it lies along the nose.
+         */
+        static double rollToward(ThrustAllocator.Frame frame, Vector3dc level) {
+            double sine = frame.up().cross(level, new Vector3d()).dot(frame.forward());
+            double cosine = frame.up().dot(level);
+            return Math.abs(sine) < 1.0E-9 && Math.abs(cosine) < 1.0E-9 ? 0.0 : Math.atan2(sine, cosine);
         }
 
         private double rate(double radians, double authority) {
@@ -148,16 +166,19 @@ public interface AimController {
         return authority * (Math.sqrt(TICK_SECONDS * TICK_SECONDS + 2.0 * radians / authority) - TICK_SECONDS);
     }
 
-    /** Asks for {@code noseUp} and {@code turnLeft}, radians per second, and no roll; a key held on an axis has it instead. */
-    private static Vector3d steer(ThrustAllocator.Frame frame, Request request, double noseUp, double turnLeft) {
+    /**
+     * Asks for {@code noseUp}, {@code turnLeft} and {@code rollRight}, radians per second; a key held on an axis has it instead. A
+     * null {@code rollRight} asks for no roll, and only while the RCS lock holds it.
+     */
+    private static Vector3d steer(ThrustAllocator.Frame frame, Request request, double noseUp, double turnLeft, @javax.annotation.Nullable Double rollRight) {
         Vector3dc spin = request.spin();
         Authority authority = request.authority();
         PilotAxes keys = request.keys();
         Vector3d torque = new Vector3d();
         torque.add(axis(frame.right(), keys.pitch(), spin, noseUp, authority.pitch(), request.keyRate()));
         torque.add(axis(frame.up(), keys.yaw(), spin, turnLeft, authority.yaw(), request.keyRate()));
-        if (keys.roll() != 0.0 || request.holdRoll()) {
-            torque.add(axis(frame.forward(), keys.roll(), spin, 0.0, authority.roll(), request.keyRate()));
+        if (keys.roll() != 0.0 || request.holdRoll() || rollRight != null) {
+            torque.add(axis(frame.forward(), keys.roll(), spin, rollRight == null ? 0.0 : rollRight, authority.roll(), request.keyRate()));
         }
         return torque;
     }

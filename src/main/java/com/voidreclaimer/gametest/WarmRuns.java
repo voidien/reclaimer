@@ -69,6 +69,7 @@ public final class WarmRuns {
             "com.voidreclaimer.link.Outboxes",
             "com.voidreclaimer.link.ShellReach",
             "com.voidreclaimer.link.ShellRecovery",
+            "com.voidreclaimer.ship.DockingAutopilots",
             "com.voidreclaimer.ship.HelmSeats",
             "com.voidreclaimer.ship.ShipCrash",
             "com.voidreclaimer.ship.motion.ShipSpeedLimit",
