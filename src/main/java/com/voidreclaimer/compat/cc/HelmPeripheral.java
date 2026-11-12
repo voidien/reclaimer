@@ -3,7 +3,9 @@ package com.voidreclaimer.compat.cc;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.PilotAxes;
 import com.voidreclaimer.station.DockingClampBlockEntity;
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -12,7 +14,10 @@ import java.util.Locale;
 import java.util.Map;
 import javax.annotation.Nullable;
 
-/** Lua functions of the Helm (CC: Tweaked generic peripheral). Read-only: a computer cannot take the stick. */
+/**
+ * Lua functions of the Helm (CC: Tweaked generic peripheral). A computer may fly the vessel ({@link #setInput}): it gives the six axes
+ * a pilot has, the Helm's own steering does the rest, and a seated player always wins.
+ */
 public final class HelmPeripheral implements GenericPeripheral {
     private static final String[] MOVES = {"forward", "back", "right", "left", "up", "down"};
     private static final String[] TURNS = {"rollRight", "rollLeft", "noseUp", "noseDown", "yawLeft", "yawRight"};
@@ -36,6 +41,70 @@ public final class HelmPeripheral implements GenericPeripheral {
     @LuaFunction
     public final boolean stopListening(HelmBlockEntity block, IComputerAccess computer) {
         return ListeningComputers.stop(block, computer);
+    }
+
+    /**
+     * Flies the vessel from the calling computer: the six axes a pilot has, each from -1 to 1 (a value outside is held to the range).
+     * Positive is forward, right, up, roll right, nose up, turn left. The computer becomes this Helm's script, in place of any other, and
+     * its input stands until it sets another or calls {@link #clearInput}. Thrust goes through the Helm's steering, the real thrusters,
+     * their supplies and the speed cap, as a pilot's keys do. While a player sits at the Helm or a clamp holds the vessel the input is
+     * not kept: set it again after ({@link #hasControl}).
+     */
+    @LuaFunction(mainThread = true)
+    public final void setInput(HelmBlockEntity helm, IComputerAccess computer, double surge, double sway, double heave, double roll, double pitch,
+                               double yaw) throws LuaException {
+        double[] axes = {surge, sway, heave, roll, pitch, yaw};
+        for (int i = 0; i < axes.length; i++) {
+            if (Double.isNaN(axes[i])) {
+                throw new LuaException("bad argument #" + (i + 1) + " (number expected, got nan)");
+            }
+        }
+        helm.scriptInput(computer, new PilotAxes(surge, sway, heave, roll, pitch, yaw));
+    }
+
+    /**
+     * Turns the script's dampener on or off: on, the Helm stops the drift along every axis the script leaves at 0; off, the vessel
+     * coasts. On when a computer first takes the Helm. Calling it takes the Helm too, with no axis touched. The RCS lock is always on for
+     * a script: a turn axis left at 0 is held still.
+     */
+    @LuaFunction(mainThread = true)
+    public final void setDampener(HelmBlockEntity helm, IComputerAccess computer, boolean on) {
+        helm.scriptDampener(computer, on);
+    }
+
+    /** Lets go of the Helm: true if the calling computer was its script. The Helm is then empty (or parked, with its parking hold on). */
+    @LuaFunction(mainThread = true)
+    public final boolean clearInput(HelmBlockEntity helm, IComputerAccess computer) {
+        return helm.clearScript(computer);
+    }
+
+    /** What the Helm's script last set: {@code surge}, {@code sway}, {@code heave}, {@code roll}, {@code pitch}, {@code yaw} and {@code dampener}; nil with no script. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getInput(HelmBlockEntity helm) {
+        HelmBlockEntity.Script script = helm.script();
+        if (script == null) {
+            return null;
+        }
+        PilotAxes axes = script.axes();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("surge", axes.surge());
+        out.put("sway", axes.sway());
+        out.put("heave", axes.heave());
+        out.put("roll", axes.roll());
+        out.put("pitch", axes.pitch());
+        out.put("yaw", axes.yaw());
+        out.put("dampener", script.dampener());
+        return out;
+    }
+
+    /**
+     * Whether the calling computer's input flies the vessel now: false when it is not this Helm's script (it never took it, or another
+     * computer did since), while a player sits at the Helm, while a clamp holds the vessel, and for a Helm on no ship.
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean hasControl(HelmBlockEntity helm, IComputerAccess computer) {
+        return helm.scriptFlies(computer);
     }
 
     /** Whether the Helm is built into a ship. */
