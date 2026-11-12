@@ -1,0 +1,369 @@
+<title>Void Reclaimer Art Needs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; a sticky filter bar; each art group is a strip with its command, then its rows. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #17222b; --muted: #5a6875; --line: #d3dce3;
+  --accent: #0b7285; --accent-soft: #d8f0f4; --code: #e4ebf0;
+  --st-placeholder: #b7791f; --st-missing: #c8363b; --st-drop: #64748b; --st-rd: #2f855a; --st-owner: #7b4fb0;
+  --display: 'Oxanium', 'Segoe UI', system-ui, sans-serif;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b1218; --panel: #121c24; --fg: #dde7ee; --muted: #93a4b2; --line: #24333f;
+  --accent: #4fd1e8; --accent-soft: #123540; --code: #1a2731;
+  --st-placeholder: #e3a341; --st-missing: #f27270; --st-drop: #94a3b8; --st-rd: #5fcf8f; --st-owner: #b48cf0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b1218; --panel: #121c24; --fg: #dde7ee; --muted: #93a4b2; --line: #24333f;
+  --accent: #4fd1e8; --accent-soft: #123540; --code: #1a2731;
+  --st-placeholder: #e3a341; --st-missing: #f27270; --st-drop: #94a3b8; --st-rd: #5fcf8f; --st-owner: #b48cf0; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 960px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h1 { font-size: 2rem; line-height: 1.15; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+code { background: var(--code); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+.lead { color: var(--muted); }
+.eyebrow { font: 500 .72rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+header { display: grid; gap: 10px; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 10px; font-size: .82rem; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--fg); font-family: var(--body); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.chip:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--c); }
+.st-placeholder { --c: var(--st-placeholder); } .st-missing { --c: var(--st-missing); } .st-drop { --c: var(--st-drop); }
+.st-rd { --c: var(--st-rd); } .st-owner { --c: var(--st-owner); }
+section { display: grid; gap: 12px; }
+ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; max-width: 72ch; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.flow > div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.flow b { font-family: var(--display); font-weight: 700; }
+.flow p { font-size: .88rem; color: var(--muted); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+#q { flex: 1 1 220px; min-width: 0; font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+#shown { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.group { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.ghead { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; }
+.ghead .n { font: 500 .8rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.mini { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.mini span { background: var(--c); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: .88rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; min-width: 0; }
+.cmd { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+.cmd pre { flex: 1; min-width: 0; margin: 0; padding: 8px 10px; background: var(--code); border-radius: 5px; font: .82rem/1.45 var(--mono); overflow-x: auto; white-space: pre; }
+button.copy { font: 500 .78rem var(--body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 5px; padding: 0 10px; cursor: pointer; }
+details > summary { cursor: pointer; font-size: .88rem; color: var(--accent); }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .84rem; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { font: 500 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.asset { font-family: var(--mono); font-size: .8rem; white-space: nowrap; }
+td .file { display: block; color: var(--muted); font-family: var(--mono); font-size: .74rem; overflow-wrap: anywhere; white-space: normal; }
+td .note { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.st { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; font-size: .78rem; }
+.anim td:first-child { font-family: var(--mono); font-size: .8rem; white-space: nowrap; }
+.empty { color: var(--muted); font-size: .88rem; }
+footer { color: var(--muted); font-size: .82rem; }
+.cost { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.cost > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.cost .big { font: 700 1.6rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.cost .alt { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: none; }
+.seg button { font: 500 .8rem var(--body); border: 0; background: var(--panel); color: var(--fg); padding: 5px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.styleline { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: .86rem; color: var(--muted); }
+.price { font: 500 .8rem var(--mono); font-variant-numeric: tabular-nums; }
+.cmds { display: grid; gap: 6px; min-width: 0; }
+.cmds > div, .cost > div > div { min-width: 0; }
+.wrap, section, .group, #groups, .selbar .in { grid-template-columns: minmax(0, 1fr); }
+.group > *, details { min-width: 0; }
+.cmds[hidden] { display: none; }
+.cmd { align-items: flex-start; }
+button.copy { padding: 6px 10px; }
+.cmd pre { white-space: pre-wrap !important; overflow-wrap: anywhere; }
+.cmds .lbl { font-size: .78rem; color: var(--muted); }
+td.pick, th.pick { width: 28px; padding-right: 0; }
+input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.selbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgb(0 0 0 / .12); padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.selbar .in { max-width: 960px; margin: 0 auto; display: grid; gap: 8px; }
+.selbar .top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.selbar .sum { font-variant-numeric: tabular-nums; font-size: .9rem; flex: 1 1 200px; }
+.selbar .cmds { max-height: 38vh; overflow-y: auto; }
+.selbar button.plain { font: 500 .8rem var(--body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 5px; padding: 5px 10px; cursor: pointer; }
+.wrap { padding-bottom: 140px; }
+@media (max-width: 560px) { h1 { font-size: 1.6rem; } .facts { grid-template-columns: 1fr; } .facts dt { margin-top: 4px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Void Reclaimer · art list · 2026-11-07</span>
+  <h1>Void Reclaimer Art Needs</h1>
+  <p class="lead">Every texture, model and animation the mod draws, and what each one still needs. The list comes from <code>docs/art/assets.csv</code> (__TOTAL__ rows), which <code>tools/art/rd_generate.py</code> reads, so every row here is one command away from Retro Diffusion. Tap a status to filter, or search by name.</p>
+  <div class="tally" id="tally"></div>
+</header>
+
+<section>
+  <h2>What it costs</h2>
+  <div class="styleline"><span>3D style for models and animations</span><span class="seg" id="style1"></span><span>Images cost the same in both.</span></div>
+  <div class="cost" id="cost"></div>
+  <p class="lead">Prices are the tool's offline estimate from RD's price table, at the defaults: 4 variants per image, 1 per model. The tool asks RD for the exact price, and you, before it spends anything. Every command takes <code>--dry-run</code> to list the jobs and price them with no key.</p>
+</section>
+
+<section>
+  <h2>Where to start</h2>
+  <ol class="steps">
+    <li><b>Item icons that are still programmer art</b> (Tools &amp; modules, Body sections, Materials). They are cheap, one image each, and the player sees them everywhere.</li>
+    <li><b>Block textures that are placeholders</b>: the asteroid ores and rich veins first, since every asteroid shows them, then hull plates and machine faces.</li>
+    <li><b>Missing module models</b> (28). These modules work but nothing shows on the body. Blocky Lite drafts are $0.10 each.</li>
+    <li><b>Whole models still in programmer art</b>: the Spire tower and the Helm block.</li>
+    <li><b>Art drop 1 redo</b>, only if you want one consistent style across the old batch (optional).</li>
+    <li><b>Future phases</b> wait until their block or entity exists.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>How a batch goes</h2>
+  <div class="flow">
+    <div><b>1 · Price it</b><p>Add <code>--dry-run</code> to any command below: it lists the jobs and an offline price, with no key needed.</p></div>
+    <div><b>2 · Generate</b><p><code>export RD_API_KEY=…</code> once, then run the command. It asks before spending. 4 variants per image, 1 per model.</p></div>
+    <div><b>3 · Pick</b><p>Open <code>art/rd/index.html</code>: tap a variant, or mark Keep or Redo. It builds the commands for you.</p></div>
+    <div><b>4 · Promote</b><p><code>--promote ASSET=N</code> for an image, <code>--promote KEY</code> for a model. Size-checked, written into the mod.</p></div>
+    <div><b>5 · Send it</b><p>Push the branch <code>art-staging</code> to <code>forge</code> (README, "Moving staging between devices"), or tell me on this machine.</p></div>
+    <div><b>6 · I bring it in</b><p>I check it in game, regenerate the list and land it as a normal PR.</p></div>
+  </div>
+  <p class="lead">One command covers most of the list: <code>python3 tools/art/rd_generate.py --status placeholder --dry-run</code>. Without <code>--dry-run</code> it prices with RD's free estimate and asks first.</p>
+</section>
+
+<section>
+  <h2>Animations: a few per model</h2>
+  <p class="lead">The game asks for animations by name, so a redo keeps the names. The last column is the short set worth keeping; the rest can go.</p>
+  <div class="tbl"><table class="anim">
+    <thead><tr><th>Model</th><th>Has now</th><th>Keep it to</th></tr></thead>
+    <tbody>
+__ANIMS__
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <div class="bar">
+    <label for="q" class="eyebrow" style="flex:none">Search</label>
+    <input id="q" type="search" placeholder="asset, file or words in the prompt" autocomplete="off">
+    <span id="shown"></span>
+  </div>
+  <div id="groups" style="display:grid;gap:14px"></div>
+</section>
+
+<div class="selbar" id="selbar" aria-live="polite"><div class="in">
+  <div class="top"><span class="sum" id="selsum"></span><span class="seg" id="style2"></span>
+    <button class="plain" type="button" id="selshow" aria-expanded="false">Commands</button>
+    <button class="plain" type="button" id="selclear">Clear</button></div>
+  <div class="cmds" id="selcmds" hidden></div>
+</div></div>
+
+<footer>Rebuilt from the list with <code>python3 tools/art/asset_list.py</code>. Prompts here are the subject only; the tool adds each category's style words (<code>docs/art/style.json</code>).</footer>
+</div>
+
+<script>
+const DATA = __DATA__;
+const GROUPS = __GROUPS__;
+const CMDS = __COMMANDS__;
+const RG = 'python3 tools/art/rd_generate.py';
+const STATUS = [
+  ['placeholder', 'Placeholder', s => s === 'placeholder'],
+  ['missing', 'Missing', s => s.startsWith('missing')],
+  ['drop', 'Art drop 1 (redo optional)', s => s.startsWith('art drop')],
+  ['rd', 'RD art', s => s.startsWith('RD art')],
+  ['owner', 'Owner art', s => s === 'owner art'],
+];
+const KINDS = [['image', 'Images'], ['3d', '3D models'], ['anim', 'Animations']];
+const cls = s => (STATUS.find(t => t[2](s)) || ['drop'])[0];
+const needs = r => r.s === 'placeholder' || r.s.startsWith('missing');
+const runnable = new Set(GROUPS.filter(g => g.run).map(g => g.name));
+const pickable = r => r.kd.length && runnable.has(r.g);
+const byKey = new Map(DATA.map(r => [r.k, r]));
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+let filter = new Set(load('artFilter', [])), query = '';
+let style = load('artStyle', 'blocky') === 'blocky_lite' ? 'blocky_lite' : 'blocky';
+let sel = new Set(load('artSel', []).filter(k => byKey.has(k) && pickable(byKey.get(k))));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const q = s => /^[A-Za-z0-9_.\/-]+$/.test(s) ? s : '"' + s.replace(/(["\\$`])/g, '\\$1') + '"';
+const money = n => '$' + n.toFixed(2);
+const price = r => (style === 'blocky' ? r.c : r.cl) || 0;
+const sum = rows => rows.reduce((a, r) => a + price(r), 0);
+const has3d = rows => rows.some(r => r.kd.includes('3d') || r.kd.includes('anim'));
+const styleFlag = rows => has3d(rows) ? ' --model-style ' + style : '';
+const STYLE_NAME = {blocky: 'Blocky', blocky_lite: 'Blocky Lite'};
+
+function cmdBlock(label, text) {
+  return '<div>' + (label ? '<div class="lbl">' + label + '</div>' : '') +
+    '<div class="cmd"><pre>' + esc(text) + '</pre><button class="copy" type="button" data-copy="' + esc(text) + '">Copy</button></div></div>';
+}
+
+function styleSeg(id) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for (const k of ['blocky', 'blocky_lite']) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = STYLE_NAME[k]; b.setAttribute('aria-pressed', style === k);
+    b.onclick = () => { style = k; store('artStyle', style); everything(); };
+    el.appendChild(b);
+  }
+}
+
+function cost() {
+  const jobs = DATA.filter(r => r.kd.length);
+  const need = jobs.filter(needs);
+  const fut = need.filter(r => r.g === 'Future phases');
+  const other = st => '<span class="alt">' + STYLE_NAME[st === 'blocky' ? 'blocky_lite' : 'blocky'] + ': ' +
+    money(jobs.filter(r => true).reduce((a, r) => a + ((st === 'blocky' ? r.cl : r.c) || 0), 0)) + '</span>';
+  const otherNeed = '<span class="alt">' + STYLE_NAME[style === 'blocky' ? 'blocky_lite' : 'blocky'] + ': ' +
+    money(need.reduce((a, r) => a + ((style === 'blocky' ? r.cl : r.c) || 0), 0)) + '</span>';
+  document.getElementById('cost').innerHTML =
+    '<div><span class="eyebrow">Still needing art</span><span class="big">' + money(sum(need)) + '</span>' + otherNeed +
+    '<p class="alt">' + need.length + ' rows: placeholder and missing. Includes ' + fut.length + ' Future phases rows (' + money(sum(fut)) +
+    ') that can wait for their block.</p>' + cmdBlock('', CMDS.need + styleFlag(need)) + '</div>' +
+    '<div><span class="eyebrow">Everything</span><span class="big">' + money(sum(jobs)) + '</span>' + other(style) +
+    '<p class="alt">' + jobs.length + ' rows, including art drop 1 and the RD art already in the mod. Hand work (accent masks) is free and not counted.</p>' +
+    cmdBlock('', CMDS.all + styleFlag(jobs)) + '</div>';
+}
+
+function tally() {
+  const el = document.getElementById('tally');
+  el.innerHTML = '';
+  for (const [k, label, test] of STATUS) {
+    const n = DATA.filter(r => test(r.s)).length;
+    const b = document.createElement('button');
+    b.className = 'chip st-' + k; b.type = 'button';
+    b.setAttribute('aria-pressed', filter.has(k));
+    b.innerHTML = '<span class="dot"></span>' + esc(label) + ' · <b>' + n + '</b>';
+    b.onclick = () => { filter.has(k) ? filter.delete(k) : filter.add(k); store('artFilter', [...filter]); tally(); render(); };
+    el.appendChild(b);
+  }
+}
+
+function matches(r) {
+  if (filter.size && !filter.has(cls(r.s))) return false;
+  if (!query) return true;
+  return (r.a + ' ' + r.k + ' ' + r.f + ' ' + r.p + ' ' + r.n).toLowerCase().includes(query);
+}
+
+function render() {
+  const host = document.getElementById('groups');
+  const open = new Set([...host.querySelectorAll('details[open]')].map(d => d.dataset.g));
+  const first = !host.children.length;
+  host.innerHTML = '';
+  let shown = 0;
+  for (const g of GROUPS) {
+    const all = DATA.filter(r => r.g === g.name);
+    const rows = all.filter(matches);
+    shown += rows.length;
+    if (!rows.length && (filter.size || query)) continue;
+    const by = {};
+    for (const r of all) by[cls(r.s)] = (by[cls(r.s)] || 0) + 1;
+    const mini = STATUS.map(([k]) => by[k] ? '<span class="st-' + k + '" style="flex:' + by[k] + '"></span>' : '').join('');
+    const isOpen = query || (first ? rows.length <= 12 : open.has(g.name)) ? ' open' : '';
+    const jobs = all.filter(r => r.kd.length), need = jobs.filter(needs);
+    const pick = g.run;
+    const body = rows.map(r =>
+      '<tr>' + (pick ? '<td class="pick">' + (pickable(r) ? '<input type="checkbox" data-k="' + esc(r.k) + '" aria-label="Pick ' + esc(r.a) + '"' + (sel.has(r.k) ? ' checked' : '') + '>' : '') + '</td>' : '') +
+      '<td class="asset">' + esc(r.a) + (r.k !== r.a ? '<span class="file">key ' + esc(r.k) + '</span>' : '') + '</td>' +
+      '<td><span class="st st-' + cls(r.s) + '"><span class="dot"></span>' + esc(r.s) + '</span>' +
+      (r.kd.length ? '<span class="file">' + money(price(r)) + '</span>' : '<span class="file">hand work</span>') + '</td>' +
+      '<td>' + esc(r.z) + (r.t === 'yes' ? ', tiles' : '') + '<span class="file">' + esc(r.f) + '</span></td>' +
+      '<td>' + esc(r.p) + (r.n ? '<span class="note">' + esc(r.n) + '</span>' : '') + '</td></tr>').join('');
+    let cmds = '';
+    if (g.run) {
+      cmds = cmdBlock('All ' + jobs.length + ' rows · ' + money(sum(jobs)), g.all + styleFlag(jobs));
+      if (need.length && need.length < jobs.length)
+        cmds += cmdBlock('Only the ' + need.length + ' still needing art · ' + money(sum(need)), g.need + styleFlag(need));
+    } else if (g.note) {
+      cmds = '<p class="lead">' + esc(g.note) + (jobs.length ? ' (' + jobs.length + ' rows, ' + money(sum(jobs)) + ' when they come.)' : '') + '</p>';
+    }
+    const div = document.createElement('div');
+    div.className = 'group';
+    div.innerHTML =
+      '<div class="ghead"><h3>' + esc(g.name) + '</h3><span class="n">' + (rows.length === all.length ? all.length : rows.length + ' of ' + all.length) + ' rows' +
+      (jobs.length ? ' · ' + money(sum(jobs)) : '') + '</span></div>' +
+      '<div class="mini">' + mini + '</div>' +
+      '<p>' + esc(g.what) + '</p>' +
+      '<dl class="facts"><dt>Output</dt><dd>' + esc(g.out) + '</dd><dt>Into the mod</dt><dd>' + g.imp + '</dd></dl>' +
+      '<div class="cmds">' + cmds + '</div>' +
+      '<details data-g="' + esc(g.name) + '"' + isOpen + '><summary>' + rows.length + ' rows: prompt subject, size and file' + (pick ? '; tick rows to build your own command' : '') + '</summary><div class="tbl"><table>' +
+      '<thead><tr>' + (pick ? '<th class="pick"><input type="checkbox" data-all="' + esc(g.name) + '" aria-label="Pick every shown row of ' + esc(g.name) + '"></th>' : '') +
+      '<th>Asset</th><th>Status · price</th><th>Size and file</th><th>Prompt subject and notes</th></tr></thead><tbody>' + body + '</tbody></table></div></details>';
+    host.appendChild(div);
+  }
+  if (!host.children.length) host.innerHTML = '<p class="empty">Nothing matches. Clear the search or the status chips.</p>';
+  document.getElementById('shown').textContent = shown + ' of ' + DATA.length + ' rows';
+  syncAll();
+}
+
+// The select-all box of a group follows the shown rows of that group.
+function syncAll() {
+  for (const box of document.querySelectorAll('input[data-all]')) {
+    const ks = [...box.closest('table').querySelectorAll('input[data-k]')].map(i => i.dataset.k);
+    const n = ks.filter(k => sel.has(k)).length;
+    box.checked = ks.length > 0 && n === ks.length;
+    box.indeterminate = n > 0 && n < ks.length;
+  }
+}
+
+function bar() {
+  const rows = [...sel].map(k => byKey.get(k));
+  document.getElementById('selsum').innerHTML = rows.length
+    ? '<b>' + rows.length + '</b> picked · <b>' + money(sum(rows)) + '</b> with ' + STYLE_NAME[style] + (has3d(rows) ? '' : ' (images only)')
+    : 'Tick rows below to build a command for just those.';
+  const host = document.getElementById('selcmds');
+  // One command per kind: an icon and its model share an asset name, so --method keeps them apart.
+  host.innerHTML = KINDS.map(([kind, label]) => {
+    const rs = rows.filter(r => r.kd.includes(kind));
+    if (!rs.length) return '';
+    const flags = rs.map(r => ' --asset ' + q(r.k)).join('');
+    return cmdBlock(label + ': ' + rs.length + ' · ' + money(sum(rs)), RG + ' --method ' + kind + flags + (kind === 'image' ? '' : ' --model-style ' + style));
+  }).join('') || '<p class="lead">Nothing picked yet.</p>';
+  document.getElementById('selshow').disabled = !rows.length;
+  if (!rows.length) { host.hidden = true; document.getElementById('selshow').setAttribute('aria-expanded', 'false'); }
+}
+
+function everything() { styleSeg('style1'); styleSeg('style2'); cost(); render(); bar(); }
+
+function select(el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button.copy');
+  if (!btn) return;
+  const pre = btn.parentElement.querySelector('pre');
+  const done = ok => { btn.textContent = ok ? 'Copied' : 'Select it'; setTimeout(() => btn.textContent = 'Copy', 1500); };
+  try { navigator.clipboard.writeText(btn.dataset.copy).then(() => done(true), () => { select(pre); done(false); }); }
+  catch (err) { select(pre); done(false); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.k) { t.checked ? sel.add(t.dataset.k) : sel.delete(t.dataset.k); }
+  else if (t.dataset.all) {
+    for (const i of t.closest('table').querySelectorAll('input[data-k]')) { i.checked = t.checked; t.checked ? sel.add(i.dataset.k) : sel.delete(i.dataset.k); }
+  } else return;
+  store('artSel', [...sel]); syncAll(); bar();
+});
+document.getElementById('selshow').onclick = e => {
+  const host = document.getElementById('selcmds');
+  host.hidden = !host.hidden; e.target.setAttribute('aria-expanded', String(!host.hidden));
+};
+document.getElementById('selclear').onclick = () => {
+  sel.clear(); store('artSel', []);
+  for (const i of document.querySelectorAll('input[data-k]')) i.checked = false;
+  syncAll(); bar();
+};
+document.getElementById('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+tally(); everything();
+</script>

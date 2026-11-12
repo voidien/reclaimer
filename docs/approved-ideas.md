@@ -9,7 +9,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 - (i077) **A Helper Drone in Ponder.** The Charging Pad's scene has no drone, as a Ponder entity needs its own setup; one shared helper would let the pad, the Station Core and the drones' own scene show one.
 - (i090) A Ponder-like "what is this" key in the showcase: look at a block and its gallery's holo highlights its name, so a hall of 40 blocks reads without counting from the left.
-- (i188) **The art page's builder in the repo (2026-11-07):** move `build.py` and `template.html` into `tools/art/` (say `tools/art/art_page.py`), with a test that each section's command selects exactly its rows. The T14 or a later session can then rebuild the page whenever `assets.csv` changes, and the page can't drift from the list. Today the builder lives only on the Omen, outside the repo.
 
 ### Balance, design and lore
 
