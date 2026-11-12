@@ -26,7 +26,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i111) **Debug readouts:** `core list` (each Backup Core row against what is really there), `debug clamp` (docked positions and whether they are in the station's plot), outboxes in `link status`, a speed-check counter (`/vr flight stats`).
 - (i143) **`link census` counting kept entries** (the reviewer's idea): `ItemCensus.add(BodyData)` could count a body's kept-unread entries by id, so the census shows a gone mod's parts instead of quietly leaving them out.
 - (i147) **`link census` counting the Replicator's kept entries** (`debug/ItemCensus.java`), as suggested for bodies.
-- (i151) **A `debug crash [ship]` trace** like `debug sweep`: per tick the change, the gate, and for each contact the closing before and now, the stop, the sweep's cap and what broke. There is no crash tool in `docs/debug-commands.md`.
 - (i169) **A docking debug tool:** `debug dock` (power or unpower the nearest clamp, and print `getApproach()` for the ship the player sits in), or a docking-approach scene. In the headless client the clamp's lever can't be reached from the Helm's seat, so 5.3b's "docked: the block goes" was never seen.
 - (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting Fabricators' unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
 
@@ -48,7 +47,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i034) **An event just before a pulse is paid,** so addons can change or cancel its cost, and a sector that reserves itself when a charge starts, which closes the two-tower gap.
 - (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
-- (i085) Gravity: an `api` gravity-source interface, so an addon block can make a field too (today only the Gravity Generator does).
 - (i109) **One `Ships.worldPos` / `Ships.inOwnPlot` helper** and a GameTest that puts each positional block (Backup Core, Tether Anchor, Relay) on a station: plot-versus-world mix-ups are now the commonest bug class.
 - (i110) **Listed blocks re-note themselves in `onLoad`** (Backup Core, Relay, Monolith, Pylon), so assembly, set-down and the portal can't drop or orphan a row.
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps.
