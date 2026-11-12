@@ -113,6 +113,6 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
                         Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()));
         graphics.drawString(font, gravity, LEFT, y + 11, Kit.DIM, false);
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity()), LEFT, y + 22, Kit.DIM, false);
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
     }
 }
