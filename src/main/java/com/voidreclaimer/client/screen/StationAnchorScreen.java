@@ -120,10 +120,15 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         }
     }
 
+    /** The station's name, cut with an ellipsis to the room left of the hold switch: a player's own name can be any length. */
+    static String fit(net.minecraft.client.gui.Font font, String name, int room) {
+        return font.width(name) <= room ? name : font.plainSubstrByWidth(name, room - font.width("...")) + "...";
+    }
+
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, StationAnchorMenu.SLOT_X, 6, Kit.ACCENT, false);
         int right = WIDTH - StationAnchorMenu.SLOT_X;
+        graphics.drawString(font, fit(font, title.getString(), right - SWITCH_WIDTH - 4 - StationAnchorMenu.SLOT_X), StationAnchorMenu.SLOT_X, 6, Kit.ACCENT, false);
         graphics.drawString(font, Component.translatable(KEY + "reserve"), StationAnchorMenu.SLOT_X, RESERVE_Y, Kit.DIM, false);
         Component amount = Component.translatable(KEY + "reserve_amount", String.format(java.util.Locale.ROOT, "%,d", menu.reserve()),
                 String.format(java.util.Locale.ROOT, "%,d", menu.capacity()));
