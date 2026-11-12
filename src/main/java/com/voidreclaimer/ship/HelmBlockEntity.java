@@ -108,15 +108,23 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * while nobody sits here and no clamp holds the vessel. Both holds are on for a computer new to the Helm. {@code computer} is whatever the computer side knows its computer by, compared with
      * {@code equals}; this class learns nothing more of it.
      */
-    public record Script(Computer computer, PilotAxes axes, boolean dampener, boolean rcsLock) {
-        /** {@code computer} new to a Helm: no axis touched, both holds on. */
+    public record Script(Computer computer, PilotAxes axes, boolean dampener, boolean rcsLock, @Nullable Autopilot autopilot) {
+        /** {@code computer} new to a Helm: no axis touched, both holds on, no command. */
         static Script fresh(Computer computer) {
-            return new Script(computer, PilotAxes.NONE, true, true);
+            return new Script(computer, PilotAxes.NONE, true, true, null);
         }
 
-        /** What the steering is told for this script: its two holds, and never aim steering or creative thrusters. */
-        FlightSettings settings() {
-            return new FlightSettings(dampener, false, rcsLock, false);
+        /**
+         * What the steering is told for this script: its two holds, never creative thrusters, and the nose swung toward a way only
+         * while its autopilot names one ({@code facing}).
+         */
+        FlightSettings settings(boolean facing) {
+            return new FlightSettings(dampener, false, rcsLock, facing);
+        }
+
+        /** The same script with nothing asked of the vessel: no axis and no command, its two holds as they were. */
+        Script idle() {
+            return new Script(computer, PilotAxes.NONE, dampener, rcsLock, null);
         }
     }
 
@@ -149,7 +157,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      */
     private boolean coastOnScriptLoss;
     /**
-     * Whether the Helm holds its vessel after losing its script (saved): until a pilot sits or a script sets input again. Saved as on
+     * Whether the Helm holds its vessel after losing its script (saved): until a pilot sits or a script speaks again (input, a hold setting or a command). Saved as on
      * while a script flies a Helm that holds, too: a computer forgets its script's hold on the Helm over a restart, so a vessel saved
      * under a script comes back as one that lost it.
      */
@@ -355,21 +363,43 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     public void scriptInput(Computer computer, PilotAxes axes) {
         Script mine = scriptOf(computer);
         scriptArrives();
-        script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, mine.dampener(), mine.rcsLock());
+        script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, mine.dampener(), mine.rcsLock(), mine.autopilot());
     }
 
     /** {@code computer} sets its dampener, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptDampener(Computer computer, boolean dampener) {
         Script mine = scriptOf(computer);
         scriptArrives();
-        script = new Script(computer, mine.axes(), dampener, mine.rcsLock());
+        script = new Script(computer, mine.axes(), dampener, mine.rcsLock(), mine.autopilot());
     }
 
     /** {@code computer} sets its RCS lock, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptRcsLock(Computer computer, boolean rcsLock) {
         Script mine = scriptOf(computer);
         scriptArrives();
-        script = new Script(computer, mine.axes(), mine.dampener(), rcsLock);
+        script = new Script(computer, mine.axes(), mine.dampener(), rcsLock, mine.autopilot());
+    }
+
+    /**
+     * {@code computer} gives this Helm a command, taking it (with no axis touched) if it was not its script already; the command takes
+     * the place of any before it. False when it is not kept: while a pilot sits or a clamp holds the vessel, as the axes are not.
+     */
+    public boolean scriptAutopilot(Computer computer, Autopilot command) {
+        Script mine = scriptOf(computer);
+        scriptArrives();
+        boolean kept = scriptCanFly();
+        script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
+        return kept;
+    }
+
+    /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
+    public boolean clearAutopilot(Computer computer) {
+        if (script == null || !script.computer().equals(computer) || script.autopilot() == null) {
+            return false;
+        }
+        scriptArrives();
+        script = new Script(computer, script.axes(), script.dampener(), script.rcsLock(), null);
+        return true;
     }
 
     /** What {@code computer} has set at this Helm, or what a computer new to it starts with. */
@@ -637,8 +667,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // the Helm then stands on the station, which is not its to fly.
         // A script's input is not kept while it cannot fly: the vessel must not lurch under an old order when the pilot gets up or the
         // clamp lets go. The script is still the Helm's, and sets its input again.
-        if (helm.script != null && helm.script.axes().isActive() && !helm.scriptCanFly()) {
-            helm.script = new Script(helm.script.computer(), PilotAxes.NONE, helm.script.dampener(), helm.script.rcsLock());
+        // Its command goes the same way: a pilot taking the seat ends it.
+        if (helm.script != null && (helm.script.axes().isActive() || helm.script.autopilot() != null) && !helm.scriptCanFly()) {
+            helm.script = helm.script.idle();
         }
         // Nothing tells the Helm that its script's computer was shut down, moved or cut off, so it asks. And a script that has set
         // nothing for too long is lost too, its computer still on or not: a program that crashed must not fly on.
@@ -696,9 +727,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // What the dampener stops: the drift from the vessel this Helm matches speed with, or with none, the velocity itself.
         Vector3d drift = velocity;
         Vector3d matchedSpeed = null;
+        // Where the script's command wants the nose, in the ship's frame; null with no command, or one with no wish this tick.
+        Vector3d facing = null;
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
+            Vector3d wanted = script == null || script.autopilot() == null ? null : script.autopilot().facing(body.getLinearVelocity(new Vector3d()));
+            if (wanted != null) {
+                facing = toShip.transform(wanted);
+            }
             ServerSubLevel other = helm.docked ? null : helm.matchedVessel();
             RigidBodyHandle otherBody = other == null ? null : RigidBodyHandle.of(other);
             if (otherBody != null && otherBody.isValid()) {
@@ -708,7 +745,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             toShip.transform(body.getLinearVelocity(velocity));
             toShip.transform(body.getAngularVelocity(spin));
         }
-        FlightSettings settings = parking ? PARKED : script != null ? script.settings() : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
+        FlightSettings settings = parking ? PARKED : script != null ? script.settings(facing != null) : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
         // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
         // ship layer keeps a sleeping slow ship moving, and its corrector keeps a drifting one awake. So the keeper is told this
         // one rests, and each axis slower than the take-off band has its drift taken off here, as far as the ship's working
@@ -735,7 +772,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         List<GyroscopeBlockEntity> gyroscopes = Ships.gyroscopesOf(server, ship);
         double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         double gyroTurn = gyroscopes.stream().mapToDouble(gyroscope -> gyroscope.maxTurn(shipMass)).sum();
-        Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn);
+        Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn, facing);
         int gyroEnergy = gyroscopes.stream().mapToInt(GyroscopeBlockEntity::storedEnergy).sum();
         for (GyroscopeBlockEntity gyroscope : gyroscopes) {
             gyroscope.command(turn, gyroscope.maxTurn(shipMass), spin, gyroEnergy);
@@ -791,7 +828,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */
     private Vector3d steer(@Nullable Player pilot, ServerSubLevel ship, List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, PilotAxes input,
-                           Vector3d spin, FlightSettings settings, double gyroTurn) {
+                           Vector3d spin, FlightSettings settings, double gyroTurn, @Nullable Vector3d facing) {
         PilotMouse mouse = pilot == null ? PilotMouse.NONE : heldMouse(pilot);
         // With the RCS lock off and nothing asked of it, a ship keeps spinning: that is what the lock's off position promises.
         boolean idle = mouse.right() == 0f && mouse.up() == 0f && !settings.aimSteering() && !input.turns();
@@ -800,7 +837,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         // A parked Helm has nobody looking anywhere: it looks along its own nose, and only holds.
         Vec3 look = pilot == null ? null : pilot.getLookAngle();
-        Vector3d lookInShip = look == null ? new Vector3d(frame.forward())
+        // A script's command looks where it wants the nose (nobody sits then).
+        Vector3d lookInShip = facing != null ? facing : look == null ? new Vector3d(frame.forward())
                 : new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(look.x, look.y, look.z));
         AimController steering = settings.aimSteering() ? AimController.Aimed.DEFAULT : AimController.Direct.DEFAULT;
         AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor(), gyroTurn);

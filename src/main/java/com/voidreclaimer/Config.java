@@ -543,7 +543,7 @@ public final class Config {
         BUILDER.comment("The Helm.").push("ship");
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
-        HELM_SCRIPT_TIMEOUT = BUILDER.comment("The dead man's switch of a computer flying a Helm, in ticks (20 a second): a script that calls none of setInput, setDampener and setRcsLock for this long has lost the Helm, which then holds the vessel or lets it coast as setOnScriptLoss says. 0 turns the switch off: the last input stands for as long as the computer is on.")
+        HELM_SCRIPT_TIMEOUT = BUILDER.comment("The dead man's switch of a computer flying a Helm, in ticks (20 a second): a script that sets nothing (setInput, setDampener, setRcsLock, or an autopilot command given or ended) for this long has lost the Helm, which then holds the vessel or lets it coast as setOnScriptLoss says. 0 turns the switch off: the last input stands for as long as the computer is on.")
                 .defineInRange("helmScriptTimeout", 100, 0, 72_000);
         HELM_MATCH_RANGE = BUILDER.comment("How far from another vessel, in blocks between the hulls, a Helm can start matching speed with it. The match is kept to one and a half times this. 0 turns matching off.")
                 .defineInRange("helmMatchRange", 128.0, 0.0, 512.0);

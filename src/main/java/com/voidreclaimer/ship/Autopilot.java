@@ -1,0 +1,88 @@
+package com.voidreclaimer.ship;
+
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+
+/**
+ * A command a script gives the Helm in place of flying every axis itself (CC item 2, "The autopilot"): each tick it says what the Helm
+ * should bring the vessel to, and the Helm's own steering does it with the real thrusters. Pure, so the numbers can be unit-tested.
+ *
+ * <p>This first part is the way to face. An axis the script holds itself ({@link PilotAxes}) wins on that axis, as a key wins over a
+ * hold. The commands are the Helm's Lua functions, one each, so the set is closed: a new one is a new function.
+ */
+public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.FaceVelocity {
+    /** The command's name, as the Lua function that gives it. */
+    String name();
+
+    /**
+     * The way the nose should point this tick: a unit vector in the world, or null when the command has no wish now (the script's own
+     * RCS lock then decides, as with no command).
+     *
+     * @param velocity the vessel's velocity in the world, blocks a second
+     */
+    @Nullable
+    Vector3d facing(Vector3dc velocity);
+
+    /** Hold the nose along a way in the world, given as a unit vector. */
+    record FaceDirection(double x, double y, double z) implements Autopilot {
+        /** @throws IllegalArgumentException for a part that is not a finite number: such a way would reach the steering as it is */
+        public FaceDirection {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                throw new IllegalArgumentException("a direction needs three finite numbers");
+            }
+        }
+
+        /**
+         * The command for the way {@code (x, y, z)}, of any length a number can hold: only three zeros have no direction.
+         *
+         * @throws IllegalArgumentException for a part that is not a number or not finite (the message names the argument, as the Lua
+         *                                  side's own do), or for three zeros
+         */
+        public static FaceDirection of(double x, double y, double z) {
+            double[] parts = {x, y, z};
+            double largest = 0.0;
+            for (int i = 0; i < parts.length; i++) {
+                if (!Double.isFinite(parts[i])) {
+                    throw new IllegalArgumentException("bad argument #" + (i + 1) + " (number expected, got " + (Double.isNaN(parts[i]) ? "nan" : "inf") + ")");
+                }
+                largest = Math.max(largest, Math.abs(parts[i]));
+            }
+            if (largest == 0.0) {
+                throw new IllegalArgumentException("a direction needs three numbers that are not all 0");
+            }
+            // By the largest part first, so that neither a huge way's squares overflow nor a tiny way's vanish.
+            double sx = x / largest, sy = y / largest, sz = z / largest;
+            double length = Math.sqrt(sx * sx + sy * sy + sz * sz);
+            return new FaceDirection(sx / length, sy / length, sz / length);
+        }
+
+        @Override
+        public String name() {
+            return "faceDirection";
+        }
+
+        @Override
+        public Vector3d facing(Vector3dc velocity) {
+            return new Vector3d(x, y, z);
+        }
+    }
+
+    /** Keep the nose along the way the vessel goes (prograde). Too slow to be going anywhere, it has no wish. */
+    record FaceVelocity() implements Autopilot {
+        /** Slower than this, in blocks a second, the vessel is going nowhere a nose could follow. */
+        static final double SLOWEST = 0.1;
+
+        @Override
+        public String name() {
+            return "faceVelocity";
+        }
+
+        @Nullable
+        @Override
+        public Vector3d facing(Vector3dc velocity) {
+            double speed = velocity.length();
+            return Double.isFinite(speed) && speed >= SLOWEST ? new Vector3d(velocity).div(speed) : null;
+        }
+    }
+}
