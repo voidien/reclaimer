@@ -33,20 +33,20 @@ class OnlineSystemsTest {
 
     @Test
     void theFirstLookLogsTheFrameThenItsSensorsInOrder() {
-        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(RELIC_SCANNER, DUST_SENSOR));
+        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(RELIC_SCANNER, DUST_SENSOR), 0L);
         assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, RELIC_SCANNER), new Entry(Kind.SENSOR, DUST_SENSOR)),
                 log.online());
     }
 
     @Test
     void onlyWhatIsNewGoesAtTheEndAndNothingNewChangesNothing() {
-        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(DUST_SENSOR));
-        assertSame(log, log.after(DRONE, List.of(DUST_SENSOR)), "the same body again logs nothing");
-        assertSame(log, log.after(DRONE, List.of()), "a sensor taken off stays logged");
-        OnlineSystems more = log.after(MECH, List.of(DUST_SENSOR, RELIC_SCANNER));
+        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(DUST_SENSOR), 0L);
+        assertSame(log, log.after(DRONE, List.of(DUST_SENSOR), 0L), "the same body again logs nothing");
+        assertSame(log, log.after(DRONE, List.of(), 0L), "a sensor taken off stays logged");
+        OnlineSystems more = log.after(MECH, List.of(DUST_SENSOR, RELIC_SCANNER), 0L);
         assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, DUST_SENSOR), new Entry(Kind.FRAME, MECH),
                 new Entry(Kind.SENSOR, RELIC_SCANNER)), more.online());
-        assertSame(more, more.after(DRONE, List.of(RELIC_SCANNER)), "back to a frame logged before: first time ever, not per session");
+        assertSame(more, more.after(DRONE, List.of(RELIC_SCANNER), 0L), "back to a frame logged before: first time ever, not per session");
         assertTrue(more.has(Kind.FRAME, MECH));
         assertFalse(more.has(Kind.SENSOR, MECH), "a frame and a sensor with the same id are two systems");
     }
@@ -66,13 +66,42 @@ class OnlineSystemsTest {
     }
 
     @Test
+    void aNewSystemTakesTheTimeOfTheLookAndAnOldOneKeepsItsOwn() {
+        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(DUST_SENSOR), 400L);
+        assertEquals(List.of(new Entry(Kind.FRAME, DRONE, 400L), new Entry(Kind.SENSOR, DUST_SENSOR, 400L)), log.online());
+        assertSame(log, log.after(DRONE, List.of(DUST_SENSOR), 900L), "a later look at the same body logs nothing again");
+        OnlineSystems more = log.after(MECH, List.of(DUST_SENSOR), 900L);
+        assertEquals(List.of(new Entry(Kind.FRAME, DRONE, 400L), new Entry(Kind.SENSOR, DUST_SENSOR, 400L), new Entry(Kind.FRAME, MECH, 900L)),
+                more.online(), "only the new frame takes the later time");
+        assertTrue(more.has(Kind.FRAME, DRONE), "the time is no part of which system it is");
+        assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, DUST_SENSOR), new Entry(Kind.FRAME, MECH)), more.untimed());
+        assertEquals(List.of(new Entry(Kind.FRAME, DRONE, 400L), new Entry(Kind.FRAME, MECH, 900L)), more.without(DUST_SENSOR).online());
+    }
+
+    @Test
+    void theTimeIsSavedAndAnOldSaveWithoutOneReadsAsUnknown() {
+        OnlineSystems old = read("{\"online\": [{\"kind\": \"frame\", \"id\": \"drone\"}]}");
+        assertEquals(Entry.UNKNOWN, old.online().get(0).time(), "a save from before times were kept");
+        String untimed = OnlineSystems.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow().toString();
+        assertFalse(untimed.contains("time"), "an unknown time is not written: " + untimed);
+        OnlineSystems timed = old.after(DRONE, List.of(DUST_SENSOR), 123_456_789_012L);
+        assertEquals(timed, read(OnlineSystems.CODEC.encodeStart(JsonOps.INSTANCE, timed).getOrThrow().toString()), "the times read back");
+        assertEquals(123_456_789_012L, timed.online().get(1).time());
+        assertEquals(Entry.UNKNOWN, read("{\"online\": [{\"kind\": \"frame\", \"id\": \"drone\", \"time\": -5}]}").online().get(0).time(),
+                "a time before the world began reads as unknown");
+        ByteBuf buf = Unpooled.buffer();
+        OnlineSystems.STREAM_CODEC.encode(buf, timed);
+        assertEquals(timed, OnlineSystems.STREAM_CODEC.decode(buf), "the synced copy carries the times");
+    }
+
+    @Test
     void anOldSaveWithoutTheLogReadsAsEmpty() {
         assertEquals(OnlineSystems.EMPTY, read("{}"));
     }
 
     @Test
     void theSyncedCopyMatches() {
-        OnlineSystems log = OnlineSystems.EMPTY.after(MECH, List.of(GONE, DUST_SENSOR));
+        OnlineSystems log = OnlineSystems.EMPTY.after(MECH, List.of(GONE, DUST_SENSOR), 0L);
         ByteBuf buf = Unpooled.buffer();
         OnlineSystems.STREAM_CODEC.encode(buf, log);
         assertEquals(log, OnlineSystems.STREAM_CODEC.decode(buf));
@@ -80,11 +109,11 @@ class OnlineSystemsTest {
 
     @Test
     void forgettingAnIdTakesItsEntriesAndKeepsTheOrderOfTheRest() {
-        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(RELIC_SCANNER, DUST_SENSOR));
+        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(RELIC_SCANNER, DUST_SENSOR), 0L);
         assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, DUST_SENSOR)), log.without(RELIC_SCANNER).online());
         assertSame(log, log.without(GONE));
         // What was forgotten is logged again by the next look, at the end, as the first time.
         assertEquals(List.of(new Entry(Kind.SENSOR, RELIC_SCANNER), new Entry(Kind.SENSOR, DUST_SENSOR), new Entry(Kind.FRAME, DRONE)),
-                log.without(DRONE).after(DRONE, List.of()).online());
+                log.without(DRONE).after(DRONE, List.of(), 0L).online());
     }
 }
