@@ -997,6 +997,9 @@ public final class StationGameTests {
                         helper.assertTrue(in.getBlocks().size() == 3 && in.getBlocks().contains(clamp.front())
                                 && in.getBlocks().stream().allMatch(at -> space.getBlockState(at).is(Blocks.STONE) && clamp.holds(at)),
                                 "the docking's blocks are not the three-stone bar in the station: " + in.getBlocks());
+                        // No Helm flew this ship in under a script: the dock is no autopilot command's end.
+                        helper.assertTrue(TestEventListeners.AUTOPILOTS_ENDED.stream().noneMatch(event -> was.equals(event.getShip())),
+                                "a ship docked by hand was told as an autopilot command's end");
                         // Docking again while it holds a ship is no new docking.
                         clamp.dock();
                         helper.assertTrue(dockings(name).size() == 1, "a clamp that already held its ship told of another docking");
@@ -1228,8 +1231,10 @@ public final class StationGameTests {
      * A Helm shows the way in to the nearest free clamp (docking mode, UI 5.3): the station's name, how far the hull is from the
      * clamp's face, and how far off it is turned, against the tolerance. When the clamp then turns the ship away for being turned
      * too far, the readout says why.
+     * In a batch of its own: for 12 ticks it sets the config {@code ship.dockingRange} to 1, which every Helm on the server reads, and a
+     * script's {@code approachDock} flying beside it in another test then ended {@code out_of_range} (seen 2026-11-12).
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "docking_range")
     public static void aHelmShowsTheWayInToAClamp(GameTestHelper helper) {
         BlockPos pos = new BlockPos(117_800, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
