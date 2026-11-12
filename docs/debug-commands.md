@@ -127,6 +127,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `debug railguns hurry` | Makes them all arrive now |
 | `debug probes` | Every probe in this level: where it is aimed, what it carries, how far along it is |
 | `debug probes hurry` | Lands them all now, and lets go of any chunk they still hold |
+| `debug spires` | The assembled Terraforming Spire towers the server sees in this level, nearest first: where, sector, at work or idle, how far (`debug/SpiresReadout`). It is the list the Planetary Grid is drawn from, so only towers in loaded chunks |
 | `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, how long until the next house and tribute, and any cells with something in the way of its ghost |
 | `debug village raise` | Fills what's left of its shape, so it rises within a second |
 | `debug village power` | Fills its Forge Energy buffer, for a look without a generator |
