@@ -1,6 +1,6 @@
 package com.voidreclaimer.api.milestone;
 
-import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.api.dust.DustView;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param archiveComplete whether every log there is has been decoded, the same for every player
  * @param reached      ids of the milestones the player has already reached, including any reached earlier in the same check
  */
-public record MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+public record MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
                                Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
                                java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete, Set<ResourceLocation> reached) {
     public MilestoneContext {
@@ -30,7 +30,7 @@ public record MilestoneContext(DustData dust, DustData collected, int blocksPlac
         reached = Set.copyOf(reached);
     }
 
-    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+    public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
                             Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
                             java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete) {
         this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp, logsDecoded, archiveComplete, Set.of());
@@ -42,43 +42,43 @@ public record MilestoneContext(DustData dust, DustData collected, int blocksPlac
                 logsDecoded, archiveComplete, milestones);
     }
 
-    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+    public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
                             Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp) {
         this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp, java.util.Map.of(), false);
     }
 
-    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+    public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
                             Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored) {
         this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, false);
     }
 
-    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+    public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier,
                             Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited) {
         this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, 0);
     }
 
-    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier, Set<ResourceLocation> itemsMade) {
+    public MilestoneContext(DustView dust, DustView collected, int blocksPlaced, float dustCapacity, int dysonTier, Set<ResourceLocation> itemsMade) {
         this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, Set.of());
     }
 
     /** The shorthands below treat everything held as collected, which is what a test of one criterion wants. */
-    public static MilestoneContext of(DustData dust) {
+    public static MilestoneContext of(DustView dust) {
         return new MilestoneContext(dust, dust, 0, Float.MAX_VALUE, 0, Set.of());
     }
 
-    public MilestoneContext(DustData dust, int blocksPlaced) {
+    public MilestoneContext(DustView dust, int blocksPlaced) {
         this(dust, dust, blocksPlaced, Float.MAX_VALUE, 0, Set.of());
     }
 
-    public MilestoneContext(DustData dust, int blocksPlaced, float dustCapacity) {
+    public MilestoneContext(DustView dust, int blocksPlaced, float dustCapacity) {
         this(dust, dust, blocksPlaced, dustCapacity, 0, Set.of());
     }
 
-    public MilestoneContext(DustData dust, int blocksPlaced, float dustCapacity, int dysonTier) {
+    public MilestoneContext(DustView dust, int blocksPlaced, float dustCapacity, int dysonTier) {
         this(dust, dust, blocksPlaced, dustCapacity, dysonTier, Set.of());
     }
 
-    public MilestoneContext(DustData dust, int blocksPlaced, float dustCapacity, int dysonTier, Set<ResourceLocation> itemsMade) {
+    public MilestoneContext(DustView dust, int blocksPlaced, float dustCapacity, int dysonTier, Set<ResourceLocation> itemsMade) {
         this(dust, dust, blocksPlaced, dustCapacity, dysonTier, itemsMade);
     }
 }

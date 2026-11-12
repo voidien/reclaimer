@@ -291,6 +291,16 @@ public final class ExtensionGameTests {
                     "install failed");
             helper.assertTrue(TestEventListeners.BODY_CHANGES.getOrDefault(player.getUUID(), 0) == before + 1, "BodyChangedEvent count");
             helper.assertTrue(player.getMaxHealth() == 22f, "BodyStatsEvent ignored: " + player.getMaxHealth());
+            // Both events hand over the body as the api's BodyParts (i189): what an addon's listener reads, against the real body.
+            TestEventListeners.BodySeen seen = TestEventListeners.BODY_SEEN.get(player.getUUID());
+            BodyData now = Bodies.data(player);
+            helper.assertTrue(seen != null && seen.modulesAfter() == seen.modulesBefore() + 1 && seen.storageAfter(),
+                    "BodyChangedEvent's BodyParts did not show the new module: " + seen);
+            // The core socket does not change on an install: it shows only that BodyParts reads the player's body. The module counts show it is the new one.
+            helper.assertTrue(seen.modulesAfter() == now.fittedModules().size() && seen.coreSocket().equals(now.coreSocket()),
+                    "BodyChangedEvent's BodyParts is not the body now: " + seen);
+            helper.assertTrue(Integer.valueOf(seen.modulesAfter()).equals(TestEventListeners.STATS_MODULES.get(player.getUUID())),
+                    "BodyStatsEvent's BodyParts is not the body now: " + TestEventListeners.STATS_MODULES.get(player.getUUID()));
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

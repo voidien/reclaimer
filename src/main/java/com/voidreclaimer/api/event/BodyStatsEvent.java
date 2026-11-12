@@ -1,6 +1,6 @@
 package com.voidreclaimer.api.event;
 
-import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.api.body.BodyParts;
 import com.voidreclaimer.body.BodyStats;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
@@ -10,16 +10,17 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
  * session. Replace the stats to change them; the result is cached until the body changes.
  */
 public class BodyStatsEvent extends LivingEvent {
-    private final BodyData body;
+    private final BodyParts body;
     private BodyStats stats;
 
-    public BodyStatsEvent(LivingEntity entity, BodyData body, BodyStats stats) {
+    public BodyStatsEvent(LivingEntity entity, BodyParts body, BodyStats stats) {
         super(entity);
         this.body = body;
         this.stats = stats;
     }
 
-    public BodyData getBody() {
+    /** What the body has installed, which the stats are computed from. */
+    public BodyParts getBody() {
         return body;
     }
 
