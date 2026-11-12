@@ -11,20 +11,24 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The heart of a station: a name (the item's custom name when placed, or set through CC), a shared chest of
- * {@value #SLOTS} slots, and the owner who placed it. Built into a Sable hull it makes that hull a station: assembled
+ * The heart of a station: a name (the item's custom name when placed, or set through CC), a shared chest that grows with
+ * the station ({@link #chestSlots}, shown a page at a time by {@link StationCoreMenu}), and the owner who placed it. Built into a Sable hull it makes that hull a station: assembled
  * and disassembled from here (see {@link StationAssembly}), listed and marked on the HUD ({@link Stations}), a faster
  * Replicator nearby, and a respawn point that moves with it when a Backup Core is aboard.
  */
-public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart,
+public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart, PagedChestMenu.Host,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
-    public static final int SLOTS = 27;
+    /**
+     * The most slots the chest can ever have; how many are open is {@link #chestSlots}. Every slot is always there, so nothing is
+     * lost when the station shrinks or the config changes: a closed slot takes nothing in, and gives up what it holds. 256 is the
+     * most a container's save holds (it writes the slot as one byte).
+     */
+    public static final int SLOTS = 256;
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.station";
@@ -36,6 +40,11 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     /** The station's own name; empty means the default. Set from the item's custom name when placed, or by CC. */
     private String stationName = "";
     private final StationGoggles goggles = new StationGoggles();
+    /** The chest as hoppers, Helper Drones and its screen see it: it asks {@link #canPlaceItem}, so closed slots take nothing. */
+    private final net.neoforged.neoforge.items.wrapper.InvWrapper chest = new net.neoforged.neoforge.items.wrapper.InvWrapper(this);
+    /** {@link #chestSlots} as last worked out, and the game tick it was for: a hopper at a full chest asks for every closed slot, every tick. */
+    private int open;
+    private long openAt = -1;
 
     public StationCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_CORE.get(), pos, state);
@@ -74,6 +83,45 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     @Override
     public double replicatorSpeed() {
         return com.voidreclaimer.Config.STATION_REPLICATOR_SPEED.get();
+    }
+
+    /** Every slot of the chest, open or closed: slots from {@link #chestSlots} on are closed. */
+    @Override
+    public net.neoforged.neoforge.items.wrapper.InvWrapper chest() {
+        return chest;
+    }
+
+    /**
+     * How many of the chest's slots are open (the owner's answer of 2026-11-12): it grows with the station, a slot for each
+     * {@code station.coreChestBlocksPerSlot} blocks (the block count is read at most once in ten seconds, and the answer worked out once a tick).
+     */
+    @Override
+    public int chestSlots() {
+        long now = level == null ? -1 : level.getGameTime();
+        if (now < 0 || now != openAt) {
+            int max = Math.min(SLOTS, com.voidreclaimer.Config.CORE_CHEST_MAX_SLOTS.get());
+            open = AnchorRules.chestSlots(goggles.blocks(this), Math.min(max, com.voidreclaimer.Config.CORE_CHEST_SLOTS.get()), max,
+                    com.voidreclaimer.Config.CORE_CHEST_BLOCKS_PER_SLOT.get());
+            openAt = now;
+        }
+        return open;
+    }
+
+    /** One more than the last slot that holds anything, so a screen can reach what a shrunken chest still holds. */
+    @Override
+    public int chestFilled() {
+        for (int slot = items.size() - 1; slot >= 0; slot--) {
+            if (!items.get(slot).isEmpty()) {
+                return slot + 1;
+            }
+        }
+        return 0;
+    }
+
+    /** A closed slot takes nothing, from a hopper or a hand; it still gives up what it holds. */
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return slot < chestSlots();
     }
 
     /** Non-empty slots, for the peripheral. */
@@ -158,7 +206,13 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
 
     @Override
     protected AbstractContainerMenu createMenu(int id, Inventory inventory) {
-        return ChestMenu.threeRows(id, inventory, this);
+        return new StationCoreMenu(id, inventory, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
     }
 
     @Override

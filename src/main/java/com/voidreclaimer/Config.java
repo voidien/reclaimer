@@ -19,6 +19,7 @@ public final class Config {
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
+    public static final ModConfigSpec.IntValue HELM_SCRIPT_TIMEOUT;
     public static final ModConfigSpec.DoubleValue DOCKING_RANGE;
     public static final ModConfigSpec.BooleanValue WEATHER_ENABLED;
     public static final ModConfigSpec.DoubleValue WEATHER_ROCK_DAMAGE;
@@ -119,6 +120,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_MAX_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_BLOCKS_PER_SLOT;
+    public static final ModConfigSpec.IntValue CORE_CHEST_SLOTS;
+    public static final ModConfigSpec.IntValue CORE_CHEST_MAX_SLOTS;
+    public static final ModConfigSpec.IntValue CORE_CHEST_BLOCKS_PER_SLOT;
     public static final ModConfigSpec.DoubleValue CLOUD_SPEED_PENALTY;
     public static final ModConfigSpec.DoubleValue PULSE_ENERGY_COST;
     public static final ModConfigSpec.IntValue PULSE_COOLDOWN_SECONDS;
@@ -539,6 +543,8 @@ public final class Config {
         BUILDER.comment("The Helm.").push("ship");
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
+        HELM_SCRIPT_TIMEOUT = BUILDER.comment("The dead man's switch of a computer flying a Helm, in ticks (20 a second): a script that calls none of setInput, setDampener and setRcsLock for this long has lost the Helm, which then holds the vessel or lets it coast as setOnScriptLoss says. 0 turns the switch off: the last input stands for as long as the computer is on.")
+                .defineInRange("helmScriptTimeout", 100, 0, 72_000);
         HELM_MATCH_RANGE = BUILDER.comment("How far from another vessel, in blocks between the hulls, a Helm can start matching speed with it. The match is kept to one and a half times this. 0 turns matching off.")
                 .defineInRange("helmMatchRange", 128.0, 0.0, 512.0);
         DOCKING_RANGE = BUILDER.comment("How far from a free Docking Clamp on another vessel, in blocks from the hull, a Helm starts docking mode: the HUD's target and rows and CC's getApproach().")
@@ -576,6 +582,12 @@ public final class Config {
                 .defineInRange("anchorChestMaxSlots", 128, 1, 128);
         ANCHOR_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Anchor's chest gains (16: the most slots at 2,000 blocks). Placeholder.")
                 .defineInRange("anchorChestBlocksPerSlot", 16, 1, 100_000);
+        CORE_CHEST_SLOTS = BUILDER.comment("Slots in a Station Core's chest before its station has grown (27: the chest it always had). Placeholder.")
+                .defineInRange("coreChestSlots", 27, 1, 256);
+        CORE_CHEST_MAX_SLOTS = BUILDER.comment("The most slots a Station Core's chest grows to (the owner's answer of 2026-11-12). Lowering it loses nothing: what sits in a closed slot can still be taken out.")
+                .defineInRange("coreChestMaxSlots", 256, 1, 256);
+        CORE_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Core's chest gains (16: the most slots at 3,664 blocks). Placeholder.")
+                .defineInRange("coreChestBlocksPerSlot", 16, 1, 100_000);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");

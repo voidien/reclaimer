@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
-        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider {
+        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider, PagedChestMenu.Host {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
@@ -196,10 +196,10 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Nullable
     private dev.ryanhcode.sable.sublevel.ServerSubLevel station() {
         var ship = isRemoved() ? null : ship();
-        return ship != null && level instanceof net.minecraft.server.level.ServerLevel server && AnchorHold.anchored(server, ship) ? ship : null;
+        return ship != null && level instanceof net.minecraft.server.level.ServerLevel && AnchorHold.anchored(ship) ? ship : null;
     }
 
-    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station an Anchor assembled. */
+    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station (any heart's). */
     public boolean holds() {
         return hold && stored > 0 && station() != null;
     }
