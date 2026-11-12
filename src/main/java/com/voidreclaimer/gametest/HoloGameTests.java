@@ -632,4 +632,30 @@ public final class HoloGameTests {
             });
         });
     }
+
+    /**
+     * {@code /void_reclaimer holo <pos> mode <id> [setting]} shows any mode with no computer: an addon's, with its setting, refreshed
+     * at once, and an id nothing registered, which is kept as a gone addon's would be.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theHoloCommandShowsAnyMode(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(132_300, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HoloProjectorBlockEntity projector = place(level, pos);
+            GameTestPack.TALLIES.remove(pos);
+            var source = level.getServer().createCommandSourceStack().withLevel(level).withSuppressedOutput();
+            String at = "void_reclaimer holo " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " mode ";
+            level.getServer().getCommands().performPrefixedCommand(source, at + GameTestPack.TALLY.location() + " east side");
+            helper.assertTrue(projector.display().shows(GameTestPack.TALLY.location()), "the command left the mode " + projector.display().mode());
+            helper.assertTrue("east side".equals(projector.subject()), "the setting reads " + projector.subject());
+            helper.assertTrue(projector.display().texts().equals(List.of("tally 1")), "the mode was not refreshed: " + projector.display().texts());
+            ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("removed_addon", "radar");
+            level.getServer().getCommands().performPrefixedCommand(source, at + gone);
+            helper.assertTrue(projector.display().shows(gone), "an unregistered id was not shown: " + projector.display().mode());
+            helper.assertTrue(projector.subject().isEmpty(), "a mode with no setting kept " + projector.subject());
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
 }
