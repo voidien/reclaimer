@@ -80,7 +80,7 @@ public final class ClientConfig {
                 .define("pinnedObjective", true);
         REDUCE_FLASHING = BUILDER
                 .comment("Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells"
-                        + " at low power, the lost signal's countdown, the static of a weak link or a storm, and a body's Running Lights, which hold their brightest.")
+                        + " at low power, the lost signal's countdown, the static of a weak link or a storm, and a body's fast Running Lights (steps under a quarter second), which hold their brightest.")
                 .define("reduceFlashing", false);
         HUD_SCALE = BUILDER
                 .comment("Size of the HUD's corners (the dust meter and the pinned objective at the top left, the signal bars and map at the top"

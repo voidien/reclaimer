@@ -206,7 +206,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         }
     }
 
-    /** {@code colour} as it is now: blinking, if the body has Running Lights; held at the pattern's brightest when the player asked for less flashing. */
+    /** {@code colour} as it is now: blinking, if the body has Running Lights; a fast pattern held at its brightest when the player asked for less flashing. */
     private static int accent(BodyRenderer.Frame frame, int colour, float partialTick) {
         return frame.lights().map(pattern -> {
             var level = net.minecraft.client.Minecraft.getInstance().level;
