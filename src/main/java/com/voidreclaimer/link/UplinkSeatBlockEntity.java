@@ -82,8 +82,17 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
         }
         if (check) {
             seat.keepMirror(server);
-            seat.occupant().ifPresent(player -> Links.seatShielded(player, seat.shielded()));
+            seat.occupant().ifPresent(player -> {
+                Links.seatShielded(player, seat.shielded());
+                // A seat that was thought lost and is here again was only moved (a ship took it): its charge goes on.
+                Links.seatFound(player);
+            });
         }
+    }
+
+    /** The seat block has been removed: whoever is linked from it stops charging. Taken along by a ship, it is found again at its next check. */
+    void lost() {
+        occupant().ifPresent(Links::seatLost);
     }
 
     private void keepShip(ServerLevel level, ServerSubLevel ship, boolean check) {
@@ -158,8 +167,20 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
         Links.requestLink(player, shell, id, result -> {
             if (result != Links.Result.LINKED) {
                 player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.text()), true);
+            } else if (!stands()) {
+                // Nobody was linked from this seat while the link waited for its shell, or for the end of the tick: nobody was told it went.
+                lost();
             }
         });
+    }
+
+    /**
+     * Whether this seat is still where it was. A place that is not loaded says yes: a seat asleep in an unloaded chunk has not gone, and
+     * a seat a ship took along says no, which its new self mends at its next check.
+     */
+    private boolean stands() {
+        return level == null || !level.isLoaded(worldPosition)
+                || level.getBlockEntity(worldPosition) instanceof UplinkSeatBlockEntity seat && seat.id.equals(id);
     }
 
     @Override

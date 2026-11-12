@@ -48,8 +48,10 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param seat  the id of the Uplink Seat this link started from, if it started from one
      * @param since the game time the link began, which a seat's charge is worked out from
      * @param shielded whether that seat has an Ion Shield Upgrade, as it last said
+     * @param seatEnd  the game time the seat was lost, or 0 while it stands: the seat's charge ends there. A seat a ship only moved says
+     *                 it stands again (see {@link Links#seatFound}), which puts this back to 0
      */
-    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded) {
+    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded, long seatEnd) {
         static final Codec<Link> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("shell").forGetter(Link::shell),
                 Codec.LONG.fieldOf("epoch").forGetter(Link::epoch),
@@ -57,7 +59,8 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 Place.CODEC.fieldOf("from").forGetter(Link::from),
                 UUIDUtil.CODEC.optionalFieldOf("seat").forGetter(Link::seat),
                 Codec.LONG.optionalFieldOf("since", 0L).forGetter(Link::since),
-                Codec.BOOL.optionalFieldOf("shielded", false).forGetter(Link::shielded)
+                Codec.BOOL.optionalFieldOf("shielded", false).forGetter(Link::shielded),
+                Codec.LONG.optionalFieldOf("seat_end", 0L).forGetter(Link::seatEnd)
         ).apply(instance, Link::new));
 
         public Link(UUID shell, long epoch, CompoundTag home, Place from) {
@@ -72,13 +75,21 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, home, from, seat, since, false);
         }
 
+        public Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded) {
+            this(shell, epoch, home, from, seat, since, shielded, 0L);
+        }
+
         /** The same link, with the main body carried to {@code position}. */
         Link carriedTo(Vec3 position) {
-            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded);
+            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd);
         }
 
         Link withShielded(boolean value) {
-            return new Link(shell, epoch, home, from, seat, since, value);
+            return new Link(shell, epoch, home, from, seat, since, value, seatEnd);
+        }
+
+        Link withSeatEnd(long value) {
+            return new Link(shell, epoch, home, from, seat, since, shielded, value);
         }
     }
 
