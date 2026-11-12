@@ -42,6 +42,14 @@ public final class RecipeRows {
     private RecipeRows() {}
 
     /**
+     * Whether a key press on a focused design row is the Replicate key (i173, 2026-11-12): Ctrl+Enter, the keypad's Enter too. Plain
+     * Enter only chooses the design, and R is the key that closes the screen.
+     */
+    public static boolean replicateKey(int key, boolean control) {
+        return control && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER);
+    }
+
+    /**
      * What the narrator reads for the row at {@code index} of {@code count}: an unlocked design's name, whether it is new, its cost
      * (each part as {@link #COST} gives it) and its time; a locked one ({@code name} null) says it is locked and what unlocks it, never
      * the "???" the row shows. Where the row is in the list comes last, as the name matters most.

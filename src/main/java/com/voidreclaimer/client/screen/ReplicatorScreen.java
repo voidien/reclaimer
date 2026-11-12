@@ -397,6 +397,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
     }
 
+    /** Whether the chosen design can be queued now: what the Replicate button and the Replicate key both ask. */
+    private boolean canReplicate(LocalPlayer player, ReplicatorData data) {
+        return selected != null && data.isUnlocked(selected.value().milestone())
+                && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
+                && com.voidreclaimer.replicator.RecipeInputs.plan(com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()), selected.value().inputs()) != null;
+    }
+
     @Override
     public void tick() {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -414,9 +421,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         usesButton.visible = codexLink(CodexView::uses).isPresent();
         assemblyButton.visible = tab == bodyTab;
         bodyPanel.show(tab == bodyTab);
-        replicateButton.active = recipeTab && selected != null && data.isUnlocked(selected.value().milestone())
-                && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
-                && com.voidreclaimer.replicator.RecipeInputs.plan(com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()), selected.value().inputs()) != null;
+        replicateButton.active = recipeTab && canReplicate(player, data);
         collectButton.active = !data.buffer().isEmpty();
         for (KitButton chip : chips) {
             chip.visible = recipeTab;
@@ -1181,6 +1186,24 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             if (holder != null) {
                 selected = holder;
             }
+        }
+
+        /**
+         * Ctrl+Enter chooses this row's design and queues it, as Enter and then the Replicate button do (i173, 2026-11-12). A design
+         * that can't be queued is still chosen, so the detail box says why.
+         */
+        @Override
+        public boolean keyPressed(int key, int scan, int modifiers) {
+            if (visible && active && RecipeRows.replicateKey(key, Screen.hasControlDown())) {
+                onPress();
+                LocalPlayer player = Minecraft.getInstance().player;
+                if (player != null && canReplicate(player, player.getData(ModAttachments.REPLICATOR))) {
+                    replicateButton.playDownSound(minecraft.getSoundManager());
+                    replicate();
+                }
+                return true;
+            }
+            return super.keyPressed(key, scan, modifiers);
         }
 
         @Override
