@@ -151,6 +151,15 @@ public final class ModCommands {
     private static final java.util.Map<java.util.UUID, com.voidreclaimer.debug.ItemCensus> LAST_CENSUS = new java.util.HashMap<>();
     private static final double CENSUS_RANGE = 32.0;
 
+    /** Each crash-safe copy of a shell the player's link state holds, as the server sees it now (debug/OutboxesReadout). Returns how many. */
+    private static int outboxes(CommandSourceStack source, ServerPlayer player) {
+        java.util.List<com.voidreclaimer.link.Outboxes.Row> rows = com.voidreclaimer.link.Outboxes.rows(player);
+        for (String line : com.voidreclaimer.debug.OutboxesReadout.lines(rows)) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return rows.size();
+    }
+
     /** Counts everything the player carries and the items lying near them, and says what changed since the last count. The result is the total. */
     private static int census(CommandSourceStack source, ServerPlayer player) {
         var carried = com.voidreclaimer.debug.ItemCensus.of(player);
@@ -667,6 +676,9 @@ public final class ModCommands {
                         .then(Commands.literal("census")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> census(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("outboxes")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> outboxes(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("body", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(

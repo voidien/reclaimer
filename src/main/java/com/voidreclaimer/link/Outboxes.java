@@ -92,6 +92,29 @@ public final class Outboxes {
         }
     }
 
+    /**
+     * One outbox as the server sees it now, for {@code /void_reclaimer link outboxes} (debug/OutboxesReadout). Reading it changes nothing
+     * and loads nothing.
+     *
+     * @param settled       whether the shell needs no look this session
+     * @param entitiesLoaded whether its chunk's entities have been read, so a look could tell if the shell is there
+     * @param shellEpoch    the epoch of the shell found in the world, or -1 when no loaded entity is that shell
+     */
+    public record Row(UUID shell, long epoch, boolean saved, boolean made, String dimension, Vec3 at, boolean settled,
+            boolean entitiesLoaded, long shellEpoch) {}
+
+    public static java.util.List<Row> rows(ServerPlayer player) {
+        java.util.List<Row> rows = new java.util.ArrayList<>();
+        for (LinkState.Outbox outbox : Links.state(player).outboxes()) {
+            ServerLevel level = player.server.getLevel(outbox.at().dimension());
+            boolean loaded = level != null && level.areEntitiesLoaded(new ChunkPos(BlockPos.containing(outbox.at().position())).toLong());
+            long found = level != null && level.getEntity(outbox.shell()) instanceof BodyHost shell ? shell.epoch() : -1;
+            rows.add(new Row(outbox.shell(), outbox.epoch(), outbox.saved(), outbox.made(), outbox.at().dimension().location().toString(),
+                    outbox.at().position(), SETTLED.contains(outbox.shell()), loaded, found));
+        }
+        return rows;
+    }
+
     private static boolean there(ServerLevel level, LinkState.Outbox outbox) {
         return level.getEntity(outbox.shell()) instanceof BodyHost shell && shell.epoch() >= outbox.epoch();
     }
