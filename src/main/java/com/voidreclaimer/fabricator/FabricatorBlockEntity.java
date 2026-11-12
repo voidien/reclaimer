@@ -45,6 +45,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String ENERGY = "energy";
     private static final String PATTERN = "pattern";
     private static final String UNREAD_OUTPUT = "unread_output";
+    /** Only in what the client is sent: how many saved things the server keeps unread, for the goggles line. Never saved. */
+    private static final String UNREAD_HELD = "unread_held";
     public static final int PATTERN_SLOTS = 9;
     /** A job that can't be read (its recipe id broken, say) is kept as saved, after the rest, so nothing it holds is lost (rule 9). */
     private static final Codec<ModCodecs.Kept<FabricatorJob>> JOBS_CODEC = ModCodecs.keepingUnread(FabricatorJob.CODEC, "a Fabricator job");
@@ -88,6 +90,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private final IItemHandler takeOnly = new TakeOnly();
     /** What the client was last sent for the goggles, so an unchanged Fabricator sends nothing. */
     private int sent = -1;
+    /** The server's {@link #unreadHeld} as last sent; 0 on the server itself, whose saves never carry it. */
+    private int unreadSeen;
 
     public FabricatorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FABRICATOR.get(), pos, state);
@@ -394,18 +398,27 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (waiting > 0) {
             MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.output", waiting);
         }
+        // So a player sees why items seem gone before breaking it: a break loses what can't be read.
+        int unread = Math.max(unreadHeld(), unreadSeen);
+        if (unread > 0) {
+            MachineGoggles.say(lines, ChatFormatting.YELLOW, "fabricator.unread", unread);
+        }
         MachineGoggles.energy(lines, stored, energyCapacity());
     }
 
     /**
      * The client gets the queue and the output, which is what its goggles and screen show. Not what can't be read: that stays on the
      * server, which keeps it and brings it back, so the client neither logs it at every update nor puts it into its own output.
+     * It gets their count alone, for the goggles line.
      */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.remove(UNREAD_OUTPUT);
         tag.put(JOBS, savedJobs(registries, true));
+        if (unreadHeld() > 0) {
+            tag.putInt(UNREAD_HELD, unreadHeld());
+        }
         return tag;
     }
 
@@ -458,6 +471,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             unreadOutput.add(kept.getCompound(i).copy());
         }
         unreadRoom = true;
+        unreadSeen = Math.max(0, tag.getInt(UNREAD_HELD));
         stored = Math.max(0, tag.getInt(ENERGY));
         java.util.Collections.fill(pattern, ItemStack.EMPTY);
         net.minecraft.world.ContainerHelper.loadAllItems(tag.getCompound(PATTERN), pattern, registries);
