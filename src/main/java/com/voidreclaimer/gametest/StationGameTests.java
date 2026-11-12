@@ -1156,6 +1156,10 @@ public final class StationGameTests {
                 command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
                 command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
                 command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                // A second ship with a free clamp, close by: once docked, the Helm must not show the way to it.
+                command(server, space, pos, "setblock " + (x + 6) + " " + y + " " + z + " minecraft:stone");
+                command(server, space, pos, "setblock " + (x + 6) + " " + y + " " + (z + 1) + " void_reclaimer:docking_clamp[facing=south]");
+                command(server, space, pos, "sable assemble connected " + (x + 6) + " " + y + " " + z);
                 StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
                 core.setStationName("DockSeat");
                 helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
@@ -1187,6 +1191,8 @@ public final class StationGameTests {
                             var held = ((com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos())).readout();
                             helper.assertTrue(held.docked() && "DockSeat".equals(held.dockedTo()) && vessel.equals(held.vessel()),
                                     "a docked Helm reads docked " + held.docked() + " to '" + held.dockedTo() + "' as '" + held.vessel() + "'");
+                            helper.assertTrue(held.approach() == null, "a docked Helm still shows an approach, to '"
+                                    + (held.approach() == null ? "" : held.approach().station()) + "'");
                             var dockedHelm = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos());
                             String helmSays = ClimateShieldGameTests.goggles(dockedHelm::addMachineLines);
                             helper.assertTrue(helmSays.contains("Pilot: " + pilot.getName().getString()) && helmSays.contains("Vessel: " + vessel)
