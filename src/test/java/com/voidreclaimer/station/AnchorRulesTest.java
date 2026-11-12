@@ -19,6 +19,34 @@ class AnchorRulesTest {
     }
 
     @Test
+    void anchorsHoldingOneStationShareItsUpkeepToTheUnit() {
+        assertEquals(10, AnchorRules.share(10, 1, 0, 7L), "one Anchor pays it all");
+        assertEquals(5, AnchorRules.share(10, 2, 0, 7L));
+        assertEquals(5, AnchorRules.share(10, 2, 1, 7L));
+        assertEquals(0, AnchorRules.share(0, 3, 1, 7L));
+        for (int upkeep : new int[] {1, 10, 11, 50}) {
+            for (int holders = 1; holders <= 7; holders++) {
+                int[] paid = new int[holders];
+                for (long tick = -3; tick < -3 + holders; tick++) {
+                    int sum = 0;
+                    for (int index = 0; index < holders; index++) {
+                        int part = AnchorRules.share(upkeep, holders, index, tick);
+                        paid[index] += part;
+                        sum += part;
+                    }
+                    assertEquals(upkeep, sum, upkeep + " FE over " + holders + " Anchors at tick " + tick);
+                }
+                for (int index = 0; index < holders; index++) {
+                    assertEquals(upkeep, paid[index], "over as many ticks as Anchors, each has paid one upkeep: " + upkeep + " over " + holders);
+                }
+            }
+        }
+        assertEquals(4, AnchorRules.shareShown(10, 3), "shown rounded up");
+        assertEquals(10, AnchorRules.shareShown(10, 0));
+        assertEquals(0, AnchorRules.shareShown(0, 3));
+    }
+
+    @Test
     void aHitCostsByItsEnergySoTwiceAsFastCostsFourTimes() {
         Matrix3d inertia = new Matrix3d().scaling(3.0, 5.0, 7.0);
         double slow = AnchorRules.energy(100.0, new Vector3d(2, 0, 0), new Vector3d(), inertia);
