@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.Locale;
 
 /** Lua functions of the Docking Clamp (CC: Tweaked generic peripheral): what sneak-use and redstone do. */
@@ -11,6 +12,21 @@ public final class DockingClampPeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("docking_clamp").toString();
+    }
+
+    /**
+     * Asks for this clamp's events on the calling computer: {@code vr_docked} and {@code vr_undocked}, each with the ship's name
+     * ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(DockingClampBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.listen(block, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(DockingClampBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.stop(block, computer);
     }
 
     /** Whether a ship is docked. */
