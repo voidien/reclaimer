@@ -262,9 +262,22 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
     }
 
-    /** Forge Energy it uses each tick it holds, for its station as it is now. */
-    public int energyPerTick() {
+    /** Forge Energy holding its station costs each tick, for the station as it is now: one upkeep, however many Anchors hold it. */
+    public int stationUpkeep() {
         return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.blocks(this), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());
+    }
+
+    /**
+     * Forge Energy it uses each tick it holds: its part of the station's upkeep, shared with the other Anchors holding the same
+     * station (rounded up; one that does not hold now is counted as if it joined them).
+     */
+    public int energyPerTick() {
+        var ship = station();
+        if (ship == null || !(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return stationUpkeep();
+        }
+        int[] holders = AnchorHold.holders(server, ship, this);
+        return AnchorRules.shareShown(stationUpkeep(), holders[1] < 0 ? holders[0] + 1 : holders[0]);
     }
 
     /** Takes up to {@code cost} from the reserve for a stop, and says how much it took. */
@@ -287,9 +300,14 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             anchor.stored = anchor.energyCapacity();
             anchor.setChanged();
         }
-        if (anchor.holds()) {
-            anchor.stored = Math.max(0, anchor.stored - anchor.energyPerTick());
-            anchor.setChanged();
+        var ship = anchor.station();
+        if (ship != null && anchor.hold && anchor.stored > 0) {
+            int[] holders = AnchorHold.holders(server, ship, anchor);
+            int cost = AnchorRules.share(anchor.stationUpkeep(), holders[0], Math.max(0, holders[1]), server.getGameTime());
+            if (cost > 0) {
+                anchor.stored = Math.max(0, anchor.stored - cost);
+                anchor.setChanged();
+            }
         }
         anchor.tell(server);
         anchor.warn(server);

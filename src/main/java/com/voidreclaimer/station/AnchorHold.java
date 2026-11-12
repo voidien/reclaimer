@@ -127,6 +127,24 @@ public final class AnchorHold {
         return false;
     }
 
+    /**
+     * How many Anchors hold {@code ship} right now, and the place of {@code anchor} among them (from 0, -1 when it does not hold):
+     * they share one upkeep ({@link AnchorRules#share}).
+     */
+    static int[] holders(ServerLevel level, ServerSubLevel ship, StationAnchorBlockEntity anchor) {
+        int count = 0;
+        int place = -1;
+        for (StationAnchorBlockEntity aboard : aboard(level, ship)) {
+            if (aboard.holds()) {
+                if (aboard == anchor) {
+                    place = count;
+                }
+                count++;
+            }
+        }
+        return new int[] {count, place};
+    }
+
     /** One physics step for {@code ship} (from {@code ShipLayer}, after every push and before the speed limit). */
     public static void hold(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle) {
         List<StationAnchorBlockEntity> anchors = aboard(level, ship);
