@@ -37,16 +37,17 @@ public final class MilestoneCriteria {
 
     private MilestoneCriteria() {}
 
-    /** A criterion and, for {@link AllOf}, every part of it in turn: what a milestone asks for, however it is put together. */
+    /**
+     * A criterion and every part of it in turn ({@link MilestoneCriterion#children}, an addon's combining criterion too): what a
+     * milestone asks for, however it is put together.
+     */
     public static java.util.List<MilestoneCriterion> parts(MilestoneCriterion criterion) {
         java.util.List<MilestoneCriterion> parts = new java.util.ArrayList<>();
         java.util.ArrayDeque<MilestoneCriterion> open = new java.util.ArrayDeque<>(java.util.List.of(criterion));
         while (!open.isEmpty()) {
             MilestoneCriterion next = open.poll();
             parts.add(next);
-            if (next instanceof AllOf all) {
-                open.addAll(all.criteria());
-            }
+            open.addAll(next.children());
         }
         return parts;
     }
@@ -76,6 +77,11 @@ public final class MilestoneCriteria {
 
         public AllOf {
             criteria = java.util.List.copyOf(criteria);
+        }
+
+        @Override
+        public java.util.List<MilestoneCriterion> children() {
+            return criteria;
         }
 
         @Override
