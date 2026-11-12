@@ -893,6 +893,108 @@ public final class StationGameTests {
     }
 
     /**
+     * A clamp tells the game bus of a ship docked and of a ship let go ({@code ShipDockedEvent}, {@code ShipUndockedEvent}): once each,
+     * with the clamp, the station, the ship and its name; a clamp that finds no ship tells nothing; and a clamp broken while it holds a
+     * ship tells of the ship it let go a tick later.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aClampTellsOfAShipDockedAndLetGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(116_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            // A warm server ran this before: what it heard then is not this run's.
+            TestEventListeners.SHIP_DOCKINGS.removeAll(dockings("vr_test_" + pos.getX()));
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("DockTold");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    String name = "vr_test_" + pos.getX();
+                    var visitor = shipNamed(space, name);
+                    var station = shipNamed(space, "DockTold");
+                    var clamp = clampOf(space, "DockTold");
+                    helper.assertTrue(visitor != null && station != null && clamp != null, "no visitor, station or clamp");
+                    java.util.UUID was = visitor.getUniqueId();
+                    BlockPos clampPos = clamp.getBlockPos();
+                    // Two cells clear of the clamp's face, it finds no ship: nothing is told.
+                    var none = clamp.dock();
+                    helper.assertTrue(none == com.voidreclaimer.station.DockingClampBlockEntity.Status.NO_VISITOR && dockings(name).isEmpty(),
+                            "a clamp with no ship at its face: " + none + ", told " + dockings(name).size());
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var docked = clamp.dock();
+                        helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+                        var told = dockings(name);
+                        helper.assertTrue(told.size() == 1 && told.get(0) instanceof com.voidreclaimer.api.event.ShipDockedEvent, "after docking, told " + told);
+                        var in = (com.voidreclaimer.api.event.ShipDockedEvent) told.get(0);
+                        helper.assertTrue(in.getLevel() == space && in.getClamp().equals(clampPos) && station.getUniqueId().equals(in.getStation())
+                                && was.equals(in.getVessel()) && name.equals(in.getName()),
+                                "the docking read clamp " + in.getClamp() + ", station " + in.getStation() + ", vessel " + in.getVessel() + ", name " + in.getName());
+                        helper.assertTrue(in.getBlocks().size() == 3 && in.getBlocks().contains(clamp.front())
+                                && in.getBlocks().stream().allMatch(at -> space.getBlockState(at).is(Blocks.STONE) && clamp.holds(at)),
+                                "the docking's blocks are not the three-stone bar in the station: " + in.getBlocks());
+                        // Docking again while it holds a ship is no new docking.
+                        clamp.dock();
+                        helper.assertTrue(dockings(name).size() == 1, "a clamp that already held its ship told of another docking");
+                        helper.runAfterDelay(5, () -> {
+                            var released = clamp.release();
+                            helper.assertTrue(released == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go: " + released);
+                            var after = dockings(name);
+                            var free = shipNamed(space, name);
+                            helper.assertTrue(after.size() == 2 && after.get(1) instanceof com.voidreclaimer.api.event.ShipUndockedEvent && free != null,
+                                    "after letting go, told " + after + ", ship " + free);
+                            var out = (com.voidreclaimer.api.event.ShipUndockedEvent) after.get(1);
+                            helper.assertTrue(out.getLevel() == space && out.getClamp().equals(clampPos) && station.getUniqueId().equals(out.getStation())
+                                    && free.getUniqueId().equals(out.getVessel()) && !was.equals(out.getVessel()) && name.equals(out.getName()),
+                                    "the letting go read clamp " + out.getClamp() + ", station " + out.getStation() + ", vessel " + out.getVessel() + ", name " + out.getName());
+                            // Letting go of nothing tells nothing.
+                            clamp.release();
+                            helper.assertTrue(dockings(name).size() == 2, "a clamp holding nothing told of a ship let go");
+                            helper.runAfterDelay(5, () -> {
+                                // Docked again and the clamp broken: the ship goes free a tick later, and that is told too.
+                                var again = clamp.dock();
+                                boolean third = dockings(name).size() == 3 && dockings(name).get(2) instanceof com.voidreclaimer.api.event.ShipDockedEvent;
+                                if (again == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED) {
+                                    space.destroyBlock(clampPos, false);
+                                }
+                                helper.runAfterDelay(5, () -> {
+                                    var last = dockings(name);
+                                    boolean fourth = last.size() == 4 && last.get(3) instanceof com.voidreclaimer.api.event.ShipUndockedEvent gone
+                                            && gone.getClamp().equals(clampPos) && name.equals(gone.getName());
+                                    remove(server, space, pos, "DockTold");
+                                    if (shipNamed(space, name) != null) {
+                                        remove(server, space, pos, name);
+                                    }
+                                    helper.assertTrue(again == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED && third, "the second docking: " + again + ", told " + last);
+                                    helper.assertTrue(fourth, "a broken clamp's ship let go: told " + last);
+                                    helper.succeed();
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** What the test listeners heard of the docking and letting go of ships named {@code name}, in order. */
+    private static List<net.neoforged.bus.api.Event> dockings(String name) {
+        return TestEventListeners.SHIP_DOCKINGS.stream().filter(event -> name.equals(
+                event instanceof com.voidreclaimer.api.event.ShipDockedEvent in ? in.getName() : ((com.voidreclaimer.api.event.ShipUndockedEvent) event).getName())).toList();
+    }
+
+    /**
      * A pilot stays in the chair when their ship docks and when it is let go: the Helm moves between plots, and the seat goes with it.
      * The Helm's readout says it is docked, and where, while the clamp holds it, and names the vessel again once it is let go.
      */
