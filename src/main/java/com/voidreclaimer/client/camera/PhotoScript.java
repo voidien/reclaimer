@@ -126,6 +126,11 @@ public final class PhotoScript {
                         .then(Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(event.getBuildContext()))
                                 .executes(c -> tooltip(net.minecraft.commands.arguments.item.ItemArgument.getItem(c, "item")
                                         .createItemStack(1, false)))))
+                // Every HUD layer of the next frame, in the order drawn, with whether it is hidden. It leaves photo mode alone.
+                .then(Commands.literal("layers").executes(c -> {
+                    com.voidreclaimer.client.debug.LayerCensus.ask();
+                    return 1;
+                }))
                 .then(Commands.literal("handling").executes(c -> handling(false))
                         .then(Commands.literal("all").executes(c -> handling(true))))
                 .then(Commands.literal("shot").then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
