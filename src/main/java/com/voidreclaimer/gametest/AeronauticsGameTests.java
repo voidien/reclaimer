@@ -2747,8 +2747,8 @@ public final class AeronauticsGameTests {
 
     /**
      * CC item 2, PR I: {@code approachDock()} flies a vessel in to a Docking Clamp. The rig's ship, its pilot up, stands with its bow
-     * three and a half blocks south of the cell in front of a station's clamp, two blocks to the east of the line in and turned 20
-     * degrees off it. With a redstone signal at the clamp the script's command turns it square, takes it across and in, and the clamp
+     * three and a half blocks south of the cell in front of a station's clamp, two blocks to the east of the line in, turned 20
+     * degrees off it and rolled 15. With a redstone signal at the clamp the script's command turns it square, takes it across and in, and the clamp
      * takes it: the game bus is told once ({@code HelmAutopilotEndedEvent}, {@code approachDock}, {@code docked}). Before the station
      * is there the answer is false.
      */
@@ -2796,7 +2796,7 @@ public final class AeronauticsGameTests {
 
     /**
      * The rig for {@code approachDock}: the autopilot's ship, a station built north of it with a clamp facing it ({@code powered} or
-     * not), the ship then set two blocks east and 20 degrees off, and a script that gives the command and renews it. {@code said[1]}
+     * not), the ship then set two blocks east, 20 degrees off and rolled 15, and a script that gives the command and renews it. {@code said[1]}
      * is how the approach read at the end ("waits" first when the hull is 2.5 to 3.5 blocks out and lined up within 3 degrees).
      */
     private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, String[] said, boolean[] kept,
@@ -2807,12 +2807,14 @@ public final class AeronauticsGameTests {
         var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
         var computer = new CCPeripheralGameTests.TestComputer("back");
         java.util.UUID[] id = new java.util.UUID[1];
+        BlockPos[] helmAt = new BlockPos[1];
         boolean[] docked = new boolean[1];
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         holdShip(helper, pos, false, 8000, 500, (player, ship) -> {
             var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
             var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
             id[0] = ship.getUniqueId();
+            helmAt[0] = seat.helmPos().immutable();
             TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
             player.stopRiding();
             kept[0] = peripheral.approachDock(helm, computer);
@@ -2830,7 +2832,7 @@ public final class AeronauticsGameTests {
                 return;
             }
             var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
-            body.teleport(new org.joml.Vector3d(ship.logicalPose().position()).add(2, 0, 0), new org.joml.Quaterniond(ship.logicalPose().orientation()).rotateY(Math.toRadians(20)));
+            body.teleport(new org.joml.Vector3d(ship.logicalPose().position()).add(2, 0, 0), new org.joml.Quaterniond(ship.logicalPose().orientation()).rotateY(Math.toRadians(20)).rotateZ(Math.toRadians(15)));
             helper.runAfterDelay(5, () -> {
                 kept[1] = peripheral.approachDock(helm, computer) && peripheral.hasControl(helm, computer);
                 said[0] = String.valueOf(peripheral.getAutopilot(helm));
@@ -2859,7 +2861,7 @@ public final class AeronauticsGameTests {
         }, log -> {
             StationGameTests.remove(server, space, pos, station);
             List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
-                    .map(event -> event.getCommand() + " " + event.getReason()).toList();
+                    .map(event -> event.getCommand() + " " + event.getReason() + (event.getHelm().equals(helmAt[0]) ? "" : " at " + event.getHelm() + ", not the Helm's " + helmAt[0])).toList();
             TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
             check.accept(docked[0], ended);
         });

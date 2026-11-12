@@ -195,6 +195,46 @@ class AutopilotTest {
         assertEquals(false, command.keepsPace());
     }
 
+    /**
+     * How a script's approach reads the clamp: it goes in only lined up within half the clamp's tolerance and stays going in up to
+     * the whole of it; a clamp that just turned the ship away is backed off from; and only a taken landing cell, told to a command
+     * older than the clamp's memory, ends it.
+     */
+    @Test
+    void aScriptsApproachGoesInWellLinedUpAndIsOnlyEndedByItsOwnRefusal() {
+        var idle = com.voidreclaimer.station.DockingClampBlockEntity.Status.IDLE;
+        var misaligned = com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED;
+        var blocked = com.voidreclaimer.station.DockingClampBlockEntity.Status.BLOCKED;
+        assertEquals(true, approach(4, 4, true, true, idle).readyToSeat(false));
+        assertEquals(false, approach(7, 0, true, true, idle).readyToSeat(false), "it went in 7 degrees off, past half the tolerance");
+        assertEquals(false, approach(0, 7, true, true, idle).readyToSeat(false));
+        assertEquals(true, approach(7, 7, true, true, idle).readyToSeat(true), "going in, it backed off inside the clamp's tolerance");
+        assertEquals(false, approach(11, 0, true, true, idle).readyToSeat(true));
+        assertEquals(false, approach(0, 0, false, true, idle).readyToSeat(true));
+        assertEquals(false, approach(0, 0, true, false, idle).readyToSeat(true));
+        assertEquals(false, approach(0, 0, true, true, misaligned).readyToSeat(true), "it presses on a clamp that just turned it away");
+        assertEquals(false, approach(0, 0, true, true, blocked).readyToSeat(true));
+        assertEquals(true, approach(0, 0, true, true, blocked).turnedAway(41));
+        assertEquals(false, approach(0, 0, true, true, blocked).turnedAway(40), "a refusal from before the command ended it");
+        assertEquals(false, approach(0, 0, true, true, misaligned).turnedAway(400), "misaligned ended the command: it lines up again");
+        assertEquals(false, approach(0, 0, true, true, idle).turnedAway(400));
+    }
+
+    private static DockingApproach approach(double yaw, double level, boolean powered, boolean faceClear, com.voidreclaimer.station.DockingClampBlockEntity.Status refused) {
+        return new DockingApproach("", 3, 0, new double[3], yaw, level, 10, powered, faceClear, refused, net.minecraft.world.phys.Vec3.ZERO);
+    }
+
+    /** The block an approach brings to the clamp's cell is a real one of the ship's, the nearest; a ship of none has none. */
+    @Test
+    void theBlockBroughtToTheCellIsTheShipsNearest() {
+        java.util.List<net.minecraft.core.BlockPos> spine = java.util.List.of(new net.minecraft.core.BlockPos(0, 0, -4), new net.minecraft.core.BlockPos(-1, 0, -3),
+                new net.minecraft.core.BlockPos(0, 0, 2));
+        // Off the bow and two to the west: the bounds' nearest corner (-1, 0, -4) is air; the bow block is the nearest real one.
+        assertEquals(new net.minecraft.core.BlockPos(0, 0, -4), DockingApproach.nearestBlock(spine, -1.5, 0.5, -7.0));
+        assertEquals(new net.minecraft.core.BlockPos(-1, 0, -3), DockingApproach.nearestBlock(spine, -4.0, 0.5, -2.5));
+        assertNull(DockingApproach.nearestBlock(java.util.List.of(), 0, 0, 0));
+    }
+
     /** What the Helm does with a command's up: hands it to the aim steering, which rolls the ship toward it. */
     @Test
     void theAimSteeringRollsTheShipTowardACommandsUp() {

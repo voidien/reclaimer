@@ -185,6 +185,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     private DockingClampBlockEntity approachClamp;
     private long approachPicked = -APPROACH_TICKS;
+    /** A script's {@code approachDock}: the game time it was given, and whether it is sending the hull in to the face (server only, not saved). */
+    private long approachSince;
+    private boolean approachSeating;
+    /** The block of the ship that command brings to the clamp's cell, in the ship's plot, and the game time it was picked. */
+    @Nullable
+    private BlockPos approachHull;
+    private long approachHullPicked;
     /** What the goggles said when the client was last told (server), and what it was told (client). */
     private int shown;
     private Goggles seen = Goggles.NONE;
@@ -423,6 +430,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * and when a command would not be kept.
      */
     public boolean scriptApproachDock(Computer computer) {
+        if (script != null && script.computer().equals(computer) && script.autopilot() instanceof Autopilot.ApproachDock) {
+            // Given again while it stands: the same command to the same clamp, and the script has spoken.
+            return scriptAutopilot(computer, script.autopilot());
+        }
         ServerSubLevel ship = level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
         DockingClampBlockEntity clamp = ship == null || !scriptCanFly() ? null : DockingApproach.nearestClamp((ServerLevel) level, ship, Config.DOCKING_RANGE.get());
         if (clamp == null) {
@@ -432,9 +443,18 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return false;
         }
         // The clamp the pilot's approach shows from now, and the command flies to: picked again every few ticks, as it always is.
+        // The command keeps this clamp until it ends.
         approachClamp = clamp;
         approachPicked = level.getGameTime();
-        return scriptAutopilot(computer, new Autopilot.ApproachDock());
+        approachSince = level.getGameTime();
+        approachSeating = false;
+        approachHull = null;
+        boolean kept = scriptAutopilot(computer, new Autopilot.ApproachDock());
+        if (kept) {
+            // A hull already in a powered clamp's cell can be taken before this Helm ticks again.
+            DockingAutopilots.flying((ServerLevel) level, ship.getUniqueId(), this);
+        }
+        return kept;
     }
 
     /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
@@ -844,7 +864,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             if (vessel != null && command instanceof Autopilot.ApproachDock) {
                 // The clamp that takes the vessel takes this Helm with it: what tells of that end must know of the Helm from here.
-                DockingAutopilots.flying(server, ship.getUniqueId(), pos);
+                DockingAutopilots.flying(server, ship.getUniqueId(), helm);
             }
             Vector3d wanted = vessel == null ? null : command.facing(vessel);
             if (wanted != null) {
@@ -1065,18 +1085,41 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get());
     }
 
-    /** The way in to the nearest free clamp within range, or null; the clamp is picked again every {@link #APPROACH_TICKS}, or once it goes. */
-    /** The way in to the clamp the approach is shown to, for a script's {@code approachDock}; null with no free clamp in range. */
+    /**
+     * The way in to the command's clamp, for a script's {@code approachDock}; null once that clamp is gone, taken or out of range.
+     * Whether the hull is sent in is kept from tick to tick ({@link DockingApproach#readyToSeat}).
+     */
     @Nullable
     private Autopilot.Dock dock(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
         DockingApproach approach = approach(server, ship, frame);
-        return approach == null || approachClamp == null ? null : DockingApproach.dock(server, ship, frame, approachClamp, approach);
+        if (approach == null || approachClamp == null) {
+            return null;
+        }
+        approachSeating = approach.readyToSeat(approachSeating);
+        long now = server.getGameTime();
+        // The block that goes to the cell: the nearest, looked for again as the ship turns, but kept while it is going in.
+        if (approachHull == null || server.getBlockState(approachHull).isAir() || !approachSeating && now - approachHullPicked >= APPROACH_TICKS) {
+            approachHull = DockingApproach.hullBlock(server, ship, approach);
+            approachHullPicked = now;
+        }
+        if (approachHull == null) {
+            return null;
+        }
+        return DockingApproach.dock(server, ship, frame, approachClamp, approach, approachHull, approachSeating, approach.turnedAway(server.getGameTime() - approachSince));
     }
 
+    /**
+     * The way in to the nearest free clamp within range, or null; the clamp is picked again every {@link #APPROACH_TICKS}, or once it
+     * goes. Under a script's {@code approachDock} the clamp is the command's: it is not picked again, and none is shown once it goes.
+     */
     @Nullable
     private DockingApproach approach(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
         long now = server.getGameTime();
-        if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
+        if (script != null && script.autopilot() instanceof Autopilot.ApproachDock) {
+            if (approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
+                approachClamp = null;
+            }
+        } else if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
             approachClamp = DockingApproach.nearestClamp(server, ship, Config.DOCKING_RANGE.get());
             approachPicked = now;
         }

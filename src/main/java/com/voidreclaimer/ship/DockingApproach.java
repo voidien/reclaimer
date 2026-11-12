@@ -46,6 +46,53 @@ public record DockingApproach(String station, double distance, double closing, d
         return powered && faceClear && yaw <= tolerance && level <= tolerance;
     }
 
+    /** How long a clamp remembers that it turned a ship away, ticks: {@code DockingClampBlockEntity.REFUSAL_TICKS} ({@code DockingApproachMemoryTest}). */
+    public static final int REFUSAL_MEMORY = 40;
+
+    /**
+     * Which of {@code blocks} has its middle nearest x, y, z (all in one frame): the block of a docking visitor that a script's
+     * approach brings to a clamp's cell. A real block, where the nearest point of the ship's bounds can be air. Null with none.
+     */
+    @Nullable
+    static BlockPos nearestBlock(java.util.List<BlockPos> blocks, double x, double y, double z) {
+        BlockPos best = null;
+        double least = Double.MAX_VALUE;
+        for (BlockPos block : blocks) {
+            double far = block.distToCenterSqr(x, y, z);
+            if (far < least) {
+                least = far;
+                best = block;
+            }
+        }
+        return best;
+    }
+
+    /** The block of {@code ship} nearest the cell in front of the clamp {@code approach} leads to, in the ship's plot; null for a ship with none. */
+    @Nullable
+    static BlockPos hullBlock(ServerLevel level, ServerSubLevel ship, DockingApproach approach) {
+        Vec3 local = ship.logicalPose().transformPositionInverse(approach.point());
+        return nearestBlock(com.voidreclaimer.station.StationAssembly.blocksOf(level, ship), local.x, local.y, local.z);
+    }
+
+    /**
+     * Whether a script's {@code approachDock} sends the hull in to the clamp's face: {@link #ready}, the clamp not having just turned
+     * the ship away (it then backs off and lines up again), and, until it is {@code seating}, lined up within half the tolerance. Once
+     * it goes in it keeps going until the ship is past the clamp's own tolerance, so a ship at the edge does not go in and out.
+     */
+    public boolean readyToSeat(boolean seating) {
+        double most = seating ? tolerance : tolerance / 2.0;
+        return powered && faceClear && refused == DockingClampBlockEntity.Status.IDLE && yaw <= most && level <= most;
+    }
+
+    /**
+     * Whether the clamp turned a script's {@code approachDock} away for good: a landing cell is taken ({@code BLOCKED}), told to a
+     * command that has stood for {@code commandAge} ticks, longer than a clamp remembers a refusal, so one from before the command
+     * (a pilot's try) never ends it. Misaligned is not for good: the command lines up and tries again.
+     */
+    public boolean turnedAway(long commandAge) {
+        return refused == DockingClampBlockEntity.Status.BLOCKED && commandAge > REFUSAL_MEMORY;
+    }
+
     /** The nearest clamp within {@code range} blocks of {@code ship}'s hull that holds nothing and stands on another ship; null if none. */
     @Nullable
     static DockingClampBlockEntity nearestClamp(ServerLevel level, ServerSubLevel ship, double range) {
@@ -103,26 +150,27 @@ public record DockingApproach(String station, double distance, double closing, d
 
     /**
      * The way in to {@code clamp} for a script's {@code approachDock}, which {@code approach} (from {@link #of}, this tick) already
-     * reads for the pilot; null if the clamp no longer stands on a ship other than {@code ship}.
+     * reads for the pilot; null if the clamp no longer stands on a ship other than {@code ship}. {@code seat} and {@code refused}
+     * are the command's own reading of the clamp ({@link #readyToSeat}, {@link #turnedAway}). The hull's point is the middle of
+     * {@code hullBlock} ({@link #hullBlock}), brought half a block toward the clamp: sent to the face, that block fills the cell.
      */
     @Nullable
-    static Autopilot.Dock dock(ServerLevel level, ServerSubLevel ship, ThrustAllocator.Frame frame, DockingClampBlockEntity clamp, DockingApproach approach) {
+    static Autopilot.Dock dock(ServerLevel level, ServerSubLevel ship, ThrustAllocator.Frame frame, DockingClampBlockEntity clamp, DockingApproach approach,
+                               BlockPos hullBlock, boolean seat, boolean refused) {
         BlockPos at = clamp.getBlockPos();
         ServerSubLevel station = Ships.shipAt(level, at);
         if (clamp.isRemoved() || station == null || station == ship || station.isRemoved()) {
             return null;
         }
         BlockPos front = clamp.front();
-        Vec3 local = ship.logicalPose().transformPositionInverse(approach.point());
-        BoundingBox3ic box = ship.getPlot().getBoundingBox();
-        Vector3d near = StationMath.nearestInBlocks(local.x, local.y, local.z, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
-        Vec3 hull = ship.logicalPose().transformPosition(new Vec3(near.x, near.y, near.z));
         Vec3 faceVelocity = ShipHistory.pointVelocity(station, approach.point());
         Quaterniond turned = new Quaterniond(Ships.orientation(station));
         Vector3d normal = turned.transform(new Vector3d(front.getX() - at.getX(), front.getY() - at.getY(), front.getZ() - at.getZ()));
+        Vec3 middle = ship.logicalPose().transformPosition(Vec3.atCenterOf(hullBlock));
+        Vec3 hull = new Vec3(middle.x - 0.5 * normal.x, middle.y - 0.5 * normal.y, middle.z - 0.5 * normal.z);
         return new Autopilot.Dock(new Vector3d(approach.point().x - hull.x, approach.point().y - hull.y, approach.point().z - hull.z), normal,
                 new Vector3d(faceVelocity.x, faceVelocity.y, faceVelocity.z), turned, new Quaterniond(Ships.orientation(ship)).transform(new Vector3d(frame.forward())),
-                approach.ready(), approach.refused() != DockingClampBlockEntity.Status.IDLE);
+                seat, refused);
     }
 
     /** Blocks from {@code ship}'s plot bounds to {@code world}, a point in the world. */

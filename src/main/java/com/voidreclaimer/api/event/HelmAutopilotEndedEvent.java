@@ -10,10 +10,12 @@ import net.neoforged.bus.api.Event;
  * A command a script gave a Helm's autopilot has come to its own end, on the game bus and the server side: the vessel it kept pace with
  * went out of range, say. The Helm has dropped the command; its script still has the Helm, with its axes and its holds.
  *
- * <p>Not told: a command the script ended or replaced itself, and one that went with a pilot taking the seat, a clamp taking the
- * vessel, or the script's loss. Those are not the command's own end.
+ * <p>Not told: a command the script ended or replaced itself, and one that went with a pilot taking the seat, the script's
+ * loss, or a clamp taking the vessel under any command but {@code approachDock}, whose end that is ({@link #DOCKED}). Those are not
+ * the command's own end.
  *
- * <p>Posted from the Helm's own tick. Told only, nothing to change.
+ * <p>Posted from the Helm's own tick, but for {@link #DOCKED}, which is posted as the clamp takes the vessel (inside
+ * {@code ShipDockedEvent}). Told only, nothing to change.
  */
 public class HelmAutopilotEndedEvent extends Event {
     /** A reason: the vessel the command kept pace with is too far off or gone, or no Docking Clamp is in range any more. */
@@ -23,7 +25,7 @@ public class HelmAutopilotEndedEvent extends Event {
      * {@link #getHelm} is where the Helm stood in the vessel's plot, and {@link #getShip} the vessel's id that was.
      */
     public static final String DOCKED = "docked";
-    /** A reason: the Docking Clamp {@code approachDock} flew in to turned the vessel away (not lined up, or no room to land). */
+    /** A reason: the Docking Clamp {@code approachDock} flew in to turned the vessel away for good: a cell it would land in is taken. Not lined up is not this: the command lines up again. */
     public static final String REFUSED = "refused";
 
     private final ServerLevel level;

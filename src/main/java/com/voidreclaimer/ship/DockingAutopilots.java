@@ -26,25 +26,28 @@ public final class DockingAutopilots {
     /** How long ago a Helm may last have said it flies in, in ticks, for a dock to be its command's: Helm and clamp tick in either order. */
     static final long FRESH = 2;
 
-    private record Flying(ResourceKey<Level> level, BlockPos helm, long tick) {}
+    private record Flying(ResourceKey<Level> level, HelmBlockEntity helm, BlockPos at, long tick) {}
 
     private static final Map<UUID, Flying> FLYING = new HashMap<>();
 
     private DockingAutopilots() {}
 
     /** The Helm at {@code helm}, on the vessel {@code ship}, flies in to a clamp under a script's command this tick. */
-    static void flying(ServerLevel level, UUID ship, BlockPos helm) {
+    static void flying(ServerLevel level, UUID ship, HelmBlockEntity helm) {
         long now = level.getGameTime();
         // Commands that ended some other way leave their line: they go here, so the map holds only vessels flying in now.
         FLYING.values().removeIf(old -> now - old.tick() > FRESH && old.level() == level.dimension());
-        FLYING.put(ship, new Flying(level.dimension(), helm.immutable(), now));
+        FLYING.put(ship, new Flying(level.dimension(), helm, helm.getBlockPos().immutable(), now));
     }
 
     @SubscribeEvent
     static void onShipDocked(ShipDockedEvent event) {
         Flying flying = FLYING.remove(event.getVessel());
-        if (flying != null && flying.level() == event.getLevel().dimension() && event.getLevel().getGameTime() - flying.tick() <= FRESH) {
-            NeoForge.EVENT_BUS.post(new HelmAutopilotEndedEvent(event.getLevel(), flying.helm(), event.getVessel(), new Autopilot.ApproachDock().name(), Autopilot.DOCKED));
+        // The command must still stand at the Helm that flew: one the script ended, or that ended itself, a tick before the dock is not told.
+        HelmBlockEntity.Script script = flying == null ? null : flying.helm().script();
+        if (script != null && script.autopilot() instanceof Autopilot.ApproachDock && flying.level() == event.getLevel().dimension()
+                && event.getLevel().getGameTime() - flying.tick() <= FRESH) {
+            NeoForge.EVENT_BUS.post(new HelmAutopilotEndedEvent(event.getLevel(), flying.at(), event.getVessel(), new Autopilot.ApproachDock().name(), Autopilot.DOCKED));
         }
     }
 
