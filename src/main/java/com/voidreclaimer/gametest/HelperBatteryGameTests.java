@@ -261,6 +261,48 @@ public final class HelperBatteryGameTests {
         });
     }
 
+    /**
+     * A Station Anchor charges a drone too, at its share of a Station Core's rate (station.anchorDroneChargeShare): the same drone in the
+     * same dark box gains that share of what a Core gives it over the same time.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void anAnchorChargesADroneAtItsShareOfACores(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(94_696, Y, Z);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos);
+            darkBox(level, pos);
+            // The light engine works in its own time.
+            helper.runAfterDelay(20, () -> {
+                HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above()), HelperLinks.EMPTY, null);
+                drone.setBattery(0.2f);
+                helper.assertTrue(EnergyTicker.sunExposure(drone, drone.position()) == 0f, "the box is not dark");
+                level.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+                // Two seconds for the station list and the drone's next look, then five of steady charging to measure.
+                helper.runAfterDelay(40, () -> {
+                    drone.setBattery(0.2f);
+                    helper.runAfterDelay(100, () -> {
+                        float atAnchor = drone.battery() - 0.2f;
+                        level.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+                        helper.runAfterDelay(40, () -> {
+                            drone.setBattery(0.2f);
+                            helper.runAfterDelay(100, () -> {
+                                float atCore = drone.battery() - 0.2f;
+                                double share = com.voidreclaimer.Config.ANCHOR_DRONE_CHARGE_SHARE.get();
+                                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                                clear(level, pos);
+                                helper.assertTrue(atCore > 0.05f && atCore < 0.8f, "a drone at a Core gained " + atCore + " in five seconds");
+                                helper.assertTrue(atAnchor > 0f && Math.abs(atAnchor / atCore - share) < 0.1,
+                                        "a drone at an Anchor gained " + atAnchor + ", at a Core " + atCore + ": not the share of " + share);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** A Station Core is a place to charge too, and a low drone already in its reach stops work there until it is charged. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aLowDroneStopsAtAStationCore(GameTestHelper helper) {
