@@ -122,7 +122,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 - (i120) **A "Helm controls" client-test scene** (sit, item in hand, press Q and E).
 - (i129) **The phone mod's `send` reports an error after it has sent.** `~/.claude/mods/phone/hooks/register.ts:474` returns `result: {sent, topic}`, an object, where the tool's result must be a string, a list or nothing. So the message goes out, and then the call fails with "does not match its output shape". Line 453 returns an object too. Dropping `result`, or making it a string, would fix it. Not changed: it is your mod.
-- (i131) **A decision-page template in one place,** such as a small skill under `.claude/skills/`. Sessions now copy whichever old page they find first.
 - (i135) **Handoffs should take the commit footer from `HANDOFF.md`,** not from the harness's attribution reminder. The handoff for this session copied the model line in, and I followed it.
 
 ## Later
