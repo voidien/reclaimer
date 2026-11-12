@@ -14,6 +14,8 @@ The last autopilot PR of ship control at the Helm (`docs/design/ships-and-statio
 
 **Tests:** `AutopilotTest` (unit, four: the facing and the level, closing and waiting, the ends, the aim steering's roll). `AeronauticsGameTests` (aero), on the autopilot's rig with a one-clamp station north of it, the ship set 2 blocks aside and yawed 20 degrees: `aScriptsApproachDockFliesInUntilTheClampTakesTheShip` (the clamp powered: the clamp takes the ship and the game bus hears `approachDock docked` once) and `aScriptsApproachDockWaitsOffAClampThatWouldNotTakeIt` (not powered: the ship lines up and waits off the face, the command stands, nothing is told). `theHelmIsAPeripheral` lists the function.
 
+**Seen to fail:** 15 of 15 faults caught (`tools/fault.py`): the facing, the level, the seat and the stand-off, the ends and the aim's roll (unit); on the real ship, a command that only ever stands off never docks, one that only ever closes does not wait, one that does not turn stays 20 degrees off and neither waits lined up nor docks, the `docked` end not posted, the Helm not saying it flies in, no refusal with no clamp in range, the dock not reaching the command, and the command's velocity not reaching the tick.
+
 **Known limits**
 - **The hull's nearest point is the plot's bounding box**, not its real blocks: an L-shaped ship, or one whose bow is not the box's face, may never put a block in the clamp's cell. It then waits pressed toward the face until the script gives up.
 - **A straight line in.** Nothing steers round the station or anything else on the way; the script must start on the clamp's side.
