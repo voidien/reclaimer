@@ -564,6 +564,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The Replicate key is Ctrl+Enter, not R.** The idea offered both; R already opens and closes the Replicator, so R on a row would make closing the screen depend on where the focus is. Say if you want another key, or a rebindable one.
 - **`quick.sh safe` is its own step; `start` does not run it.** The idea offered either. Default taken: a separate step, because making `start` move the player would change every existing check that relies on the saved place. Say "in start" to have `start` do it unless told `start WORLD keep`.
 - **Swatches wait for words.** A swatch as a Tab stop needs something for the narrator to read. Default taken: left click-only. Options: "Colour 3 of 8" (one new lang key), or a name per colour (eight keys, yours to word).
+- **i004, how the Journal should sort once hints have times too:** my default for part two is one list by time, with rows from before times were saved first, in their old order (hints, then systems). The milestones' logs would stay first as now, unless you want them in the same timeline (they have no saved time either).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4274,6 +4275,14 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - **How:** `BodyPanel.press` adds the click region and gives the place one of 24 `TextSpot` widgets, as `spot` does for part places (UI 4.4f). Clicks still go to the regions.
 - **Seen in the client:** Tab reached the "Arms" filter, Enter filtered the tree to the six arm sockets, and the chip kept its ring. `quick.sh gui` now names the chips instead of "body N". [Remove] and [Repair] were not pressed by key in the client.
 - **Left of i001:** the colour swatches (they have no words to read).
+
+## A game time per systems-online entry (i004, part one; 2026-11-12)
+- `body/OnlineSystems.Entry` has a third field, `time`: the server's game time at the look that logged it (`SystemsLog.check`). Saved as `time`, synced as a var-long. An old save's entries read as 0 ("unknown"), and 0 is not written back, so an old log's file does not change.
+- Which system an entry is never depends on its time: `has`, the "already logged" check and `systems forget` go by kind and id (`Entry.is`). `OnlineSystems.untimed()` gives the systems without times.
+- `systems list` shows each entry's time, or "time not saved".
+- Tests: `OnlineSystemsTest` (a new system takes the look's time and an old one keeps its own; an old save reads as unknown; times read back from the save and the synced copy; a negative time reads as unknown), `SystemsReadoutTest`, and `SystemsLogGameTests.eachSystemIsLoggedTheFirstTimeItComesOnline` now checks the times and that a rejoin and a death keep them. Fault check: logging with time 0 ended "Caught: 1 failed."
+- No reviewer agent: the save change is one optional field with a default, covered by the old-save unit test.
+- Not done (still i004 in `docs/approved-ideas.md`): the hints seen have no times, so the Journal's order is unchanged. Nothing a player sees changed in this PR, so there was no client check.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
