@@ -184,6 +184,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`DockingAutopilots.flying` prunes its map on every call**, now for every Helm under any command: fine today, worth one prune a tick if scripted fleets grow.
 - **`getAutopilot()` could say how the last command ended** (`lastEnd = { command, reason }`), for a script that polls and does not listen. Small, server only.
 - Name the Replicate key where the player looks: in the Codex's Controls page, or as a small "Ctrl+Enter" hint beside the Replicate button when the keyboard was the last input.
+- The first sheet with chat shows that at the smallest GUI (640x480 at 2) three chat lines sit right over the boots readout and reach the far-left signal markers' height; a full chat (ten lines) covers the markers on the left half. Worth a look when the HUD is next tuned: the chat could be narrowed there, or the markers drawn over it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4203,6 +4204,13 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 
 ## Known issues
 - Nothing on the screen or in the narrator names the key: the focused row still reads vanilla's "Press Enter to activate". A line for it needs a new lang key and a rule for naming a fixed key (`BoundKeysInTextTest`).
+
+## Tools: the HUD sweep can keep the chat fresh (i157, 2026-11-12)
+- **What:** `tools/client-test/quick.sh hud NAME [STATE] chat` clears the chat (F3+D) and says three lines before each size's shot, so all eight sizes on the sheet show where the chat sits. Without the word nothing changes. Tools and docs only.
+- **Seen in the client:** `quick.sh hud chatcheck calm chat`: each of the eight frames shows the same three lines above the hotbar's left end.
+
+## Docs: closing Ponder in the test client (i076, 2026-11-12)
+- `quick.sh ponder` already closes its scene with Escape; the `client-test` skill now says to use `key Escape` and not `key e` by hand, since E closes Ponder and opens the inventory in one press. Nothing in the tool changed for this, so i076 is off the list.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
