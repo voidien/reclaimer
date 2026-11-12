@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.core.BackupCoreBlockEntity;
+import com.voidreclaimer.core.CoreCharging;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithMenu;
 import com.voidreclaimer.relic.Archives;
@@ -31,7 +33,6 @@ class DebugScreensTest {
     private static final Map<String, String> NO_OPENER = Map.of(
             "PhotoModeScreen", "the photo tool itself, which /vrphoto opens",
             "ModuleWheelScreen", "closes itself on its first tick unless the player has tool mounts and holds the wheel key",
-            "BackupCoreScreen", "closes itself unless the client level has a Backup Core at its place and the player is within reach of it",
             "FabricatorScreen", "reads its queue and pattern from the Fabricator at its menu's place",
             "ProbeScreen", "draws a probe chart that only a Probe's own menu data and chart view hold");
 
@@ -91,6 +92,31 @@ class DebugScreensTest {
             assertFalse(entry.about().isBlank(), entry.name() + " says nothing about what it shows");
         }
         assertEquals(DebugScreens.ENTRIES.size(), DebugScreens.names().size());
+    }
+
+    @Test
+    void theDebugCommandsDocListsEveryName() throws IOException {
+        String row = Files.readAllLines(root().resolve("docs/debug-commands.md")).stream()
+                .filter(line -> line.startsWith("| `screen`, `screen NAME` |")).findFirst().orElse("");
+        assertFalse(row.isEmpty(), "the `screen` row of docs/debug-commands.md has moved or gone: this test looks for it by its first cell");
+        for (DebugScreens.Entry entry : DebugScreens.ENTRIES) {
+            assertTrue(row.contains("`" + entry.name() + "`"), "`" + entry.name() + "` is a name /vrphoto screen takes but the `screen` row of docs/debug-commands.md does not say it");
+        }
+    }
+
+    @Test
+    void theMadeUpBackupCoreHasTheLongestNameACoreTakes() {
+        assertEquals(BackupCoreBlockEntity.MAX_NAME_LENGTH, DebugScreens.BACKUP_CORE_NAME.length(),
+                "the name box should be exactly full: a longer name is cut by setName, a shorter one hides how the box fits");
+        assertEquals(DebugScreens.BACKUP_CORE_NAME, DebugScreens.BACKUP_CORE_NAME.strip(), "a core's name is stripped, so this one would not read as typed");
+    }
+
+    @Test
+    void theMadeUpBackupCoreIsThreeFifthsOfTheWayToItsNextCharge() {
+        for (int ticks : new int[] {20, 12_000, 1_000_000}) {
+            assertEquals(0.6f, CoreCharging.fraction(DebugScreens.backupCoreSunProgress(ticks), ticks), 0.001f,
+                    "the sunlight bar should stand at 60% when a charge takes " + ticks + " ticks: the progress counts light-ticks, ticks times full sky light");
+        }
     }
 
     @Test
