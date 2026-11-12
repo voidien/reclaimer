@@ -4733,6 +4733,17 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The page's intro text has one command typed into its HTML ("One command covers most of the list": `--status placeholder --dry-run`). No test reads it.
 - The page was not opened in a browser: what was checked is above (same data as the old build, the script's syntax, the quoting).
 
+## The art page's own script is run in a test (2026-11-12, i188)
+- `tools/art/art_page_dom.js` runs the page's script in node against a stub page and prints the commands it draws, each with the line above it ("All 66 rows · $3.00", "Only the 52 still needing art · $2.40"; none above the two for the whole list). `tools/art/test_art_page.py` builds the page from the real list, runs it, and checks that every command drawn (23 today) picks exactly as many rows as its line says, that the two for the whole list pick the rows with a job and those still needing art, and that the page draws the whole-list commands and the all-rows command of each section it runs.
+- Why: the first PR (`art-page`) moved the commands' text into Python and checked it there, but the page still adds the `--model-style` flag, the line above each command and its count in JavaScript. A slip in the template could print `undefined`, or a count its command does not pick, and only running the script sees that. The test is skipped where node is not installed (this machine has it).
+- `selection` now turns an argparse complaint (a flag with no value) into a ValueError, like its other refusals.
+- `tools/art/README.md` says so.
+- Fault-checked: 6 of 6 faults caught with a scratch runner (`tools/fault.py` has no mode for Python tests; the tree was clean afterwards), each by the test meant for it: the line above "Only the N still needing art" counting all the rows and the line above "All N rows" counting the rows still needing art (the two that only this test sees), no section drawing its commands, the style flag drawn with no value, the whole-list command for the rows still needing art drawing the all-rows command, and `selection` letting an argparse complaint through (a flag with no value, now two cases in the test that checks what it refuses).
+
+## Known issues
+- The stub page draws what the script writes when it loads. Clicks are not run (ticking rows, the style buttons, Copy), so the commands for ticked rows are still checked through `pick_command` (the first PR's note), not as the script builds them.
+- The stub is not a browser: layout, the copy button and the saved choices (`localStorage`) are not looked at.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
