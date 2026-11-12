@@ -7,3 +7,6 @@
 - Tests: GameTest `CCPeripheralGameTests.listeningComputersHearARailgunShotAndItsArrival`: a shot the test listener refuses queues nothing; a real shot gives the railgun's computer one `vr_railgun_fired` with the Catcher's place and 2 stacks; the Catcher's computer gets one `vr_railgun_arrived` with `true` when the crate is caught; neither hears the other's event, and a computer that never listened hears nothing.
 - **In-game check still to do** (needs the client): the dispatcher script on a real computer.
 - **Not tested:** the `false` a Catcher is told for a crate knocked off course (it needs a storm to cross the flight); the handler is the same one line.
+- **Fault checks (`tools/fault.py`), each caught by the test:** the bridge hearing `RailgunFiredEvent` at the highest priority (it then tells of a refused shot); the stacks sent as 0; `caught` sent as `false`; the event's catcher as `BlockPos.ZERO`; `listen` answering `false`.
+- `CCPeripheralGameTests` and the Railgun classes pass whole (49 tests).
+- **No reviewer agent** (rule 9): no saved data, no networking and no new extension point; the one API change is a getter added to an existing event.
