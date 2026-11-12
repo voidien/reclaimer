@@ -123,14 +123,14 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        | Function | What it does |
        |---|---|
        | `setInput(surge, sway, heave, roll, pitch, yaw)` | the six axes, each -1 to 1 (held to that range; a number that is not one is an error). The calling computer becomes the Helm's script, in place of any other. Positive is forward, right, up, roll right, nose up, turn left, as `PilotInput` has it |
-       | `setDampener(on)` | the script's dampener; on when a script first takes the Helm |
+       | `setDampener(on)`, `setRcsLock(on)` | the script's dampener and its RCS lock; both on when a script first takes the Helm (`setRcsLock`: the owner's answer of 2026-11-11) |
        | `clearInput()` | lets go of the Helm: the axes and the autopilot's command are dropped and the Helm is empty again (parked if its parking hold is on). Not a loss, so the loss setting below does not act |
-       | `getInput()` | the six axes and the dampener the script last set, or nil with no script |
+       | `getInput()` | the six axes, the dampener and the RCS lock the script last set, or nil with no script |
        | `hasControl()` | whether the calling computer's input is flying the ship now: false while a pilot sits, while docked, or when another computer took the Helm |
        | `setOnScriptLoss(mode)`, `getOnScriptLoss()` | `"hold"` or `"coast"` (below) |
 
-     - **A script's settings:** the dampener as it set it; the RCS lock always on (an untouched turn axis is held still, so a script that wants a spin holds that axis); aim steering off; never creative thrusters. *Lean, not asked:* no `setRcsLock`, since the owner's answer names the six axes and the dampener only.
-     - **The player wins:** with a pilot seated the tick takes the pilot's input and settings and never looks at the script's. **Taking the seat also sets the script's six axes to zero** (its dampener setting stays), so a ship does not lurch under an old order when the pilot gets up: the script hears `vr_pilot_left` and sets its input again. *Lean, not asked* (the other way keeps the old input and puts it back the moment the pilot leaves).
+     - **A script's settings:** the dampener and the RCS lock as it set them, both on to begin with (the lock on, an untouched turn axis is held still); aim steering off; never creative thrusters. The first plan had the lock always on with no `setRcsLock`; **the owner's answer of 2026-11-11: add `setRcsLock`.**
+     - **The player wins:** with a pilot seated the tick takes the pilot's input and settings and never looks at the script's. **Taking the seat also sets the script's six axes to zero** (its dampener setting stays), so a ship does not lurch under an old order when the pilot gets up: the script hears `vr_pilot_left` and sets its input again. **The owner's answer of 2026-11-11: keep this.** It is built in PR B, not E as first planned: without it B alone would fly an old order.
      - **Docked:** the script's input is ignored, as a pilot's is (the Helm stands on the station), and `hasControl()` says false.
      - **One script a Helm:** the last computer to call `setInput` holds the Helm. Two Helms on one ship with a script each both push, as two pilots do today.
      - **When the script is lost.** A generic source is never told of a detach (item 1's plan), so the Helm asks: once a second it calls `IComputerAccess.getAttachmentName()` on its script's computer, which throws `NotAttachedException` once the computer is shut down, moved, broken or cut off. Then the script's input is dropped and the Helm's saved setting acts:
@@ -151,13 +151,13 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        | `approachDock()` | `DockingApproach` (what `getApproach()` reads): turn to the clamp's quarter turn and level, take off the drift across, close at a speed that falls with the distance until the clamp takes the vessel | docked, refused, or no clamp in range |
        | `getAutopilot()`, `clearAutopilot()` | | |
 
-       A command that ends tells its Helm's listening computers `vr_autopilot_done` with the command's name and how it ended (`docked`, `refused`, `out_of_range`). *Lean, not asked:* `faceVelocity` is one more than the owner's four; it is `Prograde` with no new maths, and is dropped if the owner says so.
+       A command that ends tells its Helm's listening computers `vr_autopilot_done` with the command's name and how it ended (`docked`, `refused`, `out_of_range`). `faceVelocity` is one more than the owner's four, `Prograde` with no new maths; **the owner's answer of 2026-11-11: keep it in.**
      - **PRs, in order.** Each builds and passes alone; B, C and F to I get the reviewer agent (flight logic, saved data).
        - **A.** `PilotAxes` and its threading through `ThrustAllocator` and `AimController`. Pure; the unit tests that fly with `PilotInput` pass unchanged, plus new ones for half and quarter axes (half the force on that axis; the range held). **Done, 2026-11-11** (`PilotAxesTest`, 7 tests; the `PilotInput` forms of the allocator and `AimController.Request` stay and hand over, so the older tests pass untouched).
-       - **B.** The script as a third source in `serverTick`: `setInput`, `setDampener`, `clearInput`, `getInput`, `hasControl`; the pilot wins; docked ignored. No loss handling yet: nothing is saved, and a lost computer's input is dropped by `clearInput` only, so this PR lands with the next and neither is in a release alone.
+       - **B.** The script as a third source in `serverTick`: `setInput`, `setDampener`, `setRcsLock`, `clearInput`, `getInput`, `hasControl`; the pilot wins and zeroes the script's axes; docked ignored. **Done, 2026-11-11** (tests `aScriptAtTheHelmFliesTheShip`, `aSeatedPilotWinsOverTheScript`; a docked vessel under a script has no GameTest yet). No loss handling yet: nothing is saved, and a lost computer's input is dropped by `clearInput` only, so this PR lands with the next and neither is in a release alone.
        - **C.** The loss: the once-a-second question, `setOnScriptLoss` and `getOnScriptLoss`, the two saved values, the goggles line, and `debug helm` naming who flies (pilot, script, parked, held after a loss, nobody).
        - **D.** `HelmPilotEvent` in `api.event`.
-       - **E.** `vr_pilot_seated` and `vr_pilot_left` on the bridge, and the seat zeroing the script's axes.
+       - **E.** `vr_pilot_seated` and `vr_pilot_left` on the bridge.
        - **F.** The autopilot's frame (a wanted velocity and facing in the tick, `getAutopilot`, `clearAutopilot`, `vr_autopilot_done`) with `faceDirection` and `faceVelocity`.
        - **G.** `holdPosition` and `PositionHold`.
        - **H.** `matchVelocity` under a script.

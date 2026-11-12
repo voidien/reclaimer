@@ -549,6 +549,183 @@ public final class AeronauticsGameTests {
         return player;
     }
 
+    /** The Helm of this test's own ship (named after {@code pos}), wherever its plot put it. */
+    private static com.voidreclaimer.ship.HelmBlockEntity helmOf(GameTestHelper helper, ServerLevel space, BlockPos pos) {
+        var ship = shipNamed(space, pos);
+        helper.assertTrue(ship != null, "no ship named vr_test_" + pos.getX());
+        for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+            if (space.getBlockEntity(p) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
+                return helm;
+            }
+        }
+        helper.fail("no Helm on ship vr_test_" + pos.getX());
+        return null;
+    }
+
+    /** The stern engine of {@link #helmShip}'s ship: the one thruster that pushes it ahead. */
+    private static com.voidreclaimer.ship.ChemicalThrusterBlockEntity sternEngine(GameTestHelper helper, ServerLevel space, BlockPos pos) {
+        for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, shipNamed(space, pos))) {
+            if (space.getBlockEntity(p) instanceof com.voidreclaimer.ship.ChemicalThrusterBlockEntity engine) {
+                return engine;
+            }
+        }
+        helper.fail("no stern engine on ship vr_test_" + pos.getX());
+        return null;
+    }
+
+    /** A script's {@code setInput}, as a computer's call reaches the Helm's peripheral. */
+    private static void scriptInput(GameTestHelper helper, com.voidreclaimer.ship.HelmBlockEntity helm, CCPeripheralGameTests.TestComputer computer,
+                                    double surge, double sway, double heave, double roll, double pitch, double yaw) {
+        try {
+            new com.voidreclaimer.compat.cc.HelmPeripheral().setInput(helm, computer, surge, sway, heave, roll, pitch, yaw);
+        } catch (dan200.computercraft.api.lua.LuaException e) {
+            helper.fail("setInput refused: " + e.getMessage());
+        }
+    }
+
+    /**
+     * CC item 2, PR B: a computer flies an empty Helm. Half of surge opens the stern engine about half way, all of it moves the ship
+     * ahead as a pilot's W does, and the Helm answers who flies: the last computer to set input, until it lets go. Not a number is
+     * refused.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aScriptAtTheHelmFliesTheShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(342_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        var other = new CCPeripheralGameTests.TestComputer("left");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                var engine = sternEngine(helper, space, pos);
+                helper.assertTrue(peripheral.getInput(helm) == null && !peripheral.hasControl(helm, computer), "an untouched Helm has a script: " + peripheral.getInput(helm));
+                helper.assertTrue(engine.throttle() == 0.0, "the engine runs with nobody at the Helm: " + engine.throttle());
+                scriptInput(helper, helm, computer, 0.5, 0, 0, 0, 0, 0);
+                helper.runAfterDelay(3, () -> {
+                    double half = engine.throttle();
+                    helper.assertTrue(half > 0.3 && half < 0.7, "half of surge opened the stern engine to " + half);
+                    helper.assertTrue(peripheral.hasControl(helm, computer) && !peripheral.hasControl(helm, other), "the script is not said to fly");
+                    // Beyond the range is held to it.
+                    scriptInput(helper, helm, computer, 7, 0, 0, 0, 0, 0);
+                    var said = peripheral.getInput(helm);
+                    helper.assertTrue(said != null && said.get("surge").equals(1.0) && said.get("yaw").equals(0.0) && said.get("dampener").equals(true) && said.get("rcsLock").equals(true), "getInput says " + said);
+                    Vec3 first = shipPosition(server, space, pos);
+                    helper.runAfterDelay(SAMPLE_TICKS, () -> {
+                        Vec3 second = shipPosition(server, space, pos);
+                        double full = engine.throttle();
+                        String[] nan = new String[1];
+                        try {
+                            peripheral.setInput(helm, computer, Double.NaN, 0, 0, 0, 0, 0);
+                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                            nan[0] = e.getMessage();
+                        }
+                        String refused = nan[0];
+                        // Another computer takes the Helm, with its own dampener; the first no longer flies and cannot let go for it.
+                        peripheral.setDampener(helm, other, false);
+                        var taken = peripheral.getInput(helm);
+                        // Its RCS lock is its own to set too, and neither hold touches the other or an axis.
+                        peripheral.setRcsLock(helm, other, false);
+                        var unlocked = peripheral.getInput(helm);
+                        peripheral.setDampener(helm, other, true);
+                        var both = peripheral.getInput(helm);
+                        boolean holds = unlocked.get("rcsLock").equals(false) && unlocked.get("dampener").equals(false) && both.get("rcsLock").equals(false)
+                                && both.get("dampener").equals(true) && both.get("surge").equals(0.0);
+                        boolean others = peripheral.hasControl(helm, other) && !peripheral.hasControl(helm, computer) && !peripheral.clearInput(helm, computer);
+                        boolean letGo = peripheral.clearInput(helm, other) && peripheral.getInput(helm) == null && !peripheral.hasControl(helm, other);
+                        helper.runAfterDelay(3, () -> {
+                            double after = engine.throttle();
+                            removeShip(server, space, pos);
+                            if (first == null || second == null) {
+                                helper.fail("lost the ship: " + first + ", " + second + "; setup: " + log);
+                            } else if (first.z - second.z < PUSHED) {
+                                helper.fail("under a script the ship moved " + String.format("%.2f", first.z - second.z) + " blocks north, from " + first + " to " + second + "; setup: " + log);
+                            } else if (full < 0.85) {
+                                helper.fail("all of surge opened the stern engine to " + full);
+                            } else if (refused == null || !refused.contains("#1")) {
+                                helper.fail("not a number was taken: " + refused);
+                            } else if (taken == null || !taken.get("surge").equals(0.0) || !taken.get("dampener").equals(false) || !taken.get("rcsLock").equals(true) || !others) {
+                                helper.fail("a second computer did not take the Helm: " + taken + ", " + others);
+                            } else if (!holds) {
+                                helper.fail("the script's two holds read " + unlocked + ", then " + both);
+                            } else if (!letGo) {
+                                helper.fail("clearInput did not empty the Helm");
+                            } else if (after != 0.0) {
+                                helper.fail("the engine still runs at " + after + " after the script let go");
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * CC item 2, PR B: the player wins. A pilot taking the seat flies the ship, and the script's axes are not kept, neither what it had
+     * set nor what it sets while the pilot sits, so the ship does not lurch when the pilot gets up; the script is the Helm's again
+     * then, and flies once it sets its input anew.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSeatedPilotWinsOverTheScript(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(343_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                var engine = sternEngine(helper, space, pos);
+                scriptInput(helper, helm, computer, 1, 0, 0, 0, 0, 0);
+                helper.runAfterDelay(3, () -> {
+                    helper.assertTrue(engine.throttle() > 0.85 && peripheral.hasControl(helm, computer), "the script does not fly: engine " + engine.throttle());
+                    // The pilot holds S: back, against the script's forward. The ship has no jet for it, so the stern engine shuts.
+                    ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(
+                            false, true, false, false, false, false, false, false, false, false, false, false));
+                    helper.runAfterDelay(3, () -> {
+                        var seated = peripheral.getInput(helm);
+                        boolean flies = peripheral.hasControl(helm, computer);
+                        double under = engine.throttle();
+                        scriptInput(helper, helm, computer, 1, 0, 0, 0, 0, 0);
+                        var asked = peripheral.getInput(helm);
+                        helper.runAfterDelay(3, () -> {
+                            double still = engine.throttle();
+                            TestPlayers.remove(player);
+                            helper.runAfterDelay(5, () -> {
+                                boolean back = peripheral.hasControl(helm, computer);
+                                var left = peripheral.getInput(helm);
+                                double empty = engine.throttle();
+                                scriptInput(helper, helm, computer, 1, 0, 0, 0, 0, 0);
+                                helper.runAfterDelay(3, () -> {
+                                    double again = engine.throttle();
+                                    removeShip(server, space, pos);
+                                    if (seated == null || !seated.get("surge").equals(0.0) || flies) {
+                                        helper.fail("with a pilot seated the script still has " + seated + ", flies " + flies);
+                                    } else if (under > 0.05 || still > 0.05) {
+                                        helper.fail("the pilot holds back and the stern engine runs at " + under + ", then " + still);
+                                    } else if (asked == null || !asked.get("surge").equals(0.0)) {
+                                        helper.fail("input set under a pilot was kept: " + asked);
+                                    } else if (!back || left == null || !left.get("surge").equals(0.0) || empty > 0.05) {
+                                        helper.fail("when the pilot left: script flies " + back + ", input " + left + ", engine " + empty);
+                                    } else if (again < 0.85) {
+                                        helper.fail("the script set its input again and the engine runs at " + again);
+                                    } else {
+                                        helper.succeed();
+                                    }
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
     /** W at the Helm opens the stern thruster: the ship moves the way the chair faces (north, -Z). */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aSeatedPilotPressingForwardMovesTheShipAhead(GameTestHelper helper) {
