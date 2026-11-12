@@ -23,6 +23,35 @@ public final class AnchorRules {
         return (int) Math.min(Integer.MAX_VALUE, Math.ceil(base * (1.0 + Math.max(0.0, overDrain) * over)));
     }
 
+    /** What an Anchor is doing, as its screen, the goggles and its warnings say it: fixed by the hold's rules, so plain numbers. */
+    public static final int NOT_A_STATION = 0;
+    public static final int HOLDING = 1;
+    public static final int SWITCHED_OFF = 2;
+    public static final int EMPTY = 3;
+
+    /** What an Anchor is doing: nothing in the world, off by its switch, drifting on an empty reserve, or holding. */
+    public static int state(boolean assembled, boolean holdSwitch, int stored) {
+        return !assembled ? NOT_A_STATION : !holdSwitch ? SWITCHED_OFF : stored <= 0 ? EMPTY : HOLDING;
+    }
+
+    /** The reserve as a whole percent, rounded down but never 0 while anything is left. */
+    public static int percent(int stored, int capacity) {
+        if (stored <= 0 || capacity <= 0) {
+            return 0;
+        }
+        return (int) Math.max(1L, Math.min(100L, 100L * stored / capacity));
+    }
+
+    /** Whether a holding Anchor's reserve is low: under {@code share} of its capacity. A share of 0 is never low. */
+    public static boolean low(int stored, int capacity, double share) {
+        return share > 0.0 && capacity > 0 && stored < share * capacity;
+    }
+
+    /** Whole seconds a reserve lasts at {@code perTick}; -1 when nothing drains it. */
+    public static int secondsLeft(int stored, int perTick) {
+        return perTick <= 0 ? -1 : Math.max(0, stored) / perTick / 20;
+    }
+
     /**
      * Slots open in an Anchor's chest (the owner's answer of 2026-11-06): {@code start} for a station not yet built, one more for
      * each {@code blocksPerSlot} blocks of it, never over {@code max}.
