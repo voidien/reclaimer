@@ -1,0 +1,33 @@
+package com.voidreclaimer.station;
+
+import com.voidreclaimer.registry.ModMenus;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+/** A Station Core's screen: the station's chest, a page at a time ({@link PagedChestMenu}), under its name. */
+public class StationCoreMenu extends PagedChestMenu {
+    public static final int CHEST_Y = 32;
+    public static final int INVENTORY_Y = 100;
+    public static final int HOTBAR_Y = 158;
+
+    /** On the client: the slots and numbers arrive from the server. */
+    public StationCoreMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
+        this(id, inventory, buffer.readBlockPos(), null);
+    }
+
+    /** On the server, for {@code core}. */
+    public StationCoreMenu(int id, Inventory inventory, StationCoreBlockEntity core) {
+        this(id, inventory, core.getBlockPos(), core);
+    }
+
+    private StationCoreMenu(int id, Inventory inventory, BlockPos pos, @javax.annotation.Nullable StationCoreBlockEntity core) {
+        super(ModMenus.STATION_CORE.get(), id, inventory, pos, core, PAGED_DATA, CHEST_Y, INVENTORY_Y, HOTBAR_Y);
+    }
+
+    @Override
+    protected boolean opensOn(@javax.annotation.Nullable BlockEntity found) {
+        return found instanceof StationCoreBlockEntity;
+    }
+}
