@@ -28,7 +28,7 @@ public interface AimController {
     /**
      * What the pilot and the ship are doing.
      *
-     * @param keys       the pilot's keys
+     * @param keys       the six axes: the pilot's keys, each -1, 0 or 1, or a script's, anywhere between
      * @param mouseRight degrees the view moved right this tick, for {@link Direct}
      * @param mouseUp    degrees the view moved up this tick, for {@link Direct}
      * @param look       where the pilot looks, a unit vector in the ship frame, for {@link Aimed}
@@ -37,9 +37,13 @@ public interface AimController {
      * @param authority  what the thrusters can do
      * @param keyRate    the fastest a held key spins the ship, radians per second: nothing else in space would stop it
      */
-    record Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate) {
+    record Request(PilotAxes keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate) {
+        public Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate) {
+            this(PilotAxes.of(keys), mouseRight, mouseUp, look, spin, holdRoll, authority, keyRate);
+        }
+
         public Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority) {
-            this(keys, mouseRight, mouseUp, look, spin, holdRoll, authority, Double.POSITIVE_INFINITY);
+            this(PilotAxes.of(keys), mouseRight, mouseUp, look, spin, holdRoll, authority, Double.POSITIVE_INFINITY);
         }
     }
 
@@ -148,25 +152,28 @@ public interface AimController {
     private static Vector3d steer(ThrustAllocator.Frame frame, Request request, double noseUp, double turnLeft) {
         Vector3dc spin = request.spin();
         Authority authority = request.authority();
-        PilotInput keys = request.keys();
+        PilotAxes keys = request.keys();
         Vector3d torque = new Vector3d();
         torque.add(axis(frame.right(), keys.pitch(), spin, noseUp, authority.pitch(), request.keyRate()));
         torque.add(axis(frame.up(), keys.yaw(), spin, turnLeft, authority.yaw(), request.keyRate()));
-        if (keys.roll() != 0 || request.holdRoll()) {
+        if (keys.roll() != 0.0 || request.holdRoll()) {
             torque.add(axis(frame.forward(), keys.roll(), spin, 0.0, authority.roll(), request.keyRate()));
         }
         return torque;
     }
 
-    /** One axis: all of the torque for a key up to {@code keyRate}, otherwise as much of it as closes the gap to {@code wanted} in one tick. */
-    private static Vector3d axis(Vector3dc axis, int key, Vector3dc spin, double wanted, double authority, double keyRate) {
-        if (key != 0 && (Double.isInfinite(keyRate) || authority <= 0.0)) {
+    /**
+     * One axis: all of the torque for a key up to {@code keyRate}, otherwise as much of it as closes the gap to {@code wanted} in one
+     * tick. Part of an axis ({@link PilotAxes}) asks for that part of the torque, up to that part of {@code keyRate}.
+     */
+    private static Vector3d axis(Vector3dc axis, double key, Vector3dc spin, double wanted, double authority, double keyRate) {
+        if (key != 0.0 && (Double.isInfinite(keyRate) || authority <= 0.0)) {
             return new Vector3d(axis).mul(key);
         }
         if (authority <= 0.0) {
             return new Vector3d();
         }
-        double share = ((key != 0 ? key * keyRate : wanted) - spin.dot(axis)) / (authority * TICK_SECONDS);
+        double share = ((key != 0.0 ? key * keyRate : wanted) - spin.dot(axis)) / (authority * TICK_SECONDS);
         return new Vector3d(axis).mul(Math.max(-1.0, Math.min(1.0, share)));
     }
 }

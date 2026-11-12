@@ -474,7 +474,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
         }
         List<ThrusterLike> thrusters = Ships.thrustersOf(server, ship);
-        PilotInput input = pilot instanceof ServerPlayer p ? p.getData(ModAttachments.PILOT_INPUT) : PilotInput.NONE;
+        // The pilot's keys as the six axes the steering works from: each -1, 0 or 1.
+        PilotAxes input = PilotAxes.of(pilot instanceof ServerPlayer p ? p.getData(ModAttachments.PILOT_INPUT) : PilotInput.NONE);
         List<ThrustAllocator.Thruster> model = new ArrayList<>(thrusters.size());
         for (ThrusterLike t : thrusters) {
             model.add(new ThrustAllocator.Thruster(new Vector3d(t.getBlockPos().getX() + 0.5, t.getBlockPos().getY() + 0.5, t.getBlockPos().getZ() + 0.5),
@@ -505,8 +506,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // one rests, and each axis slower than the take-off band has its drift taken off here, as far as the ship's working
         // thrusters against it could in a tick: an axis with no jets, or dry ones, keeps its drift. Each axis on its own: waiting
         // for all three left a ship drifting for good when one axis stayed just outside.
-        boolean holdDrift = settings.dampener() && input.surge() == 0 && input.sway() == 0 && input.heave() == 0;
-        boolean holdTurn = (settings.rcsLock() || settings.aimSteering()) && input.roll() == 0 && input.pitch() == 0 && input.yaw() == 0;
+        boolean holdDrift = settings.dampener() && !input.moves();
+        boolean holdTurn = (settings.rcsLock() || settings.aimSteering()) && !input.turns();
         // A vessel keeping pace with another is not coming to rest.
         ShipKeeper.letRest(ship, holdDrift && matchedSpeed == null, holdTurn);
         Vector3d slow = ThrustAllocator.slowAxes(drift, TAKE_OFF_BAND);
@@ -581,11 +582,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */
-    private Vector3d steer(@Nullable Player pilot, ServerSubLevel ship, List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, PilotInput input,
+    private Vector3d steer(@Nullable Player pilot, ServerSubLevel ship, List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, PilotAxes input,
                            Vector3d spin, FlightSettings settings, double gyroTurn) {
         PilotMouse mouse = pilot == null ? PilotMouse.NONE : heldMouse(pilot);
         // With the RCS lock off and nothing asked of it, a ship keeps spinning: that is what the lock's off position promises.
-        boolean idle = mouse.right() == 0f && mouse.up() == 0f && !settings.aimSteering() && input.roll() == 0 && input.pitch() == 0 && input.yaw() == 0;
+        boolean idle = mouse.right() == 0f && mouse.up() == 0f && !settings.aimSteering() && !input.turns();
         if (ship.getMassTracker() == null || (idle && !settings.rcsLock())) {
             return new Vector3d();
         }

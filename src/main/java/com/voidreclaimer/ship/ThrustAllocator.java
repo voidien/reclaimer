@@ -33,6 +33,11 @@ public final class ThrustAllocator {
 
     /** The throttles (0 to 1) for {@code thrusters}, in order, that best give the pilot's keys in {@code frame}. */
     public static double[] throttles(List<Thruster> thrusters, Frame frame, PilotInput input) {
+        return throttles(thrusters, frame, PilotAxes.of(input));
+    }
+
+    /** The throttles (0 to 1) for {@code thrusters}, in order, that best give the six axes in {@code frame}: half an axis asks for half. */
+    public static double[] throttles(List<Thruster> thrusters, Frame frame, PilotAxes input) {
         Vector3d force = wanted(frame, input.surge(), input.sway(), input.heave());
         // Rotation about an axis follows the right-hand rule: with the nose along forward, roll right is a torque about +forward,
         // nose up about +right, yaw left about +up.
@@ -94,6 +99,11 @@ public final class ThrustAllocator {
 
     /** The force the pilot's keys ask for, without their turn. */
     public static Vector3d keyForce(Frame frame, PilotInput input) {
+        return keyForce(frame, PilotAxes.of(input));
+    }
+
+    /** The force the axes ask for, without their turn. */
+    public static Vector3d keyForce(Frame frame, PilotAxes input) {
         return wanted(frame, input.surge(), input.sway(), input.heave());
     }
 
@@ -251,6 +261,12 @@ public final class ThrustAllocator {
      */
     public static Vector3d[] holdRequest(Frame frame, PilotInput keys, Vector3dc velocityShipFrame, Vector3dc spinShipFrame,
                                          boolean dampener, boolean rcsLock, double deadband, double ramp) {
+        return holdRequest(frame, PilotAxes.of(keys), velocityShipFrame, spinShipFrame, dampener, rcsLock, deadband, ramp);
+    }
+
+    /** {@link #holdRequest(Frame, PilotInput, Vector3dc, Vector3dc, boolean, boolean, double, double)} for axes: one touched at all is the pilot's. */
+    public static Vector3d[] holdRequest(Frame frame, PilotAxes keys, Vector3dc velocityShipFrame, Vector3dc spinShipFrame,
+                                         boolean dampener, boolean rcsLock, double deadband, double ramp) {
         Vector3d force = new Vector3d();
         Vector3d torque = new Vector3d();
         if (dampener) {
@@ -268,15 +284,15 @@ public final class ThrustAllocator {
     }
 
     /** The push against {@code motion}'s component along {@code axis}, unless the pilot holds that axis or it is already still. */
-    private static Vector3d counter(Vector3dc axis, Vector3dc motion, int keyHeld, double deadband, double ramp) {
+    private static Vector3d counter(Vector3dc axis, Vector3dc motion, double keyHeld, double deadband, double ramp) {
         double along = motion.dot(axis);
-        if (keyHeld != 0 || Math.abs(along) < deadband) {
+        if (keyHeld != 0.0 || Math.abs(along) < deadband) {
             return new Vector3d();
         }
         return new Vector3d(axis).mul(-Math.max(-1.0, Math.min(1.0, along / ramp)));
     }
 
-    private static Vector3d wanted(Frame frame, int forward, int right, int up) {
+    private static Vector3d wanted(Frame frame, double forward, double right, double up) {
         return new Vector3d(frame.forward()).mul(forward).add(new Vector3d(frame.right()).mul(right)).add(new Vector3d(frame.up()).mul(up));
     }
 
