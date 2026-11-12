@@ -89,7 +89,8 @@ public final class HelmPeripheral implements GenericPeripheral {
      * steering turns the vessel, no faster than it can stop, and holds it there; a turn axis the script sets with {@link #setInput}
      * is the script's while it is set. Stands until another command, {@link #clearAutopilot}, {@link #clearInput}, a player taking
      * the seat, or the script's loss: renew it, or anything else, within {@link #getScriptTimeout}. False when it is not kept: a player
-     * sits at the Helm or a clamp holds the vessel.
+     * sits at the Helm or a clamp holds the vessel. On no ship it is kept and nothing flies ({@link #hasControl} says false), as
+     * with {@link #setInput}.
      */
     @LuaFunction(mainThread = true)
     public final boolean faceDirection(HelmBlockEntity helm, IComputerAccess computer, double x, double y, double z) throws LuaException {
@@ -172,7 +173,8 @@ public final class HelmPeripheral implements GenericPeripheral {
 
     /**
      * What the Helm does when its script's computer is lost (shut down, moved, broken or cut off; the Helm looks once a second):
-     * {@code "hold"}, the default, holds the vessel still as the parking hold would until a player sits or a script sets input again;
+     * {@code "hold"}, the default, holds the vessel still as the parking hold would until a player sits or a script speaks again (input, a hold setting or an
+     * autopilot command);
      * {@code "coast"} leaves the Helm empty, so the engines stop and the vessel keeps its speed. Saved with the Helm. A vessel saved
      * while a script flew it comes back as one that lost its script.
      */
@@ -186,8 +188,8 @@ public final class HelmPeripheral implements GenericPeripheral {
     }
 
     /**
-     * The dead man's switch, in seconds: a script that calls none of {@code setInput}, {@code setDampener} and {@code setRcsLock} for
-     * this long has lost the Helm, as one whose computer went ({@link #setOnScriptLoss}). 0 with the switch off (the server's
+     * The dead man's switch, in seconds: a script that sets nothing ({@code setInput}, {@code setDampener}, {@code setRcsLock}, or an
+     * autopilot command given or ended) for this long has lost the Helm, as one whose computer went ({@link #setOnScriptLoss}). 0 with the switch off (the server's
      * {@code helmScriptTimeout}).
      */
     @LuaFunction(mainThread = true)

@@ -2444,7 +2444,7 @@ public final class AeronauticsGameTests {
 
     /**
      * The autopilot's rig (CC item 2, PR F): the parking hold's ship, its pilot up from the chair, and {@code command} given to the Helm
-     * two ticks later by a test computer. The script speaks again at 80 ticks so the dead man's switch leaves it the Helm, and
+     * two ticks later by a test computer. The script speaks again at 80 ticks (its dampener, on as it was, so a test's own RCS lock stands) so the dead man's switch leaves it the Helm, and
      * {@code look} reads the ship 150 ticks after the command, while it is still there.
      */
     private static void autopilotShip(GameTestHelper helper, BlockPos pos, java.util.function.BiConsumer<dev.ryanhcode.sable.sublevel.ServerSubLevel, com.voidreclaimer.ship.HelmBlockEntity> shove,
@@ -2463,7 +2463,7 @@ public final class AeronauticsGameTests {
             helper.runAfterDelay(2, () -> {
                 helper.assertTrue(command.apply(helm, computer), "the command was not kept at an empty Helm");
                 helper.runAfterDelay(80, () -> {
-                    peripheral.setRcsLock(helm, computer, true);
+                    peripheral.setDampener(helm, computer, true);
                     helper.runAfterDelay(70, () -> look.accept(helm, ship));
                 });
             });
@@ -2533,7 +2533,9 @@ public final class AeronauticsGameTests {
     /**
      * CC item 2, PR F: {@code faceVelocity} keeps the nose along the way the ship goes. A ship with a gyroscope and no thrusters (so
      * turning it does not push it) faces north and is shoved north, east and up, its script's dampener off: the Helm turns the nose
-     * onto its way, up as well as round. Then a pilot takes the seat, and the command is gone.
+     * onto its way, up as well as round, and that with the script's RCS lock off: a command's way is steered to whatever the lock
+     * says (the lock off only leaves the roll free). Setting a hold or the axes leaves the command standing. Then a pilot takes the seat, and
+     * the command is gone and a new one is not kept.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aScriptsFaceVelocityTurnsTheShipTheWayItGoes(GameTestHelper helper) {
@@ -2563,11 +2565,22 @@ public final class AeronauticsGameTests {
                         // Slow, and mostly along the chunks the test holds.
                         body.addLinearAndAngularVelocity(new org.joml.Vector3d(0.6, 0.4, -1.5), new org.joml.Vector3d());
                         peripheral.setDampener(helm, computer, false);
+                        peripheral.setRcsLock(helm, computer, false);
                         boolean kept = peripheral.faceVelocity(helm, computer);
                         String said = String.valueOf(peripheral.getAutopilot(helm));
                         org.joml.Vector3d before = noseOf(ship);
                         helper.runAfterDelay(80, () -> {
+                            // The script speaks again, for the dead man's switch: neither a hold nor the axes take its command away.
                             peripheral.setDampener(helm, computer, false);
+                            String afterDampener = String.valueOf(peripheral.getAutopilot(helm));
+                            String afterInput;
+                            try {
+                                peripheral.setInput(helm, computer, 0, 0, 0, 0, 0, 0);
+                                afterInput = String.valueOf(peripheral.getAutopilot(helm));
+                            } catch (dan200.computercraft.api.lua.LuaException e) {
+                                afterInput = e.getMessage();
+                            }
+                            String renewed = afterDampener + " and " + afterInput;
                             helper.runAfterDelay(70, () -> {
                                 org.joml.Vector3d nose = noseOf(ship);
                                 org.joml.Vector3d way = body.getLinearVelocity(new org.joml.Vector3d());
@@ -2577,10 +2590,15 @@ public final class AeronauticsGameTests {
                                 helper.runAfterDelay(3, () -> {
                                     var script = helm.script();
                                     String after = String.valueOf(peripheral.getAutopilot(helm));
+                                    // Nor is one given now kept: the Helm is the pilot's.
+                                    boolean keptSeated = peripheral.faceVelocity(helm, computer);
+                                    String seated = String.valueOf(peripheral.getAutopilot(helm));
                                     removeShip(server, space, pos);
                                     TestPlayers.remove(player);
                                     if (!kept || !"{command=faceVelocity}".equals(said)) {
                                         helper.fail("faceVelocity was kept " + kept + ", and getAutopilot said " + said);
+                                    } else if (!"{command=faceVelocity} and {command=faceVelocity}".equals(renewed)) {
+                                        helper.fail("after setDampener and setInput getAutopilot said " + renewed);
                                     } else if (before.z > -0.99) {
                                         helper.fail("the rig's ship did not start facing north: " + before);
                                     } else if (way.distance(0.6, 0.4, -1.5) > 0.1) {
@@ -2591,6 +2609,8 @@ public final class AeronauticsGameTests {
                                         helper.fail("facing its way the ship still turns: " + spin);
                                     } else if (script == null || script.autopilot() != null || !"null".equals(after)) {
                                         helper.fail("a pilot took the seat and the command stands: " + after + ", script " + script);
+                                    } else if (keptSeated || !"null".equals(seated)) {
+                                        helper.fail("with a pilot seated faceVelocity answered " + keptSeated + " and the Helm kept " + seated);
                                     } else {
                                         helper.succeed();
                                     }

@@ -30,10 +30,27 @@ class AutopilotTest {
 
     @Test
     void aDirectionWithNoLengthOrNotANumberIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(0, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(1e-9, 0, 0));
-        assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(Double.NaN, 1, 0));
-        assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(1, Double.POSITIVE_INFINITY, 0));
+        assertEquals("a direction needs three numbers that are not all 0",
+                assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(0, 0, -0.0)).getMessage());
+        // The message names the argument, as setInput's does.
+        assertEquals("bad argument #1 (number expected, got nan)",
+                assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(Double.NaN, 1, 0)).getMessage());
+        assertEquals("bad argument #2 (number expected, got inf)",
+                assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(1, Double.NEGATIVE_INFINITY, 0)).getMessage());
+        assertEquals("bad argument #3 (number expected, got nan)",
+                assertThrows(IllegalArgumentException.class, () -> Autopilot.FaceDirection.of(1, 0, Double.NaN)).getMessage());
+        // Nor can a command be made around of(): a way that is not a number never reaches the steering.
+        assertThrows(IllegalArgumentException.class, () -> new Autopilot.FaceDirection(Double.NaN, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Autopilot.FaceDirection(0, 0, Double.POSITIVE_INFINITY));
+    }
+
+    @Test
+    void aDirectionAsLongOrAsShortAsANumberGoesIsStillAWay() {
+        // Their squares overflow or vanish; the ways do not.
+        assertWay(0.6, 0, -0.8, Autopilot.FaceDirection.of(3e200, 0, -4e200).facing(new Vector3d()));
+        assertWay(0, 0.6, 0.8, Autopilot.FaceDirection.of(0, 3e-200, 4e-200).facing(new Vector3d()));
+        assertWay(1, 0, 0, Autopilot.FaceDirection.of(1e-7, 0, 0).facing(new Vector3d()));
+        assertWay(0, -1, 0, Autopilot.FaceDirection.of(0, -Double.MIN_VALUE, 0).facing(new Vector3d()));
     }
 
     @Test
@@ -49,6 +66,8 @@ class AutopilotTest {
         Autopilot.FaceVelocity prograde = new Autopilot.FaceVelocity();
         assertNull(prograde.facing(new Vector3d()));
         assertNull(prograde.facing(new Vector3d(0.05, 0, 0.05)));
+        assertNull(prograde.facing(new Vector3d(0, 0, 0.0999)));
+        assertWay(0, 0, 1, prograde.facing(new Vector3d(0, 0, Autopilot.FaceVelocity.SLOWEST)));
         assertNull(prograde.facing(new Vector3d(Double.NaN, 0, 0)));
     }
 

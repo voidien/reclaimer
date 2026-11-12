@@ -26,20 +26,35 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
 
     /** Hold the nose along a way in the world, given as a unit vector. */
     record FaceDirection(double x, double y, double z) implements Autopilot {
-        /** A way shorter than this has no direction. */
-        static final double SHORTEST = 1.0e-6;
+        /** @throws IllegalArgumentException for a part that is not a finite number: such a way would reach the steering as it is */
+        public FaceDirection {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                throw new IllegalArgumentException("a direction needs three finite numbers");
+            }
+        }
 
         /**
-         * The command for the way {@code (x, y, z)}, of any length.
+         * The command for the way {@code (x, y, z)}, of any length a number can hold: only three zeros have no direction.
          *
-         * @throws IllegalArgumentException for a part that is not a number, or a way with no length
+         * @throws IllegalArgumentException for a part that is not a number or not finite (the message names the argument, as the Lua
+         *                                  side's own do), or for three zeros
          */
         public static FaceDirection of(double x, double y, double z) {
-            double length = Math.sqrt(x * x + y * y + z * z);
-            if (!Double.isFinite(length) || length < SHORTEST) {
+            double[] parts = {x, y, z};
+            double largest = 0.0;
+            for (int i = 0; i < parts.length; i++) {
+                if (!Double.isFinite(parts[i])) {
+                    throw new IllegalArgumentException("bad argument #" + (i + 1) + " (number expected, got " + (Double.isNaN(parts[i]) ? "nan" : "inf") + ")");
+                }
+                largest = Math.max(largest, Math.abs(parts[i]));
+            }
+            if (largest == 0.0) {
                 throw new IllegalArgumentException("a direction needs three numbers that are not all 0");
             }
-            return new FaceDirection(x / length, y / length, z / length);
+            // By the largest part first, so that neither a huge way's squares overflow nor a tiny way's vanish.
+            double sx = x / largest, sy = y / largest, sz = z / largest;
+            double length = Math.sqrt(sx * sx + sy * sy + sz * sz);
+            return new FaceDirection(sx / length, sy / length, sz / length);
         }
 
         @Override
@@ -55,6 +70,9 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
 
     /** Keep the nose along the way the vessel goes (prograde). Too slow to be going anywhere, it has no wish. */
     record FaceVelocity() implements Autopilot {
+        /** Slower than this, in blocks a second, the vessel is going nowhere a nose could follow. */
+        static final double SLOWEST = 0.1;
+
         @Override
         public String name() {
             return "faceVelocity";
@@ -64,7 +82,7 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
         @Override
         public Vector3d facing(Vector3dc velocity) {
             double speed = velocity.length();
-            return Double.isFinite(speed) && speed >= Prograde.SHOWN_FROM ? new Vector3d(velocity).div(speed) : null;
+            return Double.isFinite(speed) && speed >= SLOWEST ? new Vector3d(velocity).div(speed) : null;
         }
     }
 }

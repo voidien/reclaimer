@@ -157,7 +157,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      */
     private boolean coastOnScriptLoss;
     /**
-     * Whether the Helm holds its vessel after losing its script (saved): until a pilot sits or a script sets input again. Saved as on
+     * Whether the Helm holds its vessel after losing its script (saved): until a pilot sits or a script speaks again (input, a hold setting or a command). Saved as on
      * while a script flies a Helm that holds, too: a computer forgets its script's hold on the Helm over a restart, so a vessel saved
      * under a script comes back as one that lost it.
      */
