@@ -182,7 +182,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station_anchor.state.3", "Drifting: reserve empty");
         add("toast.void_reclaimer.station_anchor.low", "Anchor reserve at %1$s%%: about %2$s s of holding left. Feed it Forge Energy or the station drifts.");
         add("toast.void_reclaimer.station_anchor.empty", "Anchor reserve empty. The station drifts until the Anchor has charge.");
-        add("screen.void_reclaimer.station_anchor.slots_paged", "Chest: %1$s slots, page %2$s of %3$s");
+        add("screen.void_reclaimer.station_anchor.slots_paged", "%1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");
         add("screen.void_reclaimer.gravity_generator.mode.plane", "Onto its face");
         add("screen.void_reclaimer.gravity_generator.shape", "Shape");
@@ -196,6 +196,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.gravity_generator.strength", "Strength");
         add("screen.void_reclaimer.gravity_generator.blocks", "%s blocks");
         add("screen.void_reclaimer.gravity_generator.percent", "%s%%");
+        add("screen.void_reclaimer.gravity_generator.use", "Uses %s FE/t");
         add("screen.void_reclaimer.gravity_generator.preview.show", "Show field");
         add("screen.void_reclaimer.gravity_generator.preview.hide", "Hide field");
         add("screen.void_reclaimer.gravity_generator.preview.tooltip", "Draws the field's edge in the world as phantom blocks, for you only: violet where it pulls, amber where it pushes");

@@ -192,7 +192,8 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         int y = TOP + 6 * ROW + 4;
         String state = generator.isLit() ? "on" : generator.isPowered() ? "switched_off" : "dark";
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, generator.isLit() ? Kit.OK : Kit.CAUTION, false);
-        Component use = Component.translatable("goggles.void_reclaimer.gravity_generator.use", generator.energyPerTick());
+        // "FE/t", not the goggles' "FE a tick": the line stands left of the field button, and four digits of use ran under it.
+        Component use = Component.translatable(KEY + "use", generator.energyPerTick());
         graphics.drawString(font, use, LEFT, y + 11, Kit.DIM, false);
     }
 }
