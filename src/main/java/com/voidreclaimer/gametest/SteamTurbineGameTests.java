@@ -23,7 +23,11 @@ import net.neoforged.neoforge.items.IItemHandler;
 public final class SteamTurbineGameTests {
     private SteamTurbineGameTests() {}
 
-    private static final BlockPos AREA = new BlockPos(326_008, 80, 8);
+    /**
+     * Its own row of chunks: at z 8 the second test's turbines stood at x 327,008 and 327,011, inside the block the solar panel test
+     * clears and builds on (327,001 to 327,013), so whichever ran second in a batch wiped the other's blocks.
+     */
+    private static final BlockPos AREA = new BlockPos(326_008, 80, 72);
 
     private static SteamTurbineBlockEntity place(ServerLevel level, BlockPos pos) {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
