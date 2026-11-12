@@ -2531,51 +2531,75 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * CC item 2, PR F: {@code faceVelocity} keeps the nose along the way the ship goes. The ship faces north and is shoved east with
-     * the script's dampener off, so it coasts: the Helm turns the nose east. Then a pilot takes the seat, and the command is gone.
-     * The shove is a slow one: the rig holds the chunks north and south of the ship, and this one goes east, a dozen blocks in all.
+     * CC item 2, PR F: {@code faceVelocity} keeps the nose along the way the ship goes. A ship with a gyroscope and no thrusters (so
+     * turning it does not push it) faces north and is shoved north, east and up, its script's dampener off: the Helm turns the nose
+     * onto its way, up as well as round. Then a pilot takes the seat, and the command is gone.
      */
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 400)
     public static void aScriptsFaceVelocityTurnsTheShipTheWayItGoes(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(350_000, 200, 3_000);
-        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos pos = new BlockPos(350_000, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
-        org.joml.Vector3d[] read = new org.joml.Vector3d[2];
-        String[] said = new String[2];
-        ServerPlayer[] second = new ServerPlayer[1];
-        boolean[] ended = new boolean[1];
-        autopilotShip(helper, pos, (ship, helm) -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
-                .addLinearAndAngularVelocity(new org.joml.Vector3d(1.2, 0, 0), new org.joml.Vector3d()), (helm, computer) -> {
-            peripheral.setDampener(helm, computer, false);
-            boolean kept = peripheral.faceVelocity(helm, computer);
-            said[0] = String.valueOf(peripheral.getAutopilot(helm));
-            return kept;
-        }, (helm, ship) -> {
-            read[0] = noseOf(ship);
-            read[1] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
-            // A pilot takes the seat: the Helm is theirs, and the command does not wait for them to get up.
-            second[0] = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
-            helper.runAfterDelay(3, () -> {
-                ended[0] = helm.script() != null && helm.script().autopilot() == null;
-                said[1] = String.valueOf(peripheral.getAutopilot(helm));
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z - 2) + " " + x + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " void_reclaimer:reaction_wheel_gyroscope");
+            ((com.voidreclaimer.ship.GyroscopeBlockEntity) space.getBlockEntity(pos.below())).energy().receiveEnergy(1_000_000, false);
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                        var ship = shipNamed(space, pos);
+                        var helm = helmOf(helper, space, pos);
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                        // Slow, and mostly along the chunks the test holds.
+                        body.addLinearAndAngularVelocity(new org.joml.Vector3d(0.6, 0.4, -1.5), new org.joml.Vector3d());
+                        peripheral.setDampener(helm, computer, false);
+                        boolean kept = peripheral.faceVelocity(helm, computer);
+                        String said = String.valueOf(peripheral.getAutopilot(helm));
+                        org.joml.Vector3d before = noseOf(ship);
+                        helper.runAfterDelay(80, () -> {
+                            peripheral.setDampener(helm, computer, false);
+                            helper.runAfterDelay(70, () -> {
+                                org.joml.Vector3d nose = noseOf(ship);
+                                org.joml.Vector3d way = body.getLinearVelocity(new org.joml.Vector3d());
+                                double spin = body.getAngularVelocity(new org.joml.Vector3d()).length();
+                                // A pilot takes the seat: the Helm is theirs, and the command does not wait for them to get up.
+                                ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                                helper.runAfterDelay(3, () -> {
+                                    var script = helm.script();
+                                    String after = String.valueOf(peripheral.getAutopilot(helm));
+                                    removeShip(server, space, pos);
+                                    TestPlayers.remove(player);
+                                    if (!kept || !"{command=faceVelocity}".equals(said)) {
+                                        helper.fail("faceVelocity was kept " + kept + ", and getAutopilot said " + said);
+                                    } else if (before.z > -0.99) {
+                                        helper.fail("the rig's ship did not start facing north: " + before);
+                                    } else if (way.distance(0.6, 0.4, -1.5) > 0.1) {
+                                        helper.fail("the ship did not coast as it was shoved, its script's dampener off: " + way);
+                                    } else if (nose.angle(way) > Math.toRadians(1.0)) {
+                                        helper.fail("150 ticks on the nose points " + nose + " and the ship goes " + way + ", " + Math.toDegrees(nose.angle(way)) + " degrees apart");
+                                    } else if (spin > STOPPED_SPIN) {
+                                        helper.fail("facing its way the ship still turns: " + spin);
+                                    } else if (script == null || script.autopilot() != null || !"null".equals(after)) {
+                                        helper.fail("a pilot took the seat and the command stands: " + after + ", script " + script);
+                                    } else {
+                                        helper.succeed();
+                                    }
+                                });
+                            });
+                        });
+                    });
+                });
             });
-        }, helm -> {
-            if (second[0] != null) {
-                TestPlayers.remove(second[0]);
-            }
-            if (read[0] == null || read[1] == null) {
-                helper.fail("the ship was never read");
-            } else if (!"{command=faceVelocity}".equals(said[0])) {
-                helper.fail("getAutopilot said " + said[0]);
-            } else if (read[1].x < 1.0) {
-                helper.fail("the ship did not coast east with its script's dampener off: " + read[1]);
-            } else if (read[0].x < Math.cos(Math.toRadians(1.0))) {
-                helper.fail("going east, 150 ticks on the nose points " + read[0] + ", " + Math.toDegrees(Math.acos(Math.min(1.0, read[0].x))) + " degrees off");
-            } else if (!ended[0] || !"null".equals(said[1])) {
-                helper.fail("a pilot took the seat and the command stands: " + said[1] + ", script " + helm.script());
-            } else {
-                helper.succeed();
-            }
         });
     }
 
