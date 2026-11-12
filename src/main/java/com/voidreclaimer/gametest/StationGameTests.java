@@ -986,6 +986,93 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A computer that asked a Docking Clamp to be told hears {@code vr_docked} and {@code vr_undocked}, each with the ship's name; one
+     * that did not ask hears nothing, and neither does one that stopped listening.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aListeningComputerHearsItsClamp(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(116_800, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("DockHeard");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    String name = "vr_test_" + pos.getX();
+                    var visitor = shipNamed(space, name);
+                    var clamp = clampOf(space, "DockHeard");
+                    helper.assertTrue(visitor != null && clamp != null, "no visitor or no clamp");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var beside = new CCPeripheralGameTests.TestComputer("top");
+                        var silent = new CCPeripheralGameTests.TestComputer("bottom");
+                        String problem;
+                        try {
+                            problem = heardAtTheClamp(space, clamp, name, beside, silent);
+                        } catch (dan200.computercraft.api.lua.LuaException | RuntimeException e) {
+                            problem = "it threw " + e;
+                        }
+                        com.voidreclaimer.compat.cc.ListeningComputers.stop(space, clamp.getBlockPos(), beside);
+                        remove(server, space, pos, "DockHeard");
+                        if (shipNamed(space, name) != null) {
+                            remove(server, space, pos, name);
+                        }
+                        helper.assertTrue(problem == null, problem);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Docks and lets go at {@code clamp} with {@code beside} listening and {@code silent} not; what went wrong, or null. */
+    private static String heardAtTheClamp(ServerLevel space, com.voidreclaimer.station.DockingClampBlockEntity clamp, String name,
+            CCPeripheralGameTests.TestComputer beside, CCPeripheralGameTests.TestComputer silent) throws dan200.computercraft.api.lua.LuaException {
+        CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(space, clamp.getBlockPos());
+        if (!Boolean.TRUE.equals(lookup.call(beside, "listen")[0]) || !Boolean.FALSE.equals(lookup.call(beside, "listen")[0])) {
+            return "listen() answered wrongly";
+        }
+        if (!"empty".equals(lookup.call(silent, "release")[0]) || !beside.events.isEmpty()) {
+            return "letting go of nothing was told: " + CCPeripheralGameTests.describe(beside);
+        }
+        Object docked = lookup.call(silent, "dock")[0];
+        if (!"docked".equals(docked) || beside.events.size() != 1) {
+            return "dock() answered " + docked + " and the computer got " + CCPeripheralGameTests.describe(beside);
+        }
+        Object[] in = beside.events.get(0);
+        if (in.length != 3 || !com.voidreclaimer.compat.cc.CCEventBridge.DOCKED.equals(in[0]) || !"vr_docked".equals(in[0]) || !"top".equals(in[1]) || !name.equals(in[2])) {
+            return "the docking read " + CCPeripheralGameTests.describe(beside);
+        }
+        Object released = lookup.call(silent, "release")[0];
+        if (!"released".equals(released) || beside.events.size() != 2) {
+            return "release() answered " + released + " and the computer got " + CCPeripheralGameTests.describe(beside);
+        }
+        Object[] out = beside.events.get(1);
+        if (out.length != 3 || !com.voidreclaimer.compat.cc.CCEventBridge.UNDOCKED.equals(out[0]) || !"vr_undocked".equals(out[0]) || !"top".equals(out[1]) || !name.equals(out[2])) {
+            return "the letting go read " + CCPeripheralGameTests.describe(beside);
+        }
+        if (!silent.events.isEmpty()) {
+            return "a computer that never asked got " + CCPeripheralGameTests.describe(silent);
+        }
+        if (!Boolean.TRUE.equals(lookup.call(beside, "stopListening")[0]) || com.voidreclaimer.compat.cc.ListeningComputers.count(space, clamp.getBlockPos()) != 0) {
+            return "stopListening() did not end it";
+        }
+        return null;
+    }
+
     /** What the test listeners heard of the docking and letting go of ships named {@code name}, in order. */
     private static List<net.neoforged.bus.api.Event> dockings(String name) {
         return TestEventListeners.SHIP_DOCKINGS.stream().filter(event -> name.equals(

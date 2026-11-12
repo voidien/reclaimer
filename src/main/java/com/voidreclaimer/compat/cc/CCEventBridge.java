@@ -9,9 +9,11 @@ import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.api.event.RailgunFiredEvent;
 import com.voidreclaimer.api.event.SectorRestoredEvent;
 import com.voidreclaimer.api.event.ShipCrashEvent;
+import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipHitEvent;
 import com.voidreclaimer.api.event.ShipRestedEvent;
 import com.voidreclaimer.api.event.ShipResumeEvent;
+import com.voidreclaimer.api.event.ShipUndockedEvent;
 import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
 import com.voidreclaimer.api.event.VillageTributeEvent;
 import com.voidreclaimer.api.event.VillagerArrivedEvent;
@@ -75,6 +77,11 @@ public final class CCEventBridge {
     public static final String SHIP_RESTED = "vr_ship_rested";
     /** This Helm's ship came back, its chunks loaded again, and was given the speeds it went with: no values. */
     public static final String SHIP_RESUMED = "vr_ship_resumed";
+
+    /** A Docking Clamp docked a ship: the ship's name, or an empty string for one never named. */
+    public static final String DOCKED = "vr_docked";
+    /** A Docking Clamp let its ship go: the ship's name, or an empty string. Not told for a clamp that was broken: it has no computer left. */
+    public static final String UNDOCKED = "vr_undocked";
 
     /** The game time each ship's last {@link #SHIP_CRASH} was told at. The server's thread only. */
     private static final Map<UUID, Long> CRASH_TOLD = new HashMap<>();
@@ -199,6 +206,16 @@ public final class CCEventBridge {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onShipResume(ShipResumeEvent event) {
         toHelms(event.getLevel(), event.getShip(), SHIP_RESUMED);
+    }
+
+    @SubscribeEvent
+    static void onShipDocked(ShipDockedEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getClamp(), DOCKED, event.getName());
+    }
+
+    @SubscribeEvent
+    static void onShipUndocked(ShipUndockedEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getClamp(), UNDOCKED, event.getName());
     }
 
     @SubscribeEvent

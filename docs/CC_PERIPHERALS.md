@@ -241,6 +241,29 @@ What sneak-use and redstone do.
 | `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `released`, `empty`, `failed` |
 | `dock()` | docks the ship touching the clamp's face; returns the status |
 | `release()` | lets the docked ship go; returns the status |
+| `listen()`, `stopListening()` | starts and ends this computer's events from the clamp (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_docked` | the ship's name, or `""` for a ship never named | the clamp has docked a ship, by redstone, a hand or a computer |
+| `vr_undocked` | the ship's name, or `""` | the clamp has let its ship go. A clamp that is broken lets its ship go too, but has no computer left to tell |
+
+```lua
+-- Greets each ship that docks, on a monitor.
+local clamp = peripheral.find("void_reclaimer:docking_clamp")
+local screen = peripheral.find("monitor")
+clamp.listen()
+while true do
+  local event, side, name = os.pullEvent()
+  if event == "vr_docked" then
+    screen.clear() screen.setCursorPos(1, 1) screen.write("Docked: " .. (name ~= "" and name or "a ship"))
+  elseif event == "vr_undocked" then
+    screen.clear()
+  end
+end
+```
 
 ## Uplink Seat (`UplinkSeatPeripheral`)
 Read-only: a link needs a player to take it.
