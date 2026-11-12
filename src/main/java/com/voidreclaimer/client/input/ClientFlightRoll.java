@@ -40,6 +40,16 @@ public final class ClientFlightRoll {
     /** When the mouse last turned a big body, by {@link System#nanoTime}; 0 before the first turn. */
     private static long lastCraftTurn;
 
+    static {
+        // i102, 2026-11-12: a tick with no player already forgot the roll; leaving a world now does too, and the last turn's time with it.
+        com.voidreclaimer.client.ClientResets.register("flight roll", () -> (wasFlying ? 1 : 0) + (heldUp == null ? 0 : 1), () -> {
+            lastRoll = 0f;
+            wasFlying = false;
+            heldUp = null;
+            lastCraftTurn = 0;
+        });
+    }
+
     private ClientFlightRoll() {}
 
     @SubscribeEvent

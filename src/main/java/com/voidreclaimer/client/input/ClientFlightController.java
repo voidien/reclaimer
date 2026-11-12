@@ -36,6 +36,14 @@ public final class ClientFlightController {
     /** Whether the last word sent was a lagging heading rather than a caught-up view's roll. */
     private static boolean sentLagging;
 
+    static {
+        // i102, 2026-11-12: a new world's server has heard no heading, so what the last one was told is forgotten.
+        com.voidreclaimer.client.ClientResets.register("heading sent", () -> sentHeading == null ? 0 : 1, () -> {
+            sentHeading = null;
+            sentLagging = false;
+        });
+    }
+
     private ClientFlightController() {}
 
     @SubscribeEvent
