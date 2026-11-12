@@ -92,6 +92,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - From the reviewer: keep the chest's filled-slot count in the block entity instead of scanning 128 slots each time it is asked; it also gives a `debug anchor` line its number.
 - A closed slot that still holds something could be drawn with a red rim, so a player sees why nothing more goes in.
 - `debug anchor`: one line with the chest's open and filled slots beside the reserve readout the reviewer asked for.
+- A CC event (`vr_anchor_low`, `vr_anchor_empty`) and an addon event when the reserve goes low or runs out, so a computer can throttle the station or call for charge.
+- Send the low share to the screen (one data slot), so the amber bar follows the config.
+- A `scene anchor` debug scene: a small assembled, charged station with an Anchor. Seeing "Holding" in the client took two failed tries by hand.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -412,6 +415,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Two Anchors on one station each pay the full upkeep.** Default: leave it; the other way is to share one upkeep.
 - **The Anchor's chest numbers (taken alone, placeholders):** starts at 3 slots, one more per 16 blocks, 128 at the 2,000-block limit. Your answer gave "1 to 5" and "about 128"; the step between is mine. On the running page as `n1112b-chest-numbers`.
 - **The Station Core's growing storage is not built.** Your answer says it grows too, "from a bigger start to a bigger cap"; I need the two numbers, and whether it is the same paged chest. On the running page as `n1112b-core-storage`. Default: wait.
+- **The Anchor's low-reserve line** (`n1112c-anchor-low` on the running decisions page): I took 25% of capacity, one chat line at low and one at empty, each once until the reserve has been back above the line. Say if the share, the wording or the channel (chat, toast, HUD) should differ.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3150,6 +3154,36 @@ The Anchor has a chest, built to the owner's answer of 2026-11-06 (not the "nine
 - Now each nudge asks for the next, with a new lambda each time, and the reckoning comes three ticks after the last, as before. Nothing in the mod changes.
 - The `gametest` skill's gotchas say so.
 - Checked: the test passes 5 times running; `AnchorHoldGameTests` passes whole.
+
+## Station Anchor A2, part three: the screen and warnings (2026-11-12)
+The last of the three A2 PRs the owner approved ("Go, all three").
+- **The screen** (`client/screen/StationAnchorScreen`, now 176 x 207; the chest and inventory moved down 27 px): a "Hold: on/off" button on the title row, "Reserve  N / M FE" with a bar (green, amber under a quarter, red when empty), and a state line: "Not a station yet", "Holding" with "N FE/t, T left", "Switched off" or "Reserve empty: drifting". Hovering the state line shows the assemble or set-down text as a tooltip; a plain use no longer writes it to the action bar.
+- **The menu** (`StationAnchorMenu`): nine more data slots. A data slot carries 16 bits, so the reserve, capacity and block limit go in two halves and `join` puts them together. Button 2 flips the hold switch.
+- **Goggles and Jade:** one more line, the state with the percent (`anchor_state` and `anchor_percent` in the update tag; the chest is never in it).
+- **Warnings** (`StationAnchorBlockEntity.warn`): one chat line to the owner when a holding Anchor's reserve falls under config `station.anchorLowReserve` (0.25; 0 never warns), with the percent and the time left, and one when it runs out. Both are ready again only after the reserve has been above the share, or the Anchor was switched off or set down. The two flags are saved.
+- **Pure rules** (`AnchorRules`): `state`, `percent` (never 0 while anything is left), `low`, `secondsLeft`. The state is four int constants, not an enum.
+- **Tests:** `AnchorStateTest` (unit); `AnchorScreenGameTests.theAnchorsScreenShowsItsReserveAndItsOwnerIsWarned` (the menu's numbers over 65,536, the switch button, the update tag, and the warnings: low, empty, nothing more on a trickle that runs out twice, low again after a refill).
+- **Fault checks, all caught:** the empty flag forgetting itself on a trickle ("a trickle that ran out twice more: [low, empty, empty, empty]"); the hold button doing nothing; the reserve's high half sent as 0. The first was **not** caught at first: the test's trickle of 5 FE was under one tick's upkeep (10 FE), so it was gone before the Anchor looked. The trickle is now two ticks of upkeep and one more.
+- **Seen in the client** (unassembled Anchor at 20,000 of 100,000 FE): the button, the reserve line, the amber bar, "Not a station yet" and its tooltip, the chest line; `quick.sh gui` reported no overlaps; Jade's box shows "Reserve 20%" and fits. **Not seen:** the "Holding" line with its "N FE/t, T left", because my sneak-use from the test client did not assemble the Anchor (the first try had nothing connected; the second, on a 3 x 3 deck, did not take). The GameTest checks those numbers; the look is still owed.
+
+## Known issues: the Anchor's screen and warnings
+- The screen's amber line is fixed at a quarter; it does not follow `station.anchorLowReserve`. Syncing it is one more data slot.
+- The owner must be online to be warned; nothing is kept for later.
+- The update tag is resent whenever the percent changes, at most once a second (`StationGoggles`).
+- The dim second and third inventory rows in the screen are the body's locked storage slots, not a fault of this screen.
+- The "Holding" state line has not been seen in the client (above).
+
+## CC events, PR 5: the Terraforming Spire (CC track, item 1)
+- **`vr_sector_restored`** goes to every Terraforming Spire on the planet that a computer listens to, whichever tower restored the sector: the sector (numbered from 0, row by row from the north-west, as `SectorRestoredEvent` has it), then how many sectors are restored now.
+- **`ListeningComputers.queueWhere(level, which, event, values)`:** an event that belongs to no one block goes to every listened-to block of the level that `which` picks. The bridge picks loaded Spires (`level.isLoaded(pos)` first, so no chunk is loaded to ask; a Spire in an unloaded chunk has no running computer either).
+- `listen()` and `stopListening()` on `SpirePeripheral`.
+- The event carries the sector as one number from 0, while the Spire's `getSector()` answers `column` and `row` from 1. The docs say which is which. **Idea for the owner:** `getSector()` could also answer `index`, so a script compares the two without arithmetic.
+- Docs: `docs/CC_PERIPHERALS.md` (the Spire's functions and event), `docs/design/ships-and-stations.md` (the "Done, PR 5" line).
+- Tests: GameTest `SectorGameTests.listeningSpiresHearASectorRestored`: two Spires each get one event with sector 6 and a count of 2; a listened-to place with no Spire and a computer that never listened get nothing; `EarthRestoration.set` and a sector already restored tell nothing; a Spire that stopped listening misses the next one.
+- **In-game check still to do** (needs the client): a real computer on a Spire while a pulse finishes.
+- **No reviewer agent** (rule 9): no saved data, no networking, no new extension point.
+- **Fault checks (`tools/fault.py`), each caught by the test:** the event sent to every listened-to block, a Spire or not; the count sent as the sector; `queueWhere` stopping after the first block; `stopListening` answering `true` without stopping; `listen` answering `false`.
+- `SectorGameTests` and `CCPeripheralGameTests` pass whole.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
