@@ -168,7 +168,7 @@ public final class RelayGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aRelayTellsWhenItComesOnlineAndGoesDark(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(176_400, 80, 0);
+        BlockPos pos = new BlockPos(176_500, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             RelayBlockEntity relay = place(level, pos);

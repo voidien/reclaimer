@@ -1047,19 +1047,20 @@ public final class StationGameTests {
         if (!Boolean.TRUE.equals(lookup.call(beside, "listen")[0]) || !Boolean.FALSE.equals(lookup.call(beside, "listen")[0])) {
             return "listen() answered wrongly";
         }
-        if (!"empty".equals(lookup.call(silent, "release")[0]) || !beside.events.isEmpty()) {
+        if (clamp.release() != com.voidreclaimer.station.DockingClampBlockEntity.Status.EMPTY || !beside.events.isEmpty()) {
             return "letting go of nothing was told: " + CCPeripheralGameTests.describe(beside);
         }
-        Object docked = lookup.call(silent, "dock")[0];
-        if (!"docked".equals(docked) || beside.events.size() != 1) {
+        // dock() and release() need the main thread, which the test lookup has no Lua machine for: the clamp is asked itself.
+        Object docked = clamp.dock();
+        if (docked != com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED || beside.events.size() != 1) {
             return "dock() answered " + docked + " and the computer got " + CCPeripheralGameTests.describe(beside);
         }
         Object[] in = beside.events.get(0);
         if (in.length != 3 || !com.voidreclaimer.compat.cc.CCEventBridge.DOCKED.equals(in[0]) || !"vr_docked".equals(in[0]) || !"top".equals(in[1]) || !name.equals(in[2])) {
             return "the docking read " + CCPeripheralGameTests.describe(beside);
         }
-        Object released = lookup.call(silent, "release")[0];
-        if (!"released".equals(released) || beside.events.size() != 2) {
+        Object released = clamp.release();
+        if (released != com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED || beside.events.size() != 2) {
             return "release() answered " + released + " and the computer got " + CCPeripheralGameTests.describe(beside);
         }
         Object[] out = beside.events.get(1);
