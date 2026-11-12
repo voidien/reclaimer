@@ -1272,6 +1272,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("toast.void_reclaimer.designs", "+%1$s new designs. Press %2$s to open the Replicator.");
         add("toast.void_reclaimer.design", "A new design. Press %s to open the Replicator.");
         add("toast.void_reclaimer.read", "Press %s to read it in the Codex.");
+        add("toast.void_reclaimer.logs", "%s logs recovered");
+        add("toast.void_reclaimer.read_all", "Press %s to read them in the Codex.");
         // One-time hint cards (BuiltinHints): what came online, then what to do with the bound key.
         add("hint.void_reclaimer.flight.title", "Thrusters online");
         add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "

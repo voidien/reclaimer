@@ -61,6 +61,25 @@ class MilestoneToastTextTest {
     }
 
     @Test
+    void aFloodOfMilestonesSharesOneToast() throws Exception {
+        assertTrue(!MilestoneToast.batched(3), "three keep a toast each");
+        assertTrue(MilestoneToast.batched(4), "four share one");
+        TranslatableContents title = contents(MilestoneToast.batchTitle(20));
+        assertEquals("toast.void_reclaimer.logs", title.getKey());
+        assertEquals(20, title.getArgs()[0]);
+        // With designs it says what a single toast says; with none it sends the player to the logs, which are many.
+        assertEquals("toast.void_reclaimer.designs", contents(MilestoneToast.batchBody(7)).getKey());
+        TranslatableContents read = contents(MilestoneToast.batchBody(0));
+        assertEquals("toast.void_reclaimer.read_all", read.getKey());
+        assertReplicatorKey(read.getArgs()[0]);
+        JsonObject lang = lang();
+        for (TranslatableContents text : List.of(title, read)) {
+            assertTrue(lang.has(text.getKey()), text.getKey() + " has no English line");
+            assertEquals(text.getArgs().length, placeholders(lang.get(text.getKey()).getAsString()), text.getKey());
+        }
+    }
+
+    @Test
     void designsAreCountedForTheirOwnMilestone() {
         // Each design's milestone: the toast reads them from the client's Replicator recipes.
         List<ResourceKey<Milestone>> unlockedBy = List.of(milestone("awakening"), milestone("awakening"), milestone("starship"));
