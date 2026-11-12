@@ -94,7 +94,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 - (i015) **The `raised`-style test helper declares success when its body returns:** an async body proves nothing, and my first pump test passed under both faults because of that.
 - (i016) **A second fault-free look at near-ghost clicks:** a lever, door, or the top of a Helm can't be used with the Swarm active near a ghost. A cleaner rule would need to know which blocks do something.
-- (i020) **Show the game tick in GameTest failures,** and log when ships are assembled and removed. A flake that depends on two things landing in the same tick is invisible in a CI log today.
+- (i020) **Log when ships are assembled and removed,** with the game tick. A flake that depends on two things landing in the same tick is invisible in a CI log today. (Done 2026-11-12: a GameTest failure says its game tick, `gametest/TickReporter`. Left: the ship lines, which need a hook on Sable's side.)
 - (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin.
 - (i022) **Plain Mech preset:** it has a tier 1 core with tier 2 hands, which the rules would refuse. It only matters for testing. **Not only testing (2026-11-08):** a built-in Mech Remote Shell unfolds as this preset (`RemoteShellItem.bodyOf`, `Bodies.preset`), and its tier 2 arms come off but won't go back on; which way to fix it waits on a call in `PROGRESS.md`, "Decisions pending".
 - (i029) **A repeatable singleplayer crash test:** a `tools/client-test` script doing what was done by hand here (link, `kill -9`, reload), because no GameTest can reach `level.dat`.
