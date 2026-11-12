@@ -146,9 +146,9 @@ public final class AnchorHoldGameTests {
     }
 
     /**
-     * An Anchor holds only a station an Anchor assembled (the owner's answer of 2026-11-12): charged and switched to hold aboard a
-     * ship built another way, it reads "Not a station yet", holds nothing, tells nothing and uses no energy, and the ship drifts.
-     * Once the ship is its station, the same Anchor stops it.
+     * An Anchor holds only a station (the owner's answers of 2026-11-12): charged and switched to hold aboard a ship built another
+     * way, it reads "Not a station yet", holds nothing, tells nothing and uses no energy, and the ship drifts. Once the ship is a
+     * station, the same Anchor stops it, though another heart assembled it: a Station Core, or an Anchor no longer aboard.
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_own_station")
     public static void anAnchorHoldsOnlyItsOwnStation(GameTestHelper helper) {
@@ -166,16 +166,17 @@ public final class AnchorHoldGameTests {
                     deck.remove(space);
                     throw failed;
                 }
-                StationAssembly.mark(deck.ship(), anchor);
+                // Another heart's station: a Station Core that is not aboard assembled it.
+                StationAssembly.mark(deck.ship(), new com.voidreclaimer.station.StationCoreBlockEntity(anchor.getBlockPos(), ModBlocks.STATION_CORE.get().defaultBlockState()));
                 helper.runAfterDelay(5, () -> {
-                    String after = String.format(Locale.ROOT, "once its station: speed %.5f, holds %s, state %d, events %s", speed(deck), anchor.holds(), anchor.state(), eventsOf(deck));
+                    String after = String.format(Locale.ROOT, "once a station: speed %.5f, holds %s, state %d, events %s", speed(deck), anchor.holds(), anchor.state(), eventsOf(deck));
                     List<String> events = eventsOf(deck);
                     double left = speed(deck);
                     boolean holds = anchor.holds();
                     int state = anchor.state();
                     deck.remove(space);
                     helper.assertTrue(left == 0.0 && holds && state == AnchorRules.HOLDING && events.equals(List.of("anchored " + deck.ship().getUniqueId())),
-                            "an Anchor did not hold its own station: " + after);
+                            "an Anchor did not hold a station another heart assembled: " + after);
                     helper.succeed();
                 });
             });

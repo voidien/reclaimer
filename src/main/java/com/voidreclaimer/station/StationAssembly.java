@@ -277,6 +277,12 @@ public final class StationAssembly {
         ship.setUserDataTag(data);
     }
 
+    /** Whether {@code ship} was assembled as a station, by any heart. */
+    public static boolean isStation(ServerSubLevel ship) {
+        CompoundTag data = ship.getUserDataTag();
+        return data != null && data.getBoolean(STATION_TAG);
+    }
+
     /** The id of the heart that assembled {@code ship} into a station, or null for a ship that is no station. */
     @Nullable
     public static UUID heartOf(ServerSubLevel ship) {
