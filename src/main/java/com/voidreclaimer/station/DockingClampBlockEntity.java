@@ -286,7 +286,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         setChanged();
         set(Status.DOCKED);
         // Last, with the clamp as it will stay: a listener reads a clamp that holds the ship.
-        NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, worldPosition, station.getUniqueId(), vessel, dockedName, landing));
+        NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, worldPosition, station.getUniqueId(), vessel, dockedName, blocks, landing));
         return Status.DOCKED;
     }
 

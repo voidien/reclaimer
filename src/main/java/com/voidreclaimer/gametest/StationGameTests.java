@@ -986,6 +986,7 @@ public final class StationGameTests {
                     var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
                     body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
                     helper.runAfterDelay(5, () -> {
+                        List<BlockPos> aboard = StationAssembly.blocksOf(space, visitor);
                         var docked = clamp.dock();
                         helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
                         var told = dockings(name);
@@ -997,6 +998,10 @@ public final class StationGameTests {
                         helper.assertTrue(in.getBlocks().size() == 3 && in.getBlocks().contains(clamp.front())
                                 && in.getBlocks().stream().allMatch(at -> space.getBlockState(at).is(Blocks.STONE) && clamp.holds(at)),
                                 "the docking's blocks are not the three-stone bar in the station: " + in.getBlocks());
+                        // Each block's old place in the ship's plot leads to its new one; a place that was no block of the ship leads nowhere.
+                        helper.assertTrue(aboard.size() == 3 && aboard.stream().map(in::getLanding).collect(java.util.stream.Collectors.toSet()).equals(java.util.Set.copyOf(in.getBlocks()))
+                                && in.getLanding(clampPos) == null,
+                                "the docking's landings for " + aboard + " read " + aboard.stream().map(in::getLanding).toList() + ", its blocks " + in.getBlocks());
                         // No Helm flew this ship in under a script: the dock is no autopilot command's end.
                         helper.assertTrue(TestEventListeners.AUTOPILOTS_ENDED.stream().noneMatch(event -> was.equals(event.getShip())),
                                 "a ship docked by hand was told as an autopilot command's end");

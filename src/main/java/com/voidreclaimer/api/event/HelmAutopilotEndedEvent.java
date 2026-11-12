@@ -62,8 +62,16 @@ public class HelmAutopilotEndedEvent extends Event {
     private final UUID ship;
     private final String command;
     private final String reason;
+    @Nullable
+    private final BlockPos movedTo;
 
     public HelmAutopilotEndedEvent(ServerLevel level, BlockPos helm, @Nullable UUID ship, String command, String reason) {
+        this(level, helm, ship, command, reason, null);
+    }
+
+    /** An end that moved the Helm: {@code movedTo} is its block now ({@link #getMovedTo}). */
+    public HelmAutopilotEndedEvent(ServerLevel level, BlockPos helm, @Nullable UUID ship, String command, String reason, @Nullable BlockPos movedTo) {
+        this.movedTo = movedTo == null ? null : movedTo.immutable();
         this.level = level;
         this.helm = helm.immutable();
         this.ship = ship;
@@ -78,6 +86,16 @@ public class HelmAutopilotEndedEvent extends Event {
     /** The Helm's block: in its ship's plot when it is built into one. */
     public BlockPos getHelm() {
         return helm;
+    }
+
+    /**
+     * Where the Helm is now, when the end moved it: after {@link #DOCKED}, its block in the station's plot, where the vessel's
+     * blocks went ({@link #getHelm} is then where it was, in the vessel's plot, which is empty by now). Null for every other end,
+     * and for a dock that did not say where the blocks went.
+     */
+    @Nullable
+    public BlockPos getMovedTo() {
+        return movedTo;
     }
 
     /** The ship the Helm is built into, by Sable's id for it; null for a Helm on no ship, which keeps a command and flies nothing. */
