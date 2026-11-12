@@ -103,6 +103,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A docking an addon can refuse.** `ShipDockedEvent` comes after the ship is docked and cannot be cancelled. A second, cancellable event just before the blocks move would let an addon or a datapack script refuse a docking (a locked port, a toll). Not built: say if you want it.
 - **Tell the docked ship too.** `vr_docked` goes only to the clamp's computers. The visiting ship's Helm already answers `isDocked()` and `getDockedTo()`; it could also hear `vr_docked` (the station's name) and `vr_undocked`, so a ship's own computer can shut its engines down on arrival. Not built: say if you want it.
 - A fifth Anchor state, "Not this Anchor's station", for an Anchor aboard a ship it did not assemble, with a hover that says to set the ship down and assemble from this Anchor. Today it reads "Not a station yet".
+- Other blocks that could send the same notice: a Relay or a Gravity Generator that goes dark, a Helper Drone out of charge, a full Railgun Catcher. Each is one line on the server now.
+- A short sound with a warning notice, so it is noticed while flying.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -3319,6 +3321,19 @@ The owner's answer to `n1112a-anchor-two`: "Share one upkeep between them".
 - An Anchor that runs empty stops sharing at its next tick; for that one tick the others do not cover its part.
 - Each Anchor counts the station's blocks on its own ten-second clock, so for up to ten seconds after the station grows past its limit two Anchors can split two slightly different upkeeps.
 - Two Anchors sharing were not seen in a client.
+
+## Station Anchor: its warnings are toasts, not chat (2026-11-12)
+The owner's answer to `n1112c-anchor-low`: "A toast or HUD warning instead of chat".
+- `network/NoticePayload(title, body, warning)`, server to client, and `client/screen/NoticeToast`: a kit card like the milestone toast, the title in the caution amber when it warns, gone after 10 s times Notification Time. Any block can send one; the Anchor is the first.
+- `StationAnchorBlockEntity.tellOwner` sends it in place of a chat line: the station's name as the title, then "Anchor reserve at N%: about T s of holding left. Feed it Forge Energy or the station drifts." or "Anchor reserve empty. The station drifts until the Anchor has charge." (lang keys `toast.void_reclaimer.station_anchor.low` and `.empty`; the two `message.` keys are gone). When and how often it warns is unchanged.
+- Test: `AnchorScreenGameTests.theAnchorsScreenShowsItsReserveAndItsOwnerIsWarned` now records the notices; the sequence it asks for is the same (low; low, empty; no more from a trickle; low again).
+- Fault check (the notice not sent): caught, with "under the low share the owner heard []".
+- Seen in the client, in the showcase world: with the Anchor's reserve set to 24,000 and then 5 FE, two cards came up at the top right, "Showcase station_anchor" in amber over "Anchor reserve at 23%: about 119 s of holding left. Feed it Forge Energy or the station drifts.", and the empty one under it.
+
+## Known issues: the notice toast (2026-11-12)
+- A notice sent while Photo Mode's screen is open waits and shows when it closes.
+- The time left is in seconds only ("about 119 s"); the Anchor's screen says minutes.
+- The owner hears nothing when offline, as before, and no sound plays.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
