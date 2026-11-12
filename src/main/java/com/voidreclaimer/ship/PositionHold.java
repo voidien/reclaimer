@@ -9,7 +9,11 @@ import org.joml.Vector3dc;
  *
  * <p>Each of the ship's three axes on its own, as the dampener works: the wanted speed points at the spot, falls with the distance,
  * and is never more than the thrusters against it could stop in the distance left. An axis the ship cannot push along both ways is
- * left alone: it could not get there, or could not stop there.
+ * not flown: it could not get there, or could not stop there (the dampener still stops what drift it can on it).
+ *
+ * <p>The dampener is a loop of its own: it opens the thrusters by the drift from the wanted speed, full at {@code HOLD_RAMP}. A hold
+ * that asked for speed faster than that loop can follow would swing past its spot, so a weak axis closes more gently
+ * ({@link Rules#damping}).
  */
 public final class PositionHold {
     private PositionHold() {}
@@ -21,9 +25,11 @@ public final class PositionHold {
      * @param topSpeed the most the hold ever asks for, blocks a second
      * @param braking  the share of the thrusters' braking the approach counts on, 0 to 1: the rest is in hand
      * @param arrived  nearer than this, in blocks, an axis is there and nothing is asked
+     * @param damping  an axis closes no faster, for each block, than its weaker thrust (blocks a second each second) over this: 4 times
+     *                 the dampener's ramp keeps the two loops from swinging past the spot
      */
-    public record Rules(double closing, double topSpeed, double braking, double arrived) {
-        public static final Rules DEFAULT = new Rules(1.0, 8.0, 0.5, 0.01);
+    public record Rules(double closing, double topSpeed, double braking, double arrived, double damping) {
+        public static final Rules DEFAULT = new Rules(1.0, 8.0, 0.5, 0.01, 4.0 * HelmBlockEntity.HOLD_RAMP);
     }
 
     /**
@@ -48,6 +54,7 @@ public final class PositionHold {
         }
         // From speed v a brake of a stops in v * v / 2a blocks.
         double stoppable = Math.sqrt(2.0 * brake * rules.braking() * distance);
-        return Math.signum(offset) * Math.min(rules.topSpeed(), Math.min(rules.closing() * distance, stoppable));
+        double closing = Math.min(rules.closing(), Math.min(brake, push) / rules.damping());
+        return Math.signum(offset) * Math.min(rules.topSpeed(), Math.min(closing * distance, stoppable));
     }
 }

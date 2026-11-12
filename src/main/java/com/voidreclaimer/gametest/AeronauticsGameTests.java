@@ -2470,6 +2470,16 @@ public final class AeronauticsGameTests {
         }, log -> then.accept(found[0]));
     }
 
+    /** Runs {@code look} on each of the next {@code ticks} ticks: a new task each tick, each asking for the next (the `gametest` skill). */
+    private static void eachTick(GameTestHelper helper, int ticks, Runnable look) {
+        if (ticks > 0) {
+            helper.runAfterDelay(1, () -> {
+                look.run();
+                eachTick(helper, ticks - 1, look);
+            });
+        }
+    }
+
     private static org.joml.Vector3d noseOf(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
         return com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
     }
@@ -2670,17 +2680,28 @@ public final class AeronauticsGameTests {
     /**
      * CC item 2, PR G: {@code holdPosition(x, y, z)} takes a ship to a spot. The rig's ship is told to hold a spot six blocks north
      * and two east of its Helm, its script's dampener off (the command's own hold must do it): 150 ticks on the Helm is within half a
-     * block of it and the ship is still. Not three numbers, or one that is no number, is an error.
+     * block of it and the ship is still, and on the way the Helm was never more than a quarter block past it. Not three numbers, or one that is no number, is an error.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aScriptsHoldPositionTakesTheShipToASpot(GameTestHelper helper) {
         var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
         net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[3];
         double[] speed = {Double.NaN};
+        // How far past the spot the Helm ever was, along the way it came, and how far from that line.
+        double[] past = {0.0, 0.0};
         String[] refused = new String[2];
         autopilotShip(helper, new BlockPos(352_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
             at[0] = helm.worldSpot();
             at[1] = at[0].add(2, 0, -6);
+            net.minecraft.world.phys.Vec3 way = at[1].subtract(at[0]).normalize();
+            eachTick(helper, 148, () -> {
+                net.minecraft.world.phys.Vec3 now = helm.worldSpot();
+                if (now != null) {
+                    double along = now.subtract(at[1]).dot(way);
+                    past[0] = Math.max(past[0], along);
+                    past[1] = Math.max(past[1], now.subtract(at[1]).subtract(way.scale(along)).length());
+                }
+            });
             try {
                 peripheral.holdPosition(helm, computer, java.util.Optional.of(1.0), java.util.Optional.of(2.0), java.util.Optional.empty());
             } catch (dan200.computercraft.api.lua.LuaException e) {
@@ -2706,6 +2727,8 @@ public final class AeronauticsGameTests {
                 helper.fail("the Helm was never read");
             } else if (!"holdPosition takes no numbers (here) or three (x, y, z)".equals(refused[0]) || !"bad argument #2 (number expected, got nan)".equals(refused[1])) {
                 helper.fail("two numbers were answered with " + refused[0] + ", and not a number with " + refused[1]);
+            } else if (past[0] > 0.25) {
+                helper.fail("sent to " + at[1] + " from " + at[0] + ", the Helm swung " + past[0] + " blocks past it");
             } else if (at[2].distanceTo(at[1]) > 0.5) {
                 helper.fail("sent to " + at[1] + " from " + at[0] + ", 150 ticks on the Helm is at " + at[2] + ", " + at[2].distanceTo(at[1]) + " blocks off");
             } else if (speed[0] > 0.1) {
