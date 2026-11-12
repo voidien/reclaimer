@@ -862,6 +862,21 @@ public final class ModCommands {
                         .then(Commands.literal("unread")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> replicatorUnread(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                .then(Commands.literal("systems")
+                        .then(Commands.literal("list")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> listSystems(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("forget")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("id", ResourceLocationArgument.id())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
+                                                        com.voidreclaimer.body.SystemsLog.data(EntityArgument.getPlayer(ctx, "player")).online().stream()
+                                                                .map(com.voidreclaimer.body.OnlineSystems.Entry::id), builder))
+                                                .executes(ctx -> forgetSystem(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        ResourceLocationArgument.getId(ctx, "id"))))))
+                        .then(Commands.literal("clear")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> clearSystems(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("core")
                         .then(Commands.literal("list")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -1300,6 +1315,47 @@ public final class ModCommands {
         String line = com.voidreclaimer.debug.UnreadReadout.replicator(data.unreadJobs(), data.unreadItems());
         source.sendSuccess(() -> Component.literal(line), false);
         return data.unreadJobs().size() + data.unreadItems().size();
+    }
+
+    /** The player's log of systems that came online, oldest first (debug/SystemsReadout). Returns how many it holds. */
+    private static int listSystems(CommandSourceStack source, ServerPlayer player) {
+        com.voidreclaimer.body.OnlineSystems log = com.voidreclaimer.body.SystemsLog.data(player);
+        for (String line : com.voidreclaimer.debug.SystemsReadout.lines(log)) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return log.online().size();
+    }
+
+    /**
+     * Takes every entry with {@code id} out of the player's log of systems online and sends the log to the player. The server's next look
+     * (about once a second) logs it again if the body still has it, with its event, as the first time. Returns how many entries went.
+     */
+    private static int forgetSystem(CommandSourceStack source, ServerPlayer player, ResourceLocation id) {
+        com.voidreclaimer.body.OnlineSystems log = com.voidreclaimer.body.SystemsLog.data(player);
+        com.voidreclaimer.body.OnlineSystems after = log.without(id);
+        int gone = log.online().size() - after.online().size();
+        if (gone == 0) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + "'s log of systems online has no " + id));
+            return 0;
+        }
+        storeSystems(player, after);
+        source.sendSuccess(() -> Component.literal("Forgot " + id + " in " + player.getScoreboardName()
+                + "'s log of systems online; the next look logs it again if the body has it"), true);
+        return gone;
+    }
+
+    /** Empties the player's log of systems online; the server's next look logs the body's frame and sensors again. Returns how many went. */
+    private static int clearSystems(CommandSourceStack source, ServerPlayer player) {
+        int gone = com.voidreclaimer.body.SystemsLog.data(player).online().size();
+        storeSystems(player, com.voidreclaimer.body.OnlineSystems.EMPTY);
+        source.sendSuccess(() -> Component.literal("Cleared " + gone + (gone == 1 ? " system" : " systems") + " from " + player.getScoreboardName()
+                + "'s log of systems online; the next look logs the body's frame and sensors again"), true);
+        return gone;
+    }
+
+    private static void storeSystems(ServerPlayer player, com.voidreclaimer.body.OnlineSystems log) {
+        player.setData(ModAttachments.ONLINE_SYSTEMS, log);
+        player.syncData(ModAttachments.ONLINE_SYSTEMS);
     }
 
     private static int chargeCores(CommandSourceStack source, ServerPlayer player) {

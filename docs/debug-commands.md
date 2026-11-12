@@ -37,6 +37,9 @@ Socket names and module kinds tab-complete.
 | `core charge <player>` | Fills every Backup Core the player owns |
 | `replicator unreadable <player>` | Queues a job whose result can't be read back and that took nothing, behind what is queued: the queue marks it, and it is given back when it reaches the front |
 | `replicator unread <player>` | How many queued jobs and output items the player's Replicator keeps that can't be read, as saved: above none, an addon is missing |
+| `systems list <player>` | The player's log of systems that came online (`online_systems`, the Journal's rows), oldest first: kind and id (`debug/SystemsReadout`) |
+| `systems forget <player> <id>` | Takes every entry with that id, frame or sensor, out of the log; the server's next look (about a second) logs it again if the body still has it, with its `SystemOnlineEvent`, as the first time |
+| `systems clear <player>` | Empties the log; the next look logs the body's frame and sensors again |
 
 ### Move progress
 | Command | What it does |
