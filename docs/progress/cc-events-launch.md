@@ -7,3 +7,6 @@
 - Tests: GameTests `CCPeripheralGameTests.aListeningComputerHearsAProbeFired` (a refused shot queues nothing; a real shot gives one event with the target and the drone shell) and `LaunchComplexGameTests.aListeningComputerHearsALaunch` (one truss launched gives one event reading 0 satellites, 1 truss).
 - **Not tested:** the two zeros of a cancelled launch (the test listener cancels by the controller's x, which `cancelledLaunchStillUsesThePayload` owns).
 - **In-game check still to do** (needs the client): a real computer on each block.
+- **Fault checks (`tools/fault.py`), each caught by its test:** the probe's handler at the highest priority (it then tells of a refused shot); the target's x sent as 0; the Probe Launcher's `listen` answering `false`; the trusses sent as 0; the launch queued one block above the controller; the Launch Controller's `listen` answering `false`.
+- `CCPeripheralGameTests`, `LaunchComplexGameTests` and `ProbeLauncherGameTests` pass whole.
+- **No reviewer agent** (rule 9): no saved data, no networking and no new extension point.

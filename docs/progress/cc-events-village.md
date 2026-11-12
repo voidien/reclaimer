@@ -8,3 +8,5 @@
 - Tests: GameTests `ClimateShieldGameTests.aListeningComputerHearsAPylonCharged` (nothing after one tick's charge, one event when full) and `MonolithGameTests.aListeningComputerHearsItsVillage` (the four events in order with their values; a house only begun and a tribute the test listener stops tell nothing; a computer that never listened hears nothing).
 - **In-game check still to do** (needs the client): a real computer on each block.
 - **No reviewer agent** (rule 9): no saved data, no networking, no new extension point.
+- **Fault checks (`tools/fault.py`), each caught by its test:** the pylon's event queued one block above it; the pylon's `listen` answering `false`; the Monolith's rise queued one block above; the house's design sent as an empty string; the villager's arrival queued one block above; the tribute's handler at the highest priority (it then tells of a stopped tribute); the tribute's items sent empty.
+- `ClimateShieldGameTests`, `MonolithGameTests` and `CCPeripheralGameTests` pass whole.
