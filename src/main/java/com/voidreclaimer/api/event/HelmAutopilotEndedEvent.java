@@ -16,6 +16,16 @@ import net.neoforged.bus.api.Event;
  * <p>Posted from the Helm's own tick. Told only, nothing to change.
  */
 public class HelmAutopilotEndedEvent extends Event {
+    /** A reason: the vessel the command kept pace with is too far off or gone, or no Docking Clamp is in range any more. */
+    public static final String OUT_OF_RANGE = "out_of_range";
+    /**
+     * A reason: the Docking Clamp {@code approachDock} flew in to took the vessel. The vessel is then no more, its blocks the station's:
+     * {@link #getHelm} is where the Helm stood in the vessel's plot, and {@link #getShip} the vessel's id that was.
+     */
+    public static final String DOCKED = "docked";
+    /** A reason: the Docking Clamp {@code approachDock} flew in to turned the vessel away (not lined up, or no room to land). */
+    public static final String REFUSED = "refused";
+
     private final ServerLevel level;
     private final BlockPos helm;
     @Nullable
@@ -40,18 +50,18 @@ public class HelmAutopilotEndedEvent extends Event {
         return helm;
     }
 
-    /** The ship the Helm is built into, by Sable's id for it, or null for a Helm on no ship. */
+    /** The ship the Helm is built into, by Sable's id for it. Never null today: only a Helm on a ship flies. */
     @Nullable
     public UUID getShip() {
         return ship;
     }
 
-    /** The command that ended, by the name of the Lua function that gives it: {@code "matchVelocity"}. */
+    /** The command that ended, by the name of the Lua function that gives it: {@code "matchVelocity"} or {@code "approachDock"}. */
     public String getCommand() {
         return command;
     }
 
-    /** How it ended, a word: {@code "out_of_range"} (the matched vessel is too far off, or gone). More may come with more commands. */
+    /** How it ended, a word: {@link #OUT_OF_RANGE}, {@link #DOCKED} or {@link #REFUSED}. More may come with more commands. */
     public String getReason() {
         return reason;
     }

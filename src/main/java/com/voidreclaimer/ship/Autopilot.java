@@ -16,11 +16,11 @@ import org.joml.Vector3dc;
  */
 public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition, Autopilot.MatchVelocity {
     /** How a command ends when the vessel it keeps pace with is too far off, or gone. */
-    String OUT_OF_RANGE = "out_of_range";
+    String OUT_OF_RANGE = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.OUT_OF_RANGE;
     /** How a command ends when the Docking Clamp it flew in to took the vessel. */
-    String DOCKED = "docked";
+    String DOCKED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.DOCKED;
     /** How a command ends when the Docking Clamp it flew in to turned the vessel away. */
-    String REFUSED = "refused";
+    String REFUSED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.REFUSED;
 
     /**
      * What a command is told of the vessel each tick.
