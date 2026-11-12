@@ -229,6 +229,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Check the api's signatures by reflection** (the reviewer's idea). A unit test that loads the compiled `com.voidreclaimer.api` classes and walks every public and protected method, field, constructor, supertype and generic argument, failing on any `com.voidreclaimer.*` type outside `api`. It turns "in signatures" versus "only in bodies" (kept by hand in "The api jar") into a checked fact, and it catches wildcard imports, which `ApiReachesTest`'s regex misses.
 - **A signature snapshot that enforces the version bump** (the reviewer's idea). A sorted list of the api's public signatures in a text file; a test fails when a signature goes or changes while `API_VERSION` stays the same (additions only need the file refreshed). The "raise it when..." rule becomes mechanical, so a future refactor cannot forget the bump.
 - **A way to skip look-only changes without the game jar** (the reviewer's idea). `boolean sameParts(BodyParts other)`, or a documented `equals`, so a `BodyChangedEvent` listener can ignore a change of look.
+- **One `/vrphoto screen` entry per state** for the pictures that have several: the Backup Core dark and full, the Anchor holding and empty, the Monolith's five archive states. A name like `backup_core_dark` would show the line that is hardest to reach in the game.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -632,6 +633,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The name `BodyParts`, not `BodyView`:** a record `body.BodyView` (the body with its chassis, stats and sizes; 23 files) already exists.
 - **`API_VERSION` 2.** An addon built against version 1 breaks, by design: the descriptors changed.
 - **Left off `BodyParts`:** `module(Mount)`, `modules()`, `cosmetics()`, `pending()` and `unread()`, because `Mount` and `Cosmetics` would leak the game's classes again. A `module(socket, kind, index)` read could carry the first two.
+- **Where the made-up core stands.** Default taken: where the player stands, so the "dark" line is the real sky light of that place. The Artificial Mass picture stands at the origin; that place may lie in an unloaded chunk, which would read dark whatever the light is.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4675,6 +4677,22 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The workshop repo's `new-addon` skill (lines 40 to 42) still says four api types leak. It is the owner's repo and was not touched.
 - `BodyParts.sections()` and `fittedModules()` are unmodifiable views (a change throws) over the body's own stacks, as `BodyData` gave them before. The stacks themselves could still be changed by an addon: read-only for them is a rule in the javadoc, not enforced. A body is immutable otherwise (`Bodies.store` replaces it), so a listener holding `getPrevious()` keeps seeing the old body.
 - `BodyChangedEvent` also fires for a change of look, which `BodyParts` does not show: previous and current read the same then. The event's javadoc and its doc row say so.
+
+## The Backup Core screen opens with made-up numbers (2026-11-12, i072 part 3, PR B)
+- `/vrphoto screen backup_core` opens the Backup Core screen over a core that stands in no world: the name "Hadar Station Outer Core" (24 letters, the longest `setName` keeps, so the name box is as full as it gets), two of three charges and the sunlight bar at 60%. It is the 14th name, over the 10th of our 14 screens. The screens left with no opener are the photo tool, the module wheel, the Fabricator and the Probe.
+- The screen closed itself on its first tick unless the client level held a core at its place within reach. `BackupCoreScreen.picture(core)` keeps the made-up core in a `shown` field, `core()` returns it, and `tick()` skips the reach test for it; the real screen reads the world as before. `DebugScreens.backupCore` builds the core with its setters and puts the sunlight progress in through the update tag, as the server sends it (there is no setter). That progress counts light-ticks (a full charge is the config's ticks times full sky light), which the first try got wrong: the bar stood at 4%, seen in a client. `backupCoreSunProgress` is now a small function with a unit test.
+- The core stands where the player does, so the "dark" line under the bar is the sky light of that place; in the test world no line shows, since it is lit there. The Charge button's grey and its reason read the player's real dust, as in the game.
+- Rename and Charge still send their orders, for a core that does not exist (its place is the player's), which the server turns down: it checks owner and distance. Charge clicked in a client: the picture stays open and the log shows nothing new.
+- `DebugScreensTest`: the Backup Core's reason for having no opener is gone, so the scan now fails if the opener goes; the made-up name must be exactly `MAX_NAME_LENGTH` long; the progress must read 60% through `CoreCharging.fraction` for three tick counts; and, new, the `screen` row of `docs/debug-commands.md` must say every name `ENTRIES` has (the row was kept by hand).
+- Docs: the `screen` row in `docs/debug-commands.md`, "Screens with made-up data" in `docs/design/ui.md`, and the (i072) line in `docs/approved-ideas.md`, narrowed to the Fabricator and Probe.
+- Fault-checked: 8 of 8 caught, all by the unit tests in `DebugScreensTest`: the made-up name at 25 letters and at 10 (the name test), the sunlight progress without the light factor and at three quarters instead of three fifths (the progress test), the opener's `picture` call removed (the scan: no opener and no reason), the entry named with a space (the one-word names test), the Backup Core's reason for having no opener put back (the scan: "has an opener now"), and `backup_core` taken out of the doc row (the docs test).
+- Seen in a game (the headless client at 427 x 240): the picture open for as long as I looked, the name filling its box, two of three charges, the bar at 60% (180 of 300 pixels in the shot), `gui` listing four widgets with "No overlaps", and the Charge button clicked with the picture staying open.
+
+## Known issues
+- The Fabricator and Probe screens still have no opener (`DebugScreensTest` names them). The Probe needs a made-up menu and chart view; the Fabricator is 675 lines.
+- The picture shows one state: lit, two of three charges, a player who can afford a charge. The "dark" line, a full core (every charge, no bar) and a core the player cannot pay for have no picture of their own.
+- A picture that closes itself (a faulted `tick()`) is client-only logic that no unit test reaches: the client check is what covers it, and it was not fault-run.
+- An entry removed from `DebugScreens.ENTRIES` while its opener method stays is not caught (the scan reads the source, not the list).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

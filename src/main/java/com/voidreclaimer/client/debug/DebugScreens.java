@@ -1,9 +1,11 @@
 package com.voidreclaimer.client.debug;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyInventoryMenu;
 import com.voidreclaimer.client.screen.ArtificialMassScreen;
 import com.voidreclaimer.client.screen.AssemblyScreen;
+import com.voidreclaimer.client.screen.BackupCoreScreen;
 import com.voidreclaimer.client.screen.BodyInventoryScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
@@ -11,6 +13,8 @@ import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
 import com.voidreclaimer.client.screen.StationCoreScreen;
+import com.voidreclaimer.core.BackupCoreBlockEntity;
+import com.voidreclaimer.core.CoreCharging;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
@@ -59,6 +63,8 @@ import net.minecraft.world.item.Items;
 public final class DebugScreens {
     /** Above anything a server hands out ({@code ServerPlayer.nextContainerCounter} wraps at 100). */
     static final int FAKE_ID = 126;
+    /** The made-up core's name: as long as a core's name goes ({@code BackupCoreBlockEntity.MAX_NAME_LENGTH}), so the name box is as full as it gets. */
+    static final String BACKUP_CORE_NAME = "Hadar Station Outer Core";
 
     /** A screen that can be opened with made-up data: the name after {@code /vrphoto screen}, what it shows, and how it is made. */
     public record Entry(String name, String about, Function<Minecraft, Screen> make) {}
@@ -75,6 +81,7 @@ public final class DebugScreens {
             new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
+            new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", DebugScreens::backupCore),
             new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
                     mc -> new ReplicatorScreen(ReplicatorScreen.Start.RECIPES)),
             new Entry("journal", "the Codex at its Journal tab, with the logs the player has really read", mc -> new ReplicatorScreen(ReplicatorScreen.Start.JOURNAL)),
@@ -239,6 +246,24 @@ public final class DebugScreens {
         generator.energy().receiveEnergy(generator.energyCapacity(), false);
         GravityGeneratorMenu menu = new GravityGeneratorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
         return GravityGeneratorScreen.picture(menu, mc.player.getInventory(), ModBlocks.GRAVITY_GENERATOR.get().getName(), generator);
+    }
+
+    /** A core that stands where the player does, as the server would send it: the sky light the screen explains is the light of this place. */
+    private static Screen backupCore(Minecraft mc) {
+        BackupCoreBlockEntity core = new BackupCoreBlockEntity(mc.player.blockPosition(), ModBlocks.BACKUP_CORE.get().defaultBlockState());
+        core.setName(BACKUP_CORE_NAME);
+        core.setCharges(2);
+        // The sunlight progress has no setter: it reaches a client in the update tag, as the server sends it.
+        HolderLookup.Provider registries = mc.level.registryAccess();
+        CompoundTag tag = core.saveCustomOnly(registries);
+        tag.putInt("sun_progress", backupCoreSunProgress(Config.CORE_SUN_TICKS.get()));
+        core.loadWithComponents(tag, registries);
+        return BackupCoreScreen.picture(core);
+    }
+
+    /** Three fifths of the way to a core's next charge. The progress counts light-ticks: a full charge is the config's ticks times full sky light. */
+    static int backupCoreSunProgress(int ticksPerCharge) {
+        return (int) ((long) ticksPerCharge * CoreCharging.FULL_SKY_LIGHT * 3 / 5);
     }
 
     private static Screen artificialMass(Minecraft mc) {
