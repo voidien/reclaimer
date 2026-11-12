@@ -71,7 +71,7 @@ public final class SchematicGameTests {
     /** Nothing but a schematic reaches what it teaches. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void onlyASchematicTeaches(GameTestHelper helper) {
-        BlockPos at = new BlockPos(202_400, 300, 8);
+        BlockPos at = new BlockPos(202_432, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             try {

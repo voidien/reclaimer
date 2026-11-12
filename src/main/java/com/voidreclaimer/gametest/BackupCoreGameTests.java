@@ -181,7 +181,7 @@ public final class BackupCoreGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void deathMarkerClearsOnArrival(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(60_000, 80, 0);
+        BlockPos origin = new BlockPos(60_064, 80, 0);
         NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 50.5, origin.getY(), origin.getZ() + 0.5);
             ServerLevel space = player.serverLevel();

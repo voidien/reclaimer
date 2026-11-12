@@ -205,7 +205,7 @@ public final class AsteroidGameTests {
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void eachAsteroidStoneDropsTheRealBlock(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BlockPos pos = ROCK_AREA.offset(4, 0, 0);
+        BlockPos pos = ROCK_AREA.offset(32, 0, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
             var veins = space.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.ASTEROID_VEIN);
             for (ModBlocks.AsteroidStone stone : ModBlocks.STONE_TYPES) {
