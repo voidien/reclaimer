@@ -116,6 +116,19 @@ public final class TestEventListeners {
     /** The hits of ships with the test names above, in order, for the tests to read. */
     public static final java.util.List<com.voidreclaimer.api.event.ShipHitEvent> SHIP_HITS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Every Station Anchor taking hold ("anchored <ship>") and letting go ("let_go <ship>", or "let_go_empty <ship>"), in order, for the tests to read. */
+    public static final java.util.List<String> ANCHOR_EVENTS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onShipAnchored(com.voidreclaimer.api.event.ShipAnchoredEvent event) {
+        ANCHOR_EVENTS.add("anchored " + event.getShip());
+    }
+
+    @SubscribeEvent
+    static void onShipLetGo(com.voidreclaimer.api.event.ShipLetGoEvent event) {
+        ANCHOR_EVENTS.add((event.isEmpty() ? "let_go_empty " : "let_go ") + event.getShip());
+    }
+
     @SubscribeEvent
     static void onShipHit(com.voidreclaimer.api.event.ShipHitEvent event) {
         var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel());
