@@ -644,6 +644,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The builder is in the repo.** Default taken: moved (i188 is in "Build it"). The copy in `~/Projects/reclaimer-scratch/artpage/` is left as it is: it builds the same page, and it is not mine to delete.
 - **The art page at https://claude.ai/artifact/TkNAvQeh65PSQAYCdrAK2s is not re-published.** Default taken: left alone, since it is the owner's page. Building it from today's list gives 541 rows; `python3 tools/art/art_page.py OUT.html` makes the file.
 - **How the made-up Fabricator looks.** Default taken: at work, as the other pictures show their widest lines: a full queue, the front job 60% done on Forge Energy (so the status column carries both its lines), the output part full, and a pickaxe on the Grid. A Fabricator that is idle, or done and waiting for room in the output ("Output full"), has no picture of its own.
+- None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4760,6 +4761,10 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The pictures were seen at 427 x 240 only; a smaller GUI was not tried (the screen is 248 x 224, so it already fills 240 pixels of height).
 - The recipe list is the real one, so what the picture shows changes with what the viewer carries and has unlocked.
 - The idle state, the "Output full" line and an empty Grid have no picture.
+
+## The backlog drops what the owner has answered (2026-11-12)
+- `docs/approved-ideas.md`: (i022), the plain Mech preset, is gone: the owner chose "(c) the Mech chassis declares its basic body in data, core and all", and it landed (`79b8bdfd`, a Mk II core in the Mech's data). (i057), `scene ship` running dry, is gone: the owner's answer was "Leave it: debug charge is enough" (a row on the Running Decisions page, answered). (i047) loses its "wire-order replay test helper", which the owner answered "Drop it".
+- Nothing else changed: a docs-only PR, so the merge counter does not move.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
