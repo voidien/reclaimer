@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.client.screen.FabricatorScreen;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.CoreCharging;
+import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithMenu;
 import com.voidreclaimer.network.ProbeChartPayload;
@@ -35,8 +37,7 @@ class DebugScreensTest {
      */
     private static final Map<String, String> NO_OPENER = Map.of(
             "PhotoModeScreen", "the photo tool itself, which /vrphoto opens",
-            "ModuleWheelScreen", "closes itself on its first tick unless the player has tool mounts and holds the wheel key",
-            "FabricatorScreen", "reads its queue and pattern from the Fabricator at its menu's place");
+            "ModuleWheelScreen", "closes itself on its first tick unless the player has tool mounts and holds the wheel key");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -138,6 +139,38 @@ class DebugScreensTest {
         assertEquals(0, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.STATUS), "the picture shows the launcher ready: the green line that says how long the flight takes");
         assertEquals(0, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.BLIND), "blind swaps the three aim boxes for a heading: the picture shows the boxes");
         assertEquals(DebugScreens.PROBE_RANGE, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.RANGE), "the reach the screen says and the ring the map draws are one number");
+    }
+
+    @Test
+    void theFabricatorHasANumberForEveryDataSlotItsMenuHolds() {
+        Set<Integer> all = new HashSet<>();
+        for (int slot = 0; slot < FabricatorMenu.DATA; slot++) {
+            all.add(slot);
+        }
+        assertEquals(all, slotsGiven(DebugScreens.FABRICATOR_NUMBERS, "Fabricator"), "the menu holds a data slot the made-up Fabricator does not fill, or one it no longer has");
+    }
+
+    @Test
+    void theMadeUpFabricatorIsMidwayThroughAJobOnEnergyWithRoomInItsOutput() {
+        for (int[] number : DebugScreens.FABRICATOR_NUMBERS) {
+            assertTrue(number[1] >= Short.MIN_VALUE && number[1] <= Short.MAX_VALUE, "slot " + number[0] + " holds " + number[1] + ", which a data slot's 16 bits cannot carry");
+        }
+        int progress = number(DebugScreens.FABRICATOR_NUMBERS, FabricatorMenu.PROGRESS);
+        int total = number(DebugScreens.FABRICATOR_NUMBERS, FabricatorMenu.TOTAL);
+        assertTrue(progress > 0 && progress < total, "the front job is partway: its bar is part full and the status line says Working with a percentage (" + progress + " of " + total + ")");
+        assertEquals(0, number(DebugScreens.FABRICATOR_NUMBERS, FabricatorMenu.WAITING), "waiting swaps the Working line for Output full: the picture shows the job at work");
+        assertEquals(1, number(DebugScreens.FABRICATOR_NUMBERS, FabricatorMenu.POWERED), "the powered line is the widest the status column carries: the picture shows it");
+        assertEquals(DebugScreens.FABRICATOR_PROGRESS, progress, "the front job in the queue and the menu's numbers are one job");
+        assertEquals(DebugScreens.FABRICATOR_TOTAL, total, "the front job in the queue and the menu's numbers are one job");
+    }
+
+    @Test
+    void theMadeUpFabricatorsQueueIsFullAndNeverMoreThanTheConfigHoldsOrTheScreenDraws() {
+        assertEquals(8, DebugScreens.fabricatorJobCount(8), "a queue of the default size is full: Queue 8/8, never 9/8");
+        assertEquals(3, DebugScreens.fabricatorJobCount(3), "a queue the config makes smaller is full at that size");
+        assertEquals(FabricatorScreen.QUEUE_CELLS, DebugScreens.fabricatorJobCount(FabricatorScreen.QUEUE_CELLS), "the largest queue fills every cell the screen draws");
+        assertEquals(FabricatorScreen.QUEUE_CELLS, DebugScreens.fabricatorJobCount(64), "the screen draws no more jobs than it has cells");
+        assertEquals(9, FabricatorScreen.QUEUE_CELLS, "the screen draws three rows of three cells, and the config's largest queue is nine");
     }
 
     @Test

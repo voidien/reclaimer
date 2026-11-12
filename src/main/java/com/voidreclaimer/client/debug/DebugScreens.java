@@ -7,6 +7,7 @@ import com.voidreclaimer.client.screen.ArtificialMassScreen;
 import com.voidreclaimer.client.screen.AssemblyScreen;
 import com.voidreclaimer.client.screen.BackupCoreScreen;
 import com.voidreclaimer.client.screen.BodyInventoryScreen;
+import com.voidreclaimer.client.screen.FabricatorScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ProbeScreen;
@@ -16,6 +17,9 @@ import com.voidreclaimer.client.screen.StationAnchorScreen;
 import com.voidreclaimer.client.screen.StationCoreScreen;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.CoreCharging;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorJob;
+import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
@@ -27,6 +31,7 @@ import com.voidreclaimer.probe.ProbeMenu;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.Archives;
+import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.ArtificialMassBlock;
@@ -91,6 +96,10 @@ public final class DebugScreens {
             new Entry("probe", "a Probe Launcher ready to fire, at the world's far corner: a Relay, a casing, twelve coils and the widest aim its boxes take",
                     mc -> probe(mc, null)),
             new Entry("probe_map", "that Probe Launcher with its Map open: the reach as a ring and one mark of each kind", mc -> probe(mc, probeChart())),
+            new Entry("fabricator", "a Fabricator working through a full queue, the front job 60% done on Forge Energy, five stacks in its output and the recipe list the player has",
+                    mc -> fabricator(mc, false)),
+            new Entry("fabricator_grid", "that Fabricator on its Grid: an iron pickaxe laid out in the ghost cells, with what it makes and its Make and Clear buttons",
+                    mc -> fabricator(mc, true)),
             new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
                     mc -> new ReplicatorScreen(ReplicatorScreen.Start.RECIPES)),
             new Entry("journal", "the Codex at its Journal tab, with the logs the player has really read", mc -> new ReplicatorScreen(ReplicatorScreen.Start.JOURNAL)),
@@ -313,6 +322,48 @@ public final class DebugScreens {
     /** The launcher's screen over the made-up menu, with the map open when {@code chart} is given. */
     private static Screen probe(Minecraft mc, ProbeChartPayload chart) {
         return ProbeScreen.picture(probeMenu(mc), mc.player.getInventory(), ModBlocks.PROBE_LAUNCHER.get().getName(), PROBE_AIM, chart);
+    }
+
+    /** A Fabricator's numbers as its menu's client side holds them: the front job 60% done and working on Forge Energy, with room in the output. */
+    static final int FABRICATOR_PROGRESS = 36;
+    static final int FABRICATOR_TOTAL = 60;
+
+    /** A full queue: a job for every place the config gives the Fabricator, and never more than the nine cells its screen draws ("Queue 8/8", not 9/8). */
+    static int fabricatorJobCount(int queueSize) {
+        return Math.max(0, Math.min(queueSize, FabricatorScreen.QUEUE_CELLS));
+    }
+    static final int[][] FABRICATOR_NUMBERS = {{FabricatorMenu.PROGRESS, FABRICATOR_PROGRESS}, {FabricatorMenu.TOTAL, FABRICATOR_TOTAL},
+            {FabricatorMenu.WAITING, 0}, {FabricatorMenu.POWERED, 1}};
+
+    /** The made-up queue, full, with the counts a cell's corner number has to fit; the front job is the one at work. */
+    private static List<FabricatorJob> fabricatorJobs() {
+        ItemStack[] made = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.PISTON, 2), new ItemStack(Items.BREAD, 3), new ItemStack(Items.GLASS_PANE, 16),
+                new ItemStack(Items.LEVER), new ItemStack(Items.CHEST, 4), new ItemStack(Items.TORCH, 64), new ItemStack(Items.REPEATER), new ItemStack(Items.RAIL, 16)};
+        List<FabricatorJob> jobs = new ArrayList<>();
+        for (int cell = 0; cell < fabricatorJobCount(Config.FABRICATOR_QUEUE.get()); cell++) {
+            jobs.add(new FabricatorJob(VoidReclaimer.id("picture_" + cell), List.of(made[cell % made.length]), List.of(), Optional.empty(), DustCost.NONE,
+                    cell == 0 ? FABRICATOR_PROGRESS : 0, FABRICATOR_TOTAL, List.of(), List.of()));
+        }
+        return jobs;
+    }
+
+    /** An iron pickaxe laid out in the ghost cells: three ingots over two sticks. */
+    private static List<ItemStack> fabricatorPattern() {
+        ItemStack iron = new ItemStack(Items.IRON_INGOT);
+        ItemStack stick = new ItemStack(Items.STICK);
+        return List.of(iron, iron, iron, ItemStack.EMPTY, stick, ItemStack.EMPTY, ItemStack.EMPTY, stick, ItemStack.EMPTY);
+    }
+
+    /** The Fabricator over its made-up menu: five stacks in the output, a full queue and a pickaxe laid out, on its Grid or on its list. */
+    private static Screen fabricator(Minecraft mc, boolean grid) {
+        FabricatorMenu menu = new FabricatorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, FABRICATOR_NUMBERS);
+        ItemStack[] output = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.BREAD, 64), new ItemStack(Items.TORCH, 37), new ItemStack(Items.PISTON),
+                new ItemStack(Items.GLASS_PANE, 16)};
+        for (int slot = 0; slot < output.length && slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+            menu.getSlot(slot).set(output[slot].copy());
+        }
+        return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), fabricatorJobs(), grid);
     }
 
     private static Screen artificialMass(Minecraft mc) {
