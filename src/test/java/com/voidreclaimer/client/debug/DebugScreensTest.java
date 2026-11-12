@@ -8,6 +8,9 @@ import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.CoreCharging;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithMenu;
+import com.voidreclaimer.network.ProbeChartPayload;
+import com.voidreclaimer.probe.ProbeChart;
+import com.voidreclaimer.probe.ProbeMenu;
 import com.voidreclaimer.relic.Archives;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.PagedChestMenu;
@@ -33,8 +36,7 @@ class DebugScreensTest {
     private static final Map<String, String> NO_OPENER = Map.of(
             "PhotoModeScreen", "the photo tool itself, which /vrphoto opens",
             "ModuleWheelScreen", "closes itself on its first tick unless the player has tool mounts and holds the wheel key",
-            "FabricatorScreen", "reads its queue and pattern from the Fabricator at its menu's place",
-            "ProbeScreen", "draws a probe chart that only a Probe's own menu data and chart view hold");
+            "FabricatorScreen", "reads its queue and pattern from the Fabricator at its menu's place");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -117,6 +119,51 @@ class DebugScreensTest {
             assertEquals(0.6f, CoreCharging.fraction(DebugScreens.backupCoreSunProgress(ticks), ticks), 0.001f,
                     "the sunlight bar should stand at 60% when a charge takes " + ticks + " ticks: the progress counts light-ticks, ticks times full sky light");
         }
+    }
+
+    @Test
+    void theProbeHasANumberForEveryDataSlotItsMenuHolds() {
+        Set<Integer> all = new HashSet<>();
+        for (int slot = 0; slot < ProbeMenu.DATA; slot++) {
+            all.add(slot);
+        }
+        assertEquals(all, slotsGiven(DebugScreens.PROBE_NUMBERS, "Probe Launcher"), "the menu holds a data slot the made-up launcher does not fill, or one it no longer has");
+    }
+
+    @Test
+    void theMadeUpLauncherIsReadyWithItsBoxesShowingAndEveryNumberFitsADataSlot() {
+        for (int[] number : DebugScreens.PROBE_NUMBERS) {
+            assertTrue(number[1] >= Short.MIN_VALUE && number[1] <= Short.MAX_VALUE, "slot " + number[0] + " holds " + number[1] + ", which a data slot's 16 bits cannot carry");
+        }
+        assertEquals(0, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.STATUS), "the picture shows the launcher ready: the green line that says how long the flight takes");
+        assertEquals(0, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.BLIND), "blind swaps the three aim boxes for a heading: the picture shows the boxes");
+        assertEquals(DebugScreens.PROBE_RANGE, number(DebugScreens.PROBE_NUMBERS, ProbeMenu.RANGE), "the reach the screen says and the ring the map draws are one number");
+    }
+
+    @Test
+    void theMadeUpAimIsTheWidestTheBoxesTakeAndInsideTheLaunchersReach() {
+        assertEquals(9, Integer.toString(DebugScreens.PROBE_AIM.getX()).length(), "an aim box takes nine characters: the widest is a minus sign and eight digits");
+        double distance = Math.hypot(DebugScreens.PROBE_AIM.getX() - DebugScreens.PROBE_AT.getX(), DebugScreens.PROBE_AIM.getZ() - DebugScreens.PROBE_AT.getZ());
+        assertTrue(distance < DebugScreens.PROBE_RANGE, "the aim is " + distance + " blocks off, outside the reach: the line would not read ready");
+        assertTrue(Math.abs(DebugScreens.PROBE_AIM.getX()) <= 29_999_999 && Math.abs(DebugScreens.PROBE_AIM.getZ()) <= 29_999_999, "an aim past the world's edge is no aim");
+    }
+
+    @Test
+    void theMadeUpMapHasOneMarkOfEveryKindInsideTheRingAroundTheLauncher() {
+        ProbeChartPayload chart = DebugScreens.probeChart();
+        assertEquals(DebugScreens.PROBE_AT.getX(), chart.x());
+        assertEquals(DebugScreens.PROBE_AT.getY(), chart.y());
+        assertEquals(DebugScreens.PROBE_AT.getZ(), chart.z());
+        List<ProbeChart.Point> marks = chart.marks();
+        assertEquals(DebugScreens.PROBE_MARKS.length, marks.size(), "a mark was lost in the payload's flat list");
+        Set<Integer> kinds = new HashSet<>();
+        for (ProbeChart.Point mark : marks) {
+            kinds.add(mark.kind());
+            double distance = Math.hypot(mark.x() - chart.x(), mark.z() - chart.z());
+            assertTrue(distance < DebugScreens.PROBE_RANGE, "a mark " + distance + " blocks off is outside the ring");
+            assertTrue(Math.abs(mark.x()) <= 30_000_000 && Math.abs(mark.z()) <= 30_000_000, "a mark past the world's edge");
+        }
+        assertEquals(Set.of(ProbeChart.RELAY_LIT, ProbeChart.RELAY_DARK, ProbeChart.SHELL, ProbeChart.WRECK), kinds, "a kind of mark the map names has none on the picture");
     }
 
     @Test

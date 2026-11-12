@@ -48,6 +48,12 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
     private Button aimButton;
     @Nullable
     private ProbeChartView chart;
+    /** A made-up aim to show in the boxes in place of the launcher's own (the picture of {@code /vrphoto screen}), or null for the real screen. */
+    @Nullable
+    private BlockPos shownAim;
+    /** A made-up answer to the Map button, opened with the screen and then let go, or null. */
+    @Nullable
+    private ProbeChartPayload shownChart;
 
     public ProbeScreen(ProbeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -55,12 +61,25 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
         imageHeight = HEIGHT;
     }
 
+    /**
+     * The screen over a launcher that stands in no world, as {@code /vrphoto screen probe} shows it (i072): the boxes hold {@code aimed}, and
+     * the map is open at once when {@code chart} is given, as the server's answer to the Map button would open it. The buttons still send their
+     * orders, for a launcher that does not exist; the server turns them down.
+     */
+    public static ProbeScreen picture(ProbeMenu menu, Inventory inventory, Component title, BlockPos aimed, @Nullable ProbeChartPayload chart) {
+        ProbeScreen screen = new ProbeScreen(menu, inventory, title);
+        screen.shownAim = aimed;
+        screen.shownChart = chart;
+        return screen;
+    }
+
     @Override
     protected void init() {
         super.init();
         List<String> typed = boxes.stream().map(EditBox::getValue).toList();
         boxes.clear();
-        BlockPos target = minecraft.level.getBlockEntity(menu.pos()) instanceof ProbeLauncherBlockEntity launcher ? launcher.target() : null;
+        BlockPos target = shownAim != null ? shownAim
+                : minecraft.level.getBlockEntity(menu.pos()) instanceof ProbeLauncherBlockEntity launcher ? launcher.target() : null;
         int[] aimed = target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()};
         for (int axis = 0; axis < AXES; axis++) {
             EditBox box = new EditBox(font, leftPos + BOX_X + axis * BOX_STEP, topPos + ProbeMenu.AIM_Y, BOX_WIDTH, ROW_HEIGHT,
@@ -74,6 +93,10 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
         addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.map"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.MAP), leftPos + BUTTON_X, topPos + ProbeMenu.COILS_Y, BUTTON_WIDTH, ROW_HEIGHT));
         addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND), leftPos + BUTTON_X, topPos + BLIND_Y, BUTTON_WIDTH, ROW_HEIGHT));
         addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire(), leftPos + BUTTON_X, topPos + ProbeMenu.STATUS_Y, BUTTON_WIDTH, ROW_HEIGHT));
+        if (shownChart != null) {
+            chart = new ProbeChartView(shownChart, menu.value(ProbeMenu.RANGE), width, height);
+            shownChart = null;
+        }
     }
 
     @Nullable
