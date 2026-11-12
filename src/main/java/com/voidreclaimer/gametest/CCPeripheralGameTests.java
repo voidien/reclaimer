@@ -67,10 +67,31 @@ public final class CCPeripheralGameTests {
     static final class Lookup {
         final String type;
         final Set<String> methods;
+        /** CC's own peripheral object for the block, the one a computer calls; null when CC offers none. */
+        private final dan200.computercraft.api.peripheral.IDynamicPeripheral peripheral;
 
         private Lookup(String type, Set<String> methods) {
+            this(type, methods, null);
+        }
+
+        private Lookup(String type, Set<String> methods, dan200.computercraft.api.peripheral.IDynamicPeripheral peripheral) {
             this.type = type;
             this.methods = methods;
+            this.peripheral = peripheral;
+        }
+
+        /**
+         * Calls the Lua function {@code name} as {@code computer} would, through CC's peripheral object, so CC itself fills in the
+         * function's computer. Only for functions that do not need the main thread: this test has no Lua machine to wait on one.
+         */
+        Object[] call(dan200.computercraft.api.peripheral.IComputerAccess computer, String name, Object... arguments) throws LuaException {
+            int index = Arrays.asList(peripheral.getMethodNames()).indexOf(name);
+            if (index < 0) {
+                throw new LuaException("no function " + name);
+            }
+            return peripheral.callMethod(computer, task -> {
+                throw new LuaException(name + " asked for the main thread");
+            }, index, new ObjectArguments(arguments)).getResult();
         }
 
         /**
@@ -78,16 +99,36 @@ public final class CCPeripheralGameTests {
          * only), so it is reached by reflection; this is test code and fails loudly if CC changes it.
          */
         static Lookup of(ServerLevel level, BlockPos pos) {
+            return of(level, pos, false);
+        }
+
+        /**
+         * The peripheral a computer really gets: CC's own provider, which adds its built-in inventory, energy and fluid functions for
+         * the block's capabilities to ours. {@link #of(ServerLevel, BlockPos)} asks a provider of its own with none of those, so it
+         * lists our functions alone.
+         */
+        static Lookup whole(ServerLevel level, BlockPos pos) {
+            return of(level, pos, true);
+        }
+
+        private static Lookup of(ServerLevel level, BlockPos pos, boolean whole) {
             try {
-                Class<?> provider = Class.forName("dan200.computercraft.shared.peripheral.generic.GenericPeripheralProvider");
-                Object instance = provider.getConstructor().newInstance();
-                Object peripheral = provider.getMethod("getPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
-                        .invoke(instance, level, pos, Direction.UP, level.getBlockEntity(pos));
+                Object peripheral;
+                if (whole) {
+                    peripheral = Class.forName("dan200.computercraft.impl.Peripherals")
+                            .getMethod("getGenericPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
+                            .invoke(null, level, pos, Direction.UP, level.getBlockEntity(pos));
+                } else {
+                    Class<?> provider = Class.forName("dan200.computercraft.shared.peripheral.generic.GenericPeripheralProvider");
+                    Object instance = provider.getConstructor().newInstance();
+                    peripheral = provider.getMethod("getPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
+                            .invoke(instance, level, pos, Direction.UP, level.getBlockEntity(pos));
+                }
                 if (peripheral == null) {
                     return new Lookup(null, Set.of());
                 }
                 var dynamic = (dan200.computercraft.api.peripheral.IDynamicPeripheral) peripheral;
-                return new Lookup(dynamic.getType(), new TreeSet<>(Arrays.asList(dynamic.getMethodNames())));
+                return new Lookup(dynamic.getType(), new TreeSet<>(Arrays.asList(dynamic.getMethodNames())), dynamic);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("CC: Tweaked's generic peripheral provider changed", e);
             }
@@ -811,6 +852,147 @@ public final class CCPeripheralGameTests {
             level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
             helper.succeed();
         });
+    }
+
+    /** A computer in a test: it writes down the events queued on it, and can be cut off as a real one is when its block goes. */
+    private static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
+        private final String name;
+        final List<Object[]> events = new java.util.ArrayList<>();
+        boolean attached = true;
+
+        TestComputer(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public void queueEvent(String event, Object... arguments) {
+            requireAttached();
+            Object[] all = new Object[(arguments == null ? 0 : arguments.length) + 1];
+            all[0] = event;
+            if (arguments != null) {
+                System.arraycopy(arguments, 0, all, 1, arguments.length);
+            }
+            events.add(all);
+        }
+
+        @Override
+        public String getAttachmentName() {
+            requireAttached();
+            return name;
+        }
+
+        private void requireAttached() {
+            if (!attached) {
+                throw new dan200.computercraft.api.peripheral.NotAttachedException();
+            }
+        }
+
+        @Override
+        public String mount(String desiredLocation, dan200.computercraft.api.filesystem.Mount mount, String driveName) {
+            return null;
+        }
+
+        @Override
+        public String mountWritable(String desiredLocation, dan200.computercraft.api.filesystem.WritableMount mount, String driveName) {
+            return null;
+        }
+
+        @Override
+        public void unmount(String location) {}
+
+        @Override
+        public int getID() {
+            return 0;
+        }
+
+        @Override
+        public Map<String, dan200.computercraft.api.peripheral.IPeripheral> getAvailablePeripherals() {
+            return Map.of();
+        }
+
+        @Override
+        public dan200.computercraft.api.peripheral.IPeripheral getAvailablePeripheral(String name) {
+            return null;
+        }
+
+        @Override
+        public dan200.computercraft.api.peripheral.WorkMonitor getMainThreadMonitor() {
+            throw new UnsupportedOperationException("a test computer has no main thread monitor");
+        }
+    }
+
+    /**
+     * CC events (the CC track's item 1): a computer that called the Fabricator's listen() gets vr_fabricator_done when a job finishes,
+     * with the name it knows the block by, the recipe and what was made. listen() is called through CC's own peripheral object, which
+     * proves CC hands a generic source's function its computer. One that never asked, or stopped, gets nothing; one that was cut off is
+     * dropped; and the Fabricator keeps CC's built-in inventory functions.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aListeningComputerHearsAFabricatorFinish(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(271_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            Lookup lookup = Lookup.whole(level, pos);
+            requireMethods(helper, lookup, "Fabricator", "listen", "stopListening", "getJobs", "list", "pushItems");
+            TestComputer beside = new TestComputer("left");
+            TestComputer wired = new TestComputer("void_reclaimer:fabricator_0");
+            TestComputer silent = new TestComputer("right");
+            TestComputer stopped = new TestComputer("top");
+            TestComputer gone = new TestComputer("back");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "listen")[0]), "listen() did not answer true");
+                helper.assertTrue(Boolean.FALSE.equals(lookup.call(beside, "listen")[0]), "a second listen() did not answer false");
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(wired, "listen")[0]) && Boolean.TRUE.equals(lookup.call(gone, "listen")[0])
+                        && Boolean.TRUE.equals(lookup.call(stopped, "listen")[0]), "three more computers could not listen");
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(stopped, "stopListening")[0]) && Boolean.FALSE.equals(lookup.call(stopped, "stopListening")[0])
+                        && Boolean.FALSE.equals(lookup.call(silent, "stopListening")[0]), "stopListening() answered wrongly");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            gone.attached = false;
+            int listening = com.voidreclaimer.compat.cc.ListeningComputers.count(level, pos);
+            helper.assertTrue(listening == 3, listening + " computers listen, want 3");
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            player.getInventory().add(new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 2));
+            var result = com.voidreclaimer.fabricator.Fabricator.queue(player, fabricator, net.minecraft.resources.ResourceLocation.withDefaultNamespace("stick"));
+            helper.assertTrue(result == com.voidreclaimer.fabricator.FabricatorRules.Result.QUEUED, "the stick job was not queued: " + result);
+            helper.assertTrue(beside.events.isEmpty(), "an event came before the job was done: " + describe(beside));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(fabricator.jobs().isEmpty(), "the job is still in the queue"))
+                    .thenExecute(() -> {
+                        for (TestComputer computer : List.of(beside, wired)) {
+                            helper.assertTrue(computer.events.size() == 1, "a listening computer got " + describe(computer));
+                            Object[] event = computer.events.get(0);
+                            helper.assertTrue(event.length == 4 && com.voidreclaimer.compat.cc.CCEventBridge.FABRICATOR_DONE.equals(event[0])
+                                    && "vr_fabricator_done".equals(event[0]) && computer.name.equals(event[1]) && "minecraft:stick".equals(event[2])
+                                    && event[3] instanceof List<?> made && made.size() == 1 && made.get(0) instanceof Map<?, ?> item
+                                    && "minecraft:stick".equals(item.get("name")) && Integer.valueOf(4).equals(item.get("count")),
+                                    "the event reads " + describe(computer));
+                        }
+                        helper.assertTrue(silent.events.isEmpty() && stopped.events.isEmpty() && gone.events.isEmpty(),
+                                "a computer that was not listening heard: " + describe(silent) + describe(stopped) + describe(gone));
+                        int left = com.voidreclaimer.compat.cc.ListeningComputers.count(level, pos);
+                        helper.assertTrue(left == 2, "after the event " + left + " computers listen, want 2: the one cut off was kept");
+                        try {
+                            lookup.call(beside, "stopListening");
+                            lookup.call(wired, "stopListening");
+                        } catch (LuaException e) {
+                            helper.fail("Lua error: " + e.getMessage());
+                        }
+                        helper.assertTrue(com.voidreclaimer.compat.cc.ListeningComputers.count(level, pos) == 0, "the list was not emptied");
+                        TestPlayers.remove(player);
+                        level.removeBlock(pos, false);
+                        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    private static String describe(TestComputer computer) {
+        return computer.events.stream().map(Arrays::deepToString).toList().toString();
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)

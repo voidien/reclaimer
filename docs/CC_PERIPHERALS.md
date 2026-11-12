@@ -6,6 +6,24 @@ modem, and `peripheral.wrap(side)` gives you the functions below. Without CC: Tw
 Functions run on the server thread (`mainThread = true`), so they always see the block's current state. Control
 functions follow the same rules as a player: anything a computer can do, a player could do by hand or with redstone.
 
+## Events
+Some blocks tell a computer when something happens, so a script waits instead of asking over and over. Such a block has `listen()`
+and `stopListening()`, and an "Events" table below. Call `listen()` once, then wait with `os.pullEvent`:
+
+```lua
+local fabricator = peripheral.wrap("left")
+fabricator.listen()
+while true do
+  local event, side, recipe, made = os.pullEvent("vr_fabricator_done")
+  print(recipe .. " is done")
+end
+```
+
+- Every event's name starts `vr_`. Its first value is the name the computer knows the block by (a side, or a wired modem's name for
+  it), as `peripheral.getName` gives it; the event's own values follow.
+- `listen()` answers `false` if the computer was listening already, `stopListening()` `false` if it was not.
+- Listening is not saved: a script calls `listen()` again when it starts, after the computer or the world restarts.
+
 ## Factory machines (`MachinePeripheral`)
 
 | Block | Function | Returns |
@@ -380,8 +398,15 @@ A job is paid from a body, so only a player queues one. A computer reads the que
 | `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in its buffer, and its size |
 | `isPowered()` | whether its last tick of work ran on Forge Energy, and so faster |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
 | `getPattern()` | the pattern laid out in its Grid: cell number (1 to 9, row by row) to `{name, count}`, empty cells left out |
 | `getPatternRecipe()` | the crafting recipe that pattern lays out, as an id, or nil |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_fabricator_done` | the recipe's id; what went into the output, a list of `{name, count}` | a job finishes and its items are in the output |
 
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.

@@ -58,6 +58,7 @@ public final class WarmRuns {
      */
     static final List<String> SESSION_STATE = List.of(
             "com.voidreclaimer.asteroid.Fracture",
+            "com.voidreclaimer.compat.cc.ListeningComputers",
             "com.voidreclaimer.core.BackupCores",
             "com.voidreclaimer.debug.DebugAttractor",
             "com.voidreclaimer.debug.Speedway",
