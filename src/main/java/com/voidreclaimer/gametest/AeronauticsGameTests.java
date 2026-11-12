@@ -2322,6 +2322,142 @@ public final class AeronauticsGameTests {
         }));
     }
 
+    /**
+     * The autopilot's rig (CC item 2, PR F): the parking hold's ship, its pilot up from the chair, and {@code command} given to the Helm
+     * two ticks later by a test computer. The script speaks again at 80 ticks so the dead man's switch leaves it the Helm, and
+     * {@code look} reads the ship 150 ticks after the command, while it is still there.
+     */
+    private static void autopilotShip(GameTestHelper helper, BlockPos pos, java.util.function.BiConsumer<dev.ryanhcode.sable.sublevel.ServerSubLevel, com.voidreclaimer.ship.HelmBlockEntity> shove,
+                                      java.util.function.BiFunction<com.voidreclaimer.ship.HelmBlockEntity, CCPeripheralGameTests.TestComputer, Boolean> command,
+                                      java.util.function.BiConsumer<com.voidreclaimer.ship.HelmBlockEntity, dev.ryanhcode.sable.sublevel.ServerSubLevel> look,
+                                      java.util.function.Consumer<com.voidreclaimer.ship.HelmBlockEntity> then) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        com.voidreclaimer.ship.HelmBlockEntity[] found = new com.voidreclaimer.ship.HelmBlockEntity[1];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            found[0] = helm;
+            player.stopRiding();
+            shove.accept(ship, helm);
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(command.apply(helm, computer), "the command was not kept at an empty Helm");
+                helper.runAfterDelay(80, () -> {
+                    peripheral.setRcsLock(helm, computer, true);
+                    helper.runAfterDelay(70, () -> look.accept(helm, ship));
+                });
+            });
+        }, log -> then.accept(found[0]));
+    }
+
+    private static org.joml.Vector3d noseOf(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        return com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
+    }
+
+    /**
+     * CC item 2, PR F: {@code faceDirection} turns the ship. The rig's ship faces north; told to face east, its Helm swings the nose
+     * a quarter turn with the real jets and holds it there within a degree, the ship still. The command is read back, a way with no
+     * length is refused, and {@code clearAutopilot} ends it and leaves the script the Helm.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsFaceDirectionTurnsTheShip(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        org.joml.Vector3d[] nose = new org.joml.Vector3d[2];
+        double[] spin = {Double.NaN};
+        String[] said = new String[3];
+        boolean[] cleared = new boolean[1];
+        CCPeripheralGameTests.TestComputer[] script = new CCPeripheralGameTests.TestComputer[1];
+        autopilotShip(helper, new BlockPos(349_000, 200, 3_000), (ship, helm) -> nose[0] = noseOf(ship), (helm, computer) -> {
+            script[0] = computer;
+            try {
+                peripheral.faceDirection(helm, computer, 0, 0, 0);
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                said[0] = e.getMessage();
+            }
+            try {
+                boolean kept = peripheral.faceDirection(helm, computer, 30, 0, 0);
+                said[1] = String.valueOf(peripheral.getAutopilot(helm));
+                return kept && peripheral.hasControl(helm, computer);
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("faceDirection refused east: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> {
+            nose[1] = noseOf(ship);
+            spin[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getAngularVelocity(new org.joml.Vector3d()).length();
+            said[2] = String.valueOf(peripheral.getAutopilot(helm));
+            // Ending the command leaves the script the Helm; there is then none to end.
+            cleared[0] = peripheral.clearAutopilot(helm, script[0]) && peripheral.getAutopilot(helm) == null && peripheral.hasControl(helm, script[0])
+                    && !peripheral.clearAutopilot(helm, script[0]);
+        }, helm -> {
+            if (nose[0] == null || nose[1] == null) {
+                helper.fail("the ship was never read");
+            } else if (nose[0].z > -0.99) {
+                helper.fail("the rig's ship did not start facing north: " + nose[0]);
+            } else if (said[0] == null) {
+                helper.fail("a way with no length was taken as a direction");
+            } else if (!"{command=faceDirection, x=1.0, y=0.0, z=0.0}".equals(said[1]) || !said[1].equals(said[2])) {
+                helper.fail("getAutopilot said " + said[1] + ", and 150 ticks on " + said[2]);
+            } else if (nose[1].x < Math.cos(Math.toRadians(1.0))) {
+                helper.fail("told to face east, 150 ticks on the nose points " + nose[1] + ", " + Math.toDegrees(Math.acos(Math.min(1.0, nose[1].x))) + " degrees off");
+            } else if (spin[0] > STOPPED_SPIN) {
+                helper.fail("facing east the ship still turns: " + spin[0]);
+            } else if (!cleared[0]) {
+                helper.fail("clearAutopilot did not end the command and leave the script the Helm: " + helm.script());
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * CC item 2, PR F: {@code faceVelocity} keeps the nose along the way the ship goes. The ship faces north and is shoved east with
+     * the script's dampener off, so it coasts: the Helm turns the nose east. Then a pilot takes the seat, and the command is gone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsFaceVelocityTurnsTheShipTheWayItGoes(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(350_000, 200, 3_000);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        org.joml.Vector3d[] read = new org.joml.Vector3d[2];
+        String[] said = new String[2];
+        ServerPlayer[] second = new ServerPlayer[1];
+        boolean[] ended = new boolean[1];
+        autopilotShip(helper, pos, (ship, helm) -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
+                .addLinearAndAngularVelocity(new org.joml.Vector3d(3, 0, 0), new org.joml.Vector3d()), (helm, computer) -> {
+            peripheral.setDampener(helm, computer, false);
+            boolean kept = peripheral.faceVelocity(helm, computer);
+            said[0] = String.valueOf(peripheral.getAutopilot(helm));
+            return kept;
+        }, (helm, ship) -> {
+            read[0] = noseOf(ship);
+            read[1] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+            // A pilot takes the seat: the Helm is theirs, and the command does not wait for them to get up.
+            second[0] = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            helper.runAfterDelay(3, () -> {
+                ended[0] = helm.script() != null && helm.script().autopilot() == null;
+                said[1] = String.valueOf(peripheral.getAutopilot(helm));
+            });
+        }, helm -> {
+            if (second[0] != null) {
+                TestPlayers.remove(second[0]);
+            }
+            if (read[0] == null || read[1] == null) {
+                helper.fail("the ship was never read");
+            } else if (!"{command=faceVelocity}".equals(said[0])) {
+                helper.fail("getAutopilot said " + said[0]);
+            } else if (read[1].x < 2.5) {
+                helper.fail("the ship did not coast east with its script's dampener off: " + read[1]);
+            } else if (read[0].x < Math.cos(Math.toRadians(1.0))) {
+                helper.fail("going east, 150 ticks on the nose points " + read[0] + ", " + Math.toDegrees(Math.acos(Math.min(1.0, read[0].x))) + " degrees off");
+            } else if (!ended[0] || !"null".equals(said[1])) {
+                helper.fail("a pilot took the seat and the command stands: " + said[1] + ", script " + helm.script());
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
     /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void anEmptyShipNotParkedKeepsGoing(GameTestHelper helper) {

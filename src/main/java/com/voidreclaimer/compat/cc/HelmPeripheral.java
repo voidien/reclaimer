@@ -82,6 +82,57 @@ public final class HelmPeripheral implements GenericPeripheral {
         helm.scriptRcsLock(new Computer(computer), on);
     }
 
+    /**
+     * Autopilot: holds the nose along the way {@code (x, y, z)} in the world (any length; east is +x, up is +y, south is +z). The
+     * calling computer becomes this Helm's script if it was not, and the command takes the place of any before it. The Helm's own
+     * steering turns the vessel, no faster than it can stop, and holds it there; a turn axis the script sets with {@link #setInput}
+     * is the script's while it is set. Stands until another command, {@link #clearAutopilot}, {@link #clearInput}, a player taking
+     * the seat, or the script's loss: renew it, or anything else, within {@link #getScriptTimeout}. False when it is not kept: a player
+     * sits at the Helm or a clamp holds the vessel.
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean faceDirection(HelmBlockEntity helm, IComputerAccess computer, double x, double y, double z) throws LuaException {
+        try {
+            return helm.scriptAutopilot(new Computer(computer), com.voidreclaimer.ship.Autopilot.FaceDirection.of(x, y, z));
+        } catch (IllegalArgumentException e) {
+            throw new LuaException(e.getMessage());
+        }
+    }
+
+    /**
+     * Autopilot: keeps the nose along the way the vessel goes (prograde), as {@link #faceDirection} holds a fixed way. Slower than
+     * 0.1 blocks a second the vessel is going nowhere and the command asks nothing (the script's RCS lock holds the heading, if on).
+     * With the script's dampener on the Helm stops the drift, and so the turn: turn it off to coast nose first.
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean faceVelocity(HelmBlockEntity helm, IComputerAccess computer) {
+        return helm.scriptAutopilot(new Computer(computer), new com.voidreclaimer.ship.Autopilot.FaceVelocity());
+    }
+
+    /** Ends the calling computer's autopilot command: true if it had one. It keeps the Helm, its axes and its holds. */
+    @LuaFunction(mainThread = true)
+    public final boolean clearAutopilot(HelmBlockEntity helm, IComputerAccess computer) {
+        return helm.clearAutopilot(new Computer(computer));
+    }
+
+    /** The script's autopilot command: {@code command} (its function's name) and, for {@code faceDirection}, {@code x}, {@code y}, {@code z} (a unit vector); nil with none. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getAutopilot(HelmBlockEntity helm) {
+        HelmBlockEntity.Script script = helm.script();
+        if (script == null || script.autopilot() == null) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("command", script.autopilot().name());
+        if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.FaceDirection way) {
+            out.put("x", way.x());
+            out.put("y", way.y());
+            out.put("z", way.z());
+        }
+        return out;
+    }
+
     /** Lets go of the Helm: true if the calling computer was its script. The Helm is then empty (or parked, with its parking hold on). */
     @LuaFunction(mainThread = true)
     public final boolean clearInput(HelmBlockEntity helm, IComputerAccess computer) {

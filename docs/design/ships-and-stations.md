@@ -158,7 +158,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        - **C.** The loss: the once-a-second question, `setOnScriptLoss` and `getOnScriptLoss`, the two saved values, the goggles line, and the dead man's switch (`helmScriptTimeout`, `getScriptTimeout`). **Done, 2026-11-11** (tests `aHelmThatLostItsScriptHoldsItsShip`, `aHelmSetToCoastLetsItsShipGoWhenItsScriptIsLost`, `aScriptThatStopsRenewingLosesTheHelm`; the setting is a boolean saved as `script_loss_coast`, the hold as `script_loss_hold`). Not built: `debug helm` naming who flies, which needs a way to name a Helm with no pilot (an idea for the owner); the restart test for the saved flag.
        - **D.** `HelmPilotEvent` in `api.event`.
        - **E.** `vr_pilot_seated` and `vr_pilot_left` on the bridge.
-       - **F.** The autopilot's frame (a wanted velocity and facing in the tick, `getAutopilot`, `clearAutopilot`, `vr_autopilot_done`) with `faceDirection` and `faceVelocity`.
+       - **F.** The autopilot's frame (a wanted velocity and facing in the tick, `getAutopilot`, `clearAutopilot`, `vr_autopilot_done`) with `faceDirection` and `faceVelocity`. **Done, 2026-11-11** (`ship/Autopilot`, a sealed interface with one record a command; the facing only: the wanted velocity comes with G, its first user, and `vr_autopilot_done` with H, the first command that ends; tests `AutopilotTest`, `aScriptsFaceDirectionTurnsTheShip`, `aScriptsFaceVelocityTurnsTheShipTheWayItGoes`).
        - **G.** `holdPosition` and `PositionHold`.
        - **H.** `matchVelocity` under a script.
        - **I.** `approachDock`.
