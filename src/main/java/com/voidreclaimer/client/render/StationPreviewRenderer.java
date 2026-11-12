@@ -16,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
@@ -40,6 +39,10 @@ public final class StationPreviewRenderer {
     private static ClientLevel level;
     private static long until;
 
+    static {
+        com.voidreclaimer.client.ClientResets.register("station preview", () -> level == null ? 0 : 1, StationPreviewRenderer::clear);
+    }
+
     private StationPreviewRenderer() {}
 
     /** Installed as {@link StationPreviewPayload#clientHandler}. */
@@ -60,11 +63,6 @@ public final class StationPreviewRenderer {
         outline = List.of();
         problems = List.of();
         level = null;
-    }
-
-    @SubscribeEvent
-    static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        clear();
     }
 
     @SubscribeEvent
