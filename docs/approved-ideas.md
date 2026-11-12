@@ -35,7 +35,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i160) **A `debug markers` command** that puts one fake mark of every kind on the HUD (rock, ore, dust cloud, station, the lost body, relic, wreck), some in view and some on the screen's edges, with their labels. UI 2.3's shapes could then be checked in one shot of the HUD sweep; today only the lost body's cross is quick to light (`/kill` and a respawn), and the others need a storm, a scan or a named station.
 - (i169) **A docking debug tool:** `debug dock` (power or unpower the nearest clamp, and print `getApproach()` for the ship the player sits in), or a docking-approach scene. In the headless client the clamp's lever can't be reached from the Helm's seat, so 5.3b's "docked: the block goes" was never seen.
 - (i174) **`debug use <pos> [sneak]` (T14's idea, 2026-11-07):** a command that uses a block as the player would, sneaking or not. In zero-G Shift thrusts, so a scripted sneak-use drifts off the block, and 6.1b had to land without a client check of its sneak-use.
-- (i179) A `holo <pos> mode <id> [setting]` debug command, so an addon's mode (or a missing one) can be shown without CC or `/data merge`.
 - (i187) **A debug lag for Replicator syncs** (delay the client's handling by N ms) would make these races testable by hand and in client tests. (From the reviewer.)
 - (i192) A `fabricator unreadable <pos> [id|component]` debug command like `replicator unreadable`; `link census` counting Fabricators' unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
 
@@ -59,7 +58,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i055) **`ShipMotion`'s map never shrinks:** an entry for a gone ship keeps its last few poses for the session. Small, and only worth clearing on a world unload, if at all. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
-- (i075) **From the reviewer agent:** `MilestoneCriterion` could have a default `children()`, so an addon's own `any_of` criterion is seen by item tracking. Milestones could also warn at load when `milestone_reached` names an unknown milestone, or one ordered after it.
+- (i075) **From the reviewer agent:** Milestones could warn at load when `milestone_reached` names an unknown milestone, or one ordered after it.
 - (i085) Gravity: an `api` gravity-source interface, so an addon block can make a field too (today only the Gravity Generator does).
 - (i102) **One client reset point** on logout (relic marks, beacons, Leave Shell confirm, pilot state, holo caches), and a `/vrclient statics` readout of client caches, so leaks across worlds show in the headless client.
 - (i104) **A datapack check at server start** (or a command) that resolves every id a datapack entry points to and logs dangling ones once, before a typo crashes a pulse.
@@ -68,8 +67,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps.
 - (i117) **`helper/` rule:** any block lookup outside the drone's own cell checks `isLoaded` first.
 - (i118) **Probe payloads and drone cargo as raw tags**, as `BodyHost` keeps its items, so a removed mod's item waits instead of vanishing.
-- (i122) **Show datapack makers how to make a shell of their chassis:** a Replicator recipe can give a Remote Shell with a `shell_body` component, but nothing documents or tests it. One line in `docs/design/extension-points.md` and one test-pack recipe would.
-- (i126) **A test that our own registries never use `byNameCodec()` in data codecs:** it reads a bare id as `minecraft:`, which is how the milestone criterion type broke. `ModCodecs.byName` (landed with `milestone-type-id`) reads a bare id as ours.
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea): the body, a wreck's salvage and the Cargo Crate each keep unreadable stacks their own way; one helper in `ModCodecs` would keep them alike.
 - (i146) **Unreadable jobs could wait instead of being given back** (the reviewer's idea): now that the codec keeps a gone result, a job whose results are all from a gone mod could wait at the back of the queue and finish when its mod returns, at the cost of a queue slot. Today it is given back when it reaches the front.
 - (i153) **The same guard for `ShipCrashEvent` and `ShipPushedEvent`** (`ship/ShipCrash.java`, `ship/ShipPush.java`), which post outside `ship/motion`: `ShipEvents` would move to `ship/` and go public. Left out to keep this PR to the physics step.
@@ -111,12 +108,9 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i047) **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
 - (i049) **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
 - (i071) **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
-- (i081) **`aSignalMapperShowsTheSeatAndTheRelays` still depends on order:** run with `tools/gametest.sh main Relay` it fails on `main` ("the seat's reach is not on the map: radius 29261, seat range 1024"); alone and in the full suite it passes. It has its own batch since `signal-map-batch`, so a row another relay test leaves in the level's list reaches it in a filtered run; each relay test removing its rows would close it.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
 - (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
 - (i119) **`WindDrift` may keep Earth ships from ever sleeping**, so `ShipRestedEvent` may never fire there: a GameTest with a landed ship would settle it.
-- (i123) **A `Chassis` codec test for `basic_body`:** the codec refuses a section for an unknown socket and a basic body with nothing in its core socket, but only a GameTest can read item stacks, so that check has no test yet.
-- (i128) **Test a neighbour rule by swapping in another block, not by breaking one:** the portal's `updateShape` fault was not caught at first, because breaking a frame block takes every pane whatever the check says. Worth a line in the `gametest` skill.
 - (i138) **Tests the reviewer asked for:** `admit` dropping a gone waiting core, keeping one aboard an unloaded ship, a line of two admitted in order, and a waiting fourth core in the `StationGameTests` core-in-station test, to prove 40 ticks covers a real Sable assembly and set-down.
 - (i139) A test helper that reads `ShipHistory` should never wait longer than `KEPT` ticks: a small `ShipHistory.watch(ship, since)` that copies samples into the test as they come would close this for every future test, instead of each test folding them in by hand.
 - (i152) **A crash bench** like `shipSweepTurnedBench`: decks yawed 0/10/30/45 degrees and spinning, at 8 to 30 b/s, logging glass broken.

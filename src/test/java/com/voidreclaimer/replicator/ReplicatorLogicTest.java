@@ -291,6 +291,31 @@ class ReplicatorLogicTest {
         assertEquals(List.of(blocks), MilestoneCriteria.parts(blocks));
     }
 
+    /** An addon's own combining criterion (an "any of", say) names its parts through {@code children()}, and they are seen. */
+    @Test
+    void partsLookInsideAnAddonsCombiningCriterion() {
+        MilestoneCriteria.BlocksPlaced blocks = new MilestoneCriteria.BlocksPlaced(7);
+        com.voidreclaimer.api.milestone.MilestoneCriterion anyOf = new com.voidreclaimer.api.milestone.MilestoneCriterion() {
+            @Override
+            public boolean isReached(com.voidreclaimer.api.milestone.MilestoneContext context) {
+                return blocks.isReached(context);
+            }
+
+            @Override
+            public com.mojang.serialization.MapCodec<? extends com.voidreclaimer.api.milestone.MilestoneCriterion> codec() {
+                return MilestoneCriteria.BlocksPlaced.CODEC;
+            }
+
+            @Override
+            public List<com.voidreclaimer.api.milestone.MilestoneCriterion> children() {
+                return List.of(blocks);
+            }
+        };
+        MilestoneCriteria.AllOf outer = new MilestoneCriteria.AllOf(List.of(anyOf));
+        assertEquals(List.of(outer, anyOf, blocks), MilestoneCriteria.parts(outer));
+        assertEquals(List.of(), blocks.children(), "a plain criterion has no parts");
+    }
+
     private static boolean reached(ResourceKey<Milestone> key, MilestoneContext context) {
         return Milestones.BUILTIN.get(key).isReached(context);
     }

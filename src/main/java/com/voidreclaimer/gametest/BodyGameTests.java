@@ -510,4 +510,38 @@ public final class BodyGameTests {
             TestPlayers.remove(player);
         }
     }
+
+    /**
+     * The chassis codec's two checks on a basic body (api/body/Chassis): the Mech's own chassis reads back as written; with a section
+     * for a socket the chassis does not have, or with nothing in its core socket, it is refused, and the error says which.
+     */
+    @GameTest(template = "empty")
+    public static void aChassisRefusesABasicBodyThatDoesNotFitIt(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        com.voidreclaimer.api.body.Chassis mech = access.registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).get(BuiltinBodies.MECH);
+        helper.assertTrue(mech != null && mech.basicBody().isPresent(), "the Mech's chassis has no basic body to test with");
+        RegistryOps<com.google.gson.JsonElement> ops = RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
+        com.google.gson.JsonObject written = com.voidreclaimer.api.body.Chassis.CODEC.encodeStart(ops, mech).getOrThrow().getAsJsonObject();
+        var back = com.voidreclaimer.api.body.Chassis.CODEC.parse(ops, written);
+        helper.assertTrue(back.isSuccess(), "the Mech's own chassis did not read back: " + back.error().map(e -> e.message()).orElse(""));
+        helper.assertTrue(back.getOrThrow().basicBody().get().sections().keySet().equals(mech.basicBody().get().sections().keySet()),
+                "the basic body's sections changed on the way: " + back.getOrThrow().basicBody().get().sections().keySet());
+        String core = written.get("core_socket").getAsString();
+
+        com.google.gson.JsonObject extra = written.deepCopy();
+        com.google.gson.JsonObject extraSections = extra.getAsJsonObject("basic_body").getAsJsonObject("sections");
+        extraSections.add("no_such_socket", extraSections.get(core).deepCopy());
+        var refusedExtra = com.voidreclaimer.api.body.Chassis.CODEC.parse(ops, extra);
+        String extraError = refusedExtra.error().map(e -> e.message()).orElse("no error");
+        helper.assertTrue(refusedExtra.isError() && extraError.contains("basic body has a section for unknown socket no_such_socket"),
+                "a section for an unknown socket gave: " + extraError);
+
+        com.google.gson.JsonObject hollow = written.deepCopy();
+        hollow.getAsJsonObject("basic_body").getAsJsonObject("sections").remove(core);
+        var refusedHollow = com.voidreclaimer.api.body.Chassis.CODEC.parse(ops, hollow);
+        String hollowError = refusedHollow.error().map(e -> e.message()).orElse("no error");
+        helper.assertTrue(refusedHollow.isError() && hollowError.contains("basic body has no section in the core socket " + core),
+                "a basic body with nothing in the core socket gave: " + hollowError);
+        helper.succeed();
+    }
 }

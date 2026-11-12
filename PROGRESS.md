@@ -3801,6 +3801,59 @@ building at the spot whatever lies there ("the new ship was built 0.03 blocks fr
 
 Not seen in the game. A wreck is never removed, so each one stays until the owner removes it or the world is reset.
 
+## Tests: the chassis codec refuses a basic body that does not fit (idea i123, 2026-11-12)
+The owner's yes to idea i123. `Chassis.CODEC` refuses a `basic_body` with a section for a socket the chassis lacks, and one with nothing
+in its core socket, but nothing tested either check: reading the item stacks needs the game's registries, so it has to be a GameTest.
+
+`BodyGameTests.aChassisRefusesABasicBodyThatDoesNotFitIt` (main suite) writes the Mech's chassis to JSON, reads it back unchanged,
+then reads it with an extra section and with the core socket's section removed, and checks each error names its cause.
+
+Test only: no game code changes. Fault checks, both caught: each of the two checks switched off ("... gave: no error").
+
+## Tests: no codec of ours reads our own registry with `byNameCodec()` (idea i126, 2026-11-12)
+The owner's yes to idea i126. `byNameCodec()` reads a bare id as `minecraft:`, which is how the milestone criterion type broke;
+`ModCodecs.byName` reads it as ours. `ByNameCodecTest` (in `fastTest`) reads every file under `src/main/java` and fails on a
+`byNameCodec()` whose registry is not one of vanilla's (`BuiltInRegistries.`). Today's three uses are all vanilla's item and block
+registries, where `minecraft:` is right.
+
+A cast or a call's result before `.byNameCodec()` counts too, as it cannot be shown to be vanilla's.
+
+Test only. Fault check, caught: `TerraformProfile`'s block codec reading the block registry through a cast; the test named the file.
+
+## Debug: `holo <pos> mode <id> [setting]` (idea i179, 2026-11-12)
+The owner's yes to idea i179. A Holo Projector could be put into an addon's mode only by CC or `/data merge`. The `holo` command now
+has `mode <id> [setting]`: it calls the same `show` the API offers, so the mode refreshes at once, and it takes any id, so a mode
+nothing registered can be shown too (kept, doing nothing, as a removed addon's would be). Registered ids are suggested.
+
+Tests: `HoloGameTests.theHoloCommandShowsAnyMode` (main suite, at 132,300). Fault check, caught: the setting dropped ("the setting reads").
+
+Not seen in the game: the command was run only by the GameTest.
+
+## Tests: a recipe gives a shell of a datapack chassis (idea i122, 2026-11-12)
+The owner's yes to idea i122. A Replicator recipe could already give a Remote Shell with a `shell_body` component, but nothing
+documented or tested it. The test pack now has `replicator/tripod_shell` (a Drone Shell item with `shell_body` set to the pack's
+tripod), and `docs/design/extension-points.md` says how to write one beside the component's row. No game code changed.
+
+Tests: `RemoteShellGameTests.aRecipeGivesAShellOfADatapackChassis` (main suite, at 149,800 / z 1,200): the recipe is queued, the job
+ends, the delivered item still carries the component, and it unfolds into the tripod. Fault check, caught: the recipe naming another chassis ("the delivered shell is of void_reclaimer:mech").
+
+Riding along (idea i128, docs only): the `gametest` skill now says to fault a neighbour rule by swapping in another block, not by
+breaking one.
+
+Idea i081 struck as already done: `aSignalMapperShowsTheSeatAndTheRelays` now sets the level's other relays aside before it reads
+the map, and `tools/gametest.sh main Relay` passes (18 tests, 2026-11-12), the run that used to fail.
+
+## API: a milestone criterion names its parts (idea i075, first half, 2026-11-12)
+The owner's yes to idea i075. `MilestoneCriteria.parts` looked inside the built-in `all_of` only, by class, so an addon's own
+combining criterion (an `any_of`) hid what it held: its `items_made` items were never tracked and its `blocks_placed` count never
+raised the placement cap. `api.milestone.MilestoneCriterion` now has `children()` (default: none), `all_of` returns its criteria
+from it, and `parts` follows it. Nothing built in changes: `all_of` was the only combining criterion.
+
+The idea's second half (a warning at load when `milestone_reached` names an unknown or later milestone) is not done and stays on
+the approved list.
+
+Tests: `ReplicatorLogicTest.partsLookInsideAnAddonsCombiningCriterion` (unit; it boots the game, so `./gradlew test`, not `fastTest`). Fault check, caught: `parts` looking inside `all_of` only, by class ("22 tests completed, 1 failed").
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
