@@ -1,0 +1,126 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.station.AnchorRules;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAnchorMenu;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Station Anchor's screen and its warnings (Station Anchor A2, part three; the owner's answers of 2026-11-05). */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class AnchorScreenGameTests {
+    private AnchorScreenGameTests() {}
+
+    private static final String WARNINGS = "message.void_reclaimer.station_anchor.";
+
+    /** The Anchor's warnings among {@code sent}, by the end of their keys: "low" or "empty". */
+    private static List<String> warnings(List<Packet<?>> sent) {
+        return sent.stream().map(packet -> ((ClientboundSystemChatPacket) packet).content().getContents())
+                .filter(contents -> contents instanceof TranslatableContents told && told.getKey().startsWith(WARNINGS))
+                .map(contents -> ((TranslatableContents) contents).getKey().substring(WARNINGS.length())).toList();
+    }
+
+    /** Sets the reserve as a save would have left it: nothing outside the block entity can take charge out. */
+    private static void setReserve(ServerLevel space, StationAnchorBlockEntity anchor, int energy) {
+        CompoundTag saved = anchor.saveWithFullMetadata(space.registryAccess());
+        saved.putInt("energy", energy);
+        anchor.loadWithComponents(saved, space.registryAccess());
+    }
+
+    /**
+     * A charged Anchor aboard a station: its screen's numbers are the reserve, the capacity, the upkeep and what it is doing, and the
+     * screen's switch lets the station go and takes hold again. Its owner hears nothing while the reserve is full, one line when it
+     * falls under the low share, one when it runs out, nothing more when a trickle of charge runs out again, and the low line again
+     * only after the reserve has been back above the share. The client is told the state for the goggles, and never the chest.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_screen")
+    public static void theAnchorsScreenShowsItsReserveAndItsOwnerIsWarned(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(6_000, 230, 0);
+        AnchorHoldGameTests.withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 4.5, pos.getY() + 4, pos.getZ() + 0.5);
+            anchor.setOwner(owner.getUUID());
+            int capacity = anchor.energyCapacity();
+            int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * capacity);
+            anchor.energy().receiveEnergy(capacity, false);
+            List<Packet<?>> sent = TestPlayers.recordPackets(owner, ClientboundSystemChatPacket.class);
+            Runnable end = () -> {
+                TestPlayers.stopRecording(owner);
+                TestPlayers.remove(owner);
+                deck.remove(space);
+            };
+            helper.runAfterDelay(5, () -> {
+                owner.openMenu(anchor);
+                boolean opened = owner.containerMenu instanceof StationAnchorMenu;
+                String screen = "not opened";
+                boolean numbers = false;
+                boolean switched = false;
+                if (opened) {
+                    StationAnchorMenu menu = (StationAnchorMenu) owner.containerMenu;
+                    screen = menu.reserve() + " of " + menu.capacity() + " FE, " + menu.upkeep() + " a tick, state " + menu.state() + ", switch " + menu.holdSwitch()
+                            + ", most blocks " + menu.maxBlocks();
+                    numbers = menu.reserve() == anchor.storedEnergy() && menu.reserve() > 65_536 && menu.capacity() == capacity && menu.upkeep() == anchor.energyPerTick()
+                            && menu.upkeep() > 0 && menu.state() == AnchorRules.HOLDING && menu.holdSwitch() && menu.maxBlocks() == anchor.maxBlocks();
+                    switched = menu.clickMenuButton(owner, StationAnchorMenu.HOLD) && !anchor.holdSwitch() && menu.state() == AnchorRules.SWITCHED_OFF && !menu.holdSwitch()
+                            && !anchor.holds() && menu.clickMenuButton(owner, StationAnchorMenu.HOLD) && anchor.holdSwitch() && anchor.holds();
+                    owner.closeContainer();
+                }
+                CompoundTag told = anchor.getUpdateTag(space.registryAccess());
+                boolean client = told.getInt("anchor_state") == AnchorRules.HOLDING && told.getInt("anchor_percent") >= 99 && !told.contains("chest");
+                List<String> whileFull = warnings(sent);
+                if (!opened || !numbers || !switched || !client || !whileFull.isEmpty()) {
+                    end.run();
+                    helper.fail("the screen: " + screen + " (numbers right: " + numbers + ", the switch works: " + switched + "); the client is told " + told
+                            + "; warnings while full: " + whileFull);
+                    return;
+                }
+                setReserve(space, anchor, lowLine - 1_000);
+                helper.runAfterDelay(5, () -> {
+                    List<String> whenLow = warnings(sent);
+                    setReserve(space, anchor, 5);
+                    helper.runAfterDelay(5, () -> {
+                        List<String> whenEmpty = warnings(sent);
+                        int state = anchor.state();
+                        // A trickle that runs out again, twice: more than a tick's upkeep, so the Anchor holds on it for two ticks and is
+                        // seen low and not empty in between (under one tick's upkeep it would be gone before the Anchor looked).
+                        int trickle = anchor.energyPerTick() * 2 + 1;
+                        setReserve(space, anchor, trickle);
+                        helper.runAfterDelay(5, () -> {
+                            setReserve(space, anchor, trickle);
+                            helper.runAfterDelay(5, () -> {
+                                List<String> afterTrickle = warnings(sent);
+                                anchor.energy().receiveEnergy(capacity, false);
+                                helper.runAfterDelay(5, () -> {
+                                    setReserve(space, anchor, lowLine - 1_000);
+                                    helper.runAfterDelay(5, () -> {
+                                        List<String> again = warnings(sent);
+                                        end.run();
+                                        helper.assertTrue(whenLow.equals(List.of("low")), "under the low share the owner heard " + whenLow);
+                                        helper.assertTrue(whenEmpty.equals(List.of("low", "empty")) && state == AnchorRules.EMPTY,
+                                                "with the reserve run out the owner heard " + whenEmpty + ", state " + state);
+                                        helper.assertTrue(afterTrickle.equals(List.of("low", "empty")), "a trickle that ran out twice more: " + afterTrickle);
+                                        helper.assertTrue(again.equals(List.of("low", "empty", "low")), "filled and low again, the owner heard " + again);
+                                        helper.succeed();
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+}
