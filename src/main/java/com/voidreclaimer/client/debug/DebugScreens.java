@@ -9,6 +9,7 @@ import com.voidreclaimer.client.screen.BackupCoreScreen;
 import com.voidreclaimer.client.screen.BodyInventoryScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
+import com.voidreclaimer.client.screen.ProbeScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
@@ -18,7 +19,11 @@ import com.voidreclaimer.core.CoreCharging;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
+import com.voidreclaimer.network.ProbeChartPayload;
 import com.voidreclaimer.network.ShellListPayload;
+import com.voidreclaimer.probe.ProbeChart;
+import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
+import com.voidreclaimer.probe.ProbeMenu;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.Archives;
@@ -50,6 +55,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * {@code /vrphoto screen NAME}: opens one of our screens with made-up numbers (i072), so its layout can be looked at, shot and sized
@@ -82,6 +88,9 @@ public final class DebugScreens {
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
             new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
             new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", DebugScreens::backupCore),
+            new Entry("probe", "a Probe Launcher ready to fire, at the world's far corner: a Relay, a casing, twelve coils and the widest aim its boxes take",
+                    mc -> probe(mc, null)),
+            new Entry("probe_map", "that Probe Launcher with its Map open: the reach as a ring and one mark of each kind", mc -> probe(mc, probeChart())),
             new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
                     mc -> new ReplicatorScreen(ReplicatorScreen.Start.RECIPES)),
             new Entry("journal", "the Codex at its Journal tab, with the logs the player has really read", mc -> new ReplicatorScreen(ReplicatorScreen.Start.JOURNAL)),
@@ -264,6 +273,46 @@ public final class DebugScreens {
     /** Three fifths of the way to a core's next charge. The progress counts light-ticks: a full charge is the config's ticks times full sky light. */
     static int backupCoreSunProgress(int ticksPerCharge) {
         return (int) ((long) ticksPerCharge * CoreCharging.FULL_SKY_LIGHT * 3 / 5);
+    }
+
+    /** The most a launcher fires on the default config: 250 blocks with no coils, and 500 more for each of its twelve. */
+    static final int PROBE_RANGE = 250 + ProbeLauncherBlockEntity.COIL_SLOTS * 500;
+    /** Where the made-up launcher stands, near the world's far corner, so every coordinate on its screen and its map has the most characters it can. */
+    static final BlockPos PROBE_AT = new BlockPos(-29_995_000, 319, 29_995_000);
+    /** Its aim: the widest the boxes take, a minus sign and eight digits, and 5,098 blocks off, inside the reach. */
+    static final BlockPos PROBE_AIM = new BlockPos(-29_999_999, 319, 29_996_000);
+    /** A launcher's numbers as its menu's client side holds them: ready to fire, each line as wide as it goes. A data slot carries 16 bits, so none is over 32,767. */
+    static final int[][] PROBE_NUMBERS = {
+            {ProbeMenu.ENERGY_PERCENT, 100}, {ProbeMenu.SPEED, 256}, {ProbeMenu.RANGE, PROBE_RANGE}, {ProbeMenu.STATUS, 0},
+            {ProbeMenu.FLIGHT_SECONDS, Short.MAX_VALUE}, {ProbeMenu.BLIND, 0}, {ProbeMenu.COMPASS, 359}, {ProbeMenu.ELEVATION, -90}};
+    /** The map's marks as east and south of the launcher, and their kind: one of each, all inside the ring. */
+    static final int[][] PROBE_MARKS = {
+            {3000, -2200, ProbeChart.RELAY_LIT}, {-4200, 1500, ProbeChart.RELAY_DARK}, {-1800, -3900, ProbeChart.SHELL}, {900, 2400, ProbeChart.WRECK}};
+
+    /** The launcher's menu on the client, with the payload and casing in and every coil, over the player's own slots. */
+    private static ProbeMenu probeMenu(Minecraft mc) {
+        ProbeMenu menu = new ProbeMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, PROBE_NUMBERS);
+        menu.getSlot(ProbeMenu.PAYLOAD_SLOT).set(new ItemStack(ModItems.RELAY.get()));
+        menu.getSlot(ProbeMenu.CASING_SLOT).set(new ItemStack(ModItems.PROBE_CASING.get()));
+        for (int coil = 0; coil < ProbeLauncherBlockEntity.COIL_SLOTS; coil++) {
+            menu.getSlot(ProbeMenu.COILS_START + coil).set(new ItemStack(ModItems.LAUNCHER_COIL.get()));
+        }
+        return menu;
+    }
+
+    /** What the server answers to the Map button: where the launcher is, and the marks round it as x, z and kind. */
+    static ProbeChartPayload probeChart() {
+        List<ProbeChart.Point> marks = new ArrayList<>();
+        for (int[] mark : PROBE_MARKS) {
+            marks.add(new ProbeChart.Point(PROBE_AT.getX() + mark[0], PROBE_AT.getZ() + mark[1], mark[2]));
+        }
+        return ProbeChartPayload.of(Vec3.atCenterOf(PROBE_AT), marks);
+    }
+
+    /** The launcher's screen over the made-up menu, with the map open when {@code chart} is given. */
+    private static Screen probe(Minecraft mc, ProbeChartPayload chart) {
+        return ProbeScreen.picture(probeMenu(mc), mc.player.getInventory(), ModBlocks.PROBE_LAUNCHER.get().getName(), PROBE_AIM, chart);
     }
 
     private static Screen artificialMass(Minecraft mc) {
