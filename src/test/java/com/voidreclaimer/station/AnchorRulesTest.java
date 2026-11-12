@@ -1,0 +1,51 @@
+package com.voidreclaimer.station;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.joml.Matrix3d;
+import org.joml.Vector3d;
+import org.junit.jupiter.api.Test;
+
+class AnchorRulesTest {
+    @Test
+    void theUpkeepIsTheBaseUpToTheLimitAndMoreByTheShareOver() {
+        assertEquals(10, AnchorRules.upkeep(10, 0, 2_000, 4.0));
+        assertEquals(10, AnchorRules.upkeep(10, 2_000, 2_000, 4.0));
+        assertEquals(30, AnchorRules.upkeep(10, 3_000, 2_000, 4.0));
+        assertEquals(50, AnchorRules.upkeep(10, 4_000, 2_000, 4.0));
+        assertEquals(10, AnchorRules.upkeep(10, 4_000, 2_000, 0.0));
+        assertEquals(0, AnchorRules.upkeep(0, 4_000, 2_000, 4.0));
+        assertEquals(11, AnchorRules.upkeep(10, 2_001, 2_000, 4.0), "a share of a unit rounds up");
+    }
+
+    @Test
+    void aHitCostsByItsEnergySoTwiceAsFastCostsFourTimes() {
+        Matrix3d inertia = new Matrix3d().scaling(3.0, 5.0, 7.0);
+        double slow = AnchorRules.energy(100.0, new Vector3d(2, 0, 0), new Vector3d(), inertia);
+        double fast = AnchorRules.energy(100.0, new Vector3d(4, 0, 0), new Vector3d(), inertia);
+        assertEquals(200.0, slow, 1e-9);
+        assertEquals(800.0, fast, 1e-9);
+        assertEquals(2_000, AnchorRules.cost(slow, 10.0));
+        assertEquals(8_000, AnchorRules.cost(fast, 10.0));
+        // Turning about its own y: half of 5 times 2 squared.
+        assertEquals(10.0, AnchorRules.energy(100.0, new Vector3d(), new Vector3d(0, 2, 0), inertia), 1e-9);
+        assertEquals(0, AnchorRules.cost(0.09, 10.0), "under one unit rounds down");
+        assertEquals(0.9, AnchorRules.exactCost(0.09, 10.0), 1e-9, "and the part is kept for the next stop");
+        assertEquals(2, AnchorRules.whole(0.9 + 0.9 + 0.9));
+        assertEquals(0.0, AnchorRules.exactCost(Double.NaN, 10.0), "no number costs nothing");
+        assertEquals(Long.MAX_VALUE, AnchorRules.whole(AnchorRules.exactCost(Double.POSITIVE_INFINITY, 10.0)), "energy without end is never free");
+        assertEquals(0, AnchorRules.whole(-3.0));
+        assertEquals(0, AnchorRules.cost(5.0, 0.0));
+    }
+
+    @Test
+    void whatTheReserveCannotPayIsLeftAsSpeed() {
+        assertEquals(0.0, AnchorRules.left(1_000, 1_000));
+        assertEquals(0.0, AnchorRules.left(1_000, 5_000));
+        assertEquals(0.0, AnchorRules.left(0, 0), "a free stop is a whole stop");
+        assertEquals(1.0, AnchorRules.left(1_000, 0));
+        assertEquals(Math.sqrt(0.5), AnchorRules.left(1_000, 500), 1e-12);
+        // A quarter of the energy left is half the speed.
+        assertEquals(0.5, AnchorRules.left(1_000, 750), 1e-12);
+    }
+}

@@ -7,6 +7,8 @@
 - `listen()` and `stopListening()` on `HelmPeripheral`.
 - Docs: `docs/CC_PERIPHERALS.md` (the Helm's functions, events and an alarm script), `docs/design/ships-and-stations.md` (the "Done, PR 6" line).
 - Tests: GameTest `AeronauticsGameTests.aListeningComputerHearsItsShip` (aero suite): a real assembled ship with a Helm, and the four events posted as the ship layer posts them. It hears its own ship's rest, return, a hit against the world (share 1), a hit from a ship that takes a quarter (share 0.75) and one crash for two blocks in a tick, in order; nothing for another ship's events, a cancelled return, a kept block, a world block; a Helm in the world hears nothing; the next tick's crash is told again.
+- `WarmRuns.SESSION_STATE` names `CCEventBridge` now: it keeps the tick of each ship's last crash told and clears it when the server stops (`WarmRunsTest` caught the missing name).
+- **Fault checks (`tools/fault.py`), each caught by the test:** the Helms of every ship told, whichever ship it was; the other ship given the same share, not the rest; a crash told for every block; a cancelled return told; `listen` answering `false`.
 - **Not tested:** the events as the ship layer itself posts them in a real collision (its own tests cover when they fire).
 - **In-game check still to do** (needs the client): the alarm script on a ship that is flown into a rock.
 - **No reviewer agent** (rule 9): no saved data, no networking, no new extension point; nothing in `ship/motion` changes.
