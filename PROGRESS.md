@@ -583,6 +583,10 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **i023, the line is 15% of signal strength.** Taken alone as the number named in the question. It is a client option, so a
   player can move it; other ways: 25% (one bar), or tie it to the last bar turning red.
 - **i023, no sound and no flash.** A steady amber line only. The other way: a soft tone once when it first shows.
+- **i023, the tone is the prospector's ping, lower and quieter.** Taken alone: no new sound file was made. The other way: a
+  sound of its own (an art item).
+- **i023, the tone comes again only after the signal is 10 points clear of the line** (or lost, or the link ended), so a body
+  drifting along the line does not chime every second. The other way: once a link, whatever happens.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4407,6 +4411,17 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 ## The picker correction, moved to where it belongs (2026-11-12)
 - Docs only. `picker-note` (4745a177) edited `PROGRESS.md` by hand, which only the fold may write (the guard said so after
   the ship). That edit is taken back out here, word for word, and the correction is the idea below.
+
+## The weak-signal warning sounds once (i023, the owner's answer of 2026-11-12)
+- The owner's answers on the page: the line stays 15%, and "a soft tone once when it first shows".
+- New `client/hud/WeakSignalTone.java` (pure): once as the warning comes up; armed again when the link ends, the signal is
+  lost, or it comes back 0.1 clear of the line. Registered with `ClientResets` as "weak signal tone".
+- `client/hud/StaticLayer.java` plays it: the prospector's ping at pitch 0.6 and volume 0.3.
+- Tests: `WeakSignalToneTest` (five); with the "sounded" mark never set, "1709 tests completed, 3 failed".
+
+## Known issues
+- Not heard: the headless client has no ears, and the warning itself was only seen forced on. Needs the owner's ear at a
+  real range edge.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
