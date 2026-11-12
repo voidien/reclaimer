@@ -298,6 +298,42 @@ public final class LaunchComplexGameTests {
         });
     }
 
+    /**
+     * CC events, PR 3: a computer listening to a Launch Controller gets vr_launch when its mass driver fires, with the payload and
+     * what it counted for. Here with the controller's rig; the other CC event tests are in {@link CCPeripheralGameTests}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListeningComputerHearsALaunch(GameTestHelper helper) {
+        inArea(helper, 89_420, (level, pos) -> {
+            resetDyson(level);
+            LaunchControllerBlockEntity controller = build(helper, level, pos);
+            CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(level, pos);
+            var beside = new CCPeripheralGameTests.TestComputer("bottom");
+            var silent = new CCPeripheralGameTests.TestComputer("right");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "listen")[0]) && Boolean.FALSE.equals(lookup.call(beside, "listen")[0]), "listen() answered wrongly");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            items(level, pos).insertItem(0, new ItemStack(ModMaterials.DYSON_SHELL_TRUSS_MODULE.get(), 1), false);
+            helper.assertTrue(beside.events.isEmpty(), "an event came before the launch: " + CCPeripheralGameTests.describe(beside));
+            spin(controller, Config.MASS_DRIVER_FAST_RPM.get(), Config.MASS_DRIVER_FAST_TICKS.get() + SLACK);
+            helper.assertTrue(beside.events.size() == 1 && silent.events.isEmpty(), "the computers got " + CCPeripheralGameTests.describe(beside) + CCPeripheralGameTests.describe(silent));
+            Object[] launch = beside.events.get(0);
+            helper.assertTrue(launch.length == 5 && com.voidreclaimer.compat.cc.CCEventBridge.LAUNCH.equals(launch[0]) && "vr_launch".equals(launch[0]) && "bottom".equals(launch[1])
+                    && launch[2] instanceof java.util.Map<?, ?> payload && "void_reclaimer:dyson_shell_truss_module".equals(payload.get("name"))
+                    && Long.valueOf(0).equals(launch[3]) && Long.valueOf(1).equals(launch[4]), "the event reads " + CCPeripheralGameTests.describe(beside));
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "stopListening")[0]), "stopListening() did not answer true");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            resetDyson(level);
+            LaunchComplex.disassemble(controller);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void cancelledLaunchStillUsesThePayload(GameTestHelper helper) {
         inArea(helper, TestEventListeners.CANCELLED_DRIVER_X, (level, pos) -> {
