@@ -147,6 +147,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`MatchVelocity` owning its target** (a vessel's id in the command, not the Helm's one matched slot): a script's `matchNearestVessel()` match and its command would then no longer share a slot.
 
 **Reviewer:** the reviewer agent (Opus) read the diff. No blocking finding. Taken: a match cleared by hand (`clearMatchedVessel()`, a pick that finds none) told a false `out_of_range`, and now takes the command with it untold; a refused `matchVelocity()` wiped the match, and now touches nothing; the GameTest could not fail with `keepsPace` unused in the tick, and now compares the two velocities to a thousandth; the match outlived the command on a takeover, `clearInput()`, a loss and an end by an invalid handle; the reason's constant moved into the API; a refused call renews the switch. Not taken, under "Known limits": the free tow, a throwing listener, a ship's own moving part, two GameTest cases.
+- **`vr_autopilot_done` for a command that was taken** (a pilot sat down, a clamp took the vessel): today a script learns of those from `vr_pilot_seated` and `vr_docked`, or by `getAutopilot()` reading nil.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -483,6 +484,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`getPosition()` on the Helm** is new and was not in the plan: `holdPosition(x, y, z)` is of no use to a script that cannot read where it is, and the Station Core and Anchor already have one. Default taken: built. Say if a ship's position should cost something (a sensor block), and it comes out.
 - **The reason is a word, not an enum** (`out_of_range` today; `docked` and `refused` come with `approachDock`). Default taken: a word, so an addon's listener and a Lua script read the same thing and a new command can add its own. Say if you want a fixed set.
 - **An end is told only when it is the command's own.** A command the script cleared or replaced, or one a pilot, a clamp or a lost script took, tells nothing. Default taken: quiet, as the plan's table reads ("Ends"). Say if a script should hear of those too (a reason `replaced` or `overridden`).
+- **`systems forget` takes an id alone, not a kind and an id.** A size class and a sensor item with the same id would both go. Default
+  taken: the id alone, as it is less to type and no built-in id is shared. Say if you want `forget <player> frame|sensor <id>`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3691,6 +3694,49 @@ The third autopilot PR of ship control at the Helm (`docs/design/ships-and-stati
 The owner's yes to idea i134 (`docs/approved-ideas.md`, "Tests and CI"); struck there.
 - `HelperBatteryGameTests.anAnchorChargesADroneAtItsShareOfACores`: one Helper Drone in a dark box gains charge beside a Station Anchor, then beside a Station Core, five seconds each; the Anchor's gain must be its share of the Core's (`station.anchorDroneChargeShare`, 0.5), within 0.1.
 - No change to the game.
+
+## CC item 2, PR H, second half: `vr_autopilot_done` (2026-11-11)
+The CC event for a command's own end (`docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The autopilot"), on `HelmAutopilotEndedEvent` from the first half.
+
+- **`CCEventBridge.onHelmAutopilotEnded`** queues **`vr_autopilot_done`** on the computers listening to that Helm (`listen()`), with the command's name and how it ended: today `"matchVelocity"`, `"out_of_range"`. To that one Helm, as the pilot's events are: the command was its own.
+- A script that gave the command hears it only if it also called `listen()`, as with every `vr_` event (the owner's answer of 2026-11-11: events stay `listen()`).
+- Rows in `docs/CC_PERIPHERALS.md` ("Events" of the Helm) and the events table of the design doc.
+
+**Test:** `AeronauticsGameTests.aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd` (aero): its computer now listens, and hears `vr_autopilot_done`, `matchVelocity`, `out_of_range` exactly once after the matched vessel is removed, and none while the command stands or when the script cleared or replaced it.
+
+**Seen to fail:** 1 of 1 fault caught (`tools/fault.py`): with the bridge's `ListeningComputers.queue` line gone the test fails, "the matched vessel gone, the listening computer heard []".
+
+**Still owed in the game:** a real computer in `os.pullEvent("vr_autopilot_done")` beside a station that moves out of range.
+
+## Debug: `systems list|forget|clear` (idea i003, 2026-11-12)
+The owner's yes to idea i003. The log of systems that came online (`online_systems`, the Codex's Journal rows) could only be read in the
+Journal and only grew by fitting parts. Three commands under `/void_reclaimer systems`:
+
+- `list <player>`: the log, oldest first, kind and id on each line (`debug/SystemsReadout`). Returns the count.
+- `forget <player> <id>`: takes every entry with that id out, frame or sensor (`OnlineSystems.without`), and sends the log to the player.
+  The server's next look, about a second later, logs it again if the body still has it, and fires `SystemOnlineEvent` again. It fails
+  with a message when the log has no such id. Ids in the log are suggested.
+- `clear <player>`: empties the log; the next look logs the body's frame and sensors again.
+
+No saved data changes shape: the commands store an `OnlineSystems` the codec already writes.
+
+Tests: `OnlineSystemsTest.forgettingAnIdTakesItsEntriesAndKeepsTheOrderOfTheRest`, `SystemsReadoutTest` (3),
+`SystemsLogGameTests.theSystemsCommandsForgetAndClearTheLog` (main suite, at 405,000). Fault checks, both caught by the GameTest: `clear` storing the log as it was ("clear left ..."), and
+`without` keeping every entry ("forgetting a logged id returned 0").
+
+Not seen in the game: whether the HUD's boot plays again after a `forget` or `clear`. The boot is played by the client watching the
+body (`BootLayer`), so it may not; the Journal's rows and the event do follow the log.
+
+## Debug: `link outboxes <player>` (idea i030, 2026-11-12)
+The owner's yes to idea i030. The outbox logic (`link/Outboxes`: one look a session, a rebuild when the shell is missing, the copy
+ending after two saves) could only be followed in the log. `/void_reclaimer link outboxes <player>` prints one line for each outbox:
+the shell's id (first 8 characters), its epoch, "a wreck" when it was one, saved once or not, looked at this session or not, whether
+its chunk's entities are loaded, whether the shell is in the loaded world and at which epoch (or "an older copy"), and where.
+
+It reads only: `Outboxes.rows(player)` loads no chunk and changes no state. No saved data changes.
+
+Tests: `OutboxesReadoutTest` (3), `LinkOutboxGameTests.theOutboxReadoutSeesTheShellComeAndGo` (main suite, at 79,950). Fault check, caught:
+a row that reads a missing shell as there ("a discarded shell reads ...").
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

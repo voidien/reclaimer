@@ -53,6 +53,34 @@ public final class LinkOutboxGameTests {
         helper.succeed();
     }
 
+    /** {@code link outboxes} reads each outbox as the server sees it: the shell there at its epoch, then gone, and changes nothing. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theOutboxReadoutSeesTheShellComeAndGo(GameTestHelper helper) {
+        woken(helper, new BlockPos(79_950, 80, 0), (player, id) -> {
+            ServerLevel level = player.serverLevel();
+            LinkState before = Links.state(player);
+            long epoch = before.outbox(id).orElseThrow().epoch();
+            java.util.List<Outboxes.Row> rows = Outboxes.rows(player);
+            helper.assertTrue(rows.size() == 1, "rows for one outbox: " + rows);
+            Outboxes.Row row = rows.get(0);
+            helper.assertTrue(row.shell().equals(id) && row.epoch() == epoch && !row.saved() && !row.made(), "the row reads " + row);
+            helper.assertTrue(row.entitiesLoaded() && row.shellEpoch() == epoch, "the shell beside the player reads " + row);
+            helper.assertTrue(row.dimension().equals(level.dimension().location().toString()), "the row's dimension is " + row.dimension());
+            int[] result = new int[1];
+            var source = player.createCommandSourceStack().withSuppressedOutput().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS)
+                    .withCallback((success, value) -> result[0] = value);
+            player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer link outboxes " + player.getScoreboardName());
+            helper.assertTrue(result[0] == 1, "the command returned " + result[0] + " for one outbox");
+            level.getEntity(id).discard();
+            helper.runAfterDelay(2, () -> {
+                Outboxes.Row gone = Outboxes.rows(player).get(0);
+                helper.assertTrue(gone.shellEpoch() == -1, "a discarded shell reads " + gone);
+                helper.assertTrue(Links.state(player) == before, "reading the outboxes changed the link state");
+                finish(helper, player, level, id);
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aMissingShellIsBuiltAgainFromTheOutbox(GameTestHelper helper) {
         woken(helper, new BlockPos(79_300, 80, 0), (player, id) -> {

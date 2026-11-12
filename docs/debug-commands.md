@@ -37,6 +37,9 @@ Socket names and module kinds tab-complete.
 | `core charge <player>` | Fills every Backup Core the player owns |
 | `replicator unreadable <player>` | Queues a job whose result can't be read back and that took nothing, behind what is queued: the queue marks it, and it is given back when it reaches the front |
 | `replicator unread <player>` | How many queued jobs and output items the player's Replicator keeps that can't be read, as saved: above none, an addon is missing |
+| `systems list <player>` | The player's log of systems that came online (`online_systems`, the Journal's rows), oldest first: kind and id (`debug/SystemsReadout`) |
+| `systems forget <player> <id>` | Takes every entry with that id, frame or sensor, out of the log; the server's next look (about a second) logs it again if the body still has it, with its `SystemOnlineEvent`, as the first time |
+| `systems clear <player>` | Empties the log; the next look logs the body's frame and sensors again |
 
 ### Move progress
 | Command | What it does |
@@ -102,6 +105,7 @@ Everything the mod has, built idle in a fresh world (`docs/showcase/README.md`).
 | `link reach <player> <shell>` | Links by shell id, wherever it is, loading its chunks first |
 | `link wake <player>` | Ends the link and wakes the player |
 | `link census <player>` | Counts everything carried, in the Replicator's queue and output, and lying nearby, and what changed since the last count. A kind is the item with its components: a stack that isn't plain shows with a mark after its id, so an artifact swapped for a plain part is a change |
+| `link outboxes <player>` | Each crash-safe copy of a shell the player's link state holds (`link/Outboxes`): shell, epoch, saved once or not, looked at this session or not, whether its chunk's entities are loaded, whether the shell is in the world and at which epoch, and where (`debug/OutboxesReadout`). Reads only: it loads nothing |
 
 ### Holo Projector
 Writes to a projector with no computer. All start `holo <pos>`:

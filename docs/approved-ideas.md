@@ -21,9 +21,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Debug tools
 
 - (i002) **Row widgets named by their title (2026-11-07):** a list row's widget carries no message, so `quick.sh gui` and F6 print it without a name. Giving each row its title as the widget message would make every screen check read by name, and narration would get it too.
-- (i003) **`/void_reclaimer systems list|forget|clear` (2026-11-07, from the boot-log review):** the server's log of systems online (`online_systems`) can only be seen in the Journal and changed by fitting parts. Listing it, forgetting one entry and clearing it would make the first-boot rows quick to test again.
 - (i019) **A "lookup trap" debug tool:** a test-only mixin that logs who makes the chunk lookup remember Sable's empty chunk, with the caller. In one passing run it found `HelmSeat.follow` and Create Propulsion's raycast, with no failure needed.
-- (i030) **`/void_reclaimer link outboxes`:** each outbox's shell, epoch, saved flag and chunk state, so this logic can be seen working.
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
 - (i048) **Steering feel on screen:** a debug readout of the wanted turn, the real spin and the thrusters' authority per axis would make tuning `maxRate`, `stopSeconds` and `settle` quick once the Helm uses this.
 - (i061) **`debug shipspeed` reads as a crash:** `ShipCrash` sees 0 to 100 in one tick as a 100 b/s hit. It broke nothing in empty space, but a ship next to something could lose blocks.
