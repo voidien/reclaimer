@@ -190,6 +190,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Find why the client hung after closing:** if it happens again, a thread dump (`jstack PID`) taken by `stop` before the kill would name the thread that kept the JVM alive.
 - **A chosen swatch that has the keyboard's ring shows only the ring** (the cyan ring sits where the white "chosen" outline is). A second, inner outline for "chosen" would show both.
 - **i161 (one label placer for every marker layer) reads as built too:** every marker layer has placed its label through `HudKeepOut.label` since 2026-11-11. If nothing more was meant by it, it can come off `docs/approved-ideas.md`.
+- A debug command that sets the link's signal for a minute (`link signal <player> <0..1>`) would make the static, the bars,
+  this warning and the countdown checkable in seconds; finding the range edge by teleport took most of this item's time.
+- `link spawn` shells did not appear in the seat's picker (eight rows, no scroll seen), so a fresh seat could not link to one.
+  Worth a look: either the picker cuts its list at eight or a spawned shell is not on the player's list.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -572,6 +576,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **i074, the mount row's states on the kit's slot.** Taken alone: lit for the chosen mount, the hover fill inside the slot,
   the accent rim kept for the mount in use. The other way: keep the mount row's flat squares and use the kit's slot only in
   the grids.
+- **i023, the line is 15% of signal strength.** Taken alone as the number named in the question. It is a client option, so a
+  player can move it; other ways: 25% (one bar), or tie it to the last bar turning red.
+- **i023, no sound and no flash.** A steady amber line only. The other way: a soft tone once when it first shows.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4374,6 +4381,20 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 ## Known issues
 - Not seen: the other seven GUI sizes, a grid wide enough to wrap (18 px loses about one slot a row), and the accent rim on
   the mount in use.
+
+## A weak signal warns before the link is lost (i023, 2026-11-12)
+- `link/SignalMath.weak(strength, below)`: under the line and still held; a lost signal (0) counts down instead.
+- `client/hud/StaticLayer.java`: a steady amber "SIGNAL WEAK: n%" at the countdown's place while a link is weak. Client only:
+  it reads `LINK_SIGNAL`, which the bars already use; no payload and no saved data, so no reviewer (the owner's answer).
+- Client option `signalWarnBelow` (0.15, 0 to 1; 0 never warns), named in `ConfigNames`; lang key `hud.void_reclaimer.link.weak`.
+- Test: `SignalMathTest.aWeakSignalIsUnderTheLineAndStillHeld`; with the "still held" check removed, "1704 tests completed, 1 failed".
+- The owner chose "by signal strength" over a time ahead (2026-11-12). i023 is off `docs/approved-ideas.md`.
+
+## Known issues
+- Seen in the client only with the check forced on (a hot swap, since undone): the words, the colour and the place. Not seen
+  at a real weak signal: in the test world the seat is at a station, the link held past 4,000 blocks and the edge was not
+  found in the time; nor together with the static, or at other GUI sizes.
+- At a station's seat the static band is narrower, so the warning's stretch of space there is short.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
