@@ -9,7 +9,8 @@ being built. Now (`debug/TestScenes.ship`):
   so it is never assembled inside the old one.
 
 Tests: `StationGameTests.theShipSceneIsReadyToFly` (aero suite) now breaks the Helm and builds again: the old ship is renamed, there is
-one Test Ship, a new one, and it stands clear of the wreck. Fault check: FAULT_LINE
+one Test Ship, a new one, and it stands clear of the wreck. Fault checks, both caught: going back to any Test Ship ("the ship with no Helm is still named Test Ship"), and
+building at the spot whatever lies there ("the new ship was built 0.03 blocks from the wreck").
 
 Not seen in the game. A wreck is never removed, so each one stays until the owner removes it or the world is reset.
 
