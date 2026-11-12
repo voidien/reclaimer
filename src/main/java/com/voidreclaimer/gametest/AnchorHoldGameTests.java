@@ -7,6 +7,7 @@ import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.List;
 import java.util.Locale;
@@ -32,8 +33,13 @@ public final class AnchorHoldGameTests {
         return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
     }
 
-    /** A deck with an Anchor on its middle, its reserve empty, a second after it was assembled. */
+    /** A deck with an Anchor on its middle, its reserve empty, a second after it was assembled: the Anchor's own station. */
     static void withAnchoredDeck(GameTestHelper helper, BlockPos pos, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
+        withDeck(helper, pos, true, test);
+    }
+
+    /** The same deck; with {@code station} false it is a ship with an Anchor aboard that the Anchor did not assemble. */
+    private static void withDeck(GameTestHelper helper, BlockPos pos, boolean station, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
@@ -49,6 +55,9 @@ public final class AnchorHoldGameTests {
                     deck.remove(space);
                     helper.fail("no Station Anchor aboard the deck");
                     return;
+                }
+                if (station) {
+                    StationAssembly.mark(deck.ship(), anchor);
                 }
                 test.accept(deck, anchor);
             });
@@ -140,6 +149,43 @@ public final class AnchorHoldGameTests {
      * A hit the reserve can't pay for: it pays what it has and the deck keeps the speed of the energy left (half the cost paid leaves
      * 0.71 of the speed), the empty Anchor lets go, and with charge again it takes hold on its own and stops the deck where it is.
      */
+    /**
+     * An Anchor holds only a station an Anchor assembled (the owner's answer of 2026-11-12): charged and switched to hold aboard a
+     * ship built another way, it reads "Not a station yet", holds nothing, tells nothing and uses no energy, and the ship drifts.
+     * Once the ship is its station, the same Anchor stops it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_own_station")
+    public static void anAnchorHoldsOnlyItsOwnStation(GameTestHelper helper) {
+        withDeck(helper, new BlockPos(6_200, 230, 0), false, (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            push(deck, 1.0, 0.0);
+            helper.runAfterDelay(10, () -> {
+                String facts = String.format(Locale.ROOT, "aboard a ship that is not its station: speed %.3f, holds %s, state %d, reserve %d of %d, events %s",
+                        speed(deck), anchor.holds(), anchor.state(), anchor.storedEnergy(), anchor.energyCapacity(), eventsOf(deck));
+                try {
+                    helper.assertTrue(speed(deck) > 0.9 && !anchor.holds() && !anchor.holding() && eventsOf(deck).isEmpty(), "an Anchor held a ship it did not assemble: " + facts);
+                    helper.assertTrue(anchor.state() == AnchorRules.NOT_A_STATION && anchor.storedEnergy() == anchor.energyCapacity(), "it read as a station or used energy: " + facts);
+                } catch (RuntimeException failed) {
+                    deck.remove(space);
+                    throw failed;
+                }
+                StationAssembly.mark(deck.ship(), anchor);
+                helper.runAfterDelay(5, () -> {
+                    String after = String.format(Locale.ROOT, "once its station: speed %.5f, holds %s, state %d, events %s", speed(deck), anchor.holds(), anchor.state(), eventsOf(deck));
+                    List<String> events = eventsOf(deck);
+                    double left = speed(deck);
+                    boolean holds = anchor.holds();
+                    int state = anchor.state();
+                    deck.remove(space);
+                    helper.assertTrue(left == 0.0 && holds && state == AnchorRules.HOLDING && events.equals(List.of("anchored " + deck.ship().getUniqueId())),
+                            "an Anchor did not hold its own station: " + after);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_give_way")
     public static void anAnchorGivesWayToAHitItsReserveCannotPay(GameTestHelper helper) {
         withAnchoredDeck(helper, new BlockPos(5_400, 230, 0), (deck, anchor) -> {

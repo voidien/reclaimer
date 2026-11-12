@@ -189,9 +189,19 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
     }
 
-    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station. */
+    /**
+     * The station it can hold: the ship it is built into, when an Anchor aboard assembled that ship ({@link AnchorHold#anchored}).
+     * Null in the world as plain blocks, and aboard a ship that is not an Anchor's station.
+     */
+    @Nullable
+    private dev.ryanhcode.sable.sublevel.ServerSubLevel station() {
+        var ship = isRemoved() ? null : ship();
+        return ship != null && level instanceof net.minecraft.server.level.ServerLevel server && AnchorHold.anchored(server, ship) ? ship : null;
+    }
+
+    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station an Anchor assembled. */
     public boolean holds() {
-        return hold && stored > 0 && !isRemoved() && ship() != null;
+        return hold && stored > 0 && station() != null;
     }
 
     /** Whether it has told the world it holds a station ({@link com.voidreclaimer.api.event.ShipAnchoredEvent}) and not yet that it let go. */
@@ -201,7 +211,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
 
     /** What it is doing ({@link AnchorRules#state}): on the server as it is, on a client as it was told. */
     public int state() {
-        return level != null && level.isClientSide() ? seenState : AnchorRules.state(ship() != null, hold, stored);
+        return level != null && level.isClientSide() ? seenState : AnchorRules.state(station() != null, hold, stored);
     }
 
     /** Its reserve as a whole percent: on the server as it is, on a client as it was told. */
@@ -220,7 +230,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * the Anchor is switched off or set down. A share of 0 warns of neither.
      */
     private void warn(net.minecraft.server.level.ServerLevel server) {
-        boolean assembled = ship() != null;
+        boolean assembled = station() != null;
         boolean empty = assembled && hold && stored <= 0;
         boolean low = assembled && hold && stored > 0 && AnchorRules.low(stored, energyCapacity(), Config.ANCHOR_LOW_RESERVE.get());
         boolean wasLow = toldLow;
@@ -290,7 +300,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
      * a stop, so it never holds unannounced. An empty reserve lets go at its next tick. A handler that throws is logged and changes nothing.
      */
     void tell(net.minecraft.server.level.ServerLevel server) {
-        var ship = ship();
+        var ship = station();
         UUID now = hold && stored > 0 && ship != null ? ship.getUniqueId() : null;
         if (java.util.Objects.equals(now, held)) {
             return;
