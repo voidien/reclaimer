@@ -1801,6 +1801,17 @@ public final class StationGameTests {
                     TestPlayers.remove(player);
                     helper.assertTrue(authority[0] > 1.0 && authority[1] > 1.0 && authority[2] > 1.0,
                             "the scene's ship can't turn every way: pitch, yaw and roll authority " + java.util.Arrays.toString(authority));
+                    // A Test Ship with no Helm left is a wreck, not a ship to go back to: building again makes a new one, clear of it.
+                    space.setBlock(helm.getBlockPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    com.voidreclaimer.debug.TestScenes.build(space, scene, null);
+                    String wreckName = com.voidreclaimer.debug.TestScenes.SHIP_WRECK_NAME;
+                    helper.assertTrue(wreckName.equals(ship.getName()), "the ship with no Helm is still named " + ship.getName());
+                    var built = shipNamed(space, "Test Ship");
+                    helper.assertTrue(built != null && built != ship, "building beside a wreck made no new ship");
+                    helper.assertTrue(shipsNamed(space, "Test Ship") == 1, "Test Ships after a rebuild: " + shipsNamed(space, "Test Ship"));
+                    double apart = built.logicalPose().position().distance(ship.logicalPose().position());
+                    helper.assertTrue(apart > com.voidreclaimer.debug.TestScenes.SHIP_CLEARANCE - 8,
+                            "the new ship was built " + apart + " blocks from the wreck");
                     helper.succeed();
                 });
             });
