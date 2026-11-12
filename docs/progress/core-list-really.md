@@ -8,9 +8,9 @@ The `core list` part of idea i111. Under each row of a player's Backup Core list
 
 **Tests:**
 - Unit, `CoreRowsTest`: a match, the three places that cannot be read, each difference, a row with no id.
-- GameTest: OWED (not written yet): `BackupCoreGameTests`, a placed core reads "matches", and after its block is swapped for air without the list hearing, "NO Backup Core".
+- GameTest, `BackupCoreGameTests.coreListSaysWhatIsReallyAtARowsPlace`: a placed core's row reads "matches the core there"; renamed through its saved tag, which tells no list, "DIFFERS" with the new name; given another owner the same way and removed, "NO Backup Core at that place" while the row stays.
 
-**Seen to fail** (`tools/fault.py`, cold): OWED.
+**Seen to fail** (`tools/fault.py`, cold), 4 of 4 caught: a verdict that always matches; a core read as no core; no core read as a match (all three by the GameTest); the charges never compared (`CoreRowsTest`).
 
 ## Known issues
 - The check never loads a chunk, so a row far away always reads "not loaded".

@@ -252,6 +252,71 @@ public final class BackupCoreGameTests {
         return lines;
     }
 
+    /** Runs {@code core list} for the player and returns the plain lines under its rows: what is really at each row's place. */
+    private static List<String> coreListReally(ServerPlayer player) {
+        List<String> lines = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                if (message.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents line) {
+                    lines.add(line.text().strip());
+                }
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer core list " + player.getScoreboardName());
+        return lines;
+    }
+
+    /**
+     * {@code core list} says under a row what is really at its place (idea i111): a match, then a core that changed without the list
+     * hearing, then a row whose core is gone. Loading a core from a tag tells no list, as a save edited by hand would not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void coreListSaysWhatIsReallyAtARowsPlace(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(57_000, 80, 900);
+        BlockPos at = origin.offset(2, 0, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 6, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            helper.assertTrue(place(player, at) == Nanites.Result.BUILT, "core not placed");
+            List<String> lines = coreListReally(player);
+            helper.assertTrue(lines.equals(List.of("really: matches the core there")), "a fresh core's row: " + lines);
+
+            BackupCoreBlockEntity core = core(space, at);
+            CompoundTag tag = core.saveWithoutMetadata(space.registryAccess());
+            tag.putString("name", "Renamed Behind");
+            core.loadWithComponents(tag, space.registryAccess());
+            lines = coreListReally(player);
+            helper.assertTrue(lines.equals(List.of("really: DIFFERS: the core is named \"Renamed Behind\"")), "a changed core's row: " + lines);
+
+            // A core that is another player's by the time it goes tells that player's list, so this one's row outlives it.
+            tag.putUUID("owner", java.util.UUID.randomUUID());
+            core.loadWithComponents(tag, space.registryAccess());
+            space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(BackupCores.list(player).cores().size() == 1, "the row went with the core: " + BackupCores.list(player));
+            lines = coreListReally(player);
+            helper.assertTrue(lines.equals(List.of("really: NO Backup Core at that place")), "a gone core's row: " + lines);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /**
      * A fourth core of the player's (as an old save can hold) waits off the full list. A listed core that only moves keeps its slot;
      * once a listed core is broken, the fourth joins without loading again.
