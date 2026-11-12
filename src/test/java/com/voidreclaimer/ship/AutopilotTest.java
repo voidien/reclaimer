@@ -71,6 +71,29 @@ class AutopilotTest {
         assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d(Double.NaN, 0, 0))));
     }
 
+    @Test
+    void matchVelocityAsksForTheMatchedVesselsVelocityAndEndsWithoutOne() {
+        Autopilot.MatchVelocity match = new Autopilot.MatchVelocity();
+        assertEquals("matchVelocity", match.name());
+        // Another vessel's velocity, kept exactly; a command's own is the thrusters' work.
+        assertEquals(true, match.keepsPace());
+        assertEquals(false, new Autopilot.HoldPosition(0, 0, 0).keepsPace());
+        Vector3d none = new Vector3d();
+        Autopilot.Situation beside = new Autopilot.Situation(none, new Vector3d(5, 0, 0), new org.joml.Quaterniond(), none, none, new Vector3d(0, 1, -2));
+        assertWay(0, 1, -2, match.velocity(beside));
+        assertNull(match.ended(beside));
+        assertNull(match.facing(beside));
+        Autopilot.Situation alone = Autopilot.Situation.moving(new Vector3d(5, 0, 0));
+        assertNull(match.velocity(alone));
+        assertEquals("out_of_range", match.ended(alone));
+        // The other commands never end, with a vessel beside them or none.
+        assertNull(new Autopilot.FaceVelocity().ended(alone));
+        assertNull(Autopilot.FaceDirection.of(1, 0, 0).ended(alone));
+        assertNull(new Autopilot.HoldPosition(1, 2, 3).ended(alone));
+        // Holding a spot is against the world, whatever is matched.
+        assertEquals(0.0, new Autopilot.HoldPosition(0, 0, 0).velocity(beside).length(), EPS);
+    }
+
     /** What the Helm does with a command's way: hands it to the aim steering as the look, which turns the nose toward it. */
     @Test
     void theAimSteeringTurnsTheNoseTowardACommandsWay() {

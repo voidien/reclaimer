@@ -2739,6 +2739,112 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /**
+     * CC item 2, PR H: {@code matchVelocity()} keeps pace under a script, and tells of its end. The rig's ship, its pilot up and its
+     * script's dampener off, is told to match a block of stone going north at 2 blocks a second beside it: 80 ticks on it goes north
+     * at that speed. Then the stone is gone: the command ends by itself, the game bus is told once ({@code HelmAutopilotEndedEvent},
+     * {@code matchVelocity}, {@code out_of_range}), and the script still has the Helm. With no vessel in range the answer is false. The
+     * match goes with the command: when the script ends it, and when it gives another in its place; and the command goes with a match
+     * cleared by hand. None of those is told as an end.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(353_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        boolean[] kept = new boolean[4];
+        String[] said = new String[7];
+        org.joml.Vector3d[] pace = new org.joml.Vector3d[2];
+        java.util.UUID[] id = new java.util.UUID[1];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            // Nothing beside it yet: nothing to match.
+            kept[0] = peripheral.matchVelocity(helm, computer);
+            BlockPos at = pos.east(9);
+            command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                dev.ryanhcode.sable.sublevel.ServerSubLevel target = null;
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(at).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        target = sub;
+                    }
+                }
+                if (target == null) {
+                    helper.fail("the second vessel did not assemble at " + at);
+                    return;
+                }
+                target.setName(targetName);
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(target).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -2), new org.joml.Vector3d());
+                var paced = target;
+                peripheral.setDampener(helm, computer, false);
+                kept[1] = peripheral.matchVelocity(helm, computer) && peripheral.hasControl(helm, computer);
+                said[0] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                // The match is the command's: it goes when the script ends the command, and when it gives another.
+                said[4] = peripheral.clearAutopilot(helm, computer) + " " + peripheral.getMatchedVessel(helm);
+                peripheral.matchVelocity(helm, computer);
+                peripheral.faceVelocity(helm, computer);
+                said[5] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                // And when the script ends the match by hand: the command that kept pace with it goes too.
+                peripheral.matchVelocity(helm, computer);
+                peripheral.clearMatchedVessel(helm);
+                said[6] = String.valueOf(peripheral.getAutopilot(helm));
+                kept[3] = peripheral.matchVelocity(helm, computer);
+                helper.runAfterDelay(80, () -> {
+                    // The script speaks again, for the dead man's switch.
+                    peripheral.setRcsLock(helm, computer, true);
+                    pace[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+                    pace[1] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(paced).getLinearVelocity(new org.joml.Vector3d());
+                    said[1] = String.valueOf(peripheral.getAutopilot(helm));
+                    said[2] = String.valueOf(TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip())).count());
+                    remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+                    helper.runAfterDelay(25, () -> {
+                        said[3] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                        kept[2] = peripheral.hasControl(helm, computer);
+                    });
+                });
+            });
+        }, log -> {
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
+                    .map(event -> event.getCommand() + " " + event.getReason() + " " + (event.getLevel() == space)).toList();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            if (kept[0]) {
+                helper.fail("matchVelocity answered true with no vessel in range");
+            } else if (!kept[1] || !("{command=matchVelocity} of " + targetName).equals(said[0])) {
+                helper.fail("beside a vessel matchVelocity was kept " + kept[1] + ", and the Helm said " + said[0]);
+            } else if (!"true null".equals(said[4])) {
+                helper.fail("clearAutopilot ended matchVelocity and left the match: " + said[4]);
+            } else if (!"{command=faceVelocity} of null".equals(said[5]) || !kept[3]) {
+                helper.fail("another command in matchVelocity's place left the Helm saying " + said[5] + "; matchVelocity again was kept " + kept[3]);
+            } else if (!"null".equals(said[6])) {
+                helper.fail("the match cleared by hand, matchVelocity still stood: " + said[6]);
+            } else if (pace[0] == null || pace[1].distance(0, 0, -2) > 0.1 || pace[0].distance(pace[1]) > 1.0E-3) {
+                // To the vessel's speed exactly: a command that keeps pace has the last of the drift taken off, as a pilot's match has.
+                helper.fail("80 ticks on the ship does not keep pace with a vessel going north at 2: " + pace[0] + " beside " + pace[1]);
+            } else if (!"{command=matchVelocity}".equals(said[1]) || !"0".equals(said[2])) {
+                helper.fail("while it kept pace the command read " + said[1] + ", and " + said[2] + " ends were told");
+            } else if (!"null of null".equals(said[3])) {
+                helper.fail("the matched vessel gone, the Helm still said " + said[3]);
+            } else if (!ended.equals(List.of("matchVelocity out_of_range true"))) {
+                helper.fail("the matched vessel gone, the game bus was told " + ended);
+            } else if (!kept[2]) {
+                helper.fail("its command ended, the script lost the Helm");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
     /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void anEmptyShipNotParkedKeepsGoing(GameTestHelper helper) {

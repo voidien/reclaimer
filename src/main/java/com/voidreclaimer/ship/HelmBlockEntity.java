@@ -391,8 +391,30 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         Script mine = scriptOf(computer);
         scriptArrives();
         boolean kept = scriptCanFly();
+        if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity && !(command instanceof Autopilot.MatchVelocity)) {
+            // One command at a time: the match was the old command's.
+            matched = null;
+        }
         script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
         return kept;
+    }
+
+    /**
+     * {@code computer} tells this Helm to keep pace with the nearest other vessel in range, as {@link #scriptAutopilot} gives any
+     * command. False when there is none (a command it had before then stands), on no ship, and when a command would not be kept.
+     */
+    public boolean scriptMatchVelocity(Computer computer) {
+        ServerSubLevel ship = level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
+        ServerSubLevel nearest = ship == null || !scriptCanFly() ? null : nearestVessel((ServerLevel) level, ship);
+        if (nearest == null) {
+            // Refused, and nothing is touched: not the match it had, not its command. Its own script has still spoken.
+            if (script != null && script.computer().equals(computer)) {
+                scriptArrives();
+            }
+            return false;
+        }
+        matched = nearest.getUniqueId();
+        return scriptAutopilot(computer, new Autopilot.MatchVelocity());
     }
 
     /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
@@ -401,13 +423,38 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return false;
         }
         scriptArrives();
+        if (script.autopilot() instanceof Autopilot.MatchVelocity) {
+            matched = null;
+        }
         script = new Script(computer, script.axes(), script.dampener(), script.rcsLock(), null);
         return true;
     }
 
     /** What {@code computer} has set at this Helm, or what a computer new to it starts with. */
     private Script scriptOf(Computer computer) {
-        return script != null && script.computer().equals(computer) ? script : Script.fresh(computer);
+        if (script != null && script.computer().equals(computer)) {
+            return script;
+        }
+        // Another computer takes the Helm: the match of the command it takes away is not its own.
+        dropCommandsMatch();
+        return Script.fresh(computer);
+    }
+
+    /** The match a script's {@code matchVelocity} made goes with that command, however the command goes. */
+    private void dropCommandsMatch() {
+        if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity) {
+            matched = null;
+        }
+    }
+
+    /**
+     * The match was ended by hand ({@link #clearMatch}, a pick that found no vessel): a command that kept pace with it goes too, and
+     * tells nothing, as one the script ended itself.
+     */
+    private void dropPaceCommand() {
+        if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity) {
+            script = new Script(script.computer(), script.axes(), script.dampener(), script.rcsLock(), null);
+        }
     }
 
     /** {@code computer} lets go of this Helm: true if it was its script. The Helm is then empty, or parked. */
@@ -415,6 +462,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (script == null || !script.computer().equals(computer)) {
             return false;
         }
+        dropCommandsMatch();
         script = null;
         setChanged();
         return true;
@@ -440,6 +488,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** The script's computer is gone, or it stopped renewing: its input is dropped, and the Helm holds the vessel or lets it coast, as it was set to. */
     private void scriptLost() {
+        dropCommandsMatch();
         script = null;
         lossHold = !coastOnScriptLoss;
         setChanged();
@@ -501,6 +550,17 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** Matches speed with the nearest other vessel in range, and returns it; null, and no match, when there is none. */
     @Nullable
     public ServerSubLevel matchNearest(ServerLevel server, ServerSubLevel ship) {
+        ServerSubLevel nearest = nearestVessel(server, ship);
+        matched = nearest == null ? null : nearest.getUniqueId();
+        if (nearest == null) {
+            dropPaceCommand();
+        }
+        return nearest;
+    }
+
+    /** The nearest other vessel within the range a match is made in, or null; nothing is changed. */
+    @Nullable
+    private static ServerSubLevel nearestVessel(ServerLevel server, ServerSubLevel ship) {
         ServerSubLevel nearest = null;
         double best = Double.MAX_VALUE;
         for (ServerSubLevel other : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(server).getAllSubLevels()) {
@@ -513,13 +573,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 nearest = other;
             }
         }
-        matched = nearest == null ? null : nearest.getUniqueId();
         return nearest;
     }
 
-    /** Ends the speed match. */
+    /** Ends the speed match, and with it a script's command that kept pace ({@code matchVelocity}), which tells nothing of this end. */
     public void clearMatch() {
         matched = null;
+        dropPaceCommand();
     }
 
     /** The vessel this Helm matches speed with, or null: the match is dropped here once that vessel is gone or too far off. */
@@ -740,21 +800,36 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
-            Autopilot.Situation vessel = script == null || script.autopilot() == null ? null : helm.situation(ship, body, model);
-            Vector3d wanted = vessel == null ? null : script.autopilot().facing(vessel);
+            ServerSubLevel other = helm.docked ? null : helm.matchedVessel();
+            RigidBodyHandle otherBody = other == null ? null : RigidBodyHandle.of(other);
+            if (otherBody != null && !otherBody.isValid()) {
+                otherBody = null;
+            }
+            Autopilot command = script == null ? null : script.autopilot();
+            Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, otherBody == null ? null : otherBody.getLinearVelocity(new Vector3d()));
+            String ended = vessel == null ? null : command.ended(vessel);
+            if (ended != null) {
+                // The command's own end: the Helm drops it and says so. The script keeps the Helm, its axes and its holds.
+                helm.script = new Script(script.computer(), script.axes(), script.dampener(), script.rcsLock(), null);
+                script = helm.script;
+                vessel = null;
+                if (command instanceof Autopilot.MatchVelocity) {
+                    // The match was the command's: a vessel that is back the next tick is not kept pace with again unasked.
+                    helm.matched = null;
+                }
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended));
+            }
+            Vector3d wanted = vessel == null ? null : command.facing(vessel);
             if (wanted != null) {
                 facing = toShip.transform(wanted);
             }
-            Vector3d wantedSpeed = vessel == null ? null : script.autopilot().velocity(vessel);
-            // Looked up under a command too, so a match out of range is dropped while a command stands.
-            ServerSubLevel other = helm.docked ? null : helm.matchedVessel();
-            RigidBodyHandle otherBody = other == null ? null : RigidBodyHandle.of(other);
+            Vector3d wantedSpeed = vessel == null ? null : command.velocity(vessel);
             if (wantedSpeed != null) {
                 moving = true;
                 matchedSpeed = Autopilot.underCap(wantedSpeed, Config.HELM_SPEED_CAP.get(), HOLD_RAMP);
-                wantedShip = toShip.transform(new Vector3d(matchedSpeed));
+                wantedShip = command.keepsPace() ? null : toShip.transform(new Vector3d(matchedSpeed));
                 drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
-            } else if (otherBody != null && otherBody.isValid()) {
+            } else if (otherBody != null) {
                 matchedSpeed = otherBody.getLinearVelocity(new Vector3d());
                 drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
             }
@@ -853,7 +928,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** What a script's command is told of the vessel this tick; null when the Helm has no place in the world, and the command then asks nothing. */
     @Nullable
-    private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model) {
+    private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model, @Nullable Vector3d matchedSpeed) {
         Vec3 at = worldSpot();
         if (at == null) {
             return null;
@@ -867,7 +942,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             stopsNegative = ThrustAllocator.stoppable(model, new Vector3d(-FASTER_THAN_ANY), mass, 1.0);
         }
         return new Autopilot.Situation(new Vector3d(at.x, at.y, at.z), body.getLinearVelocity(new Vector3d()),
-                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative);
+                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative, matchedSpeed);
     }
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */

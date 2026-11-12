@@ -639,6 +639,17 @@ public final class TestEventListeners {
         onHelmPilot(event);
     }
 
+    /** Every autopilot command that ended by itself on a test ship's Helm (a ship named {@code vr_test_...}), in order. */
+    public static final java.util.List<com.voidreclaimer.api.event.HelmAutopilotEndedEvent> AUTOPILOTS_ENDED = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onHelmAutopilotEnded(com.voidreclaimer.api.event.HelmAutopilotEndedEvent event) {
+        var ship = com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getHelm());
+        if (ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_")) {
+            AUTOPILOTS_ENDED.add(event);
+        }
+    }
+
     private static void onHelmPilot(com.voidreclaimer.api.event.HelmPilotEvent event) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getHelm());
         if (ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_")) {
