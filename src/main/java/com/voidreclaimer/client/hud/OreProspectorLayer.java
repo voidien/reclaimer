@@ -48,6 +48,13 @@ public final class OreProspectorLayer {
     /** The marks nearest first, the nearest few labelled: sorted, coloured and measured once a tick. */
     private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
     private static int pingIn;
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("ore marks", () -> marks.size(), () -> {
+            marks = List.of();
+            pingIn = 0;
+        });
+    }
     /** The ore the ping follows, or null for the nearest of any kind. It stays picked with none in reach, and the ping waits for one. */
     private static Block followed;
 

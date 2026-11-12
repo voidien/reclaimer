@@ -4251,6 +4251,11 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - **Tests:** `ClientResetsTest` (everything is emptied, one that throws stops nothing, a name registered twice is kept once). **Seen in the client:** `/vrclient statics` listed the six, with the dust meter holding 4 and the rest 0. **Not yet seen across two worlds:** the headless client has one world.
 - **Left of i102:** relic marks, beacons, the Leave Shell confirm, pilot state, holo caches, the boot layer, the death screen's cards. Each needs a look at what it holds and when; one small PR an area. The line in `docs/approved-ideas.md` says so.
 
+## Six more kinds of client state on the reset point (i102, part two, 2026-11-12)
+- **What:** leaving a world now also empties the relic, wreck and ore marks on the HUD, the relic beacons in the sky, the Dust Sensor's echo and hum target, and the holo projector's ship meshes. None was cleared before: the marks went stale by game time, the beacons and meshes stayed until the next world's first payload or eight newer ships.
+- **How:** each registers with `client/ClientResets` from its static initializer; `/vrclient statics` lists twelve kinds once a holo projector has drawn a ship. **Seen in the client:** eleven listed in a world with no projector, all 0 but the dust meter. Not seen across two worlds (the headless client has one).
+- **Left of i102** (the line in `docs/approved-ideas.md`): the Leave Shell confirm, pilot and flight input state, the boot layer, the hint card, the death screen's cards, the signal map's texture.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

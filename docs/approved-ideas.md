@@ -52,7 +52,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
 - (i085) Gravity: an `api` gravity-source interface, so an addon block can make a field too (today only the Gravity Generator does).
-- (i102) (The reset point, `client/ClientResets`, and `/vrclient statics` are built, 2026-11-12, with six caches on it.) Still open: move the rest of the client's per-world state onto it (relic marks, beacons, Leave Shell confirm, pilot state, holo caches, the boot layer, the death screen's cards), one small PR an area.
+- (i102) (The reset point, `client/ClientResets`, and `/vrclient statics` are built, 2026-11-12, with twelve kinds of state on it.) Still open: the Leave Shell confirm, pilot and flight input state, the boot layer, the hint card, the death screen's cards, the signal map's texture: each needs a look at what leaving a world should do to it.
 - (i109) **One `Ships.worldPos` / `Ships.inOwnPlot` helper** and a GameTest that puts each positional block (Backup Core, Tether Anchor, Relay) on a station: plot-versus-world mix-ups are now the commonest bug class.
 - (i110) **Listed blocks re-note themselves in `onLoad`** (Backup Core, Relay, Monolith, Pylon), so assembly, set-down and the portal can't drop or orphan a row.
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps.
