@@ -111,20 +111,12 @@ public final class AnchorHold {
     }
 
     /**
-     * Whether {@code ship} is a station an Anchor aboard it assembled (the owner's answer of 2026-11-12): only such a ship is held,
-     * by every Anchor aboard. A ship built another way, or a station whose own heart is a Station Core or an Anchor since broken,
-     * is no Anchor's to hold.
+     * Whether {@code ship} is one an Anchor aboard may hold: any station (the owner's second answers of 2026-11-12), whichever
+     * heart assembled it, an Anchor or a Station Core, and whether or not that heart is still aboard. Every Anchor aboard holds
+     * it. A ship that is no station, one built with a Helm, is no Anchor's to hold.
      */
-    static boolean anchored(ServerLevel level, ServerSubLevel ship) {
-        UUID heart = StationAssembly.heartOf(ship);
-        if (heart != null) {
-            for (StationAnchorBlockEntity anchor : aboard(level, ship)) {
-                if (anchor.id().equals(heart)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+    static boolean anchored(ServerSubLevel ship) {
+        return StationAssembly.isStation(ship);
     }
 
     /**
