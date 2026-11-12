@@ -3269,6 +3269,28 @@ The look owed from A2 part three, done in the showcase world (`quick.sh start vr
 - The cut name is shown whole nowhere on the screen; Jade and the goggles show it whole.
 - In the showcase, Jade's box sits over the crosshair at GUI scale 3 while one stands close to the Anchor. That is where Jade is set in the test client, not something of ours.
 
+## CC events, PR 8: the Relay (CC track, item 1)
+- `vr_relay_online` (no values) and `vr_relay_offline` (the reason) go to the computers listening to a Relay, from `RelayPowerEvent`.
+- `listen()` and `stopListening()` on `RelayPeripheral`.
+- Docs: `docs/CC_PERIPHERALS.md` (the Relay's functions, events and a backup-generator script), `docs/design/ships-and-stations.md` (the "Done, PR 8" line).
+- Tests: GameTest `RelayGameTests.aListeningComputerHearsItsRelay`: two computers listen through CC's own peripheral object and a third does not; both hear the Relay come online; one stops; the other hears it go dark with `unpowered`; the third hears nothing. `CCPeripheralGameTests.theRelayIsAPeripheral` now asks for `listen` and `stopListening` too.
+- **This ends item 1 of the CC track** (computer events) but for `vr_fabricator_queued`, which needs a moment after the queue, and the events that wait for items 2, 4 and 7.
+- **Fault checks (`tools/fault.py`), each caught by the test:** online and offline swapped; `vr_relay_offline` with no reason; `listen` answering `false`; `stopListening` answering `true` and ending nothing.
+- `RelayGameTests` and `CCPeripheralGameTests` pass whole (44 tests).
+- **In-game check still to do** (needs the client): the backup-generator script beside a Relay whose power is cut.
+- **No reviewer agent** (rule 9): no saved data, no networking, no new extension point in this half.
+- **The owner's answer (2026-11-11): keep a reason, always `unpowered`.** The plan's table gave two reasons, unpowered and storm; in the code a storm thins the links that pass through a Relay and never darkens one, so there is nothing to tell for a storm. Scripts need no change if a second reason comes.
+
+## Relay power event (CC track, item 1, the first half of PR 8)
+- **A new event in `api.event`, `RelayPowerEvent`,** for addons and for the Relay's CC events that come next: a Relay has just come online or gone dark. Carries the Relay's block, its own id and `isOnline()`. Posted in `RelayBlockEntity.serverTick` after the block's state and the dimension's list of relays are changed.
+- Told only. A Relay placed dark, one given too little to start, one broken and one unloaded fire nothing.
+- **A storm fires nothing:** in the code a storm thins the links that pass through and darkens no Relay, so "offline by storm" (the plan's second reason) has no moment to tell. `SpaceWeatherEvent` already tells of storms.
+- Docs: a row in `docs/design/extension-points.md`.
+- Tests: GameTest `RelayGameTests.aRelayTellsWhenItComesOnlineAndGoesDark` with the test listeners (`TestEventListeners.WATCHED_RELAYS`, `RELAY_POWER`): nothing for a Relay that never ran; one event when it comes online, one when it runs out, each with its block and id.
+- **Fault checks (`tools/fault.py`), each caught by the test:** the event saying what the Relay was, not what it is; the event told for the block above; the event told on every running tick.
+- `RelayGameTests` passes whole (11 tests). The first whole run crashed the server: the new test stood at the X of an older Relay test, which removed its block; it has its own X now (176,500).
+- **No reviewer agent** (rule 9): nothing saved changes, no networking; `link`'s save order is untouched (the event is posted after the tick's own writes and changes nothing).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

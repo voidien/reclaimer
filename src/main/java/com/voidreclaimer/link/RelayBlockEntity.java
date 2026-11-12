@@ -122,6 +122,10 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         if (runs != lit || level.getGameTime() % NOTE_TICKS == 0) {
             relay.note((ServerLevel) level, runs);
         }
+        if (runs != lit) {
+            // After the block and the list say so: a listener reads the Relay as it now is.
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.RelayPowerEvent((ServerLevel) level, pos, relay.id, runs));
+        }
         if (level.getGameTime() % 20 == 0 && !Ships.lingering((ServerLevel) level, pos)) {
             int shown = java.util.Objects.hash(relay.stored / 100, relay.shielded(), (long) relay.range(), relay.relaysInLevel());
             if (shown != relay.sent) {

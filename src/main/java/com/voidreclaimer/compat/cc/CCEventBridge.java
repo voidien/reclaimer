@@ -7,6 +7,7 @@ import com.voidreclaimer.api.event.ProbeFiredEvent;
 import com.voidreclaimer.api.event.PylonChargedEvent;
 import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.api.event.RailgunFiredEvent;
+import com.voidreclaimer.api.event.RelayPowerEvent;
 import com.voidreclaimer.api.event.SectorRestoredEvent;
 import com.voidreclaimer.api.event.ShipCrashEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
@@ -83,6 +84,13 @@ public final class CCEventBridge {
     public static final String DOCKED = "vr_docked";
     /** A Docking Clamp let its ship go: the ship's name, or an empty string. Not told for a clamp that was broken: it has no computer left. */
     public static final String UNDOCKED = "vr_undocked";
+
+    /** A Relay has gone dark: why, which is always {@link #UNPOWERED} today. */
+    public static final String RELAY_OFFLINE = "vr_relay_offline";
+    /** A Relay has come online: no values. */
+    public static final String RELAY_ONLINE = "vr_relay_online";
+    /** Why a Relay went dark: it ran out of Forge Energy. The only reason there is; a script should still read it. */
+    public static final String UNPOWERED = "unpowered";
 
     /** The crashes of this tick that are still to tell, by ship, in the order they began. The server's thread only. */
     private static final Map<UUID, Crash> CRASHES = new java.util.LinkedHashMap<>();
@@ -246,6 +254,15 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onShipUndocked(ShipUndockedEvent event) {
         ListeningComputers.queue(event.getLevel(), event.getClamp(), UNDOCKED, event.getName());
+    }
+
+    @SubscribeEvent
+    static void onRelayPower(RelayPowerEvent event) {
+        if (event.isOnline()) {
+            ListeningComputers.queue(event.getLevel(), event.getPos(), RELAY_ONLINE);
+        } else {
+            ListeningComputers.queue(event.getLevel(), event.getPos(), RELAY_OFFLINE, UNPOWERED);
+        }
     }
 
     @SubscribeEvent
