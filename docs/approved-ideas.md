@@ -104,7 +104,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 - (i005) **Boot only when the synced log grows (2026-11-07, from the review):** today the boot plays at a new frame or sensor in this session, the row at the first time ever, so two sensors fitted at once boot once and log twice, and one fitted and removed within a second boots with no row. Playing the boot only when the synced `online_systems` grows would make boot and row match one for one.
 - (i023) **Warn before signal loss:** a Drone's few unlocked rows make "inventory full" normal, so a forced swap hits the edge cases. A short HUD warning would also give the player time to put down a stack.
-- (i074) **The body tab's slots sit 17 px apart**, so the kit's 18 px slot doesn't fit. Laying them out 18 apart would let the tab use it, at the cost of a few pixels of room.
 - (i078) **Jade sits top-centre by default, where our HUD markers can be** (a WRECK marker sat under it in tonight's checks). A player can move Jade; we could say so in a README line, or leave it.
 - (i079) **Jade Sable Compat (MIT, client only)** makes Jade see blocks on Sable ships. Not a dependency; worth a line in any modpack list we publish.
 - (i137) **Show a waiting core's place on the core:** "Waiting for a slot (2nd in line)" in the goggles or Jade readout, and `isListed()`/`isWaiting()` on its CC peripheral, so a player with an old save sees why a core is missing from the death screen. (The reviewer agent's idea.)

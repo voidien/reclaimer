@@ -57,7 +57,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 final class BodyPanel {
     private static final int SLOT = 16;
-    private static final int STEP = 17;
+    /** The kit's slot is 18 px with its item a pixel in, so slots sit 18 apart (i074, 2026-11-12). */
+    private static final int STEP = 18;
     static final int TREE_WIDTH = 150;
     private static final int TREE_ROW = 11;
     static final int TREE_ROWS = 10;
@@ -486,12 +487,17 @@ final class BodyPanel {
         List<BodyData.Mount> mounts = view.mounts(socketId);
         BodyData.Mount active = view.activeToolMount();
         if (!mounts.isEmpty()) {
-            int mx = tx;
+            int mx = tx + 1;
             for (BodyData.Mount mount : mounts) {
                 boolean selected = mount.equals(selectedMount);
                 boolean over = inside(mouseX, mouseY, mx, ty, SLOT, SLOT);
-                graphics.fill(mx, ty, mx + SLOT, ty + SLOT, selected ? Kit.ROW_SELECTED : over ? Kit.ROW : Kit.INSET);
-                graphics.renderOutline(mx, ty, SLOT, SLOT, mount.equals(active) ? Kit.ACCENT : Kit.RIM);
+                Kit.slot(graphics, mx - 1, ty - 1, selected);
+                if (over && !selected) {
+                    graphics.fill(mx, ty, mx + SLOT, ty + SLOT, Kit.ROW);
+                }
+                if (mount.equals(active)) {
+                    graphics.renderOutline(mx - 1, ty - 1, SLOT + 2, SLOT + 2, Kit.ACCENT);
+                }
                 ItemStack module = view.data().module(mount);
                 if (module.isEmpty()) {
                     graphics.drawCenteredString(font, kindLetter(mount.kind()), mx + 8, ty + 4, Kit.RIM);
@@ -512,7 +518,7 @@ final class BodyPanel {
                         choose);
                 mx += STEP;
                 if (mx + SLOT > rightX() + rightWidth()) {
-                    mx = tx;
+                    mx = tx + 1;
                     ty += STEP;
                 }
             }
@@ -546,16 +552,18 @@ final class BodyPanel {
         }
         int perRow = Math.max(1, (rightWidth() - 2) / STEP);
         for (int i = 0; i < candidates.size(); i++) {
-            int sx = tx + (i % perRow) * STEP;
-            int sy = ty + (i / perRow) * STEP;
+            int sx = tx + 1 + (i % perRow) * STEP;
+            int sy = ty + 1 + (i / perRow) * STEP;
             int slot = candidates.get(i);
             ItemStack stack = player.getInventory().items.get(slot);
             BodyData.Mount mount = selectedMount;
             BodyRules.Check check = mount == null ? BodyRules.canInstallSection(view, socketId, stack)
                     : BodyRules.canInstallModule(view, mount, stack);
             boolean over = inside(mouseX, mouseY, sx, sy, SLOT, SLOT);
-            graphics.fill(sx, sy, sx + SLOT, sy + SLOT, over ? Kit.ROW : Kit.INSET);
-            graphics.renderOutline(sx, sy, SLOT, SLOT, Kit.RIM);
+            Kit.slot(graphics, sx - 1, sy - 1, false);
+            if (over) {
+                graphics.fill(sx, sy, sx + SLOT, sy + SLOT, Kit.ROW);
+            }
             graphics.renderItem(stack, sx, sy);
             if (check != BodyRules.Check.OK) {
                 graphics.fill(sx, sy, sx + SLOT, sy + SLOT, 0xA0101418);
@@ -640,12 +648,14 @@ final class BodyPanel {
         graphics.drawString(font, Component.translatable("body.void_reclaimer.can_queue"), tx, ty, Kit.DIM, false);
         int perRow = Math.max(1, (rightWidth() - 2) / STEP);
         for (int i = 0; i < recipes.size(); i++) {
-            int sx = tx + (i % perRow) * STEP;
-            int sy = ty + 11 + (i / perRow) * STEP;
+            int sx = tx + 1 + (i % perRow) * STEP;
+            int sy = ty + 12 + (i / perRow) * STEP;
             ItemStack result = recipes.get(i).value().result();
             boolean over = inside(mouseX, mouseY, sx, sy, SLOT, SLOT);
-            graphics.fill(sx, sy, sx + SLOT, sy + SLOT, over ? Kit.ROW : Kit.INSET);
-            graphics.renderOutline(sx, sy, SLOT, SLOT, Kit.RIM);
+            Kit.slot(graphics, sx - 1, sy - 1, false);
+            if (over) {
+                graphics.fill(sx, sy, sx + SLOT, sy + SLOT, Kit.ROW);
+            }
             graphics.renderItem(result, sx, sy);
             if (over) {
                 hover.item(result, sx, sy);
