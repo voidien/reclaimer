@@ -225,7 +225,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     }
 
     /**
-     * Warns its owner in chat, once each: when a holding Anchor's reserve falls under config {@code anchorLowReserve}, with how long
+     * Warns its owner with a toast ({@link com.voidreclaimer.network.NoticePayload}; the owner's answer of 2026-11-12: not in chat), once each: when a holding Anchor's reserve falls under config {@code anchorLowReserve}, with how long
      * it lasts, and when it runs out and the station drifts. Both are ready again once the reserve is back above that share, or
      * the Anchor is switched off or set down. A share of 0 warns of neither.
      */
@@ -241,9 +241,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             toldEmpty = false;
         } else {
             if (empty && !toldEmpty) {
-                tellOwner(server, Component.translatable("message.void_reclaimer.station_anchor.empty", getDisplayName()));
+                tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"));
             } else if (low && !toldLow) {
-                tellOwner(server, Component.translatable("message.void_reclaimer.station_anchor.low", getDisplayName(), reservePercent(),
+                tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.low", reservePercent(),
                         Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()))));
             }
             // Empty stays told while the reserve is low, so a trickle of charge that keeps running out says it once.
@@ -258,7 +258,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private void tellOwner(net.minecraft.server.level.ServerLevel server, Component line) {
         net.minecraft.server.level.ServerPlayer player = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
         if (player != null) {
-            player.sendSystemMessage(line);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.voidreclaimer.network.NoticePayload(getDisplayName(), line, true));
         }
     }
 
