@@ -118,13 +118,26 @@ public class StationAnchorMenu extends AbstractContainerMenu {
         return Math.max(0, Math.min(next, Math.max(1, pages) - 1));
     }
 
-    /** The page shown: on the server never past the last, should the chest have shrunk under it. */
+    /**
+     * The page shown. On the server it changes only between clicks ({@link #settlePage}): one click may empty the last page, and the
+     * slots must go on meaning the same chest slots until that click is over, or its last write lands on another page's slot.
+     */
     public int page() {
-        if (anchor == null) {
-            return data.get(PAGE);
+        return anchor == null ? data.get(PAGE) : page;
+    }
+
+    /** On the server, between clicks: never past the last page, should the chest have shrunk or its last page emptied. */
+    private void settlePage() {
+        if (anchor != null) {
+            page = Math.max(0, Math.min(page, pages(anchor.chestSlots(), anchor.chestFilled()) - 1));
         }
-        page = Math.max(0, Math.min(page, pages(anchor.chestSlots(), anchor.chestFilled()) - 1));
-        return page;
+    }
+
+    /** The server sends what changed after every click and every tick: the page settles here, before the slots are compared. */
+    @Override
+    public void broadcastChanges() {
+        settlePage();
+        super.broadcastChanges();
     }
 
     public int pages() {
@@ -227,7 +240,8 @@ public class StationAnchorMenu extends AbstractContainerMenu {
         if (anchor == null || anchor.isRemoved() || (id != PREVIOUS && id != NEXT)) {
             return false;
         }
-        page = pageAfter(page(), pages(anchor.chestSlots(), anchor.chestFilled()), id);
+        settlePage();
+        page = pageAfter(page, pages(anchor.chestSlots(), anchor.chestFilled()), id);
         return true;
     }
 

@@ -8,6 +8,7 @@ The Anchor has a chest, built to the owner's answer of 2026-11-06 (not the "nine
 - **CC:** `getChestSize()` and `list()` on the Anchor's peripheral (`docs/CC_PERIPHERALS.md`).
 - **Tests:** unit `StationAnchorMenuTest` and one more case in `AnchorRulesTest`; GameTests `AnchorChestGameTests` (`theAnchorsChestOpensOnlyItsSlotsAndTurnsItsPages`, `theAnchorsChestGrowsWithItsStation`), the Anchor added to `everyBlockThatHoldsItemsKeepsThemOnceAboardAStation`, and the two new names in the peripheral test.
 - **Fault checks, each caught:** every slot open; no drop on break; the page button doing nothing; the chest not growing.
+- **The review (one pass of the reviewer agent) found an item loss, fixed here:** the menu clamped its page whenever it was read, so a shift-click that emptied the last page changed the page in the middle of the click, and the click's last write emptied the same slot of the page before. The page now changes only between clicks (`settlePage`, from `broadcastChanges` and the page buttons). The test puts a stack in that slot first; with the old clamp back it fails: "emptying the last page wiped the first page's slot 13". The review found the rest sound: assembly with the menu open, drops, the update tag, old saves, closed slots.
 - **Seen in the client:** the screen with three slots and no page buttons; with a stack in closed slot 40, "page 1 of 2", the two buttons, and the stack alone on page 2. `quick.sh gui` reports no overlaps.
 
 ## Known issues: the Anchor's chest
@@ -23,5 +24,7 @@ The Anchor has a chest, built to the owner's answer of 2026-11-06 (not the "nine
 - **The Station Core's growing storage is not built.** Your answer says it grows too, "from a bigger start to a bigger cap"; I need the two numbers, and whether it is the same paged chest. On the running page as `n1112b-core-storage`. Default: wait.
 
 ## Ideas for the owner
+- From the reviewer: an item-count fuzzer for menus, a GameTest helper that opens any menu, fires a few hundred random clicks (pick up, shift-click, number keys, throw, buttons) and checks that the items in the block, the inventory, the cursor and the world still add up. It would have caught the page bug at once, and would cover the Station Core's storage to come.
+- From the reviewer: keep the chest's filled-slot count in the block entity instead of scanning 128 slots each time it is asked; it also gives a `debug anchor` line its number.
 - A closed slot that still holds something could be drawn with a red rim, so a player sees why nothing more goes in.
 - `debug anchor`: one line with the chest's open and filled slots beside the reserve readout the reviewer asked for.

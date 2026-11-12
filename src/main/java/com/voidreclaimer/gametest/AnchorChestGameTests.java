@@ -95,7 +95,12 @@ public final class AnchorChestGameTests {
                         && side.insertItem(far, new ItemStack(Items.EMERALD), true).getCount() == 1, "a closed slot shows wrongly or takes items: " + left.getItem());
                 menu.clickMenuButton(player, StationAnchorMenu.NEXT);
                 helper.assertTrue(menu.page() == 1, "the page went past the last");
+                // The same slot of the first page holds something too: emptying the last page must not reach it (the review's find).
+                anchor.chest().setStackInSlot(13, new ItemStack(Items.GOLD_INGOT, 4));
                 menu.quickMoveStack(player, 13);
+                helper.assertTrue(anchor.chest().getStackInSlot(13).is(Items.GOLD_INGOT) && anchor.chest().getStackInSlot(13).getCount() == 4,
+                        "emptying the last page wiped the first page's slot 13: " + lua.list(anchor));
+                menu.broadcastChanges();
                 helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 2 && anchor.chest().getStackInSlot(far).isEmpty() && menu.pages() == 1 && menu.page() == 0,
                         "the closed slot did not empty, or its page stayed: " + lua.list(anchor) + ", " + menu.pages() + " pages, on " + menu.page());
                 helper.assertTrue(menu.getSlot(0).getItem().is(Items.DIAMOND), "back on the first page the slots show " + menu.getSlot(0).getItem());
