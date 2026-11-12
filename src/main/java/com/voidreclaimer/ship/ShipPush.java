@@ -73,6 +73,7 @@ public final class ShipPush {
      * speed. A landing slower than config {@code bodyLandSpeed} pushes nothing: a jump on a deck gave the ship nothing when it left.
      * Of that speed only {@code pushes} blocks a tick pushes, the speed the body came into the ship's field with (the owner's answer of
      * 2026-11-11 to the ledge drive): the field pulled the deck toward the falling body, so the rest cancels, and only wakes the ship.
+     * {@link ShipPushedEvent} is posted for every such landing, with a zero push when nothing pushes.
      */
     public static void landed(LivingEntity entity, ServerSubLevel ship, Vec3 feet, Vec3 speed, double pushes) {
         double perSecond = FlightStats.TICKS_PER_SECOND;
@@ -91,12 +92,13 @@ public final class ShipPush {
         if (physics != null) {
             physics.getPipeline().wakeUp(ship);
         }
-        if (!(pushes > 0.0)) {
-            return;
-        }
-        Vec3 push = speed.scale(Math.min(pushes, length) / length);
-        Vector3d inWorld = new Quaterniond(Ships.orientation(ship)).transform(new Vector3d(push.x, push.y, push.z));
-        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), true)).isCanceled()) {
+        // Every hard landing posts the event (the owner's answer of 2026-11-12): one that only wakes the ship has a zero push.
+        Vec3 push = pushes > 0.0 ? speed.scale(Math.min(pushes, length) / length) : Vec3.ZERO;
+        Quaterniond turn = new Quaterniond(Ships.orientation(ship));
+        Vector3d inWorld = turn.transform(new Vector3d(push.x, push.y, push.z));
+        Vector3d fell = turn.transform(new Vector3d(speed.x, speed.y, speed.z));
+        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), new Vec3(fell.x, fell.y, fell.z))).isCanceled()
+                || !(pushes > 0.0)) {
             return;
         }
         double impulse = ShipPushMath.pushMass(mass * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass(), Config.BODY_PUSH_MOST.get()) * perSecond;

@@ -10,7 +10,7 @@
 - `WarmRuns.SESSION_STATE` names `CCEventBridge` now: it keeps the tick of each ship's last crash told and clears it when the server stops (`WarmRunsTest` caught the missing name).
 - **Fault checks (`tools/fault.py`), each caught by the test:** the Helms of every ship told, whichever ship it was; the other ship given the same share, not the rest; a crash told for every block; a cancelled return told; `listen` answering `false`.
 - `AeronauticsGameTests` (aero, 75 tests) and `CCPeripheralGameTests` (main, 32 tests) pass whole.
-- **Rides along (docs):** `HANDOFF.md`'s CI line: the full CI ran on 8048fea9 on the T14, green in 1945 s; three code merges since (the Anchor's chest, its screen, this one).
+- **Rides along (docs):** `HANDOFF.md`'s CI line: the full CI ran on 8048fea9 on the T14, green in 1945 s; five code merges since (the Anchor's chest, its screen, the hard-landing event, the Anchor exhibit, this one), so the next run is due.
 - **Not tested:** the events as the ship layer itself posts them in a real collision (its own tests cover when they fire).
 - **In-game check still to do** (needs the client): the alarm script on a ship that is flown into a rock.
 - **No reviewer agent** (rule 9): no saved data, no networking, no new extension point; nothing in `ship/motion` changes.
