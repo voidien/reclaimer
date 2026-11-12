@@ -187,6 +187,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - The first sheet with chat shows that at the smallest GUI (640x480 at 2) three chat lines sit right over the boots readout and reach the far-left signal markers' height; a full chat (ten lines) covers the markers on the left half. Worth a look when the HUD is next tuned: the chat could be narrowed there, or the markers drawn over it.
 - **The same lag for the body and dust syncs** (`/vrphoto synclag` taking a kind): the Body tab reads `BodyData`, which this lag does not hold, so a race between a body change and a queued design can't be made with it yet.
 - **A second test world for the headless client** (`quick.sh world NAME`): leaving one world and joining another is the only way to see a cross-world leak, and `/vrclient statics` is made for exactly that check.
+- **Find why the client hung after closing:** if it happens again, a thread dump (`jstack PID`) taken by `stop` before the kill would name the thread that kept the JVM alive.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4261,6 +4262,11 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - **What:** `tools/client-test/quick.sh safe` puts the test player in creative mode at the arena scene, so a client check is not lost to whatever the copied `vrtest` world was left as. `start` itself is unchanged: checks that depend on where the world left the player keep working.
 - **Seen in the client:** creative, standing in the arena. The world keeps the game mode when it saves, and the row says so.
 - Rows in `docs/debug-commands.md` and the `client-test` skill.
+
+## `quick.sh stop` waits for the client to go (2026-11-12)
+- **What happened:** a test client closed its world and saved (09:12:52), then never exited; `stop` had returned at once, so a ship ran beside the half-dead JVM and it held 2 GB until it was killed by hand three minutes later. Seen once.
+- **The fix:** `stop` now returns only when the client's process has gone, and kills it outright if it is still there 20 s after the close. The cause of the hang is not known: the log's last lines are ModernFix worker threads shutting down a minute apart.
+- A row in `docs/debug-commands.md`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
