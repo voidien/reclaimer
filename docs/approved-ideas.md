@@ -120,7 +120,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i164) A miner's mine radius drawn as a faint sphere around its mine point, so the player sees which rocks it will take.
 - (i165) A mark for a low battery while still working ("✓ Working, low"), before the drone turns for home.
 - (i172) **Batch a flood of milestone toasts:** a `showcase kit` that grants many milestones at once queues about 20 toasts (a join no longer does: "Fix: reached milestones no longer toast again at every join"). One "N logs recovered" toast, with R opening the Journal, would say the same in a few seconds.
-- (i173) The Replicator could take a **Replicate key** (Ctrl+Enter or R on a focused row), so a design can be found, chosen and made with the keyboard alone. Today Tab has to go on to the Replicate button.
 - (i184) The "Anchor Hadar" label sits over a distance number.
 
 ### Workflow and tools

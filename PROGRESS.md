@@ -183,6 +183,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The script's state as a pure class with a table-driven unit test** (already in "Ideas for the owner"; the review adds weight): ends are now told from about ten places, and both older bugs found were "the match goes with the command" transitions such a test would have caught.
 - **`DockingAutopilots.flying` prunes its map on every call**, now for every Helm under any command: fine today, worth one prune a tick if scripted fleets grow.
 - **`getAutopilot()` could say how the last command ended** (`lastEnd = { command, reason }`), for a script that polls and does not listen. Small, server only.
+- Name the Replicate key where the player looks: in the Codex's Controls page, or as a small "Ctrl+Enter" hint beside the Replicate button when the keyboard was the last input.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -556,6 +557,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
   set flying into a block that touches it still breaks blocks, as a real hit. Say so if the command should never break
   anything.
 - **The ranges of the five hold numbers (n1112l).** Closing 0.05 to 10, top speed 0.1 to 1,000, braking share 0.05 to 1, arrival 0.001 to 1 block, damping 0.5 to 64. Wide on purpose; a closing speed far above 1, or a damping far below 4, can make a ship overshoot. Say if any should be narrower.
+- **The Replicate key is Ctrl+Enter, not R.** The idea offered both; R already opens and closes the Replicator, so R on a row would make closing the screen depend on where the focus is. Say if you want another key, or a rebindable one.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4193,6 +4195,14 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 
 ## Known issues
 - No GameTest sets `helmHoldArrived` or `helmHoldDamping` in a running server: the Helm handing them over is one line beside the three that are tested, and the maths is in the unit test.
+
+## Ctrl+Enter replicates the focused design (i173, 2026-11-12)
+- **What:** on a focused row of the Replicator's design list, Ctrl+Enter (the keypad's Enter too) chooses the design and queues it, so a design can be found, chosen and made with the keyboard alone. Plain Enter still only chooses. A design that can't be queued (locked, queue full, too little dust, an input missing) is chosen and nothing is sent, so the detail box says why in amber.
+- **How:** `RecipeRows.replicateKey` (pure, `RecipeRowsTest.ctrlEnterIsTheReplicateKey`); `ReplicatorScreen.RecipeRow.keyPressed`; the button's test moved to `canReplicate`, which the button and the key both ask. Client only.
+- **Seen in the client:** `showcase kit`, R, Tab to the first row, Ctrl+Enter twice: the Body Blueprint row was chosen and the dust fell by two blueprints' cost (4 Metallic, 6 Silicate).
+
+## Known issues
+- Nothing on the screen or in the narrator names the key: the focused row still reads vanilla's "Press Enter to activate". A line for it needs a new lang key and a rule for naming a fixed key (`BoundKeysInTextTest`).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
