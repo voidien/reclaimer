@@ -569,6 +569,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **i004, how the Journal should sort once hints have times too:** my default for part two is one list by time, with rows from before times were saved first, in their old order (hints, then systems). The milestones' logs would stay first as now, unless you want them in the same timeline (they have no saved time either).
 - **When "Working, low" shows (i165).** Default taken: under `homeBelow` (20%), the level a drone goes to charge at, so it marks a drone that has nowhere to charge. The idea's words were "before the drone turns for home": an earlier warning (say from 30%) needs a new number, which is yours. Also: the mark keeps the ✓ of the idea's wording, in amber; ▲ would match the other caution marks.
 - **Toasts over the signal map (i162): the map moves, not the toast.** Default taken, as I recommended on 2026-11-12: the corner steps down under our toasts. The other way was to draw the toast under the map. Also yours: whether the step should slide rather than jump.
+- **i074, the mount row's states on the kit's slot.** Taken alone: lit for the chosen mount, the hover fill inside the slot,
+  the accent rim kept for the mount in use. The other way: keep the mount row's flat squares and use the kit's slot only in
+  the grids.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4360,6 +4363,17 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - Seen in the headless client at GUI 427 x 240: with a Signal Mapper fitted, the map sat at the top right; a granted milestone's toast came in and the map drew under it, whole.
 - **Not seen:** two toasts at once, the corner at other GUI sizes or with HUD scale above the GUI scale, and the signal bars (the test player has no link).
 - Known limits: vanilla's own toasts (advancements, recipes) say nothing and still draw over the corner; the corner steps at once, with no slide; on the smallest GUI a tall toast pushes the map past the screen's upper half.
+
+## Body tab slots on the kit's 18 px slot (i074, 2026-11-12)
+- `client/screen/BodyPanel.java`: `STEP` is 18. The mount row, the "Install" candidates grid and the "Queue in the Replicator"
+  grid draw `Kit.slot` (18 px, item a pixel in), with the hover fill inside it.
+- The mount row: the chosen mount's slot is lit; the mount in use keeps its accent rim, now around the 18 px slot.
+- Seen in the client (GUI 427 x 240, Mech, Head socket, a sensor mount chosen): lit slot, kit slots in both grids,
+  `quick.sh gui` reports no overlaps. i074 is off `docs/approved-ideas.md`.
+
+## Known issues
+- Not seen: the other seven GUI sizes, a grid wide enough to wrap (18 px loses about one slot a row), and the accent rim on
+  the mount in use.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
