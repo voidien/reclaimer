@@ -15,6 +15,8 @@ import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
 import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.HelmBlock;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationCoreBlockEntity;
@@ -60,6 +62,10 @@ public final class TestScenes {
     private static final int LAMP = 8;
     private static final String STATION_NAME = "Test Station";
     private static final String SHIP_NAME = "Test Ship";
+    /** What the ship scene renames a Test Ship with no Helm left, so it is never gone back to. */
+    public static final String SHIP_WRECK_NAME = "Test Ship wreck";
+    /** How far, in blocks, the ship scene builds from a wreck of its own. */
+    public static final int SHIP_CLEARANCE = 24;
     /** The most blocks the ship scene's assembly gathers: far more than it has. */
     private static final int SHIP_BLOCKS = 64;
     private static final int SHIP_FUEL = 4000;
@@ -225,14 +231,25 @@ public final class TestScenes {
         return new View(Vec3.atCenterOf(pos).add(0, 12, -18), 0f, 30f);
     }
 
-    /** A small ship with a Helm, fuelled and charged, facing north: built once, so building again only goes back to it, wherever it has flown. */
-    private static View ship(ServerLevel level, BlockPos pos) {
-        ServerSubLevel old = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
-                .filter(ship -> !ship.isRemoved() && SHIP_NAME.equals(ship.getName())).findFirst().orElse(null);
-        if (old != null) {
-            var at = old.logicalPose().position();
-            return new View(new Vec3(at.x(), at.y() + 4.0, at.z() + 4.0), 180f, 30f);
+    /**
+     * A small ship with a Helm, fuelled and charged, facing north: built once, so building again only goes back to it, wherever it has
+     * flown. A ship of that name with no Helm left (a wreck, or a piece that broke off) is no ship to fly: it is renamed
+     * {@link #SHIP_WRECK_NAME} and a new ship is built, above the usual spot while a wreck still lies there.
+     */
+    private static View ship(ServerLevel level, BlockPos origin) {
+        List<ServerSubLevel> named = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
+                .filter(ship -> !ship.isRemoved() && SHIP_NAME.equals(ship.getName())).toList();
+        for (ServerSubLevel ship : named) {
+            if (hasHelm(level, ship)) {
+                var at = ship.logicalPose().position();
+                return new View(new Vec3(at.x(), at.y() + 4.0, at.z() + 4.0), 180f, 30f);
+            }
         }
+        named.forEach(wreck -> wreck.setName(SHIP_WRECK_NAME));
+        List<Vec3> wrecks = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
+                .filter(ship -> !ship.isRemoved() && SHIP_WRECK_NAME.equals(ship.getName()))
+                .map(ship -> new Vec3(ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z())).toList();
+        BlockPos pos = shipSpot(origin, wrecks);
         for (int along = -3; along <= 1; along++) {
             level.setBlock(pos.offset(0, 0, along), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -273,6 +290,31 @@ public final class TestScenes {
             ship.setName(SHIP_NAME);
         }
         return new View(Vec3.atBottomCenterOf(pos.above(4).south(4)), 180f, 30f);
+    }
+
+    private static boolean hasHelm(ServerLevel level, ServerSubLevel ship) {
+        for (BlockPos block : Ships.blocksOf(level, ship)) {
+            if (level.getBlockEntity(block) instanceof HelmBlockEntity) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Where the ship scene builds: {@code origin}, or the first spot above it, in steps of {@link #SHIP_CLEARANCE}, that no wreck lies
+     * within that distance of, so a new ship is never assembled inside an old one.
+     */
+    public static BlockPos shipSpot(BlockPos origin, List<Vec3> wrecks) {
+        BlockPos pos = origin;
+        for (int step = 0; step < 8; step++) {
+            Vec3 centre = Vec3.atCenterOf(pos);
+            if (wrecks.stream().noneMatch(wreck -> wreck.distanceTo(centre) < SHIP_CLEARANCE)) {
+                return pos;
+            }
+            pos = pos.above(SHIP_CLEARANCE);
+        }
+        return pos;
     }
 
     /** A small assembled station with a core, built once: building again only goes back to it. */

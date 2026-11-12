@@ -148,6 +148,18 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 
 **Reviewer:** the reviewer agent (Opus) read the diff. No blocking finding. Taken: a match cleared by hand (`clearMatchedVessel()`, a pick that finds none) told a false `out_of_range`, and now takes the command with it untold; a refused `matchVelocity()` wiped the match, and now touches nothing; the GameTest could not fail with `keepsPace` unused in the tick, and now compares the two velocities to a thousandth; the match outlived the command on a takeover, `clearInput()`, a loss and an end by an invalid handle; the reason's constant moved into the API; a refused call renews the switch. Not taken, under "Known limits": the free tow, a throwing listener, a ship's own moving part, two GameTest cases.
 - **`vr_autopilot_done` for a command that was taken** (a pilot sat down, a clamp took the vessel): today a script learns of those from `vr_pilot_seated` and `vr_docked`, or by `getAutopilot()` reading nil.
+- **`approachDock(name)`**: a clamp by its station's name, not only the nearest free one.
+- **The hull's real nearest block for the pilot's readout too** (`getApproach().distance` and the HUD still measure from the ship's bounds; the command now uses a real block).
+- **Tell the docked computer** (`vr_autopilot_done "docked"` or a `vr_docked` at the Helm's new block): a script could then go on after its own dock without polling.
+- **`debug helm` for scripts** (asked before): for this command it would show the dock's distance, yaw, level, ready and refusal each tick; the GameTest's failure message carries those today.
+- **A way round**: a waypoint off the clamp's face before the approach (the stand-off spot first, from any side), so a script need not start in front of the clamp.
+- **A `scene dock` debug scene** (the reviewer's): a station with a powered clamp and a ship with a Helm, and a computer when CC is there, set to run `approachDock`; `docs/debug-commands.md` has `scene station` and `scene ship` but nothing that stages a dock, and the in-game check is still owed.
+- **`getAutopilot()` telling the phase** (the reviewer's): for `approachDock`, `waiting` with why (unpowered, blocked, lining up) or `closing`, and the station's name; today a script decodes `getApproach()`.
+- **Prefer a clamp that would take the ship** (the reviewer's): a powered clamp with a clear face over a nearer one without, so a row of clamps with one powered works.
+- **Approach a clamp a computer works**: let `approachDock` go in to an unpowered clamp too and wait in its cell for the station's `dock()` (today it needs redstone).
+- **The docked end as a pure class** (the reviewer's): given, flying, ended and docked ticks in, told or not out, so the attribution's cases are unit tests.
+
+**Reviewer:** the reviewer agent (Opus) read the diff. One blocking finding, taken: any refusal of the ship in the clamp's two-second memory ended a new command at once, and for a misaligned hull touching a powered clamp every retry did; now only a taken landing cell ends it, only for a command older than that memory, and a misaligned refusal backs the ship off to line up. Also taken: `docked` told for a command that had gone a tick before (the Helm's script is now asked); a hull already in the cell docking before the Helm's first tick; the command changing clamps under itself; no margin on going in (half the tolerance, then the whole); the bounds' nearest point missing the hull, which the test ship showed at once (a real block now); the docs' "a clamp took" lines, the stand-off's wording, the redstone line; the roll and the Helm's block tested on the real ship. Not taken, under "Known limits": a clamp worked without redstone, the pilot sitting down in the dock's tick, four GameTest cases.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -486,6 +498,12 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **An end is told only when it is the command's own.** A command the script cleared or replaced, or one a pilot, a clamp or a lost script took, tells nothing. Default taken: quiet, as the plan's table reads ("Ends"). Say if a script should hear of those too (a reason `replaced` or `overridden`).
 - **`systems forget` takes an id alone, not a kind and an id.** A size class and a sensor item with the same id would both go. Default
   taken: the id alone, as it is less to type and no built-in id is shared. Say if you want `forget <player> frame|sensor <id>`.
+- **The stand-off (3 blocks) and the seat (half a block past the face) are constants**, not config. Default taken: constants in `Autopilot.ApproachDock`, since neither is a balance number. Say if a server should set them.
+- **At a clamp that is not ready the command waits; it does not end.** Default taken: wait (a script that powers the clamp later, or whose ship is still turning, needs no retry loop; the dead man's switch still ends a script that went quiet). Say if it should end `refused` or a new `not_ready` after a time.
+- **`docked` is told with the Helm's old block and the vessel's old id**, and not to the docked computer. Default taken: as built, since neither exists after the dock. Say if the bridge should find the Helm's new block in the station and tell its computer there.
+- **`refused` means a landing cell is taken, and nothing else.** A clamp that turns the ship away as misaligned does not end the command: the ship backs off, lines up and tries again. A refusal from before the command is ignored. Default taken: as built (the reviewer's finding: a script that retried on `refused` could spin for ever). Say if a misaligned refusal should end the command after some tries.
+- **`scene ship` renames a helmless Test Ship and keeps it, instead of removing it.** Default taken: rename and keep, since a removal
+  cannot be undone and the wreck may be what you were looking at. Say if the scene should delete its wrecks.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3737,6 +3755,51 @@ It reads only: `Outboxes.rows(player)` loads no chunk and changes no state. No s
 
 Tests: `OutboxesReadoutTest` (3), `LinkOutboxGameTests.theOutboxReadoutSeesTheShellComeAndGo` (main suite, at 79,950). Fault check, caught:
 a row that reads a missing shell as there ("a discarded shell reads ...").
+
+## CC item 2, PR I: `approachDock` (2026-11-12)
+The last autopilot PR of ship control at the Helm (`docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The plan", "The autopilot").
+
+- **`Autopilot.ApproachDock`**, the fifth command: fly in to the nearest free Docking Clamp in range until it takes the vessel. It names all three things a command can: a facing (the nose laid level in the station's frame and snapped to the nearest of its four ways), a wanted up (the station's; new, `Autopilot.level`) and a velocity (toward a spot off the clamp's face, plus the face's own velocity, so a moving station is followed).
+- **`Autopilot.Dock`**, in `Autopilot.Situation`: the clamp as the ship sees it, in the world's frame (the way from the hull's block to the clamp's face, the face's normal and velocity, the station's turn, the ship's nose, whether to go in, whether the clamp turned the ship away for good). `DockingApproach.dock` builds it from the same look `getApproach()` reads.
+- **Where the hull goes.** The ship's nearest real block to the cell in front of the clamp (`DockingApproach.hullBlock`, looked for again every 10 ticks, kept while going in) is the one brought to that cell: the nearest point of the ship's bounds can be air, and was on the test ship. While the clamp would take the ship (powered, its face clear, no refusal standing, yaw and level within **half** its 10 degrees; then up to the whole 10 once going in, `DockingApproach.readyToSeat`) that block's face is sent half a block past the cell's middle, so it fills the cell and the clamp's own look takes the vessel. Otherwise the ship waits three blocks out along the face's normal: it turns there, and it does not press on a clamp nobody powered. Waiting never ends the command.
+- **The clamp is the command's.** It is picked when the command is given and kept until it ends; giving the command again while it stands renews it and keeps the clamp. The pilot's approach readout shows that clamp meanwhile.
+- **The closing speed** is `PositionHold.wanted`, as `holdPosition`'s is: it falls with the distance and is never more than the thrusters can stop from.
+- **The roll.** `AimController.Request` gained a wanted up (`level`); `Aimed` rolls toward it when no roll key is held. Only this command names one.
+- **The ends.** From the Helm's tick, as `matchVelocity`'s is: `out_of_range` when the command's clamp is out of range, gone or took another vessel; `refused` when a cell the vessel would land in is taken (the clamp's `BLOCKED`), and only for a command older than the clamp's two-second memory, so a pilot's earlier try never ends a fresh command (`DockingApproach.turnedAway`). A `MISALIGNED` refusal ends nothing: the ship backs off, lines up and goes in again. **`docked` comes from `ship/DockingAutopilots`**: a dock moves the Helm and its computer into the station's plot and the script is lost with it, so the Helm notes each tick that it flies an approach, and on `ShipDockedEvent` for that vessel (within two ticks, and only if that Helm's script still has the command) `HelmAutopilotEndedEvent` is posted with the Helm's block and the vessel's id as they were before the dock.
+- **The reasons' words are in the API:** `HelmAutopilotEndedEvent.DOCKED`, `REFUSED`.
+- **New Lua function:** `approachDock()`. False with no free clamp in `dockingRange` (a command the script had before stands), on no ship, and when a command is not kept.
+- `docs/CC_PERIPHERALS.md` has the function's row and the event's reasons; `docs/design/extension-points.md` the event's row and `approachDock` in the `Autopilot` line of "Fixed sets".
+
+**Tests:** `AutopilotTest` (unit, six: the facing and the level, closing and waiting, the ends, the aim steering's roll, the approach's two gates, the nearest block) and `DockingApproachMemoryTest` (the approach's copy of the clamp's refusal memory is the clamp's). `AeronauticsGameTests` (aero), on the autopilot's rig with a one-clamp station north of it, the ship set 2 blocks aside, yawed 20 degrees and rolled 15: `aScriptsApproachDockFliesInUntilTheClampTakesTheShip` (the clamp powered: the clamp takes the ship and the game bus hears `approachDock docked` once, with the Helm's old block) and `aScriptsApproachDockWaitsOffAClampThatWouldNotTakeIt` (not powered: the ship lines up and waits off the face, the command stands, nothing is told). `theHelmIsAPeripheral` lists the function.
+
+**Seen to fail:** 24 of 24 faults caught (`tools/fault.py`). Unit: the facing, the level, the seat and the stand-off, the ends, the aim's roll, the margin on going in (both ways), a standing refusal backed off from, the refusal that ends, the nearest block, the clamp's memory. On the real ship: a command that only ever stands off never docks, one that only ever closes does not wait, one that does not turn neither waits lined up nor docks, one that does not roll level never docks, a bounds point in place of the real block never docks, the `docked` end not posted or posted with another block, the Helm not saying it flies in, no refusal with no clamp in range, the dock not reaching the command, and the command's velocity not reaching the tick.
+
+**Known limits**
+- **The nearest block is not always one that can reach the cell**: on a hull with a hollow facing the clamp, the nearest block may sit behind others, which then meet the station first. The command waits pressed toward the face until the script gives up.
+- **A straight line in.** Nothing steers round the station or anything else on the way; the script must start on the clamp's side.
+- **The Helm's dampener drives the centre of mass**, not the hull's block, so a turning ship's block swings while it closes; the wait three blocks out is what keeps that harmless.
+- **The docked vessel's own computer never hears `vr_autopilot_done "docked"`**: it moved with the Helm, and the event names the Helm's old block. A script reads `isDocked()` after the dock. A listener on the game bus (an addon, KubeJS) does hear it.
+- `DockingAutopilots` is a map in memory, as the plan's commands are never saved: a server stopped in the two ticks between the last approach tick and the dock tells nothing.
+- **A clamp worked only by a computer's `dock()` or a player's hand is never flown in to**: the command goes in only to a clamp with a redstone signal (`docs/CC_PERIPHERALS.md` says so).
+- **A false `docked` is still possible in one tick**: a pilot who sits down between the Helm's tick and the clamp's look that takes the vessel (the seat zeroes the script in the Helm's next tick, which never comes).
+- No GameTest for the `refused` and `out_of_range` ends on a real ship, for a command ended a tick before a dock telling nothing, for a station that is turned or moves, nor for a second clamp in range (unit tests cover the gates).
+
+**Still owed in the game:** a real computer calling `approachDock()` and the clamp taking the ship; the same at a station that drifts.
+
+## Debug: `scene ship` no longer goes back to a wreck (idea i062, 2026-11-12)
+The owner's yes to idea i062. `scene ship` went back to any live ship named "Test Ship", so a piece with no Helm stopped a new ship
+being built. Now (`debug/TestScenes.ship`):
+
+- it goes back only to a Test Ship that still has a Helm, wherever that ship has flown, as before;
+- a Test Ship with no Helm is renamed "Test Ship wreck" (`TestScenes.SHIP_WRECK_NAME`) and left where it is;
+- the new ship is built at the scene's spot, or 24 blocks above it for each step a wreck lies within 24 blocks (`TestScenes.shipSpot`),
+  so it is never assembled inside the old one.
+
+Tests: `StationGameTests.theShipSceneIsReadyToFly` (aero suite) now breaks the Helm and builds again: the old ship is renamed, there is
+one Test Ship, a new one, and it stands clear of the wreck. Fault checks, both caught: going back to any Test Ship ("the ship with no Helm is still named Test Ship"), and
+building at the spot whatever lies there ("the new ship was built 0.03 blocks from the wreck").
+
+Not seen in the game. A wreck is never removed, so each one stays until the owner removes it or the world is reset.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
