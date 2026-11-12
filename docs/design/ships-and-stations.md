@@ -89,6 +89,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        | `vr_sector_restored` | every Spire on Earth | `SectorRestoredEvent` | sector, sectors restored |
        | `vr_ship_hit`, `vr_ship_crash` | every Helm on the ship | `ShipHitEvent`, `ShipCrashEvent` | closing speed, share; speed, blocks broken |
        | `vr_ship_rested`, `vr_ship_resumed` | every Helm on the ship | `ShipRestedEvent`, `ShipResumeEvent` | none |
+       | `vr_pilot_seated`, `vr_pilot_left` | that Helm | `HelmPilotEvent.Seated`, `.Left` (item 2, PR E) | the player's name |
        | `vr_docked`, `vr_undocked` | the Docking Clamp | `ShipDockedEvent`, `ShipUndockedEvent` (new with PR 7) | the other vessel's name |
        | `vr_relay_offline`, `vr_relay_online` | the Relay | `RelayPowerEvent` (new with PR 8) | the reason, always `unpowered` (the owner's answer of 2026-11-11: a storm thins links and darkens no Relay); none |
 

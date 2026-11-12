@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.api.event.FabricatorJobFinishedEvent;
+import com.voidreclaimer.api.event.HelmPilotEvent;
 import com.voidreclaimer.api.event.MassDriverLaunchEvent;
 import com.voidreclaimer.api.event.MonolithRaisedEvent;
 import com.voidreclaimer.api.event.ProbeFiredEvent;
@@ -79,6 +80,11 @@ public final class CCEventBridge {
     public static final String SHIP_RESTED = "vr_ship_rested";
     /** This Helm's ship came back, its chunks loaded again, and was given the speeds it went with: no values. */
     public static final String SHIP_RESUMED = "vr_ship_resumed";
+
+    /** A player took this Helm's chair: their name. From now the Helm flies by their keys, and a script's input is not kept. */
+    public static final String PILOT_SEATED = "vr_pilot_seated";
+    /** The player who sat at this Helm is gone from its chair: their name. A script that wants the Helm sets its input again. */
+    public static final String PILOT_LEFT = "vr_pilot_left";
 
     /** A Docking Clamp docked a ship: the ship's name, or an empty string for one never named. */
     public static final String DOCKED = "vr_docked";
@@ -244,6 +250,12 @@ public final class CCEventBridge {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onShipResume(ShipResumeEvent event) {
         toHelms(event.getLevel(), event.getShip(), SHIP_RESUMED);
+    }
+
+    /** To the computers listening to that one Helm, not to every Helm on its ship: the chair is the Helm's own. */
+    @SubscribeEvent
+    static void onHelmPilot(HelmPilotEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getHelm(), event instanceof HelmPilotEvent.Seated ? PILOT_SEATED : PILOT_LEFT, event.getPilotName());
     }
 
     @SubscribeEvent
