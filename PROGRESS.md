@@ -3335,6 +3335,9 @@ The owner's answer to `n1112c-anchor-low`: "A toast or HUD warning instead of ch
 - The time left is in seconds only ("about 119 s"); the Anchor's screen says minutes.
 - The owner hears nothing when offline, as before, and no sound plays.
 
+## Refactor: the paged chest menu is its own class (2026-11-12)
+Before the Station Core's growing chest (the owner's answer to `n1112b-core-storage`): `station/PagedChestMenu` now holds what `StationAnchorMenu` did for its chest: the 27 slots of a page, the page a player is on and its clamp between clicks (`settlePage`), the closed slots, shift-click, the page buttons and the three paging numbers. It asks a `PagedChestMenu.Host` (the chest, how many slots are open, the last filled one) and its subclass for its own numbers (`extra`). `StationAnchorMenu` keeps the reserve, the state and the hold switch. No behaviour change: the Anchor's unit tests and its 9 GameTests (chest, screen, hold, peripheral) pass unchanged.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
