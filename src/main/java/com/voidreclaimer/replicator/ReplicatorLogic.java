@@ -62,6 +62,17 @@ public final class ReplicatorLogic {
         return new Lost(ended ? data.withJobs(kept).withUnreadItems(unread) : data, left, items, ended);
     }
 
+    /**
+     * {@code now} with the jobs of {@code lost} ended. {@link #loseBody} worked on the data as it was then; the body has moved
+     * since, and the move may have written to the data (a dimension seen for the first time), so only what losing a body changes,
+     * the jobs and the unread items, is taken from {@code lost}. Everything else stays as it is now.
+     */
+    public static ReplicatorData endJobs(ReplicatorData now, Lost lost) {
+        ReplicatorData then = lost.data();
+        return new ReplicatorData(then.jobs(), now.buffer(), now.unlocked(), now.blocksPlaced(), now.itemsMade(), now.dimensionsVisited(),
+                then.unreadJobs(), then.unreadItems());
+    }
+
     /** Outcome of queueing: the result code and, when queued, the new data and dust. */
     public record Queued(QueueResult result, ReplicatorData data, DustData dust) {}
 

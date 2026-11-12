@@ -93,10 +93,10 @@ public final class Replicator {
         return ReplicatorLogic.loseBody(data(player), player.getData(ModAttachments.DUST), body, DustData.capacity(player));
     }
 
-    /** Ends the jobs of {@link #leftBy}, once what they took is safe. */
+    /** Ends the jobs of {@link #leftBy}, once what they took is safe. What was written to the data since {@code leftBy} stays. */
     public static void settle(ServerPlayer player, ReplicatorLogic.Lost lost) {
         if (lost.ended()) {
-            store(player, lost.data());
+            store(player, ReplicatorLogic.endJobs(data(player), lost));
             player.setData(ModAttachments.DUST, lost.dust());
             player.syncData(ModAttachments.DUST);
         }
