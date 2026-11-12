@@ -849,7 +849,10 @@ public final class HeldPlayerGameTests {
                             List<double[]> posted = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
                             mobLandsOn(helper, space, deck, calf, 0.5, () -> {
                                 after[3] = speedAlong(deck, down);
-                                mobLandsOn(helper, space, deck, net.minecraft.world.entity.EntityType.COW.create(space), 0.5, () -> {
+                                // The last cow's listener throws, as a broken addon's would: its landing pushes all the same.
+                                var broken = net.minecraft.world.entity.EntityType.COW.create(space);
+                                broken.addTag(TestEventListeners.SHIP_PUSH_THROWS);
+                                mobLandsOn(helper, space, deck, broken, 0.5, () -> {
                                     after[4] = speedAlong(deck, down);
                                     double byCalf = after[3] - after[2];
                                     double byCow = after[4] - after[3];

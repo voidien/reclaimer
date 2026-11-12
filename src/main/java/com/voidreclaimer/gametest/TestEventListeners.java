@@ -315,6 +315,22 @@ public final class TestEventListeners {
             SHIP_PUSH_LOG.add(new double[] {event.getSpeed().length(), event.getLandingSpeed().length(), event.isLanding() ? 1.0 : 0.0});
         }
         event.setCanceled(event.getEntity().getTags().contains(NO_SHIP_PUSH));
+        if (event.getEntity().getTags().contains(SHIP_PUSH_THROWS)) {
+            throw new IllegalStateException("a broken addon's push listener (test)");
+        }
+    }
+
+    /** A push by an entity with this tag makes the listener throw, as a broken addon's would. */
+    public static final String SHIP_PUSH_THROWS = "vr_test_ship_push_throws";
+
+    /** A crash at a block in this set makes the listener throw, as a broken addon's would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> CRASH_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onShipCrash(com.voidreclaimer.api.event.ShipCrashEvent event) {
+        if (CRASH_THROWS.contains(event.getPos())) {
+            throw new IllegalStateException("a broken addon's crash listener (test)");
+        }
     }
 
     /** Weather does not reach this player. */

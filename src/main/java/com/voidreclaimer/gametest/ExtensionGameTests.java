@@ -341,4 +341,41 @@ public final class ExtensionGameTests {
         }
         helper.succeed();
     }
+
+    /**
+     * A crash asks addons about each block through {@code ShipCrashEvent}. A handler that throws costs only itself: the block
+     * breaks as if no addon had answered, and nothing reaches the tick that worked out the crash. One that cancels still keeps
+     * its block.
+     */
+    @GameTest(template = "empty")
+    public static void aThrowingCrashListenerCostsOnlyItself(GameTestHelper helper) {
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(405_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            net.minecraft.server.level.ServerLevel space = TestPlayers.deepSpace(helper);
+            net.minecraft.core.BlockPos keptAt = pos.east(2);
+            space.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            space.setBlock(keptAt, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            java.util.function.Consumer<com.voidreclaimer.api.event.ShipCrashEvent> keeper = event -> {
+                if (event.getPos().equals(keptAt)) {
+                    event.setCanceled(true);
+                }
+            };
+            TestEventListeners.CRASH_THROWS.add(pos);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(keeper);
+            try {
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, pos, 12.0);
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, keptAt, 12.0);
+                helper.assertTrue(space.getBlockState(pos).isAir(), "a throwing listener kept the block from breaking");
+                helper.assertTrue(!space.getBlockState(keptAt).isAir(), "a cancelled crash broke its block");
+            } finally {
+                TestEventListeners.CRASH_THROWS.remove(pos);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(keeper);
+                space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(keptAt, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4))
+                        .forEach(net.minecraft.world.entity.Entity::discard);
+            }
+            helper.succeed();
+        });
+    }
 }
