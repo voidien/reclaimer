@@ -177,8 +177,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station_anchor.state.1", "Holding, reserve %1$s%%");
         add("goggles.void_reclaimer.station_anchor.state.2", "Hold off, reserve %1$s%%");
         add("goggles.void_reclaimer.station_anchor.state.3", "Drifting: reserve empty");
-        add("message.void_reclaimer.station_anchor.low", "%1$s: the Station Anchor's reserve is down to %2$s%%, about %3$s s of holding. Feed it Forge Energy or the station drifts.");
-        add("message.void_reclaimer.station_anchor.empty", "%1$s: the Station Anchor's reserve is empty. The station drifts until it has charge.");
+        add("toast.void_reclaimer.station_anchor.low", "Anchor reserve at %1$s%%: about %2$s s of holding left. Feed it Forge Energy or the station drifts.");
+        add("toast.void_reclaimer.station_anchor.empty", "Anchor reserve empty. The station drifts until the Anchor has charge.");
         add("screen.void_reclaimer.station_anchor.slots_paged", "Chest: %1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");
         add("screen.void_reclaimer.gravity_generator.mode.plane", "Onto its face");

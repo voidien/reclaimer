@@ -22,7 +22,7 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Turns our own events ({@code api.event}) into CC events on the computers listening to the block each one names
@@ -91,8 +92,20 @@ public final class CCEventBridge {
     /** Why a Relay went dark: it ran out of Forge Energy. The only reason there is; a script should still read it. */
     public static final String UNPOWERED = "unpowered";
 
-    /** The game time each ship's last {@link #SHIP_CRASH} was told at. The server's thread only. */
-    private static final Map<UUID, Long> CRASH_TOLD = new HashMap<>();
+    /** The crashes of this tick that are still to tell, by ship, in the order they began. The server's thread only. */
+    private static final Map<UUID, Crash> CRASHES = new LinkedHashMap<>();
+
+    /** One ship's crash in one tick: where, how fast its first block was hit, and how many blocks have gone so far. */
+    private static final class Crash {
+        final ServerLevel level;
+        final double speed;
+        int blocks = 1;
+
+        Crash(ServerLevel level, double speed) {
+            this.level = level;
+            this.speed = speed;
+        }
+    }
 
     private CCEventBridge() {}
 
@@ -190,8 +203,9 @@ public final class CCEventBridge {
 
     /**
      * {@link ShipCrashEvent} comes once for each block a hit breaks, and can be cancelled for a block that stays, so this hears it last
-     * and tells a ship's Helms once a tick: a hull losing hundreds of blocks would fill a computer's queue and push its other events out.
-     * A block of the world that a ship broke is on no ship, and nobody is told.
+     * and only counts: a ship's Helms are told once, as the tick ends ({@link #onTickEnd}), with the first block's speed and how many
+     * blocks went. A hull losing hundreds of blocks would otherwise fill a computer's queue and push its other events out. A block of
+     * the world that a ship broke is on no ship, and nobody is told.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onShipCrash(ShipCrashEvent event) {
@@ -199,9 +213,25 @@ public final class CCEventBridge {
         if (ship == null) {
             return;
         }
-        Long now = event.getLevel().getGameTime();
-        if (!now.equals(CRASH_TOLD.put(ship, now))) {
-            toHelms(event.getLevel(), ship, SHIP_CRASH, event.getSpeed());
+        Crash crash = CRASHES.get(ship);
+        if (crash == null) {
+            CRASHES.put(ship, new Crash(event.getLevel(), event.getSpeed()));
+        } else {
+            crash.blocks++;
+        }
+    }
+
+    /** Tells each ship that lost blocks this tick, once: the Helms it still has hear the first block's speed and the count. */
+    @SubscribeEvent
+    static void onTickEnd(ServerTickEvent.Post event) {
+        if (CRASHES.isEmpty()) {
+            return;
+        }
+        List<Map.Entry<UUID, Crash>> told = new ArrayList<>(CRASHES.entrySet());
+        CRASHES.clear();
+        for (Map.Entry<UUID, Crash> entry : told) {
+            Crash crash = entry.getValue();
+            toHelms(crash.level, entry.getKey(), SHIP_CRASH, crash.speed, crash.blocks);
         }
     }
 
@@ -237,7 +267,7 @@ public final class CCEventBridge {
 
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
-        CRASH_TOLD.clear();
+        CRASHES.clear();
     }
 
     /** Queues {@code event} on every computer listening to a Helm built into {@code ship}. */

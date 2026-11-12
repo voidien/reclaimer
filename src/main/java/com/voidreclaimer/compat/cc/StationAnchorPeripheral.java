@@ -64,7 +64,7 @@ public final class StationAnchorPeripheral implements GenericPeripheral {
         return anchor.energyCapacity();
     }
 
-    /** Forge Energy the anchor uses each tick it holds its station as it is now; a stop costs more, by the energy of the motion. */
+    /** Forge Energy the anchor uses each tick it holds its station as it is now: its part of one upkeep shared by the Anchors holding the station, rounded up. A stop costs more, by the energy of the motion. */
     @LuaFunction(mainThread = true)
     public final int getEnergyUse(StationAnchorBlockEntity anchor) {
         return anchor.energyPerTick();

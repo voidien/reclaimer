@@ -102,6 +102,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`CLAUDE.md` says `PROGRESS.md` is 290 KB; it is 632 KB.** A one-line fix when a rule next changes there.
 - **A docking an addon can refuse.** `ShipDockedEvent` comes after the ship is docked and cannot be cancelled. A second, cancellable event just before the blocks move would let an addon or a datapack script refuse a docking (a locked port, a toll). Not built: say if you want it.
 - **Tell the docked ship too.** `vr_docked` goes only to the clamp's computers. The visiting ship's Helm already answers `isDocked()` and `getDockedTo()`; it could also hear `vr_docked` (the station's name) and `vr_undocked`, so a ship's own computer can shut its engines down on arrival. Not built: say if you want it.
+- A fifth Anchor state, "Not this Anchor's station", for an Anchor aboard a ship it did not assemble, with a hover that says to set the ship down and assemble from this Anchor. Today it reads "Not a station yet".
+- Other blocks that could send the same notice: a Relay or a Gravity Generator that goes dark, a Helper Drone out of charge, a full Railgun Catcher. Each is one line on the server now.
+- A short sound with a warning notice, so it is noticed while flying.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -425,6 +428,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The Anchor's low-reserve line** (`n1112c-anchor-low` on the running decisions page): I took 25% of capacity, one chat line at low and one at empty, each once until the reserve has been back above the line. Say if the share, the wording or the channel (chat, toast, HUD) should differ.
 - **A new Anchor that was never charged says "reserve empty" once when it is assembled** (`n1112c-anchor-low` on the running decisions page, second half). Kept, since it tells a new player why the station drifts. The other choice: stay quiet until it has held at least once.
 - **`vr_ship_crash` once a tick for a ship, or once for each block?** Default taken: once a tick, with the first block's speed, because a hull losing hundreds of blocks would fill a computer's event queue (CC drops what does not fit) and push the ship's other events out. The other way is one line in `CCEventBridge.onShipCrash`; a middle way would add the count of blocks, which needs the event held until the tick ends.
+- **A second Anchor on an Anchor's station (`n1112i-anchor-second`).** Your two answers of 11-12 read together: an Anchor holds only a station it assembled, and two Anchors share one upkeep. Built so: a ship is held when the Anchor that assembled it is aboard, and then every Anchor aboard holds and pays. Read to the letter, the first answer would stop a second Anchor ever holding. Also taken: an Anchor aboard a Station Core's station does not hold (the Core assembled it). Say if a Core's station should be an Anchor's to hold too.
+- **A station that lost its assembling Anchor (`n1112i-anchor-lost-heart`).** It is no Anchor's to hold until it is set down and assembled again. Default: leave it. The other way: any Anchor aboard a ship marked as an Anchor's station holds it.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3290,6 +3295,45 @@ The look owed from A2 part three, done in the showcase world (`quick.sh start vr
 - **Fault checks (`tools/fault.py`), each caught by the test:** the event saying what the Relay was, not what it is; the event told for the block above; the event told on every running tick.
 - `RelayGameTests` passes whole (11 tests). The first whole run crashed the server: the new test stood at the X of an older Relay test, which removed its block; it has its own X now (176,500).
 - **No reviewer agent** (rule 9): nothing saved changes, no networking; `link`'s save order is untouched (the event is posted after the tick's own writes and changes nothing).
+
+## Station Anchor: it holds only its own station (2026-11-12)
+The owner's answer to `n1112a-anchor-any-ship`: "Hold only the station the Anchor assembled".
+- `AnchorHold.anchored(level, ship)`: a ship is held only when its user data names a heart (`station_core`, written by `StationAssembly.assemble`, now through `StationAssembly.mark`; read by `heartOf`) and an Anchor aboard has that id. `StationAnchorBlockEntity.station()` is the ship when so, and `holds()`, `state()`, the warnings and the hold events go by it in place of "is on a ship".
+- Aboard any other ship (a Helm ship, a Station Core's station) a charged Anchor reads "Not a station yet", holds nothing, fires no `ShipAnchoredEvent`, warns of nothing and uses no upkeep. CC `isAssembled()` still says whether it is on a ship; `isHolding()` is false there.
+- Test: `AnchorHoldGameTests.anAnchorHoldsOnlyItsOwnStation` at (6_200, 230, 0): a charged Anchor aboard a deck it did not assemble lets it drift, reads state 0 and keeps its full reserve; marked as its station, it stops the deck and says so once. The shared deck helper (`withAnchoredDeck`, used by the hold, screen and chest tests) now marks its deck as the Anchor's station.
+- Fault check (the rule taken out of `station()`): caught, with "an Anchor held a ship it did not assemble: ... speed 0.000, holds true, state 1".
+
+## Known issues: the Anchor's own station (2026-11-12)
+- A station whose assembling Anchor is broken is no longer held by a second Anchor aboard, or by a new Anchor set in its place (a new block has a new id): set the station down and assemble it again from the Anchor that should hold it. Not seen in a played run.
+- An Anchor aboard a ship that is not its station reads "Not a station yet" on its screen, and the hover tells how to assemble; nothing says "this ship is not mine to hold".
+- Whether a piece that Sable splits off a station keeps the station's user data was not checked: if it does not, an Anchor on the piece stops holding.
+
+## Station Anchor: two Anchors share one upkeep (2026-11-12)
+The owner's answer to `n1112a-anchor-two`: "Share one upkeep between them".
+- `AnchorRules.share(upkeep, holders, index, tick)`: each holding Anchor's part of the station's upkeep this tick. The parts add up to the upkeep exactly; what does not divide (10 FE over 3) goes one unit each to as many Anchors, a different one first each tick, so over as many ticks as Anchors each has paid the same. No state is kept.
+- `StationAnchorBlockEntity.stationUpkeep()` is the whole upkeep (what `energyPerTick()` was); `energyPerTick()` is now the Anchor's own part, rounded up (`AnchorRules.shareShown`), so the screen's "N FE/t" and time left, the low-reserve warning and CC `getEnergyUse()` show the part. `AnchorHold.holders` counts the holding Anchors aboard and the place of one.
+- A stop (a hit) is still paid by the first Anchor, then the next: not asked, not changed.
+- Tests: `AnchorRulesTest.anchorsHoldingOneStationShareItsUpkeepToTheUnit`; `AnchorHoldGameTests.twoAnchorsShareOneUpkeep` at (6_400, 230, 0): two charged Anchors on one deck lose 300 FE together over 30 ticks, 150 each, and each says 5 FE/t.
+- Fault check (each paying the whole upkeep): caught, with "spent 300 and 300 FE, the station's upkeep 10 FE/t".
+- Also: the javadoc of `anAnchorGivesWayToAHitItsReserveCannotPay`, which the last PR's new test had been set under, is back on its test.
+
+## Known issues: shared upkeep (2026-11-12)
+- An Anchor that runs empty stops sharing at its next tick; for that one tick the others do not cover its part.
+- Each Anchor counts the station's blocks on its own ten-second clock, so for up to ten seconds after the station grows past its limit two Anchors can split two slightly different upkeeps.
+- Two Anchors sharing were not seen in a client.
+
+## Station Anchor: its warnings are toasts, not chat (2026-11-12)
+The owner's answer to `n1112c-anchor-low`: "A toast or HUD warning instead of chat".
+- `network/NoticePayload(title, body, warning)`, server to client, and `client/screen/NoticeToast`: a kit card like the milestone toast, the title in the caution amber when it warns, gone after 10 s times Notification Time. Any block can send one; the Anchor is the first.
+- `StationAnchorBlockEntity.tellOwner` sends it in place of a chat line: the station's name as the title, then "Anchor reserve at N%: about T s of holding left. Feed it Forge Energy or the station drifts." or "Anchor reserve empty. The station drifts until the Anchor has charge." (lang keys `toast.void_reclaimer.station_anchor.low` and `.empty`; the two `message.` keys are gone). When and how often it warns is unchanged.
+- Test: `AnchorScreenGameTests.theAnchorsScreenShowsItsReserveAndItsOwnerIsWarned` now records the notices; the sequence it asks for is the same (low; low, empty; no more from a trickle; low again).
+- Fault check (the notice not sent): caught, with "under the low share the owner heard []".
+- Seen in the client, in the showcase world: with the Anchor's reserve set to 24,000 and then 5 FE, two cards came up at the top right, "Showcase station_anchor" in amber over "Anchor reserve at 23%: about 119 s of holding left. Feed it Forge Energy or the station drifts.", and the empty one under it.
+
+## Known issues: the notice toast (2026-11-12)
+- A notice sent while Photo Mode's screen is open waits and shows when it closes.
+- The time left is in seconds only ("about 119 s"); the Anchor's screen says minutes.
+- The owner hears nothing when offline, as before, and no sound plays.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
