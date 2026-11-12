@@ -94,10 +94,12 @@ public final class AnchorScreenGameTests {
                     helper.runAfterDelay(5, () -> {
                         List<String> whenEmpty = warnings(sent);
                         int state = anchor.state();
-                        // A trickle that runs out again, twice.
-                        setReserve(space, anchor, 5);
+                        // A trickle that runs out again, twice: more than a tick's upkeep, so the Anchor holds on it for two ticks and is
+                        // seen low and not empty in between (under one tick's upkeep it would be gone before the Anchor looked).
+                        int trickle = anchor.energyPerTick() * 2 + 1;
+                        setReserve(space, anchor, trickle);
                         helper.runAfterDelay(5, () -> {
-                            setReserve(space, anchor, 5);
+                            setReserve(space, anchor, trickle);
                             helper.runAfterDelay(5, () -> {
                                 List<String> afterTrickle = warnings(sent);
                                 anchor.energy().receiveEnergy(capacity, false);
