@@ -15,7 +15,7 @@ mkdir tools
 cp "$here/ship.sh" tools/ship.sh
 printf '#!/bin/sh\nexit 0\n' > gradlew
 printf '#!/bin/sh\necho "verify ran"\n' > tools/verify.sh
-printf '#!/bin/sh\necho "landed $1"\n' > tools/land.sh
+printf '#!/bin/sh\n[ -f "$3" ] || { echo "no file $3"; exit 2; }\necho "landed $1 with $(cat "$3")"\n' > tools/land.sh
 printf 'print("ok")\n' > tools/progression.py
 chmod +x gradlew tools/*.sh
 printf 'build/\n' > .gitignore
@@ -51,6 +51,13 @@ grep -q "landed folds" <<< "$out" || fail "a folding ship lands: $out"
 [ ! -e docs/progress/one.md ] && grep -q "A note" PROGRESS.md || fail "SHIP_FOLD=1 did not fold the note"
 [ "$(git log -1 --format=%s)" = "Fold the progress notes" ] || fail "the fold is its own commit: $(git log -1 --format=%s)"
 [ -z "$(git status --porcelain)" ] || fail "the fold left the tree dirty"
+
+# The body may be one of the notes the fold removes: the landing still gets its text.
+git checkout -q -b folds-body
+echo "## The body note" > docs/progress/two.md
+out=$(SHIP_FOLD=1 bash tools/ship.sh "e" "E" docs/progress/two.md 2>&1) || fail "a folding ship whose body is a note: $out"
+grep -q "landed folds-body with ## The body note" <<< "$out" || fail "the landing reads the folded note: $out"
+[ ! -e docs/progress/two.md ] && grep -q "The body note" PROGRESS.md || fail "the body note was not folded"
 
 # A branch that takes out what main just gained (a squash onto the wrong commit) stops, unless told the removals are meant.
 git checkout -q main && git merge -q --ff-only origin/main
