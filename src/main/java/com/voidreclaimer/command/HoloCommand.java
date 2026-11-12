@@ -20,7 +20,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.network.chat.Component;
 
-/** {@code /void_reclaimer holo <pos> line|scale|source|billboard|model|body|globe|ship|map|clear}: writes to a Holo Projector without a computer, for checks. */
+/** {@code /void_reclaimer holo <pos> line|scale|source|billboard|model|mode|body|globe|ship|map|clear}: writes to a Holo Projector without a computer, for checks. */
 final class HoloCommand {
     private static final SimpleCommandExceptionType NOT_A_PROJECTOR =
             new SimpleCommandExceptionType(Component.translatable("commands.void_reclaimer.holo.not_a_projector"));
@@ -52,6 +52,17 @@ final class HoloCommand {
                     projector(ctx).setModel(ResourceLocationArgument.getId(ctx, "id"));
                     return Command.SINGLE_SUCCESS;
                 })))
+                // Any id: one that is not registered is shown as a gone addon's mode would be, kept and doing nothing.
+                .then(Commands.literal("mode").then(Commands.argument("id", ResourceLocationArgument.id())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(ModRegistries.HOLO_MODES.keySet(), builder))
+                        .executes(ctx -> {
+                            projector(ctx).show(ResourceLocationArgument.getId(ctx, "id"), "");
+                            return Command.SINGLE_SUCCESS;
+                        })
+                        .then(Commands.argument("setting", StringArgumentType.greedyString()).executes(ctx -> {
+                            projector(ctx).show(ResourceLocationArgument.getId(ctx, "id"), StringArgumentType.getString(ctx, "setting"));
+                            return Command.SINGLE_SUCCESS;
+                        }))))
                 .then(Commands.literal("body").executes(ctx -> {
                     projector(ctx).setBody();
                     return Command.SINGLE_SUCCESS;

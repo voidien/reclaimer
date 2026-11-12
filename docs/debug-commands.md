@@ -117,6 +117,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `source <source>` | Shows a data source |
 | `billboard <on>` | Turns to face the viewer, or not |
 | `model <id>`, `body`, `ship`, `map`, `network`, `globe <globe>` | What it shows |
+| `mode <id> [setting]` | Shows any mode of `void_reclaimer:holo_mode` by id, an addon's too, with its setting; an id nothing registered is kept and does nothing, as a gone addon's mode would |
 | `clear` | Clears it |
 
 ### Readouts
