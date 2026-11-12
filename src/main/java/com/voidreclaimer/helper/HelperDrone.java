@@ -189,7 +189,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     private HelperStatus markNow() {
         boolean waiting = links.collecting() ? collectPhase() == Collecting.Phase.WAITING
                 : links.mining() ? minePhase() == Mining.Phase.WAITING : phase() == Ferry.Phase.WAITING;
-        return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()));
+        boolean low = battery < Config.HELPER_HOME_BELOW.get().floatValue();
+        return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()), low);
     }
 
     public Collecting.Phase collectPhase() {

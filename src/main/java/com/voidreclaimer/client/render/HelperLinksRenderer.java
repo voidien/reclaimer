@@ -153,13 +153,13 @@ public final class HelperLinksRenderer {
     }
 
     /**
-     * The style guide's colour for a status: OK green at work, caution amber when blocked or going to charge (both fixable, so not
+     * The style guide's colour for a status: OK green at work, caution amber when blocked, low or going to charge (all fixable, so not
      * red, which is for empty or broken), cyan (energy) charging, dim while idle or waiting for work (neither is a problem).
      */
     static int colour(HelperStatus status) {
         return switch (status) {
             case WORKING -> OK;
-            case BLOCKED, GOING_HOME -> CAUTION;
+            case BLOCKED, GOING_HOME, WORKING_LOW -> CAUTION;
             case CHARGING -> ACCENT;
             case WAITING, IDLE -> DIM_TEXT;
         };
@@ -168,7 +168,7 @@ public final class HelperLinksRenderer {
     /** The style guide's shape for a status, so it reads without its colour: each shape keeps one meaning (✓ ok, ▲ caution). */
     static String glyph(HelperStatus status) {
         return switch (status) {
-            case WORKING -> "✓";
+            case WORKING, WORKING_LOW -> "✓";
             case BLOCKED, GOING_HOME -> "▲";
             case CHARGING -> "+";
             case WAITING -> "…";

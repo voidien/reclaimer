@@ -651,6 +651,7 @@
   "hud.void_reclaimer.helper.mark.idle": "Idle: no links",
   "hud.void_reclaimer.helper.mark.waiting": "Waiting",
   "hud.void_reclaimer.helper.mark.working": "Working",
+  "hud.void_reclaimer.helper.mark.working_low": "Working, low",
   "hud.void_reclaimer.hover": "HOVER",
   "hud.void_reclaimer.link.losing": "SIGNAL LOST: RETURNING IN %s",
   "hud.void_reclaimer.ore_prospector": "%s %s b",

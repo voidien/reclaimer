@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.helper.Ferry;
 import com.voidreclaimer.helper.HelperDrone;
@@ -160,6 +161,9 @@ public final class HelperDroneGameTests {
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WORKING, "a linked drone on its way: " + drone.mark()))
                     .thenExecute(() -> helper.assertTrue(idle.mark() == HelperStatus.IDLE, "a half-linked drone: " + idle.mark()))
+                    // i165: low enough to go and charge, with nowhere in reach to do it, it says so while it works.
+                    .thenExecute(() -> drone.setBattery(Config.HELPER_HOME_BELOW.get().floatValue() - 0.02f))
+                    .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WORKING_LOW, "a low drone at work: " + drone.mark()))
                     .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WAITING, "nothing to take: " + drone.mark() + ", " + drone.phase()))
                     .thenExecute(() -> removeDrones(level, pos))
                     .thenSucceed();

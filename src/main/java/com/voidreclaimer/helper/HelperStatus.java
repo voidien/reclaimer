@@ -3,7 +3,8 @@ package com.voidreclaimer.helper;
 /**
  * What a helper drone's mark says over it while a Helper Drone item is held: one word for what it is doing, worked out on the server
  * each tick and synced, because the client knows neither the drone's route nor its trip to charge. A fixed set by design: each is a
- * word over the drone, not content. A byte from an unknown future value reads as {@link #IDLE}.
+ * word over the drone, not content. A byte from an unknown future value reads as {@link #IDLE}; a new value goes at the end, so the
+ * synced bytes keep their meaning.
  */
 public enum HelperStatus {
     /** Its links are not complete: it stays where it is. */
@@ -17,12 +18,17 @@ public enum HelperStatus {
     /** Low, flying off to charge. */
     GOING_HOME,
     /** At a place that charges it, until it can work again. */
-    CHARGING;
+    CHARGING,
+    /** At work, but low enough to go and charge, with nowhere in reach to do it (i165, 2026-11-12). */
+    WORKING_LOW;
 
     private static final HelperStatus[] VALUES = values();
 
-    /** The status for a drone: a blocked way comes first, then a trip to charge, then the job. */
-    public static HelperStatus of(boolean complete, boolean waiting, boolean blocked, boolean goingHome, boolean atHome) {
+    /**
+     * The status for a drone: a blocked way comes first, then a trip to charge, then the job. {@code low} is whether its battery is
+     * under the level it leaves to charge at; it shows only on a drone at work, which has found nowhere to go.
+     */
+    public static HelperStatus of(boolean complete, boolean waiting, boolean blocked, boolean goingHome, boolean atHome, boolean low) {
         if (blocked) {
             return BLOCKED;
         }
@@ -32,7 +38,7 @@ public enum HelperStatus {
         if (!complete) {
             return IDLE;
         }
-        return waiting ? WAITING : WORKING;
+        return waiting ? WAITING : low ? WORKING_LOW : WORKING;
     }
 
     /** Whether the drone has left its job to charge, flying there or charging: all the client knows of the trip. */
