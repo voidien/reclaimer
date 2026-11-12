@@ -124,13 +124,11 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Workflow and tools
 
-- (i076) **`quick.sh`'s `e` key closes Ponder and then opens the inventory** (Ponder's close key is E): a retry tonight. Escape closes it cleanly.
 - (i120) **A "Helm controls" client-test scene** (sit, item in hand, press Q and E).
 - (i129) **The phone mod's `send` reports an error after it has sent.** `~/.claude/mods/phone/hooks/register.ts:474` returns `result: {sent, topic}`, an object, where the tool's result must be a string, a list or nothing. So the message goes out, and then the call fails with "does not match its output shape". Line 453 returns an object too. Dropping `result`, or making it a string, would fix it. Not changed: it is your mod.
 - (i131) **A decision-page template in one place,** such as a small skill under `.claude/skills/`. Sessions now copy whichever old page they find first.
 - (i133) **`quick.sh start` could put the player somewhere safe.** A copy of the `vrtest` world from another worktree killed the player within seconds of `/gamemode survival`. Starting in creative at the arena, or a `quick.sh safe` step, would stop a check from being lost to the world's state.
 - (i135) **Handoffs should take the commit footer from `HANDOFF.md`,** not from the harness's attribution reminder. The handoff for this session copied the model line in, and I followed it.
-- (i157) **The HUD sweep could keep the chat fresh:** a `chat` option for `quick.sh hud` that says a few lines just before each size's shot, so every sheet shows where the chat sits at all eight sizes. Today the chat fades (10 s) before the small sizes, which are the ones it crowds.
 
 ## Later
 
