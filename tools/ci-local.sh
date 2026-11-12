@@ -35,7 +35,7 @@ step() { # name command...
         echo "ok    $name $((SECONDS - at))s"
     else
         echo "FAIL  $name $((SECONDS - at))s, see $ci/build/ci-$name.log"
-        grep -aE "failed at|FAILED|error:|What went wrong|tests? failed" "build/ci-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5
+        grep -aE "failed at|failed in game tick|FAILED|error:|What went wrong|tests? failed" "build/ci-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5
         failed=1
     fi
 }

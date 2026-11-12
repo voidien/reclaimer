@@ -533,6 +533,13 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`-PwithoutCC` is a new Gradle switch.** Default taken: added and listed in `docs/debug-commands.md`, since without it the fix cannot be seen to work. Say if it should go.
 - **A dangling id only warns** (my default): the entry stays loaded exactly as before, so no pack that works today breaks.
   The other way is to drop the entry, or to refuse to start; say if either is wanted.
+- **The Fabricator's "kept for a missing mod" line (i141):** yellow (the caution colour), on the goggles and Jade only,
+  not on the Fabricator's screen; one number for everything kept (whole jobs and single items together); the words are
+  "N kept for a missing mod". Default taken: as written. Say if the screen should show it too, or if it should say
+  that breaking the block loses them.
+- **Where the tooltip command lives (i132):** the idea said "such as `/vrclient tooltip`"; there is no `/vrclient`, and
+  every client debug command is under `/vrphoto`. Default taken: `/vrphoto tooltip [item]`, main hand only (no offhand
+  or slot argument). Say if you want a separate `/vrclient` root for client commands that are not about photos.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4015,6 +4022,56 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
 - **Not seen in the game:** the command typed by hand, and the Fabricator's screen with a planted item.
 - **Left of i192:** `link census` counting Fabricators' unread entries (`ItemCensus` is compared for equality in many link
   tests, so it wants a careful pass), and the strict "can't be read" rule written beside extensibility rule 9.
+
+## Fabricator: the goggles say "N kept for a missing mod" (i141)
+- **The line.** A Fabricator that keeps saved things it can't read (a job, a job's items or the output's items, from a mod
+  that has gone) now says so on Create's goggles and in Jade, in yellow: "N kept for a missing mod". So a player sees why
+  items seem gone before breaking it, which loses them. With none kept there is no line.
+- **How the client knows.** The client is still sent none of the unread things. The update tag carries their count alone
+  (`unread_held`, written only when above zero, never saved); `addMachineLines` shows the larger of that and
+  `unreadHeld()`, so the server and the client build the same line. The Fabricator's own check every `SYNC_TICKS` sends
+  the change.
+- **Test:** `FabricatorGameTests.theGogglesSayWhatIsKeptForAMissingMod`: no line and no count with nothing kept; with two
+  kept, the server's line says 2, the update tag holds no `unread_output`, and a block entity loaded from that tag holds
+  nothing unread yet says 2; a save holds no count. Seen to fail with the count sent as 0, and with the unread things
+  left in the update tag.
+- `docs/design/replicator-and-tools.md` ("Saved jobs") says it.
+- **Not seen in the game:** the line under real goggles and in Jade. `/void_reclaimer fabricator unreadable <pos>` shows it.
+
+## `ShipMotion` forgets ships it no longer sees (i055)
+- **What changed.** `body/ShipMotion` kept a gone ship's last poses for the whole session. `watch`, which each body runs
+  every tick, now first drops every ship not seen within the 20-tick window (`forget`). Nothing reads poses that old, so
+  speeds, spin and `history` are as before; only the map shrinks. It runs every tick and not at a world unload, so it
+  needs no event and is the same on both sides.
+- **A second case it closes.** The map is one per side for the session, keyed by ship id with game ticks. Poses from a
+  world left in this session whose game time was ahead of the next world's are dropped at once: before, a ship with the
+  same id there would have been measured against them.
+- **Tests:** `ShipMotionTest.aShipNotSeenForTheWindowIsForgotten` (kept through 20 ticks, dropped at 21, the ship still
+  near keeps its history) and `aShipSeenInAnotherWorldsFutureIsForgotten`. Both seen to fail with `forget` cut down to
+  empty entries only. `aBodyKeepsTrackOfAShipBeforeTouchingIt` and four spin tests pass with it.
+- **Not tested:** that `watch` calls `forget`; it needs Sable's lookup, so no unit test reaches it, and the server's map
+  is shared by a whole GameTest run.
+
+## Debug: `/vrphoto tooltip [item]` prints a tooltip as text (i132)
+- **The command.** `/vrphoto tooltip` prints the tooltip of what the main hand holds; `/vrphoto tooltip <item>` that of any
+  item written as `/give` takes it, components in brackets included. The lines are the ones the game would draw (other
+  mods' lines, and the advanced ones when F3+H is on), numbered, in chat and in the log under `[tooltip]`; a blank line
+  reads "(blank)" and a coloured line ends with its colour. An empty hand says "Nothing in the main hand". It does not
+  enter photo mode. In the headless client: `tools/client-test/quick.sh cmd "/vrphoto tooltip"`, then grep the log.
+- `client/debug/TooltipText` is the pure formatter (`TooltipTextTest`); `client/camera/PhotoScript` holds the command, with
+  the other client debug commands. `docs/debug-commands.md` lists it (`DebugCommandsListedTest` failed until it did).
+- **Seen in the headless client:** an empty hand, a held compass, `minecraft:diamond_sword` (six lines, the blank one and
+  the colours said) and a stick with a custom name in brackets.
+
+## GameTest failures say the game tick (i020, the first half)
+- **The line.** After the game's own "NAME failed at X, Y, Z! ..." the log now has "NAME failed in game tick N, M ms into
+  the test" (`gametest/TickReporter`, set as the reporter when the GameTest server is about to start, and nowhere else).
+  It hands every call on to the game's own reporter first, so nothing that reads "failed at" changes.
+- `tools/verify.sh` and `tools/ci-local.sh` print that line with the failure.
+- **Tests:** `TickReporterTest` (the words). Seen in a real run: a test made to fail printed
+  "thedebugcommandplantsunreadableitems failed in game tick 34, 379 ms into the test" under the game's line.
+- **Left of i020:** a log line when a ship is assembled or removed. It needs a hook on Sable's side that we do not use
+  yet; the line in `docs/approved-ideas.md` now says so.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
