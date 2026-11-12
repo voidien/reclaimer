@@ -583,10 +583,10 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** The asteroid block nearest to {@code centre} within {@code helper.mineRadius} with an open face, or null. */
     @Nullable
     private BlockPos findRock(ServerLevel level, BlockPos centre) {
-        int radius = Config.HELPER_MINE_RADIUS.get();
+        LinkMarks.Reach reach = LinkMarks.mineReach(centre, Config.HELPER_MINE_RADIUS.get());
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-radius, -radius, -radius), centre.offset(radius, radius, radius))) {
+        for (BlockPos pos : BlockPos.betweenClosed(reach.min(), reach.max())) {
             if (isRock(level, pos)) {
                 double distance = pos.distSqr(centre);
                 if (distance < bestDistance && HelperSteering.exposed(pos, cells)) {

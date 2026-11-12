@@ -18,7 +18,18 @@ public final class LinkMarks {
     /** A leg of the route, from one linked block to the next. */
     public record Leg(BlockPos from, BlockPos to) {}
 
+    /** The blocks a miner looks through for rock, both corners included. */
+    public record Reach(BlockPos min, BlockPos max) {}
+
     private static final String KEY = "hud.void_reclaimer.helper.link.";
+
+    /**
+     * Where a miner at this mine point looks for rock: the cube of {@code radius} blocks each way (i164, 2026-11-12). The drone's own
+     * search walks it and the held item draws it, so the outline is what the drone will take.
+     */
+    public static Reach mineReach(BlockPos mine, int radius) {
+        return new Reach(mine.offset(-radius, -radius, -radius), mine.offset(radius, radius, radius));
+    }
 
     /** Every linked block, in the order the drone works them: where it takes from, then where it brings to. */
     public static List<Mark> marks(HelperLinks links) {
