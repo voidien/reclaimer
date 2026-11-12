@@ -189,10 +189,20 @@ public final class AnchorHoldGameTests {
                 double each = AnchorRules.exactCost(AnchorRules.energy(deck.ship().getMassTracker().getMass(), new Vector3d(nudge, 0, 0), new Vector3d(), new Matrix3d()),
                         Config.ANCHOR_FE_PER_ENERGY.get());
                 int nudges = 80;
-                for (int tick = 0; tick < nudges; tick++) {
-                    helper.runAfterDelay(tick, () -> push(deck, nudge, 0.0));
-                }
-                helper.runAfterDelay(nudges + 2, () -> {
+                // One step asks for the next, with a new lambda each time (the framework keys its steps by the Runnable). Asking for all of them here, from inside a delayed step, grows the framework's map of
+                // delayed steps while it is walking it, and the server crashes in GameTestInfo.tickInternal when the map is rebuilt.
+                int[] given = {0};
+                Runnable[] next = new Runnable[1];
+                Runnable[] reckon = new Runnable[1];
+                next[0] = () -> {
+                    push(deck, nudge, 0.0);
+                    if (++given[0] < nudges) {
+                        helper.runAfterDelay(1, () -> next[0].run());
+                    } else {
+                        helper.runAfterDelay(3, () -> reckon[0].run());
+                    }
+                };
+                reckon[0] = () -> {
                     int spent = before - anchor.storedEnergy();
                     int upkeep = (nudges + 3) * anchor.energyPerTick();
                     double still = speed(deck);
@@ -203,7 +213,8 @@ public final class AnchorHoldGameTests {
                     helper.assertTrue(still == 0.0, "the Anchor did not hold against the nudges: " + facts);
                     helper.assertTrue(spent >= upkeep + (int) (nudges * each * 0.5), "the nudges were held for nothing: " + facts);
                     helper.succeed();
-                });
+                };
+                next[0].run();
             });
         });
     }
