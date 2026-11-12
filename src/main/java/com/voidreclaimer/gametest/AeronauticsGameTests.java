@@ -2720,7 +2720,8 @@ public final class AeronauticsGameTests {
      * CC item 2, PR H: {@code matchVelocity()} keeps pace under a script, and tells of its end. The rig's ship, its pilot up and its
      * script's dampener off, is told to match a block of stone going north at 2 blocks a second beside it: 80 ticks on it goes north
      * at that speed. Then the stone is gone: the command ends by itself, the game bus is told once ({@code HelmAutopilotEndedEvent},
-     * {@code matchVelocity}, {@code out_of_range}), and the script still has the Helm. With no vessel in range the answer is false.
+     * {@code matchVelocity}, {@code out_of_range}), and the script still has the Helm. With no vessel in range the answer is false. The
+     * match goes with the command: when the script ends it, and when it gives another in its place; none of those is told as an end.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd(GameTestHelper helper) {
@@ -2730,8 +2731,8 @@ public final class AeronauticsGameTests {
         String targetName = "vr_test_" + pos.getX() + "_target";
         var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
         var computer = new CCPeripheralGameTests.TestComputer("back");
-        boolean[] kept = new boolean[3];
-        String[] said = new String[4];
+        boolean[] kept = new boolean[4];
+        String[] said = new String[6];
         org.joml.Vector3d[] pace = new org.joml.Vector3d[1];
         java.util.UUID[] id = new java.util.UUID[1];
         holdShip(helper, pos, false, (player, ship) -> {
@@ -2763,6 +2764,12 @@ public final class AeronauticsGameTests {
                 peripheral.setDampener(helm, computer, false);
                 kept[1] = peripheral.matchVelocity(helm, computer) && peripheral.hasControl(helm, computer);
                 said[0] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                // The match is the command's: it goes when the script ends the command, and when it gives another.
+                said[4] = peripheral.clearAutopilot(helm, computer) + " " + peripheral.getMatchedVessel(helm);
+                peripheral.matchVelocity(helm, computer);
+                peripheral.faceVelocity(helm, computer);
+                said[5] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                kept[3] = peripheral.matchVelocity(helm, computer);
                 helper.runAfterDelay(80, () -> {
                     // The script speaks again, for the dead man's switch.
                     peripheral.setRcsLock(helm, computer, true);
@@ -2785,6 +2792,10 @@ public final class AeronauticsGameTests {
                 helper.fail("matchVelocity answered true with no vessel in range");
             } else if (!kept[1] || !("{command=matchVelocity} of " + targetName).equals(said[0])) {
                 helper.fail("beside a vessel matchVelocity was kept " + kept[1] + ", and the Helm said " + said[0]);
+            } else if (!"true null".equals(said[4])) {
+                helper.fail("clearAutopilot ended matchVelocity and left the match: " + said[4]);
+            } else if (!"{command=faceVelocity} of null".equals(said[5]) || !kept[3]) {
+                helper.fail("another command in matchVelocity's place left the Helm saying " + said[5] + "; matchVelocity again was kept " + kept[3]);
             } else if (pace[0] == null || pace[0].distance(0, 0, -2) > 0.1) {
                 helper.fail("80 ticks on the ship does not keep pace with a vessel going north at 2: " + pace[0]);
             } else if (!"{command=matchVelocity}".equals(said[1]) || !"0".equals(said[2])) {
