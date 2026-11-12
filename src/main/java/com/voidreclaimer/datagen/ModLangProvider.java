@@ -1054,6 +1054,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.helm.docked_unnamed", "Docked at a station");
         add("goggles.void_reclaimer.helm.thrusters", "Thrusters: %s");
         add("goggles.void_reclaimer.helm.parked", "Parking hold on: holds still while empty");
+        add("goggles.void_reclaimer.helm.script", "A computer has the Helm");
+        add("goggles.void_reclaimer.helm.script_lost", "Its computer was lost: holding still");
         add("goggles.void_reclaimer.helm.no_thrusters", "No thrusters: it cannot move");
         add("goggles.void_reclaimer.clamp.holding", "Holding %s, %s blocks");
         add("goggles.void_reclaimer.clamp.holding_unnamed", "Holding a vessel, %s blocks");

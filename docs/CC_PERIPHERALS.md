@@ -184,6 +184,8 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `clearInput()` | lets go of the Helm; true if this computer was its script. The Helm is then empty, or parked |
 | `getInput()` | what the Helm's script last set: `{ surge, sway, heave, roll, pitch, yaw, dampener }`, or nil with no script |
 | `hasControl()` | whether this computer's input flies the vessel now: false when it is not the Helm's script, while a player sits at the Helm, while docked, and on no ship |
+| `setOnScriptLoss(mode)`, `getOnScriptLoss()` | what the Helm does when its script's computer is lost (shut down, moved, broken or cut off; the Helm looks once a second): `"hold"`, the default, holds the vessel still as the parking hold would, until a player sits or a script sets input again; `"coast"` leaves the Helm empty, so the engines stop and the vessel keeps its speed. Saved with the Helm. A vessel saved while a script flew it comes back as one that lost its script, and so does one a Docking Clamp took and let go |
+| `isHoldingAfterScriptLoss()` | whether the Helm holds its vessel because its script was lost |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the Helm's ship (see "Events" at the top) |
 
 Events, after `listen()`, for the ship the Helm is built into (a Helm on no ship hears nothing):

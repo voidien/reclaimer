@@ -9,6 +9,7 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
+import dan200.computercraft.api.peripheral.NotAttachedException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -59,7 +60,7 @@ public final class HelmPeripheral implements GenericPeripheral {
                 throw new LuaException("bad argument #" + (i + 1) + " (number expected, got nan)");
             }
         }
-        helm.scriptInput(computer, new PilotAxes(surge, sway, heave, roll, pitch, yaw));
+        helm.scriptInput(new Computer(computer), new PilotAxes(surge, sway, heave, roll, pitch, yaw));
     }
 
     /**
@@ -69,13 +70,13 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final void setDampener(HelmBlockEntity helm, IComputerAccess computer, boolean on) {
-        helm.scriptDampener(computer, on);
+        helm.scriptDampener(new Computer(computer), on);
     }
 
     /** Lets go of the Helm: true if the calling computer was its script. The Helm is then empty (or parked, with its parking hold on). */
     @LuaFunction(mainThread = true)
     public final boolean clearInput(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.clearScript(computer);
+        return helm.clearScript(new Computer(computer));
     }
 
     /** What the Helm's script last set: {@code surge}, {@code sway}, {@code heave}, {@code roll}, {@code pitch}, {@code yaw} and {@code dampener}; nil with no script. */
@@ -104,7 +105,50 @@ public final class HelmPeripheral implements GenericPeripheral {
      */
     @LuaFunction(mainThread = true)
     public final boolean hasControl(HelmBlockEntity helm, IComputerAccess computer) {
-        return helm.scriptFlies(computer);
+        return helm.scriptFlies(new Computer(computer));
+    }
+
+    /**
+     * What the Helm does when its script's computer is lost (shut down, moved, broken or cut off; the Helm looks once a second):
+     * {@code "hold"}, the default, holds the vessel still as the parking hold would until a player sits or a script sets input again;
+     * {@code "coast"} leaves the Helm empty, so the engines stop and the vessel keeps its speed. Saved with the Helm. A vessel saved
+     * while a script flew it comes back as one that lost its script.
+     */
+    @LuaFunction(mainThread = true)
+    public final void setOnScriptLoss(HelmBlockEntity helm, String mode) throws LuaException {
+        switch (mode) {
+            case "hold" -> helm.setCoastOnScriptLoss(false);
+            case "coast" -> helm.setCoastOnScriptLoss(true);
+            default -> throw new LuaException("bad argument #1 (\"hold\" or \"coast\" expected, got \"" + mode + "\")");
+        }
+    }
+
+    /** {@code "hold"} or {@code "coast"}: {@link #setOnScriptLoss}. */
+    @LuaFunction(mainThread = true)
+    public final String getOnScriptLoss(HelmBlockEntity helm) {
+        return helm.coastsOnScriptLoss() ? "coast" : "hold";
+    }
+
+    /** Whether the Helm holds its vessel because its script was lost. */
+    @LuaFunction(mainThread = true)
+    public final boolean isHoldingAfterScriptLoss(HelmBlockEntity helm) {
+        return helm.holdsAfterScriptLoss();
+    }
+
+    /**
+     * A script's computer as the Helm knows it: two calls from one attached computer are the same computer, and it is gone once CC
+     * says the peripheral is no longer attached to it.
+     */
+    private record Computer(IComputerAccess access) implements HelmBlockEntity.Computer {
+        @Override
+        public boolean attached() {
+            try {
+                access.getAttachmentName();
+                return true;
+            } catch (NotAttachedException e) {
+                return false;
+            }
+        }
     }
 
     /** Whether the Helm is built into a ship. */

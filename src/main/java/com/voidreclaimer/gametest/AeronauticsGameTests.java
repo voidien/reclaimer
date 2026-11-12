@@ -2145,6 +2145,108 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /**
+     * The holds ship, its pilot gone, flown by a script with its dampener off, shoved, and then the script's computer is lost.
+     * {@code mode} is the Helm's {@code setOnScriptLoss}. {@code then} gets the Helm and the ship's last speeds.
+     */
+    private static void lostScriptShip(GameTestHelper helper, BlockPos pos, String mode, java.util.function.BiConsumer<com.voidreclaimer.ship.HelmBlockEntity, List<String>> then) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        com.voidreclaimer.ship.HelmBlockEntity[] found = new com.voidreclaimer.ship.HelmBlockEntity[1];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            found[0] = helm;
+            player.stopRiding();
+            try {
+                peripheral.setOnScriptLoss(helm, mode);
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("setOnScriptLoss refused " + mode + ": " + e.getMessage());
+            }
+            helper.assertTrue(mode.equals(peripheral.getOnScriptLoss(helm)), "getOnScriptLoss says " + peripheral.getOnScriptLoss(helm));
+            // The script itself holds nothing: what stops the ship, if anything does, is the Helm after the loss.
+            peripheral.setDampener(helm, computer, false);
+            var registries = player.level().registryAccess();
+            var saved = helm.saveWithoutMetadata(registries);
+            boolean hold = mode.equals("hold");
+            helper.assertTrue(saved.getBoolean("script_loss_hold") == hold && saved.getBoolean("script_loss_coast") == !hold,
+                    "a Helm under a script, set to " + mode + ", is saved as " + saved);
+            helper.assertTrue(!helm.holdsAfterScriptLoss(), "the Helm holds after a loss while its script is there");
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
+            // The computer is shut down: nothing tells the Helm, which asks within a second.
+            computer.attached = false;
+        }, log -> then.accept(found[0], log));
+    }
+
+    /**
+     * CC item 2, PR C: a Helm whose script's computer is lost holds its ship, by default. The script had its dampener off and the ship
+     * was shoved and spinning; the empty Helm finds the computer gone and stops the ship as its parking hold would, its own parking
+     * switch untouched. The hold ends when a script takes the Helm again, and a Helm told to coast lets go at once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmThatLostItsScriptHoldsItsShip(GameTestHelper helper) {
+        lostScriptShip(helper, new BlockPos(344_000, 200, 3_000), "hold", (helm, log) -> {
+            double speed = linearSpeed(log), spin = angularSpeed(log);
+            var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+            String says = ClimateShieldGameTests.goggles(helm::addMachineLines);
+            boolean held = helm.holdsAfterScriptLoss() && peripheral.isHoldingAfterScriptLoss(helm);
+            var script = helm.script();
+            boolean parked = helm.parked();
+            // Read back from what a Helm saves, the hold is still on.
+            var saved = helm.saveWithoutMetadata(helper.getLevel().registryAccess());
+            helm.setCoastOnScriptLoss(true);
+            boolean letGo = !helm.holdsAfterScriptLoss();
+            helm.loadWithComponents(saved, helper.getLevel().registryAccess());
+            boolean read = helm.holdsAfterScriptLoss() && !helm.coastsOnScriptLoss();
+            // A script that takes the Helm again ends the hold.
+            peripheral.setDampener(helm, new CCPeripheralGameTests.TestComputer("left"), true);
+            boolean ended = !helm.holdsAfterScriptLoss();
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (script != null || !held) {
+                helper.fail("the computer was lost and the Helm has script " + script + ", holding " + held);
+            } else if (speed > STOPPED || spin > STOPPED_SPIN) {
+                helper.fail("the Helm that lost its script did not stop its ship: speed " + speed + ", spin " + spin + "; " + log);
+            } else if (parked) {
+                helper.fail("losing a script turned the parking hold's own switch on");
+            } else if (!says.contains("Its computer was lost")) {
+                helper.fail("the goggles say " + says);
+            } else if (!letGo || !read || !ended) {
+                helper.fail("told to coast it let go " + letGo + "; read back it holds " + read + "; a new script ended the hold " + ended);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going, and nothing holds. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmSetToCoastLetsItsShipGoWhenItsScriptIsLost(GameTestHelper helper) {
+        lostScriptShip(helper, new BlockPos(345_000, 200, 3_000), "coast", (helm, log) -> {
+            double speed = linearSpeed(log), spin = angularSpeed(log);
+            String refused = null;
+            try {
+                new com.voidreclaimer.compat.cc.HelmPeripheral().setOnScriptLoss(helm, "drift");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                refused = e.getMessage();
+            }
+            var saved = helm.saveWithoutMetadata(helper.getLevel().registryAccess());
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (helm.script() != null || helm.holdsAfterScriptLoss()) {
+                helper.fail("the computer was lost and the Helm, set to coast, has script " + helm.script() + ", holding " + helm.holdsAfterScriptLoss());
+            } else if (speed < 1.0 || spin < 0.3) {
+                helper.fail("something slowed a ship whose Helm was set to coast: speed " + speed + ", spin " + spin + "; " + log);
+            } else if (refused == null || !helm.coastsOnScriptLoss()) {
+                helper.fail("a mode that is neither was taken: " + refused);
+            } else if (!saved.getBoolean("script_loss_coast") || saved.contains("script_loss_hold")) {
+                helper.fail("a coasting Helm is saved as " + saved);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
     /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void anEmptyShipNotParkedKeepsGoing(GameTestHelper helper) {
