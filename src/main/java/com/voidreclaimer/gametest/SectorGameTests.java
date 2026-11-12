@@ -26,7 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The planet's sectors: a tower's pulse stays inside its sector and restores it, and the sky follows. The sector map is one
  * value for the whole test world, so each test leaves it as it found it, apart from its own sector. Sectors in use here:
- * 12 and 13. Sector 3 belongs to the CC test, which needs it unrestored.
+ * 12 and 13, and 8 for the two Spires of the CC event test. Sector 3 belongs to the CC test, which needs it unrestored.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -61,6 +61,67 @@ public final class SectorGameTests {
             EarthRestoration.set(earth, before);
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * CC events, PR 5: every Spire a computer listens to gets vr_sector_restored when any sector is restored, with the sector and the
+     * planet's count; a listened-to block that is no Spire gets nothing, and a sector already restored tells nothing. The map changes
+     * and goes back within one tick, so no other test sees it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void listeningSpiresHearASectorRestored(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos first = new BlockPos(Sectors.minX(8) + 96, 200, Sectors.minZ(8) + 96);
+        BlockPos second = first.east(8);
+        BlockPos other = first.east(4);
+        SpireGameTests.forceChunks(earth, first, 12, true);
+        helper.runAfterDelay(10, () -> {
+            SectorMap before = SectorMap.of(earth);
+            var atFirst = new CCPeripheralGameTests.TestComputer("left");
+            var atSecond = new CCPeripheralGameTests.TestComputer("spire_1");
+            var atOther = new CCPeripheralGameTests.TestComputer("back");
+            var silent = new CCPeripheralGameTests.TestComputer("right");
+            try {
+                for (BlockPos pos : java.util.List.of(first, second, other)) {
+                    earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+                earth.setBlock(first, ModBlocks.TERRAFORMING_SPIRE.get().defaultBlockState(), 3);
+                earth.setBlock(second, ModBlocks.TERRAFORMING_SPIRE.get().defaultBlockState(), 3);
+                helper.assertTrue(Boolean.TRUE.equals(CCPeripheralGameTests.Lookup.whole(earth, first).call(atFirst, "listen")[0])
+                        && Boolean.TRUE.equals(CCPeripheralGameTests.Lookup.whole(earth, second).call(atSecond, "listen")[0]), "listen() answered wrongly");
+                // A listened-to place on the planet with no Spire in it: the event is the Spires' alone.
+                com.voidreclaimer.compat.cc.ListeningComputers.listen(earth, other, atOther);
+
+                EarthRestoration.set(earth, SectorMap.NONE.with(1));
+                helper.assertTrue(atFirst.events.isEmpty(), "setting the map told " + CCPeripheralGameTests.describe(atFirst));
+                helper.assertTrue(EarthRestoration.restore(earth, 6), "the sector did not count");
+                for (var computer : java.util.List.of(atFirst, atSecond)) {
+                    helper.assertTrue(computer.events.size() == 1, computer.name + " got " + CCPeripheralGameTests.describe(computer));
+                    Object[] restored = computer.events.get(0);
+                    helper.assertTrue(restored.length == 4 && com.voidreclaimer.compat.cc.CCEventBridge.SECTOR_RESTORED.equals(restored[0]) && "vr_sector_restored".equals(restored[0])
+                            && computer.name.equals(restored[1]) && Integer.valueOf(6).equals(restored[2]) && Integer.valueOf(2).equals(restored[3]),
+                            "the event reads " + CCPeripheralGameTests.describe(computer));
+                }
+                helper.assertTrue(atOther.events.isEmpty() && silent.events.isEmpty(), "others heard " + CCPeripheralGameTests.describe(atOther) + CCPeripheralGameTests.describe(silent));
+                helper.assertFalse(EarthRestoration.restore(earth, 6), "a restored sector counted again");
+                helper.assertTrue(atFirst.events.size() == 1 && atSecond.events.size() == 1, "a sector already restored was told again");
+
+                helper.assertTrue(Boolean.TRUE.equals(CCPeripheralGameTests.Lookup.whole(earth, first).call(atFirst, "stopListening")[0]), "stopListening() did not answer true");
+                EarthRestoration.restore(earth, 7);
+                helper.assertTrue(atFirst.events.size() == 1 && atSecond.events.size() == 2, "after one stopped: " + CCPeripheralGameTests.describe(atFirst) + CCPeripheralGameTests.describe(atSecond));
+                helper.succeed();
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            } finally {
+                EarthRestoration.set(earth, before);
+                com.voidreclaimer.compat.cc.ListeningComputers.stop(earth, first, atFirst);
+                com.voidreclaimer.compat.cc.ListeningComputers.stop(earth, second, atSecond);
+                com.voidreclaimer.compat.cc.ListeningComputers.stop(earth, other, atOther);
+                earth.setBlock(first, Blocks.AIR.defaultBlockState(), 3);
+                earth.setBlock(second, Blocks.AIR.defaultBlockState(), 3);
+                SpireGameTests.forceChunks(earth, first, 12, false);
+            }
+        });
     }
 
     private static boolean ruinedAt(ServerLevel earth, int x, int y, int z) {

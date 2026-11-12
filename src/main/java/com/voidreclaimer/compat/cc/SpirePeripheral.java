@@ -10,6 +10,7 @@ import com.voidreclaimer.terraform.SpireBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +25,21 @@ public final class SpirePeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("terraforming_spire").toString();
+    }
+
+    /**
+     * Asks for this block's events on the calling computer: {@code vr_sector_restored}, for any sector of the planet
+     * ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(SpireBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.listen(block, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(SpireBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.stop(block, computer);
     }
 
     @LuaFunction(mainThread = true)

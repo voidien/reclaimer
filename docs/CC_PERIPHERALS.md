@@ -109,6 +109,13 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `getSectors()` | 16 booleans, row by row from the north-west: which sectors are restored, read from any dimension |
 | `getRestoredCount()` | how many sectors are restored, 0 to 16 |
 | `pulse()` | charges and fires the Genesis Pulse like a right-click or redstone pulse: `true` when the charge starts, or `false` and a reason: `"busy"`, `"wrong_world"` (only on ruined Earth), `"not_assembled"`, `"off_planet"`, `"sector_restored"`, `"no_profile"` (also when its biome is missing), `"no_catalyst"`, `"no_water"`, `"no_slurry"`, `"no_rotation"`, `"sector_busy"` (another tower in the sector is charging or pulsing) |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_sector_restored` | the sector, numbered from 0 row by row from the north-west; how many sectors are restored now | any sector of the planet is restored, by this tower or another |
 
 ```lua
 local spire = peripheral.find("void_reclaimer:terraforming_spire")
