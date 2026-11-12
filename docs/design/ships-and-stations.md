@@ -267,7 +267,7 @@ The earlier AIs left code behind. Wrecks hold programs they wrote, **and the pro
   - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
   - **Each ship its own limit** (`ShipSpeedLimitEvent`, the owner's answer of 2026-11-05): an addon can give one ship a higher or lower limit, asked once a second, not every step. The overlay's motion line shows each ship's own.
 - **To come, in order:**
-  - Station Anchor A2's chest, screen and warnings (the hold is done: "Done, Station Anchor A2, the hold" below; the owner's go of 2026-11-12 for all three parts): a nine-slot chest with a menu, then a screen with the reserve, the switch and the upkeep, and a chat line before the reserve runs out;
+  - Station Anchor A2's chest, screen and warnings (the hold is done: "Done, Station Anchor A2, the hold" below; the owner's go of 2026-11-12 for all three parts): a chest with a menu that starts small (1 to 5 slots) and grows with the station's size to about 128 slots, open to hoppers and Helper Drones (the owner's answer of 2026-11-06; the Station Core's storage grows too, from a bigger start to a bigger cap, after it), then a screen with the reserve, the switch and the upkeep, and a chat line before the reserve runs out;
   - then the extras the owner chose:
     - (done 2026-11-09, "Done, the parking hold" below) a Helm switch for dampeners on empty ships;
     - the Mag Clamp lock: rock, ships and wrecks, pulled gently together;

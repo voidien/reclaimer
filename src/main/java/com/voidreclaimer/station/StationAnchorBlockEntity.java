@@ -132,7 +132,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
 
     /** Forge Energy it uses each tick it holds, for its station as it is now. */
     public int energyPerTick() {
-        return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.state(this).blocks(), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());
+        return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.blocks(this), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());
     }
 
     /** Takes up to {@code cost} from the reserve for a stop, and says how much it took. */
@@ -149,6 +149,11 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         anchor.goggles.tick(anchor);
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return;
+        }
+        if (anchor.stored > anchor.energyCapacity()) {
+            // The buffer was made smaller in the config since this was saved.
+            anchor.stored = anchor.energyCapacity();
+            anchor.setChanged();
         }
         if (anchor.holds()) {
             anchor.stored = Math.max(0, anchor.stored - anchor.energyPerTick());
@@ -167,12 +172,13 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (java.util.Objects.equals(now, held)) {
             return;
         }
-        if (held != null && !AnchorHold.toldLetGo(server, held)) {
+        if (held != null && !AnchorHold.toldLetGo(server, id, held)) {
             com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipLetGoEvent(server, held, worldPosition, hold && ship != null && stored <= 0), "the Anchor has let go all the same");
         }
         held = now;
         setChanged();
         if (now != null) {
+            AnchorHold.forgetLetGo(server, id);
             com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipAnchoredEvent(server, now, worldPosition), "the Anchor holds all the same");
         }
     }
@@ -185,7 +191,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (held != null) {
             UUID was = held;
             held = null;
-            AnchorHold.letGoTold(server, was);
+            AnchorHold.letGoTold(server, id, was);
             com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipLetGoEvent(server, was, worldPosition, false), "the Anchor has let go all the same");
         }
     }

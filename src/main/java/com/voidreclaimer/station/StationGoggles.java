@@ -77,22 +77,30 @@ public final class StationGoggles {
         state(heart).lines(lines);
     }
 
-    State state(StationHeart heart) {
+    /** The station's block count on the server, 0 while the heart sits in the world: counted at most once in {@code COUNT_TICKS}. */
+    int blocks(StationHeart heart) {
         if (!(heart.getLevel() instanceof ServerLevel server)) {
+            return seen.blocks();
+        }
+        ServerSubLevel ship = heart.ship();
+        if (ship == null) {
+            counted = -1;
+            return 0;
+        }
+        long now = server.getGameTime();
+        if (counted < 0 || now - countedAt >= COUNT_TICKS) {
+            counted = StationAssembly.blocksOf(server, ship).size();
+            countedAt = now;
+        }
+        return counted;
+    }
+
+    State state(StationHeart heart) {
+        if (!(heart.getLevel() instanceof ServerLevel)) {
             return seen;
         }
         ServerSubLevel ship = heart.ship();
-        int blocks = 0;
-        if (ship == null) {
-            counted = -1;
-        } else {
-            long now = server.getGameTime();
-            if (counted < 0 || now - countedAt >= COUNT_TICKS) {
-                counted = StationAssembly.blocksOf(server, ship).size();
-                countedAt = now;
-            }
-            blocks = counted;
-        }
+        int blocks = blocks(heart);
         return new State(heart.stationName(), ship != null, blocks, heart.maxBlocks(), heart.replicatorSpeed(), Config.STATION_RANGE.get());
     }
 

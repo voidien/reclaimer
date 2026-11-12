@@ -34,7 +34,7 @@ public final class ShipLetGoEvent extends Event {
         return ship;
     }
 
-    /** The Anchor's block: in the station's plot, or in the world when the station was set down. */
+    /** The Anchor's block, in the station's plot: where it was, when the station was set down or the Anchor broken. */
     public BlockPos getAnchor() {
         return anchor;
     }

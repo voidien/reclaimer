@@ -7,7 +7,7 @@ import net.neoforged.bus.api.Event;
 
 /**
  * A Station Anchor has taken hold of its station, on the game bus and the server side: it is assembled, switched to hold and has
- * charge, so from the next physics step the station's speeds are taken away and paid for from the Anchor's reserve. It comes when the
+ * charge, so from now on the station's speeds are taken away after each physics step and paid for from the Anchor's reserve. It comes when the
  * station is assembled with a charged Anchor, when the Anchor is switched to hold, and each time an empty Anchor has charge again.
  *
  * <p>Once each time it takes hold; {@link ShipLetGoEvent} comes before it can come again. Told only, nothing to change.

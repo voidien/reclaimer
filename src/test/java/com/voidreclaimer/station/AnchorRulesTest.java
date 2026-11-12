@@ -29,7 +29,12 @@ class AnchorRulesTest {
         assertEquals(8_000, AnchorRules.cost(fast, 10.0));
         // Turning about its own y: half of 5 times 2 squared.
         assertEquals(10.0, AnchorRules.energy(100.0, new Vector3d(), new Vector3d(0, 2, 0), inertia), 1e-9);
-        assertEquals(0, AnchorRules.cost(0.09, 10.0), "a shiver is free");
+        assertEquals(0, AnchorRules.cost(0.09, 10.0), "under one unit rounds down");
+        assertEquals(0.9, AnchorRules.exactCost(0.09, 10.0), 1e-9, "and the part is kept for the next stop");
+        assertEquals(2, AnchorRules.whole(0.9 + 0.9 + 0.9));
+        assertEquals(0.0, AnchorRules.exactCost(Double.NaN, 10.0), "no number costs nothing");
+        assertEquals(Long.MAX_VALUE, AnchorRules.whole(AnchorRules.exactCost(Double.POSITIVE_INFINITY, 10.0)), "energy without end is never free");
+        assertEquals(0, AnchorRules.whole(-3.0));
         assertEquals(0, AnchorRules.cost(5.0, 0.0));
     }
 

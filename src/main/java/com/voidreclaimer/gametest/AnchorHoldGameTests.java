@@ -173,4 +173,38 @@ public final class AnchorHoldGameTests {
             });
         });
     }
+
+    /**
+     * A steady small push, each step of it costing under one Forge Energy: the parts add up and the reserve pays for them, so a
+     * thruster leaning on a held station is not held for nothing. The deck stays still all the while.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_steady")
+    public static void aSteadyPushIsPaidForBitByBit(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(5_600, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                int before = anchor.storedEnergy();
+                double nudge = 0.04;
+                double each = AnchorRules.exactCost(AnchorRules.energy(deck.ship().getMassTracker().getMass(), new Vector3d(nudge, 0, 0), new Vector3d(), new Matrix3d()),
+                        Config.ANCHOR_FE_PER_ENERGY.get());
+                int nudges = 80;
+                for (int tick = 0; tick < nudges; tick++) {
+                    helper.runAfterDelay(tick, () -> push(deck, nudge, 0.0));
+                }
+                helper.runAfterDelay(nudges + 2, () -> {
+                    int spent = before - anchor.storedEnergy();
+                    int upkeep = (nudges + 3) * anchor.energyPerTick();
+                    double still = speed(deck);
+                    String facts = String.format(Locale.ROOT, "%d nudges of %.2f, each %.3f FE: spent %d FE, upkeep up to %d, speed %.6f", nudges, nudge, each, spent, upkeep, still);
+                    VoidReclaimer.LOGGER.info("ANCHOR steady: {}", facts);
+                    deck.remove(space);
+                    helper.assertTrue(each > 0.5 && each < 1.0, "the nudge is not under one Forge Energy: " + facts);
+                    helper.assertTrue(still == 0.0, "the Anchor did not hold against the nudges: " + facts);
+                    helper.assertTrue(spent >= upkeep + (int) (nudges * each * 0.5), "the nudges were held for nothing: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
 }

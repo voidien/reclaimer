@@ -32,12 +32,19 @@ import org.joml.Vector3d;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class AnchorHold {
+    private record LetGo(UUID anchor, UUID ship) {}
+
     private static final class Loaded {
         final Set<StationAnchorBlockEntity> anchors = ConcurrentHashMap.newKeySet();
         long tick = Long.MIN_VALUE;
         Map<UUID, List<StationAnchorBlockEntity>> byShip = Map.of();
-        /** Stations whose Anchor said it let go as its block went, so a copy of that Anchor set down in the world doesn't say it again. */
-        final Set<UUID> letGo = ConcurrentHashMap.newKeySet();
+        /**
+         * Anchors that said they let go as their block went, each with the station it held, so a copy of that Anchor set down in the
+         * world doesn't say it again. By the Anchor's own id: another Anchor of the same station still says its own.
+         */
+        final Set<LetGo> letGo = ConcurrentHashMap.newKeySet();
+        /** The part of a Forge Energy unit each station's stops have cost and not yet been paid: a steady push adds up. */
+        final Map<UUID, Double> owed = new ConcurrentHashMap<>();
     }
 
     private static final Map<LevelAccessor, Loaded> LEVELS = new ConcurrentHashMap<>();
@@ -62,15 +69,23 @@ public final class AnchorHold {
         }
     }
 
-    /** An Anchor's block went while it held {@code ship}, and it has said so. */
-    static void letGoTold(ServerLevel level, UUID ship) {
-        LEVELS.computeIfAbsent(level, key -> new Loaded()).letGo.add(ship);
+    /** The block of the Anchor {@code anchor} went while it held {@code ship}, and it has said so. */
+    static void letGoTold(ServerLevel level, UUID anchor, UUID ship) {
+        LEVELS.computeIfAbsent(level, key -> new Loaded()).letGo.add(new LetGo(anchor, ship));
     }
 
-    /** Whether an Anchor already said it let {@code ship} go as its block went; asked once, by the Anchor that would say it again. */
-    static boolean toldLetGo(ServerLevel level, UUID ship) {
+    /** Whether the Anchor {@code anchor} already said it let {@code ship} go as its block went; asked once, by its copy that would say it again. */
+    static boolean toldLetGo(ServerLevel level, UUID anchor, UUID ship) {
         Loaded loaded = LEVELS.get(level);
-        return loaded != null && loaded.letGo.remove(ship);
+        return loaded != null && loaded.letGo.remove(new LetGo(anchor, ship));
+    }
+
+    /** The Anchor {@code anchor} takes hold anew: what it said as a block of the same id went no longer counts. */
+    static void forgetLetGo(ServerLevel level, UUID anchor) {
+        Loaded loaded = LEVELS.get(level);
+        if (loaded != null && !loaded.letGo.isEmpty()) {
+            loaded.letGo.removeIf(told -> told.anchor().equals(anchor));
+        }
     }
 
     /** The Anchors aboard {@code ship}, in the order of their places, so the same one pays first every step. */
@@ -110,20 +125,32 @@ public final class AnchorHold {
         Vector3d own = new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(turning));
         Matrix3d inertia = new Matrix3d(ship.getMassTracker().getInverseInertiaTensor()).invert();
         double energy = AnchorRules.energy(ship.getMassTracker().getMass(), speed, own, inertia);
-        long cost = Double.isFinite(energy) ? AnchorRules.cost(energy, Config.ANCHOR_FE_PER_ENERGY.get()) : 0L;
+        Loaded loaded = LEVELS.get(level);
+        // Each step's cost is rounded down, and what the rounding dropped is carried to the next: a steady push is not held for nothing.
+        double exact = AnchorRules.exactCost(energy, Config.ANCHOR_FE_PER_ENERGY.get()) + loaded.owed.getOrDefault(ship.getUniqueId(), 0.0);
+        long cost = AnchorRules.whole(exact);
         boolean held = false;
         long paid = 0;
         for (StationAnchorBlockEntity anchor : anchors) {
             if (anchor.holds()) {
                 anchor.tell(level);
-                held = true;
-                paid += anchor.pay(cost - paid);
+                // A listener may have switched it to drift or broken it.
+                if (anchor.holds()) {
+                    held = true;
+                    paid += anchor.pay(cost - paid);
+                }
             }
         }
-        if (!held) {
+        if (!held || !handle.isValid()) {
+            loaded.owed.remove(ship.getUniqueId());
             return;
         }
         double left = AnchorRules.left(cost, paid);
+        if (left == 0.0 && exact - cost > 0.0) {
+            loaded.owed.put(ship.getUniqueId(), exact - cost);
+        } else {
+            loaded.owed.remove(ship.getUniqueId());
+        }
         handle.addLinearAndAngularVelocity(speed.mul(left - 1.0), turning.mul(left - 1.0));
         if (left == 0.0) {
             // Stopped on purpose: the keeper would otherwise give a slow, steady station its speeds back.

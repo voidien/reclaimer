@@ -33,11 +33,24 @@ public final class AnchorRules {
 
     /**
      * Forge Energy to take {@code energy} of motion out of a station, rounded down: a hit costs by its energy, so twice as fast costs
-     * four times as much, and the small shiver of a station at rest costs nothing.
+     * four times as much, and one step's part of a unit is carried to the next ({@link #whole}).
      */
     public static long cost(double energy, double fePerEnergy) {
+        return whole(exactCost(energy, fePerEnergy));
+    }
+
+    /**
+     * {@link #cost} before it is rounded down, never negative. An energy that is no number (a station with no size to turn) costs
+     * nothing; one without end costs without end.
+     */
+    public static double exactCost(double energy, double fePerEnergy) {
         double cost = Math.max(0.0, energy) * Math.max(0.0, fePerEnergy);
-        return cost >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.floor(cost);
+        return Double.isNaN(cost) ? 0.0 : cost;
+    }
+
+    /** The whole Forge Energy of an exact cost, rounded down; the rest is carried to the station's next stop ({@link AnchorHold}). */
+    public static long whole(double cost) {
+        return cost >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.floor(Math.max(0.0, cost));
     }
 
     /**
