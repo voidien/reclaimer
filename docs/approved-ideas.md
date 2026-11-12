@@ -36,7 +36,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i169) **A docking debug tool:** `debug dock` (power or unpower the nearest clamp, and print `getApproach()` for the ship the player sits in), or a docking-approach scene. In the headless client the clamp's lever can't be reached from the Helm's seat, so 5.3b's "docked: the block goes" was never seen.
 - (i174) **`debug use <pos> [sneak]` (T14's idea, 2026-11-07):** a command that uses a block as the player would, sneaking or not. In zero-G Shift thrusts, so a scripted sneak-use drifts off the block, and 6.1b had to land without a client check of its sneak-use.
 - (i187) **A debug lag for Replicator syncs** (delay the client's handling by N ms) would make these races testable by hand and in client tests. (From the reviewer.)
-- (i192) A `fabricator unreadable <pos> [id|component]` debug command like `replicator unreadable`; `link census` counting Fabricators' unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
+- (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting Fabricators' unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
 
 ### Drones and machines
 

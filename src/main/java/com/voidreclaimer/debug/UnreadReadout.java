@@ -23,6 +23,22 @@ public final class UnreadReadout {
                 + ", " + count(pending, "item") + " to hand back); a missing addon?";
     }
 
+    /**
+     * A saved item that can't be read, for the debug commands that plant one: its id names no item (its mod gone), or it is a
+     * stick with a component that names nothing, which read leniently would come back stripped of it.
+     */
+    public static net.minecraft.nbt.CompoundTag unreadableItem(boolean component) {
+        net.minecraft.nbt.CompoundTag item = new net.minecraft.nbt.CompoundTag();
+        item.putString("id", component ? "minecraft:stick" : "gone_mod:item");
+        item.putInt("count", 1);
+        if (component) {
+            net.minecraft.nbt.CompoundTag components = new net.minecraft.nbt.CompoundTag();
+            components.putInt("gone_mod:mark", 1);
+            item.put("components", components);
+        }
+        return item;
+    }
+
     /** A Replicator's line: the queued jobs and the output items it keeps unread. */
     public static String replicator(List<Tag> jobs, List<Tag> items) {
         if (jobs.isEmpty() && items.isEmpty()) {

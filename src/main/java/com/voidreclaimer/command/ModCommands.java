@@ -874,6 +874,17 @@ public final class ModCommands {
                         .then(Commands.literal("unread")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> replicatorUnread(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                .then(Commands.literal("fabricator")
+                        .then(Commands.literal("unreadable")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> fabricatorUnreadable(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
+                                        .then(Commands.literal("id")
+                                                .executes(ctx -> fabricatorUnreadable(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false)))
+                                        .then(Commands.literal("component")
+                                                .executes(ctx -> fabricatorUnreadable(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true))))))
                 .then(Commands.literal("systems")
                         .then(Commands.literal("list")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -1319,6 +1330,22 @@ public final class ModCommands {
         Replicator.store(player, data.withJobs(jobs));
         source.sendSuccess(() -> Component.literal("Queued a job that can't be read back for " + player.getScoreboardName()), true);
         return 1;
+    }
+
+    /**
+     * Gives the Fabricator at {@code pos} an item it can't read (an id that names nothing, or a component that does), kept with
+     * its output as a gone mod's would be: to see its unread count, the break warning and the save. Returns what it now holds unread.
+     */
+    private static int fabricatorUnreadable(CommandSourceStack source, net.minecraft.core.BlockPos pos, boolean component) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator)) {
+            source.sendFailure(Component.literal("No Fabricator at " + pos.toShortString()));
+            return 0;
+        }
+        fabricator.keepUnread(java.util.List.of(com.voidreclaimer.debug.UnreadReadout.unreadableItem(component)));
+        int held = fabricator.unreadHeld();
+        source.sendSuccess(() -> Component.literal("The Fabricator at " + pos.toShortString() + " keeps an item with "
+                + (component ? "a component" : "an id") + " that can't be read; it holds " + held + " unread"), true);
+        return held;
     }
 
     /** How many queued jobs and output items the player's Replicator keeps that can't be read. Returns their count. */

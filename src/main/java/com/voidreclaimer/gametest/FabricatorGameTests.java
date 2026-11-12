@@ -989,6 +989,48 @@ public class FabricatorGameTests {
     }
 
     /** One of {@code id}, a vanilla item, with a component from a mod that has gone. */
+    /**
+     * {@code fabricator unreadable} plants an item the game really can't read, of either kind, in the Fabricator's unread
+     * list: it is counted, stays out of the output when the Fabricator reads its list again, and is saved as planted. Where no
+     * Fabricator stands the command does nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theDebugCommandPlantsUnreadableItems(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_700, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var server = level.getServer();
+            var source = server.createCommandSourceStack().withLevel(level).withPermission(4).withSuppressedOutput();
+            String at = pos.getX() + " " + pos.getY() + " " + pos.getZ();
+            server.getCommands().performPrefixedCommand(source, "void_reclaimer fabricator unreadable " + at);
+            server.getCommands().performPrefixedCommand(source, "void_reclaimer fabricator unreadable " + at + " component");
+            server.getCommands().performPrefixedCommand(source, "void_reclaimer fabricator unreadable "
+                    + at.replace(" 80 ", " 82 ") + " id");
+            // A saved apple beside them, and a change to the output: the Fabricator looks at its unread list again and takes the
+            // apple back, so what it leaves there it really could not read.
+            fabricator.keepUnread(List.of(new ItemStack(Items.APPLE).save(level.registryAccess())));
+            fabricator.output().insertItem(0, new ItemStack(Items.STICK), false);
+            helper.runAfterDelay(5, () -> {
+                try {
+                    helper.assertTrue(fabricator.unreadHeld() == 2, "the Fabricator holds " + fabricator.unreadHeld() + " unread, not 2");
+                    List<String> out = new ArrayList<>();
+                    for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                        ItemStack stack = fabricator.output().getStackInSlot(slot);
+                        if (!stack.isEmpty()) {
+                            out.add(stack.getCount() + " " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+                        }
+                    }
+                    helper.assertTrue(out.equals(List.of("1 minecraft:stick", "1 minecraft:apple")), "the output holds " + out);
+                    helper.assertTrue(kept(fabricator, level.registryAccess()).equals(List.of("gone_mod:item", "minecraft:stick")),
+                            "kept: " + kept(fabricator, level.registryAccess()));
+                } finally {
+                    TestPlayers.remove(player);
+                    level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
     private static CompoundTag goneComponent(String id) {
         CompoundTag item = goneItem(id);
         CompoundTag components = new CompoundTag();
