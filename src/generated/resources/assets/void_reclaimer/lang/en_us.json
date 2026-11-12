@@ -1429,6 +1429,7 @@
   "milestone.void_reclaimer.starship": "Starship",
   "milestone.void_reclaimer.starship.hint": "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet",
   "narrator.void_reclaimer.body.chosen": "Its modules listed",
+  "narrator.void_reclaimer.body.colour": "%s %s of %s",
   "narrator.void_reclaimer.body.install": "Install %s",
   "narrator.void_reclaimer.body.mount": "%s mount: %s",
   "narrator.void_reclaimer.body.mount_empty": "empty",

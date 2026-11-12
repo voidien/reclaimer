@@ -103,7 +103,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### UI and HUD
 
-- (i001) (The text buttons take the keyboard, 2026-11-12: area filters, [Remove], [Repair], the chips.) Still open: the colour swatches, which need words for the narrator ("Colour 3 of 8", or a name per colour) before they can be Tab stops.
 - (i005) **Boot only when the synced log grows (2026-11-07, from the review):** today the boot plays at a new frame or sensor in this session, the row at the first time ever, so two sensors fitted at once boot once and log twice, and one fitted and removed within a second boots with no row. Playing the boot only when the synced `online_systems` grows would make boot and row match one for one.
 - (i023) **Warn before signal loss:** a Drone's few unlocked rows make "inventory full" normal, so a forced swap hits the edge cases. A short HUD warning would also give the player time to put down a stack.
 - (i074) **The body tab's slots sit 17 px apart**, so the kit's 18 px slot doesn't fit. Laying them out 18 apart would let the tab use it, at the cost of a few pixels of room.

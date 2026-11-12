@@ -1244,6 +1244,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("narrator.void_reclaimer.fabricator.position", "Recipe %s of %s");
         add("narrator.void_reclaimer.body.socket", "%s: %s. Socket %s of %s");
         add("narrator.void_reclaimer.body.open", "Details shown");
+        add("narrator.void_reclaimer.body.colour", "%s %s of %s");
         add("narrator.void_reclaimer.body.part", "Part %s of %s");
         add("narrator.void_reclaimer.body.mount", "%s mount: %s");
         add("narrator.void_reclaimer.body.mount_empty", "empty");
