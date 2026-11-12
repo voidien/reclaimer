@@ -58,7 +58,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i055) **`ShipMotion`'s map never shrinks:** an entry for a gone ship keeps its last few poses for the session. Small, and only worth clearing on a world unload, if at all. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
-- (i075) **From the reviewer agent:** `MilestoneCriterion` could have a default `children()`, so an addon's own `any_of` criterion is seen by item tracking. Milestones could also warn at load when `milestone_reached` names an unknown milestone, or one ordered after it.
+- (i075) **From the reviewer agent:** Milestones could warn at load when `milestone_reached` names an unknown milestone, or one ordered after it.
 - (i085) Gravity: an `api` gravity-source interface, so an addon block can make a field too (today only the Gravity Generator does).
 - (i102) **One client reset point** on logout (relic marks, beacons, Leave Shell confirm, pilot state, holo caches), and a `/vrclient statics` readout of client caches, so leaks across worlds show in the headless client.
 - (i104) **A datapack check at server start** (or a command) that resolves every id a datapack entry points to and logs dangling ones once, before a typo crashes a pulse.
