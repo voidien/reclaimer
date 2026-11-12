@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +38,8 @@ public final class StationAssembly {
 
     /** The station's mark in Sable's per-ship user data. */
     static final String STATION_TAG = "void_reclaimer_station";
+    /** In a station's user data: the id of the heart that assembled it. */
+    static final String HEART_TAG = "station_core";
 
     private StationAssembly() {}
 
@@ -261,11 +265,23 @@ public final class StationAssembly {
             return Result.FAILED;
         }
         ship.setName(name);
+        mark(ship, core);
+        return Result.ASSEMBLED;
+    }
+
+    /** Writes into {@code ship} that it is a station and which heart assembled it; {@link #assemble} does, and a test's own deck. */
+    public static void mark(ServerSubLevel ship, StationHeart heart) {
         CompoundTag data = ship.getUserDataTag() == null ? new CompoundTag() : ship.getUserDataTag();
         data.putBoolean(STATION_TAG, true);
-        data.putUUID("station_core", core.id());
+        data.putUUID(HEART_TAG, heart.id());
         ship.setUserDataTag(data);
-        return Result.ASSEMBLED;
+    }
+
+    /** The id of the heart that assembled {@code ship} into a station, or null for a ship that is no station. */
+    @Nullable
+    public static UUID heartOf(ServerSubLevel ship) {
+        CompoundTag data = ship.getUserDataTag();
+        return data != null && data.hasUUID(HEART_TAG) ? data.getUUID(HEART_TAG) : null;
     }
 
     /** The station's blocks go back into the world where the station is, turned to the nearest quarter turn. */
