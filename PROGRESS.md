@@ -185,6 +185,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`getAutopilot()` could say how the last command ended** (`lastEnd = { command, reason }`), for a script that polls and does not listen. Small, server only.
 - Name the Replicate key where the player looks: in the Codex's Controls page, or as a small "Ctrl+Enter" hint beside the Replicate button when the keyboard was the last input.
 - The first sheet with chat shows that at the smallest GUI (640x480 at 2) three chat lines sit right over the boots readout and reach the far-left signal markers' height; a full chat (ten lines) covers the markers on the left half. Worth a look when the HUD is next tuned: the chat could be narrowed there, or the markers drawn over it.
+- **The same lag for the body and dust syncs** (`/vrphoto synclag` taking a kind): the Body tab reads `BodyData`, which this lag does not hold, so a race between a body change and a queued design can't be made with it yet.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4233,6 +4234,15 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 
 - **A box, not a sphere (the owner's answer of 2026-11-12):** the idea said a faint sphere, but the drone searches a cube (17 blocks wide at the default radius of 8), so the outline is that cube.
 - **Seen in the client:** a Helper Drone item given with a mine point 12 blocks ahead (`/give @s void_reclaimer:helper_drone[void_reclaimer:helper_links={mine:[I;300,101,312]}]`) drew the faint box round the bright mark. A placed miner's box was not looked at.
+
+## A debug lag for Replicator syncs (i187, 2026-11-12)
+- **What:** `/vrphoto synclag <ms>` holds each Replicator sync back that long before the client sees it (0 to 10000 ms; 0 is off; no number reads it back), so the races a slow link makes on the Replicator screen can be tried by hand and in client tests.
+- **How:** `ReplicatorSync.read` asks a client hook (`ReplicatorSync.clientDelay`, installed by `VoidReclaimerClient`); when the hook holds a sync, `read` gives NeoForge the old data back, and `client/debug/ReplicatorLag` sets the new data on the player itself and tells `ReplicatorData.clientSyncListener` on the client tick the delay runs out (so milestone toasts wait too). The queue is `client/debug/SyncLag`: first in, first out whatever the delay is changed to (`SyncLagTest`).
+- **Never held:** a first sync, and a sync that finds no data on the client; either drops what waits, since it is newer and whole. Leaving the world turns the lag off.
+- **Not delayed:** what the client sends, and every other sync (body, dust, inventory). Only the Replicator's data lags.
+- A row in `docs/debug-commands.md`.
+- **Seen in the client:** with `synclag 5000`, Ctrl+Enter on a Body Blueprint left the queue at 0/5; six seconds later it read 1/5 with the job under way.
+- **The same PR** writes the full CI's result into `HANDOFF.md` (green on 9e5aa54b in 1157 s) and starts the merge counter again.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
