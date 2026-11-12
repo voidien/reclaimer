@@ -124,6 +124,8 @@ public final class Holds {
         hold.yaw = parked ? parkedYaw(entity, pose, up) : Float.NaN;
         hold.exactUp = HoldRule.unitOr(exact, up);
         hold.velocity = relativeSpeed(entity, frame, pose);
+        // A player's speed is its client's to tell, in its first claim (acceptMove).
+        hold.enteredDown = entity instanceof net.minecraft.world.entity.player.Player ? -1.0 : Math.max(0.0, -hold.velocity.dot(fieldUp(hold)));
         // The speed it has now is the one just taken into the frame, not a knock to add again.
         hold.writtenSpeed = entity.getDeltaMovement();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
@@ -1141,10 +1143,6 @@ public final class Holds {
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
             Vec3 inFrame = pose.transformNormalInverse(outside);
             hold.velocity = hold.velocity.add(inFrame);
-            if (inFrame.dot(fieldUp(hold)) > 0.0) {
-                // A slime's jump, a knock upward, a chicken braking its fall: what lands after it is no plain fall (see fallAndStep).
-                hold.powered = true;
-            }
         }
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             walkPlayer(player, hold, pose);
@@ -1469,6 +1467,12 @@ public final class Holds {
         hold.grounded = stands(player, hold);
         Vec3 speed = payload.velocity();
         hold.velocity = speed.length() > MOST_MOVE ? speed.normalize().scale(MOST_MOVE) : speed;
+        if (hold.enteredDown < 0.0) {
+            // Its first claim in this hold: less the tick of pull already in it, no more than its body could fly at, and no more than
+            // the claim itself moved it down, so a body that claims a speed it isn't moving at brings nothing.
+            double down = Math.min(-hold.velocity.dot(fieldUp(hold)) - hold.pull, Math.max(0.0, -claimed.dot(fieldUp(hold))) + hold.pull);
+            hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(down, com.voidreclaimer.flight.FlightStats.of(player).maxSpeed() * 1.5)) : 0.0;
+        }
         fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
         place(player, pose, hold, false);
         if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
@@ -1630,21 +1634,23 @@ public final class Holds {
                         && onDeck(entity, hold)) {
                     // The deck takes the landing, a player's body's or a mob's (the owner's answers of 2026-11-11): the fall's speed, from what the server swept itself,
                     // and no faster than the pull could make it in the ticks the body was off the ground, whatever path a client claimed.
+                    // That speed wakes the ship. Of it only the speed the body came into the hold with pushes (the owner's answer to the
+                    // ledge drive, 2026-11-11): while it fell the field pulled the deck toward it as hard as it pulled the body down, so
+                    // the rest cancels, and walking off a ledge is no drive.
                     long air = hold.airSince < 0L ? 0L : now - hold.airSince + 1L;
-                    double speed = Math.min(com.voidreclaimer.ship.ShipPushMath.landingSpeed(hold.localFall, hold.pull), hold.pull * air);
-                    if (entity instanceof net.minecraft.world.entity.player.Player) {
-                        com.voidreclaimer.ship.ShipPush.landed(entity, deck, hold.feet, up.scale(-speed));
-                    } else if (!hold.powered) {
-                        // The server moved it itself, so its real speed is known: a mob that brakes its fall lands as slowly as it did. And
-                        // a fall it powered, a slime's hop, gave the deck nothing as it left, so its landing gives nothing either: no free drive.
-                        com.voidreclaimer.ship.ShipPush.landed(entity, deck, hold.feet, up.scale(-Math.min(speed, hold.sweptDown)));
+                    double entered = Math.max(0.0, hold.enteredDown);
+                    double speed = Math.min(com.voidreclaimer.ship.ShipPushMath.landingSpeed(hold.localFall, hold.pull, entered), entered + hold.pull * air);
+                    if (!(entity instanceof net.minecraft.world.entity.player.Player)) {
+                        // The server moved it itself, so its real speed is known: a mob that brakes its fall lands as slowly as it did.
+                        speed = Math.min(speed, hold.sweptDown);
                     }
+                    com.voidreclaimer.ship.ShipPush.landed(entity, deck, hold.feet, up.scale(-speed), Math.min(speed, entered));
                 }
                 float distance = (float) (hold.localFall * hold.pull / com.voidreclaimer.space.GravityField.NORMAL);
                 entity.causeFallDamage(distance, 1.0f, entity.damageSources().fall());
             }
             hold.airSince = -1L;
-            hold.powered = false;
+            hold.enteredDown = 0.0;
             hold.localFall = 0.0;
             hold.walked += moved.subtract(up.scale(along)).length();
             if (hold.walked >= hold.nextStep) {

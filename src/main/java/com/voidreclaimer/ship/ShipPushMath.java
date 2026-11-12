@@ -33,9 +33,15 @@ public final class ShipPushMath {
      * from rest reaches with no drag, held to the speed drag stops a fall at.
      */
     public static double landingSpeed(double fall, double pull) {
+        return landingSpeed(fall, pull, 0.0);
+    }
+
+    /** {@link #landingSpeed(double, double)} for a body already going down at {@code entered} blocks a tick as its fall began. */
+    public static double landingSpeed(double fall, double pull, double entered) {
         if (!(fall > 0.0) || !(pull > 0.0)) {
             return 0.0;
         }
-        return Math.min(Math.sqrt(2.0 * pull * fall), pull / (1.0 - FALL_DRAG));
+        double before = Double.isFinite(entered) && entered > 0.0 ? entered : 0.0;
+        return Math.min(Math.sqrt(before * before + 2.0 * pull * fall), Math.max(before, pull / (1.0 - FALL_DRAG)));
     }
 }
