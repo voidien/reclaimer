@@ -566,6 +566,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`quick.sh safe` is its own step; `start` does not run it.** The idea offered either. Default taken: a separate step, because making `start` move the player would change every existing check that relies on the saved place. Say "in start" to have `start` do it unless told `start WORLD keep`.
 - **Swatches wait for words.** A swatch as a Tab stop needs something for the narrator to read. Default taken: left click-only. Options: "Colour 3 of 8" (one new lang key), or a name per colour (eight keys, yours to word).
 - **i004, how the Journal should sort once hints have times too:** my default for part two is one list by time, with rows from before times were saved first, in their old order (hints, then systems). The milestones' logs would stay first as now, unless you want them in the same timeline (they have no saved time either).
+- **When "Working, low" shows (i165).** Default taken: under `homeBelow` (20%), the level a drone goes to charge at, so it marks a drone that has nowhere to charge. The idea's words were "before the drone turns for home": an earlier warning (say from 30%) needs a new number, which is yours. Also: the mark keeps the ✓ of the idea's wording, in amber; ▲ would match the other caution marks.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4308,6 +4309,12 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - The swatches (a section's accent row with its no-accent swatch, and the body's Colour or Accent row) are text buttons like the chips: Tab and the arrows reach them, Enter picks the colour, and the narrator reads the row and the place, "Colour 3 of 8" or "Accent 3 of 8" (one new lang key, `narrator.void_reclaimer.body.colour`; the owner's answer on the Running Decisions page, row `n1112w-swatches-click-only`: "Colour N of M (one new lang key)"). The no-accent swatch reads "Accent: None", from two existing words. `BodyPanel.TEXT_SPOTS` went from 24 to 48 to hold them.
 - Seen in the client: the eight body swatches listed as widgets; 22 Tabs put the ring on the third and Enter was pressed there. The ring covers the white "chosen" outline, so the shot does not prove the colour changed; a section's accent row was not looked at. The wording was changed from "Colour: colour 3 of 8" after that check and not looked at again.
 - i001 is done and off `docs/approved-ideas.md`.
+
+## A helper drone at work on a low battery says so (i165, 2026-11-12)
+- `HelperStatus.WORKING_LOW`, added after the six older values so the synced bytes keep their meaning. `HelperStatus.of` takes a sixth flag, `low`: the battery is under `helper.homeBelow`, the level a drone leaves to charge at. It shows only on a drone at work; blocked, waiting, idle and a trip to charge read as before. A drone with somewhere to charge turns for home at that same level, so the mark is seen on a drone that found no Station Core or Charging Pad in `homeRange`.
+- The mark reads "✓ Working, low" in caution amber (`HelperLinksRenderer`); new lang key `hud.void_reclaimer.helper.mark.working_low`.
+- Tests: `LinkMarksTest.aLowBatteryShowsOnlyOnADroneAtWork`; `HelperDroneGameTests.aDronesLinksAndMarkAreSynced` sets a working drone's battery under the level and waits for the mark. Fault check (`low = false` in `HelperDrone.markNow`) ended "Caught: 1 failed."
+- **Not seen in the game:** the amber "✓ Working, low" over a drone.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

@@ -784,6 +784,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.blocked", "Blocked");
         add("hud.void_reclaimer.helper.mark.going_home", "Low: going to charge");
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
+        add("hud.void_reclaimer.helper.mark.working_low", "Working, low");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");

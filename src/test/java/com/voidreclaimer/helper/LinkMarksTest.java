@@ -71,12 +71,25 @@ class LinkMarksTest {
 
     @Test
     void aBlockedWayComesFirstThenTheTripToChargeThenTheJob() {
-        assertEquals(HelperStatus.BLOCKED, HelperStatus.of(true, true, true, true, false));
-        assertEquals(HelperStatus.GOING_HOME, HelperStatus.of(true, false, false, true, false));
-        assertEquals(HelperStatus.CHARGING, HelperStatus.of(false, true, false, true, true));
-        assertEquals(HelperStatus.IDLE, HelperStatus.of(false, true, false, false, false));
-        assertEquals(HelperStatus.WAITING, HelperStatus.of(true, true, false, false, false));
-        assertEquals(HelperStatus.WORKING, HelperStatus.of(true, false, false, false, false));
+        assertEquals(HelperStatus.BLOCKED, HelperStatus.of(true, true, true, true, false, false));
+        assertEquals(HelperStatus.GOING_HOME, HelperStatus.of(true, false, false, true, false, false));
+        assertEquals(HelperStatus.CHARGING, HelperStatus.of(false, true, false, true, true, false));
+        assertEquals(HelperStatus.IDLE, HelperStatus.of(false, true, false, false, false, false));
+        assertEquals(HelperStatus.WAITING, HelperStatus.of(true, true, false, false, false, false));
+        assertEquals(HelperStatus.WORKING, HelperStatus.of(true, false, false, false, false, false));
+    }
+
+    @Test
+    void aLowBatteryShowsOnlyOnADroneAtWork() {
+        assertEquals(HelperStatus.WORKING_LOW, HelperStatus.of(true, false, false, false, false, true));
+        assertEquals(HelperStatus.WAITING, HelperStatus.of(true, true, false, false, false, true));
+        assertEquals(HelperStatus.IDLE, HelperStatus.of(false, false, false, false, false, true));
+        assertEquals(HelperStatus.BLOCKED, HelperStatus.of(true, false, true, false, false, true));
+        assertEquals(HelperStatus.GOING_HOME, HelperStatus.of(true, false, false, true, false, true));
+        assertEquals(HelperStatus.CHARGING, HelperStatus.of(true, false, false, true, true, true));
+        assertFalse(HelperStatus.WORKING_LOW.onTripToCharge());
+        // The synced bytes keep their meaning: the new word sits after the six older ones.
+        assertEquals(6, HelperStatus.WORKING_LOW.ordinal());
     }
 
     @Test
