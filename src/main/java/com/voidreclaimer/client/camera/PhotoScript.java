@@ -121,6 +121,11 @@ public final class PhotoScript {
                             return 1;
                         }))))
                 .then(Commands.literal("particles").executes(c -> particles()))
+                // The held item's tooltip as text, or any item's ("minecraft:stick", or with components in brackets as /give takes).
+                .then(Commands.literal("tooltip").executes(c -> tooltip(null))
+                        .then(Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(event.getBuildContext()))
+                                .executes(c -> tooltip(net.minecraft.commands.arguments.item.ItemArgument.getItem(c, "item")
+                                        .createItemStack(1, false)))))
                 .then(Commands.literal("handling").executes(c -> handling(false))
                         .then(Commands.literal("all").executes(c -> handling(true))))
                 .then(Commands.literal("shot").then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
@@ -225,6 +230,37 @@ public final class PhotoScript {
             mc.player.yRotO = yaw;
             mc.player.xRotO = pitch;
         }
+    }
+
+    /**
+     * The tooltip of {@code stack}, or of what the main hand holds when null, as the game would draw it (advanced lines when F3+H is
+     * on, and what other mods add): a line each in chat and the log. It leaves photo mode alone.
+     */
+    private static int tooltip(net.minecraft.world.item.ItemStack asked) {
+        Minecraft.getInstance().tell(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) {
+                return;
+            }
+            net.minecraft.world.item.ItemStack stack = asked != null ? asked : mc.player.getMainHandItem();
+            List<String> lines;
+            if (stack.isEmpty()) {
+                lines = List.of("Nothing in the main hand");
+            } else {
+                List<com.voidreclaimer.client.debug.TooltipText.Line> tooltip = new ArrayList<>();
+                for (Component line : net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, stack)) {
+                    var colour = line.getStyle().getColor();
+                    tooltip.add(new com.voidreclaimer.client.debug.TooltipText.Line(line.getString(), colour == null ? "" : colour.serialize()));
+                }
+                lines = com.voidreclaimer.client.debug.TooltipText.lines(
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), tooltip);
+            }
+            for (String line : lines) {
+                mc.gui.getChat().addMessage(Component.literal(line));
+                VoidReclaimer.LOGGER.info("[tooltip] {}", line);
+            }
+        });
+        return 1;
     }
 
     private static int handling(boolean all) {
