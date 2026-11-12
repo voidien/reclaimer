@@ -417,6 +417,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The Anchor's chest numbers (taken alone, placeholders):** starts at 3 slots, one more per 16 blocks, 128 at the 2,000-block limit. Your answer gave "1 to 5" and "about 128"; the step between is mine. On the running page as `n1112b-chest-numbers`.
 - **The Station Core's growing storage is not built.** Your answer says it grows too, "from a bigger start to a bigger cap"; I need the two numbers, and whether it is the same paged chest. On the running page as `n1112b-core-storage`. Default: wait.
 - **The Anchor's low-reserve line** (`n1112c-anchor-low` on the running decisions page): I took 25% of capacity, one chat line at low and one at empty, each once until the reserve has been back above the line. Say if the share, the wording or the channel (chat, toast, HUD) should differ.
+- **A new Anchor that was never charged says "reserve empty" once when it is assembled** (`n1112c-anchor-low` on the running decisions page, second half). Kept, since it tells a new player why the station drifts. The other choice: stay quiet until it has held at least once.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3194,6 +3195,13 @@ The owner's answer to `n1111m-land-event`: "Post it for every hard landing, with
 - **Test:** `HeldPlayerGameTests.aMobsHardLandingPushesTheDeckByItsSize` now asserts the cow's fall from rest posts exactly one landing with a zero push and a landing speed over `bodyLandSpeed`, and still does not push the deck (`TestEventListeners.LOG_SHIP_PUSH`).
 - **Fault check, caught:** the old early return put back: "a fall from rest should post one landing with a zero push and its landing speed; posted []".
 - `docs/design/extension-points.md` and `ships-and-stations.md` say so.
+
+## Showcase: the Station Anchor exhibit (2026-11-12)
+The owner asked for the showcase to be updated after Station Anchor A2. The ships wing has a new exhibit at slot 8, `station_anchor` (`debug/showcase/ships/StationAnchorExhibit`): a 5 x 5 iron deck with a Station Anchor, assembled through `StationAssembly` into a small station and left uncharged. The supplies are one Creative Energy block, goggles and 64 iron blocks; the label says what to try (push it, charge it, open its screen). Its check wants one Anchor aboard, on its station, with no charge and the "reserve empty" state. `ShowcaseAero` passes with it (6 tests). Row added to `docs/showcase/ships.md`.
+
+## Known issues: the Anchor exhibit
+- Building it sends the visitor the Anchor's "reserve empty" chat line once, because a freshly assembled Anchor with no charge counts as run out (part three's rule). That is true of any new Anchor in survival too; see the decision below.
+- Not looked at in the client.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
