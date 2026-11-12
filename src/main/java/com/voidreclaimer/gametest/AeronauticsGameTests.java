@@ -2270,7 +2270,12 @@ public final class AeronauticsGameTests {
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
             // The computer is shut down, a little later so the script is seen to hold nothing meanwhile: nothing tells the Helm,
             // which asks within a second.
-            helper.runAfterDelay(10, () -> computer.attached = false);
+            // It must be the question that finds it, well before the dead man's switch would (100 ticks).
+            helper.runAfterDelay(10, () -> {
+                computer.attached = false;
+                helper.runAfterDelay(25, () -> helper.assertTrue(helm.script() == null,
+                        "25 ticks after its computer went the Helm still has its script: only the dead man's switch would find it"));
+            });
         }, log -> then.accept(found[0], log));
     }
 

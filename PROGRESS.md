@@ -114,6 +114,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - From the reviewer: one once-a-tick open-slot count in `StationGoggles` would serve the Anchor's chest too (it has the same hopper cost at 128 slots) and keep the two chests' rules in one place.
 - From the reviewer: a CC test that calls `list` through a real computer would show which of the two `list` methods a script reaches.
 - The Anchor's and the Core's screens could share one screen class for the paged part, as the menus now do.
+- **A debug command that flies a Helm without CC** (the reviewer's): `debug helm script <six axes>`, `dampener on|off`, `lose`, `clear`, a stand-in computer driven from chat, to try script flight and both loss settings in the game without writing Lua. Nothing in `docs/debug-commands.md` flies a Helm with no player. Not built.
+- **A script that only holds costs a full walk of the thrusters each tick;** the parking hold has a shortcut for a ship at rest that a holding script could share, so a station held by a computer costs what a parked one does. Not built.
+- **The goggles say "A computer has the Helm" while a pilot sits or the vessel is docked too** (PR C's line); "A computer waits for the Helm" would say why the script does nothing. Not built.
+- **A public way for another mod to fly a Helm** (`api`): the script seam is already there. Not built: say if addons should have it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -3389,6 +3393,44 @@ The owner's answer to `n1112b-core-storage`: the Core's storage grows too, "star
 ## Notes from the stretch of 2026-11-12
 - The held-login bug was not reproduced in one try: `debug hold @s` on the Anchor exhibit's deck, the client stopped and started again; `debug held` and a photo both showed the hold kept, "0 moves sent back".
 - The full showcase rebuild ended with "75 exhibits on build/showcase/index.png" and "0 exhibits failed to build". On the index picture every exhibit has a photo with something in it. Two things to look at again: `earth_spire`'s photo is taken from against a wall of ground (grey rock and sand fill the frame, no Spire in sight), and the relic wrecks are very dark against the sky (shapes can be told, details not).
+
+## Station Anchor: it holds any station (2026-11-12)
+The owner's second answers of 2026-11-12: "An Anchor also holds a Station Core's station" (`n1112i-anchor-second`) and "Any Anchor aboard an Anchor's station holds it" (`n1112i-anchor-lost-heart`).
+- `AnchorHold.anchored(ship)` is now `StationAssembly.isStation(ship)`: any ship a station heart assembled, an Anchor or a Station Core, whether or not that heart is still aboard. Every Anchor aboard holds and shares the upkeep. A ship that is no station (a Helm ship) is still not held.
+- Test: `AnchorHoldGameTests.anAnchorHoldsOnlyItsOwnStation` now makes the deck a station of a Station Core that is not aboard, and the Anchor holds it.
+
+## CC item 2, PR B: a script flies the Helm (2026-11-11)
+The second PR of ship control at the Helm (`docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The plan"). **It is not whole without PR C** (a lost computer's input is dropped only by `clearInput()` until then): the two land one after the other.
+
+- **A script is a third source in `HelmBlockEntity.serverTick`,** beside the pilot and the parking hold: with nobody seated and no clamp holding the vessel, the Helm steers from the script's six axes (`PilotAxes`, PR A) and its dampener. Everything after that point is the code a pilot's keys go through: the holds, the speed cap, `ThrustAllocator`, the thrusters' fuel, the gyroscopes. It never has aim steering or creative thrusters.
+- **New Lua functions on the Helm** (`HelmPeripheral`, main thread): `setInput(surge, sway, heave, roll, pitch, yaw)`, `setDampener(on)`, `setRcsLock(on)`, `clearInput()`, `getInput()`, `hasControl()`. The last computer to call `setInput`, `setDampener` or `setRcsLock` is the Helm's script; both holds are on for a computer new to the Helm. **`setRcsLock` is the owner's answer of 2026-11-11** (relayed by reclaimer from the Running Decisions page): the first plan kept the lock always on. Not a number is an error; a value outside -1 to 1 is held to the range.
+- **The player wins, and so does a clamp:** while a pilot sits or the vessel is docked, the script's axes are set to zero each tick and input set then is not kept, so nothing lurches when the pilot gets up or the clamp lets go. The script stays the Helm's (its dampener holds the ship when the pilot leaves) and sets its input again. The plan had the seat's zeroing in PR E; it is here because without it this PR would fly an old order.
+- **Nothing is saved** and no packet changed: the script lives on the server's Helm and is gone at a restart, as `listen()` is.
+- The ship package learns nothing of CC: the Helm knows its script's computer only as an object it compares.
+
+**Tests** (`AeronauticsGameTests`, the aero suite): `aScriptAtTheHelmFliesTheShip` (half of surge opens the stern engine about half way; all of it moves the ship north as a pilot's W does; out of range is held; not a number is refused; a second computer takes the Helm and the first cannot let go for it; `clearInput` shuts the engine) and `aSeatedPilotWinsOverTheScript` (a pilot holding back shuts the engine the script had open; the script's axes read zero and stay zero when set under the pilot; when the pilot leaves the script has the Helm again with nothing asked, and flies once it sets input anew).
+
+**Still owed:** a docked ship under a script has no GameTest yet (the rule is one line shared with the pilot's). What the RCS lock's off position does to a real spin is tested with PR C's loss tests, which shove a ship under a script with both holds off. In the game: a real computer flying a ship from beside the Helm and from a wired modem.
+
+**Fault checks:** 7 of 7 caught (`tools/fault.py`): the script not used as the input; its axes not zeroed under a pilot; input kept when set under a pilot; `clearInput` letting go for another computer; `hasControl` true under a pilot; not a number taken; `setRcsLock` not kept. `AeronauticsGameTests` passes whole.
+
+**Reviewer agent** (rule 9; Opus, on B, C and D together): no blocking bug. Taken here: a Helm its script flies now forgets the last pilot's mouse as an empty one does (the next pilot's first tick could turn by the last one's sweep); the new functions are in `theHelmIsAPeripheral`'s list, so CC is seen to offer them. Known and written down, not changed:
+- **A computer rebooted beside the Helm keeps the Helm** (CC attaches the same object again, and the once-a-second look does not see the gap); through a wired modem a reboot is a loss. PR C's dead man's switch covers it: the new program must renew the input or the Helm takes the ship.
+- The Helm's script functions (`scriptInput`, `Script`) are public in `ship/` and are **not** an addon's way in: only `compat/cc` calls them. An API for another mod to fly a Helm is an idea, below.
+
+## CC item 2, PR A: the six analog axes (`PilotAxes`) (2026-11-11)
+The first PR of ship control at the Helm (`docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The plan"). No behaviour changes: a pilot flies exactly as before.
+
+- **`ship/PilotAxes`** (new, pure): surge, sway, heave, roll, pitch and yaw as doubles from -1 to 1, with `PilotInput`'s signs. A value outside the range is held to it, and one that is not a number counts as 0. `PilotAxes.of(PilotInput)` gives a pilot's keys as -1, 0 or 1; `moves()`, `turns()` and `isActive()` say what is touched (an axis is touched when it is not exactly 0).
+- **`ThrustAllocator.throttles`, `keyForce` and `holdRequest`** take `PilotAxes`; the `PilotInput` forms stay and hand over to them. Half an axis asks for half the force; an axis touched at all is left alone by the dampener and the RCS lock, as a held key is.
+- **`AimController.Request`** holds `PilotAxes` (its `PilotInput` constructors stay). Part of a turn axis asks for that part of the key rate, or with no rate, that part of the torque.
+- **`HelmBlockEntity.serverTick`** turns the pilot's keys into axes once and steers from them. `PilotInput` itself, its packet and its attachment are untouched: it is still what the client sends.
+
+**Tests:** `PilotAxesTest` (7): all 4,096 key combinations give the same throttles, force and holds through `PilotInput` and through its axes; the range and not-a-number; half and quarter axes through the allocator; a touched axis against the dampener and the lock; half a turn axis against the key rate. The older `ThrustAllocatorTest`, `AimControllerTest` and `KeyRotationTest` pass unchanged, which is the proof that nothing moved.
+
+**Fault checks:** 5 of 5 caught (`tools/fault.py`, `PilotAxesTest`): the range not held, pitch and yaw swapped in `PilotAxes.of`, a lightly touched axis taken by the dampener, a part turn axis asking the whole key rate, a part surge asking the whole force.
+
+**No reviewer agent** (rule 9): pure code, and the older tests passing unchanged is the proof.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

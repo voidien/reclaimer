@@ -196,10 +196,10 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Nullable
     private dev.ryanhcode.sable.sublevel.ServerSubLevel station() {
         var ship = isRemoved() ? null : ship();
-        return ship != null && level instanceof net.minecraft.server.level.ServerLevel server && AnchorHold.anchored(server, ship) ? ship : null;
+        return ship != null && level instanceof net.minecraft.server.level.ServerLevel && AnchorHold.anchored(ship) ? ship : null;
     }
 
-    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station an Anchor assembled. */
+    /** Whether it holds its station still right now: switched to hold, with charge, and built into a station (any heart's). */
     public boolean holds() {
         return hold && stored > 0 && station() != null;
     }
