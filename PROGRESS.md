@@ -4327,6 +4327,10 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 ## The rule for agents' models (2026-11-12)
 - The owner's rule, in `HANDOFF.md` under the standing rules: every agent, reviewers included, runs on Opus at high effort; only a hard issue may be escalated to Fable 5.2 at medium effort.
 
+## The full CI runs every tenth game-code merge (owner, 2026-11-12)
+- The owner's answer: "Every 10 is ok. That allows us to develop faster." `CLAUDE.md` rule 8, `HANDOFF.md`, `docs/testing.md` and `docs/machine.md` say so. As proposed with the question, a merge that touches saved data, chunk handling or a restart test still gets a full run straight away, whatever the count.
+- The counter in `HANDOFF.md` is unchanged (0 since faa391d4).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
