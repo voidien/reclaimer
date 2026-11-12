@@ -5,6 +5,8 @@
 - **Never held:** a first sync, and a sync that finds no data on the client; either drops what waits, since it is newer and whole. Leaving the world turns the lag off.
 - **Not delayed:** what the client sends, and every other sync (body, dust, inventory). Only the Replicator's data lags.
 - A row in `docs/debug-commands.md`.
+- **Seen in the client:** with `synclag 5000`, Ctrl+Enter on a Body Blueprint left the queue at 0/5; six seconds later it read 1/5 with the job under way.
+- **The same PR** writes the full CI's result into `HANDOFF.md` (green on 9e5aa54b in 1157 s) and starts the merge counter again.
 
 ## Ideas for the owner
 
