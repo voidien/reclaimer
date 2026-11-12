@@ -12,6 +12,9 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationThunk;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -44,13 +47,37 @@ public final class GuiDebug {
         List<GuiLayout.Rect> rects = new ArrayList<>();
         for (var child : screen.children()) {
             if (child instanceof AbstractWidget widget && widget.visible) {
-                rects.add(new GuiLayout.Rect(widget.getMessage().getString(), widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
+                rects.add(new GuiLayout.Rect(GuiLayout.name(widget.getMessage().getString(), narrated(widget)), widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
             }
         }
         if (screen instanceof Regions regions) {
             rects.addAll(regions.debugRegions());
         }
         return rects;
+    }
+
+    /** What the narrator calls {@code widget}: the title it gives, or nothing. A widget whose narration throws is only left unnamed. */
+    private static String narrated(AbstractWidget widget) {
+        StringBuilder title = new StringBuilder();
+        NarrationElementOutput output = new NarrationElementOutput() {
+            @Override
+            public void add(NarratedElementType type, NarrationThunk<?> text) {
+                if (type == NarratedElementType.TITLE) {
+                    text.getText(part -> title.append(title.isEmpty() ? "" : " ").append(part));
+                }
+            }
+
+            @Override
+            public NarrationElementOutput nest() {
+                return this;
+            }
+        };
+        try {
+            widget.updateNarration(output);
+        } catch (RuntimeException e) {
+            return "";
+        }
+        return title.toString();
     }
 
     private static void dump(Screen screen) {

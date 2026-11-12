@@ -23,6 +23,21 @@ public final class GuiLayout {
     private GuiLayout() {}
 
     /** Every overlapping pair; rectangles with no area never overlap anything. */
+    /** The longest a narrated title stands in for a name: a row's title can run to its whole cost and time. */
+    public static final int NAME_LENGTH = 60;
+
+    /**
+     * The name a widget is listed by: its own message, or, for one without (a list row draws itself and carries none), what the
+     * narrator calls it, cut to {@link #NAME_LENGTH} (i002). So a screen check reads every row by name.
+     */
+    public static String name(String message, String narrated) {
+        if (!message.isBlank()) {
+            return message;
+        }
+        String title = narrated.strip();
+        return title.length() <= NAME_LENGTH ? title : title.substring(0, NAME_LENGTH - 3).stripTrailing() + "...";
+    }
+
     public static List<Overlap> overlaps(List<Rect> rects) {
         List<Overlap> found = new ArrayList<>();
         for (int i = 0; i < rects.size(); i++) {
