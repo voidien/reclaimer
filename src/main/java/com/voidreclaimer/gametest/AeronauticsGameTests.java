@@ -2746,6 +2746,7 @@ public final class AeronauticsGameTests {
      * {@code matchVelocity}, {@code out_of_range}), and the script still has the Helm. With no vessel in range the answer is false. The
      * match goes with the command: when the script ends it, and when it gives another in its place; and the command goes with a match
      * cleared by hand. None of those is told as an end.
+     * The computer listens, and hears the end once as {@code vr_autopilot_done} with the command's name and the reason.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd(GameTestHelper helper) {
@@ -2765,6 +2766,8 @@ public final class AeronauticsGameTests {
             id[0] = ship.getUniqueId();
             TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
             player.stopRiding();
+            // The script listens (H's second PR): a pilot getting up is heard too, so only the autopilot's events are counted.
+            peripheral.listen(helm, computer);
             // Nothing beside it yet: nothing to match.
             kept[0] = peripheral.matchVelocity(helm, computer);
             BlockPos at = pos.east(9);
@@ -2810,6 +2813,7 @@ public final class AeronauticsGameTests {
                     helper.runAfterDelay(25, () -> {
                         said[3] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
                         kept[2] = peripheral.hasControl(helm, computer);
+                        peripheral.stopListening(helm, computer);
                     });
                 });
             });
@@ -2818,6 +2822,7 @@ public final class AeronauticsGameTests {
             List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
                     .map(event -> event.getCommand() + " " + event.getReason() + " " + (event.getLevel() == space)).toList();
             TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            List<Object[]> heard = computer.events.stream().filter(event -> String.valueOf(event[0]).startsWith("vr_autopilot")).toList();
             if (kept[0]) {
                 helper.fail("matchVelocity answered true with no vessel in range");
             } else if (!kept[1] || !("{command=matchVelocity} of " + targetName).equals(said[0])) {
@@ -2837,6 +2842,9 @@ public final class AeronauticsGameTests {
                 helper.fail("the matched vessel gone, the Helm still said " + said[3]);
             } else if (!ended.equals(List.of("matchVelocity out_of_range true"))) {
                 helper.fail("the matched vessel gone, the game bus was told " + ended);
+            } else if (heard.size() != 1 || !reads(heard.get(0), "vr_autopilot_done", "matchVelocity", "out_of_range")
+                    || !"vr_autopilot_done".equals(com.voidreclaimer.compat.cc.CCEventBridge.AUTOPILOT_DONE)) {
+                helper.fail("the matched vessel gone, the listening computer heard " + CCPeripheralGameTests.describe(computer));
             } else if (!kept[2]) {
                 helper.fail("its command ended, the script lost the Helm");
             } else {

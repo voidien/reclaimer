@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.api.event.FabricatorJobFinishedEvent;
+import com.voidreclaimer.api.event.HelmAutopilotEndedEvent;
 import com.voidreclaimer.api.event.HelmPilotEvent;
 import com.voidreclaimer.api.event.MassDriverLaunchEvent;
 import com.voidreclaimer.api.event.MonolithRaisedEvent;
@@ -85,6 +86,12 @@ public final class CCEventBridge {
     public static final String PILOT_SEATED = "vr_pilot_seated";
     /** The player who sat at this Helm is gone from its chair: their name. A script that wants the Helm sets its input again. */
     public static final String PILOT_LEFT = "vr_pilot_left";
+
+    /**
+     * A command this Helm's script gave its autopilot came to its own end: the command's name, then how it ended
+     * ({@code "out_of_range"}). The script still has the Helm.
+     */
+    public static final String AUTOPILOT_DONE = "vr_autopilot_done";
 
     /** A Docking Clamp docked a ship: the ship's name, or an empty string for one never named. */
     public static final String DOCKED = "vr_docked";
@@ -261,6 +268,12 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onHelmPilotLeft(HelmPilotEvent.Left event) {
         ListeningComputers.queue(event.getLevel(), event.getHelm(), PILOT_LEFT, event.getPilotName());
+    }
+
+    /** To the computers listening to that one Helm, the script's own among them if it listens: the command was the Helm's. */
+    @SubscribeEvent
+    static void onHelmAutopilotEnded(HelmAutopilotEndedEvent event) {
+        ListeningComputers.queue(event.getLevel(), event.getHelm(), AUTOPILOT_DONE, event.getCommand(), event.getReason());
     }
 
     @SubscribeEvent

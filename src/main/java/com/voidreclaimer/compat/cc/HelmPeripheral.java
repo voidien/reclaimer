@@ -31,7 +31,7 @@ public final class HelmPeripheral implements GenericPeripheral {
 
     /**
      * Asks for the events of this Helm's ship on the calling computer: {@code vr_ship_hit}, {@code vr_ship_crash}, {@code vr_ship_rested}
-     * and {@code vr_ship_resumed}, and for the Helm's own {@code vr_pilot_seated} and {@code vr_pilot_left} ({@link CCEventBridge}).
+     * and {@code vr_ship_resumed}, and for the Helm's own {@code vr_pilot_seated}, {@code vr_pilot_left} and {@code vr_autopilot_done} ({@link CCEventBridge}).
      * False if it was listening already. Not kept over a restart of the computer or the server. A Helm that is not built into a ship
      * hears nothing of a ship.
      */
@@ -146,7 +146,7 @@ public final class HelmPeripheral implements GenericPeripheral {
      * Autopilot: keeps pace with the nearest other vessel in range ({@link #matchNearestVessel} finds it, {@link #getMatchedVessel}
      * names it). The Helm's dampener holds the vessel to that one's velocity, whatever the script set its own to; an axis the script
      * sets with {@link #setInput} is the script's while it is set. It ends by itself when that vessel is out of range or gone
-     * ({@code HelmAutopilotEndedEvent}), and the match with it; so it does when the script ends it or gives another command. False
+     * ({@code HelmAutopilotEndedEvent}, {@code vr_autopilot_done} to a listening computer), and the match with it; so it does when the script ends it or gives another command. False
      * with no vessel in range, on no ship, and when a command is not kept ({@link #faceDirection}).
      */
     @LuaFunction(mainThread = true)
