@@ -36,12 +36,12 @@ public final class SystemsLog {
     }
 
     /**
-     * One look: logs the body's frame and sensors not logged yet, sends the log to the player when it grew, and fires a
+     * One look: logs the body's frame and sensors not logged yet, at the game time of the look, sends the log to the player when it grew, and fires a
      * {@link SystemOnlineEvent} for each new one.
      */
     public static void check(ServerPlayer player) {
         OnlineSystems log = data(player);
-        OnlineSystems after = log.after(Bodies.stats(player).size().location(), sensors(Bodies.data(player)));
+        OnlineSystems after = log.after(Bodies.stats(player).size().location(), sensors(Bodies.data(player)), player.serverLevel().getGameTime());
         if (after != log) {
             player.setData(ModAttachments.ONLINE_SYSTEMS, after);
             player.syncData(ModAttachments.ONLINE_SYSTEMS);

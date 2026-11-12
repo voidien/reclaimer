@@ -38,7 +38,7 @@ Socket names and module kinds tab-complete.
 | `fabricator unreadable <pos> [id\|component]` | Gives the Fabricator at `pos` an item it can't read, kept with its output as a gone mod's would be: one whose id names nothing (`id`, the default) or a stick with a component that names nothing (`component`). To see the unread count, the break warning and the save; returns what the Fabricator now holds unread |
 | `replicator unreadable <player>` | Queues a job whose result can't be read back and that took nothing, behind what is queued: the queue marks it, and it is given back when it reaches the front |
 | `replicator unread <player>` | How many queued jobs and output items the player's Replicator keeps that can't be read, as saved: above none, an addon is missing |
-| `systems list <player>` | The player's log of systems that came online (`online_systems`, the Journal's rows), oldest first: kind and id (`debug/SystemsReadout`) |
+| `systems list <player>` | The player's log of systems that came online (`online_systems`, the Journal's rows), oldest first: kind, id and the game time it came online at, or "time not saved" for an entry from before 2026-11-12 (`debug/SystemsReadout`) |
 | `systems forget <player> <id>` | Takes every entry with that id, frame or sensor, out of the log; the server's next look (about a second) logs it again if the body still has it, with its `SystemOnlineEvent`, as the first time |
 | `systems clear <player>` | Empties the log; the next look logs the body's frame and sensors again |
 
