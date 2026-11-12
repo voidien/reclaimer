@@ -563,6 +563,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The ranges of the five hold numbers (n1112l).** Closing 0.05 to 10, top speed 0.1 to 1,000, braking share 0.05 to 1, arrival 0.001 to 1 block, damping 0.5 to 64. Wide on purpose; a closing speed far above 1, or a damping far below 4, can make a ship overshoot. Say if any should be narrower.
 - **The Replicate key is Ctrl+Enter, not R.** The idea offered both; R already opens and closes the Replicator, so R on a row would make closing the screen depend on where the focus is. Say if you want another key, or a rebindable one.
 - **`quick.sh safe` is its own step; `start` does not run it.** The idea offered either. Default taken: a separate step, because making `start` move the player would change every existing check that relies on the saved place. Say "in start" to have `start` do it unless told `start WORLD keep`.
+- **Swatches wait for words.** A swatch as a Tab stop needs something for the narrator to read. Default taken: left click-only. Options: "Colour 3 of 8" (one new lang key), or a name per colour (eight keys, yours to word).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4267,6 +4268,12 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - **What happened:** a test client closed its world and saved (09:12:52), then never exited; `stop` had returned at once, so a ship ran beside the half-dead JVM and it held 2 GB until it was killed by hand three minutes later. Seen once.
 - **The fix:** `stop` now returns only when the client's process has gone, and kills it outright if it is still there 20 s after the close. The cause of the hang is not known: the log's last lines are ModernFix worker threads shutting down a minute apart.
 - A row in `docs/debug-commands.md`.
+
+## The Body tab's text buttons take the keyboard (i001, 2026-11-12)
+- **What:** the area filters over the socket tree, [Remove], [Remove module], [Repair] and the chips (casing, trail, a blueprint's actions) are Tab stops now, on the Replicator's Body tab and in the assembly view. Enter does what a click does; the narrator reads the button's words; a ring shows where the keyboard is.
+- **How:** `BodyPanel.press` adds the click region and gives the place one of 24 `TextSpot` widgets, as `spot` does for part places (UI 4.4f). Clicks still go to the regions.
+- **Seen in the client:** Tab reached the "Arms" filter, Enter filtered the tree to the six arm sockets, and the chip kept its ring. `quick.sh gui` now names the chips instead of "body N". [Remove] and [Repair] were not pressed by key in the client.
+- **Left of i001:** the colour swatches (they have no words to read).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
