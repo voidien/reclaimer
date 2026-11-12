@@ -22,10 +22,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>It holds its station still on Forge Energy (Station Anchor A2, the owner's answers of 2026-11-05): assembled, switched to hold
  * and with charge, it takes the station's speeds away after every physics step ({@link AnchorHold}), paying for each stop from its
  * reserve by the energy of the motion, and using a small upkeep each tick, more for a station over its block limit. Empty, it lets
- * go and the station drifts; it takes hold again on its own once it has charge. It has no chest yet.
+ * go and the station drifts; it takes hold again on its own once it has charge. Its chest starts small and grows with the station
+ * (the owner's answer of 2026-11-06), open to hoppers and Helper Drones on any face.
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
-        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
+        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
@@ -43,7 +45,30 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     /** The station it holds now, by Sable's id; null while it holds none. Saved, so a load tells no one twice. */
     @Nullable
     private UUID held;
+    /** Whether its owner has been told the reserve is low, and that it ran out, since it was last above each. */
+    private boolean toldLow;
+    private boolean toldEmpty;
+    /** On a client, what the server last said: {@link AnchorRules#state} and the reserve's percent. */
+    private int seenState;
+    private int seenPercent;
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
+    /** The most slots the chest can ever have; how many are open is {@link #chestSlots}. */
+    public static final int CHEST_LIMIT = 128;
+    /**
+     * The chest. Every slot is always there, so nothing is lost when the station shrinks or the config changes: a closed slot takes
+     * nothing in, and gives up what it holds.
+     */
+    private final net.neoforged.neoforge.items.ItemStackHandler chest = new net.neoforged.neoforge.items.ItemStackHandler(CHEST_LIMIT) {
+        @Override
+        public boolean isItemValid(int slot, net.minecraft.world.item.ItemStack stack) {
+            return slot < chestSlots();
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
 
     public StationAnchorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_ANCHOR.get(), pos, state);
@@ -94,6 +119,50 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return Config.ANCHOR_SEAT_SHARE.get();
     }
 
+    /** The chest, for hoppers, Helper Drones and its screen: slots from {@link #chestSlots} on are closed. */
+    public net.neoforged.neoforge.items.ItemStackHandler chest() {
+        return chest;
+    }
+
+    @Override
+    public net.neoforged.neoforge.items.ItemStackHandler inventory() {
+        return chest;
+    }
+
+    /** How many of the chest's slots are open: it grows with the station (the block count is read at most once in ten seconds). */
+    public int chestSlots() {
+        int max = Math.min(CHEST_LIMIT, Config.ANCHOR_CHEST_MAX_SLOTS.get());
+        return AnchorRules.chestSlots(goggles.blocks(this), Math.min(max, Config.ANCHOR_CHEST_SLOTS.get()), max, Config.ANCHOR_CHEST_BLOCKS_PER_SLOT.get());
+    }
+
+    /** One more than the last slot that holds anything, so a screen can reach what a shrunken chest still holds. */
+    public int chestFilled() {
+        for (int slot = CHEST_LIMIT - 1; slot >= 0; slot--) {
+            if (!chest.getStackInSlot(slot).isEmpty()) {
+                return slot + 1;
+            }
+        }
+        return 0;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.literal(stationName());
+    }
+
+    /** Its screen; none for a spectator, who hears vanilla's "can't open". */
+    @Nullable
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new StationAnchorMenu(id, inventory, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
     /** Forge Energy input; nothing can be taken out. */
     public net.neoforged.neoforge.energy.IEnergyStorage energy() {
         return energy;
@@ -130,6 +199,59 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return held != null;
     }
 
+    /** What it is doing ({@link AnchorRules#state}): on the server as it is, on a client as it was told. */
+    public int state() {
+        return level != null && level.isClientSide() ? seenState : AnchorRules.state(ship() != null, hold, stored);
+    }
+
+    /** Its reserve as a whole percent: on the server as it is, on a client as it was told. */
+    public int reservePercent() {
+        return level != null && level.isClientSide() ? seenPercent : AnchorRules.percent(stored, energyCapacity());
+    }
+
+    /** One line for the goggles and Jade: what it is doing and how full its reserve is. */
+    static Component stateLine(int state, int percent) {
+        return Component.translatable("goggles.void_reclaimer.station_anchor.state." + state, percent);
+    }
+
+    /**
+     * Warns its owner in chat, once each: when a holding Anchor's reserve falls under config {@code anchorLowReserve}, with how long
+     * it lasts, and when it runs out and the station drifts. Both are ready again once the reserve is back above that share, or
+     * the Anchor is switched off or set down. A share of 0 warns of neither.
+     */
+    private void warn(net.minecraft.server.level.ServerLevel server) {
+        boolean assembled = ship() != null;
+        boolean empty = assembled && hold && stored <= 0;
+        boolean low = assembled && hold && stored > 0 && AnchorRules.low(stored, energyCapacity(), Config.ANCHOR_LOW_RESERVE.get());
+        boolean wasLow = toldLow;
+        boolean wasEmpty = toldEmpty;
+        if (!assembled || !hold || Config.ANCHOR_LOW_RESERVE.get() <= 0.0 || (!low && !empty)) {
+            // Off, or back above the line: ready to warn again.
+            toldLow = false;
+            toldEmpty = false;
+        } else {
+            if (empty && !toldEmpty) {
+                tellOwner(server, Component.translatable("message.void_reclaimer.station_anchor.empty", getDisplayName()));
+            } else if (low && !toldLow) {
+                tellOwner(server, Component.translatable("message.void_reclaimer.station_anchor.low", getDisplayName(), reservePercent(),
+                        Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()))));
+            }
+            // Empty stays told while the reserve is low, so a trickle of charge that keeps running out says it once.
+            toldLow = true;
+            toldEmpty |= empty;
+        }
+        if (wasLow != toldLow || wasEmpty != toldEmpty) {
+            setChanged();
+        }
+    }
+
+    private void tellOwner(net.minecraft.server.level.ServerLevel server, Component line) {
+        net.minecraft.server.level.ServerPlayer player = owner == null ? null : server.getServer().getPlayerList().getPlayer(owner);
+        if (player != null) {
+            player.sendSystemMessage(line);
+        }
+    }
+
     /** Forge Energy it uses each tick it holds, for its station as it is now. */
     public int energyPerTick() {
         return AnchorRules.upkeep(Config.ANCHOR_FE_UPKEEP.get(), goggles.blocks(this), maxBlocks(), Config.ANCHOR_OVER_DRAIN.get());
@@ -160,6 +282,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             anchor.setChanged();
         }
         anchor.tell(server);
+        anchor.warn(server);
     }
 
     /**
@@ -217,12 +340,16 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Override
     public void addMachineLines(java.util.List<Component> lines) {
         goggles.lines(this, lines);
+        lines.add(stateLine(state(), reservePercent()));
     }
 
     /** The client gets what the goggles show. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return goggles.updateTag(this);
+        CompoundTag tag = goggles.updateTag(this);
+        tag.putInt("anchor_state", state());
+        tag.putInt("anchor_percent", reservePercent());
+        return tag;
     }
 
     @Override
@@ -269,6 +396,26 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         stored = Math.max(0, tag.getInt("energy"));
         hold = !tag.contains("hold") || tag.getBoolean("hold");
         held = tag.hasUUID("held") ? tag.getUUID("held") : null;
+        if (tag.contains("chest")) {
+            chest.deserializeNBT(registries, tag.getCompound("chest"));
+            // A save made under a larger limit: keep to this build's size (the handler takes its size from the tag).
+            if (chest.getSlots() != CHEST_LIMIT) {
+                net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> kept = net.minecraft.core.NonNullList.withSize(CHEST_LIMIT, net.minecraft.world.item.ItemStack.EMPTY);
+                for (int slot = 0; slot < Math.min(CHEST_LIMIT, chest.getSlots()); slot++) {
+                    kept.set(slot, chest.getStackInSlot(slot));
+                }
+                chest.setSize(CHEST_LIMIT);
+                for (int slot = 0; slot < CHEST_LIMIT; slot++) {
+                    chest.setStackInSlot(slot, kept.get(slot));
+                }
+            }
+        }
+        toldLow = tag.getBoolean("told_low");
+        toldEmpty = tag.getBoolean("told_empty");
+        if (tag.contains("anchor_state")) {
+            seenState = tag.getInt("anchor_state");
+            seenPercent = tag.getInt("anchor_percent");
+        }
         goggles.load(tag);
     }
 
@@ -285,6 +432,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         if (held != null) {
             tag.putUUID("held", held);
         }
+        tag.put("chest", chest.serializeNBT(registries));
+        tag.putBoolean("told_low", toldLow);
+        tag.putBoolean("told_empty", toldEmpty);
     }
 
     /** Takes energy up to the configured reserve; gives none back. */

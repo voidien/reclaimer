@@ -39,6 +39,17 @@ class AnchorRulesTest {
     }
 
     @Test
+    void theChestGrowsWithTheStationUpToItsLimit() {
+        assertEquals(3, AnchorRules.chestSlots(0, 3, 128, 16), "a station not yet built");
+        assertEquals(3, AnchorRules.chestSlots(15, 3, 128, 16));
+        assertEquals(4, AnchorRules.chestSlots(16, 3, 128, 16));
+        assertEquals(128, AnchorRules.chestSlots(2_000, 3, 128, 16), "full at the block limit");
+        assertEquals(128, AnchorRules.chestSlots(Integer.MAX_VALUE, 128, 128, 1), "never over the limit");
+        assertEquals(2, AnchorRules.chestSlots(500, 5, 2, 16), "a limit under the start wins");
+        assertEquals(1, AnchorRules.chestSlots(-5, 0, 0, 0), "never none");
+    }
+
+    @Test
     void whatTheReserveCannotPayIsLeftAsSpeed() {
         assertEquals(0.0, AnchorRules.left(1_000, 1_000));
         assertEquals(0.0, AnchorRules.left(1_000, 5_000));

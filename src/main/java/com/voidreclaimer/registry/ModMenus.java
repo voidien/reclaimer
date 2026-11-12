@@ -32,5 +32,9 @@ public final class ModMenus {
     public static final Supplier<MenuType<com.voidreclaimer.station.ArtificialMassMenu>> ARTIFICIAL_MASS = MENUS.register("artificial_mass",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.ArtificialMassMenu::new));
 
+    /** A Station Anchor: its chest, a page at a time. */
+    public static final Supplier<MenuType<com.voidreclaimer.station.StationAnchorMenu>> STATION_ANCHOR = MENUS.register("station_anchor",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.StationAnchorMenu::new));
+
     private ModMenus() {}
 }

@@ -1246,7 +1246,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition", "preview",
-                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding");
+                    "getEnergy", "getEnergyCapacity", "getEnergyUse", "getHold", "setHold", "isHolding", "getChestSize", "list");
             anchor.energy().receiveEnergy(500, false);
             helper.assertTrue(lua.getEnergy(anchor) == 500 && lua.getEnergyCapacity(anchor) == com.voidreclaimer.Config.ANCHOR_FE_BUFFER.get()
                     && lua.getEnergyUse(anchor) == com.voidreclaimer.Config.ANCHOR_FE_UPKEEP.get(), "the reserve reads " + lua.getEnergy(anchor) + " of " + lua.getEnergyCapacity(anchor) + ", use " + lua.getEnergyUse(anchor));
