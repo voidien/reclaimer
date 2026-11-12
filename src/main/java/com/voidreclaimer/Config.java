@@ -115,6 +115,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue ANCHOR_FE_UPKEEP;
     public static final ModConfigSpec.DoubleValue ANCHOR_OVER_DRAIN;
     public static final ModConfigSpec.DoubleValue ANCHOR_FE_PER_ENERGY;
+    public static final ModConfigSpec.IntValue ANCHOR_CHEST_SLOTS;
+    public static final ModConfigSpec.IntValue ANCHOR_CHEST_MAX_SLOTS;
+    public static final ModConfigSpec.IntValue ANCHOR_CHEST_BLOCKS_PER_SLOT;
     public static final ModConfigSpec.DoubleValue CLOUD_SPEED_PENALTY;
     public static final ModConfigSpec.DoubleValue PULSE_ENERGY_COST;
     public static final ModConfigSpec.IntValue PULSE_COOLDOWN_SECONDS;
@@ -564,6 +567,12 @@ public final class Config {
                 .defineInRange("anchorOverDrain", 4.0, 0.0, 1_000.0);
         ANCHOR_FE_PER_ENERGY = BUILDER.comment("Forge Energy a Station Anchor pays to stop its station, for each unit of the motion's energy (half the station's mass times its speed in blocks a second, squared, and the same of its turning): a hit twice as fast costs four times as much. Placeholder.")
                 .defineInRange("anchorFePerEnergy", 10.0, 0.0, 1_000_000.0);
+        ANCHOR_CHEST_SLOTS = BUILDER.comment("Slots in a Station Anchor's chest before its station has grown (the owner's answer of 2026-11-06: it starts small, 1 to 5). Placeholder.")
+                .defineInRange("anchorChestSlots", 3, 1, 128);
+        ANCHOR_CHEST_MAX_SLOTS = BUILDER.comment("The most slots a Station Anchor's chest grows to. Lowering it loses nothing: what sits in a closed slot can still be taken out.")
+                .defineInRange("anchorChestMaxSlots", 128, 1, 128);
+        ANCHOR_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Anchor's chest gains (16: the most slots at 2,000 blocks). Placeholder.")
+                .defineInRange("anchorChestBlocksPerSlot", 16, 1, 100_000);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");

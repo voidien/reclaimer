@@ -82,7 +82,9 @@ public class StationAnchorBlock extends BaseEntityBlock {
                 StationAssembly.use(anchor, server);
             }
         } else {
+            // The line still says how to assemble, until the screen says it itself.
             player.displayClientMessage(status(anchor), true);
+            player.openMenu(anchor);
         }
         return InteractionResult.CONSUME;
     }
@@ -93,6 +95,9 @@ public class StationAnchorBlock extends BaseEntityBlock {
         if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
                 && level.getBlockEntity(pos) instanceof StationAnchorBlockEntity anchor) {
             anchor.letGoRemoved(server);
+            for (int slot = 0; slot < anchor.chest().getSlots(); slot++) {
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), anchor.chest().getStackInSlot(slot));
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

@@ -313,6 +313,8 @@ public final class StationGameTests {
     private static final List<Holder> HOLDERS = List.of(
             new Holder("station core", com.voidreclaimer.registry.ModBlocks.STATION_CORE::get, BlockPos.ZERO,
                     be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
+            new Holder("station anchor", com.voidreclaimer.registry.ModBlocks.STATION_ANCHOR::get, new BlockPos(0, 1, 3),
+                    be -> ((com.voidreclaimer.station.StationAnchorBlockEntity) be).chest()),
             new Holder("fabricator", com.voidreclaimer.registry.ModBlocks.FABRICATOR::get, new BlockPos(0, 0, 4),
                     be -> ((com.voidreclaimer.fabricator.FabricatorBlockEntity) be).output()),
             new Holder("payload chamber", com.voidreclaimer.registry.ModBlocks.PAYLOAD_CHAMBER::get, new BlockPos(1, 0, 1),

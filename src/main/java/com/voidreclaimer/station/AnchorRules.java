@@ -24,6 +24,15 @@ public final class AnchorRules {
     }
 
     /**
+     * Slots open in an Anchor's chest (the owner's answer of 2026-11-06): {@code start} for a station not yet built, one more for
+     * each {@code blocksPerSlot} blocks of it, never over {@code max}.
+     */
+    public static int chestSlots(int blocks, int start, int max, int blocksPerSlot) {
+        long grown = (long) Math.max(1, start) + Math.max(0, blocks) / Math.max(1, blocksPerSlot);
+        return (int) Math.max(1L, Math.min(grown, Math.max(1, max)));
+    }
+
+    /**
      * The energy of a station's motion: half its mass times its speed squared, plus the same of its turning. {@code turning} and
      * {@code inertia} are in the station's own frame.
      */
