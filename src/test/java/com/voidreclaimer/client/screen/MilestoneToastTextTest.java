@@ -62,8 +62,8 @@ class MilestoneToastTextTest {
 
     @Test
     void aFloodOfMilestonesSharesOneToast() throws Exception {
-        assertTrue(!MilestoneToast.batched(3), "three keep a toast each");
-        assertTrue(MilestoneToast.batched(4), "four share one");
+        assertTrue(!MilestoneToast.batched(2), "two keep a toast each");
+        assertTrue(MilestoneToast.batched(3), "three share one");
         TranslatableContents title = contents(MilestoneToast.batchTitle(20));
         assertEquals("toast.void_reclaimer.logs", title.getKey());
         assertEquals(20, title.getArgs()[0]);

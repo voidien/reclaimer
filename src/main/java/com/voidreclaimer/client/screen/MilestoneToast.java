@@ -27,8 +27,8 @@ public final class MilestoneToast implements Toast {
     private static final int LINE = 10;
     private static final int TOP = 6;
     private static final long DISPLAY_MS = 10_000L;
-    /** The fewest milestones reached at once that share one toast. */
-    static final int BATCH_FROM = 4;
+    /** The fewest milestones reached at once that share one toast (the owner's answer of 2026-11-12: from three). */
+    static final int BATCH_FROM = 3;
 
     private final List<FormattedCharSequence> title;
     private final List<FormattedCharSequence> body;
