@@ -5,6 +5,8 @@
 - Both are told only: nothing to change or cancel. A ship turned away, a clamp that already holds its ship, a clamp holding nothing and a ship with no block left fire nothing.
 - Docs: two rows in `docs/design/extension-points.md`.
 - Tests: GameTest `StationGameTests.aClampTellsOfAShipDockedAndLetGo` (aero suite) with the test listeners (`TestEventListeners.SHIP_DOCKINGS`, ships named `vr_test_...`): no ship at the face tells nothing; a docking is told once with the right clamp, station, ship and blocks; docking again tells nothing; letting go is told once with the new ship's id; letting go of nothing tells nothing; a second docking and a broken clamp are told too.
+- **Fault checks (`tools/fault.py`), each caught by the test:** a docking not told; the station's id given as the ship's; the blocks' old places given, not the new; the letting go told for the block above the clamp; the letting go told with no name.
+- `StationGameTests` passes whole (aero, 29 tests).
 - **No reviewer agent** (rule 9): nothing saved changes, no networking; the extension point is two told-only events.
 
 ## Ideas for the owner
