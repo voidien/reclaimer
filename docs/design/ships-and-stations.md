@@ -115,6 +115,64 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
    - **Remote ships go through the Relay modem** (item 4): a station's computer sends messages over the Relay network to a computer on the vessel, which flies it. Range is the relay chain's, so an ion storm or a dark relay cuts the link.
    - **Lean, not asked:** when the script's computer stops, detaches or loses power, the Helm drops script input. What happens next is **a setting on the Helm** (the owner's answer of 2026-11-11): the dampener holds the ship, or it coasts.
    - **This touches flight logic and server networking, so it gets the reviewer agent** (CLAUDE.md rule 9).
+   - **The plan (2026-11-11, the T14; nothing built yet).**
+     - **Where a script's input goes in:** `HelmBlockEntity.serverTick` reads the pilot's `PilotInput` and `FlightSettings`, or with nobody seated and the parking hold on, no input and the `PARKED` settings; an empty Helm that is not parked returns early. A script is a third source at that one spot. Everything after it (the dampener's hold, the speed cap, `ThrustAllocator`, the thrusters' own supplies, the gyroscopes, `ShipSpeedLimitEvent`) is the code a pilot's keys go through, unchanged, so a script can never push harder than a pilot could.
+     - **Analog axes:** `PilotInput` is twelve bits, each axis -1, 0 or 1, and it is what the client sends. It stays. A new pure `ship/PilotAxes` (six doubles, each held to -1 to 1, `PilotAxes.of(PilotInput)`, `NONE`) is what `ThrustAllocator.throttles`, `keyForce`, `holdRequest` and `AimController.Request` take in its place. A pilot's keys become axes of -1, 0 or 1, so a pilot's flying does not change by a bit. An axis counts as touched when it is not exactly 0, as a key does today (the dampener and the RCS lock hold only the axes left alone).
+     - **The Helm's new Lua functions** (`HelmPeripheral`, all on the main thread):
+
+       | Function | What it does |
+       |---|---|
+       | `setInput(surge, sway, heave, roll, pitch, yaw)` | the six axes, each -1 to 1 (held to that range; a number that is not one is an error). The calling computer becomes the Helm's script, in place of any other. Positive is forward, right, up, roll right, nose up, turn left, as `PilotInput` has it |
+       | `setDampener(on)` | the script's dampener; on when a script first takes the Helm |
+       | `clearInput()` | lets go of the Helm: the axes and the autopilot's command are dropped and the Helm is empty again (parked if its parking hold is on). Not a loss, so the loss setting below does not act |
+       | `getInput()` | the six axes and the dampener the script last set, or nil with no script |
+       | `hasControl()` | whether the calling computer's input is flying the ship now: false while a pilot sits, while docked, or when another computer took the Helm |
+       | `setOnScriptLoss(mode)`, `getOnScriptLoss()` | `"hold"` or `"coast"` (below) |
+
+     - **A script's settings:** the dampener as it set it; the RCS lock always on (an untouched turn axis is held still, so a script that wants a spin holds that axis); aim steering off; never creative thrusters. *Lean, not asked:* no `setRcsLock`, since the owner's answer names the six axes and the dampener only.
+     - **The player wins:** with a pilot seated the tick takes the pilot's input and settings and never looks at the script's. **Taking the seat also sets the script's six axes to zero** (its dampener setting stays), so a ship does not lurch under an old order when the pilot gets up: the script hears `vr_pilot_left` and sets its input again. *Lean, not asked* (the other way keeps the old input and puts it back the moment the pilot leaves).
+     - **Docked:** the script's input is ignored, as a pilot's is (the Helm stands on the station), and `hasControl()` says false.
+     - **One script a Helm:** the last computer to call `setInput` holds the Helm. Two Helms on one ship with a script each both push, as two pilots do today.
+     - **When the script is lost.** A generic source is never told of a detach (item 1's plan), so the Helm asks: once a second it calls `IComputerAccess.getAttachmentName()` on its script's computer, which throws `NotAttachedException` once the computer is shut down, moved, broken or cut off. Then the script's input is dropped and the Helm's saved setting acts:
+       - **`hold`, the default:** the Helm holds the ship as its parking hold would (the dampener and the RCS lock, no input) until a pilot sits or a script sets input again. The parking hold's own switch is not changed.
+       - **`coast`:** the Helm is empty: the engines stop and the ship keeps its speed.
+       - The setting is saved on the Helm (`script_loss`; a Helm saved without it holds). So is one flag, that a script was flying when the level was saved: a computer forgets `listen()` and its input over a restart, so a ship saved under script comes back as a loss and holds or coasts by its setting until the computer's startup script takes it again.
+       - Set from Lua for now, and shown on the Helm's goggles line; a switch on the Helm's own screen is client work for the UI plan.
+     - **A script that stops with its computer still on** (an error, or it simply ends) is not a loss: the last input stands, as a computer's redstone output does in CC. *The owner's to choose, default taken: no time limit.* The other way is a dead man's switch (input lapses unless `setInput` is called again every few seconds), safer for a crashed script and more work for every simple one. The speed cap holds either way.
+     - **The pilot-override events:** `vr_pilot_seated` and `vr_pilot_left`, each with the pilot's name, to the computers listening to that Helm (`listen()`, item 1). They need events of our own first (CLAUDE.md "Extensibility", rule 4): `HelmPilotEvent.Seated` and `.Left` in `api.event`, told only, posted by the Helm on the tick its pilot changes, with a row in `docs/design/extension-points.md` and a GameTest with the test listeners. No event tells of a lost script: the computer that would hear it is the one that is gone.
+     - **The autopilot.** Every command comes down to two things the Helm's tick already understands: **a speed to hold** and **a way to face.** The dampener already brings the ship to a speed that is not zero when it matches another vessel (`SpeedMatch.drift`), and `AimController.Aimed` already turns the nose to where a pilot looks. So a command is a pure class in `ship/` that gives a wanted velocity and a wanted facing each tick, and the tick feeds them in where the matched speed and the pilot's look go today. An axis the script holds with `setInput` wins on that axis, as a key wins over a hold. A command stands until the next command, `clearAutopilot()`, `clearInput()`, a pilot taking the seat, or the script's loss.
+
+       | Function | Built on | Ends |
+       |---|---|---|
+       | `faceDirection(x, y, z)` | `AimController.Aimed`, the look being that way in the world | never (it holds the heading) |
+       | `faceVelocity()` (prograde) | `Prograde.world` | never |
+       | `holdPosition()` or `holdPosition(x, y, z)` | a new pure `PositionHold`: the wanted speed points at the spot and falls with the distance, never more than the ship can stop from (`ThrustAllocator.stoppable`) | never (it keeps station) |
+       | `matchVelocity()` | today's `matchNearestVessel()`, which a script may already call; the plan only makes it work under a script with no pilot and not parked | when the vessel is out of range, as today |
+       | `approachDock()` | `DockingApproach` (what `getApproach()` reads): turn to the clamp's quarter turn and level, take off the drift across, close at a speed that falls with the distance until the clamp takes the vessel | docked, refused, or no clamp in range |
+       | `getAutopilot()`, `clearAutopilot()` | | |
+
+       A command that ends tells its Helm's listening computers `vr_autopilot_done` with the command's name and how it ended (`docked`, `refused`, `out_of_range`). *Lean, not asked:* `faceVelocity` is one more than the owner's four; it is `Prograde` with no new maths, and is dropped if the owner says so.
+     - **PRs, in order.** Each builds and passes alone; B, C and F to I get the reviewer agent (flight logic, saved data).
+       - **A.** `PilotAxes` and its threading through `ThrustAllocator` and `AimController`. Pure; the unit tests that fly with `PilotInput` pass unchanged, plus new ones for half and quarter axes (half the force on that axis; the range held).
+       - **B.** The script as a third source in `serverTick`: `setInput`, `setDampener`, `clearInput`, `getInput`, `hasControl`; the pilot wins; docked ignored. No loss handling yet: nothing is saved, and a lost computer's input is dropped by `clearInput` only, so this PR lands with the next and neither is in a release alone.
+       - **C.** The loss: the once-a-second question, `setOnScriptLoss` and `getOnScriptLoss`, the two saved values, the goggles line, and `debug helm` naming who flies (pilot, script, parked, held after a loss, nobody).
+       - **D.** `HelmPilotEvent` in `api.event`.
+       - **E.** `vr_pilot_seated` and `vr_pilot_left` on the bridge, and the seat zeroing the script's axes.
+       - **F.** The autopilot's frame (a wanted velocity and facing in the tick, `getAutopilot`, `clearAutopilot`, `vr_autopilot_done`) with `faceDirection` and `faceVelocity`.
+       - **G.** `holdPosition` and `PositionHold`.
+       - **H.** `matchVelocity` under a script.
+       - **I.** `approachDock`.
+     - **Tests.** Unit: `PilotAxes`, `PositionHold`, the docking command's numbers. GameTests in `AeronauticsGameTests` (the aero suite), through CC's own peripheral object as item 1's are (`Lookup`), a test computer standing for the script:
+       - full forward from a script moves the ship as the same key from a test pilot does; half moves it about half as fast in the same time;
+       - a seated pilot's keys fly it and the script's do nothing; the seat zeroes the script's axes; both events arrive with the name;
+       - docked, nothing moves and `hasControl()` is false;
+       - a computer whose attachment throws is found within a second: with `hold` the ship stops, with `coast` it keeps its speed and its thrusters are shut;
+       - the setting and the flag come back from a saved Helm (a restart test for the flag);
+       - each command reaches its end on a real ship: facing within a degree, a station kept within a block after a shove, a dock taken by the clamp.
+       Each is seen to fail with `tools/fault.py`.
+     - **Docs in each PR:** the Helm's rows in `docs/CC_PERIPHERALS.md` (its heading line "read-only" goes with B), `docs/design/extension-points.md` for D, this section's "Done, PR" lines.
+     - **To check while building, not known yet:** that a computer which is shut down (not broken) detaches its peripherals, so the question throws (a real computer, in the client); what `getAttachmentName()` costs from the server thread once a second (CC's note says any thread); that `Aimed` holds a heading with nobody's mouse (a parked Helm already runs it along its own nose).
+     - **Still owed in the game after it is built:** a real computer flying a ship from a wired modem, the seat taken and left in the middle of a script, a computer broken in flight under each loss setting, and a dock made by `approachDock()`.
 3. **Turtle upgrades**, one PR each:
    - the **Mechanical Drill** first: asteroid rock only breaks to drill-type tools, so turtles can't mine asteroids today;
    - then the **Dust Collector** (gathers dust in clouds), the **Ore Prospector** (finds veins) and the **Salvage Tool** (wrecks).
