@@ -1277,7 +1277,8 @@ public final class CCPeripheralGameTests {
             HoloPeripheral lua = new HoloPeripheral();
             HoloProjectorBlockEntity holo = HoloGameTests.place(level, pos);
             requireMethods(helper, Lookup.of(level, pos), "Holo Projector", "getLines", "getLine", "setLine", "setLines", "clear", "setColor",
-                    "getScale", "setScale", "getHeight", "setHeight", "setBillboard", "setModel", "setBody", "setGlobe", "setShip", "setMap", "setNetworkMap", "getModel", "getMode", "getSource", "setSource", "getSources", "getSize");
+                    "getScale", "setScale", "getHeight", "setHeight", "setBillboard", "setModel", "setBody", "setGlobe", "setShip", "setMap", "setNetworkMap", "getModel", "getMode", "getSource", "setSource", "getSources", "getSize",
+                    "getModes", "setMode");
             try {
                 Object[] written = lua.setLine(holo, new ObjectArguments(2.0, "two", "red")).getResult();
                 helper.assertTrue(Boolean.TRUE.equals(written[0]), "setLine refused");
@@ -1330,6 +1331,42 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(Boolean.TRUE.equals(known[0]) && "readout".equals(lua.getMode(holo)), "a bare id means our namespace");
             helper.assertTrue("void_reclaimer:clock".equals(lua.getSource(holo)), "getSource " + lua.getSource(holo));
             helper.assertTrue(!lua.getLines(holo).isEmpty(), "the readout composed nothing");
+            // i167: a program chooses any registered mode, an addon's too, as setSource chooses a readout.
+            String tally = GameTestPack.TALLY.location().toString();
+            helper.assertTrue(lua.getModes(holo).equals(List.of("body", "globe", "map", "model", "readout", "ship", "text", tally)), "getModes " + lua.getModes(holo));
+            GameTestPack.TALLIES.remove(pos);
+            Object[] addon = lua.setMode(holo, tally, java.util.Optional.of("east")).getResult();
+            helper.assertTrue(Boolean.TRUE.equals(addon[0]) && tally.equals(lua.getMode(holo)) && "east".equals(holo.subject()) && lua.getLines(holo).equals(List.of("tally 1")),
+                    "setMode for an addon's mode: " + Arrays.toString(addon) + ", mode " + lua.getMode(holo) + ", subject " + holo.subject() + ", lines " + lua.getLines(holo));
+            Object[] gone = lua.setMode(holo, "removed_addon:radar", java.util.Optional.empty()).getResult();
+            helper.assertTrue(Boolean.FALSE.equals(gone[0]) && "unknown_mode".equals(gone[1]) && tally.equals(lua.getMode(holo)), "a mode that is not registered: " + Arrays.toString(gone) + ", mode " + lua.getMode(holo));
+            Object[] bare = lua.setMode(holo, "tally", java.util.Optional.empty()).getResult();
+            helper.assertTrue(Boolean.FALSE.equals(bare[0]) && "unknown_mode".equals(bare[1]), "a bare id is ours, and we have no tally: " + Arrays.toString(bare));
+            Object[] longOne = lua.setMode(holo, tally, java.util.Optional.of("x".repeat(HoloPeripheral.MAX_SUBJECT + 1))).getResult();
+            helper.assertTrue(Boolean.FALSE.equals(longOne[0]) && "bad_subject".equals(longOne[1]) && "east".equals(holo.subject()), "a subject too long: " + Arrays.toString(longOne) + ", subject " + holo.subject().length() + " long");
+            Object[] full = lua.setMode(holo, tally, java.util.Optional.of("x".repeat(HoloPeripheral.MAX_SUBJECT))).getResult();
+            helper.assertTrue(Boolean.TRUE.equals(full[0]) && holo.subject().length() == HoloPeripheral.MAX_SUBJECT, "the longest subject: " + Arrays.toString(full));
+            // The built-in modes are set up as their own functions set them.
+            Object[] noModel = lua.setMode(holo, "model", java.util.Optional.empty()).getResult();
+            helper.assertTrue(Boolean.FALSE.equals(noModel[0]) && "bad_subject".equals(noModel[1]) && tally.equals(lua.getMode(holo)), "model with no id: " + Arrays.toString(noModel) + ", mode " + lua.getMode(holo));
+            Object[] model = lua.setMode(holo, "model", java.util.Optional.of("entity/mining_probe")).getResult();
+            helper.assertTrue(Boolean.TRUE.equals(model[0]) && "void_reclaimer:entity/mining_probe".equals(lua.getModel(holo)), "model by setMode: " + Arrays.toString(model) + ", " + lua.getModel(holo));
+            Object[] noGlobe = lua.setMode(holo, "globe", java.util.Optional.of("mars")).getResult();
+            helper.assertTrue(Boolean.FALSE.equals(noGlobe[0]) && "unknown_globe".equals(noGlobe[1]) && "model".equals(lua.getMode(holo)), "globe mars: " + Arrays.toString(noGlobe) + ", mode " + lua.getMode(holo));
+            Object[] globe = lua.setMode(holo, "void_reclaimer:globe", java.util.Optional.of("dyson")).getResult();
+            helper.assertTrue(Boolean.TRUE.equals(globe[0]) && "globe".equals(lua.getMode(holo)) && "dyson".equals(holo.subject()), "globe by its whole id: " + Arrays.toString(globe) + ", mode " + lua.getMode(holo));
+            Object[] noMap = lua.setMode(holo, "map", java.util.Optional.of("treasure")).getResult();
+            helper.assertTrue(Boolean.FALSE.equals(noMap[0]) && "bad_subject".equals(noMap[1]) && "globe".equals(lua.getMode(holo)), "map treasure: " + Arrays.toString(noMap) + ", mode " + lua.getMode(holo));
+            Object[] network = lua.setMode(holo, "map", java.util.Optional.of("network")).getResult();
+            helper.assertTrue(Boolean.TRUE.equals(network[0]) && holo.display().showsNetwork(), "map network: " + Arrays.toString(network));
+            Object[] map = lua.setMode(holo, "map", java.util.Optional.empty()).getResult();
+            helper.assertTrue(Boolean.TRUE.equals(map[0]) && "map".equals(lua.getMode(holo)) && !holo.display().showsNetwork(), "a plain map: " + Arrays.toString(map));
+            // Ours with no subject take none: one given is dropped, not kept where a later mode would read it.
+            for (String plain : List.of("body", "ship", "text", "readout")) {
+                Object[] set = lua.setMode(holo, plain, java.util.Optional.of("east")).getResult();
+                helper.assertTrue(Boolean.TRUE.equals(set[0]) && plain.equals(lua.getMode(holo)) && holo.subject().isEmpty(), "setMode " + plain + ": " + Arrays.toString(set) + ", mode " + lua.getMode(holo) + ", subject " + holo.subject());
+            }
+            helper.assertTrue("void_reclaimer:clock".equals(lua.getSource(holo)) && !lua.getLines(holo).isEmpty(), "readout by setMode keeps the source and composes: " + lua.getSource(holo) + ", " + lua.getLines(holo));
             Object[] size = lua.getSize(holo).getResult();
             helper.assertTrue(Integer.valueOf(HoloDisplay.MAX_LINES).equals(size[0]) && Integer.valueOf(HoloDisplay.MAX_CHARS).equals(size[1]), "getSize");
             helper.succeed();

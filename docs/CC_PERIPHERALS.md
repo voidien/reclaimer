@@ -610,6 +610,8 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `setMap()` | shows a top-down map of the blocks around the projector, with dust, bodies and ships |
 | `setNetworkMap()` | shows a map of this dimension's relays and what the lit ones reach, zoomed out to show them all |
 | `getMode()` | `"text"`, `"readout"`, `"model"`, `"body"`, `"globe"`, `"ship"` or `"map"`, or an addon's mode by its whole id (`"addon:radar"`) |
+| `getModes()` | every mode the projector can show, by the names `getMode()` gives, sorted |
+| `setMode(mode[, subject])` | shows a registered mode from now on (a bare id means ours), an addon's too: `setMode("addon:radar", "east")` hands `"east"` to that mode as its setting (256 characters at most). Ours are set up as their own functions set them: `"model"` needs a model id, `"globe"` a globe's name, `"map"` takes `"network"` or nothing, the others no subject. `true`, or `false` and why: `"unknown_mode"`, `"bad_subject"`, `"unknown_globe"` |
 | `getSource()` | the chosen readout kind's id |
 | `setSource(id)` | shows a readout from now on (a bare id means ours); `true`, or `false, "unknown_source"` |
 | `getSources()` | every readout kind's id, sorted |

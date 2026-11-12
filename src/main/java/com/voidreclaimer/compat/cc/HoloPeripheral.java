@@ -13,6 +13,7 @@ import dan200.computercraft.api.peripheral.GenericPeripheral;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
@@ -21,6 +22,9 @@ import net.minecraft.resources.ResourceLocation;
  * switches the projector to text and {@code setSource} to a readout: the last writer wins.
  */
 public final class HoloPeripheral implements GenericPeripheral {
+    /** The longest subject {@code setMode} hands an addon's mode, in characters: it is saved with the block and sent to every client. */
+    public static final int MAX_SUBJECT = 256;
+
     @Override
     public String id() {
         return VoidReclaimer.id("holo_projector").toString();
@@ -103,6 +107,50 @@ public final class HoloPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final String getMode(HoloProjectorBlockEntity holo) {
         return holo.display().modeName();
+    }
+
+    /** Every mode this projector can show, by the names {@code getMode} gives (ours bare, an addon's by its whole id), sorted. */
+    @LuaFunction(mainThread = true)
+    public final List<String> getModes(HoloProjectorBlockEntity holo) {
+        return ModRegistries.HOLO_MODES.keySet().stream().map(id -> id.getNamespace().equals(VoidReclaimer.MOD_ID) ? id.getPath() : id.toString()).sorted().toList();
+    }
+
+    /**
+     * {@code setMode(mode[, subject])}: shows a registered mode from now on, as {@code setSource} chooses a readout (a bare id means
+     * ours); the subject is the mode's own setting, handed to an addon's mode as it is. A built-in mode is set up as its own function
+     * sets it: {@code "model"} needs a model id, {@code "globe"} a globe's name, {@code "map"} takes {@code "network"} or nothing,
+     * and the others no subject. {@code true}, or {@code false} and why: {@code "unknown_mode"}, {@code "bad_subject"},
+     * {@code "unknown_globe"}.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult setMode(HoloProjectorBlockEntity holo, String mode, Optional<String> subject) {
+        ResourceLocation id = ResourceLocation.tryParse(mode.indexOf(':') >= 0 ? mode : VoidReclaimer.MOD_ID + ":" + mode);
+        if (id == null || !ModRegistries.HOLO_MODES.containsKey(id)) {
+            return MethodResult.of(false, "unknown_mode");
+        }
+        String what = subject.orElse("");
+        if (what.length() > MAX_SUBJECT) {
+            return MethodResult.of(false, "bad_subject");
+        }
+        if (id.equals(HoloDisplay.Mode.MODEL)) {
+            return !what.isEmpty() && setModel(holo, what) ? MethodResult.of(true) : MethodResult.of(false, "bad_subject");
+        }
+        if (id.equals(HoloDisplay.Mode.GLOBE)) {
+            return setGlobe(holo, what);
+        }
+        if (id.equals(HoloDisplay.Mode.MAP)) {
+            if (what.equals(HoloDisplay.NETWORK)) {
+                holo.setNetworkMap();
+            } else if (what.isEmpty()) {
+                holo.setMap();
+            } else {
+                return MethodResult.of(false, "bad_subject");
+            }
+            return MethodResult.of(true);
+        }
+        // Our other modes have no subject; an addon's reads its own.
+        holo.show(id, id.getNamespace().equals(VoidReclaimer.MOD_ID) ? "" : what);
+        return MethodResult.of(true);
     }
 
     /** Shows a GeckoLib model, turning slowly: {@code "entity/mining_probe"} (a bare id means ours). {@code false} for a malformed id. */
