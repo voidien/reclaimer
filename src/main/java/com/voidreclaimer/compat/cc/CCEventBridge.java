@@ -254,8 +254,13 @@ public final class CCEventBridge {
 
     /** To the computers listening to that one Helm, not to every Helm on its ship: the chair is the Helm's own. */
     @SubscribeEvent
-    static void onHelmPilot(HelmPilotEvent event) {
-        ListeningComputers.queue(event.getLevel(), event.getHelm(), event instanceof HelmPilotEvent.Seated ? PILOT_SEATED : PILOT_LEFT, event.getPilotName());
+    static void onHelmPilotSeated(HelmPilotEvent.Seated event) {
+        ListeningComputers.queue(event.getLevel(), event.getHelm(), PILOT_SEATED, event.getPilotName());
+    }
+
+    @SubscribeEvent
+    static void onHelmPilotLeft(HelmPilotEvent.Left event) {
+        ListeningComputers.queue(event.getLevel(), event.getHelm(), PILOT_LEFT, event.getPilotName());
     }
 
     @SubscribeEvent
