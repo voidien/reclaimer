@@ -146,10 +146,6 @@ public final class AnchorHoldGameTests {
     }
 
     /**
-     * A hit the reserve can't pay for: it pays what it has and the deck keeps the speed of the energy left (half the cost paid leaves
-     * 0.71 of the speed), the empty Anchor lets go, and with charge again it takes hold on its own and stops the deck where it is.
-     */
-    /**
      * An Anchor holds only a station an Anchor assembled (the owner's answer of 2026-11-12): charged and switched to hold aboard a
      * ship built another way, it reads "Not a station yet", holds nothing, tells nothing and uses no energy, and the ship drifts.
      * Once the ship is its station, the same Anchor stops it.
@@ -186,6 +182,49 @@ public final class AnchorHoldGameTests {
         });
     }
 
+    /**
+     * Two Anchors holding one station share one upkeep (the owner's answer of 2026-11-12): over 30 ticks at rest the two reserves
+     * together lose 30 ticks of the station's upkeep, half each, and each says its own half as its use.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_shared_upkeep")
+    public static void twoAnchorsShareOneUpkeep(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(6_400, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            BlockPos beside = anchor.getBlockPos().east();
+            space.setBlock(beside, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            if (!(space.getBlockEntity(beside) instanceof StationAnchorBlockEntity second)) {
+                deck.remove(space);
+                helper.fail("no second Station Anchor aboard the deck");
+                return;
+            }
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            second.energy().receiveEnergy(second.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                int first = anchor.storedEnergy();
+                int other = second.storedEnergy();
+                helper.runAfterDelay(30, () -> {
+                    int upkeep = anchor.stationUpkeep();
+                    int a = first - anchor.storedEnergy();
+                    int b = other - second.storedEnergy();
+                    String facts = String.format(Locale.ROOT, "two Anchors on one station over 30 ticks: spent %d and %d FE, the station's upkeep %d FE/t, each says %d and %d FE/t, both hold %s",
+                            a, b, upkeep, anchor.energyPerTick(), second.energyPerTick(), anchor.holds() && second.holds());
+                    boolean hold = anchor.holds() && second.holds();
+                    int says = anchor.energyPerTick();
+                    int saysToo = second.energyPerTick();
+                    deck.remove(space);
+                    helper.assertTrue(hold && upkeep >= 2 && upkeep % 2 == 0, "the two did not both hold, or the upkeep is no even number to halve: " + facts);
+                    helper.assertTrue(a + b == 30 * upkeep && a == b, "two Anchors did not share one upkeep: " + facts);
+                    helper.assertTrue(says == upkeep / 2 && saysToo == upkeep / 2, "an Anchor did not say its own half: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A hit the reserve can't pay for: it pays what it has and the deck keeps the speed of the energy left (half the cost paid leaves
+     * 0.71 of the speed), the empty Anchor lets go, and with charge again it takes hold on its own and stops the deck where it is.
+     */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_give_way")
     public static void anAnchorGivesWayToAHitItsReserveCannotPay(GameTestHelper helper) {
         withAnchoredDeck(helper, new BlockPos(5_400, 230, 0), (deck, anchor) -> {
