@@ -4321,6 +4321,9 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - `/vrclient statics` lists "hint card: 0" or "hint card: 1".
 - No new test: the class needs the game client; `ClientResetsTest` covers the reset point. Seen in the headless client: "hint card: 0", then "hint card: 1" after `hint show Dev flight`. Not seen: the count going to 0 on leaving a world (the headless client has one world and a restart reads 0 anyway), nor at a card's own end (`hint reset` made the hint due again, so a new card came within the second).
 
+## Full CI on faa391d4 (2026-11-12)
+- `tools/ci-local.sh` on `main` at faa391d4: green in 1158 s, on the Omen. `HANDOFF.md` has the line and the counter is back at 0.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
