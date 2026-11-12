@@ -61,6 +61,7 @@ public final class VoidReclaimer {
         modBus.addListener(ModPayloads::register);
         com.voidreclaimer.ship.ShipTickets.init();
         com.voidreclaimer.link.Relays.init();
+        com.voidreclaimer.ship.ShipLog.init();
         com.voidreclaimer.space.hold.Holds.init();
         com.voidreclaimer.ship.motion.ShipResume.init();
         com.voidreclaimer.compat.hypertube.HypertubeTrips.init();
