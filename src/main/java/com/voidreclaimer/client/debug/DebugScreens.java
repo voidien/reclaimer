@@ -91,7 +91,7 @@ public final class DebugScreens {
         rows.add(row(2, here, 1840, ShellRow.READY, 0.35f));
         rows.add(row(3, here, 9120, ShellRow.OUT_OF_RANGE, 0f));
         rows.add(row(4, here, 310, ShellRow.WRECK, 0f));
-        rows.add(row(5, here, 26500, ShellRow.OLD_COPY, 0f));
+        rows.add(row(5, here, 126500, ShellRow.OLD_COPY, 0f));
         rows.add(row(6, earth, -1, ShellRow.READY, 0.6f));
         rows.add(row(7, earth, -1, ShellRow.OUT_OF_RANGE, 0f));
         for (int number = 8; number <= 11; number++) {

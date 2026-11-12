@@ -1144,7 +1144,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.heater.superheated", "superheated");
         add("message.void_reclaimer.relay.dark", "Relay dark: %s / %s FE, needs %s FE/t. Relays in this dimension: %s. Reach when lit: %s blocks");
         add("screen.void_reclaimer.uplink.title", "Uplink");
-        add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks off");
+        add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks");
         add("screen.void_reclaimer.uplink.elsewhere", "Shell %s, in %s");
         add("screen.void_reclaimer.uplink.signal", "%s%%");
         add("screen.void_reclaimer.uplink.out_of_range", "out of range");
