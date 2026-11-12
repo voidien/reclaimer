@@ -2917,8 +2917,8 @@ public final class AeronauticsGameTests {
     /**
      * CC item 2, PR I: a dock is told as the command's end only while the command stands. The rig's ship, waiting off a clamp
      * with no signal, is set with its bow in the cell at the clamp's face; two ticks on, in one tick, the script ends its command
-     * and the clamp is worked by hand. The clamp takes the ship and no end is told: the Helm said it flew in a tick before, and
-     * that alone is not the command.
+     * and the clamp is worked by hand. The clamp takes the ship and the one end told is the script's own ({@code cleared}), not
+     * {@code docked}: the Helm said it flew in a tick before, and that alone is not the command.
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aDockAfterTheScriptEndedItsApproachIsNotToldAsTheCommandsEnd(GameTestHelper helper) {
@@ -2960,7 +2960,7 @@ public final class AeronauticsGameTests {
                 helper.fail("the ship never waited off the clamp: " + said[1]);
             } else if (!"true true DOCKED".equals(after[0]) || !docked) {
                 helper.fail("the command stood, was ended and the clamp took the ship: " + after[0] + ", docked " + docked);
-            } else if (!ended.isEmpty()) {
+            } else if (!ended.equals(List.of("approachDock cleared"))) {
                 helper.fail("the script ended its command before the dock, the game bus was told " + ended);
             } else {
                 helper.succeed();
@@ -3084,8 +3084,8 @@ public final class AeronauticsGameTests {
      * at that speed. Then the stone is gone: the command ends by itself, the game bus is told once ({@code HelmAutopilotEndedEvent},
      * {@code matchVelocity}, {@code out_of_range}), and the script still has the Helm. With no vessel in range the answer is false. The
      * match goes with the command: when the script ends it, and when it gives another in its place; and the command goes with a match
-     * cleared by hand. None of those is told as an end.
-     * The computer listens, and hears the end once as {@code vr_autopilot_done} with the command's name and the reason.
+     * cleared by hand. Each of those is told as an end too, with its own reason ({@code cleared}, {@code replaced}), in order.
+     * The computer listens, and hears every end once as {@code vr_autopilot_done} with the command's name and the reason.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd(GameTestHelper helper) {
@@ -3175,17 +3175,305 @@ public final class AeronauticsGameTests {
             } else if (pace[0] == null || pace[1].distance(0, 0, -2) > 0.1 || pace[0].distance(pace[1]) > 1.0E-3) {
                 // To the vessel's speed exactly: a command that keeps pace has the last of the drift taken off, as a pilot's match has.
                 helper.fail("80 ticks on the ship does not keep pace with a vessel going north at 2: " + pace[0] + " beside " + pace[1]);
-            } else if (!"{command=matchVelocity}".equals(said[1]) || !"0".equals(said[2])) {
+            } else if (!"{command=matchVelocity}".equals(said[1]) || !"4".equals(said[2])) {
+                // The four the script made itself; keeping pace for 80 ticks, renewed, tells of none.
                 helper.fail("while it kept pace the command read " + said[1] + ", and " + said[2] + " ends were told");
             } else if (!"null of null".equals(said[3])) {
                 helper.fail("the matched vessel gone, the Helm still said " + said[3]);
-            } else if (!ended.equals(List.of("matchVelocity out_of_range true"))) {
-                helper.fail("the matched vessel gone, the game bus was told " + ended);
-            } else if (heard.size() != 1 || !reads(heard.get(0), "vr_autopilot_done", "matchVelocity", "out_of_range")
+            } else if (!ended.equals(List.of("matchVelocity cleared true", "matchVelocity replaced true", "faceVelocity replaced true", "matchVelocity cleared true",
+                    "matchVelocity out_of_range true"))) {
+                helper.fail("ended by the script, replaced twice, its match cleared and the matched vessel gone, the game bus was told " + ended);
+            } else if (heard.size() != 5 || !reads(heard.get(0), "vr_autopilot_done", "matchVelocity", "cleared") || !reads(heard.get(1), "vr_autopilot_done", "matchVelocity", "replaced")
+                    || !reads(heard.get(2), "vr_autopilot_done", "faceVelocity", "replaced") || !reads(heard.get(3), "vr_autopilot_done", "matchVelocity", "cleared") || !reads(heard.get(4), "vr_autopilot_done", "matchVelocity", "out_of_range")
                     || !"vr_autopilot_done".equals(com.voidreclaimer.compat.cc.CCEventBridge.AUTOPILOT_DONE)) {
                 helper.fail("the matched vessel gone, the listening computer heard " + CCPeripheralGameTests.describe(computer));
             } else if (!kept[2]) {
                 helper.fail("its command ended, the script lost the Helm");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * n1112l, every end is told: a clamp that takes the vessel under a command other than {@code approachDock} ends that command
+     * {@code docked}. The rig's ship, waiting off a clamp with no signal, is set with its bow in the cell at the clamp's face and
+     * the script ends its approach ({@code cleared}). Six ticks on, the Helm long since under no command, in one tick the script
+     * gives {@code holdPosition} and the clamp is worked by hand: the hold, which the Helm never ticked under, is told
+     * {@code docked}, at the Helm's place in the vessel's plot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aClampTakingAShipUnderAnotherCommandEndsThatCommandDocked(GameTestHelper helper) {
+        aClampTakesAHoldingShip(helper, new BlockPos(365_000, 200, 3_000), 0);
+    }
+
+    /**
+     * The same with the hold standing ten ticks before the clamp is worked: by then only the Helm's own tick has said, tick by
+     * tick, that it flies under a command (the call's word is long stale), and the hold is still told {@code docked}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aClampTakingAShipThatHeldAWhileEndsItsHoldDocked(GameTestHelper helper) {
+        aClampTakesAHoldingShip(helper, new BlockPos(367_000, 200, 3_000), 10);
+    }
+
+    /** The script gives {@code holdPosition} and the clamp is worked {@code holdTicks} ticks later, 0 for the same tick. */
+    private static void aClampTakesAHoldingShip(GameTestHelper helper, BlockPos pos, int holdTicks) {
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] step = new int[1];
+        String[] after = new String[1];
+        approachDock(helper, pos, false, said, kept, (rig, clamp) -> {
+            if (clamp == null || clamp.isDocked()) {
+                return;
+            }
+            if (step[0] == 0 && said[1] != null && said[1].startsWith("waits")) {
+                var approach = rig.helm().readout().approach();
+                if (approach == null) {
+                    return;
+                }
+                var pose = rig.ship().logicalPose();
+                Vec3 local = pose.transformPositionInverse(approach.point());
+                BlockPos bow = null;
+                double least = Double.MAX_VALUE;
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(rig.space(), rig.ship())) {
+                    double far = block.distToCenterSqr(local.x, local.y, local.z);
+                    if (far < least) {
+                        least = far;
+                        bow = block.immutable();
+                    }
+                }
+                Vec3 middle = pose.transformPosition(Vec3.atCenterOf(bow));
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(rig.ship()).teleport(new org.joml.Vector3d(pose.position())
+                        .add(approach.point().x - middle.x, approach.point().y - middle.y, approach.point().z - middle.z), new org.joml.Quaterniond(pose.orientation()));
+                rig.peripheral().clearAutopilot(rig.helm(), rig.computer());
+                step[0] = 1;
+            } else if (step[0] > 0 && ++step[0] == 7) {
+                try {
+                    after[0] = String.valueOf(rig.peripheral().holdPosition(rig.helm(), rig.computer(), java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty()));
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    after[0] = e.getMessage();
+                }
+            }
+            if (step[0] == 7 + holdTicks && after[0] != null && !after[0].contains(" ")) {
+                after[0] += " " + clamp.dock();
+            }
+        }, (docked, ended) -> {
+            if (step[0] == 0) {
+                helper.fail("the ship never waited off the clamp: " + said[1]);
+            } else if (!"true DOCKED".equals(after[0]) || !docked) {
+                helper.fail("holdPosition was kept and the clamp took the ship: " + after[0] + ", docked " + docked);
+            } else if (!ended.equals(List.of("approachDock cleared", "holdPosition docked"))) {
+                helper.fail("the clamp took a ship that held its position, the game bus was told " + ended);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * n1112l, the match is the command's own: a second computer's {@code matchVelocity} takes the Helm from a first one's, which is
+     * told {@code replaced}, and the match the second made stands: five ticks on it still keeps pace and nothing more was told (the
+     * takeover dropped the first one's match, and once took the new one with it, so the command ended {@code out_of_range} a tick
+     * later). Then a player takes the chair: the command ends {@code pilot} and its match goes with it, so the pilot's dampener
+     * does not keep pace with a vessel the script picked.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void anotherComputersMatchVelocityKeepsItsMatchUntilAPilotSits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(368_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var first = new CCPeripheralGameTests.TestComputer("back");
+        var second = new CCPeripheralGameTests.TestComputer("left");
+        java.util.UUID[] id = new java.util.UUID[1];
+        List<String> steps = new ArrayList<>();
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            BlockPos at = pos.east(9);
+            command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(at).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        sub.setName(targetName);
+                    }
+                }
+                steps.add("first: " + peripheral.matchVelocity(helm, first) + " " + peripheral.getMatchedVessel(helm));
+                steps.add("second: " + peripheral.matchVelocity(helm, second) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
+                helper.runAfterDelay(5, () -> {
+                    steps.add("five ticks on: " + peripheral.getAutopilot(helm) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
+                    steps.add("sat: " + helm.seat(player));
+                    helper.runAfterDelay(5, () -> steps.add("a pilot: " + peripheral.getAutopilot(helm) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0])));
+                });
+            });
+        }, log -> {
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            List<String> wanted = List.of("first: true " + targetName, "second: true " + targetName + " [matchVelocity replaced]",
+                    "five ticks on: {command=matchVelocity} " + targetName + " [matchVelocity replaced]", "sat: true",
+                    "a pilot: null null [matchVelocity replaced, matchVelocity pilot]");
+            if (!steps.equals(wanted)) {
+                helper.fail("step by step the Helm said " + steps + ", not " + wanted);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** The ends told of the ship {@code id} so far, as "command reason", for the tests of n1112l. */
+    private static List<String> endsOf(java.util.UUID id) {
+        return TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id.equals(event.getShip())).map(event -> event.getCommand() + " " + event.getReason()).toList();
+    }
+
+    /** What {@code computer} heard of autopilot commands ending, as "command reason". */
+    private static List<String> endsHeard(CCPeripheralGameTests.TestComputer computer) {
+        return computer.events.stream().filter(event -> "vr_autopilot_done".equals(event[0])).map(event -> event[2] + " " + event[3]).toList();
+    }
+
+    /**
+     * n1112l, every end is told: a player taking the chair ends the script's command {@code pilot}, once, on the game bus and to a
+     * listening computer. The script keeps the Helm, with no command.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aPilotTakingTheSeatEndsAScriptsCommandAndTellsOfIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(362_000, 200, 3_000);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        java.util.UUID[] id = new java.util.UUID[1];
+        String[] said = new String[4];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> {
+                peripheral.listen(helm, computer);
+                said[0] = String.valueOf(peripheral.faceVelocity(helm, computer));
+                helper.runAfterDelay(5, () -> {
+                    // Five ticks under the command and nothing is told: only its end is.
+                    said[1] = peripheral.getAutopilot(helm) + " " + endsOf(id[0]);
+                    said[2] = String.valueOf(helm.seat(player));
+                    helper.runAfterDelay(5, () -> {
+                        said[3] = peripheral.getAutopilot(helm) + " " + (helm.script() != null);
+                        peripheral.stopListening(helm, computer);
+                    });
+                });
+            });
+        }, log -> {
+            List<String> ended = endsOf(id[0]);
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            if (!"true".equals(said[0]) || !"{command=faceVelocity} []".equals(said[1])) {
+                helper.fail("at an empty Helm faceVelocity was kept " + said[0] + "; five ticks on the Helm said, and the bus was told, " + said[1]);
+            } else if (!"true".equals(said[2]) || !"null true".equals(said[3])) {
+                helper.fail("the player sat " + said[2] + "; five ticks on the command and whether the Helm has a script read " + said[3]);
+            } else if (!ended.equals(List.of("faceVelocity pilot"))) {
+                helper.fail("a pilot took the seat under a command, the game bus was told " + ended);
+            } else if (!endsHeard(computer).equals(ended)) {
+                helper.fail("a pilot took the seat under a command, the listening computer heard " + CCPeripheralGameTests.describe(computer));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * n1112l, every end is told: a Helm that loses its script (its computer cut off) ends the command {@code script_lost}, once.
+     * The lost computer hears nothing; another that listens to the Helm does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aLostScriptsCommandIsToldAsEnded(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(363_000, 200, 3_000);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        var ear = new CCPeripheralGameTests.TestComputer("left");
+        java.util.UUID[] id = new java.util.UUID[1];
+        String[] said = new String[2];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> {
+                peripheral.listen(helm, ear);
+                said[0] = String.valueOf(peripheral.faceVelocity(helm, computer));
+                helper.runAfterDelay(5, () -> {
+                    computer.attached = false;
+                    // The Helm asks after its computer once a second.
+                    helper.runAfterDelay(30, () -> {
+                        said[1] = String.valueOf(helm.script());
+                        peripheral.stopListening(helm, ear);
+                    });
+                });
+            });
+        }, log -> {
+            List<String> ended = endsOf(id[0]);
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            if (!"true".equals(said[0]) || !"null".equals(said[1])) {
+                helper.fail("faceVelocity was kept " + said[0] + "; 30 ticks after its computer was cut off the Helm's script was " + said[1]);
+            } else if (!ended.equals(List.of("faceVelocity script_lost"))) {
+                helper.fail("the script lost under a command, the game bus was told " + ended);
+            } else if (!endsHeard(ear).equals(ended)) {
+                helper.fail("the script lost under a command, another listening computer heard " + CCPeripheralGameTests.describe(ear));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * n1112l, every end is told, and only an end: a command of the same name given again by the same computer goes on untold
+     * (new numbers or not); one of another name tells the old {@code replaced}; another computer taking the Helm, with no
+     * command of its own, tells {@code replaced}; and a script letting go of the Helm ({@code clearInput}) tells {@code cleared}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aCommandGivenAgainGoesOnAndOneTakenAwayIsToldReplaced(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(364_000, 200, 3_000);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var first = new CCPeripheralGameTests.TestComputer("back");
+        var second = new CCPeripheralGameTests.TestComputer("left");
+        java.util.UUID[] id = new java.util.UUID[1];
+        List<String> steps = new ArrayList<>();
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> {
+                try {
+                    var none = java.util.Optional.<Double>empty();
+                    peripheral.faceDirection(helm, first, 1, 0, 0);
+                    peripheral.faceDirection(helm, first, 0, 0, 1);
+                    peripheral.setDampener(helm, first, true);
+                    steps.add("faced twice: " + endsOf(id[0]));
+                    peripheral.holdPosition(helm, first, none, none, none);
+                    peripheral.holdPosition(helm, first, java.util.Optional.of(1.0), java.util.Optional.of(2.0), java.util.Optional.of(3.0));
+                    steps.add("held twice: " + endsOf(id[0]));
+                    peripheral.setDampener(helm, second, true);
+                    steps.add("another computer: " + endsOf(id[0]) + " " + peripheral.getAutopilot(helm));
+                    peripheral.faceVelocity(helm, second);
+                    peripheral.clearInput(helm, second);
+                    steps.add("let go: " + endsOf(id[0]) + " " + helm.script());
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    steps.add(e.getMessage());
+                }
+            });
+        }, log -> {
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            List<String> wanted = List.of("faced twice: []", "held twice: [faceDirection replaced]",
+                    "another computer: [faceDirection replaced, holdPosition replaced] null",
+                    "let go: [faceDirection replaced, holdPosition replaced, faceVelocity cleared] null");
+            if (!steps.equals(wanted)) {
+                helper.fail("the ends told step by step were " + steps + ", not " + wanted);
             } else {
                 helper.succeed();
             }

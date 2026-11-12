@@ -88,8 +88,8 @@ public final class HelmPeripheral implements GenericPeripheral {
      * Autopilot: holds the nose along the way {@code (x, y, z)} in the world (any length; east is +x, up is +y, south is +z). The
      * calling computer becomes this Helm's script if it was not, and the command takes the place of any before it. The Helm's own
      * steering turns the vessel, no faster than it can stop, and holds it there; a turn axis the script sets with {@link #setInput}
-     * is the script's while it is set. Stands until another command, {@link #clearAutopilot}, {@link #clearInput}, a player taking
-     * the seat, or the script's loss: renew it, or anything else, within {@link #getScriptTimeout}. False when it is not kept: a player
+     * is the script's while it is set. Stands until a command of another name, another computer taking the Helm, {@link #clearAutopilot},
+     * {@link #clearInput}, a player taking the seat, a clamp taking the vessel, or the script's loss, each told as its end ({@code HelmAutopilotEndedEvent}, {@code vr_autopilot_done}): renew it, or anything else, within {@link #getScriptTimeout}. False when it is not kept: a player
      * sits at the Helm or a clamp holds the vessel. On no ship it is kept and nothing flies ({@link #hasControl} says false), as
      * with {@link #setInput}.
      */

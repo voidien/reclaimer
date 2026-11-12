@@ -371,39 +371,93 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * ({@link #scriptFlies}).
      */
     public void scriptInput(Computer computer, PilotAxes axes) {
+        Autopilot before = command();
         Script mine = scriptOf(computer);
         scriptArrives();
         script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, mine.dampener(), mine.rcsLock(), mine.autopilot());
+        tellTaken(before);
     }
 
     /** {@code computer} sets its dampener, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptDampener(Computer computer, boolean dampener) {
+        Autopilot before = command();
         Script mine = scriptOf(computer);
         scriptArrives();
         script = new Script(computer, mine.axes(), dampener, mine.rcsLock(), mine.autopilot());
+        tellTaken(before);
     }
 
     /** {@code computer} sets its RCS lock, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptRcsLock(Computer computer, boolean rcsLock) {
+        Autopilot before = command();
         Script mine = scriptOf(computer);
         scriptArrives();
         script = new Script(computer, mine.axes(), mine.dampener(), rcsLock, mine.autopilot());
+        tellTaken(before);
     }
 
     /**
      * {@code computer} gives this Helm a command, taking it (with no axis touched) if it was not its script already; the command takes
      * the place of any before it. False when it is not kept: while a pilot sits or a clamp holds the vessel, as the axes are not.
+     *
+     * <p>The command before it has then ended, and is told so once this one stands ({@link Autopilot#REPLACED}), unless it was the
+     * same computer's command of the same name: that one goes on, given again.
      */
     public boolean scriptAutopilot(Computer computer, Autopilot command) {
+        return scriptAutopilot(computer, command, null);
+    }
+
+    /** {@link #scriptAutopilot(Computer, Autopilot)}, with the vessel a {@code matchVelocity} keeps pace with: set once the Helm is the computer's. */
+    private boolean scriptAutopilot(Computer computer, Autopilot command, @Nullable java.util.UUID match) {
+        Autopilot before = command();
+        boolean own = script != null && script.computer().equals(computer);
         Script mine = scriptOf(computer);
         scriptArrives();
         boolean kept = scriptCanFly();
+        if (match != null && kept) {
+            // After the takeover above, which drops the match of the command it takes away: this one is the new command's own.
+            matched = match;
+        }
         if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity && !(command instanceof Autopilot.MatchVelocity)) {
             // One command at a time: the match was the old command's.
             matched = null;
         }
         script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
+        if (kept && level instanceof ServerLevel server) {
+            // A clamp can take the vessel before this Helm ticks again: what tells of that end must know of the command from here.
+            java.util.UUID ship = Ships.idAt(server, worldPosition);
+            if (ship != null) {
+                DockingAutopilots.flying(server, ship, this);
+            }
+        }
+        if (before != null && !(own && kept && before.name().equals(command.name()))) {
+            // Not kept, its own computer's command went to what keeps a command from standing; the tick would have said the same.
+            tellEnded(before, kept || !own ? Autopilot.REPLACED : pilot() != null ? Autopilot.PILOT : Autopilot.DOCKED);
+        }
         return kept;
+    }
+
+    /** The command this Helm's script holds, or null. */
+    @Nullable
+    private Autopilot command() {
+        return script == null ? null : script.autopilot();
+    }
+
+    /** Tells the game bus that {@code command}, no longer this Helm's, ended for {@code reason}; nothing for no command. */
+    private void tellEnded(@Nullable Autopilot command, String reason) {
+        // A Helm that is gone tells nothing: a clamp took its vessel (told then, DockingAutopilots) or its block was broken, and a
+        // call that still reaches it (a computer's task queued before the dock) must not tell a second end.
+        if (command != null && !isRemoved() && level instanceof ServerLevel server) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, worldPosition,
+                    Ships.idAt(server, worldPosition), command.name(), reason));
+        }
+    }
+
+    /** Tells of the command {@code before} when a computer that took the Helm without one took it away: the script's own command stands. */
+    private void tellTaken(@Nullable Autopilot before) {
+        if (before != null && command() != before) {
+            tellEnded(before, Autopilot.REPLACED);
+        }
     }
 
     /**
@@ -420,8 +474,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             return false;
         }
-        matched = nearest.getUniqueId();
-        return scriptAutopilot(computer, new Autopilot.MatchVelocity());
+        return scriptAutopilot(computer, new Autopilot.MatchVelocity(), nearest.getUniqueId());
     }
 
     /**
@@ -449,12 +502,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         approachSince = level.getGameTime();
         approachSeating = false;
         approachHull = null;
-        boolean kept = scriptAutopilot(computer, new Autopilot.ApproachDock());
-        if (kept) {
-            // A hull already in a powered clamp's cell can be taken before this Helm ticks again.
-            DockingAutopilots.flying((ServerLevel) level, ship.getUniqueId(), this);
-        }
-        return kept;
+        // A hull already in a powered clamp's cell can be taken before this Helm ticks again: the command says it stands as it is given.
+        return scriptAutopilot(computer, new Autopilot.ApproachDock());
     }
 
     /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
@@ -463,10 +512,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return false;
         }
         scriptArrives();
-        if (script.autopilot() instanceof Autopilot.MatchVelocity) {
+        Autopilot ended = script.autopilot();
+        if (ended instanceof Autopilot.MatchVelocity) {
             matched = null;
         }
         script = new Script(computer, script.axes(), script.dampener(), script.rcsLock(), null);
+        tellEnded(ended, Autopilot.CLEARED);
         return true;
     }
 
@@ -489,11 +540,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /**
      * The match was ended by hand ({@link #clearMatch}, a pick that found no vessel): a command that kept pace with it goes too, and
-     * tells nothing, as one the script ended itself.
+     * is told as one the script ended itself ({@link Autopilot#CLEARED}).
      */
     private void dropPaceCommand() {
         if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity) {
+            Autopilot ended = script.autopilot();
             script = new Script(script.computer(), script.axes(), script.dampener(), script.rcsLock(), null);
+            tellEnded(ended, Autopilot.CLEARED);
         }
     }
 
@@ -502,9 +555,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (script == null || !script.computer().equals(computer)) {
             return false;
         }
+        Autopilot ended = script.autopilot();
         dropCommandsMatch();
         script = null;
         setChanged();
+        tellEnded(ended, Autopilot.CLEARED);
         return true;
     }
 
@@ -528,10 +583,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** The script's computer is gone, or it stopped renewing: its input is dropped, and the Helm holds the vessel or lets it coast, as it was set to. */
     private void scriptLost() {
+        Autopilot ended = command();
         dropCommandsMatch();
         script = null;
         lossHold = !coastOnScriptLoss;
         setChanged();
+        tellEnded(ended, Autopilot.SCRIPT_LOST);
     }
 
     /** Whether a Helm that loses its script lets the vessel coast; false, the default, it holds it. */
@@ -616,7 +673,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return nearest;
     }
 
-    /** Ends the speed match, and with it a script's command that kept pace ({@code matchVelocity}), which tells nothing of this end. */
+    /** Ends the speed match, and with it a script's command that kept pace ({@code matchVelocity}), told as {@link Autopilot#CLEARED}. */
     public void clearMatch() {
         matched = null;
         dropPaceCommand();
@@ -770,9 +827,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // the Helm then stands on the station, which is not its to fly.
         // A script's input is not kept while it cannot fly: the vessel must not lurch under an old order when the pilot gets up or the
         // clamp lets go. The script is still the Helm's, and sets its input again.
-        // Its command goes the same way: a pilot taking the seat ends it.
+        // Its command goes the same way: a pilot taking the seat ends it, and so does a clamp that holds the vessel.
         if (helm.script != null && (helm.script.axes().isActive() || helm.script.autopilot() != null) && !helm.scriptCanFly()) {
+            Autopilot ended = helm.script.autopilot();
             helm.script = helm.script.idle();
+            if (ended instanceof Autopilot.MatchVelocity) {
+                // The match was the command's and goes with it: the pilot's dampener does not keep pace with the script's vessel.
+                helm.matched = null;
+            }
+            helm.tellEnded(ended, pilot != null ? Autopilot.PILOT : Autopilot.DOCKED);
         }
         // Nothing tells the Helm that its script's computer was shut down, moved or cut off, so it asks. And a script that has set
         // nothing for too long is lost too, its computer still on or not: a program that crashed must not fly on.
@@ -862,8 +925,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 }
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended));
             }
-            if (vessel != null && command instanceof Autopilot.ApproachDock) {
-                // The clamp that takes the vessel takes this Helm with it: what tells of that end must know of the Helm from here.
+            if (vessel != null) {
+                // A clamp that takes the vessel takes this Helm with it, under any command: what tells of that end must know of the
+                // Helm from here.
                 DockingAutopilots.flying(server, ship.getUniqueId(), helm);
             }
             Vector3d wanted = vessel == null ? null : command.facing(vessel);

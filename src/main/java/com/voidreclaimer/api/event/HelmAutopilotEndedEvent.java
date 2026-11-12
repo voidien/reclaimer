@@ -7,26 +7,49 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.Event;
 
 /**
- * A command a script gave a Helm's autopilot has come to its own end, on the game bus and the server side: the vessel it kept pace with
- * went out of range, say. The Helm has dropped the command; its script still has the Helm, with its axes and its holds.
+ * A command a script gave a Helm's autopilot has ended, on the game bus and the server side, whatever ended it: {@link #getReason}
+ * says what. The Helm has dropped the command by the time this is told. After the command's own end ({@link #OUT_OF_RANGE},
+ * {@link #REFUSED}), {@link #CLEARED} by {@code clearAutopilot} and {@link #PILOT} its script still has the Helm, with its axes and
+ * its holds; after {@link #SCRIPT_LOST} the Helm has no script, and after {@link #REPLACED} it has the script that took the
+ * command's place, with its new command if it gave one and that was kept (none while a pilot sits).
  *
- * <p>Not told: a command the script ended or replaced itself, and one that went with a pilot taking the seat, the script's
- * loss, or a clamp taking the vessel under any command but {@code approachDock}, whose end that is ({@link #DOCKED}). Those are not
- * the command's own end.
+ * <p>Every end is told once. Not an end: a command of the same name given again by the same computer (a script renews
+ * {@code faceDirection} or {@code holdPosition} that way, with new numbers or the old), which goes on as one command.
  *
- * <p>Posted from the Helm's own tick, but for {@link #DOCKED}, which is posted as the clamp takes the vessel (inside
- * {@code ShipDockedEvent}). Told only, nothing to change.
+ * <p>Not told: a command that goes with its Helm, the block broken, its chunk unloaded, the server stopped, or the vessel taken
+ * apart or split by something other than a clamp (its Helm is then made anew, with no script). Nothing is left there to tell of it.
+ *
+ * <p>Posted from the Helm's own tick for the command's own end, {@link #SCRIPT_LOST} and, as a rule, {@link #PILOT}; from a
+ * computer's call for {@link #CLEARED} and {@link #REPLACED} (and for {@link #PILOT}, when the script gives another command while
+ * a pilot sits, before the Helm has ticked); and as the clamp takes the vessel (inside {@code ShipDockedEvent}) for
+ * {@link #DOCKED}. Told only, nothing to change.
  */
 public class HelmAutopilotEndedEvent extends Event {
     /** A reason: the vessel the command kept pace with is too far off or gone, or the Docking Clamp it flew in to is out of range, gone or took another vessel. */
     public static final String OUT_OF_RANGE = "out_of_range";
     /**
-     * A reason: the Docking Clamp {@code approachDock} flew in to took the vessel. The vessel is then no more, its blocks the station's:
+     * A reason: a Docking Clamp took the vessel, the one {@code approachDock} flew in to or, under any other command
+     * ({@link #getCommand} says which), whichever clamp did. The vessel is then no more, its blocks the station's:
      * {@link #getHelm} is where the Helm stood in the vessel's plot, and {@link #getShip} the vessel's id that was.
      */
     public static final String DOCKED = "docked";
     /** A reason: the Docking Clamp {@code approachDock} flew in to turned the vessel away for good: a cell it would land in is taken. Not lined up is not this: the command lines up again. */
     public static final String REFUSED = "refused";
+    /**
+     * A reason: the script ended the command itself, with {@code clearAutopilot}, by letting go of the Helm ({@code clearInput}), or,
+     * for {@code matchVelocity}, by ending the match it kept pace with ({@code clearMatchedVessel}, a {@code matchNearestVessel} that
+     * found none; any computer at the Helm can end the match).
+     */
+    public static final String CLEARED = "cleared";
+    /**
+     * A reason: something else took the command's place: a command of another name from the same computer, or another computer
+     * taking the Helm, with a command or without. Told once the new script or command stands at the Helm.
+     */
+    public static final String REPLACED = "replaced";
+    /** A reason: a player took the Helm's chair. The script keeps the Helm and its holds, its axes and its command dropped. */
+    public static final String PILOT = "pilot";
+    /** A reason: the Helm lost its script: its computer was shut down, moved, broken or cut off, or set nothing for longer than the dead man's switch allows. */
+    public static final String SCRIPT_LOST = "script_lost";
 
     private final ServerLevel level;
     private final BlockPos helm;
@@ -52,18 +75,21 @@ public class HelmAutopilotEndedEvent extends Event {
         return helm;
     }
 
-    /** The ship the Helm is built into, by Sable's id for it. Never null today: only a Helm on a ship flies. */
+    /** The ship the Helm is built into, by Sable's id for it; null for a Helm on no ship, which keeps a command and flies nothing. */
     @Nullable
     public UUID getShip() {
         return ship;
     }
 
-    /** The command that ended, by the name of the Lua function that gives it: {@code "matchVelocity"} or {@code "approachDock"}. */
+    /** The command that ended, by the name of the Lua function that gives it: {@code "matchVelocity"}, {@code "approachDock"}, {@code "holdPosition"} and so on. */
     public String getCommand() {
         return command;
     }
 
-    /** How it ended, a word: {@link #OUT_OF_RANGE}, {@link #DOCKED} or {@link #REFUSED}. More may come with more commands. */
+    /**
+     * How it ended, a word: {@link #OUT_OF_RANGE}, {@link #DOCKED}, {@link #REFUSED}, {@link #CLEARED}, {@link #REPLACED},
+     * {@link #PILOT} or {@link #SCRIPT_LOST}. More may come: a listener treats a word it does not know as an end like any other.
+     */
     public String getReason() {
         return reason;
     }

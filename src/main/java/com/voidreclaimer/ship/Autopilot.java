@@ -17,10 +17,18 @@ import org.joml.Vector3dc;
 public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition, Autopilot.MatchVelocity {
     /** How a command ends when the vessel it keeps pace with is too far off, or gone. */
     String OUT_OF_RANGE = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.OUT_OF_RANGE;
-    /** How a command ends when the Docking Clamp it flew in to took the vessel. */
+    /** How a command ends when a Docking Clamp took the vessel: the one it flew in to, or any, under a command that flies in to none. */
     String DOCKED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.DOCKED;
     /** How a command ends when the Docking Clamp it flew in to turned the vessel away. */
     String REFUSED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.REFUSED;
+    /** How a command ends when its script ends it, lets go of the Helm, or ends the match it kept pace with. */
+    String CLEARED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.CLEARED;
+    /** How a command ends when a command of another name, or another computer, takes its place. */
+    String REPLACED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.REPLACED;
+    /** How a command ends when a player takes the Helm's chair. */
+    String PILOT = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.PILOT;
+    /** How a command ends when the Helm loses its script. */
+    String SCRIPT_LOST = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.SCRIPT_LOST;
 
     /**
      * What a command is told of the vessel each tick.
