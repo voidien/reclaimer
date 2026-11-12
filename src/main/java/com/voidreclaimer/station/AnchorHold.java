@@ -110,6 +110,23 @@ public final class AnchorHold {
         return loaded.byShip.getOrDefault(ship.getUniqueId(), List.of());
     }
 
+    /**
+     * Whether {@code ship} is a station an Anchor aboard it assembled (the owner's answer of 2026-11-12): only such a ship is held,
+     * by every Anchor aboard. A ship built another way, or a station whose own heart is a Station Core or an Anchor since broken,
+     * is no Anchor's to hold.
+     */
+    static boolean anchored(ServerLevel level, ServerSubLevel ship) {
+        UUID heart = StationAssembly.heartOf(ship);
+        if (heart != null) {
+            for (StationAnchorBlockEntity anchor : aboard(level, ship)) {
+                if (anchor.id().equals(heart)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** One physics step for {@code ship} (from {@code ShipLayer}, after every push and before the speed limit). */
     public static void hold(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle) {
         List<StationAnchorBlockEntity> anchors = aboard(level, ship);
