@@ -88,7 +88,8 @@ ship() {
         # The body may be one of the notes the fold removes (docs/progress/<slug>.md): tools/land.sh reads a copy kept outside the tree.
         local kept
         kept=$(mktemp) && cp "$body" "$kept" || { echo "could not copy $body. Nothing was pushed." >&2; exit 1; }
-        trap 'rm -f "$kept"' EXIT
+        # The path is written into the trap now: kept is local, and gone by the time the script exits.
+        trap "rm -f '$kept'" EXIT
         body=$kept
         python3 tools/progress_fold.py >/dev/null || { echo "the fold failed: run python3 tools/progress_fold.py to see it. Nothing was pushed." >&2; exit 1; }
         git add -A

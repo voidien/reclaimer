@@ -57,6 +57,7 @@ git checkout -q -b folds-body
 echo "## The body note" > docs/progress/two.md
 out=$(SHIP_FOLD=1 bash tools/ship.sh "e" "E" docs/progress/two.md 2>&1) || fail "a folding ship whose body is a note: $out"
 grep -q "landed folds-body with ## The body note" <<< "$out" || fail "the landing reads the folded note: $out"
+grep -q "unbound variable" <<< "$out" && fail "the copy of the body was not cleaned up: $out"
 [ ! -e docs/progress/two.md ] && grep -q "The body note" PROGRESS.md || fail "the body note was not folded"
 
 # A branch that takes out what main just gained (a squash onto the wrong commit) stops, unless told the removals are meant.

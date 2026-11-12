@@ -3046,6 +3046,9 @@ The owner's answer on the running decisions page to the ledge drive: "While a bo
 ## Tools: a folding ship may use a note as its body (2026-11-12)
 `SHIP_FOLD=1 tools/ship.sh "subject" "title" docs/progress/<slug>.md` used to pass the whole verify and then stop in `tools/land.sh` with "no file docs/progress/<slug>.md": the fold had removed the body (the T14's report). `tools/ship.sh` now copies the body outside the tree before the fold and hands `tools/land.sh` the copy. `tools/test_ship.sh` has the case (it fails with "no file" on the old script).
 
+## Tools: the folding ship's copy of the body is cleaned up (2026-11-12)
+The first landing with the body copy (2aed1922) ended with "kept: unbound variable": the exit trap named a local that was gone by then, so the copy stayed in the temp directory. The landing itself was whole. The trap now carries the path, and `tools/test_ship.sh` fails on that message.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
