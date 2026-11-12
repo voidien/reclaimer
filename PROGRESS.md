@@ -4516,6 +4516,17 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - Tried and not built: a keeper rule that gives back only motion the ship really covered (summed each step, at least half of speed x steady time). It passes every keeper test and withholds the false drift, but the spin is real, so the keeper still acts once.
 - **From the reviewer (no blocker found):** the corrector's stand-down now also needs a spin under 0.02 rad/s (`HELD_SPIN`), so a ship turning in place far out is corrected as before. Left open: a hull drifting with the wind can be stranded when a lull takes it under 0.02 b/s (estimated likely within an hour of free drift, not measured); the wall test does not check what the keeper gave back, so one wrong give-back of the full drift would pass; `aLandedHullSleepsOnEarth` reads only the linear speed.
 
+## `/vrphoto markers`: one fake mark of every kind on the HUD (i160, 2026-11-12)
+- `client/hud/DebugMarkers` (a HUD layer after the real marker layers) draws 13 fake marks from the camera's look: a rock, an ore, two dust echoes, a station, the lost body, two relics, three wrecks (wreck, shell, home) and the gate, six in view and seven pinned to the edge. Each takes the colour and the lang key of its own layer (those colour constants lost their `private`; the ore's became `OreProspectorLayer.colour(Block)`, the sensor echo's `DustSensorLayer.ECHO_COLOUR`), goes through `ScreenProjection` and `HudKeepOut`, so its label stacks with the real ones. Client-only; nothing is sent or kept.
+- `/vrphoto markers true|false` and the HUD sweep state `markers` (`tools/client-test/quick.sh hud NAME markers`). Listed in `docs/debug-commands.md` and `docs/design/ui.md`.
+- Tests: `DebugMarkersTest` (every `MarkerShape.KINDS` has a fake mark, a kind with several has one in view and one at the edge, the spots sit where they say, a wreck shows all three variants).
+- Seen in the game (headless client, `quick.sh hud markers markers`, all eight GUI sizes, then `/vrphoto markers false`): every shape and colour shows, six in view and the rest pinned to the edge, and the labels stack with the real ones of the test world (three Anchors and a lost body) with no two overlapping at any size, the smallest GUI (320x240) included. Off clears them all. The sweep script's `send` takes the client command as it takes the server ones.
+- Fault-checked three ways (the gate's mark taken out, a faint echo moved from the edge into view, the home wreck turned into a shell): `DebugMarkersTest` caught each.
+
+## Known issues
+- In a crowded middle the placer stacks labels upward, so a label can sit a long way from its mark: at GUI 427x240 the GATE label stood four lines above its own mark, between the Home and echo labels. Real, not new (it is `HudKeepOut.label` doing its job), and the colour tells which mark a label is; if the owner wants a label to stay near its mark, that is a change to the placer, not here.
+- The fake marks check the shapes, colours, label text and label stacking. They do not run each layer's own gating or label rule (for example the relic's label always goes under its mark in its own layer, over it for the others here).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
