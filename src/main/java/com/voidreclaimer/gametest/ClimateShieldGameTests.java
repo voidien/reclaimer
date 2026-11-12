@@ -163,6 +163,49 @@ public final class ClimateShieldGameTests {
     }
 
     /**
+     * CC events, PR 4: a computer listening to a pylon gets vr_pylon_charged once, when its charge is full, and nothing before. Here
+     * with the pylon's rig; the other CC event tests are in {@link CCPeripheralGameTests}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void aListeningComputerHearsAPylonCharged(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(8);
+        raised(helper, earth, pos, pylon -> {
+            MonolithList pylons = Pylons.of(earth);
+            try {
+                CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(earth, pos);
+                var beside = new CCPeripheralGameTests.TestComputer("left");
+                var silent = new CCPeripheralGameTests.TestComputer("right");
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "listen")[0]) && Boolean.FALSE.equals(lookup.call(beside, "listen")[0]), "listen() answered wrongly");
+                ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
+                for (int i = 0; i < pylon.cellsNeeded(); i++) {
+                    pylon.takeCell(cell);
+                }
+                var bucket = new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), com.voidreclaimer.Config.PYLON_SLURRY.get());
+                pylon.slurry().fill(bucket, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                pylon.chargeAt(earth, 128f);
+                helper.assertTrue(pylon.charge() > 0f && !pylon.charged(), "one tick's charge reads " + pylon.charge());
+                helper.assertTrue(beside.events.isEmpty(), "an event came before it was full: " + CCPeripheralGameTests.describe(beside));
+                int ticks = com.voidreclaimer.Config.PYLON_CHARGE_TICKS.get();
+                for (int i = 0; i < ticks + 5; i++) {
+                    pylon.chargeAt(earth, 128f);
+                }
+                helper.assertTrue(pylon.charged(), "it never finished");
+                helper.assertTrue(beside.events.size() == 1 && silent.events.isEmpty(), "the computers got " + CCPeripheralGameTests.describe(beside) + CCPeripheralGameTests.describe(silent));
+                Object[] charged = beside.events.get(0);
+                helper.assertTrue(charged.length == 2 && com.voidreclaimer.compat.cc.CCEventBridge.PYLON_CHARGED.equals(charged[0]) && "vr_pylon_charged".equals(charged[0])
+                        && "left".equals(charged[1]), "the event reads " + CCPeripheralGameTests.describe(beside));
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "stopListening")[0]), "stopListening() did not answer true");
+                helper.assertTrue(com.voidreclaimer.compat.cc.ListeningComputers.count(earth, pos) == 0, "the list was not emptied");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            } finally {
+                earth.setData(ModAttachments.PYLONS, pylons);
+            }
+        });
+    }
+
+    /**
      * Only a Quantum Receiver's rotation charges a pylon (the owner's answer of 2026-11-02): a Creative Motor turns it at full speed and
      * charges nothing, and says so. Its own batch: it sets the Dyson Sphere, which every Receiver reads.
      */

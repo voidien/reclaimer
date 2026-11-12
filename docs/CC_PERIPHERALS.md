@@ -381,6 +381,28 @@ Read-only. Its tributes come out through any inventory peripheral.
 | `getLogsDecoded()` | how many relic logs have been decoded, for the whole world |
 | `isDecoding()` | whether it is decoding a log now |
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_monolith_raised` | none | the last block of its shape goes in and it starts to call villagers |
+| `vr_house_built` | the house's corner `x`, `y` and `z`; its design's id | villagers finish a house, a repair included |
+| `vr_villager_arrived` | none | a survivor comes to the village |
+| `vr_tribute` | the trust the tribute was sized by; the items as a list of `{name, count}` | the village gives its tribute. What the Monolith has no room for stays in the village, so empty it first |
+
+```lua
+-- Empties the Monolith into a chest each time the village gives.
+local monolith = peripheral.wrap("top")
+monolith.listen()
+while true do
+  os.pullEvent("vr_tribute")
+  for slot in pairs(monolith.list()) do
+    monolith.pushItems("bottom", slot)
+  end
+end
+```
 
 ## Heater (`HeaterPeripheral`)
 Read-only: fuel goes in through funnels and hoppers, power through Forge Energy cables.
@@ -456,6 +478,13 @@ Read-only.
 | `getCharge()` | how far its charge has come, from 0 to 1 |
 | `getSector()` | the corner sector it stands in, numbered from 0 |
 | `isReceiverDriven()` | whether a Quantum Receiver turns it; another generator turns it but charges nothing |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_pylon_charged` | none | its charge is full, once |
 
 ## Holo Projector (`HoloPeripheral`)
 Lines count from 1. Writing text switches the projector to text and `setSource` to a readout: the last writer wins.
