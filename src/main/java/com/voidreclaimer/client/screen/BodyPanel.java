@@ -64,12 +64,13 @@ final class BodyPanel {
     private static final int MIN_TREE_ROWS = 3;
     /** Part places with a widget: a full inventory of parts that fit, and a section's mounts. */
     private static final int PART_SPOTS = 48;
-    /** The most text buttons the details show at once: chips, [Remove], [Repair] (i001). */
-    private static final int TEXT_SPOTS = 24;
+    /** The most text buttons the details show at once: chips, [Remove], [Repair], and the colour swatches of a section and the body (i001). */
+    private static final int TEXT_SPOTS = 48;
     /** Room under the tree for its summary and page lines. */
     private static final int FOOTER = 24;
     /** The least room between the tree's summary line and its page counter beside it. */
     private static final int COUNTER_GAP = 8;
+    static final String COLOUR = "narrator.void_reclaimer.body.colour";
     private static final int[] ACCENTS = {0x7FD4FF, 0xF2C14E, 0xFFB347, 0x7CFC8A, 0x5EEAD4, 0xC792EA, 0xFF6B6B, 0xFFFFFF};
 
     private final Font font;
@@ -745,16 +746,20 @@ final class BodyPanel {
         // "Default" swatch, then the palette.
         graphics.renderOutline(sx, ty, 9, 9, paint.accent().isEmpty() ? 0xFFFFFFFF : Kit.RIM);
         graphics.drawString(font, "-", sx + 2, ty, Kit.DIM, false);
-        regions.add(new Region(sx, ty, 9, 9, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
-                cosmetics.withPaint(socketId, new Cosmetics.SectionPaint(paint.casing(), java.util.Optional.empty()))))));
+        press(graphics, sx, ty, 9, 9, Component.translatable("body.void_reclaimer.accent").append(": ")
+                        .append(Component.translatable("body.void_reclaimer.trail.none")),
+                () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
+                        cosmetics.withPaint(socketId, new Cosmetics.SectionPaint(paint.casing(), java.util.Optional.empty())))));
         sx += 11;
+        int place = 0;
         for (int color : ACCENTS) {
             graphics.fill(sx, ty, sx + 9, ty + 9, 0xFF000000 | color);
             if (paint.accent().isPresent() && paint.accent().get() == color) {
                 graphics.renderOutline(sx - 1, ty - 1, 11, 11, 0xFFFFFFFF);
             }
-            regions.add(new Region(sx, ty, 9, 9, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
-                    cosmetics.withPaint(socketId, new Cosmetics.SectionPaint(paint.casing(), java.util.Optional.of(color)))))));
+            press(graphics, sx, ty, 9, 9, colour("body.void_reclaimer.accent", ++place),
+                    () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
+                            cosmetics.withPaint(socketId, new Cosmetics.SectionPaint(paint.casing(), java.util.Optional.of(color))))));
             sx += 11;
         }
         return ty + 12;
@@ -834,15 +839,22 @@ final class BodyPanel {
         int sy = trailY + 14;
         graphics.drawString(font, Component.translatable(whole ? "body.void_reclaimer.tint" : "body.void_reclaimer.accent"), cx, sy + 1, Kit.DIM, false);
         int sx = cx + 40;
+        int place = 0;
         for (int color : ACCENTS) {
             graphics.fill(sx, sy, sx + 10, sy + 10, 0xFF000000 | color);
             if ((whole ? cosmetics.tint() : cosmetics.accent()) == color) {
                 graphics.renderOutline(sx - 1, sy - 1, 12, 12, 0xFFFFFFFF);
             }
-            regions.add(new Region(sx, sy, 10, 10, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(whole ? cosmetics.withTint(color) : cosmetics.withAccent(color)))));
+            press(graphics, sx, sy, 10, 10, colour(whole ? "body.void_reclaimer.tint" : "body.void_reclaimer.accent", ++place),
+                    () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(whole ? cosmetics.withTint(color) : cosmetics.withAccent(color))));
             sx += 12;
         }
         renderBlueprint(graphics, player, cx, sy + 16, mouseX, mouseY);
+    }
+
+    /** What the narrator reads for swatch {@code place} of the palette, counted from 1, in the row named by {@code row}: "Colour 3 of 8", "Accent 3 of 8" (the owner's answer of 2026-11-12). */
+    private static Component colour(String row, int place) {
+        return Component.translatable(COLOUR, Component.translatable(row), place, ACCENTS.length);
     }
 
     private void chip(GuiGraphics graphics, int bx, int by, int bw, Component label, boolean active, int mouseX, int mouseY) {

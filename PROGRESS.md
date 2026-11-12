@@ -188,6 +188,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The same lag for the body and dust syncs** (`/vrphoto synclag` taking a kind): the Body tab reads `BodyData`, which this lag does not hold, so a race between a body change and a queued design can't be made with it yet.
 - **A second test world for the headless client** (`quick.sh world NAME`): leaving one world and joining another is the only way to see a cross-world leak, and `/vrclient statics` is made for exactly that check.
 - **Find why the client hung after closing:** if it happens again, a thread dump (`jstack PID`) taken by `stop` before the kill would name the thread that kept the JVM alive.
+- **A chosen swatch that has the keyboard's ring shows only the ring** (the cyan ring sits where the white "chosen" outline is). A second, inner outline for "chosen" would show both.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4302,6 +4303,11 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - Tests: `JournalOrderTest` (one timeline; untimed rows first in their old order; rows of one time keep the order given).
 - Seen in the client, on the old test world: all nine systems and five hints loaded as "time not saved"; after `systems forget Dev void_reclaimer:mech` and `hint reset Dev void_reclaimer:flight`, the Journal's last rows read "Online: Storm Scanner", "Online: Mech frame", "Hint: Thrusters online" (entries 47 to 49 of 49): the hint sits after the system that came before it.
 - i004 is done and off `docs/approved-ideas.md`.
+
+## The Body tab's colour swatches take the keyboard (i001, the last part; 2026-11-12)
+- The swatches (a section's accent row with its no-accent swatch, and the body's Colour or Accent row) are text buttons like the chips: Tab and the arrows reach them, Enter picks the colour, and the narrator reads the row and the place, "Colour 3 of 8" or "Accent 3 of 8" (one new lang key, `narrator.void_reclaimer.body.colour`; the owner's answer on the Running Decisions page, row `n1112w-swatches-click-only`: "Colour N of M (one new lang key)"). The no-accent swatch reads "Accent: None", from two existing words. `BodyPanel.TEXT_SPOTS` went from 24 to 48 to hold them.
+- Seen in the client: the eight body swatches listed as widgets; 22 Tabs put the ring on the third and Enter was pressed there. The ring covers the white "chosen" outline, so the shot does not prove the colour changed; a section's accent row was not looked at. The wording was changed from "Colour: colour 3 of 8" after that check and not looked at again.
+- i001 is done and off `docs/approved-ideas.md`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
