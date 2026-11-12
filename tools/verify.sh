@@ -75,6 +75,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship)'; then
     run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh'
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/decision-page/'; then
+    run decision-page python3 tools/decision-page/test_build.py
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; then
     run relics python3 tools/relic_templates.py --check
 fi

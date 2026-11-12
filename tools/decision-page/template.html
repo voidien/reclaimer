@@ -1,0 +1,74 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* Layout: the same ship's log as the earlier decision pages. One column; a jump list of sections, newest run on top; each call is an entry with what is built, why, and boxes to tick. */
+:root{--bg:#eef2f5;--panel:#fff;--line:#d3dde4;--fg:#142029;--dim:#566875;--cyan:#1b6f93;--skip:#8a3b2e;--chip:#e4ebf0;
+--display:"Oxanium","IBM Plex Sans",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1218;--panel:#101820;--line:#26394a;--fg:#dcebf5;--dim:#8ba2b3;--cyan:#7fd4ff;--skip:#ff8c7a;--chip:#18242e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1218;--panel:#101820;--line:#26394a;--fg:#dcebf5;--dim:#8ba2b3;--cyan:#7fd4ff;--skip:#ff8c7a;--chip:#18242e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+main{max-width:880px;margin:0 auto;padding-block:32px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:30px}
+h1,h2{font-family:var(--display);line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:19px;color:var(--cyan);scroll-margin-top:64px}
+.lead{margin:6px 0 0;color:var(--dim);max-width:64ch}
+.tally{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tally b{font-family:var(--mono);font-weight:400}.saved{margin-left:auto;color:var(--dim);font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:6px 8px}
+nav a{background:var(--chip);color:var(--fg);text-decoration:none;font-size:13px;padding:4px 10px;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+nav a:hover{border-color:var(--cyan)}nav a:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+nav a span{color:var(--dim);font-family:var(--mono);margin-left:6px}
+section{display:grid;gap:12px}.sub{margin:-6px 0 2px;color:var(--dim);font-size:14px;max-width:70ch}
+.row{background:var(--panel);border:1px solid var(--line);padding:14px 16px;display:grid;gap:8px;min-width:0}
+.row.answered{border-left:3px solid var(--cyan)}
+.head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.t{font-weight:600}
+.have,.take-line{font-size:14px;color:var(--dim);max-width:72ch;overflow-wrap:anywhere}
+.take-line b,.have b{color:var(--fg);font-weight:500}
+code{font:13px var(--mono);background:var(--chip);padding:0 4px}
+.opts{display:grid;gap:4px;margin-top:2px}
+.opts label{display:flex;gap:9px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 0;overflow-wrap:anywhere}
+.opts input{margin-top:3px;accent-color:var(--cyan);flex:none}
+textarea{width:100%;box-sizing:border-box;font:14px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:8px;min-height:44px;resize:vertical}
+textarea:focus-visible,.opts input:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.note{color:var(--skip);font-size:14px}
+.done{font-size:14px;color:var(--dim);max-width:72ch;margin:0;padding-left:18px;display:grid;gap:4px}
+</style>
+<main>
+<header><h1>__HEADING__</h1><p class="lead">__LEAD__</p></header>
+<div class="tally" aria-live="polite"><span>Answered <b id="na">0</b> of <b id="nt">0</b></span><span class="saved" id="st">Connecting</span></div>
+<p class="note" id="off" hidden>Answers can't be saved in this view. Open the page while signed in to claude.ai.</p>
+<nav id="toc" aria-label="Sections"></nav>
+<div id="out" style="display:grid;gap:30px"></div>
+__ANSWERED__
+</main>
+<script>
+const SECTIONS=__SECTIONS__;
+const answers={};let db=null;const ids=[];
+const out=document.getElementById('out'),toc=document.getElementById('toc');
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function html(t,c,h){const e=el(t,c);e.innerHTML=h;return e}
+function row(it){ids.push(it.id);const r=el('div','row');r.id='r-'+it.id;
+const head=el('div','head');head.append(el('span','t',it.t));r.append(head);
+r.append(html('div','have',it.have),html('div','take-line',it.take));
+const box=el('div','opts');box.setAttribute('role','group');box.setAttribute('aria-label',it.t);
+it.opts.forEach((o,i)=>{const l=el('label');const c=el('input');c.type='checkbox';c.id='c-'+it.id+'-'+i;c.value=o;c.onchange=()=>change(it.id);l.append(c,el('span',null,o));box.append(l)});
+r.append(box);const n=el('textarea');n.id='n-'+it.id;n.placeholder='Notes (optional)';n.setAttribute('aria-label','Notes on '+it.t);n.onchange=()=>change(it.id);r.append(n);return r}
+SECTIONS.forEach((s,k)=>{const x=el('section');const h=el('h2',null,s.h);h.id='s-'+k;x.append(h);if(s.s)x.append(el('p','sub',s.s));s.items.forEach(i=>x.append(row(i)));out.append(x);
+const a=el('a',null,s.h.replace(/ \(.*/,''));a.href='#s-'+k;const n=el('span');n.id='t-'+k;a.append(n);toc.append(a)});
+if(document.getElementById('s-answered')){const a=el('a',null,'Answered already');a.href='#s-answered';toc.append(a)}
+function read(id){const picks=[...document.querySelectorAll('#r-'+id+' input:checked')].map(c=>c.value);const n=document.getElementById('n-'+id);return{picks,note:n?n.value:''}}
+function change(id){const v=read(id);save(id,v.picks.length||v.note?v:null)}
+function paint(){let n=0;ids.forEach(id=>{const a=answers[id];const r=document.getElementById('r-'+id);r.classList.toggle('answered',!!a);if(a)n++;
+r.querySelectorAll('input').forEach(c=>{c.checked=!!a&&(a.picks||[]).includes(c.value)});const t=document.getElementById('n-'+id);if(document.activeElement!==t)t.value=a?.note||''});
+SECTIONS.forEach((s,k)=>{document.getElementById('t-'+k).textContent=s.items.filter(i=>answers[i.id]).length+'/'+s.items.length});
+document.getElementById('na').textContent=n;document.getElementById('nt').textContent=ids.length}
+async function save(id,v){if(v)answers[id]=v;else delete answers[id];paint();if(!db)return;const st=document.getElementById('st');st.textContent='Saving';
+try{const doc=db.doc('answers/'+id);if(v)await doc.set(v);else await doc.delete();st.textContent='Saved'}catch(e){st.textContent='Not saved: tick it again'}}
+paint();
+(async()=>{const off=()=>{document.getElementById('off').hidden=false;document.getElementById('st').textContent='Not saving'};
+const t=setTimeout(off,10000);try{db=await claude.use('db')}catch(e){db=null}
+if(!db){clearTimeout(t);off();return}
+db.collection('answers').onSnapshot(s=>{clearTimeout(t);document.getElementById('st').textContent='Saved';Object.keys(answers).forEach(k=>delete answers[k]);s.docs.forEach(x=>{answers[x.id]=x.data()});paint()},()=>{clearTimeout(t);off()})})();
+</script>
