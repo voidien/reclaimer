@@ -207,6 +207,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A keeper that gives back only motion a ship really covered** (from i119, 2026-11-12): a deck held by a wall reports a drift of 0.005 b/s and goes nowhere, and the keeper hands that drift back after a sleep. Summing what the ship covered each step while its speeds held tells the two apart (measured: 2% covered at a wall, 100% in free drift). Tried, passes every keeper test, not built.
 - **A debug line for "why is this ship awake"** (from i119): the overlay could show a ship's reported speed beside what it really covered in the last second, and which step last moved it (corrector, keeper, wind). Both i119 and the wall test took hand-added prints to see.
 - **`aSlowDriftStopsAtAWall` never drifts:** its deck starts against the wall. A second test with a real gap (a block away at 0.2 b/s) would cover a true slow hit.
+- `quick.sh screen NAME` could shoot a made-up screen at the eight GUI sizes on one sheet, as `quick.sh hud` does for the HUD: a screen's layout depends on the GUI size the same way, and the clipped Shell Picker rows were found at one size only. It needs the same resize step as `hud`; say yes and it is one small PR.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4526,6 +4527,17 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 ## Known issues
 - In a crowded middle the placer stacks labels upward, so a label can sit a long way from its mark: at GUI 427x240 the GATE label stood four lines above its own mark, between the Home and echo labels. Real, not new (it is `HudKeepOut.label` doing its job), and the colour tells which mark a label is; if the owner wants a label to stay near its mark, that is a change to the placer, not here.
 - The fake marks check the shapes, colours, label text and label stacking. They do not run each layer's own gating or label rule (for example the relic's label always goes under its mark in its own layer, over it for the others here).
+
+## `/vrphoto screen NAME`: our screens with made-up data (i072, 2026-11-12)
+- `client/debug/DebugScreens` and the client command `/vrphoto screen [NAME]` (in `PhotoScript`): opens one of our screens with made-up numbers, so a layout is looked at, shot and sized with no raised Monolith, no seat with shells and no scene to build first. With no name it lists them in chat and the log. Two screens in this first step, the two the idea names: `shell_picker` (eleven shells over two pages, one of every status, one in another dimension, no seat so it does not close itself) and `monolith` (a menu built with its client constructor and `setData`, every line at its widest, a tribute row, a Data Core in the archive).
+- It is a picture and nothing else: the menu's container id (126) is above the 1 to 100 a server hands out, the client never makes it its own menu, so a click in it is turned down by the client with a warning in the log and reaches no real menu. A button that sends an order (the picker's) sends it for a shell that does not exist and the server turns it down, as it does anything a client sends. The command opens the screen on the next tick, after the chat screen has closed itself.
+- Tests: `DebugScreensTest` (names are one word each and unique; the shell rows have every status, another dimension and more than one page; the Monolith's made-up numbers cover every data slot its menu holds, so a new slot fails until it has a number). Listed in `docs/debug-commands.md` and `docs/design/ui.md`.
+- Seen in the game (headless client, 427x240 GUI): both open, `quick.sh gui` reads their buttons with no overlaps, and the shots read right for the Monolith.
+
+## Known issues
+- The tool found a real fault at once: the Shell Picker clips long rows at GUI 427x240. "Shell 5, 26500 blocks off: old copy, recover?" and "Shell 7, in void_reclaimer:ruined_earth: out of range" are wider than their 220 px button, and another dimension shows as its raw id. Next PR (`shell-picker-fit`).
+- Only two screens have an opener so far; the others follow one PR each (the station screens, the Gravity Generator, the Artificial Mass, the Fabricator, the Probe, the Backup Core), then a test that fails for a screen class with no opener and no reason.
+- The made-up Monolith shows one archive state (decoding). The other four lines ("no power to decode", "needs shards" and the rest) have not been shot.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
