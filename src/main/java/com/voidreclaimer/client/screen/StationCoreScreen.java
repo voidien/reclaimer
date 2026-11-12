@@ -73,7 +73,7 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        // The page buttons sit right of the name, clear of the slots line, which grows to "256 slots, page 10 of 10".
+        // The page buttons sit right of the name, clear of the slots line, which grows to "512 slots, page 19 of 19".
         int room = WIDTH - 2 * StationCoreMenu.SLOT_X - (menu.pages() > 1 ? 2 * BUTTON + 6 : 0);
         graphics.drawString(font, StationAnchorScreen.fit(font, title.getString(), room), StationCoreMenu.SLOT_X, 6, Kit.ACCENT, false);
         Component slots = menu.pages() > 1 ? Component.translatable(KEY + "slots_paged", menu.openSlots(), menu.page() + 1, menu.pages())

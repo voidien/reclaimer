@@ -582,11 +582,11 @@ public final class Config {
                 .defineInRange("anchorChestMaxSlots", 128, 1, 128);
         ANCHOR_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Anchor's chest gains (16: the most slots at 2,000 blocks). Placeholder.")
                 .defineInRange("anchorChestBlocksPerSlot", 16, 1, 100_000);
-        CORE_CHEST_SLOTS = BUILDER.comment("Slots in a Station Core's chest before its station has grown (27: the chest it always had). Placeholder.")
-                .defineInRange("coreChestSlots", 27, 1, 256);
-        CORE_CHEST_MAX_SLOTS = BUILDER.comment("The most slots a Station Core's chest grows to (the owner's answer of 2026-11-12). Lowering it loses nothing: what sits in a closed slot can still be taken out.")
-                .defineInRange("coreChestMaxSlots", 256, 1, 256);
-        CORE_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Core's chest gains (16: the most slots at 3,664 blocks). Placeholder.")
+        CORE_CHEST_SLOTS = BUILDER.comment("Slots in a Station Core's chest before its station has grown (the owner's note of 2026-11-12). A Core placed before keeps all it holds: a closed slot can still be emptied.")
+                .defineInRange("coreChestSlots", 16, 1, 512);
+        CORE_CHEST_MAX_SLOTS = BUILDER.comment("The most slots a Station Core's chest grows to (the owner's note of 2026-11-12). Lowering it loses nothing: what sits in a closed slot can still be taken out.")
+                .defineInRange("coreChestMaxSlots", 512, 1, 512);
+        CORE_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Core's chest gains (16, the owner's answer of 2026-11-12: the most slots at 7,936 blocks).")
                 .defineInRange("coreChestBlocksPerSlot", 16, 1, 100_000);
         BUILDER.pop();
 
