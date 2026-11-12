@@ -208,7 +208,7 @@ All start with `/vrphoto`, and they run on the client.
 | `scale N` | The GUI scale in the running game, 0 for auto, until it closes (`/vrphoto scale`). `gclick` and the others take scale-3 coordinates, so set it back to 3 before clicking |
 | `ponder ITEM [SECONDS] [COUNT]` | Plays an item's Ponder scene, as `/ponder ITEM` does (`void_reclaimer:` is added to a bare id; a scene for several items is opened by any of them) and takes a shot every SECONDS (3), COUNT of them (12), joined on one sheet at `build/client-shots/ponder-ITEM.png`, each labelled with its second. A scene's words come and go on a timer, so one shot can miss a line. An item with no scene stops it at once |
 | `cmd "/command"` | Runs a command, or says a line, with any screen open, and prints what came back in chat. Nothing is typed: it goes through `debug/commands.txt` in the game folder (`client/debug/CommandFile`, dev runs only), so `data get`, a debug readout or an error is an answer a script can read |
-| `gui` | With a screen open, prints its buttons, click regions and overlaps |
+| `gui` | With a screen open, prints its buttons, click regions and overlaps. A widget with no words of its own, such as a list row, is listed by what the narrator calls it, cut to 60 characters (`GuiLayout.name`) |
 | `test NAME` | Runs a GameTest in the live client, to watch it |
 | `gclick X Y`, `gsclick X Y`, `ghover X Y`, `gdrag X Y DX DY` | Mouse at GUI coordinates, the second with Shift held |
 | `key KEYSYM [SECONDS]`, `scroll N` | Presses a key, held for that long if given, or scrolls the wheel |
