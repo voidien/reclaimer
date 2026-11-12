@@ -124,7 +124,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i138) **Tests the reviewer asked for:** `admit` dropping a gone waiting core, keeping one aboard an unloaded ship, a line of two admitted in order, and a waiting fourth core in the `StationGameTests` core-in-station test, to prove 40 ticks covers a real Sable assembly and set-down.
 - (i139) A test helper that reads `ShipHistory` should never wait longer than `KEPT` ticks: a small `ShipHistory.watch(ship, since)` that copies samples into the test as they come would close this for every future test, instead of each test folding them in by hand.
 - (i152) **A crash bench** like `shipSweepTurnedBench`: decks yawed 0/10/30/45 degrees and spinning, at 8 to 30 b/s, logging glass broken.
-- (i171) **A GameTest for "no approach while docked":** the Helm's readout gives no approach once its ship is docked, so the HUD block goes. 5.3a's server rule does this, but no test covers it.
 - (i180) `tools/client-test/quick.sh start` does not take the heavy lock, so a client can start beside a CI run; a `heavy.sh --hold` (or quick.sh taking the lock until `stop`) would keep the machine from running out of memory.
 - (i191) **Keep CC types out of GameTest method signatures (2026-11-07).** Load them by reflection, or move those tests to a class registered only when `computercraft` is loaded. A dev run without CC (an addon's, or testing the "optional" claim) then starts. Small and test-only.
 
