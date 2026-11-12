@@ -3637,6 +3637,16 @@ The owner's yes to idea i171 (`docs/approved-ideas.md`, "Tests and CI"); struck 
 - The test now sets a second ship with a free Docking Clamp six blocks from the station: without it nothing was in range to show, and the check passed with the rule taken out. With it, the fault check catches the rule's removal.
 - No change to the game.
 
+## Fix: the turbine test and the solar panel test shared blocks (2026-11-12)
+`SteamTurbineGameTests.aTurbineWithoutFuelOrWaterStandsStill` failed once in a verify run with "the shards melted to 0 mB". Root cause:
+its two turbines stood at (327,008, 80, 8) and (327,011, 80, 8), and `SolarPanelGameTests`' first test clears x 327,001 to 327,013 on
+the same row and sets panels at 327,010 and 327,011. Both run in one batch, so whichever started second cleared the other's blocks; it
+passed whenever the timing was kind.
+
+The turbine tests now stand at z 72, four chunks from the solar row. Test only: no game code changes.
+
+Checked by a run of both classes together: 6 passed.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
