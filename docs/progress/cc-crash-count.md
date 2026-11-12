@@ -7,3 +7,7 @@
 - Tests: `AeronauticsGameTests.aListeningComputerHearsItsShip` (aero suite): two blocks in one tick are told once, after the tick, as speed 5 and 2 blocks; nothing is told before the tick ends; a later tick's single block is told as 1.
 - **Known limit:** a Helm that broke off with a piece of the hull in the same tick is on a new ship by the tick's end and is not told of the crash that freed it.
 - **No reviewer agent** (rule 9): no saved data, no networking, no new extension point.
+
+## Ideas for the owner
+- **The Spire's `getSector()` could answer `index` too.** `vr_sector_restored` names a sector by its number from 0; `getSector()` gives x and z only, so a script has to work the number out to know whether the event was about its own tower's sector. One more field. Not built: say if you want it.
+- **An idea on the list is done:** "Docking and the Relay going dark have no event of ours" was built this stretch (`ShipDockedEvent`, `ShipUndockedEvent`, `RelayPowerEvent`); the line can go when the list is next tidied.
