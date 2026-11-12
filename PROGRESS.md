@@ -137,6 +137,16 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 **Seen to fail:** 18 of 18 faults caught (`tools/fault.py`): 9 in the two GameTests (the command's velocity not fed in, the dampener not forced on, the place, the braking read each way, the Lua forms and the read-back, an approach 20 times too eager failing the overshoot check) and 9 in the unit tests (frames, the stoppable rule, push and brake, arrival, the gentle closing, the at-rest rule, the cap).
 
 **Reviewer (Opus, xhigh), on the committed diff.** Taken: the free braking and speeding up (finding 1: the exact snap toward a wanted speed that is not zero; now only at rest, with the gentle closing for weak axes it had hidden the need for); the speed cap (2); renewal moving the spot (3, in the docs); the origin as a fallback place (5); the two wrong sentences in the docs (7); a match not looked up under a command (8). Tests added for an overshoot, the at-rest rule, the cap and the spot being in the world. Not taken: the Helm's own speed in the dampener (4), the high braking estimate (6), `holdPosition()` answering false before the script arrives when the Helm has no place (8), and GameTests for fuel drawn, a matched vessel under a command and a move axis under the hold; each is under "Known limits".
+- **`matchVelocity(name)`**: keep pace with a vessel by name, not only the nearest.
+- **A matched vessel's place, not only its speed**: with `holdPosition` in the matched vessel's frame a ship would keep station beside a moving station (PR G's idea, from the other side).
+- **The end told to the pilot too**: a line on the Helm's HUD when a match ends out of range; today it ends silently for a pilot as well.
+- **The Helm's script and match state as a pure class** (the reviewer's): script, command, match, loss hold and timer change from about ten places in `HelmBlockEntity`; a pure class with transition methods would let a unit test check "told once, only for its own end, the match goes with the command" over every way a command goes. The reviewer's four findings here were all of that kind.
+- **`debug helm` for scripts** (the reviewer's, and asked before): the script's computer, its command, the matched vessel and whether it is in the picking or the keeping range, the ticks left on the dead man's switch, the last end told; and `debug helm command <name>` to give a Helm a command with no computer.
+- **Charge fuel for the free take-off** (the reviewer's): closes the free tow for pilots and scripts alike.
+- **`getAutopilot()` naming `matchVelocity`'s vessel**, and the event carrying the vessel's id, so a listener knows which one left.
+- **`MatchVelocity` owning its target** (a vessel's id in the command, not the Helm's one matched slot): a script's `matchNearestVessel()` match and its command would then no longer share a slot.
+
+**Reviewer:** the reviewer agent (Opus) read the diff. No blocking finding. Taken: a match cleared by hand (`clearMatchedVessel()`, a pick that finds none) told a false `out_of_range`, and now takes the command with it untold; a refused `matchVelocity()` wiped the match, and now touches nothing; the GameTest could not fail with `keepsPace` unused in the tick, and now compares the two velocities to a thousandth; the match outlived the command on a takeover, `clearInput()`, a loss and an end by an invalid handle; the reason's constant moved into the API; a refused call renews the switch. Not taken, under "Known limits": the free tow, a throwing listener, a ship's own moving part, two GameTest cases.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -471,6 +481,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Old config files:** should the mod move an install's old 27 and 256 to 16 and 512 by itself (for example by renaming the two config keys, which resets them for everyone)? Default taken: no; the defaults changed and an existing file is left alone.
 - **The hold's numbers are constants** (`PositionHold.Rules.DEFAULT`: a block a second for each block, 8 blocks a second at most, half the braking). Default taken: constants, as the other steering numbers of the Helm (`HOLD_RAMP`, `HOLD_DEADBAND`) are; say if you want any in the config.
 - **`getPosition()` on the Helm** is new and was not in the plan: `holdPosition(x, y, z)` is of no use to a script that cannot read where it is, and the Station Core and Anchor already have one. Default taken: built. Say if a ship's position should cost something (a sensor block), and it comes out.
+- **The reason is a word, not an enum** (`out_of_range` today; `docked` and `refused` come with `approachDock`). Default taken: a word, so an addon's listener and a Lua script read the same thing and a new command can add its own. Say if you want a fixed set.
+- **An end is told only when it is the command's own.** A command the script cleared or replaced, or one a pilot, a clamp or a lost script took, tells nothing. Default taken: quiet, as the plan's table reads ("Ends"). Say if a script should hear of those too (a reason `replaced` or `overridden`).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3646,6 +3658,39 @@ passed whenever the timing was kind.
 The turbine tests now stand at z 72, four chunks from the solar row. Test only: no game code changes.
 
 Checked by a run of both classes together: 6 passed.
+
+## CC item 2, PR H: `matchVelocity` under a script, `HelmAutopilotEndedEvent` (2026-11-11)
+The third autopilot PR of ship control at the Helm (`docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The plan", "The autopilot"). The first of H's two PRs, as D and E were split: the command and its end on the game bus here, the CC event `vr_autopilot_done` next.
+
+- **`Autopilot.MatchVelocity`**, the fourth command. Its velocity is the matched vessel's, which `Autopilot.Situation` now carries (`matched`, null with none in range). A command's velocity already puts the Helm's dampener on for the tick (PR G), so the match works with no pilot, with the ship not parked and with the script's own dampener off.
+- **Another vessel's velocity is kept exactly** (`Autopilot.keepsPace`): PR G's rule lets the Helm take the last of a slow drift off for nothing only where a command wants no speed; `matchVelocity` names a real vessel's velocity and keeps the pilot's own Match Speed rule, the last tenth of a block a second taken off exactly.
+- **A command can end by itself:** `Autopilot.ended(Situation)` answers a word, or null while the command stands. `matchVelocity` ends `out_of_range` when the matched vessel is too far off or gone. The Helm's tick then drops the command, keeps the script (its axes, its holds) and posts **`HelmAutopilotEndedEvent`** (`api.event`: the level, the Helm's block, the ship's id, the command's name, the reason). Told only.
+- **Not told:** a command the script ended or replaced, and one that went with a pilot taking the seat, a clamp taking the vessel or the script's loss. Those are not the command's own end.
+- **The match is the command's.** `matchVelocity()` picks the nearest vessel as `matchNearestVessel()` does; the match goes with the command however the command goes: `clearAutopilot()`, another command in its place, another computer taking the Helm, `clearInput()`, the script's loss, and the command's own end. And the command goes, untold, with a match ended by hand (`clearMatchedVessel()`, a `matchNearestVessel()` that finds none). A refused `matchVelocity()` touches nothing (`HelmBlockEntity.nearestVessel` looks without assigning) and still renews the dead man's switch for the Helm's own script.
+- **The reason's word is in the API:** `HelmAutopilotEndedEvent.OUT_OF_RANGE`.
+- **New Lua function:** `matchVelocity()`. False with no vessel in range (a command the script had before stands), on no ship, and when a command is not kept.
+- `docs/design/extension-points.md` has the event's row and `matchVelocity` in the `Autopilot` line of "Fixed sets".
+
+**Tests:** `AutopilotTest.matchVelocityAsksForTheMatchedVesselsVelocityAndEndsWithoutOne` (unit). `AeronauticsGameTests.aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd` (aero), on the autopilot's rig with a block of stone assembled beside it and sent north at 2 blocks a second: false with nothing beside it; kept beside the stone, the Helm naming the command and the vessel; `clearAutopilot` and `faceVelocity` in its place each end the match; 80 ticks on the ship goes north at the stone's own speed to a thousandth (the exact take-off) and no end was told; a match cleared by hand takes the command with it; the stone removed, the command and the match are gone, the game bus heard `matchVelocity out_of_range` once, and the script still has the Helm. `theHelmIsAPeripheral` lists the function.
+
+**Seen to fail:** 13 of 13 faults caught (`tools/fault.py`): the command's velocity and its end (unit and GameTest), the event's post, the refusal with no vessel, the match going with a cleared and a replaced command, the command dropped at its end, the matched velocity reaching the command, `keepsPace` (unit, and unused in the tick), and the command going with a match cleared by hand.
+
+**Known limits**
+- A script that called `matchNearestVessel()` and then `matchVelocity()` loses that match when the command ends or is replaced: the two share the Helm's one matched vessel.
+- A pilot who takes the seat while `matchVelocity` runs finds the Helm still matched to that vessel (the pilot's own Match Speed key takes it off).
+- The command keeps the vessel's velocity, not a place beside it: the gap left when it was given stays, and drifts with any error.
+- The end is told a tick after the vessel leaves range or goes, when the Helm's tick sees it.
+- **A free tow, as a pilot's Match Speed is:** under the Helm's dead band no thruster fires and the last of the drift is taken off for nothing each tick, so a ship under `matchVelocity` follows a vessel that speeds up slowly (to about a block a second each second) with every thruster shut. A script makes that automatic. The fix belongs to the take-off rule for pilots and scripts alike (an idea below).
+- A listener of `HelmAutopilotEndedEvent` that throws stops the Helm's tick (`ShipRestedEvent` logs and goes on; this one does not yet).
+- If a bearing's or hinge's moving part is a vessel of its own, the nearest vessel can be the ship's own part (the pilot's Match Speed has the same hole); not checked.
+- No GameTest for a pilot taking the seat under `matchVelocity` telling nothing, nor for a refused `matchVelocity()` leaving a match that is past the picking range and inside the keeping one.
+
+**Still owed in the game:** a real computer calling `matchVelocity()` beside a moving station, and the command ending as the station leaves range.
+
+## Tests: a Station Anchor charges a drone at its share (2026-11-12)
+The owner's yes to idea i134 (`docs/approved-ideas.md`, "Tests and CI"); struck there.
+- `HelperBatteryGameTests.anAnchorChargesADroneAtItsShareOfACores`: one Helper Drone in a dark box gains charge beside a Station Anchor, then beside a Station Core, five seconds each; the Anchor's gain must be its share of the Core's (`station.anchorDroneChargeShare`, 0.5), within 0.1.
+- No change to the game.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
