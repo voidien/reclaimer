@@ -102,6 +102,18 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`CLAUDE.md` says `PROGRESS.md` is 290 KB; it is 632 KB.** A one-line fix when a rule next changes there.
 - **A docking an addon can refuse.** `ShipDockedEvent` comes after the ship is docked and cannot be cancelled. A second, cancellable event just before the blocks move would let an addon or a datapack script refuse a docking (a locked port, a toll). Not built: say if you want it.
 - **Tell the docked ship too.** `vr_docked` goes only to the clamp's computers. The visiting ship's Helm already answers `isDocked()` and `getDockedTo()`; it could also hear `vr_docked` (the station's name) and `vr_undocked`, so a ship's own computer can shut its engines down on arrival. Not built: say if you want it.
+- A fifth Anchor state, "Not this Anchor's station", for an Anchor aboard a ship it did not assemble, with a hover that says to set the ship down and assemble from this Anchor. Today it reads "Not a station yet".
+- Other blocks that could send the same notice: a Relay or a Gravity Generator that goes dark, a Helper Drone out of charge, a full Railgun Catcher. Each is one line on the server now.
+- A short sound with a warning notice, so it is noticed while flying.
+- **The Spire's `getSector()` could answer `index` too.** `vr_sector_restored` names a sector by its number from 0; `getSector()` gives x and z only, so a script has to work the number out to know whether the event was about its own tower's sector. One more field. Not built: say if you want it.
+- **An idea on the list is done:** "Docking and the Relay going dark have no event of ours" was built this stretch (`ShipDockedEvent`, `ShipUndockedEvent`, `RelayPowerEvent`); the line can go when the list is next tidied.
+- **A script-loss switch on the Helm's own screen** (hold or coast), beside the parking hold: the plan sets it from Lua only, so a player with no computer at hand cannot see or change it except on the goggles line. Client work for the UI plan.
+- A row of the Core's screen could show the station's size and what the next slot costs ("412 blocks: next slot at 416"), so the growth is not a surprise.
+- From the reviewer: the Core's chest is full-grown at 3,664 blocks, but a Core assembles up to 50,000, so past 7% of its size a station gets no more chest. A slower step (one slot per 200 blocks reaches the cap at the limit), or a cap tied to the block limit, would keep it growing all game.
+- From the reviewer: `debug` readouts say "items N of 256 slots used" for a Core, which reads as 256 open slots; for a growing chest it could say "N used, M open of 256".
+- From the reviewer: one once-a-tick open-slot count in `StationGoggles` would serve the Anchor's chest too (it has the same hopper cost at 128 slots) and keep the two chests' rules in one place.
+- From the reviewer: a CC test that calls `list` through a real computer would show which of the two `list` methods a script reaches.
+- The Anchor's and the Core's screens could share one screen class for the paged part, as the menus now do.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -425,6 +437,14 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The Anchor's low-reserve line** (`n1112c-anchor-low` on the running decisions page): I took 25% of capacity, one chat line at low and one at empty, each once until the reserve has been back above the line. Say if the share, the wording or the channel (chat, toast, HUD) should differ.
 - **A new Anchor that was never charged says "reserve empty" once when it is assembled** (`n1112c-anchor-low` on the running decisions page, second half). Kept, since it tells a new player why the station drifts. The other choice: stay quiet until it has held at least once.
 - **`vr_ship_crash` once a tick for a ship, or once for each block?** Default taken: once a tick, with the first block's speed, because a hull losing hundreds of blocks would fill a computer's event queue (CC drops what does not fit) and push the ship's other events out. The other way is one line in `CCEventBridge.onShipCrash`; a middle way would add the count of blocks, which needs the event held until the tick ends.
+- **A second Anchor on an Anchor's station (`n1112i-anchor-second`).** Your two answers of 11-12 read together: an Anchor holds only a station it assembled, and two Anchors share one upkeep. Built so: a ship is held when the Anchor that assembled it is aboard, and then every Anchor aboard holds and pays. Read to the letter, the first answer would stop a second Anchor ever holding. Also taken: an Anchor aboard a Station Core's station does not hold (the Core assembled it). Say if a Core's station should be an Anchor's to hold too.
+- **A station that lost its assembling Anchor (`n1112i-anchor-lost-heart`).** It is no Anchor's to hold until it is set down and assembled again. Default: leave it. The other way: any Anchor aboard a ship marked as an Anchor's station holds it.
+- **A script that stops while its computer stays on (CC item 2).** Default taken in the plan: its last input stands, as a computer's redstone output does, with no time limit. The other way: a dead man's switch, so input lapses unless the script calls `setInput` again every few seconds. Changing it later is one check in the Helm's tick.
+- **When a pilot takes the seat (CC item 2).** Default taken: the script's six axes are set to zero, and the script sets them again after `vr_pilot_left`. The other way: the old input is kept and flies the ship again the moment the pilot gets up.
+- **A script's RCS lock (CC item 2).** Default taken: always on, with no `setRcsLock`, since the owner's answer names the six axes and the dampener. The other way: one more function.
+- **`faceVelocity()` (CC item 2).** One command more than the four the owner named (face a direction, hold position, match velocity, approach a dock); it is `Prograde` with no new maths. Default taken: it is in the plan, in PR F, and is dropped on a no.
+- **The Station Core's chest starts at 27 slots, not 9** (page row `n1112i-core-start`). My page row said the Core's storage was "not built"; it already had a plain 27-slot chest, so "start 9" would close 18 slots of every Core already placed (nothing lost, but nothing more goes in until the station has 288 blocks). Default taken: start 27 (`station.coreChestSlots`), cap 256 as answered. Say "9" and it is one config default.
+- **One more slot per 16 blocks, as the Anchor** (page row `n1112i-core-step`): 256 slots at 3,664 blocks. A placeholder (`station.coreChestBlocksPerSlot`).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3290,6 +3310,85 @@ The look owed from A2 part three, done in the showcase world (`quick.sh start vr
 - **Fault checks (`tools/fault.py`), each caught by the test:** the event saying what the Relay was, not what it is; the event told for the block above; the event told on every running tick.
 - `RelayGameTests` passes whole (11 tests). The first whole run crashed the server: the new test stood at the X of an older Relay test, which removed its block; it has its own X now (176,500).
 - **No reviewer agent** (rule 9): nothing saved changes, no networking; `link`'s save order is untouched (the event is posted after the tick's own writes and changes nothing).
+
+## Station Anchor: it holds only its own station (2026-11-12)
+The owner's answer to `n1112a-anchor-any-ship`: "Hold only the station the Anchor assembled".
+- `AnchorHold.anchored(level, ship)`: a ship is held only when its user data names a heart (`station_core`, written by `StationAssembly.assemble`, now through `StationAssembly.mark`; read by `heartOf`) and an Anchor aboard has that id. `StationAnchorBlockEntity.station()` is the ship when so, and `holds()`, `state()`, the warnings and the hold events go by it in place of "is on a ship".
+- Aboard any other ship (a Helm ship, a Station Core's station) a charged Anchor reads "Not a station yet", holds nothing, fires no `ShipAnchoredEvent`, warns of nothing and uses no upkeep. CC `isAssembled()` still says whether it is on a ship; `isHolding()` is false there.
+- Test: `AnchorHoldGameTests.anAnchorHoldsOnlyItsOwnStation` at (6_200, 230, 0): a charged Anchor aboard a deck it did not assemble lets it drift, reads state 0 and keeps its full reserve; marked as its station, it stops the deck and says so once. The shared deck helper (`withAnchoredDeck`, used by the hold, screen and chest tests) now marks its deck as the Anchor's station.
+- Fault check (the rule taken out of `station()`): caught, with "an Anchor held a ship it did not assemble: ... speed 0.000, holds true, state 1".
+
+## Known issues: the Anchor's own station (2026-11-12)
+- A station whose assembling Anchor is broken is no longer held by a second Anchor aboard, or by a new Anchor set in its place (a new block has a new id): set the station down and assemble it again from the Anchor that should hold it. Not seen in a played run.
+- An Anchor aboard a ship that is not its station reads "Not a station yet" on its screen, and the hover tells how to assemble; nothing says "this ship is not mine to hold".
+- Whether a piece that Sable splits off a station keeps the station's user data was not checked: if it does not, an Anchor on the piece stops holding.
+
+## Station Anchor: two Anchors share one upkeep (2026-11-12)
+The owner's answer to `n1112a-anchor-two`: "Share one upkeep between them".
+- `AnchorRules.share(upkeep, holders, index, tick)`: each holding Anchor's part of the station's upkeep this tick. The parts add up to the upkeep exactly; what does not divide (10 FE over 3) goes one unit each to as many Anchors, a different one first each tick, so over as many ticks as Anchors each has paid the same. No state is kept.
+- `StationAnchorBlockEntity.stationUpkeep()` is the whole upkeep (what `energyPerTick()` was); `energyPerTick()` is now the Anchor's own part, rounded up (`AnchorRules.shareShown`), so the screen's "N FE/t" and time left, the low-reserve warning and CC `getEnergyUse()` show the part. `AnchorHold.holders` counts the holding Anchors aboard and the place of one.
+- A stop (a hit) is still paid by the first Anchor, then the next: not asked, not changed.
+- Tests: `AnchorRulesTest.anchorsHoldingOneStationShareItsUpkeepToTheUnit`; `AnchorHoldGameTests.twoAnchorsShareOneUpkeep` at (6_400, 230, 0): two charged Anchors on one deck lose 300 FE together over 30 ticks, 150 each, and each says 5 FE/t.
+- Fault check (each paying the whole upkeep): caught, with "spent 300 and 300 FE, the station's upkeep 10 FE/t".
+- Also: the javadoc of `anAnchorGivesWayToAHitItsReserveCannotPay`, which the last PR's new test had been set under, is back on its test.
+
+## Known issues: shared upkeep (2026-11-12)
+- An Anchor that runs empty stops sharing at its next tick; for that one tick the others do not cover its part.
+- Each Anchor counts the station's blocks on its own ten-second clock, so for up to ten seconds after the station grows past its limit two Anchors can split two slightly different upkeeps.
+- Two Anchors sharing were not seen in a client.
+
+## Station Anchor: its warnings are toasts, not chat (2026-11-12)
+The owner's answer to `n1112c-anchor-low`: "A toast or HUD warning instead of chat".
+- `network/NoticePayload(title, body, warning)`, server to client, and `client/screen/NoticeToast`: a kit card like the milestone toast, the title in the caution amber when it warns, gone after 10 s times Notification Time. Any block can send one; the Anchor is the first.
+- `StationAnchorBlockEntity.tellOwner` sends it in place of a chat line: the station's name as the title, then "Anchor reserve at N%: about T s of holding left. Feed it Forge Energy or the station drifts." or "Anchor reserve empty. The station drifts until the Anchor has charge." (lang keys `toast.void_reclaimer.station_anchor.low` and `.empty`; the two `message.` keys are gone). When and how often it warns is unchanged.
+- Test: `AnchorScreenGameTests.theAnchorsScreenShowsItsReserveAndItsOwnerIsWarned` now records the notices; the sequence it asks for is the same (low; low, empty; no more from a trickle; low again).
+- Fault check (the notice not sent): caught, with "under the low share the owner heard []".
+- Seen in the client, in the showcase world: with the Anchor's reserve set to 24,000 and then 5 FE, two cards came up at the top right, "Showcase station_anchor" in amber over "Anchor reserve at 23%: about 119 s of holding left. Feed it Forge Energy or the station drifts.", and the empty one under it.
+
+## Known issues: the notice toast (2026-11-12)
+- A notice sent while Photo Mode's screen is open waits and shows when it closes.
+- The time left is in seconds only ("about 119 s"); the Anchor's screen says minutes.
+- The owner hears nothing when offline, as before, and no sound plays.
+
+## Refactor: the paged chest menu is its own class (2026-11-12)
+Before the Station Core's growing chest (the owner's answer to `n1112b-core-storage`): `station/PagedChestMenu` now holds what `StationAnchorMenu` did for its chest: the 27 slots of a page, the page a player is on and its clamp between clicks (`settlePage`), the closed slots, shift-click, the page buttons and the three paging numbers. It asks a `PagedChestMenu.Host` (the chest, how many slots are open, the last filled one) and its subclass for its own numbers (`extra`). `StationAnchorMenu` keeps the reserve, the state and the hold switch. No behaviour change: the Anchor's unit tests and its 9 GameTests (chest, screen, hold, peripheral) pass unchanged.
+
+## CC events: `vr_ship_crash` counts the blocks (CC track, item 1; the owner's answer of 2026-11-11)
+- **The owner's answer to "once a tick for a ship, or once for each block?":** once a tick, with a count of the blocks broken.
+- `vr_ship_crash` now carries two values: how fast the first block was hit, then how many of the ship's blocks broke that tick.
+- It is told **as the tick ends**, not at the first block: `CCEventBridge` counts each `ShipCrashEvent` by ship and tells the ship's Helms once from `ServerTickEvent.Post`. A script that read only the speed needs no change.
+- A block an addon keeps (a cancelled event) is not counted; a block of the world is on no ship and nobody is told, as before.
+- Docs: `docs/CC_PERIPHERALS.md` (the Helm's event table), `docs/design/ships-and-stations.md` (the PR 6 line and the event table). The plan's table in `ships-and-stations.md` also names the docking and Relay events now that they exist, and says the plan is built.
+- Tests: `AeronauticsGameTests.aListeningComputerHearsItsShip` (aero suite): two blocks in one tick are told once, after the tick, as speed 5 and 2 blocks; nothing is told before the tick ends; a later tick's single block is told as 1.
+- **Fault checks:** 4 of 4 caught (`tools/fault.py`): the count not kept, the tick's list not cleared, the event told at the first block as well, the two values swapped. `AeronauticsGameTests` passes whole (75 tests).
+- **Rides along:** `HANDOFF.md`'s CI line: the full CI ran on `76186f1c`, green in 2033 s on the T14; five code merges since, this one included, so the next run is due.
+- **Known limit:** a Helm that broke off with a piece of the hull in the same tick is on a new ship by the tick's end and is not told of the crash that freed it.
+- **No reviewer agent** (rule 9): no saved data, no networking, no new extension point.
+
+## CC track item 2: the plan for ship control at the Helm (2026-11-11, docs only)
+`docs/design/ships-and-stations.md`, item 2 of the CC: Tweaked track, gained "The plan", as item 1 had before its code: where a script's input enters `HelmBlockEntity.serverTick`, the analog `PilotAxes`, the Helm's new Lua functions, what happens when a pilot sits or the script's computer is lost, the pilot-override events, the autopilot as "a speed to hold and a way to face", nine small PRs (A to I) and their tests. No code.
+
+## Station Core: its chest grows with the station (2026-11-12)
+The owner's answer to `n1112b-core-storage`: the Core's storage grows too, "start 9, cap 256".
+- `StationCoreBlockEntity`: the chest is 256 slots (`SLOTS`), of which `chestSlots()` are open: `station.coreChestSlots` (27) and one more for every `station.coreChestBlocksPerSlot` (16) blocks of the assembled station, up to `station.coreChestMaxSlots` (256). `canPlaceItem` closes the rest, for hoppers and hands alike; a closed slot still gives up what it holds. The Core stays a vanilla container, so a save from before loads with every item where it was.
+- `station/StationCoreMenu` (the shared `PagedChestMenu`) and `client/screen/StationCoreScreen`: the station's name, "Chest: N slots, page P of Q", 27 slots a page, the page buttons beside the name. They replace the vanilla three-row chest screen.
+- The item capability is the Core's own `chest()` (`MachineSetup`); it drops everything when broken, closed slots too.
+- CC: `getChestSize()` and `list()` on `station_core` (`docs/CC_PERIPHERALS.md`).
+- Tests: `CoreChestGameTests.theCoresChestOpensOnlyItsSlotsAndTurnsItsPages` (fills only the open slots, the screen and its pages, a closed slot at 255, a 27-slot save, the drop) and `theCoresChestGrowsWithItsStation` (50 blocks: 30 slots), both in the aero suite; `theStationCoreIsAPeripheral` reads the chest by CC.
+- Review (the reviewer agent, read-only): no item loss or duplication found; it checked the save's slot byte (0 to 255 round-trips), the drop, assembly and set-down, the paged menu over an `InvWrapper`, and that the client's menu gets its position. From it: the open count is worked out once a tick, the station items test (`everyBlockThatHoldsItemsKeepsThemOnceAboardAStation`) now puts the Core's items in slot 255, and the known issues below.
+- Fault checks, all caught: `canPlaceItem` always true ("the open slots did not fill and no more"); the block count taken as 0 ("a chest of 27 slots, not 30"); CC `list()` empty ("the core's chest by CC: 27 slots, {}").
+- Seen in the client, in the showcase world: a Core named "Outpost Seven" with an emerald in slot 40 showed "Chest: 27 slots, page 1 of 2" and, on page 2, the one emerald in an otherwise hidden page. The page buttons first sat on the slots line and covered its end; they moved beside the name, which is cut with an ellipsis when long.
+
+## Known issues: the Station Core's chest (2026-11-12)
+- A station must reach 3,664 blocks for all 256 slots at the placeholder step of 16.
+- A hopper at a Core whose open slots are full tries all 256 slots every tick, since the empty closed slots keep the chest from reading as full (the review's find). The Core works its open count out once a tick, so each try is a comparison; the Anchor's chest (128 slots) still works it out for every slot. Not measured.
+- A spectator can open the Core's chest (vanilla lets a spectator look into a chest) but sees only page 1: the server ignores a spectator's button presses, and the buttons still draw as live. The Anchor's screen refuses a spectator.
+- CC: Tweaked gives every block with an item capability its own `list()` and `size()`, so the Core (and the Anchor before it) has two methods named `list`; both answer slot number to name and count, and which one a script reaches is not tested. CC's `size()` on the Core is now 256, not 27 (`docs/CC_PERIPHERALS.md` says to use `getChestSize()`).
+- A save from this build opened by an older build loses what the Core holds past slot 27.
+
+## Notes from the stretch of 2026-11-12
+- The held-login bug was not reproduced in one try: `debug hold @s` on the Anchor exhibit's deck, the client stopped and started again; `debug held` and a photo both showed the hold kept, "0 moves sent back".
+- The full showcase rebuild ended with "75 exhibits on build/showcase/index.png" and "0 exhibits failed to build". On the index picture every exhibit has a photo with something in it. Two things to look at again: `earth_spire`'s photo is taken from against a wall of ground (grey rock and sand fill the frame, no Spire in sight), and the relic wrecks are very dark against the sky (shapes can be told, details not).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

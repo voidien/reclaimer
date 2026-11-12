@@ -8,8 +8,13 @@ import net.neoforged.bus.api.Event;
 
 /**
  * A Helm's pilot has changed, on the game bus and the server side: {@link Seated} when a player takes the chair, {@link Left} when the
- * one who sat there is gone from it (got up, was thrown out, logged out, died, or the server stopped with them seated: that one is told
- * when the Helm is next loaded). One pilot giving way to another in the same tick is a {@code Left}, then a {@code Seated}.
+ * one who sat there is gone from it: got up, was thrown out, died, or left a shared server. A Helm broken or taken away under its pilot
+ * is a {@code Left} too, told by the seat, with the ship the Helm was on. One pilot giving way to another in the same tick is a
+ * {@code Left}, then a {@code Seated}.
+ *
+ * <p>Not told: a player who quits a world seated and comes back seated (the game puts them back in the chair before the Helm looks);
+ * a Helm replaced by another in the same place within a tick, which tells {@code Seated} again with no {@code Left}; and a copy of a
+ * Helm (a schematic, {@code /clone}) carries whom the first one told of, and tells of them as gone.
  *
  * <p>Posted from the Helm's own tick, so within a tick of the change. Told only, nothing to change: to keep a player out of the chair,
  * cancel the interaction that seats them. A pilot who stays seated while the vessel docks or is let go is not told of again.

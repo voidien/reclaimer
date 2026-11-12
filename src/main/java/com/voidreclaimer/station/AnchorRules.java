@@ -23,6 +23,28 @@ public final class AnchorRules {
         return (int) Math.min(Integer.MAX_VALUE, Math.ceil(base * (1.0 + Math.max(0.0, overDrain) * over)));
     }
 
+    /**
+     * One Anchor's part of its station's upkeep this tick, when {@code holders} Anchors hold the station together (the owner's
+     * answer of 2026-11-12: they share one upkeep). The parts of a tick add up to {@code upkeep} exactly: each pays the whole
+     * part, and what does not divide goes one unit each to as many Anchors, a different one first each tick, so over
+     * {@code holders} ticks every Anchor has paid the same. {@code index} is the Anchor's place among the holders, from 0.
+     */
+    public static int share(int upkeep, int holders, int index, long tick) {
+        if (upkeep <= 0) {
+            return 0;
+        }
+        if (holders <= 1) {
+            return upkeep;
+        }
+        int turn = (int) Math.floorMod(Math.floorMod(index, holders) + tick, (long) holders);
+        return upkeep / holders + (turn < upkeep % holders ? 1 : 0);
+    }
+
+    /** An Anchor's part of a shared upkeep as its screen shows it and its warning counts with it: rounded up, so never too hopeful. */
+    public static int shareShown(int upkeep, int holders) {
+        return upkeep <= 0 ? 0 : holders <= 1 ? upkeep : (upkeep + holders - 1) / holders;
+    }
+
     /** What an Anchor is doing, as its screen, the goggles and its warnings say it: fixed by the hold's rules, so plain numbers. */
     public static final int NOT_A_STATION = 0;
     public static final int HOLDING = 1;

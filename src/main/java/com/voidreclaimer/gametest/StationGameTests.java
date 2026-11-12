@@ -363,8 +363,10 @@ public final class StationGameTests {
                 if (!holder.offset().equals(BlockPos.ZERO)) {
                     space.setBlock(pos.offset(holder.offset()), holder.block().get().defaultBlockState(), 3);
                 }
-                holder.slots().apply(space.getBlockEntity(pos.offset(holder.offset())))
-                        .setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
+                var slots = holder.slots().apply(space.getBlockEntity(pos.offset(holder.offset())));
+                // The Core's go in its last slot, the 256th: a container's save writes that slot as a negative byte.
+                slots.setStackInSlot(holder.offset().equals(BlockPos.ZERO) ? slots.getSlots() - 1 : 0,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
             }
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             core.setStationName("Holders");

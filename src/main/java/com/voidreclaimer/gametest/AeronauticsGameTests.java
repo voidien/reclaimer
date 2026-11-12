@@ -129,7 +129,7 @@ public final class AeronauticsGameTests {
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, id, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 3.0, 10.0, Double.POSITIVE_INFINITY, 1.0));
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, id, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 4.0, 30.0, 10.0, 0.25));
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 9.0, 30.0, Double.POSITIVE_INFINITY, 1.0));
-                    // Two blocks of one hit in one tick are one event; a block that an addon keeps is none; a block of the world is nobody's.
+                    // Two blocks of one hit in one tick are one event, told as the tick ends; a block that an addon keeps is none; a block of the world is nobody's.
                     var kept = new com.voidreclaimer.api.event.ShipCrashEvent(space, hull, 7.0);
                     kept.setCanceled(true);
                     bus.post(kept);
@@ -138,28 +138,39 @@ public final class AeronauticsGameTests {
                     bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, ashore, 8.0));
 
                     String heard = CCPeripheralGameTests.describe(aboard);
-                    helper.assertTrue(aboard.events.size() == 5, "the Helm's computer got " + heard);
+                    helper.assertTrue(aboard.events.size() == 4, "the Helm's computer got " + heard);
                     helper.assertTrue(reads(aboard.events.get(0), "vr_ship_rested") && reads(aboard.events.get(1), "vr_ship_resumed")
                             && reads(aboard.events.get(2), "vr_ship_hit", 3.0, 1.0) && reads(aboard.events.get(3), "vr_ship_hit", 4.0, 0.75)
-                            && reads(aboard.events.get(4), "vr_ship_crash", 5.0), "the events read " + heard);
-                    helper.assertTrue(com.voidreclaimer.compat.cc.CCEventBridge.SHIP_HIT.equals(aboard.events.get(2)[0]) && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_CRASH.equals(aboard.events.get(4)[0])
+                            , "the events read " + heard);
+                    helper.assertTrue(com.voidreclaimer.compat.cc.CCEventBridge.SHIP_HIT.equals(aboard.events.get(2)[0]) && "vr_ship_crash".equals(com.voidreclaimer.compat.cc.CCEventBridge.SHIP_CRASH)
                             && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_RESTED.equals(aboard.events.get(0)[0]) && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_RESUMED.equals(aboard.events.get(1)[0]), "the names changed");
                     helper.assertTrue(onShore.events.isEmpty(), "a Helm on no ship heard " + CCPeripheralGameTests.describe(onShore));
                     helper.assertTrue(Boolean.TRUE.equals(lookup.call(aboard, "stopListening")[0]), "stopListening() did not answer true");
                     bus.post(new com.voidreclaimer.api.event.ShipRestedEvent(space, id, Vec3.ZERO, Vec3.ZERO));
-                    helper.assertTrue(aboard.events.size() == 5, "it heard on after it stopped listening");
-                    // The next tick, the same ship's crash is told again.
+                    helper.assertTrue(aboard.events.size() == 4, "it heard on after it stopped listening");
+                    // As this tick ends the crash is told, once, with the first block's speed and both blocks counted; a later tick's
+                    // crash is told again, with its own count.
+                    @SuppressWarnings("unchecked")
+                    List<Object[]>[] first = new List[1];
                     BlockPos helmAt = helm;
                     BlockPos hullAt = hull;
                     lookup.call(aboard, "listen");
                     helper.runAfterDelay(2, () -> {
+                        first[0] = List.copyOf(aboard.events);
                         bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, hullAt, 2.5));
-                        boolean again = aboard.events.size() == 6 && reads(aboard.events.get(5), "vr_ship_crash", 2.5);
+                    });
+                    helper.runAfterDelay(4, () -> {
+                        boolean once = first[0].size() == 5 && reads(first[0].get(4), "vr_ship_crash", 5.0, 2);
+                        boolean again = aboard.events.size() == 6 && reads(aboard.events.get(5), "vr_ship_crash", 2.5, 1);
+                        String onShoreHeard = CCPeripheralGameTests.describe(onShore);
+                        boolean quiet = onShore.events.isEmpty();
                         com.voidreclaimer.compat.cc.ListeningComputers.stop(space, helmAt, aboard);
                         com.voidreclaimer.compat.cc.ListeningComputers.stop(space, ashore, onShore);
                         space.setBlock(ashore, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                         removeShip(server, space, pos);
+                        helper.assertTrue(once, "the crash of two blocks in one tick read " + CCPeripheralGameTests.describe(aboard));
                         helper.assertTrue(again, "a later tick's crash read " + CCPeripheralGameTests.describe(aboard));
+                        helper.assertTrue(quiet, "a Helm on no ship heard " + onShoreHeard);
                         helper.succeed();
                     });
                 } catch (dan200.computercraft.api.lua.LuaException | RuntimeException e) {
@@ -600,7 +611,7 @@ public final class AeronauticsGameTests {
                     // Beyond the range is held to it.
                     scriptInput(helper, helm, computer, 7, 0, 0, 0, 0, 0);
                     var said = peripheral.getInput(helm);
-                    helper.assertTrue(said != null && said.get("surge").equals(1.0) && said.get("yaw").equals(0.0) && said.get("dampener").equals(true), "getInput says " + said);
+                    helper.assertTrue(said != null && said.get("surge").equals(1.0) && said.get("yaw").equals(0.0) && said.get("dampener").equals(true) && said.get("rcsLock").equals(true), "getInput says " + said);
                     Vec3 first = shipPosition(server, space, pos);
                     helper.runAfterDelay(SAMPLE_TICKS, () -> {
                         Vec3 second = shipPosition(server, space, pos);
@@ -615,6 +626,13 @@ public final class AeronauticsGameTests {
                         // Another computer takes the Helm, with its own dampener; the first no longer flies and cannot let go for it.
                         peripheral.setDampener(helm, other, false);
                         var taken = peripheral.getInput(helm);
+                        // Its RCS lock is its own to set too, and neither hold touches the other or an axis.
+                        peripheral.setRcsLock(helm, other, false);
+                        var unlocked = peripheral.getInput(helm);
+                        peripheral.setDampener(helm, other, true);
+                        var both = peripheral.getInput(helm);
+                        boolean holds = unlocked.get("rcsLock").equals(false) && unlocked.get("dampener").equals(false) && both.get("rcsLock").equals(false)
+                                && both.get("dampener").equals(true) && both.get("surge").equals(0.0);
                         boolean others = peripheral.hasControl(helm, other) && !peripheral.hasControl(helm, computer) && !peripheral.clearInput(helm, computer);
                         boolean letGo = peripheral.clearInput(helm, other) && peripheral.getInput(helm) == null && !peripheral.hasControl(helm, other);
                         helper.runAfterDelay(3, () -> {
@@ -628,8 +646,10 @@ public final class AeronauticsGameTests {
                                 helper.fail("all of surge opened the stern engine to " + full);
                             } else if (refused == null || !refused.contains("#1")) {
                                 helper.fail("not a number was taken: " + refused);
-                            } else if (taken == null || !taken.get("surge").equals(0.0) || !taken.get("dampener").equals(false) || !others) {
+                            } else if (taken == null || !taken.get("surge").equals(0.0) || !taken.get("dampener").equals(false) || !taken.get("rcsLock").equals(true) || !others) {
                                 helper.fail("a second computer did not take the Helm: " + taken + ", " + others);
+                            } else if (!holds) {
+                                helper.fail("the script's two holds read " + unlocked + ", then " + both);
                             } else if (!letGo) {
                                 helper.fail("clearInput did not empty the Helm");
                             } else if (after != 0.0) {
@@ -735,7 +755,12 @@ public final class AeronauticsGameTests {
                     var first = TestEventListeners.HELM_PILOTS.stream().filter(event -> ship.equals(event.getShip())).findFirst().orElse(null);
                     boolean whole = first != null && first.getPilot().equals(player.getUUID()) && first.getHelm().equals(helm.getBlockPos()) && first.getLevel() == space;
                     // Read back from what it saves, as a docking does to it, the Helm knows whom it told of.
+                    // It is first made to forget (read from a copy with nobody in it), so the name comes from the tag and not from memory.
                     var saved = helm.saveWithoutMetadata(space.registryAccess());
+                    var nobody = saved.copy();
+                    nobody.remove("told_pilot");
+                    nobody.remove("told_pilot_name");
+                    helm.loadWithComponents(nobody, space.registryAccess());
                     helm.loadWithComponents(saved, space.registryAccess());
                     helper.runAfterDelay(5, () -> {
                         List<String> readBack = pilotsTold(ship);
@@ -743,6 +768,14 @@ public final class AeronauticsGameTests {
                         helper.runAfterDelay(5, () -> {
                             List<String> left = pilotsTold(ship);
                             boolean forgot = !helm.saveWithoutMetadata(space.registryAccess()).contains("told_pilot");
+                            // A second pilot, and the Helm is broken under them: the seat tells of them as gone.
+                            ServerPlayer second = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                            String secondName = second.getGameProfile().getName();
+                            helper.runAfterDelay(5, () -> {
+                                space.removeBlock(helm.getBlockPos(), false);
+                                helper.runAfterDelay(5, () -> {
+                            List<String> broken = pilotsTold(ship);
+                            TestPlayers.remove(second);
                             removeShip(server, space, pos);
                             TestPlayers.remove(player);
                             TestEventListeners.HELM_PILOTS.removeIf(event -> ship.equals(event.getShip()));
@@ -752,9 +785,13 @@ public final class AeronauticsGameTests {
                                 helper.fail("read back with its pilot seated (saved " + saved + ") the Helm told " + readBack);
                             } else if (!left.equals(List.of("seated " + name, "left " + name)) || !forgot) {
                                 helper.fail("the pilot got up and the bus was told " + left + "; the Helm forgot them " + forgot);
+                            } else if (!broken.equals(List.of("seated " + name, "left " + name, "seated " + secondName, "left " + secondName))) {
+                                helper.fail("the Helm was broken under " + secondName + " and the bus was told " + broken);
                             } else {
                                 helper.succeed();
                             }
+                                });
+                            });
                         });
                     });
                 });
@@ -2220,8 +2257,10 @@ public final class AeronauticsGameTests {
                 helper.fail("setOnScriptLoss refused " + mode + ": " + e.getMessage());
             }
             helper.assertTrue(mode.equals(peripheral.getOnScriptLoss(helm)), "getOnScriptLoss says " + peripheral.getOnScriptLoss(helm));
-            // The script itself holds nothing: what stops the ship, if anything does, is the Helm after the loss.
+            // The script itself holds nothing, neither the drift nor the spin: what stops the ship, if anything does, is the Helm
+            // after the loss.
             peripheral.setDampener(helm, computer, false);
+            peripheral.setRcsLock(helm, computer, false);
             var registries = player.level().registryAccess();
             var saved = helm.saveWithoutMetadata(registries);
             boolean hold = mode.equals("hold");
@@ -2229,8 +2268,9 @@ public final class AeronauticsGameTests {
                     "a Helm under a script, set to " + mode + ", is saved as " + saved);
             helper.assertTrue(!helm.holdsAfterScriptLoss(), "the Helm holds after a loss while its script is there");
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
-            // The computer is shut down: nothing tells the Helm, which asks within a second.
-            computer.attached = false;
+            // The computer is shut down, a little later so the script is seen to hold nothing meanwhile: nothing tells the Helm,
+            // which asks within a second.
+            helper.runAfterDelay(10, () -> computer.attached = false);
         }, log -> then.accept(found[0], log));
     }
 
@@ -2244,7 +2284,8 @@ public final class AeronauticsGameTests {
         lostScriptShip(helper, new BlockPos(344_000, 200, 3_000), "hold", (helm, log) -> {
             double speed = linearSpeed(log), spin = angularSpeed(log);
             var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
-            String says = ClimateShieldGameTests.goggles(helm::addMachineLines);
+            // What the goggles are sent: the rig's ship is gone by now, so the lines themselves would only say "not on a vessel".
+            int says = helm.getUpdateTag(helper.getLevel().registryAccess()).getCompound("goggles").getInt("script");
             boolean held = helm.holdsAfterScriptLoss() && peripheral.isHoldingAfterScriptLoss(helm);
             var script = helm.script();
             boolean parked = helm.parked();
@@ -2265,8 +2306,8 @@ public final class AeronauticsGameTests {
                 helper.fail("the Helm that lost its script did not stop its ship: speed " + speed + ", spin " + spin + "; " + log);
             } else if (parked) {
                 helper.fail("losing a script turned the parking hold's own switch on");
-            } else if (!says.contains("Its computer was lost")) {
-                helper.fail("the goggles say " + says);
+            } else if (says != 2) {
+                helper.fail("the goggles are sent script state " + says + ", not 2 (its computer was lost)");
             } else if (!letGo || !read || !ended) {
                 helper.fail("told to coast it let go " + letGo + "; read back it holds " + read + "; a new script ended the hold " + ended);
             } else {
@@ -2275,7 +2316,10 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going, and nothing holds. */
+    /**
+     * CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going and keeps turning (the
+     * script had its RCS lock off, too), and nothing holds.
+     */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aHelmSetToCoastLetsItsShipGoWhenItsScriptIsLost(GameTestHelper helper) {
         lostScriptShip(helper, new BlockPos(345_000, 200, 3_000), "coast", (helm, log) -> {
@@ -2301,6 +2345,49 @@ public final class AeronauticsGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /**
+     * CC item 2, PR C, the dead man's switch (the owner's answer of 2026-11-11): a script that sets nothing for
+     * {@code helmScriptTimeout} ticks has lost the Helm, its computer still attached. Anything it sets starts the time anew.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aScriptThatStopsRenewingLosesTheHelm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(348_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        int timeout = com.voidreclaimer.Config.HELM_SCRIPT_TIMEOUT.get();
+        helper.assertTrue(timeout == 100 && peripheral.getScriptTimeout(null) == 5.0, "the dead man's switch is not 5 seconds: " + timeout + " ticks, Lua says " + peripheral.getScriptTimeout(null));
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                // The script only holds the ship, so the ship stays where it is for the test's eight seconds.
+                peripheral.setDampener(helm, computer, true);
+                helper.runAfterDelay(60, () -> {
+                    boolean early = peripheral.hasControl(helm, computer);
+                    peripheral.setRcsLock(helm, computer, true);
+                    // 105 ticks after it took the Helm, 45 after it last spoke: still its.
+                    helper.runAfterDelay(45, () -> {
+                        boolean renewed = peripheral.hasControl(helm, computer) && !helm.holdsAfterScriptLoss();
+                        // 105 ticks after it last spoke: lost, and the Helm holds, as it is set to.
+                        helper.runAfterDelay(60, () -> {
+                            boolean lost = helm.script() == null && !peripheral.hasControl(helm, computer) && helm.holdsAfterScriptLoss();
+                            removeShip(server, space, pos);
+                            if (!early || !renewed) {
+                                helper.fail("a script that spoke in time lost the Helm: at 60 ticks " + early + ", 45 ticks after it spoke again " + renewed);
+                            } else if (!lost) {
+                                helper.fail("a script silent for 105 ticks still has the Helm: script " + helm.script() + ", holding " + helm.holdsAfterScriptLoss());
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        }));
     }
 
     /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */

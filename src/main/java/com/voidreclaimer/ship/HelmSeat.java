@@ -110,11 +110,25 @@ public class HelmSeat extends Entity {
      * Keeps the seat at its Helm, or removes it when the Helm or its ship is gone. Called from the seat's own tick and
      * every server tick from {@link HelmSeats}, since a seat whose chunk is not entity-ticking does not tick on its own.
      */
+    /**
+     * A Helm that was broken or taken away under its pilot cannot say that the pilot left ({@code HelmPilotEvent.Left} comes from the
+     * Helm's tick), so the seat says it. Only where the Helm's place is loaded and holds no Helm: one whose chunk went away tells of
+     * its pilot itself when it is loaded again.
+     */
+    private void tellOfLostHelm() {
+        if (level() instanceof net.minecraft.server.level.ServerLevel server && server.isLoaded(helmPos()) && !(server.getBlockEntity(helmPos()) instanceof HelmBlockEntity)
+                && getFirstPassenger() instanceof net.minecraft.world.entity.player.Player pilot) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmPilotEvent.Left(server, helmPos(), ship, pilot.getUUID(),
+                    pilot.getGameProfile().getName()));
+        }
+    }
+
     public void follow() {
         if (isRemoved()) {
             return;
         }
         if (getPassengers().isEmpty() || !(level().getBlockEntity(helmPos()) instanceof HelmBlockEntity)) {
+            tellOfLostHelm();
             discard();
             return;
         }

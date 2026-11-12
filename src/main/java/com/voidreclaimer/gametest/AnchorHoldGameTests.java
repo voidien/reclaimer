@@ -7,6 +7,7 @@ import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.List;
 import java.util.Locale;
@@ -32,8 +33,13 @@ public final class AnchorHoldGameTests {
         return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
     }
 
-    /** A deck with an Anchor on its middle, its reserve empty, a second after it was assembled. */
+    /** A deck with an Anchor on its middle, its reserve empty, a second after it was assembled: the Anchor's own station. */
     static void withAnchoredDeck(GameTestHelper helper, BlockPos pos, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
+        withDeck(helper, pos, true, test);
+    }
+
+    /** The same deck; with {@code station} false it is a ship with an Anchor aboard that the Anchor did not assemble. */
+    private static void withDeck(GameTestHelper helper, BlockPos pos, boolean station, BiConsumer<HeldDecks.Deck, StationAnchorBlockEntity> test) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
@@ -49,6 +55,9 @@ public final class AnchorHoldGameTests {
                     deck.remove(space);
                     helper.fail("no Station Anchor aboard the deck");
                     return;
+                }
+                if (station) {
+                    StationAssembly.mark(deck.ship(), anchor);
                 }
                 test.accept(deck, anchor);
             });
@@ -131,6 +140,82 @@ public final class AnchorHoldGameTests {
                             });
                         });
                     });
+                });
+            });
+        });
+    }
+
+    /**
+     * An Anchor holds only a station an Anchor assembled (the owner's answer of 2026-11-12): charged and switched to hold aboard a
+     * ship built another way, it reads "Not a station yet", holds nothing, tells nothing and uses no energy, and the ship drifts.
+     * Once the ship is its station, the same Anchor stops it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_own_station")
+    public static void anAnchorHoldsOnlyItsOwnStation(GameTestHelper helper) {
+        withDeck(helper, new BlockPos(6_200, 230, 0), false, (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            push(deck, 1.0, 0.0);
+            helper.runAfterDelay(10, () -> {
+                String facts = String.format(Locale.ROOT, "aboard a ship that is not its station: speed %.3f, holds %s, state %d, reserve %d of %d, events %s",
+                        speed(deck), anchor.holds(), anchor.state(), anchor.storedEnergy(), anchor.energyCapacity(), eventsOf(deck));
+                try {
+                    helper.assertTrue(speed(deck) > 0.9 && !anchor.holds() && !anchor.holding() && eventsOf(deck).isEmpty(), "an Anchor held a ship it did not assemble: " + facts);
+                    helper.assertTrue(anchor.state() == AnchorRules.NOT_A_STATION && anchor.storedEnergy() == anchor.energyCapacity(), "it read as a station or used energy: " + facts);
+                } catch (RuntimeException failed) {
+                    deck.remove(space);
+                    throw failed;
+                }
+                StationAssembly.mark(deck.ship(), anchor);
+                helper.runAfterDelay(5, () -> {
+                    String after = String.format(Locale.ROOT, "once its station: speed %.5f, holds %s, state %d, events %s", speed(deck), anchor.holds(), anchor.state(), eventsOf(deck));
+                    List<String> events = eventsOf(deck);
+                    double left = speed(deck);
+                    boolean holds = anchor.holds();
+                    int state = anchor.state();
+                    deck.remove(space);
+                    helper.assertTrue(left == 0.0 && holds && state == AnchorRules.HOLDING && events.equals(List.of("anchored " + deck.ship().getUniqueId())),
+                            "an Anchor did not hold its own station: " + after);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Two Anchors holding one station share one upkeep (the owner's answer of 2026-11-12): over 30 ticks at rest the two reserves
+     * together lose 30 ticks of the station's upkeep, half each, and each says its own half as its use.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_shared_upkeep")
+    public static void twoAnchorsShareOneUpkeep(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(6_400, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            BlockPos beside = anchor.getBlockPos().east();
+            space.setBlock(beside, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            if (!(space.getBlockEntity(beside) instanceof StationAnchorBlockEntity second)) {
+                deck.remove(space);
+                helper.fail("no second Station Anchor aboard the deck");
+                return;
+            }
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            second.energy().receiveEnergy(second.energyCapacity(), false);
+            helper.runAfterDelay(5, () -> {
+                int first = anchor.storedEnergy();
+                int other = second.storedEnergy();
+                helper.runAfterDelay(30, () -> {
+                    int upkeep = anchor.stationUpkeep();
+                    int a = first - anchor.storedEnergy();
+                    int b = other - second.storedEnergy();
+                    String facts = String.format(Locale.ROOT, "two Anchors on one station over 30 ticks: spent %d and %d FE, the station's upkeep %d FE/t, each says %d and %d FE/t, both hold %s",
+                            a, b, upkeep, anchor.energyPerTick(), second.energyPerTick(), anchor.holds() && second.holds());
+                    boolean hold = anchor.holds() && second.holds();
+                    int says = anchor.energyPerTick();
+                    int saysToo = second.energyPerTick();
+                    deck.remove(space);
+                    helper.assertTrue(hold && upkeep >= 2 && upkeep % 2 == 0, "the two did not both hold, or the upkeep is no even number to halve: " + facts);
+                    helper.assertTrue(a + b == 30 * upkeep && a == b, "two Anchors did not share one upkeep: " + facts);
+                    helper.assertTrue(says == upkeep / 2 && saysToo == upkeep / 2, "an Anchor did not say its own half: " + facts);
+                    helper.succeed();
                 });
             });
         });

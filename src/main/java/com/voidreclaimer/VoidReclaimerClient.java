@@ -44,6 +44,7 @@ public final class VoidReclaimerClient {
             event.register(com.voidreclaimer.registry.ModMenus.GRAVITY_GENERATOR.get(), com.voidreclaimer.client.screen.GravityGeneratorScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.ARTIFICIAL_MASS.get(), com.voidreclaimer.client.screen.ArtificialMassScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.STATION_ANCHOR.get(), com.voidreclaimer.client.screen.StationAnchorScreen::new);
+            event.register(com.voidreclaimer.registry.ModMenus.STATION_CORE.get(), com.voidreclaimer.client.screen.StationCoreScreen::new);
         });
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
@@ -63,6 +64,7 @@ public final class VoidReclaimerClient {
         BackupCoreBlock.screenOpener = pos -> Minecraft.getInstance().setScreen(new BackupCoreScreen(pos));
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
         com.voidreclaimer.network.ProbeChartPayload.clientHandler = com.voidreclaimer.client.screen.ProbeScreen::showChart;
+        com.voidreclaimer.network.NoticePayload.clientHandler = com.voidreclaimer.client.screen.NoticeToast::onNotice;
         com.voidreclaimer.network.ObjectivesPayload.clientHandler = com.voidreclaimer.client.screen.ClientObjectives::set;
         com.voidreclaimer.network.HintPayload.clientHandler = com.voidreclaimer.client.hud.HintCardLayer::onHint;
         com.voidreclaimer.network.DebugAttractorPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleLook::onAttractor;

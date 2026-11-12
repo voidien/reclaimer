@@ -35,6 +35,8 @@ public final class ModMenus {
     /** A Station Anchor: its chest, a page at a time. */
     public static final Supplier<MenuType<com.voidreclaimer.station.StationAnchorMenu>> STATION_ANCHOR = MENUS.register("station_anchor",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.StationAnchorMenu::new));
+    public static final Supplier<MenuType<com.voidreclaimer.station.StationCoreMenu>> STATION_CORE = MENUS.register("station_core",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.StationCoreMenu::new));
 
     private ModMenus() {}
 }
