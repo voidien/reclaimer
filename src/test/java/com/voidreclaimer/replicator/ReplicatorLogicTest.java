@@ -369,4 +369,38 @@ class ReplicatorLogicTest {
                 {"results": [], "cost": {}, "ticks": 20, "category": "blocks", "milestone": "awakening"}""")).isError(),
                 "a recipe must make something");
     }
+    private static Milestones.Entry milestone(String name, int order, com.voidreclaimer.api.milestone.MilestoneCriterion criterion) {
+        return new Milestones.Entry(net.minecraft.resources.ResourceKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE,
+                com.voidreclaimer.VoidReclaimer.id(name)), new com.voidreclaimer.api.milestone.Milestone(criterion, order));
+    }
+
+    private static MilestoneCriteria.MilestoneReached after(String name) {
+        return new MilestoneCriteria.MilestoneReached(com.voidreclaimer.VoidReclaimer.id(name));
+    }
+
+    /** A datapack's typo in {@code milestone_reached} locks a milestone for good: the server says so as it starts. */
+    @Test
+    void aMilestoneThatWaitsForAnUnknownOrLaterOneIsReported() {
+        Milestones.Entry first = milestone("first", 1, MilestoneCriteria.Always.INSTANCE);
+        Milestones.Entry fine = milestone("fine", 2, after("first"));
+        Milestones.Entry typo = milestone("typo", 3, new MilestoneCriteria.AllOf(List.of(new MilestoneCriteria.BlocksPlaced(1), after("frist"))));
+        Milestones.Entry early = milestone("early", 4, after("late"));
+        Milestones.Entry self = milestone("self", 5, after("self"));
+        Milestones.Entry late = milestone("late", 6, MilestoneCriteria.Always.INSTANCE);
+        List<String> problems = MilestoneChecks.problems(List.of(first, fine, typo, early, self, late));
+        assertEquals(3, problems.size(), problems.toString());
+        assertTrue(problems.get(0).startsWith("Milestone void_reclaimer:typo waits for void_reclaimer:frist, which does not exist"), problems.get(0));
+        assertTrue(problems.get(1).startsWith("Milestone void_reclaimer:early waits for void_reclaimer:late, which is ordered after it"), problems.get(1));
+        assertTrue(problems.get(2).startsWith("Milestone void_reclaimer:self waits for itself"), problems.get(2));
+    }
+
+    /** Our own milestones give the check nothing to say. */
+    @Test
+    void theBuiltInMilestonesWaitOnlyForEarlierOnes() {
+        List<Milestones.Entry> builtin = Milestones.BUILTIN.entrySet().stream().map(e -> new Milestones.Entry(e.getKey(), e.getValue()))
+                .sorted(java.util.Comparator.comparingInt((Milestones.Entry e) -> e.milestone().order()).thenComparing(e -> e.key().location()))
+                .toList();
+        assertTrue(builtin.size() > 5, "the built-in milestones were not read");
+        assertEquals(List.of(), MilestoneChecks.problems(builtin));
+    }
 }
