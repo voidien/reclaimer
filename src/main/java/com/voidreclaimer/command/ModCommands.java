@@ -509,6 +509,14 @@ public final class ModCommands {
                                 .executes(ctx -> charge(ctx.getSource(), com.voidreclaimer.debug.DebugCharge.RADIUS))
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64))
                                         .executes(ctx -> charge(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius")))))
+                        .then(Commands.literal("spires")
+                                .executes(ctx -> {
+                                    CommandSourceStack source = ctx.getSource();
+                                    java.util.List<String> lines = com.voidreclaimer.debug.SpiresReadout.lines(
+                                            com.voidreclaimer.terraform.Spires.of(source.getLevel()), source.getPosition());
+                                    lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+                                    return com.voidreclaimer.terraform.Spires.of(source.getLevel()).spires().size();
+                                }))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
