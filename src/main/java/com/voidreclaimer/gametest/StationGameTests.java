@@ -364,7 +364,7 @@ public final class StationGameTests {
                     space.setBlock(pos.offset(holder.offset()), holder.block().get().defaultBlockState(), 3);
                 }
                 var slots = holder.slots().apply(space.getBlockEntity(pos.offset(holder.offset())));
-                // The Core's go in its last slot, the 256th: a container's save writes that slot as a negative byte.
+                // The Core's go in its last slot, the 512th: past what a plain container's save holds, so it is saved in the Core's own list.
                 slots.setStackInSlot(holder.offset().equals(BlockPos.ZERO) ? slots.getSlots() - 1 : 0,
                         new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
             }

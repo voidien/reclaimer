@@ -54,6 +54,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
     /** The most slots the chest can ever have; how many are open is {@link #chestSlots}. */
     public static final int CHEST_LIMIT = 128;
+    private final OpenSlots open = new OpenSlots();
     /**
      * The chest. Every slot is always there, so nothing is lost when the station shrinks or the config changes: a closed slot takes
      * nothing in, and gives up what it holds.
@@ -129,10 +130,15 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return chest;
     }
 
-    /** How many of the chest's slots are open: it grows with the station (the block count is read at most once in ten seconds). */
+    /**
+     * How many of the chest's slots are open: it grows with the station (the block count is read at most once in ten seconds, and
+     * the answer worked out once a tick).
+     */
     public int chestSlots() {
-        int max = Math.min(CHEST_LIMIT, Config.ANCHOR_CHEST_MAX_SLOTS.get());
-        return AnchorRules.chestSlots(goggles.blocks(this), Math.min(max, Config.ANCHOR_CHEST_SLOTS.get()), max, Config.ANCHOR_CHEST_BLOCKS_PER_SLOT.get());
+        return open.get(level, () -> {
+            int max = Math.min(CHEST_LIMIT, Config.ANCHOR_CHEST_MAX_SLOTS.get());
+            return AnchorRules.chestSlots(goggles.blocks(this), Math.min(max, Config.ANCHOR_CHEST_SLOTS.get()), max, Config.ANCHOR_CHEST_BLOCKS_PER_SLOT.get());
+        });
     }
 
     /** One more than the last slot that holds anything, so a screen can reach what a shrunken chest still holds. */

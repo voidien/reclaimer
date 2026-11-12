@@ -167,6 +167,14 @@ public final class DebugReadoutGameTests {
             List<String> lines = DebugReadout.lines(space, eye, ALONG_X, null);
             helper.assertTrue(lines.get(0).startsWith("Block minecraft:chest at "), lines.get(0));
             helper.assertTrue(lines.contains("  items 1 of 27 slots used"), "the inventory: " + lines);
+            // A growing chest says how many of its slots are open.
+            BlockPos corePos = origin.offset(5, 3, 0);
+            space.setBlockAndUpdate(corePos, com.voidreclaimer.registry.ModBlocks.STATION_CORE.get().defaultBlockState());
+            ((net.minecraft.world.Container) space.getBlockEntity(corePos)).setItem(1, new ItemStack(Items.STONE, 3));
+            List<String> grown = DebugReadout.lines(space, Vec3.atCenterOf(origin.above(3)), ALONG_X, null);
+            ((net.minecraft.world.Clearable) space.getBlockEntity(corePos)).clearContent();
+            space.removeBlock(corePos, false);
+            helper.assertTrue(grown.contains("  items 1 of 16 open slots used, 512 in all"), "a growing chest's inventory: " + grown);
             helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("  data ") && line.contains("minecraft:stone")),
                     "the saved data, read from the server's block entity: " + lines);
             helper.assertTrue(lines.stream().anyMatch(line -> line.startsWith("Place void_reclaimer:deep_space")), "the place: " + lines);

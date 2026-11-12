@@ -228,7 +228,7 @@ What a player can do at the core by hand.
 | `getChestSize()` | how many slots of the station's chest are open now (`station.coreChestSlots`, one more for each `station.coreChestBlocksPerSlot` blocks of station, up to `station.coreChestMaxSlots`) |
 | `list()` | what the chest holds: slot number to `{ name, count }`, empty slots left out |
 
-CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). Its `size()` is every slot the chest can ever have, 256, most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing.
+CC: Tweaked's own inventory methods work on the core too (`size()`, `getItemDetail()`, `pushItems()`, `pullItems()`). Its `size()` is every slot the chest can ever have, 512, most of them closed on a small station: a script that fills slot by slot should stop at `getChestSize()`, since a closed slot takes nothing.
 | `preview()` | what sneak-use would do now, changing nothing: `{ action, blocks, limit, problem, count }`; `action` is `assemble` or `set_down`, `problem` is `none` or what `assemble()`/`disassemble()` would return, `count` the blocks that are the problem (or the degrees off level for `not_level`) |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |
 
