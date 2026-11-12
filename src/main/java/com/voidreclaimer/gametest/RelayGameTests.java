@@ -205,6 +205,56 @@ public final class RelayGameTests {
     }
 
     /**
+     * A computer that asked a Relay to be told hears {@code vr_relay_online} when it starts and {@code vr_relay_offline}, with the
+     * reason, when it runs out; one that did not ask hears nothing, and neither does one that stopped listening.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aListeningComputerHearsItsRelay(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(176_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            RelayBlockEntity relay = place(level, pos);
+            var beside = new CCPeripheralGameTests.TestComputer("left");
+            var early = new CCPeripheralGameTests.TestComputer("right");
+            var silent = new CCPeripheralGameTests.TestComputer("top");
+            CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(level, pos);
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "listen")[0]) && Boolean.FALSE.equals(lookup.call(beside, "listen")[0]), "listen() answered wrongly");
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(early, "listen")[0]), "a second computer could not listen");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            int perTick = Config.LINK_RELAY_FE_PER_TICK.get();
+            helper.startSequence()
+                    .thenExecuteAfter(3, () -> {
+                        helper.assertTrue(beside.events.isEmpty(), "a Relay that never ran told " + CCPeripheralGameTests.describe(beside));
+                        relay.energy().receiveEnergy(perTick * (com.voidreclaimer.link.RelayPower.RESTART_TICKS + 4), false);
+                    })
+                    .thenExecuteAfter(2, () -> {
+                        helper.assertTrue(relay.isLit() && beside.events.size() == 1 && early.events.size() == 1 && silent.events.isEmpty(),
+                                "after it came online the computers got " + CCPeripheralGameTests.describe(beside) + CCPeripheralGameTests.describe(early) + CCPeripheralGameTests.describe(silent));
+                        Object[] on = beside.events.get(0);
+                        helper.assertTrue(on.length == 2 && com.voidreclaimer.compat.cc.CCEventBridge.RELAY_ONLINE.equals(on[0]) && "vr_relay_online".equals(on[0]) && "left".equals(on[1]),
+                                "coming online read " + CCPeripheralGameTests.describe(beside));
+                        helper.assertTrue(com.voidreclaimer.compat.cc.ListeningComputers.stop(level, pos, early), "the second computer was not listening");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(!level.getBlockState(pos).getValue(RelayBlock.LIT), "the Relay ran out and stayed lit"))
+                    .thenExecuteAfter(2, () -> {
+                        String heard = CCPeripheralGameTests.describe(beside);
+                        boolean two = beside.events.size() == 2;
+                        Object[] off = two ? beside.events.get(1) : new Object[0];
+                        boolean stopped = com.voidreclaimer.compat.cc.ListeningComputers.stop(level, pos, beside);
+                        level.removeBlock(pos, false);
+                        helper.assertTrue(two && off.length == 3 && com.voidreclaimer.compat.cc.CCEventBridge.RELAY_OFFLINE.equals(off[0]) && "vr_relay_offline".equals(off[0])
+                                && "left".equals(off[1]) && "unpowered".equals(off[2]), "going dark read " + heard);
+                        helper.assertTrue(early.events.size() == 1 && silent.events.isEmpty(), "a computer that stopped or never asked heard of it going dark");
+                        helper.assertTrue(stopped && com.voidreclaimer.compat.cc.ListeningComputers.count(level, pos) == 0, "the list was not emptied");
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
      * A shell past a seat's reach and inside a relay's: the lit relay carries the signal, a dark one and a relay in another dimension do
      * not, and a relay does nothing for a place past its own reach. The rows are written by hand: what makes a row lit has its own test.
      */
