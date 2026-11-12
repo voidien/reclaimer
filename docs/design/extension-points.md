@@ -4,6 +4,8 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 
 **Global packs.** Open Loader and Paxi load a datapack from a folder into every world, and need nothing from us: every data entry below works from one, milestones and recipes included. The GameTest pack is loaded the same way, from outside the world (`GameTestPack`), and `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` checks that it does. As with any pack, a datapack registry entry such as a milestone needs a world restart, not `/reload`.
 
+**Ids that name nothing.** An id in a data file is looked up only when it is used, so a typo loads without a word. As a server starts, `registry.DatapackChecks` warns once in the log for each of these that names nothing, with the entry and the field: a Replicator recipe's `category` and `milestone`, a fabricating recipe's `milestone`, a chassis's `size_class`, a space weather's `milestone`, `exposure` and effect types, a hint's `when`, `until` and `after`, a codex entry's `after` and `category`, a relic's `loot` and `prize`. It changes nothing: the entry stays as loaded. A new id field in a data entry joins `DatapackChecks.problems` (`ExtensionGameTests.onlyTheTestPacksDanglingIdsAreFound`).
+
 | Extension point | Kind | Notes |
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
