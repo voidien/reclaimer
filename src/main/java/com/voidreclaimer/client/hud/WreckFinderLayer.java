@@ -23,6 +23,10 @@ public final class WreckFinderLayer {
     private static final int STALE_TICKS = 60;
 
     private static List<WreckFinder.Mark> marks = List.of();
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("wreck marks", () -> marks.size(), () -> marks = List.of());
+    }
     private static long heardAt;
     /** The marks nearest first, the nearest few labelled: sorted and measured once a tick. */
     private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();

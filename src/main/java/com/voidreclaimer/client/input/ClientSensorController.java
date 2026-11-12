@@ -46,6 +46,13 @@ public final class ClientSensorController {
     private static int ticksSinceTone;
     private static int tick;
 
+    static {
+        com.voidreclaimer.client.ClientResets.register("dust sensor echo", () -> (echo == null ? 0 : 1) + (humTarget == null ? 0 : 1), () -> {
+            echo = null;
+            humTarget = null;
+        });
+    }
+
     private ClientSensorController() {}
 
     /** Installed as {@link SensorEchoPayload#clientHandler}. */
