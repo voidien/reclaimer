@@ -16,7 +16,7 @@ import org.joml.Vector3dc;
  */
 public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition, Autopilot.MatchVelocity {
     /** How a command ends when the vessel it keeps pace with is too far off, or gone. */
-    String OUT_OF_RANGE = "out_of_range";
+    String OUT_OF_RANGE = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.OUT_OF_RANGE;
 
     /**
      * What a command is told of the vessel each tick.
