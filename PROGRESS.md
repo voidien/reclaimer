@@ -4297,6 +4297,12 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - Tests: `tools/decision-page/test_build.py` (five), run by `tools/verify.sh` when the folder changes. Checked by hand: the live Running Decisions page (Version 37), extracted and built again, differs only in two places I changed on purpose (the answered list's sentence, and the jump link to it showing only when the list exists).
 - Not done: the running page itself has not been republished from this tool yet; the next session that adds a row will be the first.
 
+## The Journal reads as one timeline (i004, the last part; 2026-11-12)
+- The Codex's Journal lists the milestones' logs first, as before, then the hints seen and the "Online: X" rows together by the game time each came at (`client/screen/JournalOrder`, pure; `ReplicatorScreen.logRows`). Rows from before times were saved come first in their old order, hints then systems, so an old save reads as it always did. The owner's answer on the Running Decisions page, row `n1112w-journal-timeline-order`: "Keep: hints and Online rows by time, milestone logs first".
+- Tests: `JournalOrderTest` (one timeline; untimed rows first in their old order; rows of one time keep the order given).
+- Seen in the client, on the old test world: all nine systems and five hints loaded as "time not saved"; after `systems forget Dev void_reclaimer:mech` and `hint reset Dev void_reclaimer:flight`, the Journal's last rows read "Online: Storm Scanner", "Online: Mech frame", "Hint: Thrusters online" (entries 47 to 49 of 49): the hint sits after the system that came before it.
+- i004 is done and off `docs/approved-ideas.md`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
