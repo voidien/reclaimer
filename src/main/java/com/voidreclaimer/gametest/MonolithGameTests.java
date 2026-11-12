@@ -636,6 +636,11 @@ public final class MonolithGameTests {
                         com.voidreclaimer.debug.VillageReadout.hurry(earth, monolith);
                         helper.assertTrue(monolith.village().nextTributeAt() <= earth.getGameTime() && monolith.village().nextHouseAt() <= earth.getGameTime(), "nothing was hurried: " + monolith.village());
                         helper.assertTrue(com.voidreclaimer.debug.VillageReadout.lines(earth, monolith).get(0).contains("raised"), "it read as a ghost");
+                        // `debug village trust`: it has stood long enough for the trust asked for, and asking for less takes nothing back.
+                        int wanted = Math.min(com.voidreclaimer.monolith.Trust.MOST, monolith.trust() + 40);
+                        helper.assertTrue(monolith.debugStandFor(wanted) && monolith.trust() >= wanted && monolith.trust() <= wanted + 1,
+                                "trust " + monolith.trust() + " after asking for " + wanted);
+                        helper.assertTrue(monolith.debugStandFor(0) && monolith.trust() < wanted, "asking for none left it at " + monolith.trust());
                         earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
                         SpireGameTests.forceChunks(earth, pos, 3, false);
