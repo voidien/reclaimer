@@ -2,15 +2,19 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.Drilling;
+import com.voidreclaimer.compat.cc.ProspectorTurtleUpgrade;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModTags;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
 import dan200.computercraft.api.turtle.TurtleCommandResult;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.turtle.TurtleVerb;
 import dan200.computercraft.api.upgrades.UpgradeData;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -32,7 +36,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * CC track, item 3: turtle upgrades. A real CC: Tweaked turtle (its block, its upgrade registry, its own {@code dig}) carries our Mechanical Drill and
- * mines asteroid rock, which a turtle's pickaxe cannot, and a player holding the same item in hand digs nothing.
+ * mines asteroid rock, which a turtle's pickaxe cannot, and a player holding the same item in hand digs nothing; one that carries our Ore Prospector
+ * has a peripheral that scans the ore round it.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -127,6 +132,62 @@ public final class CCTurtleGameTests {
             ServerPlayer player = TestPlayers.join(helper);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
             helper.assertFalse(Drilling.canDig(player), "a player digs with the drill held in hand");
+
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** The mark of this ore at this offset, or null. */
+    private static Map<String, Object> markAt(List<Map<String, Object>> scan, String block, int x, int y, int z) {
+        for (Map<String, Object> mark : scan) {
+            if (block.equals(mark.get("block")) && Integer.valueOf(x).equals(mark.get("x")) && Integer.valueOf(y).equals(mark.get("y")) && Integer.valueOf(z).equals(mark.get("z"))) {
+                return mark;
+            }
+        }
+        return null;
+    }
+
+    /** A turtle with the Ore Prospector on its side has the peripheral, which marks the nearest ore of each kind in blocks from the turtle, and forgets a mined one. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTurtleWithTheOreProspectorScansTheOreAroundIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(521_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Holder.Reference<ITurtleUpgrade> prospector = upgrade(level, VoidReclaimer.id("ore_prospector"));
+            helper.assertTrue(prospector != null, "CC has no turtle upgrade void_reclaimer:ore_prospector: the datapack entry is not loaded");
+            helper.assertTrue(ItemStack.isSameItem(prospector.value().getCraftingItem(), new ItemStack(ModItems.ORE_PROSPECTOR.get())),
+                    "the upgrade's item is not the Ore Prospector: " + prospector.value().getCraftingItem());
+
+            ITurtleAccess turtle;
+            try {
+                turtle = turtle(level, pos);
+            } catch (ReflectiveOperationException e) {
+                helper.fail("no CC turtle to test with: " + e);
+                return;
+            }
+            level.setBlock(pos.north(2), ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+            level.setBlock(pos.east(3).above(), ModBlocks.ASTEROID_GOLD_ORE.get().defaultBlockState(), 3);
+
+            helper.assertTrue(turtle.getPeripheral(TurtleSide.LEFT) == null, "a turtle with no upgrade has a peripheral on its left");
+            turtle.setUpgrade(TurtleSide.LEFT, UpgradeData.ofDefault(prospector));
+            IPeripheral peripheral = turtle.getPeripheral(TurtleSide.LEFT);
+            helper.assertTrue(peripheral instanceof ProspectorTurtleUpgrade.Peripheral && "void_reclaimer:ore_prospector".equals(peripheral.getType()),
+                    "the turtle's left is not the Ore Prospector's peripheral: " + peripheral);
+            ProspectorTurtleUpgrade.Peripheral scanner = (ProspectorTurtleUpgrade.Peripheral) peripheral;
+            helper.assertTrue(scanner.getRange() > 0, "the prospector reaches nowhere");
+
+            List<Map<String, Object>> scan = scanner.scan();
+            Map<String, Object> iron = markAt(scan, "void_reclaimer:asteroid_iron_ore", 0, 0, -2);
+            Map<String, Object> gold = markAt(scan, "void_reclaimer:asteroid_gold_ore", 3, 1, 0);
+            helper.assertTrue(iron != null && gold != null, "the scan misses the ore beside the turtle: " + scan);
+            helper.assertTrue(iron.get("distance") instanceof Double near && Math.abs(near - 2.0) < 1e-6, "the iron is 2 blocks off, not " + iron.get("distance"));
+            helper.assertTrue(gold.get("distance") instanceof Double far && far > 3.0 && far < 3.5, "the gold is a little over 3 blocks off, not " + gold.get("distance"));
+            helper.assertTrue(scan.indexOf(iron) < scan.indexOf(gold), "the nearer ore does not come first: " + scan);
+
+            // It reads the real blocks: a vein that has been mined is gone from the scan.
+            level.setBlock(pos.north(2), Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(markAt(scanner.scan(), "void_reclaimer:asteroid_iron_ore", 0, 0, -2) == null, "the mined ore is still on the scan");
 
             level.removeBlock(pos, false);
             helper.succeed();

@@ -115,6 +115,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Placeholder price and milestone: a small station block, opened with the second dust kind, a little dearer than the Dust Sensor module.
         replicator(output, "sky_sensor", ModItems.SKY_SENSOR.get(), 1, DustCost.of(15, 20, 5, 10), 40,
                 ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        // Placeholder price and milestone: the Ore Prospector's reading as a block, so it opens with the Ore Prospector (Expansion) and costs about what it does.
+        replicator(output, "survey_scanner", ModItems.SURVEY_SCANNER.get(), 1, DustCost.of(40, 30, 20, 30), 60,
+                ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         // First Structure is a Backup Core on a platform, so the core opens before it.
         replicator(output, "backup_core", ModItems.BACKUP_CORE.get(), 1, DustCost.of(30, 20, 10, 10), 60,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);

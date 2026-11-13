@@ -374,6 +374,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> VESSEL_SENSOR = ITEMS.registerSimpleBlockItem(ModBlocks.VESSEL_SENSOR);
     public static final DeferredItem<BlockItem> TETHER_ANCHOR = ITEMS.registerSimpleBlockItem(ModBlocks.TETHER_ANCHOR);
     public static final DeferredItem<BlockItem> SKY_SENSOR = ITEMS.registerSimpleBlockItem(ModBlocks.SKY_SENSOR);
+    public static final DeferredItem<BlockItem> SURVEY_SCANNER = ITEMS.registerSimpleBlockItem(ModBlocks.SURVEY_SCANNER);
     public static final DeferredItem<BlockItem> BACKUP_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.BACKUP_CORE);
 
     static {

@@ -836,6 +836,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModBlocks.VESSEL_SENSOR.get(), "Vessel Sensor");
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
         add(ModBlocks.SKY_SENSOR.get(), "Sky Sensor");
+        add(ModBlocks.SURVEY_SCANNER.get(), "Survey Scanner");
         add("key.void_reclaimer.recall", "Tether Recall (hold)");
         add("message.void_reclaimer.tether.clipped", "Tether clipped on.");
         add("message.void_reclaimer.tether.unclipped", "Tether released. Anchor kept as recall point.");
@@ -2006,6 +2007,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.mech_upper_arm", "A Mech upper arm. Attach it to the torso, then add a forearm.");
         // The word before "Turtle" in the name of a turtle that carries the Mechanical Drill (CC: Tweaked, CC track item 3).
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");
+        // The same for a turtle that carries the Ore Prospector (CC track item 3).
+        add("upgrade.void_reclaimer.ore_prospector.adjective", "Prospecting");
         add("replicator.void_reclaimer.description.mechanical_drill", "A tool module that breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("replicator.void_reclaimer.description.metallic_grains", "Turns 8 metallic dust into 4 Metallic Grains, a raw material for the Metallic chain in Create machines.");
         add("replicator.void_reclaimer.description.nanite_swarm", "Builds blocks for you in empty space in front of you, for a little energy each.");
@@ -2087,6 +2090,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.vessel_sensor", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the vessels around it: each one's name, where it is, how fast it goes, how big it is and how heavy, nearest first. A vessel it is built into is left out.");
         add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away, and holding %s recalls you to it.");
         add("replicator.void_reclaimer.description.sky_sensor", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can read the dust cloud around it, the space weather coming or here, and how far the Dyson Sphere has grown, and can wait for the weather to change.");
+        add("replicator.void_reclaimer.description.survey_scanner", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the ore around it: every ore and rich rock block in reach through any rock, nearest first. Unlike the Ore Prospector, which marks the nearest block of each ore, it lists them all.");
         add("replicator.void_reclaimer.description.thruster_mk1", "The basic thruster module. It gives your body thrust to fly.");
         add("replicator.void_reclaimer.description.thruster_mk2", "A stronger thruster module with more thrust.");
         add("replicator.void_reclaimer.description.titan_bay_door", "A Titan bay door with two storage mounts.");
