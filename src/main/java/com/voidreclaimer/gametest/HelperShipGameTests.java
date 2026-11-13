@@ -27,7 +27,7 @@ import org.joml.Vector3d;
 
 /**
  * Helper drones serving a chest on a ship (the owner's answer, 2026-11-13): a drone follows the chest while its ship is loaded and no faster
- * than {@code helper.shipSpeed}, and otherwise holds still and says why.
+ * than {@code helper.vesselSpeed}, and otherwise holds still and says why.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)

@@ -23,7 +23,7 @@ public enum HelperStatus {
     WORKING_LOW,
     /** Its next stop is a chest on a ship that is not loaded or has gone: it holds still until the ship is back. */
     SHIP_GONE,
-    /** Its next stop is a chest on a ship going faster than {@code helper.shipSpeed}: it holds still until the ship slows. */
+    /** Its next stop is a chest on a ship going faster than {@code helper.vesselSpeed}: it holds still until the ship slows. */
     SHIP_FAST;
 
     private static final HelperStatus[] VALUES = values();

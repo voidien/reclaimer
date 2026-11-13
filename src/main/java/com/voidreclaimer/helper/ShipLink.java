@@ -18,7 +18,7 @@ public final class ShipLink {
         FOLLOW,
         /** A block in a ship's plot with no ship there: it is not loaded, or it has gone. */
         GONE,
-        /** A block on a ship going faster than {@code helper.shipSpeed}. */
+        /** A block on a ship going faster than {@code helper.vesselSpeed}. */
         TOO_FAST;
 
         /** Whether the drone can fly to the link now. */
@@ -44,7 +44,7 @@ public final class ShipLink {
     private static final double CATCHABLE = 0.8;
 
     /**
-     * The fastest ship a drone follows, in blocks a second: the config's {@code helper.shipSpeed}, but never more than {@link #CATCHABLE} of what the
+     * The fastest ship a drone follows, in blocks a second: the config's {@code helper.vesselSpeed}, but never more than {@link #CATCHABLE} of what the
      * drone itself can fly now ({@code droneSpeed} blocks a tick at full battery, times its {@code power}). A drone that cannot catch a ship would
      * chase it for ever, flat and draining its battery, so it waits instead.
      */

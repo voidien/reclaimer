@@ -359,7 +359,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         };
     }
 
-    /** How the next stop can be reached: a chest on a ship is, while the ship is loaded and no faster than {@code helper.shipSpeed}. */
+    /** How the next stop can be reached: a chest on a ship is, while the ship is loaded and no faster than {@code helper.vesselSpeed}. */
     private ShipLink.Reach nextReach() {
         return targetLink().map(this::reachOf).orElse(ShipLink.Reach.WORLD);
     }

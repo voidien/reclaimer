@@ -1,7 +1,7 @@
 ## Helper drones: chests on ships (2026-11-13)
 The owner's answer of 2026-11-13 (the Omen's list, item 4): allow chests on ships, and fly to one only while its ship is loaded and slow enough. A ship's block lives in the ship's plot, far from the ship, so a drone linked to one used to steer at the plot's coordinates (blocked, forever).
 
-- New `helper/ShipLink` (pure `reach(inPlots, shipThere, speed, limit)` and a `Reach` of WORLD, FOLLOW, GONE, TOO_FAST) and the config `helper.shipSpeed` (4.0 blocks a second, 0 to 100).
+- New `helper/ShipLink` (pure `reach(inPlots, shipThere, speed, limit)` and a `Reach` of WORLD, FOLLOW, GONE, TOO_FAST) and the config `helper.vesselSpeed` (4.0 blocks a second, 0 to 100).
 - `HelperDrone.target()` is now `targetLink()` (the block of the current phase) through `spotFor`: a followed chest's work spot is taken to where the ship has it every tick (`Ships.inWorld`), so the drone chases a moving ship (`HelperSteering.Route` already takes a target that moves more than 2 blocks as a new one). A chest it cannot reach gives no target, so the drone holds still in its phase and goes on by itself. Loading and unloading read the chest at its plot position as before (`inventoryAt`, which checks `isLoaded`).
 - `HelperStatus` gets `SHIP_GONE` and `SHIP_FAST` at the end (ordinals 7 and 8: synced bytes keep their meaning), their marks, glyph and colour (`HelperLinksRenderer`), and the status lines for a right-click. A low drone still goes to charge first, and a blocked way still comes before either.
 - Tests: `ShipLinkTest` (6, the reach rules and where the new marks sit among the others) and the Aeronautics GameTests below.
