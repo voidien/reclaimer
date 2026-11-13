@@ -299,6 +299,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **The neck is lighter by the second core's mass** (1.6, from 3 to 1.4), so a whole Titan keeps your 12 s half turn; a hand-built Titan whose neck has no core yet turns a little faster until one goes in. Other option: keep the neck at 3, and the Titan turns in about 12.4 s.
 - **How the Dyson Sphere adds to two cores:** weighted by each core's sunlight, so each gains what it would alone (you said only that the sunlight rates add up).
 None.
+None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4742,6 +4743,14 @@ Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The p
 
 ## Known issues
 - The pair covers a Catcher that was short of charge. A Catcher that was full (`fits` false) takes the same path in `arrive`, and is not run separately.
+
+## Helper drones never load a chunk to read a link (i117, 2026-11-13)
+- The approved rule (i117): any block lookup a drone makes outside its own cell checks `isLoaded` first. The scans already did (`canFlyThrough`, `isRock`); two lookups did not:
+  - taking and giving cargo read the link's inventory with `getCapability`, which reads the block and so loads, or generates, its chunk. Both now go through `HelperDrone.inventoryAt`, which is null for a chunk that is not loaded;
+  - the dig particles read the rock whenever one was set, even after `isRock` had said it was gone or unloaded this tick. They now show only while `rockFound`.
+- In practice a drone is next to the block when it does either, so the chunk is nearly always loaded: this closes the gap rather than fixing a seen bug.
+- The rule, with the three tests that hold it, is in a new area file, `helper/CLAUDE.md`, and `CLAUDE.md`'s list of area files names it. `docs/design/plans.md` (the steering bullet) says a link's inventory is read the same way. Its line leaves `docs/approved-ideas.md`.
+- Test: `HelperDroneGameTests.aDroneReadsNoInventoryInAChunkThatIsNotLoaded` (a chest in a loaded chunk is an inventory; a far chunk is none, and is still not loaded after looking).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

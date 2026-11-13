@@ -481,7 +481,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         Mining.Action action = Mining.actionOn(phase, arrived, digDone);
         switch (action) {
             case DIG -> {
-                if (rock != null && tickCount % 10 == 0) {
+                if (rockFound && tickCount % 10 == 0) {
                     BlockState state = server.getBlockState(rock);
                     server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), rock.getX() + 0.5, rock.getY() + 1.1, rock.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.05);
                 }
@@ -618,9 +618,18 @@ public class HelperDrone extends Entity implements GeoEntity {
         dug = 0f;
     }
 
+    /**
+     * The inventory at {@code pos}, or null when there is none or its chunk is not loaded: reading a block in a chunk that is not loaded
+     * loads it, or generates it, and a drone never loads a chunk ({@code helper/CLAUDE.md}).
+     */
+    @Nullable
+    public static IItemHandler inventoryAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) ? level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) : null;
+    }
+
     /** Takes up to {@code helper.carry} items of the first non-empty slot of the inventory at {@code pos}. */
     private void load(ServerLevel server, BlockPos pos) {
-        IItemHandler handler = server.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        IItemHandler handler = inventoryAt(server, pos);
         if (handler == null) {
             return;
         }
@@ -644,7 +653,7 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     /** Gives what it carries to the inventory at {@code pos}; what does not fit stays aboard. */
     private void unload(ServerLevel server, BlockPos pos) {
-        IItemHandler handler = server.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        IItemHandler handler = inventoryAt(server, pos);
         if (handler == null || carried.isEmpty()) {
             return;
         }

@@ -67,6 +67,29 @@ public final class HelperDroneGameTests {
         level.getEntitiesOfClass(ItemEntity.class, new AABB(around).inflate(40)).forEach(ItemEntity::discard);
     }
 
+    /**
+     * A drone reads an inventory only in a loaded chunk: one in a chunk that is not loaded is none, and looking does not load the chunk,
+     * which reading the block would do, or generate it (helper/CLAUDE.md).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDroneReadsNoInventoryInAChunkThatIsNotLoaded(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_900, Y, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            chest(level, pos);
+            helper.assertTrue(HelperDrone.inventoryAt(level, pos) != null, "a chest in a loaded chunk is no inventory");
+            // Far from every other test, so nothing else holds its chunk.
+            BlockPos far = new BlockPos(90_900, Y, 56_000);
+            int chunkX = far.getX() >> 4;
+            int chunkZ = far.getZ() >> 4;
+            helper.assertFalse(level.getChunkSource().hasChunk(chunkX, chunkZ), "the far chunk was loaded before the drone looked");
+            helper.assertTrue(HelperDrone.inventoryAt(level, far) == null, "a chunk that is not loaded has an inventory");
+            helper.assertFalse(level.getChunkSource().hasChunk(chunkX, chunkZ), "looking for an inventory loaded the chunk");
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aDroneFerriesItemsBetweenTwoChests(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_000, Y, 0);
