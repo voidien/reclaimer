@@ -11,6 +11,7 @@ import com.voidreclaimer.debug.showcase.ShowcaseGrid;
 import com.voidreclaimer.debug.showcase.ShowcaseState;
 import com.voidreclaimer.debug.showcase.Site;
 import com.voidreclaimer.debug.showcase.Supplies;
+import com.voidreclaimer.debug.showcase.Tour;
 import com.voidreclaimer.debug.showcase.Wing;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import java.util.ArrayList;
@@ -110,6 +111,74 @@ public class ShowcaseBuilderGameTests {
         String label = level.getBlockEntity(site.labelPos().above()) instanceof HoloProjectorBlockEntity holo ? String.join("|", holo.display().lines().stream().map(line -> line.text()).toList()) : "none";
         String chest = level.getBlockEntity(site.chestPos().above()) instanceof ChestBlockEntity box ? box.getItem(0) + "," + box.getItem(1) : "none";
         return "blocks " + solid + ", motors " + motors + ", stands " + stands + ", label " + label + ", chest " + chest;
+    }
+
+    /**
+     * {@code showcase what} (i090): the ore looked at is named and lit on its group's projector, the rest plain; asking about one in another
+     * group puts the first back. Each projector names its group left to right as a visitor at the front sees it: east first.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void showcaseWhatNamesTheBlockLookedAt(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        Exhibit ores = com.voidreclaimer.debug.showcase.Showcase.byId("blocks_ores").orElseThrow();
+        Site site = com.voidreclaimer.debug.showcase.Showcase.site(level.getServer(), ores, new ShowcaseGrid(new BlockPos(400_000, 600, 60_000)), null, Set.of());
+        ShowcaseChecks.build(helper, site, said -> {
+            java.util.Map<String, BlockPos> named = new java.util.HashMap<>();
+            List<HoloProjectorBlockEntity> projectors = new ArrayList<>();
+            net.minecraft.world.level.levelgen.structure.BoundingBox room = site.bounds();
+            BlockPos.betweenClosed(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ()).forEach(at -> {
+                String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).getPath();
+                if (path.startsWith("asteroid_") && path.endsWith("_ore")) {
+                    named.put(new ItemStack(level.getBlockState(at).getBlock()).getHoverName().getString(), at.immutable());
+                }
+                if (level.getBlockEntity(at) instanceof HoloProjectorBlockEntity holo && !holo.display().lines().isEmpty()
+                        && holo.display().lines().get(0).text().equals("Left to right:")) {
+                    projectors.add(holo);
+                }
+            });
+            projectors.sort(java.util.Comparator.comparingInt((HoloProjectorBlockEntity holo) -> holo.getBlockPos().getZ()).thenComparingInt(holo -> -holo.getBlockPos().getX()));
+            helper.assertTrue(projectors.size() >= 2, "the ores gallery has two groups or more: " + projectors.size() + " projectors, ores " + named.keySet());
+            List<String> first = texts(projectors.get(0));
+            List<String> second = texts(projectors.get(1));
+            BlockPos leftmost = named.get(first.get(1));
+            BlockPos rightmost = named.get(first.get(first.size() - 1));
+            helper.assertTrue(leftmost != null && rightmost != null && leftmost.getX() > rightmost.getX(),
+                    "a group is named from the visitor's left (east) to their right: " + first + " at " + leftmost + " and " + rightmost);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 600, 0.5);
+            try {
+                String middle = first.get(2);
+                helper.assertTrue(lookAt(player, named.get(middle), site).equals(new Tour.Answer(true, middle + " (blocks_ores, lit on its label)")),
+                        "the second ore is named: " + Tour.what(player, exhibit -> exhibit.id().equals("blocks_ores") ? site : null));
+                helper.assertTrue(colours(projectors.get(0)).equals(List.of(false, false, true, false).subList(0, first.size())) && !colours(projectors.get(1)).contains(true),
+                        "only its line is lit: " + colours(projectors.get(0)) + " and " + colours(projectors.get(1)));
+                String other = second.get(1);
+                Tour.Answer next = lookAt(player, named.get(other), site);
+                helper.assertTrue(next.named() && next.text().startsWith(other), "an ore of the next group is named: " + next);
+                helper.assertTrue(!colours(projectors.get(0)).contains(true) && colours(projectors.get(1)).get(1),
+                        "the first is plain again and the new one lit: " + colours(projectors.get(0)) + " and " + colours(projectors.get(1)));
+                player.moveTo(player.getX(), player.getY(), player.getZ(), 0f, -90f);
+                Tour.Answer none = Tour.what(player, exhibit -> exhibit.id().equals("blocks_ores") ? site : null);
+                helper.assertTrue(!none.named(), "looking at the sky names nothing: " + none);
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Stands {@code player} three blocks in front (north) of {@code block}, its eyes level with it, looking at it, and asks what it is. */
+    private static Tour.Answer lookAt(net.minecraft.server.level.ServerPlayer player, BlockPos block, Site site) {
+        player.moveTo(block.getX() + 0.5, block.getY() + 0.5 - player.getEyeHeight(), block.getZ() - 2.5, 0f, 0f);
+        return Tour.what(player, exhibit -> exhibit.id().equals(site.exhibit().id()) ? site : null);
+    }
+
+    private static List<String> texts(HoloProjectorBlockEntity holo) {
+        return holo.display().lines().stream().map(line -> line.text()).toList();
+    }
+
+    /** Which of its lines are lit. */
+    private static List<Boolean> colours(HoloProjectorBlockEntity holo) {
+        return holo.display().lines().stream().map(line -> line.color() == Tour.WHAT_LIT).toList();
     }
 
     /** The kit (the owner's answer: the player's choice) gives a full Mech, every milestone, and dust and energy to the brim. */

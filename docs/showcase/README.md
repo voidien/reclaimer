@@ -6,6 +6,7 @@ A world that shows everything the mod has, built by `/void_reclaimer showcase bu
 - `showcase build [all|hub|<wing>|<exhibit>]` builds it, a little each tick; a big build takes minutes. Building again clears the exhibit's room first.
 - `showcase tour [next|prev|hub|<wing>|<exhibit>]` goes there and reads you its label.
 - `showcase kit [drone|mech|ship|shuttle|titan]` gives every milestone, full dust and energy and a full body (a Mech unless you name one). It is your choice: without it you play as a fresh survival player.
+- `showcase what` names the block you look at in a gallery of the blocks hall (within 32 blocks) and lights its name in yellow on the projector behind it, so a hall of 40 blocks reads without counting along; the last block asked about stays lit.
 - `showcase list` says what is built, by which version, and what the builder is doing; `showcase cancel` drops every build.
 
 Build it in a fresh world: wrecks, asteroids and clouds come from the seed, and the Earth wing heals a sector.

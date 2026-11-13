@@ -5,12 +5,15 @@ import com.voidreclaimer.debug.showcase.Labels;
 import com.voidreclaimer.debug.showcase.Placed;
 import com.voidreclaimer.debug.showcase.Plan;
 import com.voidreclaimer.debug.showcase.Site;
+import com.voidreclaimer.debug.showcase.Tour;
 import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
+import com.voidreclaimer.display.HoloText;
 import com.voidreclaimer.hull.HullGrade;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -91,12 +94,15 @@ final class Pedestals {
         return new Footprint(-HALF_X, -2, -half, HALF_X, 6, half);
     }
 
-    /** Where piece {@code i} stands, from the anchor: on its plate, a block above the floor. */
+    /**
+     * Where piece {@code i} stands, from the anchor: on its plate, a block above the floor. The visitor stands at the front (north) looking
+     * south, so their left is east: a row runs from east to west, the order its projectors name it "left to right".
+     */
     BlockPos place(int i) {
         int row = i / PER_ROW;
         int column = i % PER_ROW;
         int inRow = Math.min(PER_ROW, pieces.size() - row * PER_ROW);
-        int x = PITCH * column - PITCH * (inRow - 1) / 2;
+        int x = PITCH * (inRow - 1) / 2 - PITCH * column;
         int z = -halfDepth(rows(pieces.size())) + FRONT + ROW_PITCH * row;
         return new BlockPos(x, 1, z);
     }
@@ -178,6 +184,52 @@ final class Pedestals {
             lines.add(pieces.get(i).name());
         }
         return lines;
+    }
+
+    /** Which piece stands at {@code rel} (from the anchor): on one of its blocks or its plate; -1 for none. */
+    int pieceAt(BlockPos rel) {
+        for (int i = 0; i < pieces.size(); i++) {
+            BlockPos place = place(i);
+            for (BlockPos spot : pieces.get(i).spots()) {
+                BlockPos at = place.offset(spot);
+                if (at.equals(rel) || spot.getY() == 0 && at.below().equals(rel)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The name of the piece at {@code at}, lit in {@link Tour#WHAT_LIT} on its projector, every other line the projectors show plain again so only
+     * the last piece asked about stands out; empty when no piece stands there.
+     */
+    Optional<String> what(Site site, BlockPos at) {
+        int piece = pieceAt(at.subtract(site.anchor()));
+        if (piece < 0) {
+            return Optional.empty();
+        }
+        for (int first = 0; first < pieces.size(); first += perLabel) {
+            int last = Math.min(pieces.size(), first + perLabel) - 1;
+            if (!(site.level().getBlockEntity(site.at(projectorPlace(first, last))) instanceof HoloProjectorBlockEntity holo)) {
+                continue;
+            }
+            List<String> texts = lines(first, last);
+            holo.setLines(texts);
+            if (piece < first || piece > last) {
+                continue;
+            }
+            // The piece's own text is one of the last, after the heading; a long name wraps onto more than one line.
+            int mine = texts.size() - 1 - (last - piece);
+            int line = 0;
+            for (int t = 0; t < mine; t++) {
+                line += HoloText.wrap(texts.get(t)).size();
+            }
+            for (String part : HoloText.wrap(texts.get(mine))) {
+                holo.setLine(line++, part, Tour.WHAT_LIT);
+            }
+        }
+        return Optional.of(pieces.get(piece).name());
     }
 
     /** What is missing: every piece must be where it was meant to go, and every projector must name its group in plain words. */

@@ -7,7 +7,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Art and Ponder
 
-- (i090) A Ponder-like "what is this" key in the showcase: look at a block and its gallery's holo highlights its name, so a hall of 40 blocks reads without counting from the left.
 
 ### Balance, design and lore
 
@@ -42,7 +41,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i066) **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
 - (i084) Gravity: send the server's field list to clients in a payload, to settle the view-distance and non-ticking-chunk gaps and ship-pose lag together.
 - (i089) Sable spike: frame rates were measured with software rendering only. `scene heavy` and a photo-mode shot (its facts now start with the frame rate) on your own machine would give real numbers in a minute.
-- (i100) The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship.
+- (i100) The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship. **Not built for now (2026-11-13):** the way in is Propulsion's own CC control (`AbstractThrusterBlockEntity.setControlMode(PERIPHERAL)` and `setDigitalInput(0..1)`, MIT, public), but Propulsion saves both `ControlMode` and `DigitalInput` with the block. A Helm that switched a thruster over would leave it firing at its last throttle after a crash or a save mid-flight, until something set it back; doing it safely needs a saved list of the thrusters the Helm took, put back on load, or a mixin into Propulsion's `read`. Your call (Running page row `n1113j-i100-not-built`).
 - (i113) **The sweep's `fast()` counts spin:** a long spinning ship's tips can pass through walls unswept today.
 - (i150) **A touch test in place of `STOP_SHARE`** (the reviewer's): after the step, check whether a hull block's box, grown by a little and a tick at its speed now, overlaps the block met. A ship braked to a stop 0.3 short isn't touching. It needs no Sable callbacks and would remove the known limit.
 

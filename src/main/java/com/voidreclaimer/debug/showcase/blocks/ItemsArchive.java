@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -103,6 +104,11 @@ final class ItemsArchive implements Exhibit {
         }
         items.addAll(registered());
         return List.copyOf(items);
+    }
+
+    @Override
+    public Optional<String> what(Site site, BlockPos at) {
+        return pedestals(ordered(site.level())).what(site, at);
     }
 
     private static Pedestals pedestals(List<Item> items) {

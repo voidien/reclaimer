@@ -71,7 +71,8 @@ public final class ShowcaseChecks {
         });
     }
 
-    private static void build(GameTestHelper helper, Site site, Consumer<String> then) {
+    /** Builds {@code site}'s exhibit through the real queue and calls {@code then} with what the builder said once it is done. */
+    static void build(GameTestHelper helper, Site site, Consumer<String> then) {
         AtomicReference<String> result = new AtomicReference<>();
         ShowcaseBuilder.build(site, text -> {
             if (text.startsWith("Built ") || text.startsWith("Could not build ")) {

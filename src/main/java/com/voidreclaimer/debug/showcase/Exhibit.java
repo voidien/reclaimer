@@ -3,6 +3,7 @@ package com.voidreclaimer.debug.showcase;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -76,6 +77,14 @@ public interface Exhibit {
     default TestScenes.View view(Site site) {
         BlockPos front = site.anchor().offset(0, 6, bounds().minZ() - 10);
         return new TestScenes.View(Vec3.atBottomCenterOf(front), 0f, 20f);
+    }
+
+    /**
+     * The name of what stands at {@code at} in its built room, for {@code showcase what}, and lit on its label if it has one; empty when
+     * it names nothing there. Only the galleries, whose labels name many things at once, say.
+     */
+    default Optional<String> what(Site site, BlockPos at) {
+        return Optional.empty();
     }
 
     /** What is wrong with it once built, for its GameTest; empty when all is well. */

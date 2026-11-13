@@ -98,6 +98,7 @@ Everything the mod has, built idle in a fresh world (`docs/showcase/README.md`).
 | `showcase build [all\|hub\|<wing>\|<exhibit>]` | Builds it (again) a little each tick, clearing its room first, and says when each exhibit is done |
 | `showcase tour [next\|prev\|hub\|<wing>\|<exhibit>]` | Takes you to it and reads you its label |
 | `showcase list` | What is built and by which version, and what the builder is doing |
+| `showcase what` | Names the block you look at (within 32 blocks) in a blocks hall gallery, the fluids or the items archive, and lights its name yellow on the projector behind it; asking again puts the last one back to plain (`Tour.what`, `Exhibit.what`; `ShowcaseBuilderGameTests.showcaseWhatNamesTheBlockLookedAt`) |
 | `showcase kit [drone\|mech\|ship\|shuttle\|titan]` | Every milestone, full dust and energy, and a full body (a Mech unless named), when you want it |
 | `showcase cancel` | Drops every build waiting or under way |
 

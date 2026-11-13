@@ -10,6 +10,7 @@ import com.voidreclaimer.hull.SlidingHatchBlock;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -94,6 +95,11 @@ final class BlockGallery implements Exhibit {
             problems.add("the " + gallery + " gallery has nothing to show");
         }
         return problems;
+    }
+
+    @Override
+    public Optional<String> what(Site site, BlockPos at) {
+        return pedestals().what(site, at);
     }
 
     /** Its blocks, in the order they were registered, which keeps each hull grade's block, slab and stairs together. */
