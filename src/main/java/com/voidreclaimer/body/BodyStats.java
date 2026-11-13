@@ -23,11 +23,11 @@ import net.minecraft.resources.ResourceKey;
  * @param sizeRank       size class rank, for modules with a minimum size
  * @param mass           total mass of sections and modules
  * @param massBudget     summed section budgets
- * @param coreTier       highest tier the core module allows (0 without a core)
+ * @param coreTier       highest tier the core modules allow: the weakest core's (0 without a core)
  * @param flight         handling after the overload penalty
  * @param energyUse      multiplier on thruster and dampener energy costs
- * @param energyCapacity energy capacity from the core
- * @param solarRate      sunlight charge multiplier from the core
+ * @param energyCapacity energy capacity from the cores, added up
+ * @param solarRate      sunlight charge multiplier from the cores, added up
  * @param maxHealth      max health (half-hearts)
  * @param reach          extra interaction range
  * @param dustIntake     dust collection multiplier
@@ -95,9 +95,11 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
         float topSpeed = 0f;
         float sideBrake = 0f;
         float sideThrust = 0f;
-        float energyCapacity = NO_CORE_CAPACITY;
-        float solarRate = 1f;
-        float dysonSolar = 0f;
+        // A Titan has two cores (the owner's answer, 2026-11-12): their stores and sunlight add up, and the weakest one sets the tier.
+        int cores = 0;
+        float energyCapacity = 0f;
+        float solarRate = 0f;
+        float dysonWeighted = 0f;
         int coreTier = 0;
         float dustCapacity = 0f;
         // Wear leaves the last thrusters a little life, but a save can hold them at nothing, and then the body limps on what it has.
@@ -115,10 +117,11 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
                 sideThrust += t.sideThrust() * e;
             }
             if (module.core().isPresent()) {
-                energyCapacity = module.core().get().energyCapacity();
-                solarRate = module.core().get().solarRate();
-                dysonSolar = module.core().get().dysonSolar();
-                coreTier = module.tier();
+                ModuleStats.Core core = module.core().get();
+                energyCapacity += core.energyCapacity();
+                solarRate += core.solarRate();
+                dysonWeighted += core.solarRate() * core.dysonSolar();
+                coreTier = cores++ == 0 ? module.tier() : Math.min(coreTier, module.tier());
             }
             if (module.storage().isPresent()) {
                 rows += module.storage().get().rows();
@@ -132,6 +135,12 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
                 rollBoost += module.stabiliser().get().rollSpeed() * e;
             }
         }
+        if (cores == 0) {
+            energyCapacity = NO_CORE_CAPACITY;
+            solarRate = 1f;
+        }
+        // Each Dyson tier adds a share of the sunlight rate: weighted by each core's sunlight, so two cores gain what each would alone.
+        float dysonSolar = solarRate > 0f ? dysonWeighted / solarRate : 0f;
         mass = Math.max(mass, 0.01f);
         budget = Math.max(budget, MIN_BUDGET);
         double overload = overload(mass, budget);

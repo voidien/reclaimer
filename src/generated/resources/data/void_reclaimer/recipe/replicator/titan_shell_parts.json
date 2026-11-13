@@ -32,6 +32,12 @@
       "ingredient": {
         "item": "void_reclaimer:titan_bridge"
       }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:core_mk4"
+      }
     }
   ],
   "milestone": "void_reclaimer:dyson_tier_3",

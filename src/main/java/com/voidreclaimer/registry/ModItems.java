@@ -209,8 +209,9 @@ public final class ModItems {
     public static final DeferredItem<SectionItem> TITAN_SAUCER = section("titan_saucer", BuiltinBodies.TITAN_SAUCER, 4,
             s -> s.mass(9f).budget(40f).health(70f).intake(8f).rows(3).mount(ModuleKind.CORE, 1).mount(ModuleKind.UTILITY, 3).mount(ModuleKind.STORAGE, 2)
                     .mount(ModuleKind.COSMETIC, 1).mount(ModuleKind.TOOL, 2).mount(ModuleKind.THRUSTER, 2).chassis(BuiltinBodies.TITAN));
+    /** The drive half's own core goes on the neck, so the half has one once it separates (the owner's answer, 2026-11-12). */
     public static final DeferredItem<SectionItem> TITAN_NECK = section("titan_neck", BuiltinBodies.TITAN_NECK, 4,
-            s -> s.mass(3f).budget(23f).health(20f).mount(ModuleKind.TOOL, 2));
+            s -> s.mass(3f).budget(23f).health(20f).mount(ModuleKind.CORE, 1).mount(ModuleKind.TOOL, 2));
     public static final DeferredItem<SectionItem> TITAN_BRIDGE = section("titan_bridge", BuiltinBodies.TITAN_BRIDGE, 4,
             s -> s.mass(2.5f).health(10f).reach(3f).mount(ModuleKind.SENSOR, 1));
     public static final DeferredItem<SectionItem> TITAN_SENSOR_ARRAY = section("titan_sensor_array", BuiltinBodies.TITAN_SENSOR_ARRAY, 4,
