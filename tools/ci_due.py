@@ -7,7 +7,9 @@ The full set (tools/ci-local.sh) runs on main after every tenth merge that chang
 touches saved data, chunk handling or a restart test. Tests, tools and docs alone do not count. Game code is src/main and
 src/generated, less the GameTests and their pack. --bump writes BASE's "Code merges since: N." plus one into HANDOFF.md when
 the merge changes game code (so running it twice counts once). It prints one line, for tools/ship.sh to repeat after the landing. A saved-data or chunk hit is a word
-match on the changed lines, so it names the file and the word: a person decides whether it is real.
+match on the changed lines, so it names the file and the word: a person decides whether it is real. A codec field counts as saved data
+(`fieldOf`, `optionalFieldOf`): a codec-only change to a saved record (i186's job id, i004's hint times) has none of the NBT words,
+and on the last 100 merges these two words fired on 4, each a real save change.
 """
 import pathlib
 import re
@@ -19,7 +21,7 @@ COUNTER = re.compile(r"Code merges since: (\d+)\.")
 TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resources/gametest_pack/")
 GAME = re.compile(r"^src/(main|generated)/")
 RESTART = re.compile(r"^src/main/java/com/voidreclaimer/gametest/Restart[A-Za-z]*\.java$|^tools/restart-test\.sh$")
-SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditional|AttachmentType|NbtOps|NbtUtils)\b")
+SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditional|AttachmentType|NbtOps|NbtUtils|optionalFieldOf|fieldOf)\b")
 CHUNKS = re.compile(r"\b(TicketType|ForcedChunk|setChunkForced|addRegionTicket|removeRegionTicket|LevelChunk|ChunkAccess|ChunkMap)\b")
 
 
