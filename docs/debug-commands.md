@@ -126,6 +126,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `billboard <on>` | Turns to face the viewer, or not |
 | `model <id>`, `body`, `ship`, `map`, `network`, `globe <globe>` | What it shows |
 | `mode <id> [setting]` | Shows any mode of `void_reclaimer:holo_mode` by id, an addon's too, with its setting; an id nothing registered is kept and does nothing, as a gone addon's mode would |
+| `pin <dx> <dy> <dz>`, `unpin` | Pins its readout to the block at that offset from it, as the CC `pin` does (refused for itself or past `holo.sourceRange`), or back to the nearest |
 | `clear` | Clears it |
 
 ### Readouts

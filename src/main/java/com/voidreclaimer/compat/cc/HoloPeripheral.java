@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -216,6 +217,30 @@ public final class HoloPeripheral implements GenericPeripheral {
         }
         holo.setSource(id);
         return MethodResult.of(true);
+    }
+
+    /**
+     * Pins the readout to the block at this offset from the projector ({@code x, y, z}): a kind that reads the nearest such
+     * block reads that one only, and shows nothing while it is not there; {@code device} reads it in place of the projector's
+     * neighbours. Kept through every change of readout until {@code unpin()}. {@code true}, or {@code false, "out_of_reach"} for
+     * the projector itself or a block further than the readout range.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult pin(HoloProjectorBlockEntity holo, int x, int y, int z) {
+        return holo.pinTo(new Vec3i(x, y, z)) ? MethodResult.of(true) : MethodResult.of(false, "out_of_reach");
+    }
+
+    /** Back to the nearest block of the kind. */
+    @LuaFunction(mainThread = true)
+    public final void unpin(HoloProjectorBlockEntity holo) {
+        holo.unpin();
+    }
+
+    /** {@code x, y, z}: the offset the readout is pinned to, or nil for none. */
+    @LuaFunction(mainThread = true)
+    public final MethodResult getPin(HoloProjectorBlockEntity holo) {
+        Vec3i pin = holo.pin();
+        return pin == null ? MethodResult.of() : MethodResult.of(pin.getX(), pin.getY(), pin.getZ());
     }
 
     /** Every readout kind's id, sorted. */
