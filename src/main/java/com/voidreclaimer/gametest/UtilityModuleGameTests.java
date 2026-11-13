@@ -461,7 +461,7 @@ public final class UtilityModuleGameTests {
             helper.assertTrue(ten > falling.y + 0.1, "ten blocks up the fall stayed at " + ten);
             player.setPos(pad.getX() + 0.5, pad.getY() + 1.25, pad.getZ() + 0.5);
             double close = ThrusterFlight.step(player, falling, down).y;
-            helper.assertTrue(close > ten && -close * FlightStats.TICKS_PER_SECOND < com.voidreclaimer.Config.CRASH_SAFE_SPEED.get(), "at the ground the fall is " + close);
+            helper.assertTrue(close > ten && -close * FlightStats.TICKS_PER_SECOND < com.voidreclaimer.body.BodyCrash.hurtsFrom(), "at the ground the fall is " + close);
             player.setPos(pad.getX() + 0.5, pad.getY() + 60.0, pad.getZ() + 0.5);
             helper.assertTrue(ThrusterFlight.step(player, falling, down).y < falling.y + 0.02, "high up the module held the fall");
 

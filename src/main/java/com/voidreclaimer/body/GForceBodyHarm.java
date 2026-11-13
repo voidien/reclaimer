@@ -18,8 +18,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * harms it a little ({@link GForceHarm#held}), and a reading of how it moved over the instant limit at once, on the crash curve
  * ({@link GForceHarm#instant}). The harm, a share of its health under its plating, wears its frame (the core section) first, then its
  * other sections in a random order drawn each tick, each only down to half its condition, where it would start to lose effect and the body
- * health ({@link Wear#room}); what none of them has room for hurts it as {@code fly_into_wall}. A crash still hurts through
- * {@link BodyCrash}'s own rule until it is folded in, so it is not charged twice: only its share of the held load counts here.
+ * health ({@link Wear#room}); what none of them has room for hurts it as {@code fly_into_wall}. A crash is harmed by {@link BodyCrash},
+ * which hands its harm to {@link #harm} (step 3c), so the instant rule here reads only how the body moved ({@link GForceTrack#motion}) and
+ * a hit is not charged twice; its share of the held load still counts here.
  */
 public final class GForceBodyHarm {
     private GForceBodyHarm() {}

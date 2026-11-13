@@ -1,16 +1,27 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.flight.GForce;
+
 /**
- * How hard a crash is, in blocks a second along what was hit. Pure, so it can be unit tested. The owner's numbers: under the safe speed
- * nothing happens, and above it things grow with the square of the speed over it, as energy does, so a clip is a scratch and a head-on hit
- * at top speed is the end of a body.
+ * How hard a crash is, in blocks a second along what was hit. Pure, so it can be unit tested. The owner's numbers: harm grows with the
+ * square of the speed over the one whose impact spike is G-force's instant limit ({@link #hurtsFrom}), as energy does, so a clip is a
+ * scratch and a head-on hit at top speed takes a body's whole health; blocks break only over the safe speed, growing the same way.
  */
 public final class CrashRules {
     /** The speed where a block of hardness 1 starts to go, for a body of {@link #PLAIN_MASS}, over the safe speed. */
     private static final double BREAKING_SPEED = 10.0;
     private static final double PLAIN_MASS = 10.0;
+    private static final double TICKS_PER_SECOND = 20.0;
 
     private CrashRules() {}
+
+    /**
+     * The speed a crash harms a body from, in blocks a second: the one whose impact spike ({@link GForce#impact}) is G-force's instant
+     * {@code limit} in g (2.4 at 30 g), or {@code safe} when that limit is 0 or less, which turns the instant rule off.
+     */
+    public static double hurtsFrom(double limit, double safe) {
+        return limit > 0.0 ? GForce.speedForImpact(limit) * TICKS_PER_SECOND : safe;
+    }
 
     /** The share of a body's health a hit takes: 0 to the safe speed, then growing to {@code atTop} at the body's top speed, and on past it. */
     public static double healthShare(double speed, double topSpeed, double safe, double atTop) {
