@@ -8,6 +8,7 @@ import com.voidreclaimer.debug.showcase.Site;
 import com.voidreclaimer.debug.showcase.Wing;
 import com.voidreclaimer.registry.ModFluids;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -55,6 +56,11 @@ final class FluidsExhibit implements Exhibit {
     @Override
     public List<String> check(Site site) {
         return pedestals().check(site);
+    }
+
+    @Override
+    public Optional<String> what(Site site, BlockPos at) {
+        return pedestals().what(site, at);
     }
 
     private static Pedestals pedestals() {

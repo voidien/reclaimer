@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import com.voidreclaimer.VoidReclaimer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -14,6 +15,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -42,6 +45,41 @@ public final class Tour {
         List<Exhibit> all = Showcase.all();
         int at = all.indexOf(nearest(player));
         return all.get(Math.floorMod(at + step, all.size()));
+    }
+
+    /** The colour a gallery's projector names the piece last asked about in ({@code showcase what}). */
+    public static final int WHAT_LIT = 0xFFD54A;
+
+    /** How far {@code showcase what} looks. */
+    public static final double WHAT_REACH = 32;
+
+    /** What {@code showcase what} tells the player: a name, or why there is none. */
+    public record Answer(boolean named, String text) {}
+
+    /**
+     * The block {@code player} looks at, within {@link #WHAT_REACH}: what the exhibit whose room it is in calls it, lit on that exhibit's
+     * label ({@link Exhibit#what}). {@code siteOf} says where each exhibit stands (null: nowhere).
+     */
+    public static Answer what(ServerPlayer player, Function<Exhibit, Site> siteOf) {
+        HitResult hit = player.pick(WHAT_REACH, 1f, false);
+        if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK) {
+            return new Answer(false, "look at a block on show, within " + (int) WHAT_REACH + " blocks");
+        }
+        BlockPos at = block.getBlockPos();
+        for (Exhibit exhibit : Showcase.all()) {
+            if (exhibit.dimension() != player.level().dimension()) {
+                continue;
+            }
+            Site site = siteOf.apply(exhibit);
+            if (site == null || site.level() != player.level() || !site.bounds().isInside(at)) {
+                continue;
+            }
+            return exhibit.what(site, at)
+                    .map(name -> new Answer(true, name + " (" + exhibit.id() + ", lit on its label)"))
+                    .orElseGet(() -> new Answer(false, "the " + exhibit.id() + " exhibit names nothing at " + at.toShortString()
+                            + "; showcase tour " + exhibit.id() + " reads its label"));
+        }
+        return new Answer(false, "no exhibit stands at " + at.toShortString());
     }
 
     /** Where {@code exhibit} stands for {@code player}: where it was built if it was, else where it would be. */

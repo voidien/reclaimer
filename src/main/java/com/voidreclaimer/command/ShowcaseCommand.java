@@ -65,6 +65,7 @@ final class ShowcaseCommand {
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Stream.concat(Stream.of("next", "prev"), targets(false).stream()), builder))
                                 .executes(ctx -> tour(ctx.getSource(), StringArgumentType.getString(ctx, "where")))))
                 .then(Commands.literal("list").executes(ctx -> list(ctx.getSource())))
+                .then(Commands.literal("what").executes(ctx -> what(ctx.getSource())))
                 .then(Commands.literal("kit")
                         .executes(ctx -> kit(ctx.getSource(), "mech"))
                         .then(Commands.argument("chassis", StringArgumentType.word())
@@ -144,6 +145,17 @@ final class ShowcaseCommand {
             return 0;
         }
         return Tour.go(player, exhibit) ? 1 : 0;
+    }
+
+    private static int what(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        Tour.Answer answer = Tour.what(player, exhibit -> Tour.site(player, exhibit));
+        if (!answer.named()) {
+            source.sendFailure(Component.literal("Showcase: " + answer.text()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Showcase: " + answer.text()), false);
+        return 1;
     }
 
     private static int list(CommandSourceStack source) {
