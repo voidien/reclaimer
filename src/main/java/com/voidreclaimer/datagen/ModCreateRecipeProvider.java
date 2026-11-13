@@ -316,6 +316,10 @@ public final class ModCreateRecipeProvider implements DataProvider {
         // Pure Silicon Dust + Fine Carbon Powder -> Heated Basin -> Levitite Blend (a fluid; Aeronautics crystallises it)
         save("air/levitite_blend", SILICON, processing("create:mixing", 0, "heated",
                 List.of(item("pure_silicon_dust"), item("fine_carbon_powder")), List.of(fluidResult("aeronautics:levitite_blend", BUCKET_QUARTER))));
+        // Silicon-Carbide Slurry -> Heated Basin -> Levitite Blend (owner, 2026-11-13, row n1112z-levitite-design (a)): the slurry holds
+        // the same dust and powder, so a hopper's feeding order no longer matters. Slurry for the Tile and the Coating is mixed unheated.
+        save("air/levitite_blend_from_slurry", SILICON, processing("create:mixing", 0, "heated",
+                List.of(item("silicon_carbide_slurry")), List.of(fluidResult("aeronautics:levitite_blend", BUCKET_QUARTER))));
     }
 
     private static JsonObject resultOf(String id) {

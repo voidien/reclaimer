@@ -944,7 +944,7 @@
   "jei.void_reclaimer.fabricating.job": "%s energy, %s s",
   "jei.void_reclaimer.freezing": "Fan Freezing",
   "jei.void_reclaimer.freezing.how": "Fan through Powder Snow",
-  "jei.void_reclaimer.levitite_blend": "Mixed in a heated Basin from Pure Silicon Dust and Fine Carbon Powder. Put the powder in first, or both together: fed the dust alone, the Basin melts it into Liquid Silicon, and that with the powder then makes Silicon-Carbide Slurry instead.",
+  "jei.void_reclaimer.levitite_blend": "Mixed in a heated Basin from Pure Silicon Dust and Fine Carbon Powder, in either order, or from Silicon-Carbide Slurry alone. A heated Basin turns any slurry in it into the blend, so mix slurry for tiles and coatings without heat.",
   "jei.void_reclaimer.time": "%s s",
   "jei.void_reclaimer.unlock": "Unlocked by: %s",
   "key.categories.void_reclaimer": "Void Reclaimer",

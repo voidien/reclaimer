@@ -61,7 +61,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Aeronautics:** keep block-built ships as extras (Phase 7b: Space Thruster, Helm; mobile stations, cargo haulers). The Starship stays the player's body (Ship size class). The doc never mentions Aeronautics.
 - **Act II setting:** the planet is `ruined_earth`; the Overworld, Nether and End stay locked. The Dyson Sphere work stays in `deep_space`.
 - **Sectors:** each of the 16 cells of the 4x4 grid is one Spire's area: 256x256 centered on its 128-block pulse, so 16 Spires cover the planet.
-- **Silicon-Carbide Coating:** Silicon-Carbide Slurry + Carbon Composite Plate in a Basin, then a Press (Create basin compacting) makes 2 coatings (`carbonChain` toggle).
+- **Silicon-Carbide Coating:** Silicon-Carbide Slurry + Carbon Composite Plate in a Basin, then a Press (Create basin compacting) makes 2 coatings (`carbonChain` toggle). Slurry is mixed in an unheated Basin: a heated one turns it into Levitite Blend (`air/levitite_blend_from_slurry`, owner 2026-11-13).
 - **Answered later the same day:** the Zero-G Precision Frame steps (Graphite, sheet, press; 2 loops), the truss counts (tier 3 at 50, tier 4 at 2000), the Catalyst Core order (sensor base, wafer, propellant, press), and the Starship: one milestone from the nebula chains (the Ship frame unlocks when the AI has made one item from each of the four chains: Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell, Micro-Alloy Sheet). Built since: the Starship milestone (`Milestones.STARSHIP`).
 
 **Phase 8: Zero-G Frame, payloads and machinery recipes (2026-10-29)**
