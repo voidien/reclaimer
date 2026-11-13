@@ -1,2 +1,0 @@
-## The full CI on 809c8262: green (2026-11-13)
-- The T14 ran `tools/ci-local.sh` on 809c8262 (i186's per-job ids, with i019's lookup trap and i118's probe and drone halves before it): all 37 steps green in 1938 s, finished 09:45 CST (build 34 s, tools 5 s, GameTests 470 s, datagen 14 s, Aeronautics 171 s, the aero restarts, then the 32 restart tests in one lane, 1244 s). `HANDOFF.md`'s full CI line names it, and "Code merges since" counts the game-code merges after it: i146, i016 and i099, so 3 (i029's crash test and the T14's ci-due-codec are tools only).

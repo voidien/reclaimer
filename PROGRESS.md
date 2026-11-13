@@ -4920,6 +4920,9 @@ Tests: `LookupTrapTest` (8 unit tests: caller choice, `kind`, the table); `Looku
 - Tests: GameTest `ThrusterGameTests.touchingThrustersShareTheirCharge` (an RCS jet with a full buffer, a jet beside it, an Ion Thruster beyond that, and a jet past a gap, none firing, ticked by the level for 41 ticks): the second jet and the Ion Thruster get charge, the one past the gap none, and the three hold what the first had. Seen to fail (`tools/fault.py`, 3 of 3 caught): with no `share` call the second jet got nothing (`[2000, 0, 0, 0]`); sharing only RCS to RCS, the Ion Thruster got nothing (`[1000, 1000, 0, 0]`); with the giver keeping what it gave, charge was made (`[2000, 1875, 1375, 0]`).
 - Not checked in the client: no picture changed. In-game check: on a ship, put four RCS jets in a cluster with a cable (or a Create Crafts & Additions connector) on one; the goggles on the others show their charge filling within a few seconds, and they fire from a Helm.
 
+## The full CI on 809c8262: green (2026-11-13)
+- The T14 ran `tools/ci-local.sh` on 809c8262 (i186's per-job ids, with i019's lookup trap and i118's probe and drone halves before it): all 37 steps green in 1938 s, finished 09:45 CST (build 34 s, tools 5 s, GameTests 470 s, datagen 14 s, Aeronautics 171 s, the aero restarts, then the 32 restart tests in one lane, 1244 s). `HANDOFF.md`'s full CI line names it, and "Code merges since" counts the game-code merges after it: i146, i016 and i099, so 3 (i029's crash test and the T14's ci-due-codec are tools only).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
