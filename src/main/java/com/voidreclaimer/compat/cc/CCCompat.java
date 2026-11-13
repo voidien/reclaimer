@@ -55,6 +55,9 @@ public final class CCCompat {
                     com.voidreclaimer.registry.ModBlocks.SLIDING_HATCH.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new IrisHatchPeripheral(level, pos),
                     com.voidreclaimer.registry.ModBlocks.IRIS_HATCH.get());
+            // A data core and a log shard are disks to a disk drive (CC track, item 5): the logs the world has decoded of their kind, as files.
+            event.registerItem(dan200.computercraft.api.media.MediaCapability.get(), (stack, context) -> ArchiveMedia.INSTANCE,
+                    com.voidreclaimer.registry.ModItems.DATA_CORE.get(), com.voidreclaimer.registry.ModItems.DATA_SHARD.get());
         }
 
         static void register() {
