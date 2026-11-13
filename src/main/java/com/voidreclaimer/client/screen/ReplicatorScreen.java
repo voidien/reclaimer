@@ -18,6 +18,7 @@ import com.voidreclaimer.replicator.Milestones;
 import net.minecraft.resources.ResourceKey;
 import com.voidreclaimer.replicator.ReplicatorData;
 import com.voidreclaimer.replicator.ReplicatorJob;
+import com.voidreclaimer.replicator.ReplicatorLogic;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -90,7 +91,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private boolean draggingBar;
     private double grab;
     private Start start = Start.RECIPES;
-    /** Queue position being dragged (never 0, the running job), or -1. */
+    /** Queue position the drag began at (never 0, the running job), or -1. Where the job is now is looked up by {@link #dragJob}. */
     private int dragFrom = -1;
     /** The dragged job, noted as the drag starts, so a queue that moves on during the drag still moves that job, or nothing. */
     @Nullable
@@ -838,17 +839,20 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int width = WIDTH - LIST_WIDTH - 28;
         graphics.drawString(font, Component.translatable("replicator.void_reclaimer.queue", data.jobs().size(), ReplicatorData.MAX_JOBS), x, y, Kit.ACCENT, false);
         y += 12;
-        if (dragFrom >= data.jobs().size()) {
+        // The dragged job where it is now, by its id: a queue that moved on during the drag shades and lifts that job, not the next one.
+        int dragAt = dragFrom >= 0 && dragJob != null ? ReplicatorLogic.named(data.jobs(), dragFrom, dragJob.recipe(), dragJob.id()) : -1;
+        if (dragAt < 0) {
             dragFrom = -1;
+            dragJob = null;
         }
-        int dropAt = dragFrom >= 0 ? dropIndex(mouseY, data.jobs().size()) : -1;
+        int dropAt = dragAt >= 0 ? dropIndex(mouseY, data.jobs().size()) : -1;
         for (int i = 0; i < data.jobs().size(); i++) {
             ReplicatorJob job = data.jobs().get(i);
-            if (i == dragFrom) {
+            if (i == dragAt) {
                 graphics.fill(x - 2, y - 1, x + width, y + 16, 0x66000000);
             }
-            if (dropAt == i && dropAt != dragFrom) {
-                int lineY = dropAt > dragFrom ? y + 17 : y - 1;
+            if (dropAt == i && dropAt != dragAt) {
+                int lineY = dropAt > dragAt ? y + 17 : y - 1;
                 graphics.fill(x - 2, lineY, x + width, lineY + 1, Kit.ACCENT);
             }
             boolean ringed = i < jobRows.size() && jobRows.get(i).ringed();
@@ -881,8 +885,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             graphics.drawString(font, "x", cancelX + 2, y + 4, hover || ringed ? Kit.CAUTION : Kit.DIM, false);
             y += 18;
         }
-        if (dragFrom >= 0 && dragFrom < data.jobs().size()) {
-            graphics.renderItem(data.jobs().get(dragFrom).result(), mouseX - 8, mouseY - 8);
+        if (dragAt >= 0) {
+            graphics.renderItem(data.jobs().get(dragAt).result(), mouseX - 8, mouseY - 8);
         } else if (data.jobs().size() > 2) {
             // Under the last job: beside the title it ran out of the panel. Five jobs still leave a line above the output.
             graphics.drawString(font, cut(Component.translatable("replicator.void_reclaimer.drag_hint").getString(), width), x, y + 1, Kit.DIM, false);
@@ -1039,11 +1043,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         LocalPlayer player = Minecraft.getInstance().player;
         if (dragFrom >= 0 && player != null) {
-            int target = dropIndex(mouseY, player.getData(ModAttachments.REPLICATOR).jobs().size());
-            if (target != dragFrom && dragJob != null) {
-                PacketDistributor.sendToServer(ReplicatorActionPayload.move(dragFrom, target, dragJob));
+            List<ReplicatorJob> jobs = player.getData(ModAttachments.REPLICATOR).jobs();
+            int target = dropIndex(mouseY, jobs.size());
+            // Sent from where the job is now in this queue, not where the drag began, so the server counts a queue that moved on once.
+            int from = dragJob == null ? -1 : ReplicatorLogic.dragged(jobs, dragFrom, dragJob, target);
+            if (from >= 0) {
+                PacketDistributor.sendToServer(ReplicatorActionPayload.move(from, target, dragJob));
             }
             dragFrom = -1;
+            dragJob = null;
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);

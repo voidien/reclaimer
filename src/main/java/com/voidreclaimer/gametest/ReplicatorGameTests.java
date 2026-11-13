@@ -514,7 +514,7 @@ public final class ReplicatorGameTests {
             helper.assertTrue(Replicator.queue(player, ITEMS_TOO) == ReplicatorLogic.QueueResult.QUEUED, "not queued the third time");
             ReplicatorData data = Replicator.data(player);
             ReplicatorJob job = data.jobs().get(0);
-            Replicator.store(player, data.withJobs(List.of(new ReplicatorJob(job.recipe(), job.results(), job.paid(), job.items(), job.paidBy(), job.total() - 1, job.total()))));
+            Replicator.store(player, data.withJobs(List.of(job.withProgress(job.total() - 1))));
             player.doTick();
             player.doTick();
             helper.assertTrue(held(player, net.minecraft.world.item.Items.DIAMOND) == 1, "no result");
@@ -536,8 +536,7 @@ public final class ReplicatorGameTests {
             // Skip to the last tick of the 80 s job.
             ReplicatorData data = Replicator.data(player);
             ReplicatorJob job = data.jobs().get(0);
-            Replicator.store(player, data.withJobs(List.of(new ReplicatorJob(job.recipe(), job.results(), job.paid(), job.items(), job.paidBy(),
-                    job.total() - 1, job.total()))));
+            Replicator.store(player, data.withJobs(List.of(job.withProgress(job.total() - 1))));
             player.doTick();
             player.doTick();
             helper.assertTrue(countOf(player, ModItems.DRONE_HULL.get().getDefaultInstance()) == 1, "hull not delivered");

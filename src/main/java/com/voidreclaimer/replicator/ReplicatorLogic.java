@@ -144,21 +144,43 @@ public final class ReplicatorLogic {
     }
 
     /**
-     * Where in {@code jobs} the job a screen's cancel or move named is now, or -1 when it is gone (i186): the job with {@code id}, wherever the
-     * queue has moved it. A job saved before jobs had ids is named by its place and recipe instead ({@code index} and {@code recipe}, the
-     * job the screen showed there): a click on a queue that has moved on finds nothing rather than the job behind it, unless that one makes
-     * the same thing. A click with no id never names a job that has one.
+     * Where in {@code jobs} the job a screen's cancel or move named is now, or -1 when it is gone (i186): the job with {@code id} and
+     * {@code recipe}, wherever the queue has moved it (an id whose job makes something else names nothing). A job saved before jobs had ids
+     * is named by its place and recipe instead ({@code index} and {@code recipe}, the job the screen showed there): a click on a queue that
+     * has moved on finds nothing rather than the job behind it, unless that one makes the same thing. A click with no id never names a job
+     * that has one.
      */
     public static int named(List<ReplicatorJob> jobs, int index, ResourceLocation recipe, int id) {
         if (id != ReplicatorJob.NO_ID) {
             for (int i = 0; i < jobs.size(); i++) {
                 if (jobs.get(i).id() == id) {
-                    return i;
+                    return jobs.get(i).recipe().equals(recipe) ? i : -1;
                 }
             }
             return -1;
         }
         return index >= 0 && index < jobs.size() && jobs.get(index).id() == ReplicatorJob.NO_ID && jobs.get(index).recipe().equals(recipe) ? index : -1;
+    }
+
+    /**
+     * Where a drag of {@code dragJob}, which the screen showed at {@code dragFrom} when the drag began, moves from when it is dropped on queue
+     * place {@code row}, as the screen holds the queue now ({@code jobs}); or -1 when there is nothing to send: the job has gone, it is the
+     * running job now, or it was dropped on its own row. The job is looked up where it is now ({@link #named}), so a queue that moved on
+     * during the drag is counted here once, and the server makes up only for what moved while the move was on its way ({@link #moveNamed}).
+     */
+    public static int dragged(List<ReplicatorJob> jobs, int dragFrom, ReplicatorJob dragJob, int row) {
+        int at = named(jobs, dragFrom, dragJob.recipe(), dragJob.id());
+        return at >= 1 && row != at ? at : -1;
+    }
+
+    /**
+     * Moves the job a screen named ({@link #named}) from {@code from}, where the screen saw it, to {@code to}. When the queue has moved on
+     * since, the target moves with it: a job that went up one place because the one ahead finished still goes where the player put it among
+     * the others. Returns {@code data} itself when the job is gone or nothing moves.
+     */
+    public static ReplicatorData moveNamed(ReplicatorData data, int from, int to, ResourceLocation recipe, int id) {
+        int at = named(data.jobs(), from, recipe, id);
+        return at < 0 ? data : reorder(data, at, Math.clamp((long) to + at - from, 0, data.jobs().size()));
     }
 
     /**

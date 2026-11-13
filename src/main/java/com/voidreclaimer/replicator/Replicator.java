@@ -153,13 +153,17 @@ public final class Replicator {
     }
 
     /**
-     * Moves the job the screen named (as {@link #cancel(ServerPlayer, int, ResourceLocation, int)}) from {@code from}, where the screen saw it,
-     * to {@code to}. When the queue has moved on, the target moves with it: a job that went up one place because the one ahead finished
-     * still goes where the player put it among the others.
+     * Moves the job the screen named (as {@link #cancel(ServerPlayer, int, ResourceLocation, int)}) from {@code from}, where the screen saw it
+     * as it sent the move, to {@code to} ({@link ReplicatorLogic#moveNamed}). Returns whether the queue changed.
      */
     public static boolean move(ServerPlayer player, int from, int to, ResourceLocation recipe, int id) {
-        int at = ReplicatorLogic.named(data(player).jobs(), from, recipe, id);
-        return at >= 0 && move(player, at, to + (at - from));
+        ReplicatorData data = data(player);
+        ReplicatorData moved = ReplicatorLogic.moveNamed(data, from, to, recipe, id);
+        if (moved == data) {
+            return false;
+        }
+        store(player, moved);
+        return true;
     }
 
     /** Moves queued job {@code from} to {@code to} (see {@link ReplicatorLogic#reorder}). Returns whether the queue changed. */

@@ -112,6 +112,33 @@ class ReplicatorLogicTest {
         assertEquals(-1, ReplicatorLogic.named(old, 3, recipe("b"), ReplicatorJob.NO_ID), "past the end");
         assertEquals(-1, ReplicatorLogic.named(old, -1, recipe("b"), ReplicatorJob.NO_ID), "before the start");
         assertEquals(-1, ReplicatorLogic.named(old, 1, recipe("b"), 20), "a click with an id never names a job saved without one");
+        assertEquals(-1, ReplicatorLogic.named(jobs, 2, recipe("a"), 30), "an id whose job makes something else names nothing");
+    }
+
+    @Test
+    void aDragThatSpansASyncCountsTheQueueMovingOnce() {
+        ReplicatorJob a = job("a").withId(1), b = job("b").withId(2), c = job("c").withId(3), d = job("d").withId(4), e = job("e").withId(5);
+        // The player grabs C at 2 in [A,B,C,D,E]; A finishes during the drag, so the screen holds [B,C,D,E] when C is dropped below E (3).
+        List<ReplicatorJob> now = List.of(b, c, d, e);
+        int from = ReplicatorLogic.dragged(now, 2, c, 3);
+        assertEquals(1, from, "sent from where C is now, not where the drag began");
+        assertEquals(List.of(2, 4, 5, 3), ids(ReplicatorLogic.moveNamed(UNLOCKED.withJobs(now), from, 3, c.recipe(), c.id())), "C goes below E");
+        assertEquals(-1, ReplicatorLogic.dragged(now, 3, d, 2), "D, grabbed at 3, dropped on its own row (2 now): nothing to send");
+        assertEquals(-1, ReplicatorLogic.dragged(now, 1, a, 2), "a job that has gone sends nothing");
+        assertEquals(-1, ReplicatorLogic.dragged(List.of(c, d, e), 2, c, 2), "a job that is running now sends nothing");
+        // A move on its way while the server's queue moves on: D, sent from 2 to 3 in [B,C,D,E], lands after B finished.
+        assertEquals(List.of(3, 5, 4), ids(ReplicatorLogic.moveNamed(UNLOCKED.withJobs(List.of(c, d, e)), 2, 3, d.recipe(), d.id())),
+                "D still goes last");
+        assertEquals(List.of(2, 4, 5, 3), ids(ReplicatorLogic.moveNamed(UNLOCKED.withJobs(now), 0, Integer.MAX_VALUE, c.recipe(), c.id())),
+                "a far target means last, and never wraps round");
+        // A job saved before ids: by its place and recipe, so a queue that moved on ends the drag.
+        List<ReplicatorJob> old = List.of(job("a"), job("b"), job("c"));
+        assertEquals(1, ReplicatorLogic.dragged(old, 1, job("b"), 2), "an old job where the drag began");
+        assertEquals(-1, ReplicatorLogic.dragged(List.of(job("b"), job("c")), 1, job("b"), 1), "an old job whose queue moved on");
+    }
+
+    private static List<Integer> ids(ReplicatorData data) {
+        return data.jobs().stream().map(ReplicatorJob::id).toList();
     }
 
     @Test

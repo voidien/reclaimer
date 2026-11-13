@@ -2,6 +2,7 @@ package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.replicator.ReplicatorData;
 import com.voidreclaimer.replicator.ReplicatorJob;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
@@ -81,6 +82,10 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
             }
             case COLLECT -> Replicator.collect(player);
             case MOVE -> {
+                // A screen only sends places inside the queue; anything else is a broken or forged packet.
+                if (index < 0 || index >= ReplicatorData.MAX_JOBS || to < 0 || to >= ReplicatorData.MAX_JOBS) {
+                    return false;
+                }
                 return recipe.map(id -> Replicator.move(player, index, to, id, job)).orElse(false);
             }
         }

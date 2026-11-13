@@ -1405,7 +1405,8 @@ public final class ModCommands {
         }
         java.util.List<com.voidreclaimer.replicator.ReplicatorJob> jobs = new java.util.ArrayList<>(data.jobs());
         jobs.add(new com.voidreclaimer.replicator.ReplicatorJob(VoidReclaimer.id("replicator/unreadable"), java.util.List.of(),
-                com.voidreclaimer.replicator.DustCost.NONE, java.util.List.of(), Optional.empty(), 0, 200));
+                com.voidreclaimer.replicator.DustCost.NONE, java.util.List.of(), Optional.empty(), 0, 200)
+                .withId(com.voidreclaimer.replicator.ReplicatorLogic.freshId(data.jobs(), player.getRandom().nextInt())));
         Replicator.store(player, data.withJobs(jobs));
         source.sendSuccess(() -> Component.literal("Queued a job that can't be read back for " + player.getScoreboardName()), true);
         return 1;

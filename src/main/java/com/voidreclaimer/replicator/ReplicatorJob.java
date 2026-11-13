@@ -127,6 +127,11 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
         return !items.isEmpty() || !unreadItems.isEmpty();
     }
 
+    /** This job at {@code progress} ticks of its {@link #total}, keeping its id and what it keeps unread (a test skipping ahead). */
+    public ReplicatorJob withProgress(int progress) {
+        return new ReplicatorJob(recipe, results, paid, items, paidBy, progress, total, unreadResults, unreadItems, id);
+    }
+
     ReplicatorJob advanced(int steps) {
         return new ReplicatorJob(recipe, results, paid, items, paidBy, Math.min(total, progress + steps), total, unreadResults, unreadItems, id);
     }
