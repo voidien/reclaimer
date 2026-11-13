@@ -271,6 +271,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **An in-world way to pin a Holo Projector's readout** (i036): today only CC and the debug command pin it. A wrench click on the projector, then on the block, would let a player without a computer do it; on the Running page as `n1113k-i036-pin-cc-only`.
 - **A ship with no roll authority can be rolled and not stopped (T14, seen at the Helm of `scene ship`, 2026-11-13):** `debug helm` there says "Authority ... roll 0", yet Q and E roll the ship at 54.4 degrees a second, and the spin stays at 54.4 for many seconds after the keys come up, with the dampener on (the HUD attitude keeps turning: roll +11 to +22 and pitch -27 to -81 within a minute). A pilot of a ship with no roll thrusters would tumble with no way to stop. Not looked into further: it may be only the test ship (an RCS jet or two); the "Wanted turn" roll also stays at the last key's value after release, which may be the trace holding its last sample. A look at `AimController` and the Helm's input on key-up would say.
 - **Say why a pinned readout is blank** (i036, 2026-11-13): while the pinned block is gone or is not the readout's kind, the hologram shows nothing and the goggles still say "Reads the block at x, y, z from it". A dim "nothing there to read" under it, in the goggles or on the hologram, would tell a player the pin is why.
+- **Turn a pin with its contraption** (i036, 2026-11-13): implementing Create's `TransformableBlockEntity` on the Holo Projector would turn the pin's offset with a contraption's rotation (and mirror), so a pinned readout on a bearing or a gantry keeps its block. Small, but it needs a contraption GameTest.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -5017,6 +5018,9 @@ A script for the test client that does what the idea asked, in one command: buil
 
 ## i036: the pinned readout seen in the game (2026-11-13)
 - Checked in the headless client at 16a5cefa: a Holo Projector at 0, 100, 3 showing `backup_core`, with Backup Cores at 3, 0, 0 and -2, 0, 0 from it. `holo 0 100 3 pin 3 0 0` showed the core's lines, and both the goggles and Jade said "Reads the block at 3, 0, 0 from it"; `pin 0 0 0` was refused in red with "Pin a block other than the projector, within the readout range.". With the pinned core broken the hologram went blank and did not move to the core at -2; after `unpin` it read that core and the goggles line went away.
+
+## i036: a known limit of the readout pin (2026-11-13)
+- Found reading the merged diff again: a Create contraption that turns a pinned Holo Projector and its block keeps the pin's offset unturned, so after a quarter turn the readout reads another block (or nothing). A Sable vessel is not affected: its plot turns as a whole. Written into `docs/design/plans.md` beside the pin; not fixed.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
