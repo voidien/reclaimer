@@ -4,11 +4,15 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
+import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationCoreBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -34,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  * That one shows a picture of a screen on made-up numbers, and a click in it reaches no menu the server knows, so its buttons do
  * nothing. This one places the real block, in air only, fills it with made-up contents and opens its real menu, so every button, slot
  * and order works as the player's would. The block stays where it is put; breaking it clears the test. Only blocks whose menu reads
- * its own block entity are here: the screens that read a station, a seat or a shell need that scene built, and stay pictures.
+ * its own block entity are here: the Monolith's (a village round it) and the Shell Picker's (a seat with shells) need that scene built, and stay pictures.
  */
 public final class DebugMenus {
     /** How far in front of the eyes the block goes when no place is given, in blocks. */
@@ -58,7 +62,13 @@ public final class DebugMenus {
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself, a sphere at its largest radius, with no energy (debug charge switches it on)",
                     ModBlocks.GRAVITY_GENERATOR, (level, pos, entity) -> gravityGenerator(entity, false)),
             new Entry("artificial_mass", "an Artificial Mass at 65% with no energy, so it pulls nothing (debug charge switches it on)", ModBlocks.ARTIFICIAL_MASS,
-                    (level, pos, entity) -> ((ArtificialMassBlockEntity) entity).setMass(0.65)));
+                    (level, pos, entity) -> ((ArtificialMassBlockEntity) entity).setMass(0.65)),
+            new Entry("probe", "a Probe Launcher with a Relay, a casing, all twelve coils, a full buffer and its aim 3,000 blocks east and 2,000 south; it has no rotation, so its status says so until a shaft turns it",
+                    ModBlocks.PROBE_LAUNCHER, DebugMenus::probe),
+            new Entry("station_core", "a Station Core named as long as a name goes, with a dozen stacks in its chest and a gold ingot in a far slot, which a station this small keeps closed",
+                    ModBlocks.STATION_CORE, DebugMenus::stationCore),
+            new Entry("station_anchor", "a Station Anchor named as long as a name goes, with a full buffer, ten stacks in its chest and a gold ingot in a far slot, which a station this small keeps closed",
+                    ModBlocks.STATION_ANCHOR, DebugMenus::stationAnchor));
 
     private DebugMenus() {}
 
@@ -154,6 +164,50 @@ public final class DebugMenus {
             fabricator.setPattern(slot, laid.get(slot));
         }
         fabricator.energy().receiveEnergy(fabricator.energyCapacity(), false);
+    }
+
+    /** A launcher ready to be aimed and fired but for its shaft: payload, casing, every coil and a full buffer, with its aim in the middle of its reach. */
+    private static void probe(ServerLevel level, BlockPos pos, BlockEntity entity) {
+        ProbeLauncherBlockEntity launcher = (ProbeLauncherBlockEntity) entity;
+        launcher.payload().setStackInSlot(0, new ItemStack(ModItems.RELAY.get()));
+        launcher.casings().setStackInSlot(0, new ItemStack(ModItems.PROBE_CASING.get()));
+        for (int coil = 0; coil < ProbeLauncherBlockEntity.COIL_SLOTS; coil++) {
+            launcher.coils().setStackInSlot(coil, new ItemStack(ModItems.LAUNCHER_COIL.get()));
+        }
+        launcher.energy().receiveEnergy(launcher.energyCapacity(), false);
+        launcher.setTarget(pos.offset(3_000, 0, 2_000));
+    }
+
+    /** What a chest is stocked with: some stacks of different sizes, so the slot frames show with things in them. */
+    private static ItemStack stocked(int slot) {
+        ItemStack[] pool = {new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.COPPER_INGOT, 48), new ItemStack(Items.REDSTONE, 37),
+                new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.OAK_LOG, 7), new ItemStack(Items.BREAD, 1)};
+        return pool[slot % pool.length].copy();
+    }
+
+    /** A name as long as a station's goes, so the screens fit it to the room beside their buttons. */
+    static final String LONG_NAME = "Hadar Deep Orbital Foundry Complex";
+
+    /** The slot that holds gold, far past what a station of one block opens: the screen has to page to it. */
+    public static final int FAR_SLOT = 100;
+
+    private static void stationCore(ServerLevel level, BlockPos pos, BlockEntity entity) {
+        StationCoreBlockEntity core = (StationCoreBlockEntity) entity;
+        core.setStationName(LONG_NAME);
+        for (int slot = 0; slot < 12; slot++) {
+            core.setItem(slot, stocked(slot));
+        }
+        core.setItem(FAR_SLOT, new ItemStack(Items.GOLD_INGOT, 5));
+    }
+
+    private static void stationAnchor(ServerLevel level, BlockPos pos, BlockEntity entity) {
+        StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) entity;
+        anchor.setStationName(LONG_NAME);
+        for (int slot = 0; slot < 10; slot++) {
+            anchor.chest().setStackInSlot(slot, stocked(slot));
+        }
+        anchor.chest().setStackInSlot(FAR_SLOT, new ItemStack(Items.GOLD_INGOT, 5));
+        anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
     }
 
     /** A box field at the largest size and full push, or a sphere pulling to itself, left with no energy. */
