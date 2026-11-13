@@ -8,7 +8,7 @@ Read `docs/debug-commands.md` first: the tool you want may already exist. Tests 
 ## In-game client checks (headless)
 **Use `tools/client-test/quick.sh`: start the client once and swap code into it.** Measured: 40 to 50 s from nothing to a settled world, 3 s from a saved edit to seeing it in the running game.
 ```
-tools/client-test/quick.sh start        # Xvfb, client, world vrtest; returns when the world is on screen
+tools/client-test/quick.sh start        # Xvfb, client, world vrtest; returns when the world is on screen; refuses while a heavy job (a verify, GameTests, the CI) holds the lock, which `quick.sh idle` says
 tools/client-test/quick.sh safe         # creative, at the arena: when the world's state must not decide the check
 tools/client-test/quick.sh window       # your own game in a real window: a method-body edit reaches it with `swap`, no restart
 tools/client-test/quick.sh swap         # compile and replace the changed classes in the running game

@@ -214,8 +214,9 @@ Runs on the client, as `/vrphoto` does.
 ### In the running game: `tools/client-test/quick.sh`
 | Command | What it does |
 |---|---|
-| `start [world]` | Starts the headless client and returns when the world has loaded. Works in any worktree, a branch's own included: a worktree without the world copies it and `options.txt` from a checkout that has them, and it refuses while another checkout's test client runs |
-| `window [world]` | Your own game in a real window |
+| `start [world]` | Starts the headless client and returns when the world has loaded. Works in any worktree, a branch's own included: a worktree without the world copies it and `options.txt` from a checkout that has them, and it refuses while another checkout's test client runs. It also refuses while a heavy job (`tools/heavy.sh`: a verify, GameTests, the full CI) holds the machine's lock, since a client started beside one ran the machine out of memory; `VR_CLIENT_ANYWAY=1` starts it anyway, and a start inside `tools/heavy.sh` goes ahead (it holds the lock itself) |
+| `window [world]` | Your own game in a real window; it refuses beside a heavy job, as `start` does |
+| `idle` | Exit status 0 when no heavy job holds the machine's lock (`tools/heavy.sh`), 1 and a line saying so when one does. What `start` and `window` ask first; `tools/test_quick_idle.py` tests it |
 | `swap` | Compiles and replaces changed classes in the running game, in about 3 s |
 | `reload` | Copies changed assets and lang in, with no screen open |
 | `shot NAME` | A screenshot to `build/client-shots/NAME.png` |
