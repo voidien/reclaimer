@@ -1092,6 +1092,11 @@ public class FabricatorGameTests {
                 var output = ItemCensus.nearby(player, 4).since(around);
                 helper.assertTrue(output.equals(java.util.Map.of("minecraft:stick", 2, ItemCensus.UNREAD + "gone_mod:item", 1)),
                         "the output changed the count by " + output);
+                // A census as wide as a far chunk that is not loaded looks for Fabricators there without loading it.
+                BlockPos far = pos.offset(0, 0, -616);
+                helper.assertTrue(level.getChunkSource().getChunkNow(far.getX() >> 4, far.getZ() >> 4) == null, "the far chunk is loaded, so this proves nothing");
+                ItemCensus.nearby(player, 640);
+                helper.assertTrue(level.getChunkSource().getChunkNow(far.getX() >> 4, far.getZ() >> 4) == null, "a census loaded a far chunk");
             } finally {
                 TestPlayers.remove(player);
                 fabricator.clearContent();
@@ -1099,6 +1104,62 @@ public class FabricatorGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * A Fabricator aboard a ship counts where the ship carries it, not where its plot is (i192, the T14's review): a census beside the
+     * ship counts the sticks in its output. In a batch of its own, as ship tests are: Sable hands a removed ship's plot to the next ship.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "census_aboard")
+    public static void theItemCensusCountsAFabricatorAboardAShip(GameTestHelper helper) {
+        net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        BlockPos pos = new BlockPos(276_600, 230, -3_000);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            AeronauticsGameTests.command(server, space, pos, "fill " + (pos.getX() - 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() - 1) + " "
+                    + (pos.getX() + 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() + 1) + " minecraft:iron_block");
+            space.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            ((FabricatorBlockEntity) space.getBlockEntity(pos)).output().insertItem(0, new ItemStack(Items.STICK, 2), false);
+            helper.startSequence()
+                    .thenExecute(() -> AeronauticsGameTests.command(server, space, pos,
+                            "sable assemble connected " + pos.getX() + " " + (pos.getY() - 1) + " " + pos.getZ()))
+                    .thenWaitUntil(() -> helper.assertTrue(aboard(space, pos) != null, "the Fabricator did not go aboard"))
+                    .thenExecute(() -> {
+                        FabricatorBlockEntity fabricator = aboard(space, pos);
+                        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+                        try {
+                            helper.assertTrue(com.voidreclaimer.ship.Ships.inPlots(space, fabricator.getBlockPos()),
+                                    "the Fabricator aboard stands at " + fabricator.getBlockPos() + ", not in a plot");
+                            var counted = ItemCensus.nearby(player, 8).counts();
+                            helper.assertTrue(counted.getOrDefault("minecraft:stick", 0) == 2, "a census beside the ship counted " + counted);
+                        } finally {
+                            TestPlayers.remove(player);
+                            fabricator.clearContent();
+                            AeronauticsGameTests.nameShip(server, space, pos);
+                            AeronauticsGameTests.removeShip(server, space, pos);
+                            space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** The Fabricator aboard a ship that carries it within three blocks of {@code pos}, or null. */
+    private static FabricatorBlockEntity aboard(ServerLevel space, BlockPos pos) {
+        for (var any : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            if (!(any instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship) || ship.isRemoved()) {
+                continue;
+            }
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(p) instanceof FabricatorBlockEntity fabricator
+                        && ship.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atCenterOf(p)).distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 3) {
+                    return fabricator;
+                }
+            }
+        }
+        return null;
     }
 
     /** The count in the "kept for a missing mod" line of what the goggles and Jade show, or -1 without the line. */

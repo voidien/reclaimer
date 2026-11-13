@@ -4,10 +4,15 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.link.BodySnapshot;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -71,7 +76,7 @@ public record ItemCensus(Map<String, Integer> counts) {
      * Items within {@code range} blocks of {@code player}: a stack on the floor has not vanished, nor has one in a Fabricator, whose
      * queued jobs took it or whose output holds it (readable or not, as {@link #of(ServerPlayer)} counts the Replicator). Entity
      * lookups only see ticking chunks; a Fabricator is counted in any chunk already loaded, and none is loaded for it. One aboard a
-     * ship stands in the ship's plot, far from the player, so it is not counted.
+     * ship counts where the ship carries it, not where its plot is (as {@code DebugCharge.near} finds blocks aboard).
      */
     public static ItemCensus nearby(ServerPlayer player, double range) {
         Map<String, Integer> counts = new HashMap<>();
@@ -87,7 +92,23 @@ public record ItemCensus(Map<String, Integer> counts) {
                     continue;
                 }
                 for (BlockEntity entity : chunk.getBlockEntities().values()) {
-                    if (entity instanceof FabricatorBlockEntity fabricator && area.contains(Vec3.atCenterOf(fabricator.getBlockPos()))) {
+                    if (entity instanceof FabricatorBlockEntity fabricator && area.contains(Vec3.atCenterOf(fabricator.getBlockPos()))
+                            && !Ships.inPlots(level, fabricator.getBlockPos())) {
+                        add(counts, fabricator);
+                    }
+                }
+            }
+        }
+        SubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container != null) {
+            for (var any : List.copyOf(container.getAllSubLevels())) {
+                if (!(any instanceof ServerSubLevel ship) || ship.isRemoved()) {
+                    continue;
+                }
+                // Only the ship's loaded plot chunks, so this loads nothing either.
+                for (BlockPos pos : Ships.blocksOf(level, ship)) {
+                    if (area.contains(ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)))
+                            && level.getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator) {
                         add(counts, fabricator);
                     }
                 }
