@@ -301,6 +301,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 None.
 None.
 None.
+None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4762,6 +4763,14 @@ Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The p
 - The other helpers that run a body (`NaniteGameTests.inLoadedArea`, `LinkReachGameTests.farShell`, `LinkSignalGameTests.linked`) already leave passing to the body.
 - The rule is in the `gametest` skill's list of traps. The i015 line leaves `docs/approved-ideas.md`.
 - Fault check: a body whose last check waits two ticks and fails now fails the test (`aPylonTakesItsCellsThroughAnyStone`, `fault.py` exit 0).
+
+## The item census counts what a Fabricator holds; "can't be read" is strict in rule 9 (i192, 2026-11-13)
+- `ItemCensus.nearby` (and so `link census`) now also counts every Fabricator within range: what its queued jobs took (not what they make, as with the Replicator) and its output, with what it can't read by id behind `unread `: a job's unread paid items, a whole job that can't be read (its `paid` list), and the output's unread items. It goes over the chunks already loaded around the area with `getChunkNow`, so it never loads one. A Fabricator aboard a ship counts where the ship carries it, not where its plot is, through each ship's loaded plot chunks (`Ships.blocksOf`, as `DebugCharge.near` does); a plot block is never counted where it stands, so nothing counts twice (the T14's review).
+- `FabricatorBlockEntity` gains `unreadJobs()` and `unreadOutput()`, copies of what it keeps as saved, for the census.
+- `link census`'s second number now says "Nearby, lying or in a Fabricator" (lang and generated `en_us.json`), and `docs/debug-commands.md` says what is counted.
+- `CLAUDE.md` extensibility rule 9 now states that "can't be read" is strict: an item with any component from a gone mod is kept whole as saved and never read without it (a default of the 2026-11-06 stretch, accepted; `docs/history/decisions-accepted.md`). Its line leaves `docs/approved-ideas.md`.
+- Tests: `FabricatorGameTests.theItemCensusCountsWhatAFabricatorHolds` (queuing moves planks from body to job and the total stays; the job read back unreadable still counts its planks by id; two sticks and a gone mod's item in the output count; a census 640 blocks wide leaves a far chunk unloaded) and `theItemCensusCountsAFabricatorAboardAShip` (in a batch of its own: two sticks in the output of a Fabricator assembled onto a ship count beside the ship).
+- Seen to fail (`tools/fault.py`, 3 of 3 caught): with Fabricators not counted, queuing showed `{minecraft:oak_planks=-2}`; with an unreadable job's `paid` skipped, the read-back job showed the same; with the unread output skipped, the output showed `{minecraft:stick=2}` alone.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
