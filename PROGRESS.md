@@ -4614,6 +4614,11 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - `tools/test_ship.sh` ships a branch with a commit by another address: it stops, names the address and lands nothing; after the printed rewrite it lands. Checked that the test fails with the check taken out.
 - Every Omen checkout now has the noreply address as its repository-local identity (`git config --local`, shared by the worktrees; the workshop repository too). The T14 was asked to do the same before its next commit. Commits already on main stay as they are: rewriting main's history was not asked for.
 
+## PROGRESS.md's "Decisions pending" holds only what is open; the fold leaves out a bare "- None." (owner, 2026-11-13)
+- The owner's answer on 2026-11-13 ("Fold skips + one prune"): the Running Decisions page is where open questions live. `PROGRESS.md`'s "Decisions pending" had 405 bullets from 2026-11-07 to 2026-11-12, every default of those stretches, nearly all answered on the page since.
+- 394 of them, with their group lines, moved word for word to `docs/history/decisions-2026-11-07-to-12.md` (95 KB), as the defaults before 2026-11-07 went to `docs/history/decisions-accepted.md` on 2026-11-08. The six bullets of the four rows still open on the page stay (Log 0004's title, who gets the Standing log and its title and hint, the census's unread lines, the hovering drone in the Charging Pad's scene). The eleven bare "- None." lines are gone.
+- `tools/progress_fold.py` leaves a note's bare "- None." (or "- None") out of the two lists; a "None:" with words after it stays. Two tests in `tools/test_progress_fold.py`; checked that the first fails with the filter taken out. `HANDOFF.md`'s running-page rule and `docs/progress/README.md` say so.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
