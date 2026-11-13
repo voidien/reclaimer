@@ -22,7 +22,10 @@ public final class RockFractureEvent extends Event implements ICancellableEvent 
         return level;
     }
 
-    /** The last block drilled out. */
+    /**
+     * The last block drilled out. For a piece that broke off earlier and splits again, this and {@link #getPiece()} are in the piece's own
+     * plot, as Sable keeps a ship's blocks; {@code Ships.shipAt} finds the piece and its pose carries them into the world.
+     */
     public BlockPos getHole() {
         return hole;
     }

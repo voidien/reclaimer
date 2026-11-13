@@ -1,7 +1,9 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.asteroid.Fracture;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.debug.ShipSpeed;
@@ -9,6 +11,13 @@ import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.motion.ClickRewind;
+import com.voidreclaimer.ship.motion.ShipHistory;
+import com.voidreclaimer.ship.motion.ShipKinematics;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,6 +38,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * Click rewind ({@code ship/motion/ClickRewind}; {@code docs/design/plans.md}, "Click rewind on fast ships"): a click on a block aboard a
@@ -164,6 +174,119 @@ public final class ClickRewindGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * PR 4: a piece that broke off a rock, drilled again, breaks off a piece of its own, which leaves through its pit however the rock is
+     * turned. The rock is the piece here: a cube with a pit in its top, assembled as a ship of that name, turned a quarter about east,
+     * drifting east and spinning about its pit's axis. Measured first: Sable sets a piece cut from a ship where its blocks were in the world, turned and
+     * moving as they were, and the push went along the world's up instead of out of the pit, so the piece hit the pit's wall and stopped
+     * (its speed out of the pit, five ticks on, was 0.16 blocks a second).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "click_rewind_fragment")
+    public static void aFragmentDrilledAgainBreaksOffAPieceOfItsOwn(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(2_900, 230, 3_300);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-12, -12, -12), pos.offset(12, 12, 12))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            // A rock 9 blocks across with a pit 7 across and 3 deep in its top: the pit's floor is a slab that can leave upwards.
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -4, -4), pos.offset(4, 4, 4))) {
+                boolean pit = Math.abs(at.getX() - pos.getX()) <= 3 && Math.abs(at.getZ() - pos.getZ()) <= 3 && at.getY() >= pos.getY() + 2;
+                if (!pit) {
+                    space.setBlock(at, ModBlocks.ASTEROID_METALLIC.get().defaultBlockState(), 2);
+                }
+            }
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+            ServerSubLevel rock = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+            BlockPos hole = BlockPos.containing(rock.logicalPose().transformPositionInverse(Vec3.atCenterOf(pos.above(2))));
+            // Rock aboard a ship that is no broken-off piece never splits.
+            rock.setName("Fragment test rock");
+            int shipsBefore = SubLevelContainer.getContainer(space).getAllSubLevels().size();
+            for (int drilled = 0; drilled < Config.ASTEROID_FRACTURE_HOLES.get(); drilled++) {
+                Fracture.drilled(space, hole);
+            }
+            helper.assertTrue(SubLevelContainer.getContainer(space).getAllSubLevels().size() == shipsBefore, "another ship's rock split");
+            rock.setName(Fracture.PIECE_NAME);
+            RigidBodyHandle.of(rock).teleport(new Vector3d(rock.logicalPose().position()), new Quaterniond().rotateX(Math.PI / 2));
+            helper.runAfterDelay(5, () -> {
+                ShipSpeed.set(rock, new Vec3(8.0, 0.0, 0.0));
+                // Spun about the pit's own axis (its up, turned to the world's south), through both centres of mass: a piece that kept
+                // none of the rock's spin would jam on the pit's corners at once. A spin across the pit pushes a leaving slab into a wall.
+                ShipSpeed.spin(rock, new Vec3(0.0, 0.0, 20.0));
+                helper.runAfterDelay(10, () -> {
+                    var ships = SubLevelContainer.getContainer(space);
+                    java.util.Set<java.util.UUID> before = new java.util.HashSet<>();
+                    ships.getAllSubLevels().forEach(ship -> before.add(ship.getUniqueId()));
+                    Vec3 holeWorld = rock.logicalPose().transformPosition(Vec3.atCenterOf(hole));
+                    Vec3 opens = rock.logicalPose().transformNormal(new Vec3(0, 1, 0));
+                    for (int drilled = 0; drilled < Config.ASTEROID_FRACTURE_HOLES.get(); drilled++) {
+                        Fracture.drilled(space, hole);
+                    }
+                    ServerSubLevel found = null;
+                    for (ServerSubLevel ship : ships.getAllSubLevels()) {
+                        if (!before.contains(ship.getUniqueId())) {
+                            found = ship;
+                        }
+                    }
+                    ServerSubLevel piece = found;
+                    helper.assertTrue(piece != null, "no piece broke off the fragment (ships " + before.size() + " to " + ships.getAllSubLevels().size() + ")");
+                    helper.assertTrue(Fracture.PIECE_NAME.equals(piece.getName()), "the new piece is named " + piece.getName());
+                    Vec3 at = ShipHistory.centreOfMass(piece);
+                    helper.assertTrue(at.distanceTo(holeWorld) < 5.0, "the piece is at " + at + ", not by the hole at " + holeWorld);
+                    // Its speed against the rock where it is: its push, out of the pit.
+                    Vec3 away = away(rock, piece);
+                    double out = away.dot(opens);
+                    double aside = away.subtract(opens.scale(out)).length();
+                    Vec3 spinOff = vec(RigidBodyHandle.of(piece).getAngularVelocity(new Vector3d())).subtract(vec(RigidBodyHandle.of(rock).getAngularVelocity(new Vector3d())));
+                    String atOnce = String.format(Locale.ROOT, "out of the pit %.2f, aside %.2f blocks a second, spin off the rock's by %.3f; the piece at %s by the hole at %s",
+                            out, aside, spinOff.length(), at, holeWorld);
+                    double startOut = inRock(rock, piece).y;
+                    helper.assertTrue(out > 0.9 && out < 3.1 && aside < 0.5, "the piece's push, against the rock: " + atOnce);
+                    helper.assertTrue(spinOff.length() < 0.05, "the piece doesn't turn with the rock: " + atOnce);
+                    helper.runAfterDelay(20, () -> {
+                        double moved = inRock(rock, piece).y - startOut;
+                        VoidReclaimer.LOGGER.info("CLICKREWIND fragment: at once, {}; a second on, {} blocks further out of the pit", atOnce, String.format(Locale.ROOT, "%.2f", moved));
+                        helper.assertTrue(moved > 0.7, "the piece is wedged: a second on it is " + moved + " blocks further out of the pit");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    @AfterBatch(batch = "click_rewind_fragment")
+    public static void afterFragment(ServerLevel level) {
+        ShipSpeedLimitGameTests.sweepRestore();
+        // The pieces go, so a later run's rocks don't count them toward the most pieces a level holds.
+        var ships = SubLevelContainer.getContainer(level.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE));
+        for (ServerSubLevel ship : List.copyOf(ships.getAllSubLevels())) {
+            var at = ship.logicalPose().position();
+            if (Fracture.PIECE_NAME.equals(ship.getName()) && Math.abs(at.x() - 2_900) < 200 && Math.abs(at.z() - 3_300) < 200) {
+                ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+            }
+        }
+    }
+
+    /** How fast {@code piece}'s centre of mass goes against the point of {@code rock} it is at, in the world. */
+    private static Vec3 away(ServerSubLevel rock, ServerSubLevel piece) {
+        RigidBodyHandle body = RigidBodyHandle.of(rock);
+        Vec3 at = ShipHistory.centreOfMass(piece);
+        Vec3 there = ShipKinematics.pointVelocity(vec(body.getLinearVelocity(new Vector3d())), vec(body.getAngularVelocity(new Vector3d())), ShipHistory.centreOfMass(rock), at);
+        return vec(RigidBodyHandle.of(piece).getLinearVelocity(new Vector3d())).subtract(there);
+    }
+
+    /** Where {@code piece}'s centre of mass is in {@code rock}'s own frame, where the pit opens up. */
+    private static Vec3 inRock(ServerSubLevel rock, ServerSubLevel piece) {
+        return rock.logicalPose().transformPositionInverse(ShipHistory.centreOfMass(piece));
+    }
+
+    private static Vec3 vec(Vector3d v) {
+        return new Vec3(v.x, v.y, v.z);
     }
 
     /** A client's aim at the top face of {@code pos}. */

@@ -28,11 +28,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import com.voidreclaimer.api.event.RockFractureEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
 /**
@@ -44,7 +46,8 @@ public final class Fracture {
     /** Holes count together within a cube of this many blocks. */
     private static final int AREA = 32;
     private static final int SMALLEST_PIECE = 8;
-    private static final String PIECE_NAME = "void_reclaimer:rock_fragment";
+    /** The name a piece that broke off goes by, as a ship. */
+    public static final String PIECE_NAME = "void_reclaimer:rock_fragment";
     private static final double SLOWEST = 1.0;
     private static final double FASTEST = 3.0;
     /** A piece is this many blocks thick. */
@@ -59,7 +62,7 @@ public final class Fracture {
 
     /** A block of rock was drilled out at {@code pos}. */
     public static void drilled(ServerLevel level, BlockPos pos) {
-        if (!Config.ASTEROID_FRACTURES.get() || Ships.inPlots(level, pos)) {
+        if (!Config.ASTEROID_FRACTURES.get() || Ships.inPlots(level, pos) && !aboardAPiece(level, pos)) {
             return;
         }
         Long2IntOpenHashMap holes = HOLES.computeIfAbsent(level.dimension(), key -> new Long2IntOpenHashMap());
@@ -67,6 +70,12 @@ public final class Fracture {
         if (holes.addTo(area, 1) + 1 >= Config.ASTEROID_FRACTURE_HOLES.get() && breakOff(level, pos)) {
             holes.remove(area);
         }
+    }
+
+    /** Whether {@code pos} is a block of a piece that broke off earlier: drilled again, it can split again. Any other ship's rock stays whole. */
+    private static boolean aboardAPiece(ServerLevel level, BlockPos pos) {
+        ServerSubLevel ship = Ships.shipAt(level, pos);
+        return ship != null && PIECE_NAME.equals(ship.getName());
     }
 
     /**
@@ -165,19 +174,33 @@ public final class Fracture {
             min = new BlockPos(Math.min(min.getX(), pos.getX()), Math.min(min.getY(), pos.getY()), Math.min(min.getZ(), pos.getZ()));
             max = new BlockPos(Math.max(max.getX(), pos.getX()), Math.max(max.getY(), pos.getY()), Math.max(max.getZ(), pos.getZ()));
         }
+        // Read before the blocks move: a piece of a piece has its hole in the plot of the piece it leaves.
+        Vec3 heard = Ships.worldCentre(level, hole);
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, piece.get(0), piece, new BoundingBox3i(min, max));
         if (ship == null) {
             return;
         }
         ship.setName(PIECE_NAME);
         RandomSource random = level.getRandom();
-        Vector3d speed = new Vector3d(way.getStepX(), way.getStepY(), way.getStepZ()).mul(SLOWEST + random.nextDouble() * (FASTEST - SLOWEST));
+        // Sable sets a piece cut from a ship where its blocks were in the world, turned and moving as they were (measured in
+        // ClickRewindGameTests), so only the push is ours, and it goes along the piece's own way out.
+        Vector3d speed = push(ship.logicalPose().orientation(), way, SLOWEST + random.nextDouble() * (FASTEST - SLOWEST));
         RigidBodyHandle handle = RigidBodyHandle.of(ship);
         if (handle != null && handle.isValid()) {
-            // No spin: in a pit a slab has no room to turn, and it would jam.
+            // No spin of its own: in a pit a slab has no room to turn, and it would jam.
             handle.addLinearAndAngularVelocity(speed, new Vector3d());
         }
-        level.playSound(null, hole, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 2.0f, 0.5f);
+        if (heard != null) {
+            level.playSound(null, heard.x, heard.y, heard.z, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 2.0f, 0.5f);
+        }
+    }
+
+    /**
+     * A piece's push, in blocks a second along the world's axes: {@code speed} along {@code way}, its way out in its own blocks' frame,
+     * turned by {@code turn}, the piece's orientation (none for a piece of a rock in the world; the turn of the piece it left otherwise).
+     */
+    public static Vector3d push(Quaterniondc turn, Direction way, double speed) {
+        return turn.transform(new Vector3d(way.getStepX(), way.getStepY(), way.getStepZ()).mul(speed), new Vector3d());
     }
 
     @SubscribeEvent
