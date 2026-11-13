@@ -1355,6 +1355,7 @@
   "message.void_reclaimer.thrusters_off.adrift": "Thrusters: OFF. You drift, and gravity sets you down.",
   "message.void_reclaimer.thrusters_on": "Thrusters: ON.",
   "message.void_reclaimer.tractor_beam.too_heavy": "Tractor Beam: that vessel is too heavy.",
+  "message.void_reclaimer.uplink.aboard": "Not aboard a vessel: the body would be left behind",
   "message.void_reclaimer.uplink.failed": "The link failed: %s",
   "message.void_reclaimer.uplink.no_shell": "No shell to link to",
   "message.void_reclaimer.uplink.taken": "This seat is in use",

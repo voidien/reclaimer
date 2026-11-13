@@ -4,6 +4,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.ship.ThrusterFuel;
+import com.voidreclaimer.hull.LightPower;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataMaps;
 import com.voidreclaimer.registry.ModFluids;
@@ -306,6 +307,39 @@ public final class ThrusterGameTests {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
             }
+        });
+    }
+
+    /**
+     * Touching electric thrusters pass charge on, as ship lights do (i099): a charged RCS jet fills the jet beside it and, through that one,
+     * the Ion Thruster beyond, so one cable feeds a cluster; a jet past a gap gets nothing, and no charge is made or lost on the way.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void touchingThrustersShareTheirCharge(GameTestHelper helper) {
+        BlockPos first = new BlockPos(62_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, first, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            List<BlockPos> at = List.of(first, first.east(), first.east(2), first.east(4));
+            level.setBlock(at.get(0), ModBlocks.RCS_THRUSTER.get().defaultBlockState(), 3);
+            level.setBlock(at.get(1), ModBlocks.RCS_THRUSTER.get().defaultBlockState(), 3);
+            level.setBlock(at.get(2), ModBlocks.ION_THRUSTER.get().defaultBlockState(), 3);
+            level.setBlock(at.get(3), ModBlocks.RCS_THRUSTER.get().defaultBlockState(), 3);
+            List<ElectricThrusterBlockEntity> row = at.stream().map(p -> (ElectricThrusterBlockEntity) level.getBlockEntity(p)).toList();
+            int full = Config.RCS_FE_BUFFER.get();
+            row.get(0).energy().receiveEnergy(full, false);
+            // No redstone, so none fires: the level ticks them, and each shares on a step of its own.
+            helper.runAfterDelay(4 * LightPower.STEP + 1, () -> {
+                List<Integer> stored = row.stream().map(ElectricThrusterBlockEntity::storedEnergy).toList();
+                try {
+                    helper.assertTrue(stored.get(1) > 0, "the jet beside a charged one got nothing: " + stored);
+                    helper.assertTrue(stored.get(2) > 0, "the Ion Thruster got nothing through the jet: " + stored);
+                    helper.assertTrue(stored.get(3) == 0, "a jet past a gap got charge: " + stored);
+                    helper.assertTrue(stored.get(0) + stored.get(1) + stored.get(2) == full, "charge was made or lost: " + stored);
+                    helper.succeed();
+                } finally {
+                    at.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                }
+            });
         });
     }
 
