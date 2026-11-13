@@ -33,6 +33,10 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue WEATHER_GAP_MAX_HOURS;
     public static final ModConfigSpec.DoubleValue CRASH_SAFE_SPEED;
     public static final ModConfigSpec.DoubleValue CRASH_AT_TOP_SPEED;
+    public static final ModConfigSpec.DoubleValue GFORCE_HELD_LIMIT;
+    public static final ModConfigSpec.DoubleValue GFORCE_INSTANT_LIMIT;
+    public static final ModConfigSpec.DoubleValue GFORCE_RISE_SECONDS;
+    public static final ModConfigSpec.DoubleValue GFORCE_FALL_SECONDS;
     public static final ModConfigSpec.BooleanValue CRASH_BREAKS_BLOCKS;
     public static final ModConfigSpec.IntValue CRASH_MOST_BLOCKS;
     public static final ModConfigSpec.DoubleValue CRASH_MORE_PAST;
@@ -544,6 +548,15 @@ public final class Config {
         CRASH_MOST_BLOCKS = BUILDER.comment("The most blocks one hit can break.").defineInRange("mostBlocks", 32, 0, 1024);
         CRASH_MORE_PAST = BUILDER.comment("Past this speed, in blocks a second, a vessel's hit breaks more than mostBlocks, in step with its speed: twice as fast, twice as many. The owner's 150.")
                 .defineInRange("morePast", 150.0, 1.0, 10_000.0);
+        BUILDER.pop();
+
+        BUILDER.comment("G-force: what a body, a mob or a helper drone feels, read like an accelerometer (1 g is vanilla's gravity). It builds up and cools down like heat. Measured and shown by /void_reclaimer debug gforce; it hurts nothing yet.").push("gforce");
+        GFORCE_HELD_LIMIT = BUILDER.comment("The load a body can hold, in g. The load follows the reading slowly (riseSeconds, fallSeconds), so a short burst stays under it.")
+                .defineInRange("heldLimit", 10.0, 0.0, 10_000.0);
+        GFORCE_INSTANT_LIMIT = BUILDER.comment("The most a body can take at once, in one tick, in g. A crash counts the speed it lost as if spent over a twentieth of a tick: 30 g is a hit at 2.4 blocks a second.")
+                .defineInRange("instantLimit", 30.0, 0.0, 10_000.0);
+        GFORCE_RISE_SECONDS = BUILDER.comment("Seconds the load takes to climb about two thirds of the way to a higher steady reading.").defineInRange("riseSeconds", 2.0, 0.0, 600.0);
+        GFORCE_FALL_SECONDS = BUILDER.comment("Seconds the load takes to fall about two thirds of the way to a lower reading.").defineInRange("fallSeconds", 3.0, 0.0, 600.0);
         BUILDER.pop();
 
         BUILDER.comment("The Helm.").push("ship");

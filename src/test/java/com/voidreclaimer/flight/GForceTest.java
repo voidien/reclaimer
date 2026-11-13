@@ -21,6 +21,16 @@ class GForceTest {
     }
 
     @Test
+    void aFieldPullsAnyWayAndEachAxisCounts() {
+        // A Gravity Generator's field can pull sideways or at a slant: falling with it reads nothing, held against it reads its strength.
+        for (Vec3 pull : new Vec3[] {new Vec3(GForce.G, 0.0, 0.0), new Vec3(0.0, 0.0, -GForce.G), new Vec3(0.6, 0.0, 0.8).scale(GForce.G)}) {
+            Vec3 before = new Vec3(0.1, 0.2, -0.3);
+            assertEquals(0.0, GForce.reading(before, before.add(pull), pull), 1e-9, "falling along " + pull);
+            assertEquals(1.0, GForce.reading(before, before, pull), 1e-9, "held against " + pull);
+        }
+    }
+
+    @Test
     void driftingInZeroGFeelsNothingAndThrustReadsAsItsAcceleration() {
         Vec3 drift = new Vec3(0.4, 0.0, -0.2);
         assertEquals(0.0, GForce.reading(drift, drift, Vec3.ZERO), 1e-9);
