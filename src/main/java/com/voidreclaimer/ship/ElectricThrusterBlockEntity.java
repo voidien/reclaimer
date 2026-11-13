@@ -11,14 +11,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.voidreclaimer.hull.LightPower;
 import com.voidreclaimer.machine.MachineGoggles;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * A thruster that runs on Forge Energy: while redstone holds the throttle open and its buffer has energy, it pushes the
  * ship it is built into, through Sable's physics tick. The energy comes from any energy mod, through the standard
- * capability. A short supply gives a proportional push. The server tick decides the force; the physics tick only reads
- * it. The subclasses set the numbers.
+ * capability, or from a touching electric thruster with more. A short supply gives a proportional push. The server tick decides
+ * the force; the physics tick only reads it. The subclasses set the numbers.
  */
 public abstract class ElectricThrusterBlockEntity extends BlockEntity implements BlockEntitySubLevelActor, ThrusterLike,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
@@ -99,6 +100,32 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         tellClients(level, pos, state, thruster);
         thruster.firedAt = level.getGameTime();
         thruster.fire();
+        // Thrusters share at different ticks, by where they are, as ship lights do, so a ship's worth never works on the same tick.
+        if (Math.floorMod(level.getGameTime() + pos.asLong(), LightPower.STEP) == 0) {
+            thruster.share(level, pos);
+        }
+    }
+
+    /**
+     * Hands charge on to each touching electric thruster (Ion or RCS) with less, by the ship lights' rule ({@link LightPower#share}: half
+     * the difference, so it only runs downhill), so one cable feeds a cluster of jets (i099). A gap breaks it.
+     */
+    private void share(Level level, BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            if (stored <= 1) {
+                return;
+            }
+            BlockPos next = pos.relative(direction);
+            if (level.isLoaded(next) && level.getBlockEntity(next) instanceof ElectricThrusterBlockEntity other) {
+                int moved = LightPower.share(stored, other.stored, other.feBuffer() - other.stored);
+                if (moved > 0) {
+                    stored -= moved;
+                    other.stored += moved;
+                    setChanged();
+                    other.setChanged();
+                }
+            }
+        }
     }
 
     /** Sets the force for the throttle it has now, and pays for it. */
