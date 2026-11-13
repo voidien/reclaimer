@@ -105,8 +105,48 @@ public final class ReplicatorGameTests {
     }
 
     /**
-     * A job whose result can't be read back (its item's mod gone, say) gives back the dust and items it took, as a cancel does, rather
-     * than finishing and making nothing.
+     * A job whose results are all a gone mod's (kept as saved) waits behind the job that can be made, keeping what it took, and is still
+     * there once that job is done; a cancel gives back what it took (i146).
+     */
+    @GameTest(template = "empty")
+    public static void aJobFromAGoneModWaitsBehindTheOthers(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 43_000.5, 80, 600.5);
+        try {
+            player.setData(ModAttachments.DUST, DustData.of(1, 1, 0, 0));
+            net.minecraft.nbt.CompoundTag gone = com.voidreclaimer.debug.UnreadReadout.unreadableItem(false);
+            ReplicatorJob waiting = new ReplicatorJob(VoidReclaimer.id("replicator/gone"), java.util.List.of(), DustCost.of(4, 3, 0, 0),
+                    java.util.List.of(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3)), java.util.Optional.empty(), 0, 20,
+                    java.util.List.of(gone), java.util.List.of()).withId(11);
+            ReplicatorJob ready = new ReplicatorJob(VoidReclaimer.id("replicator/stone"), java.util.List.of(new ItemStack(net.minecraft.world.item.Items.STONE, 2)),
+                    DustCost.NONE, java.util.List.of(), java.util.Optional.empty(), 18, 20).withId(12);
+            Replicator.store(player, Replicator.data(player).withJobs(java.util.List.of(waiting, ready)));
+            player.doTick();
+            helper.assertTrue(Replicator.data(player).jobs().stream().map(ReplicatorJob::id).toList().equals(java.util.List.of(12, 11)),
+                    "the waiting job didn't go behind: " + Replicator.data(player).jobs());
+            for (int i = 0; i < 6; i++) {
+                player.doTick();
+            }
+            String facts = "queue " + Replicator.data(player).jobs() + ", dust " + player.getData(ModAttachments.DUST) + ", iron "
+                    + countOf(player, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT)) + ", stone " + countOf(player, new ItemStack(net.minecraft.world.item.Items.STONE));
+            helper.assertTrue(countOf(player, new ItemStack(net.minecraft.world.item.Items.STONE)) == 2, "the job behind it was not made: " + facts);
+            java.util.List<ReplicatorJob> left = Replicator.data(player).jobs();
+            helper.assertTrue(left.size() == 1 && left.get(0).id() == 11 && left.get(0).unreadResults().size() == 1,
+                    "the waiting job didn't stay, with its gone result: " + facts);
+            helper.assertTrue(countOf(player, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT)) == 0
+                    && Math.abs(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - 1f) < 1e-4, "it gave back what it took: " + facts);
+            helper.assertTrue(Replicator.cancel(player, 0), "no cancel");
+            helper.assertTrue(countOf(player, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT)) == 3
+                    && Math.abs(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - 5f) < 1e-4,
+                    "a cancel didn't give back what it took: dust " + player.getData(ModAttachments.DUST));
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A job that makes nothing at all, readable or not, can never finish: it gives back the dust and items it took, as a cancel does,
+     * when it reaches the front. (One whose results are a gone mod's waits instead, above.)
      */
     @GameTest(template = "empty")
     public static void anUnreadableJobGivesBackWhatItTook(GameTestHelper helper) {

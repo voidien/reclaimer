@@ -223,7 +223,11 @@ public final class ReplicatorLogic {
     /** As {@link #tick(ReplicatorData, boolean)}, making {@code steps} ticks of progress at once (a station's bonus). */
     public static Tick tick(ReplicatorData data, boolean powered, int steps) {
         ReplicatorJob job = data.current();
-        // An unreadable job makes nothing: it waits to give back what it took (Replicator), and no work is spent on it.
+        if (job != null && job.waitsForMod()) {
+            // What it makes is from a gone mod: it waits behind the jobs that can be made, for its mod to come back (i146).
+            return new Tick(waitBehind(data), List.of(), false);
+        }
+        // A job that makes nothing at all waits to give back what it took (Replicator), and no work is spent on it.
         if (job == null || !powered || job.unreadable()) {
             return new Tick(data, List.of(), false);
         }
@@ -245,6 +249,23 @@ public final class ReplicatorLogic {
             return new Tick(updated.withJobs(jobs).withUnreadItems(advanced.unreadResults()), advanced.results(), true);
         }
         return new Tick(updated, List.of(), true);
+    }
+
+    /**
+     * The queue with every job that {@link ReplicatorJob#waitsForMod waits for its mod} moved behind the others, each group in its order
+     * (i146); {@code data} itself when nothing moves, as when every job waits. A waiting job makes no progress, so none is lost.
+     */
+    public static ReplicatorData waitBehind(ReplicatorData data) {
+        List<ReplicatorJob> ready = new ArrayList<>();
+        List<ReplicatorJob> waiting = new ArrayList<>();
+        for (ReplicatorJob job : data.jobs()) {
+            (job.waitsForMod() ? waiting : ready).add(job);
+        }
+        if (ready.isEmpty() || waiting.isEmpty()) {
+            return data;
+        }
+        ready.addAll(waiting);
+        return ready.equals(data.jobs()) ? data : data.withJobs(ready);
     }
 
     private static boolean hasRoom(ReplicatorData data, ReplicatorJob job) {

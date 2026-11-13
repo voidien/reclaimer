@@ -864,7 +864,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int barX = x + 20;
             int barWidth = width - 32;
             if (job.unreadable()) {
-                // Nothing it makes could be read back: it is given back when it reaches the front (Replicator).
+                // Nothing it makes could be read back: it waits behind the others for its mod (i146), or, making nothing at all, is given back.
                 graphics.drawString(font, "?", x + 5, y + 4, Kit.CRITICAL, false);
                 // Kept clear of the cancel "x": on two lines when it is too wide for one, cut only past that.
                 List<FormattedCharSequence> lines = font.split(Component.translatable("replicator.void_reclaimer.unreadable"), barWidth - 2);

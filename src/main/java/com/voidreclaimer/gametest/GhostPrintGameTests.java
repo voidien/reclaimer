@@ -153,6 +153,33 @@ public final class GhostPrintGameTests {
         });
     }
 
+    /**
+     * Near a ghost, a click on a block that does something uses it rather than printing (i016): a block entity, and a block with a use of its
+     * own, ours or vanilla's, inherited too. A plain block prints, and so does any block but a block entity in one of the ghost's own cells,
+     * such as a Monolith stone already printed, though a stone elsewhere reaches its Monolith. The ghost is never placed: only its place and
+     * shape are read.
+     */
+    @GameTest(template = "empty")
+    public static void aBlockThatDoesSomethingIsUsedNotPrinted(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = new BlockPos(196_008, 300, 8);
+        MonolithBlockEntity ghost = new MonolithBlockEntity(origin, ModBlocks.DATA_MONOLITH.get().defaultBlockState());
+        BlockPos away = origin.above(1_000);
+        BlockPos cell = origin.offset(Monoliths.shape(level).cells().get(0));
+        for (net.minecraft.world.level.block.Block block : java.util.List.of(Blocks.LEVER, Blocks.OAK_DOOR, Blocks.COPPER_DOOR, Blocks.STONE_BUTTON, Blocks.ACACIA_TRAPDOOR,
+                Blocks.CRAFTING_TABLE, Blocks.CHEST, ModBlocks.HELM_TOP.get(), ModBlocks.DATA_MONOLITH.get(), ModBlocks.MONOLITH_STONE.get())) {
+            helper.assertTrue(GhostPrint.usedByHand(level, away, block.defaultBlockState(), ghost), block + " does something but would be printed over");
+        }
+        for (net.minecraft.world.level.block.Block block : java.util.List.of(Blocks.STONE, Blocks.GLASS, Blocks.OAK_PLANKS, Blocks.OAK_STAIRS)) {
+            helper.assertFalse(GhostPrint.usedByHand(level, away, block.defaultBlockState(), ghost), block + " does nothing but would be used");
+        }
+        helper.assertFalse(GhostPrint.usedByHand(level, cell, ModBlocks.MONOLITH_STONE.get().defaultBlockState(), ghost), "a printed stone in the ghost would be used");
+        helper.assertFalse(GhostPrint.usedByHand(level, cell, Blocks.LEVER.defaultBlockState(), ghost), "a lever in a cell would be used, not printed on");
+        helper.assertTrue(GhostPrint.usedByHand(level, cell, Blocks.CHEST.defaultBlockState(), ghost), "a chest in a cell would be printed over");
+        helper.assertTrue(GhostPrint.usedByHand(level, cell, Blocks.LEVER.defaultBlockState(), null), "with no ghost, a lever would be printed over");
+        helper.succeed();
+    }
+
     /** A wrong block stops its own cell and not the rest, is found, and costs the tool nothing once nothing else is left to print. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBlockInAGhostsWayIsFound(GameTestHelper helper) {
