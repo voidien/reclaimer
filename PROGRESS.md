@@ -4903,6 +4903,11 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The change is client-only and visual: no test runs it, and it was not fault-run. The contact sheet is stills three seconds apart, so the idle animation is not seen moving.
 - Only the Charging Pad's scene has a drone. The idea named the Station Core's scene and the drones' own scene as well: the station scene says nothing about drones, and the drones' own scene does not exist.
 
+## The backlog records the owner's three unbuilt answers (2026-11-12)
+- The owner answered the Running Decisions page. Three of the changes they chose are not built yet; the backlog (`docs/approved-ideas.md`) now says so beside each: (i044) a second core mount on the Titan's neck, a body and save change; (i010) printing as the Replicator charges, where what should change is unclear (a print already runs at the recharge rate once the buffer is empty, and the page has a question for it); and a new (i072) line for the working version of `/vrphoto screen`, a server command that opens a working screen on made-up data.
+- The (i140) line is gone: the Diversified log is in the owner's words since 2ea62c6e, and the line that said it still introduced the Backup Core was left behind.
+- Docs only: no code, no data.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
