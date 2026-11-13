@@ -258,6 +258,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (From the T14's Titan review) A debug `body migrate-preview <player>` that says what loading a body of an older format would change (for the Titan: which neck gets a Core Mk I), before a save is opened for real.
 - (From the T14's Titan review) The Titan shell's recipe could take a `#void_reclaimer:tier4_cores` tag instead of the Core Mk IV item, so an addon's tier 4 core works too (extensibility rule 3).
 - (From the T14's Titan review) Now that the shell takes a Core Mk IV, the "cheap" `shellPrices` fee could drop by about one core's metallic cost, so the shell's total price stays where it was.
+- **`tools/ci_due.py` prints main's old count for a docs-only branch** ("8 of 10") even when that branch resets the counter. Only the wording is wrong, but it reads like a mistake. It could say "not due: no game code changed; main's count before this merge: 8".
+- **A short player README would carry i078 and i079,** which wait because there is no README or published modpack list. It could cover the required and optional mods, a pointer to Jade Sable Compat for Jade on ships (MIT, client only), and a note that Jade can be moved off the top centre, where our HUD markers can sit. Not built: a new file players read is yours to call.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -302,6 +304,7 @@ None.
 None.
 None.
 None.
+- **i112, one per-player cache helper:** the T14 found every static per-player map already cleared on logout or server stop, except `Wear.GATHERED`, which is harmless to lose. Default: not built; the line stays in "Build it" with the finding. Say if you still want it as a tidy-up. (Running page row `n1113c-i112-not-built`)
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4771,6 +4774,12 @@ Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The p
 - `CLAUDE.md` extensibility rule 9 now states that "can't be read" is strict: an item with any component from a gone mod is kept whole as saved and never read without it (a default of the 2026-11-06 stretch, accepted; `docs/history/decisions-accepted.md`). Its line leaves `docs/approved-ideas.md`.
 - Tests: `FabricatorGameTests.theItemCensusCountsWhatAFabricatorHolds` (queuing moves planks from body to job and the total stays; the job read back unreadable still counts its planks by id; two sticks and a gone mod's item in the output count; a census 640 blocks wide leaves a far chunk unloaded) and `theItemCensusCountsAFabricatorAboardAShip` (in a batch of its own: two sticks in the output of a Fabricator assembled onto a ship count beside the ship).
 - Seen to fail (`tools/fault.py`, 3 of 3 caught): with Fabricators not counted, queuing showed `{minecraft:oak_planks=-2}`; with an unreadable job's `paid` skipped, the read-back job showed the same; with the unread output skipped, the output showed `{minecraft:stick=2}` alone.
+
+## Docs: i129, i047 and i049 done, i112 waits (2026-11-13)
+- **i129 is fixed** in the phone mod (`~/.claude/mods/phone`, outside this repo). `send` now returns its result as a plain string, so the call no longer fails after the message has gone out. Its two test assertions now read `result`. The mod's tests pass (11 of 11), and `claude plugin validate` passes with warnings. Struck from `docs/approved-ideas.md`. The PushNotification hook (about line 453) still returns an object. That is left alone: PushNotification is a built-in tool with its own result shape.
+- **i047 was already built** on 2026-11-07, so its line goes: the Helm cap indicator (`PilotHudLayer`, "AT CAP"), turn speed on the assembly screen (`StatDelta.TurnLimits`), and rock out of `crash_proof` ("Rams shatter rock"). Its item 1, the "wire-order replay test helper", was never described anywhere and waits for you to say what it means (`docs/history/decisions-2026-11-07-to-12.md`).
+- **i049 was already built:** 021bdfb7 ("CI: GameTests run once, with a thread dump on a hang") took the retry loops out of `build.yml`, as 11e6dbfc did for runData. Its line goes.
+- **i112 is not built.** The T14's audit of the static per-player maps found no leak (see the line in `docs/approved-ideas.md`). The line stays, with the finding.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
