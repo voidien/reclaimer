@@ -36,7 +36,9 @@
     "HeldLivingEntityMixin",
     "LivingEntityJumpingAccessor",
     "ServerGamePacketListenerImplAccessor",
-    "ChunkSerializerMixin"
+    "ChunkSerializerMixin",
+    "ClickBreakReachMixin",
+    "ClickUseReachMixin"
   ],
   "client": [
     "AdvancementTabStartMixin",
