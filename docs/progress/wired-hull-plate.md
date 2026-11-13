@@ -7,3 +7,6 @@ The owner chose both halves of i007 (audit, 2026-11-13): the wired plate first, 
 - Tests: `WirePowerTest` (4), `HullGameTests.aRunOfWiredPlatesCarriesPowerToTheLampsItTouches` (a cable at one end of eight plates lights a lamp at the far end and one on a middle plate, and not one past a gap) and `CCPeripheralGameTests.theWiredHullPlateIsAPeripheral`.
 - **Taken alone:** the plate pushes power into any neighbour that takes it, a battery included; a battery beside a plate that it feeds trades the same power back and forth, harmlessly. It does not pull from neighbours, since many machines expose an extractable buffer and a wire should not drain them. The recipe milestone (Diversified, with the lamps) and the price are mine.
 - The thin conduit block is the next half; it can reuse `WirePower`.
+
+## Decisions pending (for the owner)
+- **The weekly ship-cost bench timer is not installed on the T14.** The owner asked for it (i088, "both"); `tools/systemd/install.sh` (from `bench-lane`, `82bff4c1`) installs a user timer, a service and a copy of `tools/bench-weekly.sh`, and the session's permission check refused it as persistence, which only the owner can allow. Default taken: nothing installed. To install it, run `tools/systemd/install.sh` on the T14 (undo: `systemctl --user disable --now reclaimer-bench.timer`).
