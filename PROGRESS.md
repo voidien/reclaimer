@@ -258,6 +258,11 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (From the T14's Titan review) A debug `body migrate-preview <player>` that says what loading a body of an older format would change (for the Titan: which neck gets a Core Mk I), before a save is opened for real.
 - (From the T14's Titan review) The Titan shell's recipe could take a `#void_reclaimer:tier4_cores` tag instead of the Core Mk IV item, so an addon's tier 4 core works too (extensibility rule 3).
 - (From the T14's Titan review) Now that the shell takes a Core Mk IV, the "cheap" `shellPrices` fee could drop by about one core's metallic cost, so the shell's total price stays where it was.
+- **`tools/ci_due.py` prints main's old count for a docs-only branch** ("8 of 10") even when that branch resets the counter. Only the wording is wrong, but it reads like a mistake. It could say "not due: no game code changed; main's count before this merge: 8".
+- **A short player README would carry i078 and i079,** which wait because there is no README or published modpack list. It could cover the required and optional mods, a pointer to Jade Sable Compat for Jade on ships (MIT, client only), and a note that Jade can be moved off the top centre, where our HUD markers can sit. Not built: a new file players read is yours to call.
+- **One shared slot-choice function** over (empty slots, locked slots, selected, tool active), called by both `InventoryLockMixin.getFreeSlot` and `InventoryLock.keepsOut` and unit-tested, so the two copies of the hand rule cannot drift apart. (The Opus reviewer, through the T14)
+- **Cover `isItemValid` in the same mixin** (false for a locked slot), so an addon that asks before it inserts skips locked slots too. (The Opus reviewer)
+- **A debug command that gives an item by each path** (`Inventory#add`, the item handler, the whole capability) and prints which slot it landed in, or whether it was dropped. (The Opus reviewer)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -299,6 +304,10 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **The neck is lighter by the second core's mass** (1.6, from 3 to 1.4), so a whole Titan keeps your 12 s half turn; a hand-built Titan whose neck has no core yet turns a little faster until one goes in. Other option: keep the neck at 3, and the Titan turns in about 12.4 s.
 - **How the Dyson Sphere adds to two cores:** weighted by each core's sunlight, so each gains what it would alone (you said only that the sunlight rates add up).
 None.
+None.
+None.
+None.
+- **i112, one per-player cache helper:** the T14 found every static per-player map already cleared on logout or server stop, except `Wear.GATHERED`, which is harmless to lose. Default: not built; the line stays in "Build it" with the finding. Say if you still want it as a tidy-up. (Running page row `n1113c-i112-not-built`)
 None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
@@ -4751,6 +4760,43 @@ Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The p
 - In practice a drone is next to the block when it does either, so the chunk is nearly always loaded: this closes the gap rather than fixing a seen bug.
 - The rule, with the three tests that hold it, is in a new area file, `helper/CLAUDE.md`, and `CLAUDE.md`'s list of area files names it. `docs/design/plans.md` (the steering bullet) says a link's inventory is read the same way. Its line leaves `docs/approved-ideas.md`.
 - Test: `HelperDroneGameTests.aDroneReadsNoInventoryInAChunkThatIsNotLoaded` (a chest in a loaded chunk is an inventory; a far chunk is none, and is still not loaded after looking).
+
+## Test helpers that run a body pass only when the body says so (i015, 2026-11-13)
+- The approved idea (i015): a helper that ran a test body and then passed the test (`.thenExecute(body).thenSucceed()`) passed as soon as the body returned. A body that waits for anything (a sequence, a delay) passed before its later checks ran, so it proved nothing; an early pump test passed under both of its faults that way.
+- The two helpers that did it now hand the body a `done` that clears the test's blocks away and passes the test, and never pass it themselves:
+  - `ClimateShieldGameTests.raised` (a pylon raised from the test pack's shape; three tests);
+  - `MonolithGameTests.villageAt` (a raised Monolith with its village; six tests), through a small `VillageTest` interface, since a body now takes three arguments.
+- A body that forgets `done` times out, so it fails instead of passing. Every body today checks everything before it returns, so each calls `done.run()` at its end, after any `finally` that puts the world back.
+- The other helpers that run a body (`NaniteGameTests.inLoadedArea`, `LinkReachGameTests.farShell`, `LinkSignalGameTests.linked`) already leave passing to the body.
+- The rule is in the `gametest` skill's list of traps. The i015 line leaves `docs/approved-ideas.md`.
+- Fault check: a body whose last check waits two ticks and fails now fails the test (`aPylonTakesItsCellsThroughAnyStone`, `fault.py` exit 0).
+
+## The item census counts what a Fabricator holds; "can't be read" is strict in rule 9 (i192, 2026-11-13)
+- `ItemCensus.nearby` (and so `link census`) now also counts every Fabricator within range: what its queued jobs took (not what they make, as with the Replicator) and its output, with what it can't read by id behind `unread `: a job's unread paid items, a whole job that can't be read (its `paid` list), and the output's unread items. It goes over the chunks already loaded around the area with `getChunkNow`, so it never loads one. A Fabricator aboard a ship counts where the ship carries it, not where its plot is, through each ship's loaded plot chunks (`Ships.blocksOf`, as `DebugCharge.near` does); a plot block is never counted where it stands, so nothing counts twice (the T14's review).
+- `FabricatorBlockEntity` gains `unreadJobs()` and `unreadOutput()`, copies of what it keeps as saved, for the census.
+- `link census`'s second number now says "Nearby, lying or in a Fabricator" (lang and generated `en_us.json`), and `docs/debug-commands.md` says what is counted.
+- `CLAUDE.md` extensibility rule 9 now states that "can't be read" is strict: an item with any component from a gone mod is kept whole as saved and never read without it (a default of the 2026-11-06 stretch, accepted; `docs/history/decisions-accepted.md`). Its line leaves `docs/approved-ideas.md`.
+- Tests: `FabricatorGameTests.theItemCensusCountsWhatAFabricatorHolds` (queuing moves planks from body to job and the total stays; the job read back unreadable still counts its planks by id; two sticks and a gone mod's item in the output count; a census 640 blocks wide leaves a far chunk unloaded) and `theItemCensusCountsAFabricatorAboardAShip` (in a batch of its own: two sticks in the output of a Fabricator assembled onto a ship count beside the ship).
+- Seen to fail (`tools/fault.py`, 3 of 3 caught): with Fabricators not counted, queuing showed `{minecraft:oak_planks=-2}`; with an unreadable job's `paid` skipped, the read-back job showed the same; with the unread output skipped, the output showed `{minecraft:stick=2}` alone.
+
+## Docs: i129, i047 and i049 done, i112 waits (2026-11-13)
+- **i129 is fixed** in the phone mod (`~/.claude/mods/phone`, outside this repo). `send` now returns its result as a plain string, so the call no longer fails after the message has gone out. Its two test assertions now read `result`. The mod's tests pass (11 of 11), and `claude plugin validate` passes with warnings. Struck from `docs/approved-ideas.md`. The PushNotification hook (about line 453) still returns an object. That is left alone: PushNotification is a built-in tool with its own result shape.
+- **i047 was already built** on 2026-11-07, so its line goes: the Helm cap indicator (`PilotHudLayer`, "AT CAP"), turn speed on the assembly screen (`StatDelta.TurnLimits`), and rock out of `crash_proof` ("Rams shatter rock"). Its item 1, the "wire-order replay test helper", was never described anywhere and waits for you to say what it means (`docs/history/decisions-2026-11-07-to-12.md`).
+- **i049 was already built:** 021bdfb7 ("CI: GameTests run once, with a thread dump on a hang") took the retry loops out of `build.yml`, as 11e6dbfc did for runData. Its line goes.
+- **i112 is not built.** The T14's audit of the static per-player maps found no leak (see the line in `docs/approved-ideas.md`). The line stays, with the finding.
+
+## An item given slot by slot keeps out of the tool hand and locked slots (i054, 2026-11-13)
+- The approved idea (i054): NeoForge's `ItemHandlerHelper.giveItemToPlayer` fills the inventory slot by slot through `PlayerMainInvWrapper`, past `InventoryLockMixin` (which only covers `Inventory#add`), so it could fill the empty hand that holds a tool module, switching the tool off, and locked slots too. The idea said nothing of ours called it; two things did: scrapping an artifact gives its Void Alloy that way (`ArtifactUse`), and so does the debug artifact command.
+- A new mixin, `PlayerInvLockMixin`, refuses an insert into a slot that `InventoryLock.keepsOut` names: a locked slot, or the empty selected hand while a tool is active and another open slot is empty. That is the choice `Inventory#add` makes, so the hand still takes an item when nothing else is free. It covers `giveItemToPlayer`, its preferred slot, and any addon that inserts through the player's item handler (`insertItem`). An addon that calls `setStackInSlot`, or asks `isItemValid` first, is not covered. `docs/design/extension-points.md` has a row for this.
+- What no slot takes, `giveItemToPlayer` drops at the player, as it did when the inventory was full. A stack bigger than the open slots can hold drops its rest rather than filling the hand (the hand is passed over while another slot is empty, and it comes first); the player picks the rest up by `Inventory#add`, which may then use the hand.
+- `docs/design/replicator-and-tools.md` (the tool-hand bullet) says so; `Salvage`'s comment no longer says `giveItemToPlayer` fills the hand. Its line leaves `docs/approved-ideas.md`.
+- Test: `RelicSalvageGameTests.aGivenItemKeepsOutOfTheToolHandAndLockedSlots`. Asked for the hand, an item goes to the first open slot. With every open slot full, the hand takes it. With the hand full too, no locked slot takes it, not even one that already holds the same item, and it is dropped. The test waits for an entity-ticking area, because it looks up the dropped item. Fault-checked: with `keepsOut` narrowed to refuse only an empty locked slot, the test failed (the slot holding gold took a sixth).
+- Reviewed by the T14 with the Opus reviewer (NeoForge 21.1.265 sources, every required dependency jar): no blockers. The two test fixes above, and the wording here, came from it. Its notes on behaviour, none of them bugs:
+  - The "drops its rest" case only happens with a stack bigger than its maximum size, when the hand comes before the last free slot. Neither of our callers can hit it: `ArtifactUse` gives at most 3 Void Alloy, and the debug command gives 1 artifact.
+  - With such an oversized stack, a simulated insert and a real one can disagree, because `keepsOut` reads the real inventory. The simulated one is never more optimistic, so nothing is lost, but it breaks the `IItemHandler` contract.
+  - Through the whole capability (main, armor and offhand wrappers), a full unlocked area now sends an insert into the empty offhand or an armor slot, where before it went into locked slot 18. That is NeoForge's normal full-inventory behaviour, reached sooner. No required dependency uses the player capability.
+  - Create's `ItemReturnInvWrapper` subclasses `PlayerMainInvWrapper` and calls `super`, so the toolbox equip path now respects locks. Its remainder goes back to the hotbar slot, so nothing is lost.
+  - Cost: one `isLocked` per `insertItem`; the 36-slot loop runs only for the empty selected hand. No other mod's mixin names `PlayerMainInvWrapper`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

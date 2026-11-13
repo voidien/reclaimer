@@ -15,7 +15,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Debug tools
 
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
-- (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting what a Fabricator holds (it counts no block's contents yet, readable or not) and its unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
 - (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. Not built.
 
 ### Drones and machines
@@ -29,9 +28,8 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Saves, code and extension points
 
 - (i034) **An event just before a pulse is paid,** so addons can change or cancel its cost, and a sector that reserves itself when a charge starts, which closes the two-tower gap.
-- (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
-- (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps.
+- (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps. Not built for now (2026-11-13): the T14 checked every static per-player map (Wear, CCEventBridge, BackupCores, Collectors, Outboxes, ObjectivesSync, Links, BodyUplink, ShipCrash, Fracture, Speedway, DebugAttractor, DebugStill), and each is cleared on logout or server stop except `Wear.GATHERED`, which is documented as harmless to lose. So the helper would tidy the code, not fix a leak. It stays here for your call (Running page row `n1113c-i112-not-built`).
 - (i118) **Probe payloads and drone cargo as raw tags**, as `BodyHost` keeps its items, so a removed mod's item waits instead of vanishing.
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea): the body, a wreck's salvage and the Cargo Crate each keep unreadable stacks their own way; one helper in `ModCodecs` would keep them alike.
 - (i146) **Unreadable jobs could wait instead of being given back** (the reviewer's idea): now that the codec keeps a gone result, a job whose results are all from a gone mod could wait at the back of the queue and finish when its mod returns, at the cost of a queue slot. Today it is given back when it reaches the front.
@@ -59,12 +57,9 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Tests and CI
 
-- (i015) **The `raised`-style test helper declares success when its body returns:** an async body proves nothing, and my first pump test passed under both faults because of that.
 - (i016) **A second fault-free look at near-ghost clicks:** a lever, door, or the top of a Helm can't be used with the Swarm active near a ghost. A cleaner rule would need to know which blocks do something.
 - (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin.
 - (i029) **A repeatable singleplayer crash test:** a `tools/client-test` script doing what was done by hand here (link, `kill -9`, reload), because no GameTest can reach `level.dat`.
-- (i047) **From earlier reviews:** a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
-- (i049) **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
 
 ### UI and HUD
@@ -77,7 +72,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Workflow and tools
 
 - (i120) **A "Helm controls" client-test scene** (sit, item in hand, press Q and E).
-- (i129) **The phone mod's `send` reports an error after it has sent.** `~/.claude/mods/phone/hooks/register.ts:474` returns `result: {sent, topic}`, an object, where the tool's result must be a string, a list or nothing. So the message goes out, and then the call fails with "does not match its output shape". Line 453 returns an object too. Dropping `result`, or making it a string, would fix it. Not changed: it is your mod.
 - (i135) **Handoffs should take the commit footer from `HANDOFF.md`,** not from the harness's attribution reminder. The handoff for this session copied the model line in, and I followed it.
 
 ## Later

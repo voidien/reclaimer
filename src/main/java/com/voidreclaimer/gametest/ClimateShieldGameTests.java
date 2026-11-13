@@ -156,23 +156,27 @@ public final class ClimateShieldGameTests {
         });
     }
 
-    /** A pylon raised at {@code pos} from the test pack's small shape. */
-    private static void raised(GameTestHelper helper, ServerLevel earth, BlockPos pos, java.util.function.Consumer<PylonBlockEntity> test) {
+    /**
+     * A pylon raised at {@code pos} from the test pack's small shape. {@code test} gets the pylon and {@code done}, which clears it away and
+     * passes the test. The helper never passes the test when the body returns, so a body that waits (a sequence, a delay) cannot pass before
+     * its checks have run (i015); a body that never calls {@code done} times out.
+     */
+    private static void raised(GameTestHelper helper, ServerLevel earth, BlockPos pos, java.util.function.BiConsumer<PylonBlockEntity, Runnable> test) {
         SpireGameTests.forceChunks(earth, pos, 3, true);
         helper.runAfterDelay(5, () -> {
             earth.setBlock(pos, ModBlocks.SHIELD_PYLON.get().defaultBlockState(), 3);
             PylonBlockEntity pylon = (PylonBlockEntity) earth.getBlockEntity(pos);
             var cells = Monoliths.shape(earth, Pylons.SHAPE).cells();
             cells.forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.PYLON_STONE.get().defaultBlockState(), 3));
+            Runnable done = () -> {
+                earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                SpireGameTests.forceChunks(earth, pos, 3, false);
+                helper.succeed();
+            };
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(pylon.raised(), "it did not rise"))
-                    .thenExecute(() -> test.accept(pylon))
-                    .thenExecute(() -> {
-                        earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-                        cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
-                        SpireGameTests.forceChunks(earth, pos, 3, false);
-                    })
-                    .thenSucceed();
+                    .thenExecute(() -> test.accept(pylon, done));
         });
     }
 
@@ -184,7 +188,7 @@ public final class ClimateShieldGameTests {
     public static void aListeningComputerHearsAPylonCharged(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
         BlockPos pos = spot(8);
-        raised(helper, earth, pos, pylon -> {
+        raised(helper, earth, pos, (pylon, done) -> {
             MonolithList pylons = Pylons.of(earth);
             try {
                 CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(earth, pos);
@@ -216,6 +220,7 @@ public final class ClimateShieldGameTests {
             } finally {
                 earth.setData(ModAttachments.PYLONS, pylons);
             }
+            done.run();
         });
     }
 
@@ -310,7 +315,7 @@ public final class ClimateShieldGameTests {
     public static void aPylonTakesItsCellsThroughAnyStone(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
         BlockPos pos = spot(12);
-        raised(helper, earth, pos, pylon -> {
+        raised(helper, earth, pos, (pylon, done) -> {
             BlockPos stone = pos.offset(Monoliths.shape(earth, Pylons.SHAPE).cells().get(0));
             var slots = earth.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, stone, null);
             helper.assertTrue(slots != null, "a funnel can't reach it through a stone");
@@ -329,6 +334,7 @@ public final class ClimateShieldGameTests {
             PylonBlockEntity loaded = new PylonBlockEntity(pos, earth.getBlockState(pos));
             loaded.loadWithComponents(saved, earth.registryAccess());
             helper.assertTrue(loaded.cells() == pylon.cells(), "a save lost the cells");
+            done.run();
         });
     }
 
@@ -384,7 +390,7 @@ public final class ClimateShieldGameTests {
     public static void theFourthPylonRaisesTheShield(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
         BlockPos pos = spot(15);
-        raised(helper, earth, pos, pylon -> {
+        raised(helper, earth, pos, (pylon, done) -> {
             MonolithList pylons = Pylons.of(earth);
             try {
                 ClimateShield.lower(earth);
@@ -452,6 +458,7 @@ public final class ClimateShieldGameTests {
                 earth.setData(ModAttachments.PYLONS, pylons);
                 ClimateShield.lower(earth);
             }
+            done.run();
         });
     }
 

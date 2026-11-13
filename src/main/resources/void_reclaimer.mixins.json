@@ -26,6 +26,7 @@
     "GameTestTimeMixin",
     "InventoryLockMixin",
     "SlotLockMixin",
+    "PlayerInvLockMixin",
     "ServerChunkCacheInvoker",
     "LevelPlotMixin",
     "ChunkLookupTrapMixin",

@@ -284,14 +284,24 @@ public final class MonolithGameTests {
         });
     }
 
-    /** A raised Monolith, dark so that only this test moves its village on, with the planet's chunks round it held. */
-    private static void villageAt(GameTestHelper helper, int sector, java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> test) {
+    /** A test body on a raised Monolith. It calls {@code done} when its checks are over, which clears the Monolith away and passes the test. */
+    @FunctionalInterface
+    private interface VillageTest {
+        void run(ServerLevel earth, MonolithBlockEntity monolith, Runnable done);
+    }
+
+    /**
+     * A raised Monolith, dark so that only this test moves its village on, with the planet's chunks round it held. The helper never passes the
+     * test when the body returns, so a body that waits (a sequence, a delay) cannot pass before its checks have run (i015); a body that never
+     * calls {@code done} times out.
+     */
+    private static void villageAt(GameTestHelper helper, int sector, VillageTest test) {
         villageAt(helper, sector, (earth, monolith) -> {}, test);
     }
 
     /** As above, with {@code placed} run once the Monolith's block stands, before its shape is filled and it rises. */
     private static void villageAt(GameTestHelper helper, int sector, java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> placed,
-            java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> test) {
+            VillageTest test) {
         ServerLevel earth = earth(helper);
         BlockPos above = spot(sector, 0);
         SpireGameTests.forceChunks(earth, above, 64, true);
@@ -307,13 +317,12 @@ public final class MonolithGameTests {
                     // Villagers only count where entities tick, which takes a held chunk's neighbours a little longer.
                     .thenWaitUntil(() -> helper.assertTrue(earth.isPositionEntityTicking(pos.offset(44, 0, 44)) && earth.isPositionEntityTicking(pos.offset(-44, 0, -44))
                             && earth.isPositionEntityTicking(pos.offset(44, 0, -44)) && earth.isPositionEntityTicking(pos.offset(-44, 0, 44)), "the chunks round it aren't ticking"))
-                    .thenExecute(() -> test.accept(earth, monolith))
-                    .thenExecute(() -> {
+                    .thenExecute(() -> test.run(earth, monolith, () -> {
                         earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
                         SpireGameTests.forceChunks(earth, above, 64, false);
-                    })
-                    .thenSucceed();
+                        helper.succeed();
+                    }));
         });
     }
 
@@ -328,7 +337,7 @@ public final class MonolithGameTests {
     /** Nobody near: a house goes up at once, the next waits its turn, and the village stops at what trust allows. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void withNobodyNearAHouseGoesUpAtOnce(GameTestHelper helper) {
-        villageAt(helper, 0, (earth, monolith) -> {
+        villageAt(helper, 0, (earth, monolith, done) -> {
             long now = earth.getGameTime();
             monolith.setVillage(monolith.village().nextAt(now));
             VillageBuilder.tick(earth, monolith, now);
@@ -356,13 +365,14 @@ public final class MonolithGameTests {
             loaded.loadWithComponents(saved, earth.registryAccess());
             helper.assertTrue(loaded.village().equals(monolith.village()), "a save lost the village");
             monolith.village().houses().forEach(built -> clearHouse(earth, built, designOf(earth, built)));
+            done.run();
         });
     }
 
     /** Someone near: a block at a time, so it can be watched. Lost blocks send it back to building, and only those are set. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void withSomeoneNearAHouseGoesUpABlockAtATimeAndIsRepaired(GameTestHelper helper) {
-        villageAt(helper, 15, (earth, monolith) -> {
+        villageAt(helper, 15, (earth, monolith, done) -> {
             BlockPos pos = monolith.getBlockPos();
             ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 0.5, 80.0, pos.getZ() + 0.5);
             try {
@@ -391,6 +401,7 @@ public final class MonolithGameTests {
             } finally {
                 TestPlayers.remove(player);
             }
+            done.run();
         });
     }
 
@@ -400,7 +411,7 @@ public final class MonolithGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void villagersBuildRoundWhatAPlayerPutDown(GameTestHelper helper) {
-        villageAt(helper, 10, (earth, monolith) -> {
+        villageAt(helper, 10, (earth, monolith, done) -> {
             long now = earth.getGameTime();
             // A chest on the ground beside the middle of the first site, where any house would set its floor.
             BlockPos site = monolith.getBlockPos().offset(HouseSites.offset(0));
@@ -439,6 +450,7 @@ public final class MonolithGameTests {
             helper.assertTrue(earth.getBlockState(inWall).is(Blocks.CHEST), "the mending built over the chest in the wall");
             clearHouse(earth, house, design);
             earth.setBlock(inTheWay, Blocks.AIR.defaultBlockState(), 3);
+            done.run();
         });
     }
 
@@ -456,7 +468,7 @@ public final class MonolithGameTests {
     /** One to each finished house, at its door. One who dies isn't replaced until a day has gone by. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aVillagerComesToEachHouseAndAnotherForOneWhoDies(GameTestHelper helper) {
-        villageAt(helper, 3, (earth, monolith) -> {
+        villageAt(helper, 3, (earth, monolith, done) -> {
             long now = earth.getGameTime();
             monolith.setVillage(monolith.village().nextAt(now));
             VillageBuilder.tick(earth, monolith, now);
@@ -485,6 +497,7 @@ public final class MonolithGameTests {
             helper.assertTrue(Villagers.around(earth, monolith).size() == 1, "nobody came after a day");
             Villagers.around(earth, monolith).forEach(net.minecraft.world.entity.Entity::discard);
             clearHouse(earth, house, designOf(earth, house));
+            done.run();
         });
     }
 
@@ -726,7 +739,7 @@ public final class MonolithGameTests {
     /** Once a day, and none before; a long absence is made up only so far, and a pack can stop one. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
     public static void aVillageGivesOnceADay(GameTestHelper helper) {
-        villageAt(helper, 1, (earth, monolith) -> {
+        villageAt(helper, 1, (earth, monolith, done) -> {
             long now = earth.getGameTime();
             long day = Config.MONOLITH_TRIBUTE_TICKS.get();
             monolith.setVillage(monolith.village().nextAt(now).tributeAt(now + day));
@@ -754,6 +767,7 @@ public final class MonolithGameTests {
             com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + 33 * day);
             helper.assertTrue(monolith.village().nextTributeAt() == now + 34 * day, "the days lost their step: " + monolith.village().nextTributeAt());
             clearHouse(earth, house, designOf(earth, house));
+            done.run();
         });
     }
 
@@ -773,7 +787,7 @@ public final class MonolithGameTests {
             } catch (dan200.computercraft.api.lua.LuaException e) {
                 helper.fail("Lua error: " + e.getMessage());
             }
-        }, (earth, monolith) -> {
+        }, (earth, monolith, done) -> {
             java.util.function.Supplier<String> heard = () -> CCPeripheralGameTests.describe(beside);
             helper.assertTrue(beside.events.size() == 1 && beside.events.get(0).length == 2 && com.voidreclaimer.compat.cc.CCEventBridge.MONOLITH_RAISED.equals(beside.events.get(0)[0])
                     && "vr_monolith_raised".equals(beside.events.get(0)[0]) && "top".equals(beside.events.get(0)[1]), "after it rose the computer had " + heard.get());
@@ -825,6 +839,7 @@ public final class MonolithGameTests {
                 monolith.tributes().setStackInSlot(slot, ItemStack.EMPTY);
             }
             clearHouse(earth, house, designOf(earth, house));
+            done.run();
         });
     }
 
