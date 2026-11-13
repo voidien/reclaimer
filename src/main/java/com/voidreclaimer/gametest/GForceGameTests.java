@@ -5,16 +5,19 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.GForceBodyHarm;
 import com.voidreclaimer.body.Wear;
-import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.GForce;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
 import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.network.GForceStatePayload;
 import com.voidreclaimer.network.HeldMovePayload;
+import com.voidreclaimer.registry.ModEntities;
+import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.hold.Holds;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -25,13 +28,19 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -511,6 +520,186 @@ public final class GForceGameTests {
                 helper.assertTrue(Math.abs(letThrough - GForce.impact(0.5)) < 1e-6, "the same crash let through read " + letThrough + " g, not " + GForce.impact(0.5));
             } finally {
                 TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A pig in deep space, read twice where it is (so the next read has a speed to change from), and the level it is in. */
+    private static Pig stillPig(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        Pig pig = EntityType.PIG.create(level);
+        pig.moveTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        pig.setNoAi(true);
+        level.addFreshEntity(pig);
+        pig.invulnerableTime = 0;
+        GForceMeter.tick(pig);
+        GForceMeter.tick(pig);
+        return pig;
+    }
+
+    /** Moves {@code entity} {@code blocks} along x since the meter's last read, and reads it: a move of 3.6 from still is 45 g. */
+    private static void moveAndRead(net.minecraft.world.entity.Entity entity, double blocks) {
+        entity.setPos(entity.getX() + blocks, entity.getY(), entity.getZ());
+        GForceMeter.tick(entity);
+    }
+
+    /**
+     * A mob is harmed plainly (G-force, step 3b): a pig flung 3.6 blocks a tick from still (45 g, half again the 30 g instant limit) loses a
+     * quarter of its health, as a mob's own top is the limit, so twice the limit takes all of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMobFlungPastTheInstantLimitIsHurt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(493_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 3, () -> {
+            Pig pig = stillPig(helper, pos);
+            float before = pig.getHealth();
+            moveAndRead(pig, 3.6);
+            float after = pig.getHealth();
+            pig.discard();
+            float expected = 0.25f * pig.getMaxHealth();
+            helper.assertTrue(Math.abs(before - after - expected) < 0.05f, "a pig flung at 45 g lost " + (before - after) + " health, not " + expected);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A landing is vanilla's fall to charge: the tick a mob lands in (LivingFallEvent) and the next read no harm at once, though the
+     * landing moved it 45 g and the next tick stopped it as hard; the tick after, the same fling hurts.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMobsLandingIsLeftToItsFall(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(494_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 3, () -> {
+            Pig pig = stillPig(helper, pos);
+            float before = pig.getHealth();
+            NeoForge.EVENT_BUS.post(new LivingFallEvent(pig, 4.0f, 1.0f));
+            moveAndRead(pig, 3.6);
+            float afterLanding = pig.getHealth();
+            moveAndRead(pig, 0.0);
+            float afterStop = pig.getHealth();
+            moveAndRead(pig, -3.6);
+            float afterFling = pig.getHealth();
+            pig.discard();
+            helper.assertTrue(afterLanding == before, "the tick a pig landed in hurt it by " + (before - afterLanding));
+            helper.assertTrue(afterStop == before, "the tick after a pig landed hurt it by " + (before - afterStop));
+            helper.assertTrue(afterFling < before - 1.0f, "a fling two ticks after a landing did not hurt: " + before + " to " + afterFling);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A helper drone, which has no health, counts as one point: moved 2 blocks a tick (25 g, under the limit) and stopped it is unharmed;
+     * flung 5 blocks a tick (62.5 g, past twice the limit) it breaks and drops as its item.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aHelperDroneFlungHardBreaksToItsItem(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(495_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HelperDrone drone = new HelperDrone(ModEntities.HELPER_DRONE.get(), level);
+            drone.moveTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+            level.addFreshEntity(drone);
+            GForceMeter.tick(drone);
+            GForceMeter.tick(drone);
+            moveAndRead(drone, 2.0);
+            moveAndRead(drone, 0.0);
+            boolean gentleBroke = drone.isRemoved();
+            moveAndRead(drone, -5.0);
+            boolean broke = drone.isRemoved();
+            drone.discard();
+            List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(12.0),
+                    item -> item.getItem().is(ModItems.HELPER_DRONE.get()));
+            drops.forEach(ItemEntity::discard);
+            helper.assertTrue(!gentleBroke, "a drone moved at 25 g broke");
+            helper.assertTrue(broke, "a drone flung at 62.5 g did not break");
+            helper.assertTrue(drops.size() == 1, "a broken drone dropped " + drops.size() + " drone items, not 1");
+            helper.succeed();
+        });
+    }
+
+    /** A GForceEvent cancelled for a mob (the GameTest listener, for a tagged entity) spares it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGForceEventCanSpareAMob(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(496_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 3, () -> {
+            Pig pig = stillPig(helper, pos);
+            pig.addTag(TestEventListeners.NO_G_FORCE);
+            float before = pig.getHealth();
+            moveAndRead(pig, 3.6);
+            float after = pig.getHealth();
+            pig.discard();
+            helper.assertTrue(after == before, "a pig whose G-force was called off lost " + (before - after) + " health");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A teleport is no flight (EntityTeleportEvent): a pig that hops 8 blocks reads nothing and is unharmed, where 8 blocks in a tick read
+     * as flight would be 100 g, past three times the limit.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTeleportReadsNothing(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(497_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 3, () -> {
+            Pig pig = stillPig(helper, pos);
+            float before = pig.getHealth();
+            EntityTeleportEvent.TeleportCommand hop = new EntityTeleportEvent.TeleportCommand(pig, pig.getX() + 8.0, pig.getY(), pig.getZ());
+            boolean called = NeoForge.EVENT_BUS.post(hop).isCanceled();
+            pig.teleportTo(hop.getTargetX(), hop.getTargetY(), hop.getTargetZ());
+            GForceMeter.tick(pig);
+            GForceTrack track = GForceMeter.track(pig);
+            double landed = track.reading();
+            GForceMeter.tick(pig);
+            double after = track.reading();
+            float health = pig.getHealth();
+            pig.discard();
+            helper.assertTrue(!called, "a listener called the teleport off");
+            helper.assertTrue(landed < 0.5 && after < 0.5, "a teleport of 8 blocks read " + landed + " g, then " + after + " g");
+            helper.assertTrue(health == before, "a teleport of 8 blocks hurt a pig by " + (before - health));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * What a player's client steers, a saddled horse, and the player on it are moved by that client, so the server, which hears those moves
+     * in bunches, measures neither: the horse moved 3.6 blocks in a tick under its rider reads nothing and is unharmed. Once the rider is
+     * off, the horse is measured here again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMountAPlayerSteersIsLeftToItsClient(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(498_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            Horse horse = EntityType.HORSE.create(level);
+            try {
+                TestPlayers.endSpawnProtection(player);
+                horse.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                horse.setNoAi(true);
+                horse.setTamed(true);
+                level.addFreshEntity(horse);
+                horse.equipSaddle(new ItemStack(Items.SADDLE), null);
+                helper.assertTrue(player.startRiding(horse, true), "the body should ride the horse");
+                boolean horseHere = GForceMeter.movedHere(horse);
+                boolean riderHere = GForceMeter.movedHere(player);
+                horse.invulnerableTime = 0;
+                float before = horse.getHealth();
+                GForceMeter.tick(horse);
+                GForceMeter.tick(horse);
+                moveAndRead(horse, 3.6);
+                double reading = GForceMeter.track(horse).reading();
+                float after = horse.getHealth();
+                player.stopRiding();
+                boolean freeHere = GForceMeter.movedHere(horse);
+                helper.assertTrue(!horseHere, "the server measures a horse its rider steers");
+                helper.assertTrue(!riderHere, "the server measures a body on a horse it steers");
+                helper.assertTrue(reading == 0.0, "a horse its rider steers read " + reading + " g");
+                helper.assertTrue(after == before, "a horse its rider steers was hurt by " + (before - after));
+                helper.assertTrue(freeHere, "a horse with no rider is not measured here");
+            } finally {
+                TestPlayers.remove(player);
+                horse.discard();
             }
             helper.succeed();
         });

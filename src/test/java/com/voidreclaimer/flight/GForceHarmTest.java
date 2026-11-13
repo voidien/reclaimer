@@ -102,4 +102,21 @@ class GForceHarmTest {
         track.paid();
         assertTrue(track.owe(0.0) == 0.0);
     }
+
+    @Test
+    void owedHarmIsDueOnceItComesToAPointAndTheGraceWouldNotSwallowIt() {
+        // Half a point of a 10 point mob stays owed; a whole point is taken.
+        assertEquals(0f, GForceHarm.due(0.05, 10.0, 0));
+        assertEquals(1f, GForceHarm.due(0.1, 10.0, 0), 1e-6f);
+        // Vanilla's grace swallows a hurt while more than half a second of it is left.
+        assertEquals(2.5f, GForceHarm.due(0.25, 10.0, GForceHarm.GRACE_FROM), 1e-6f);
+        assertEquals(0f, GForceHarm.due(0.25, 10.0, GForceHarm.GRACE_FROM + 1));
+    }
+
+    @Test
+    void owedHarmThatIsNoNumberOrBelowNothingIsNeverDueAndAHugeOneIsTheLargestFloat() {
+        assertEquals(0f, GForceHarm.due(Double.NaN, 10.0, 0));
+        assertEquals(0f, GForceHarm.due(-1.0, 10.0, 0));
+        assertEquals(Float.MAX_VALUE, GForceHarm.due(Double.MAX_VALUE, 10.0, 0));
+    }
 }
