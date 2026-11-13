@@ -23,7 +23,7 @@ Handy commands (op):
 | Items | `/give @s void_reclaimer:<item> <n>` |
 | Fly to a place | `/tp @s x y z` |
 
-Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner, **G** hold to recall to a Tether Anchor, **Left Alt** module wheel, **V** creative thrusters.
+Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner, **G** hold to recall to a Tether Anchor, **the key under Esc** (grave accent) module wheel, **Left Alt** hold to free look, **V** creative thrusters.
 
 ## 1. Spawn and flight
 - [ ] A new world puts you in deep space: black sky, stars, a small distant sun, no gravity, no hunger bar (an energy bar sits in its place).

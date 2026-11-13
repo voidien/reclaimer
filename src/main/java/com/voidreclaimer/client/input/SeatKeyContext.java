@@ -6,9 +6,9 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 
 /**
  * Where a key means something: {@link #HELM} for the keys that only fly a ship (roll, pitch, yaw, Free Look, Leave Seat), {@link #BODY}
- * for those that only act away from a Helm (the Module Wheel). Both need the game in front of the player, as vanilla's in-game keys do.
- * A key in one isn't pressed, clicked or released while the other is active, so the two can share a key (Left Alt is Free Look at the
- * Helm and the Module Wheel elsewhere) without both firing. NeoForge's Controls screen still marks two keys on one key red whatever
+ * for those that only act away from a Helm (the body's Free Look and roll keys, the Module Wheel). Both need the game in front of the
+ * player, as vanilla's in-game keys do. A key in one isn't pressed, clicked or released while the other is active, so the two can share a
+ * key (Left Alt is Free Look at the Helm and in flight, Q and E roll the ship or the body) without both firing. NeoForge's Controls screen still marks two keys on one key red whatever
  * their contexts (its {@code KeyMapping.same} falls back to comparing the keys). docs/design/ui.md, "Keys".
  */
 public final class SeatKeyContext implements IKeyConflictContext {

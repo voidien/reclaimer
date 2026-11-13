@@ -288,24 +288,14 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **The mark and where unread items show.** Default taken: in the same table as the rest, named `unread <id>` with their count, so `link census` before and after a mod is removed shows them moving from the readable names to `unread` ones. A separate line for them would be the other way.
 - **A job that can't be read counts its readable items as unread too.** Default taken, since the whole job is kept as saved and nothing in the game sees it.
 - **The drone only hovers.** Default taken: it stands over the pad for the whole scene. A drone that flies in, docks and shows a charge would say more about the pad, and needs the scene to drive its position (`modifyEntity`) and a charging mark; the helper is where that would go.
-- None.
 - First Green's log has placeholder words, written by me (default): the owner may supply their own. Also on the Running page (`n1112z-first-green-log`).
-- None.
-- None.
 - The Levitite Blend gets a JEI note and no recipe change (default: the smaller of the two the idea names). Also on the Running page (`n1112z-levitite-note`).
-- None.
-- None.
 - The waiting line's words ("Not on your list: waiting for a slot (place N in line), as 3 cores are listed") and the three CC names are mine (default). Also on the Running page (`n1112z-core-waiting-line`).
 - 6,000 is my default for the pad's buffer (the smallest round number that holds one drone's trip). Also on the Running page (`n1112z-pad-buffer`).
-- None.
 - `quick.sh start` and `window` refuse beside a heavy job and do not hold the lock while the client is up (default: the half of i180 that cannot hold a verify up forever). Also on the Running page (`n1112z-quick-idle`).
 - How the Levitite Blend can be fed by a hopper (default: recipes unchanged, the JEI note stands). Also on the Running page (`n1112z-levitite-design`).
 - Whether the waiting Backup Core's line stays at 79 characters (default: it stays, as you chose; the shorter line is ready on a local branch). Also on the Running page (`n1112z-waiting-line-width`).
 - The Levitite Blend's JEI note says to put the powder in first and the recipes stay as they are (default: the smaller of the ways to answer "a hopper can feed it"; the recipe change is the row `n1112z-levitite-design` on the Running page).
-- None.
-- None.
-- None.
-- None.
 - The words that make a merge "due now" (saved data: `CompoundTag`, `ListTag`, `SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`, `NbtOps`, `NbtUtils`; chunks: `TicketType`, `ForcedChunk`, `setChunkForced`, region tickets, `LevelChunk`, `ChunkAccess`, `ChunkMap`) are my default: wide enough to catch a save change, narrow enough that datapack codecs do not count. Also on the Running page.
 - **The `docked` end is kept 10 seconds for the restarted computer.** Built: 200 ticks, a constant (`CCEventBridge.DOCKED_END_HELD_TICKS`), handed to the first `listen()` on the docked Helm. Other choices: not at all, scripts read `isDocked()` (as before); a config value; or keeping the computer's listener across the move, which CC does not allow since it makes a new computer instance.
 - **`getMovedTo()` on `HelmAutopilotEndedEvent`** is new public API beyond the one `ShipDockedEvent` getter that was agreed. It is how the CC side learns the new place without knowing of clamps. The other choice: the bridge works it out itself from `ShipDockedEvent`, with the two events' order to get right.
@@ -318,13 +308,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **An old Titan runs at tier 1 after it loads** (a Mk I in its neck, and the weakest core sets the tier) until a Mk IV replaces it; parts already on it keep working, but no new tier-2-or-higher part goes on. That follows your "a Mk I core" and "the weakest core". Other option: an old Titan gets a copy of its saucer's core instead (a free Mk IV).
 - **The neck is lighter by the second core's mass** (1.6, from 3 to 1.4), so a whole Titan keeps your 12 s half turn; a hand-built Titan whose neck has no core yet turns a little faster until one goes in. Other option: keep the neck at 3, and the Titan turns in about 12.4 s.
 - **How the Dyson Sphere adds to two cores:** weighted by each core's sunlight, so each gains what it would alone (you said only that the sunlight rates add up).
-None.
-None.
-None.
-None.
 - **i112, one per-player cache helper:** the T14 found every static per-player map already cleared on logout or server stop, except `Wear.GATHERED`, which is harmless to lose. Default: not built; the line stays in "Build it" with the finding. Say if you still want it as a tidy-up. (Running page row `n1113c-i112-not-built`)
-None.
-None.
 - **The program's name is `dock`, at the ROM's top level** (`/rom/programs/dock.lua`), so it is typed as `dock`. Another mod with a ROM `dock` would clash; a `void_reclaimer` subfolder would need an autorun file to add it to the shell's path. Default: `dock`. (Running page row to add: `n1113d-dock-name`)
 - **i135 is a guard in `tools/ship.sh`, not a change to the handoff mod.** The mod is shared by every project; the guard holds whatever a handoff or a reminder says. Running page row `n1113e-i135-guard`.
 - **The name `SystemKind`** (beside `ModuleKind` in `api.body`), for what was `OnlineSystems.Kind`. Default: `SystemKind`. Running page row `n1113f-system-kind-name`.
@@ -346,6 +330,12 @@ None.
 - **How a player pins without a computer.** Default taken: only CC (and the debug command). An in-world way (say, sneak-use with a wrench on the projector, then on the block) needs a gesture of its own. Running page row `n1113k-i036-pin-cc-only`.
 - **A pinned block that is gone shows nothing** rather than falling back to the nearest, so a readout never quietly switches machines. Same row.
 - **`ci_due.py` and `debug/` (2026-11-13, the T14):** the idea in "Ideas for the owner" said to leave `debug/` out of the saved-data words. Default taken alone: leave out only the loose NBT words there, keep the words that store something (`SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`) and the chunk words. Easy to widen or revert: one regular expression in `tools/ci_due.py`.
+- **The Module Wheel's key (2026-11-13, default taken alone):** the wheel moved from Left Alt to the key under Esc (grave accent), so Left Alt is only Free Look and free look works on bodies with tool mounts. Other choices: a mouse button (middle is the orbit camera's old key), Left Alt for the wheel and Free Look moved instead, or a modifier pair such as Ctrl+Q. The default is reversible: one constant in `ModKeyMappings`.
+- **The README's burner line (2026-11-13):** the owner asked for the Aeronautics hot-air number (i040) under "Recommended settings" and in `docs/pack/defaultconfigs/aeronautics-server.toml`. The T14 has not measured it yet, so the README names the setting (`hotAirStrength`, checked in Aeronautics 1.3.2's server config) and says a value will follow. The number, and the pack's default config file, go in when the T14 sends it, in their own small PR.
+- **Crashes would hurt from 2.4 blocks a second (2026-11-13, default taken alone, no code yet):** the owner's numbers (30 g at once, a crash spread over 1/20 tick) make a hit hurt from 2.4 blocks a second, where today it hurts from 5 (`crash.safeSpeed`). The default for the harm PR is to follow the owner's numbers, both in config. To keep today's 5 blocks a second, the instant limit would be 62.5 g, or a crash would be spread over 1/10 of a tick.
+- **The dampener setting's default:** the owner chose "a setting chooses" whether the dampener's braking may hurt. The default for the harm PR is that it does not, Space Engineers' way (the calls page's lean). A dampener braking at a body's own 0.5 g never comes near the limit anyway; the setting matters only for strong brakes and for ships.
+- **Speed set in one tick:** a launch, a winch recall or a gravity field switched on reads as a spike. The default for the meter PR is to count it, like any other change of speed, and list each in the readout, so the harm PR can leave out what the owner wants left out.
+- **Where a free body is measured:** the default above is its own client, bounded on the server, because the server sees a client-moved body's positions in uneven bunches, and that jitter alone would read several g. The other way, measuring on the server and smoothing the positions, needs no new payload but smooths away short real spikes.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5206,6 +5196,52 @@ The two fixes on `forge/parked/client-check` (2026-11-01), parked "before moving
 
 ## Known issues
 - Neither has been looked at in a client since 2026-11-01: the drone's nose and the smoke at the barrel's mouth want a look with `tools/client-test/quick.sh`.
+
+## 2026-11-13: the Module Wheel moves off Left Alt (audit)
+The audit found that Left Alt was two keys away from a Helm: the body's Free Look (`fly_free_look`, built 2026-11-09) and the Module Wheel. `KeyDefaultsTest.KNOWN` listed the share as meant ("the wheel's screen stops the free look"), but that is the bug: on any body with tool mounts, holding Left Alt opened the wheel, and its open screen stopped the free look (`OrbitState.swings` lets go while a screen is open), so free look never worked on those bodies.
+- `ModKeyMappings.MODULE_WHEEL` defaults to the key under Esc (`GLFW_KEY_GRAVE_ACCENT`). Free Look keeps Left Alt, as in Space Engineers and as the owner's answer of 2026-11-09 has it. Every letter A to Z is already ours or vanilla's, and vanilla binds nothing to the grave key; the other mods' defaults were not checked one by one (NeoForge's Controls screen marks a clash red).
+- The `fly_free_look + module_wheel` row is gone from `KeyDefaultsTest.KNOWN`, so the test now fails if the two share a key again.
+- Comments in `ModKeyMappings`, `SeatKeyContext` and `ClientBodyController`, and the texts in `docs/design/ui.md` ("Keys"), `docs/design/body.md` ("Modules") and `docs/PLAYTEST.md`, now name the new key. The Codex's key tables read the binding, so they follow on their own.
+- A world played before keeps whatever its `options.txt` saved: a player who had the wheel on Left Alt still has it there until they rebind it (Controls, or the Codex's Controls chip).
+
+In-game check: on a body with a tool mount, hold Left Alt in flight. The view swings and the wheel stays shut. Hold the key under Esc and the wheel opens; let go and it picks the hovered tool.
+
+## 2026-11-13: a README (the audit's answer: write it)
+`README.md` at the root, for a player or a pack maker: what the mod is, the Minecraft and NeoForge versions, the required and optional mods with the version ranges the generated `neoforge.mods.toml` asks for (checked against it on 2026-11-13), the performance mods it is tested with (and Iris not), recommended settings (Jade's box), how to build from source, and the licence (`mod_license` in `gradle.properties`: All Rights Reserved).
+
+The version table is copied by hand. When a dependency range changes in `build.gradle`, the README's table changes in the same PR (`docs/toolchain.md` already has to).
+
+## 2026-11-13: G-force, step 1: the plan and the maths (`flight/GForce`)
+The owner's go of 2026-11-13: G-force next, the meter first. Their answers are in `docs/design/plans.md` ("G-force", 2026-11-05) and on the G-force calls page (https://claude.ai/artifact/NXznXTSMeYpgvyMHmNPpEU, all seven rows answered): read like an accelerometer; crashes folded in, a hit counting the speed lost as if spent over a twentieth of a tick; your body, a shell while linked, mobs and helper drones; it builds up and cools down like heat; the frame wears first, then parts at random; a setting chooses whether the dampener may hurt; a meter above 5 g, and a red edge and a sound near the limit; 10 g held or 30 g at once, in config.
+
+This PR adds only the pure maths, `flight/GForce`, with `GForceTest` (10 tests). Nothing in the game calls it yet.
+- `reading(before, now, pull)`: what an accelerometer reads over one tick, in g. 1 g is 0.08 blocks a tick squared, vanilla's gravity and a full Gravity Generator's pull. The change in velocity less the field's pull: a body held still on a deck under 1 g reads 1, one falling freely reads 0.
+- `impact(speedLost)`: a crash, the speed lost over 1/20 of a tick. A hit at 5 blocks a second reads 62.5 g. `speedForImpact` is its inverse: the owner's 30 g at once is a hit at 2.4 blocks a second.
+- `load(load, reading, rise, fall)`: the held load, like heat. It closes `rise` of the gap to a higher reading each tick and `fall` of the gap to a lower one. `share(seconds)` turns a time into that share, about two thirds of the way in that time. Five ticks at 25 g leave the load near 3 g; 11 g held passes 10 g after about 5 s (with a 2 s rise); 9 g never does.
+- `ticksToReach(reading, limit, rise)`: how long a steady reading takes to reach a limit, for the HUD's warning.
+- `over(value, limit)`: the share over a limit, for the harm.
+
+For scale: the starter drone's thrust is 0.375 g and its dampener 0.5 g, so flying a body alone never comes near the limits. Crashes, ships, launches and fields are what can.
+
+### The plan (one PR each, in this order)
+1. **This PR:** the maths and the plan.
+2. **The meter (`gforce-meter`):** measure, keep the load, show it in a debug readout. No harm yet.
+   - Who is measured, and where:
+     - **A free-flying body:** on its client, which moves it. The reading is the second difference of its own positions each tick, in the world's frame so a ship carrying it counts, less the field's pull (`space/GravityField`). The client sends one float a tick while the reading is over 1 g, and one 0 when it drops back (a new `GForcePayload`). The server takes the client's word only as far as the body could have gone: its thrust, brake and boost, the field's pull, and a carrying ship's own acceleration, as `BodyCrash` already bounds a crash report.
+     - **A held body, a seated body, a linked shell, mobs and helper drones:** on the server, which moves them, from the second difference of their positions.
+     - **A crash:** the speed `BodyCrash.heard` already settles, as `GForce.impact`.
+   - **The load:** a per-entity value that is never saved. It cools in seconds, so a reload that starts it at 0 loses nothing, and the save format does not change.
+   - **The debug readout:** `/void_reclaimer debug gforce [entity]`: the last reading, the load, the peak of the last 5 s, the two limits, and the ticks to the held limit at the current reading. It goes into `docs/debug-commands.md`.
+   - **Config:** `gforce.heldLimit` 10, `gforce.instantLimit` 30, `gforce.riseSeconds` 2, `gforce.fallSeconds` 3, `gforce.dampenerHurts`.
+3. **The harm (`gforce-harm`, reviewer agent; full CI after it, since it touches wear and health):**
+   - Over the held limit, or a reading over the instant limit: the frame wears first, then parts at random (`body/Wear`), then health.
+   - A crash goes through it: `BodyCrash` hands its impact to G-force on the same curve as now (`CrashRules.healthShare`, in g).
+   - Mobs and helper drones take plain damage.
+   - The dampener setting decides whether the dampener's braking counts.
+   - A `GForceEvent` in `api/event` lets an addon change or cancel the harm, with a GameTest (extensibility rules 4 and 7) and a row in `docs/design/extension-points.md`.
+4. **The HUD, one client step per PR:**
+   - a meter above 5 g (`docs/design/ui.md`, a layout slot);
+   - then the red edge and the sound near the limit (at 70% of either limit; comfort's reduce-flashing option dims the edge).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
