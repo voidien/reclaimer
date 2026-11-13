@@ -84,7 +84,8 @@ public final class HelperLinksRenderer {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        HelperLinks own = HelperDroneItem.links(held);
+        // Links made in another dimension name other blocks here: nothing is outlined for them.
+        HelperLinks own = HelperDroneItem.links(held).fitDimension(mc.level.dimension()) ? HelperDroneItem.links(held) : HelperLinks.EMPTY;
         links(poses, lines, own, ACCENT, ACCENT_LIGHT, 1f);
         var drones = mc.level.getEntitiesOfClass(HelperDrone.class, mc.player.getBoundingBox().inflate(RANGE));
         for (HelperDrone drone : drones) {

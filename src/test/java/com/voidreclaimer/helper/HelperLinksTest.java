@@ -48,6 +48,16 @@ class HelperLinksTest {
     }
 
     @Test
+    void aBareDimensionIdInAHandWrittenComponentIsOurs() {
+        JsonObject written = com.google.gson.JsonParser.parseString("{\"source\": [1, 2, 3], \"dimension\": \"deep_space\"}").getAsJsonObject();
+        HelperLinks links = HelperLinks.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow();
+        assertEquals(Optional.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer", "deep_space"))), links.dimension());
+        written.addProperty("dimension", "minecraft:the_nether");
+        assertEquals(Optional.of(Level.NETHER), HelperLinks.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow().dimension());
+    }
+
+    @Test
     void theDimensionTravelsToTheClientWithTheItem() {
         HelperLinks links = HelperLinks.EMPTY.withMine(A).withDestination(B).madeIn(Level.NETHER);
         ByteBuf buffer = Unpooled.buffer();

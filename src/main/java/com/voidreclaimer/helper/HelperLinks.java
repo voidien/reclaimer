@@ -2,6 +2,7 @@ package com.voidreclaimer.helper;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.registry.ModCodecs;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -22,13 +23,15 @@ import net.minecraft.world.level.Level;
  */
 public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect,
                           Optional<ResourceKey<Level>> dimension) {
+    /** A dimension's id, ours when bare (extensibility rule 9: a hand-written component says {@code "deep_space"}). */
+    private static final Codec<ResourceKey<Level>> DIMENSION = ModCodecs.ID.xmap(id -> ResourceKey.create(Registries.DIMENSION, id), ResourceKey::location);
     public static final HelperLinks EMPTY = new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     public static final Codec<HelperLinks> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BlockPos.CODEC.optionalFieldOf("source").forGetter(HelperLinks::source),
             BlockPos.CODEC.optionalFieldOf("destination").forGetter(HelperLinks::destination),
             BlockPos.CODEC.optionalFieldOf("mine").forGetter(HelperLinks::mine),
             BlockPos.CODEC.optionalFieldOf("collect").forGetter(HelperLinks::collect),
-            Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(HelperLinks::dimension)
+            DIMENSION.optionalFieldOf("dimension").forGetter(HelperLinks::dimension)
     ).apply(instance, HelperLinks::new));
     public static final StreamCodec<ByteBuf, HelperLinks> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::source,
