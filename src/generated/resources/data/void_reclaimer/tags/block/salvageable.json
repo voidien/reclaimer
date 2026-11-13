@@ -11,6 +11,7 @@
     "void_reclaimer:sky_sensor",
     "void_reclaimer:backup_core",
     "void_reclaimer:portal_frame",
-    "void_reclaimer:terraforming_spire"
+    "void_reclaimer:terraforming_spire",
+    "void_reclaimer:vessel_sensor"
   ]
 }

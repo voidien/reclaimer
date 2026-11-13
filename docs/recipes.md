@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-186 rows, with the 16 envelope colours as one and shells at the default price. 93 open in survival today.
+187 rows, with the 16 envelope colours as one and shells at the default price. 94 open in survival today.
 
 ## Replicator
 
@@ -61,6 +61,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `hull_truss` | Hull Truss x8 | blocks | 3 / 0 / 0 / 0 | 20 s |  |  |  |
 | `station_anchor` | Station Anchor | blocks | 30 / 20 / 10 / 20 | 60 s |  |  |  |
 | `tether_anchor` | Tether Anchor | blocks | 15 / 5 / 0 / 0 | 20 s |  |  |  |
+| `vessel_sensor` | Vessel Sensor | blocks | 30 / 20 / 10 / 20 | 50 s |  |  |  |
 | `viewport` | Viewport x4 | blocks | 2 / 4 / 0 / 0 | 20 s |  |  |  |
 | `brass_trim` | Brass Trim | parts | 5 / 0 / 0 / 0 | 10 s |  | 1 |  |
 | `compact_gyro` | Compact Gyro | parts | 30 / 25 / 0 / 10 | 60 s |  | 1 |  |

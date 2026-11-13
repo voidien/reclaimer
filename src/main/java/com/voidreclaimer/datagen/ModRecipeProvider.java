@@ -107,6 +107,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Placeholder price: the small starter station core, a fraction of the Station Core's.
         replicator(output, "station_anchor", ModItems.STATION_ANCHOR.get(), 1, DustCost.of(30, 20, 10, 20), 60,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        // Placeholder price and milestone: a small station block like the Sky Sensor, opened a step later with the first station.
+        replicator(output, "vessel_sensor", ModItems.VESSEL_SENSOR.get(), 1, DustCost.of(30, 20, 10, 20), 50,
+                ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicatorNamingKeys(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), DustCost.of(15, 5, 0, 0), 20,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE, "key.void_reclaimer.recall");
         // Placeholder price and milestone: a small station block, opened with the second dust kind, a little dearer than the Dust Sensor module.

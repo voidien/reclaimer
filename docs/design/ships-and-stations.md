@@ -198,6 +198,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
     - It lists nearby vessels within its range: name, position, velocity, size, docked or not.
     - Holo Projector `setShip` and `setMap` can show the contacts.
     - It's what formations, automatic docking and collision avoidance need.
+    - **Done, 2026-11-13 (the block and its readings; the Holo Projector contacts are the next step):** the Vessel Sensor (`VESSEL_SENSOR`, a plain block with no power and no block entity, `compat/cc/VesselSensorPeripheral`): `scan()` lists the vessels within the config `vesselSensorRange`, nearest first, each with its Sable id, name, offset, velocity, speed, bounding-box size and mass; the vessel the sensor is built into is left out. The tables are built in `compat/cc/VesselReadings` (no CC or Sable class, unit tested). A docked vessel is part of the station and is not listed apart, so there is no `docked` field. Price and milestone are placeholders; the choices taken alone are in `docs/progress/cc-vessel-sensor.md`.
 11. **Old scripts found in wrecks** (the owner's favourite; its own section below).
 12. **The survey scanner block:** it scans nearby asteroids for ore veins and rich rock and returns coordinates, so scanner plus drill turtles make a full mining loop.
 13. **Programs that ship with the mod:**
