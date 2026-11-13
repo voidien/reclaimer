@@ -266,6 +266,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - From the reviewer: a `replicator jobs <player>` debug command listing each job's place, id, recipe and progress; a client debug toggle that finishes job 0 the moment a drag starts, so a drag across a sync can be made by hand (`/vrphoto synclag` can't); give every `NO_ID` job an id once at login and delete the place-and-recipe fallback.
 - Arm the trap in the GameTest server's start and make a run fail (or at least log) when a caller other than a test's own is listed at the end of a run, so a new bug of this kind shows up in CI without anyone looking.
 - A `debug lookups` line in the crash-report details, with the top callers, when the trap is on.
+- **Approved ideas that are already built** (2026-11-13): `docs/approved-ideas.md` still listed i161 two days after it was built (1b11437e, 2026-11-11). A check that greps merged commit subjects for each listed id and prints the matches (today: i036, i072, i112 and i189, all with work left) would catch a forgotten removal.
+- **`ci_due.py` and debug files** (2026-11-13, the T14 and the Omen both): it said "Full CI due: DebugMenus.java: CompoundTag" for i072's debug command, which only fills a placed block. Leaving `debug/` out of its saved-data words, as it already leaves out `gametest/`, would stop that false alarm; not changed, since the rule is yours.
+- **An in-world way to pin a Holo Projector's readout** (i036): today only CC and the debug command pin it. A wrench click on the projector, then on the block, would let a player without a computer do it; on the Running page as `n1113k-i036-pin-cc-only`.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4990,6 +4993,20 @@ Left of i072 (not built): the screens that read a station, a seat or a shell (St
 - Tests: `HoloGameTests.aPinnedReadoutReadsOnlyItsBlockAndKeepsThePin` (refusals, the pinned core read at once, save and load, nothing once its block is gone, the pin kept through a change to `device`, which reads the pinned block, then back to the nearest), `HoloGogglesTest.aPinnedReadoutSaysWhichBlockItReads`.
 - Docs: `docs/CC_PERIPHERALS.md`, `docs/debug-commands.md`, `docs/design/plans.md` (Readouts), `docs/design/extension-points.md` (`holo_readout`). `docs/approved-ideas.md`: i036 keeps only the globes' art; the stale i161 line goes, since one label placer for every marker layer was built on 2026-11-11 (1b11437e, `HudKeepOut.label`).
 - Saves: a new optional field on the projector, so the full CI is due after this lands.
+
+## Full CI green on 4a787913 (2026-11-13)
+- `tools/ci-local.sh` on 4a787913 (i036's merge: the Holo Projector's saved `pin`, and `ReadoutKinds` reading a pinned block through its chunk) was green in 855 s on the Omen (restart tests in two lanes). It covers the T14's 6af5de31 (i072 slice 1) too. The T14's 18dea863 (i072 slice 2) landed after it, so `HANDOFF.md`'s counter reads 1.
+
+## Debug: `debug screen` opens the Probe Launcher, the Station Core and the Station Anchor too (i072, 2026-11-13)
+The second slice of `debug screen NAME [pos]` (`debug/DebugMenus`, the first landed as 6af5de31): three more blocks whose menu reads only its own block entity, each placed for real and opened as the server's menu, so every slot and button works.
+
+- `probe`: a Relay in the payload slot, a casing, all twelve coils, a full buffer and its aim 3,000 blocks east and 2,000 south of the block. No shaft turns it, so its status line says no rotation until a Create shaft does (the real launcher's own rule; the picture of `/vrphoto screen` made its numbers up instead).
+- `station_core` and `station_anchor`: a name as long as a station's goes, a dozen stacks (ten for the Anchor) in the chest and a gold ingot in slot 100, which a station of one block keeps closed, so the screen has to page to what a closed slot still holds. The Anchor's buffer is full. These are real stations: each registers as one while its block stands, so break the block when done.
+- Left of i072: the Monolith (a village round it) and the Shell Picker (a seat with shells), which need that scene built, and the Backup Core, whose screen has no menu. Those stay pictures of `/vrphoto screen`.
+
+Test: `DebugMenusGameTests.debugScreenPlacesTheRealBlockAndOpensItsRealMenu` now loops over all seven names and checks the launcher's coils, payload, casing, buffer and aim, the Core's name, first stack and far slot, and the Anchor's chest, far slot and buffer. Docs: the `debug screen` row of `docs/debug-commands.md` and the i072 line of `docs/approved-ideas.md`.
+
+**Seen to fail** (`tools/fault.py`, 7 of 7 caught): no coils, no aim, no payload, no gold in the Core, no name for the Core, no energy in the Anchor and no gold in the Anchor's chest.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
