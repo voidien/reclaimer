@@ -676,6 +676,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - None.
 - The Levitite Blend gets a JEI note and no recipe change (default: the smaller of the two the idea names). Also on the Running page (`n1112z-levitite-note`).
 - None.
+- None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4948,6 +4949,12 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - It found 11 tests in the default batch that change config: `theConfigSwitchesItOff` (acid drizzle off, now `acid_drizzle_off`), `debugHeldReadsAHold` and the two `SpinGravityGameTests` ones that switch held bodies on (`hold_bodies_on`), the two fast collector tests, which cut the drone's tank and speed up its collecting through a helper (`fastCollector`), the two `ShipResumeGameTests` ones that set cloud drag to 0 (`ship_resume_no_drag`), the starter dust switch (`starter_dust_off`) and the two `StationGameTests` ones that cut a station's block limit (`anchor_max_blocks`, `station_max_blocks`). Each group now runs in a batch of its own. Those 11 and the flat collector beside them were run in their suites (8 in the main one, 4 in the Aeronautics one) and pass.
 - 7 faults caught: a batch taken off a direct setter and off one that sets through a helper, the bench and restart exemptions, the helper detection, the comment stripping and the batch detection.
 - The rule is in `.claude/skills/gametest/SKILL.md`, under "Writing GameTests".
+
+## The cleared-areas test reads `clearArea` too (the owner's yes of 2026-11-12)
+- `GameTestSpotsTest` ("no two GameTests clear the same blocks") scanned only the two `NaniteGameTests` helpers, `inLoadedArea` and `inEntityTickingArea`. The Station and Aeronautics tests, the biggest part of the second suite, clear their ground with `AeronauticsGameTests.clearArea(server, level, pos)`, which empties 10 blocks each way round `pos`, and none of those were looked at. The scan now reads `clearArea` calls as cubes of 10 (the level it names; `space` is deep space, as a call that names none), and skips a helper's own declaration (`static void clearArea(...)`), which it used to count as a call it could not read.
+- No clash turned up: the 65 or so `clearArea` spots it can read (one is left out, as before) are all apart. A new fixture test in the file keeps the reading honest (two calls in one test, an `east` step, a test in a batch and a level of its own).
+- 5 faults caught: a real clash made between two Station tests of the default batch (`aStationCoreAssemblesItsHullAndNamesIt` moved onto `aStationSetsDownWhereItIsTurned`'s spot), the pattern without `clearArea`, the radius, the level name and the declaration skip. (The first try of the real clash used a pair in different batches, which never run together, and was rightly not caught.)
+- `.claude/skills/gametest/SKILL.md` names the three calls.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
