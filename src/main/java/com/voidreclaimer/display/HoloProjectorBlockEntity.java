@@ -14,8 +14,10 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -52,6 +54,12 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     /** The newest map picture. Sent to clients, not saved: the blocks are there to draw it again. */
     private byte[] mapImage = new byte[0];
     private int mapRadius;
+    /**
+     * The block its readout reads, as an offset from the projector (so it holds on a ship and wherever the pair is moved), or
+     * null for the nearest of the kind. Saved, and sent for the goggles' line.
+     */
+    @Nullable
+    private Vec3i pin;
 
     public HoloProjectorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HOLO_PROJECTOR.get(), pos, state);
@@ -134,6 +142,61 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     public void setSource(ResourceLocation id) {
         HoloDisplay next = display.withSource(id);
         apply(next.withReadoutLines(compose(next)));
+    }
+
+    /** The offset its readout is pinned to, or null for the nearest of the kind. */
+    @Nullable
+    public Vec3i pin() {
+        return pin;
+    }
+
+    /** Whether an offset is one a readout can be pinned to: another block within {@code holo.sourceRange}. */
+    public static boolean pinnable(Vec3i offset) {
+        int range = Config.HOLO_SOURCE_RANGE.get();
+        return !offset.equals(Vec3i.ZERO) && offset.distSqr(Vec3i.ZERO) <= (long) range * range;
+    }
+
+    /**
+     * Pins its readout to the block at this offset from it, kept through every change of readout until {@link #unpin}; false,
+     * and nothing changed, for an offset that is not {@link #pinnable}.
+     */
+    public boolean pinTo(Vec3i offset) {
+        if (!pinnable(offset)) {
+            return false;
+        }
+        setPin(new Vec3i(offset.getX(), offset.getY(), offset.getZ()));
+        return true;
+    }
+
+    /** Back to the nearest block of the kind. */
+    public void unpin() {
+        setPin(null);
+    }
+
+    private void setPin(@Nullable Vec3i next) {
+        if (java.util.Objects.equals(next, pin)) {
+            return;
+        }
+        pin = next;
+        setChanged();
+        if (level instanceof ServerLevel server) {
+            syncs++;
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            if (display.shows(HoloDisplay.Mode.READOUT)) {
+                apply(display.withReadoutLines(compose(display)));
+            }
+        }
+    }
+
+    /** The block its readout reads now: the pinned one while it is still in reach (the range is config), else null. */
+    @Nullable
+    private BlockPos pinned() {
+        return pin != null && pinnable(pin) ? worldPosition.offset(pin) : null;
+    }
+
+    /** What its readout shows now, read from the pinned block if there is one. */
+    List<String> readoutLines() {
+        return compose(display);
     }
 
     /** Moves on to the next readout kind, as a sneak-use does. */
@@ -262,7 +325,14 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
 
     private List<String> compose(HoloDisplay shown) {
         HoloReadout<?> kind = ModRegistries.HOLO_READOUTS.get(shown.source());
-        return level == null ? List.of() : Readouts.lines(kind, level, worldPosition);
+        if (level == null) {
+            return List.of();
+        }
+        if (pin != null && pinned() == null) {
+            // Pinned out of reach (the range was lowered): nothing, rather than the nearest.
+            return List.of();
+        }
+        return ReadoutKinds.lines(kind, level, worldPosition, pinned());
     }
 
     private void apply(HoloDisplay next) {
@@ -291,6 +361,9 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         if (owner != null) {
             tag.putUUID("owner", owner);
         }
+        if (pin != null) {
+            tag.putIntArray("pin", new int[] {pin.getX(), pin.getY(), pin.getZ()});
+        }
     }
 
     @Override
@@ -300,6 +373,8 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
                 ? HoloDisplay.CODEC.parse(NbtOps.INSTANCE, tag.get("display")).resultOrPartial(LogUtils.getLogger()::warn).orElse(HoloDisplay.EMPTY)
                 : HoloDisplay.EMPTY;
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        int[] saved = tag.contains("pin", Tag.TAG_INT_ARRAY) ? tag.getIntArray("pin") : new int[0];
+        pin = saved.length == 3 ? new Vec3i(saved[0], saved[1], saved[2]) : null;
         if (tag.contains("map")) {
             mapImage = tag.getByteArray("map");
             mapRadius = tag.getInt("mapRadius");
@@ -325,7 +400,7 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     /** What it shows and how to move it on; the client has the whole display already, so it needs nothing more sent. */
     @Override
     public void addMachineLines(List<net.minecraft.network.chat.Component> lines) {
-        HoloGoggles.lines(display, lines);
+        HoloGoggles.lines(display, pin, lines);
     }
 
     @Override

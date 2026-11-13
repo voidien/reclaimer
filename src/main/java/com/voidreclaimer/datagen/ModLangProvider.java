@@ -524,6 +524,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.station_marker", "%s %s b");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
+        add("commands.void_reclaimer.holo.pin_out_of_reach", "Pin a block other than the projector, within the readout range.");
         add("holo_readout.void_reclaimer.clock", "Mission clock");
         add("holo_readout.void_reclaimer.helm", "Helm");
         add("holo_readout.void_reclaimer.thruster", "Thruster");
@@ -1096,6 +1097,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.network", "Showing: the relay network");
         add("goggles.void_reclaimer.holo.mode", "Showing: %s");
         add("goggles.void_reclaimer.holo.next", "Sneak-use: the next readout");
+        add("goggles.void_reclaimer.holo.pinned", "Reads the block at %s, %s, %s from it");
         add("goggles.void_reclaimer.station.replicator", "Replicator %s× within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
         add("goggles.void_reclaimer.launch.waiting", "Waiting for a payload");
