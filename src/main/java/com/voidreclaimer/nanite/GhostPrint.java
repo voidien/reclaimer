@@ -9,6 +9,13 @@ import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Raised;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -28,6 +35,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -90,37 +98,95 @@ public final class GhostPrint {
         return HAS_USE.get(state.getBlock().getClass());
     }
 
-    /** The nearest ghost within {@code player}'s reach, or null. Both sides ask: the client, so a right-click goes to the Swarm and places nothing by hand. */
+    /**
+     * The nearest ghost within {@code player}'s reach, or null: in the world around it, or aboard a ship near it, where the reach is measured in
+     * the ship's own frame. Both sides ask: the client, so a right-click goes to the Swarm and places nothing by hand.
+     */
     @Nullable
     public static BlockEntity near(Player player) {
         Level level = player.level();
+        Vec3 eyes = player.getEyePosition();
+        Nearest nearest = new Nearest();
         ChunkPos here = player.chunkPosition();
-        BlockEntity nearest = null;
-        double nearestDistance = Double.MAX_VALUE;
         for (int x = here.x - CHUNKS; x <= here.x + CHUNKS; x++) {
             for (int z = here.z - CHUNKS; z <= here.z + CHUNKS; z++) {
                 if (level.hasChunk(x, z)) {
-                    for (BlockEntity entity : level.getChunk(x, z).getBlockEntities().values()) {
-                        if (entity instanceof Raised ghost && !ghost.raised() && inReach(player, entity.getBlockPos(), Monoliths.shape(level, ghost.shapeKey()))) {
-                            double distance = entity.getBlockPos().distToCenterSqr(player.getEyePosition());
-                            if (distance < nearestDistance) {
-                                nearest = entity;
-                                nearestDistance = distance;
-                            }
-                        }
+                    nearest.consider(level, level.getChunk(x, z).getBlockEntities().values(), eyes);
+                }
+            }
+        }
+        // A ship's blocks are in its plot, far off in the same dimension, so a ghost aboard one is in none of the chunks around the player.
+        for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(eyes, eyes).inflate(CHUNKS * 16.0)))) {
+            if (access instanceof SubLevel ship && !(ship instanceof ServerSubLevel server && server.isRemoved())) {
+                Vec3 aboard = ship.logicalPose().transformPositionInverse(eyes);
+                for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+                    LevelChunk chunk = holder.getChunk();
+                    if (chunk != null) {
+                        nearest.consider(level, chunk.getBlockEntities().values(), aboard);
                     }
                 }
             }
         }
-        return nearest;
+        return nearest.entity;
     }
 
-    private static boolean inReach(Player player, BlockPos pos, MonolithShape shape) {
+    /** The nearest unraised ghost in reach so far, measured from the eyes in each block entity's own frame. */
+    private static final class Nearest {
+        @Nullable
+        BlockEntity entity;
+        double distance = Double.MAX_VALUE;
+
+        void consider(Level level, Iterable<BlockEntity> entities, Vec3 eyes) {
+            for (BlockEntity candidate : entities) {
+                if (candidate instanceof Raised ghost && !ghost.raised() && inReach(eyes, candidate.getBlockPos(), Monoliths.shape(level, ghost.shapeKey()))) {
+                    double away = candidate.getBlockPos().distToCenterSqr(eyes);
+                    if (away < distance) {
+                        entity = candidate;
+                        distance = away;
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean inReach(Vec3 eyes, BlockPos pos, MonolithShape shape) {
         double reach = Config.PRINT_REACH.get();
-        Vec3 eyes = player.getEyePosition();
         double across = Math.max(0.0, Math.max(Math.abs(eyes.x - pos.getX() - 0.5), Math.abs(eyes.z - pos.getZ() - 0.5)) - shape.half());
         double up = Math.max(0.0, Math.max(pos.getY() - eyes.y, eyes.y - pos.getY() - shape.height()));
         return across * across + up * up <= reach * reach;
+    }
+
+    /**
+     * {@code player}'s eyes in the frame of the block at {@code pos}: the ship's own when it is aboard one, else the world's. Null for a block
+     * in a ship's plot with no ship there.
+     */
+    @Nullable
+    static Vec3 eyesFor(Player player, BlockPos pos) {
+        Level level = player.level();
+        SubLevel ship = Ships.shipAt(level, pos);
+        if (ship != null) {
+            return ship.logicalPose().transformPositionInverse(player.getEyePosition());
+        }
+        return Ships.inPlots(level, pos) ? null : player.getEyePosition();
+    }
+
+    /** The body's boxes in the frame of a ship's block at {@code pos} (each box's bounds, turned into the plot), or as they are in the world. */
+    private static List<AABB> bodyFor(ServerPlayer player, BlockPos pos) {
+        SubLevel ship = Ships.shipAt(player.level(), pos);
+        List<AABB> out = new java.util.ArrayList<>();
+        for (BodyBoxes.Box box : BoxCollision.footprint(player)) {
+            if (ship == null) {
+                out.add(box.bounds());
+                continue;
+            }
+            AABB plot = null;
+            for (Vec3 corner : BodyBoxes.corners(box)) {
+                Vec3 local = ship.logicalPose().transformPositionInverse(corner);
+                plot = plot == null ? new AABB(local, local) : plot.minmax(new AABB(local, local));
+            }
+            out.add(plot);
+        }
+        return out;
     }
 
     /** One use of the Swarm near a ghost, or {@link Result#NO_GHOST}, when the Swarm should do what it usually does. */
@@ -138,8 +204,12 @@ public final class GhostPrint {
             reply(player, "message.void_reclaimer.nanite.no_power");
             return Result.NOTHING;
         }
+        Vec3 eyes = eyesFor(player, origin);
+        if (eyes == null) {
+            return Result.NO_GHOST;
+        }
         List<BlockPos> left = Monoliths.left(level, origin, ghost.shapeKey());
-        List<AABB> body = BoxCollision.footprint(player).stream().map(BodyBoxes.Box::bounds).toList();
+        List<AABB> body = bodyFor(player, origin);
         int placed = 0;
         for (BlockPos cell : left) {
             Nanites.Source stone = stone(player, item);
@@ -147,7 +217,7 @@ public final class GhostPrint {
                 break;
             }
             BlockPos at = origin.offset(cell);
-            if (level.hasChunkAt(at) && inReach(player, at) && !overBody(at, body) && place(player, item, stone, at)) {
+            if (level.hasChunkAt(at) && inReach(eyes, at) && !overBody(at, body) && place(player, item, stone, at)) {
                 com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
                 Replicator.countBlockPlaced(player);
                 placed++;
@@ -159,17 +229,17 @@ public final class GhostPrint {
         if (left.size() > placed && stone(player, item) == null) {
             reply(player, "message.void_reclaimer.nanite.print_empty");
         } else if (placed == 0 && !left.isEmpty()) {
-            Vec3 eyes = player.getEyePosition();
-            Monoliths.blocked(level, origin, ghost.shapeKey()).stream().filter(at -> inReach(player, at)).min(Comparator.comparingDouble(at -> at.distToCenterSqr(eyes)))
+            Monoliths.blocked(level, origin, ghost.shapeKey()).stream().filter(at -> inReach(eyes, at)).min(Comparator.comparingDouble(at -> at.distToCenterSqr(eyes)))
                     .ifPresentOrElse(at -> reply(player, "message.void_reclaimer.nanite.print_blocked", at.getX(), at.getY(), at.getZ()),
                             () -> reply(player, "message.void_reclaimer.nanite.print_far"));
         }
         return placed > 0 ? Result.PRINTED : Result.NOTHING;
     }
 
-    private static boolean inReach(ServerPlayer player, BlockPos at) {
+    /** Whether the cell at {@code at} is in reach of {@code eyes}, both in the ghost's own frame. */
+    private static boolean inReach(Vec3 eyes, BlockPos at) {
         double reach = Config.PRINT_REACH.get();
-        return at.distToCenterSqr(player.getEyePosition()) <= reach * reach;
+        return at.distToCenterSqr(eyes) <= reach * reach;
     }
 
     /** Whether {@code at} is at or above the feet of a {@code body} standing in its column: printing it would close the body in, and it can wait until the body moves. */

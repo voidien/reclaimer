@@ -5620,6 +5620,41 @@ The second PR of click rewind on fast ships (`docs/design/plans.md`, "Click rewi
 - **An addon's tool module can't see the client's aim:** `ToolModuleType.use` gets only `onBlock`, which now follows it. `Modules.aim` is outside the API package.
 - **The swarm's outline on a ship's face** is drawn at plot coordinates on the client (`ClientNaniteController`), so it is likely never seen; unchanged here (found in the click-path survey).
 
+## CC item 7: the Sky Sensor, a block that tells a computer the dust, the weather and the Dyson Sphere (2026-11-13)
+The CC track's item 7 (owner-approved 2026-11-08): a new block (the `new-block` skill) whose peripheral reads the dust cloud here, weather on the way and the Dyson tier, and queues the global events.
+
+- **`SKY_SENSOR`** (`registry/ModBlocks`, `ModItems`, `ModCreativeTabs`): a plain block, no block entity and no power, like the Tether Anchor and the Portal Frame. Datagen: blockstate, model and item model (`cubeAll`), loot (`dropSelf`), `mineable/pickaxe`, `#void_reclaimer:salvageable`, a Replicator recipe (placeholder price `DustCost.of(15, 20, 5, 10)`, 40 s, `Milestones.DIVERSIFIED`), lang and the Replicator description. Placeholder texture `block/sky_sensor.png`: the Tether Anchor hue-shifted (ring to cyan, casing to blue steel), listed in `tools/art/asset_list.py`, `docs/art/ASSETS.md` and `assets.csv`.
+- **`compat/cc/SkySensorPeripheral`** (new, an `AtBlock`, registered through `CCCompat.Sources.registerCapabilities`): `getCloud()`, `getWeather()`, `getDyson()` and `listen()`/`stopListening()`. On a vessel the cloud is read at the vessel's place in the world (`Ships.worldCentre`), and a sensor in a plot with no vessel reads no cloud.
+- **`compat/cc/SkyReadings`** (new, no CC class): the three tables. `DysonPeripheral.sphere` now builds its table here too (same keys and numbers).
+- **`CCEventBridge`**: `vr_weather_warning`, `vr_weather_started` and `vr_weather_ended` (the weather's id), each told to the sensors of the weather's dimension that a computer listens to (`ListeningComputers.queueWhere`, loaded chunks only). The warning is heard last (a cancelled one is not handed on), as the Railgun's shot is.
+- Tests: `SkyReadingsTest` (unit: every table, the calm, warning and active states, the edge of a cloud, and that `nextIn` is not told) and `CCSkySensorGameTests` (a sensor inside a real cloud reads the kind and density the field gives there and one in empty space reads none; the test storm walked through warning, active and ended with the sensor's reading and a listening computer's events at each step; the sphere's counters; a computer that stopped listening, and a sensor that is gone, hear nothing).
+- Fault checks (`tools/fault.py`, each seen to fail and the code put back): the warning's `secondsLeft` read from the active count (`SkyReadingsTest`); `vr_weather_ended` told as `vr_weather_started` (the weather GameTest, "the end was not told"); `isSensor` true for any loaded place (the weather GameTest, "a broken sensor's place was told"); the cloud sampled at the origin in place of the sensor's place (the cloud GameTest, "the sensor in a cloud does not say so").
+- Docs: `docs/CC_PERIPHERALS.md` ("Sky Sensor"), the item's line in `docs/design/ships-and-stations.md`.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **The sensor reads the cloud it sits in, not the nearest one.** The core design is that the AI finds clouds by the slowdown and the dust meter, and the owner's item text says "the dust cloud here (kind and density)". The other way: a `getNearestCloud()` (kind, distance, direction) within the pulse range, which would make finding clouds a matter of a computer and a block.
+- **The sensor needs no power, and the block is cheap**: a placeholder price of 15 / 20 / 5 / 10 dust and the milestone Diversified (second dust kind), a little dearer than the Dust Sensor module. The milestone and the price are for the owner to set (`docs/progression.md`).
+- **`nextIn` (when the next weather is picked) is not told**, only the weather that is here or warned of. The other way: tell it, so a script can plan round the gap between storms.
+- **The weather events go to every sensor of the weather's dimension**, so a vessel's sensor in deep space hears deep space's weather and one on ruined Earth hears Earth's. The other way: only sensors whose chunk is loaded near a player (today it is loaded chunks, as for the Spire's events).
+
+### Ideas for the owner
+- The Sky Sensor could also read the Climate Shield's charge on Earth, or a `getTimeToDawn()` for the day on Earth, if a program wants a full "weather station".
+- A pocket computer upgrade with the Dust Sensor (item 3's later steps) could give the player the same `getCloud()` while flying.
+
+## 2026-11-13: Click rewind, PR 3 of 4: a ghost print aboard a ship is found and printed (`GhostPrint`)
+The third PR of click rewind on fast ships (`docs/design/plans.md`, "Click rewind on fast ships"), and a bug fix: a ghost (a Data Monolith or a Shield Pylon waiting to be printed) aboard a ship was never found. A ship's blocks are in its plot, far off in the same dimension, and `GhostPrint.near` looked only at the chunks around the player; `inReach` measured plot positions as if they were in the world.
+
+- **Found aboard** (`GhostPrint.near`, both sides): besides the chunks around the player, the ships whose bounds come within two chunks of its eyes (`SableCompanion.getAllIntersecting`); their loaded plot chunks are searched with the eyes carried into each ship's own frame (`logicalPose().transformPositionInverse`), so a turned or tilted ship measures right. The client's own check (`ClientNaniteController`: a right-click near a ghost prints rather than placing by hand) uses the same call, so it now holds aboard ships too.
+- **Printed aboard** (`GhostPrint.use`): the reach to each cell, the nearest blocked cell named in the reply, and the body standing in a cell (its boxes' corners carried into the ship's frame, `bodyFor`) are all measured in the ghost's own frame (`eyesFor`). A ghost in a plot with no ship there is left alone.
+- **Measured** (`GhostPrintGameTests.theSwarmPrintsAGhostAboardAShip`, main suite, X 198_008): a 5 x 5 deck with a Data Monolith on it, turned a quarter about up; a test player standing in a cell's column on it finds the ghost, prints two cells and not its own; moved under the deck in the Monolith's column, every cell fills but the one over it, which waits as it does in the world; past the print reach, it finds nothing and the Swarm does what it usually does.
+- **Fault checks (3 of 3 caught, `tools/fault.py`):** no ships searched in `near` ("the ghost aboard the ship was not found"); the eyes left in the world's frame in `eyesFor` ("the ghost aboard the ship was not printed"); the body's boxes left in the world's frame in `bodyFor` ("cells left 0 with the body under the deck"). The last was first missed: a body standing in a cell aboard is stopped by the block placement's own collision check anyway, so the test gained the body under the deck, which only the turned boxes stop.
+- Docs: `docs/design/ships-and-stations.md` ("The ship layer": the click rewind bullet), `docs/design/plans.md` ("Click rewind on fast ships": PR 3 built).
+
+## Known issues
+- **Fragments are not rewound yet:** a fragment drilled on a ship never breaks off another (PR 4).
+- **A print aboard a fast ship from off it:** the reach is measured against the ship's pose when the use arrives, with no rewind (a print has nothing to aim at). A player aboard moves with the ship and is not affected.
+- **The Swarm's white outline aboard a ship** (`ClientNaniteController.onRenderStage`, older than this PR): the block it will place is drawn at the hit's plot position, so aboard a ship the outline is far off and unseen. It should be carried through the ship's pose, as Sable draws the ship's blocks; client-only, a later UI step.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

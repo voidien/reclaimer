@@ -19,8 +19,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /** The Nanite Swarm printing a ghost. The test pack's Monolith shape is 9 cells. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -95,6 +97,53 @@ public final class GhostPrintGameTests {
                 TestPlayers.remove(player);
                 throw failed;
             }
+        });
+    }
+
+    /**
+     * Click rewind, PR 3 ({@code docs/design/plans.md}, "Click rewind on fast ships"): a ghost aboard a ship is found and printed, with the
+     * reach and the body in its cells measured in the ship's own frame. A ship's blocks are in its plot, far off in the same dimension, so the
+     * chunks around the player held none of them and a ghost aboard was never found. The deck is turned a quarter about up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theSwarmPrintsAGhostAboardAShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(198_008, 300, 8);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(level, pos, 2, new Quaterniond().rotateY(Math.PI / 2),
+                    (space, top) -> space.setBlock(top, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3));
+            helper.runAfterDelay(10, () -> {
+                BlockPos origin = BlockPos.containing(deck.top().add(0, 0.5, 0));
+                BlockPos first = Monoliths.shape(level).cells().get(0);
+                Vec3 feet = deck.world(deck.local(first.getX(), 0.0, first.getZ()));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, feet.x, feet.y, feet.z);
+                try {
+                    helper.assertTrue(level.getBlockEntity(origin) instanceof MonolithBlockEntity, "no Monolith aboard at " + origin);
+                    int cells = left(level, origin);
+                    player.getInventory().clearContent();
+                    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.MONOLITH_STONE.get(), 32));
+                    helper.assertTrue(GhostPrint.near(player) == level.getBlockEntity(origin), "the ghost aboard the ship was not found");
+                    helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "the ghost aboard the ship was not printed");
+                    helper.assertTrue(level.getBlockState(origin.offset(first)).isAir(), "it printed over the body standing in a cell aboard");
+                    helper.assertTrue(left(level, origin) == cells - Config.PRINT_CELLS.get(), "cells left " + left(level, origin) + " of " + cells);
+                    // Under the deck, in the Monolith's column: the cell over it waits, as in the world, only if the body is measured aboard.
+                    Vec3 under = deck.world(deck.local(0.0, -3.0, 0.0));
+                    player.teleportTo(under.x, under.y, under.z);
+                    for (int use = 0; use < cells; use++) {
+                        GhostPrint.use(player);
+                    }
+                    helper.assertTrue(left(level, origin) == 1, "cells left " + left(level, origin) + " with the body under the deck");
+                    helper.assertTrue(level.getBlockState(origin.above()).isAir(), "it printed over the body under the deck");
+                    Vec3 far = deck.world(deck.local(Config.PRINT_REACH.get() + 6.0, 0.0, 0.0));
+                    player.teleportTo(far.x, far.y, far.z);
+                    helper.assertTrue(GhostPrint.near(player) == null, "it found a ghost aboard a ship out of reach");
+                    helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NO_GHOST, "it printed a ghost aboard a ship out of reach");
+                    helper.succeed();
+                } finally {
+                    TestPlayers.remove(player);
+                    deck.remove(level);
+                }
+            });
         });
     }
 
