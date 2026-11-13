@@ -109,6 +109,18 @@ class Due(unittest.TestCase):
         line, _ = self.run_tool()
         self.assertIn("not due", line)
 
+    def test_nbt_in_a_debug_command_is_not_saved_data(self):
+        self.write(JAVA + "debug/DebugMenus.java", "class DebugMenus { void fill(CompoundTag tag, ListTag jobs) {} }\n")
+        self.commit("debug")
+        line, _ = self.run_tool()
+        self.assertIn("not due", line)
+
+    def test_a_stored_word_in_a_debug_command_is_still_saved_data(self):
+        self.write(JAVA + "debug/DebugLog.java", "class DebugLog extends SavedData {}\n")
+        self.commit("debug store")
+        line, _ = self.run_tool()
+        self.assertIn("may touch saved data (DebugLog.java: SavedData)", line)
+
     def test_chunk_handling_is_due_now(self):
         self.write(JAVA + "space/Tickets.java", "class Tickets { TicketType<?> t; }\n")
         self.commit("chunks")
