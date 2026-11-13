@@ -91,7 +91,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
 
     /** What a right-click says. */
     public Component readout() {
-        return Component.translatable("message.void_reclaimer.wired_plate.energy", stored, energyCapacity(), energyPerStep());
+        return Component.translatable("message.void_reclaimer.wired_plate.energy", getBlockState().getBlock().getName(), stored, energyCapacity(), energyPerStep());
     }
 
     @Override

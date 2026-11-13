@@ -1,0 +1,15 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 1.0,
+    "void_reclaimer:metallic": 1.0,
+    "void_reclaimer:silicate": 4.0
+  },
+  "milestone": "void_reclaimer:diversified",
+  "result": {
+    "count": 8,
+    "id": "void_reclaimer:wired_conduit"
+  },
+  "ticks": 300
+}

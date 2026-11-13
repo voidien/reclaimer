@@ -480,6 +480,83 @@ public class HullGameTests {
     }
 
     /**
+     * A wired conduit carries power round a bend (i007): a cable at one end of a run that goes along and then up lights a lamp on top of
+     * its far end and a lamp beside a middle conduit, and not one past a gap. A conduit has an arm to each neighbour it joins (a conduit, a
+     * lamp), whichever of the two was placed first, none to an empty side, and is the width of a post alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aBentRunOfWiredConduitsCarriesPowerAndHasArmsToWhatItJoins(GameTestHelper helper) {
+        BlockPos start = new BlockPos(276_540, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start.offset(3, 0, 0), 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos top = start.offset(4, 4, 0);
+            BlockPos side = start.offset(2, 0, 1);
+            BlockPos gap = start.offset(6, 0, 0);
+            BlockPos alone = start.offset(0, 0, -3);
+            // The lamp over the far end is there before its conduit is, the one beside the middle comes after: an arm either way.
+            level.setBlock(top, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            List<com.voidreclaimer.hull.WiredPlateBlockEntity> run = new ArrayList<>();
+            List<BlockPos> cells = new ArrayList<>();
+            for (int i = 0; i <= 4; i++) {
+                cells.add(start.offset(i, 0, 0));
+            }
+            for (int up = 1; up <= 3; up++) {
+                cells.add(start.offset(4, up, 0));
+            }
+            for (BlockPos cell : cells) {
+                putConduit(level, cell);
+                run.add((com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(cell));
+            }
+            level.setBlock(side, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            level.setBlock(gap, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            putConduit(level, alone);
+            net.minecraft.world.level.block.state.BlockState corner = level.getBlockState(start.offset(4, 0, 0));
+            net.minecraft.world.level.block.state.BlockState middle = level.getBlockState(start.offset(2, 0, 0));
+            net.minecraft.world.level.block.state.BlockState end = level.getBlockState(start.offset(4, 3, 0));
+            net.minecraft.world.level.block.state.BlockState first = level.getBlockState(start);
+            helper.assertTrue(arms(corner).equals("up west"), "the corner joins the way up and the way back: " + arms(corner));
+            helper.assertTrue(arms(first).equals("east"), "the first conduit joins only the next: " + arms(first));
+            helper.assertTrue(arms(middle).equals("south west east"), "a conduit beside a lamp placed after it joins the lamp too: " + arms(middle));
+            helper.assertTrue(arms(end).equals("down up"), "a conduit under a lamp placed before it joins it: " + arms(end));
+            helper.assertTrue(arms(level.getBlockState(alone)).isEmpty(), "a conduit alone has no arms: " + arms(level.getBlockState(alone)));
+            net.minecraft.world.phys.AABB post = level.getBlockState(alone).getShape(level, alone).bounds();
+            helper.assertTrue(Math.abs(post.getXsize() - 0.375) < 1.0E-6 && Math.abs(post.getYsize() - 0.375) < 1.0E-6, "alone it is a post, not a block: " + post);
+            // A cable feeds the first conduit, as much as it takes, every tick.
+            feedPlate(helper, run.get(0), 300);
+            helper.runAfterDelay(300, () -> {
+                var topLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(top);
+                var sideLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(side);
+                var gapLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(gap);
+                List<Integer> stored = run.stream().map(com.voidreclaimer.hull.WiredPlateBlockEntity::storedEnergy).toList();
+                helper.assertTrue(topLamp.isLit(), "the lamp over the end of the bend should shine: " + stored + ", the lamp holds " + topLamp.storedEnergy());
+                helper.assertTrue(sideLamp.isLit(), "the lamp beside a middle conduit should shine: " + stored + ", the lamp holds " + sideLamp.storedEnergy());
+                helper.assertTrue(!gapLamp.isLit() && gapLamp.storedEnergy() == 0, "a lamp past a gap gets nothing: " + gapLamp.storedEnergy());
+                BlockPos.betweenClosed(start.offset(-1, 0, -3), start.offset(7, 4, 1)).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Puts a wired conduit at {@code pos} as a player's hand does: in the state placement gives it, with the arms to what is there. */
+    private static void putConduit(ServerLevel level, BlockPos pos) {
+        var context = new net.minecraft.world.item.context.BlockPlaceContext(level, null, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.WIRED_CONDUIT.get()),
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+        level.setBlock(pos, ModBlocks.WIRED_CONDUIT.get().getStateForPlacement(context), 3);
+    }
+
+    /** The sides {@code conduit} has an arm to, as words in the order of {@link net.minecraft.core.Direction#values()} (down, up, north, south, west, east). */
+    private static String arms(net.minecraft.world.level.block.state.BlockState conduit) {
+        List<String> sides = new ArrayList<>();
+        for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+            if (conduit.getValue(com.voidreclaimer.hull.WiredConduitBlock.side(direction))) {
+                sides.add(direction.getName());
+            }
+        }
+        return String.join(" ", sides);
+    }
+
+    /**
      * A dye colours a ship light (i008): it takes the dye's colour and uses one up in survival, the same dye again changes nothing and uses
      * none, a creative player keeps theirs, what is no dye does nothing, and the Light Strip takes a dye the same way. The light keeps what
      * it was: its lit state, its power and its block entity.

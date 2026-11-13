@@ -20,6 +20,7 @@
     "void_reclaimer:hull_lamp",
     "void_reclaimer:light_strip",
     "void_reclaimer:wired_hull_plate",
+    "void_reclaimer:wired_conduit",
     {
       "id": "create:adjustable_chain_gearshift",
       "required": false

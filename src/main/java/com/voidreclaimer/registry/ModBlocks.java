@@ -362,6 +362,9 @@ public final class ModBlocks {
     /** A hull plate with a wire in it: carries Forge Energy through a ship's hull to what touches it (i007). */
     public static final DeferredBlock<com.voidreclaimer.hull.WiredPlateBlock> WIRED_HULL_PLATE = BLOCKS.registerBlock("wired_hull_plate",
             com.voidreclaimer.hull.WiredPlateBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
+    /** A thin conduit that carries Forge Energy through a hull to what touches it: the wired plate's power in a pipe (i007). */
+    public static final DeferredBlock<com.voidreclaimer.hull.WiredConduitBlock> WIRED_CONDUIT = BLOCKS.registerBlock("wired_conduit",
+            com.voidreclaimer.hull.WiredConduitBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());
 
     private static BlockBehaviour.Properties light() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f).sound(SoundType.GLASS)
