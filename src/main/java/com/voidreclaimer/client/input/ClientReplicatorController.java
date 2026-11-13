@@ -3,31 +3,48 @@ package com.voidreclaimer.client.input;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.screen.MilestoneToast;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
+import com.voidreclaimer.client.screen.ToastWait;
 import com.voidreclaimer.api.milestone.Milestone;
 import net.minecraft.resources.ResourceKey;
 import com.voidreclaimer.replicator.ReplicatorData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-/** Opens the Replicator screen (R) and toasts newly reached milestones. */
+/** Opens the Replicator screen (R) and toasts newly reached milestones, holding them while a screen is open ({@link ToastWait}). */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientReplicatorController {
+    private static final ToastWait<Toast> WAITING = new ToastWait<>();
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("waiting toasts", WAITING::held, WAITING::clear);
+    }
+
     private ClientReplicatorController() {}
+
+    /** Whether a toast would cover a screen now: any screen but the chat. */
+    private static boolean screenOpen(Minecraft mc) {
+        return mc.screen != null && !(mc.screen instanceof ChatScreen);
+    }
+
+    private static void toast(Minecraft mc, Toast toast) {
+        WAITING.offer(toast, screenOpen(mc), mc.getToasts()::addToast);
+    }
 
     /** Installed as {@link ReplicatorData#clientSyncListener}. */
     public static void onSync(ReplicatorData previous, ReplicatorData current) {
         Minecraft mc = Minecraft.getInstance();
         java.util.List<ResourceKey<Milestone>> reached = ReplicatorData.newlyUnlocked(previous, current);
         if (MilestoneToast.batched(reached.size())) {
-            mc.execute(() -> mc.getToasts().addToast(new MilestoneToast(reached)));
+            mc.execute(() -> toast(mc, new MilestoneToast(reached)));
             return;
         }
         for (ResourceKey<Milestone> milestone : reached) {
-            mc.execute(() -> mc.getToasts().addToast(new MilestoneToast(milestone)));
+            mc.execute(() -> toast(mc, new MilestoneToast(milestone)));
         }
     }
 
@@ -37,6 +54,7 @@ public final class ClientReplicatorController {
         if (mc.player == null) {
             return;
         }
+        WAITING.release(screenOpen(mc), mc.getToasts()::addToast);
         while (ModKeyMappings.ASSEMBLY.consumeClick()) {
             if (mc.screen == null) {
                 mc.setScreen(new com.voidreclaimer.client.screen.AssemblyScreen());
