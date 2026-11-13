@@ -99,7 +99,12 @@ public class HelperDroneItem extends Item {
     }
 
     private static void release(ServerLevel level, Vec3 where, ItemStack stack, Player player) {
-        HelperDrone.spawn(level, where, links(stack), player == null ? null : player.getUUID()).setBattery(battery(stack));
+        HelperDrone drone = HelperDrone.spawn(level, where, links(stack), player == null ? null : player.getUUID());
+        drone.setBattery(battery(stack));
+        net.minecraft.world.item.component.CustomData cargo = stack.get(ModDataComponents.HELPER_CARGO.get());
+        if (cargo != null) {
+            drone.setCargo(cargo.copyTag());
+        }
         if (player == null || !player.getAbilities().instabuild) {
             stack.shrink(1);
         }

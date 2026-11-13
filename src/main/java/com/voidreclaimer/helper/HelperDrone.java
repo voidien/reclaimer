@@ -71,6 +71,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * it, and an empty one only slows the drone down.
  */
 public class HelperDrone extends Entity implements GeoEntity {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final int BIG_BODY_LOOK_TICKS = 10;
     /** Further than a drone flies between looks, and as far as a search goes. */
     private static final double BIG_BODY_LOOK_BLOCKS = 32.0;
@@ -96,6 +97,12 @@ public class HelperDrone extends Entity implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private HelperLinks links = HelperLinks.EMPTY;
     private ItemStack carried = ItemStack.EMPTY;
+    /**
+     * A carried stack that can't be read (an item from a mod that has gone), kept as it was saved: the drone counts as loaded, so it takes
+     * nothing more and waits at its destination, and the stack rides on the drone's item when it is taken back (extensibility rule 9).
+     */
+    @Nullable
+    private CompoundTag unreadCargo;
     private int wait;
     @Nullable
     private UUID owner;
@@ -233,6 +240,33 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** For tests: what the drone holds. */
     public void setCarried(ItemStack stack) {
         carried = stack;
+        unreadCargo = null;
+    }
+
+    /** The carried stack that can't be read, as it was saved, if there is one. */
+    public Optional<CompoundTag> unreadCargo() {
+        return Optional.ofNullable(unreadCargo).map(CompoundTag::copy);
+    }
+
+    /** Carries {@code saved}: as an item when it reads, else kept as saved. */
+    public void setCargo(CompoundTag saved) {
+        carried = ItemStack.EMPTY;
+        unreadCargo = null;
+        if (saved.isEmpty()) {
+            return;
+        }
+        Optional<ItemStack> read = ItemStack.CODEC.parse(registryAccess().createSerializationContext(NbtOps.INSTANCE), saved).result();
+        if (read.isPresent()) {
+            carried = read.get();
+        } else {
+            LOGGER.warn("A Helper Drone carries {} that can't be read (a missing mod?): it is kept as saved", saved.getString("id"));
+            unreadCargo = saved.copy();
+        }
+    }
+
+    /** Whether it has a load aboard, read or not. */
+    private boolean loaded() {
+        return !carried.isEmpty() || unreadCargo != null;
     }
 
     @Nullable
@@ -453,7 +487,7 @@ public class HelperDrone extends Entity implements GeoEntity {
             default -> { }
         }
         boolean waitOver = phase == Ferry.Phase.WAITING && --wait <= 0;
-        Ferry.Phase next = Ferry.after(phase, action, links.complete(), !carried.isEmpty(), waitOver);
+        Ferry.Phase next = Ferry.after(phase, action, links.complete(), loaded(), waitOver);
         if (next == Ferry.Phase.WAITING && phase != Ferry.Phase.WAITING) {
             wait = Config.HELPER_PAUSE.get();
         }
@@ -491,7 +525,7 @@ public class HelperDrone extends Entity implements GeoEntity {
             default -> { }
         }
         boolean waitOver = phase == Mining.Phase.WAITING && --wait <= 0;
-        Mining.Phase next = Mining.after(phase, action, links.complete(), rockFound, arrived, !carried.isEmpty(), waitOver);
+        Mining.Phase next = Mining.after(phase, action, links.complete(), rockFound, arrived, loaded(), waitOver);
         if (next == Mining.Phase.WAITING && phase != Mining.Phase.WAITING) {
             wait = Config.HELPER_PAUSE.get();
         }
@@ -607,7 +641,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         }
         ItemStack mined = new ItemStack(server.getBlockState(rock).getBlock().asItem());
         server.destroyBlock(rock, false);
-        if (carried.isEmpty()) {
+        if (!loaded()) {
             carried = mined;
         } else if (ItemStack.isSameItemSameComponents(carried, mined) && carried.getCount() < Config.HELPER_CARRY.get()) {
             carried.grow(1);
@@ -630,7 +664,7 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** Takes up to {@code helper.carry} items of the first non-empty slot of the inventory at {@code pos}. */
     private void load(ServerLevel server, BlockPos pos) {
         IItemHandler handler = inventoryAt(server, pos);
-        if (handler == null) {
+        if (handler == null || unreadCargo != null) {
             return;
         }
         int carry = Config.HELPER_CARRY.get();
@@ -690,6 +724,8 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     private Component load() {
         return links.collecting() ? Component.translatable("message.void_reclaimer.helper.dust", String.format(java.util.Locale.ROOT, "%.1f", tank.total()))
+                : unreadCargo != null ? Component.translatable("message.void_reclaimer.helper.carrying", Math.max(1, unreadCargo.getInt("count")),
+                        Component.literal(unreadCargo.getString("id")))
                 : carried.isEmpty() ? Component.translatable("message.void_reclaimer.helper.empty")
                 : Component.translatable("message.void_reclaimer.helper.carrying", carried.getCount(), carried.getHoverName());
     }
@@ -700,6 +736,9 @@ public class HelperDrone extends Entity implements GeoEntity {
         item.set(ModDataComponents.HELPER_LINKS.get(), links);
         if (battery < 1f) {
             item.set(ModDataComponents.HELPER_BATTERY.get(), battery);
+        }
+        if (unreadCargo != null) {
+            item.set(ModDataComponents.HELPER_CARGO.get(), net.minecraft.world.item.component.CustomData.of(unreadCargo));
         }
         return item;
     }
@@ -737,7 +776,7 @@ public class HelperDrone extends Entity implements GeoEntity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         setLinks(tag.contains("links") ? HelperLinks.CODEC.parse(NbtOps.INSTANCE, tag.get("links")).result().orElse(HelperLinks.EMPTY) : HelperLinks.EMPTY);
-        carried = tag.contains("carried") ? ItemStack.parseOptional(registryAccess(), tag.getCompound("carried")) : ItemStack.EMPTY;
+        setCargo(tag.getCompound("carried"));
         wait = tag.getInt("wait");
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         int phase = tag.getInt("phase");
@@ -755,7 +794,9 @@ public class HelperDrone extends Entity implements GeoEntity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         HelperLinks.CODEC.encodeStart(NbtOps.INSTANCE, links).result().ifPresent(encoded -> tag.put("links", (Tag) encoded));
-        if (!carried.isEmpty()) {
+        if (unreadCargo != null) {
+            tag.put("carried", unreadCargo.copy());
+        } else if (!carried.isEmpty()) {
             tag.put("carried", carried.save(registryAccess()));
         }
         tag.putInt("wait", wait);

@@ -132,6 +132,54 @@ public final class HelperDroneGameTests {
         });
     }
 
+    /**
+     * i118: a carried stack that can't be read (a gone mod's item) is kept as saved and written back as it was. The drone counts as
+     * loaded, so it takes nothing from its source; taken back as an item the stack rides on it, and set down again the drone carries it.
+     * Once it reads, it is an item again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aCargoThatCannotBeReadIsKeptAsSaved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_800, Y, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            BlockPos a = pos, b = pos.east(6);
+            chest(level, a).setItem(0, new ItemStack(Items.STONE, 20));
+            chest(level, b);
+            net.minecraft.nbt.CompoundTag gone = com.voidreclaimer.debug.UnreadReadout.unreadableItem(false);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(3)).add(0, 2, 0), HelperLinks.EMPTY.withSource(a).withDestination(b), null);
+            net.minecraft.nbt.CompoundTag saved = drone.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            saved.put("carried", gone.copy());
+            drone.load(saved);
+            helper.assertTrue(drone.carried().isEmpty() && drone.unreadCargo().filter(gone::equals).isPresent(),
+                    "it read as " + drone.carried() + " and " + drone.unreadCargo());
+            net.minecraft.nbt.CompoundTag again = drone.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            helper.assertTrue(gone.equals(again.getCompound("carried")), "it was written back as " + again.get("carried"));
+            // 6 blocks each way at 0.35 blocks a tick: a drone that took from its source would have done it well inside 200 ticks.
+            helper.runAfterDelay(200, () -> {
+                helper.assertTrue(count(level, a, Items.STONE) == 20, "it took " + (20 - count(level, a, Items.STONE)) + " stones beside what it can't read");
+                helper.assertTrue(drone.unreadCargo().filter(gone::equals).isPresent(), "it lost what it can't read: " + drone.unreadCargo());
+                ItemStack item = drone.toItem();
+                var cargo = item.get(ModDataComponents.HELPER_CARGO.get());
+                helper.assertTrue(cargo != null && gone.equals(cargo.copyTag()), "its item holds " + cargo);
+                removeDrones(level, pos);
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 4, pos.getZ() + 0.5);
+                player.setShiftKeyDown(false);
+                player.setItemInHand(InteractionHand.MAIN_HAND, item);
+                item.use(level, player, InteractionHand.MAIN_HAND);
+                var set = level.getEntitiesOfClass(HelperDrone.class, new AABB(player.blockPosition()).inflate(8));
+                helper.assertTrue(set.size() == 1 && set.get(0).unreadCargo().filter(gone::equals).isPresent(),
+                        "set down, it carries " + set.stream().map(each -> each.unreadCargo().toString()).toList());
+                set.get(0).setCargo((net.minecraft.nbt.CompoundTag) new ItemStack(Items.STONE, 3).save(level.registryAccess()));
+                helper.assertTrue(set.get(0).carried().is(Items.STONE) && set.get(0).carried().getCount() == 3 && set.get(0).unreadCargo().isEmpty(),
+                        "a stack that reads came back as " + set.get(0).carried());
+                removeDrones(level, pos);
+                player.discard();
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void sneakUseTakesTheDroneBackAsAnItemWithItsLinks(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_200, Y, 0);
