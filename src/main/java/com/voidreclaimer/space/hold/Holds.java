@@ -1583,7 +1583,11 @@ public final class Holds {
         double width = entity.getBbWidth();
         double height = entity.getBbHeight();
         hold.sweptUp = up;
-        pushFromWorld(entity, hold, up, world);
+        if (!claim) {
+            // A claim's own push was made before it was measured ({@link #acceptMove}), as its client pushed before it moved: a second would
+            // put a body deeper than a tick's push a push further out than its client, and every move be sent back.
+            pushFromWorld(entity, hold, up, world);
+        }
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
         TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
                 parts(entity.level(), TurnedSweep.reach(box, velocity, step)), world, velocity, step, stoodOn(hold, up), claim);
@@ -1756,7 +1760,7 @@ public final class Holds {
     private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove, boolean claim) {
         List<BodyBoxes.Box> big = bigBody(entity, hold);
         if (big != null) {
-            return bigSweep(entity, hold, big, velocity, ownMove);
+            return bigSweep(entity, hold, big, velocity, ownMove, claim);
         }
         if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
             return turnedSweep(entity, hold, velocity, step, ownMove, claim);
@@ -1787,11 +1791,12 @@ public final class Holds {
      * ship's blocks and the world's ({@link TurnedSweep}), pushed out of the world's first as any held body is. It never steps: the
      * step is none here whatever the caller gave, on a client's own move and on the server's measure of it alike, so the two agree.
      */
-    private static Vec3 bigSweep(Entity entity, Hold hold, List<BodyBoxes.Box> body, Vec3 velocity, boolean ownMove) {
+    private static Vec3 bigSweep(Entity entity, Hold hold, List<BodyBoxes.Box> body, Vec3 velocity, boolean ownMove, boolean claim) {
         Vec3 up = hold.upVector();
         hold.sweptUp = up;
         List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(bounds(body), velocity, 0.0).inflate(BodyBoxes.MOST_PUSH));
-        if (!world.isEmpty()) {
+        if (!world.isEmpty() && !claim) {
+            // A claim was pushed before it was measured, as in worldSweep.
             Vec3 before = hold.feet;
             pushFromWorld(entity, hold, up, world);
             body = TurnedSweep.shifted(body, hold.feet.subtract(before));
