@@ -374,6 +374,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **Click rewind: any click the plain reach check refuses gets the second look,** with no test of who the player is (a player aboard moves with the ship and passes the plain check anyway). Change: only players not aboard that ship. Running page row `n1113y-rewind-who`.
 - **Click rewind: only breaking, placing and using blocks;** a block's open screen (a chest's) still closes once out of reach, as today. Change: screens too. Running page row `n1113y-rewind-where`.
 - **Click rewind's four PRs go in the plan's order** (drill and hand first, then nanites, ghost prints aboard ships, fragments). Change: ghost prints first, since they are a bug today. Running page row `n1113y-rewind-order`.
+- **The server takes the client's aim only for a block aboard a ship** (the default; Running page row `n1113z-aim-ships-only`). A block in the world goes by the server's own look, as before: there it is right, and taking the client's word for it would let a client build against a face its server can't see. The other way: take it for any block in reach, which would also cover a laggy click on the world's blocks.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5583,6 +5584,41 @@ The first PR of click rewind on fast ships (`docs/design/plans.md`, "Click rewin
 
 ## Known issues
 - **Nanites, ghost prints and fragments are not rewound yet:** the nanite swarm still picks against the ship's pose of now on the server (PR 2), ghost prints don't work aboard a ship at all (PR 3), and a fragment drilled on a ship never breaks off another (PR 4).
+
+## CC item 5: a data core or a log shard is a disk in a CC disk drive (2026-11-13)
+The CC track's item 5 (owner-approved 2026-11-08): wreck data cores and log shards as disks, a wreck's logs read as read-only files. It is also the carrier the earlier AIs' programs (item 11) will ride on, by the owner's answer of 2026-11-11.
+
+- **`compat/cc/ArchiveMedia`** (new): CC's `IMedia` as a `MediaCapability` item capability on the data core and the log shard, registered only when CC is loaded (`CCCompat.Sources.registerCapabilities`). The label is the item's name; `createDataMount` gives a `TextMount` of `ArchiveDisk.files(level, stack)`.
+- **`relic/ArchiveDisk`** (new, no CC class): the disk's files as plain text. `README.txt` first, then `log-NN.txt` for each log of the stack's `relic_kind` that the world's archive has decoded (`Archives.logs` and `Archive.count`), each the log's title, a blank line and its text, as the Journal reads them (`Milestones.logTitle` and `logText`). A carrier with no kind, or of a kind with no logs, gets the README alone, saying it carries no logs.
+- **`compat/cc/TextMount`** and **`BytesChannel`** (new): a read-only flat mount in memory over bytes it copied at the start, so a computer reading on its own thread never reaches back into the game. Writes are refused by the channel.
+- Tests: `ArchiveDiskTest` and `BytesChannelTest` (unit), and `CCDataDiskGameTests.aDataCoreInADiskDriveIsADiskOfTheLogsTheWorldHasDecoded`, which uses CC's own disk drive block, hands a recording stand-in computer the mount the drive makes, and reads the files: a core of the ship kind with two logs decoded, a log decoded since (seen after reinsertion only), a shard of another kind, an empty archive, a core with no kind, the label, and a write refused. Mutation checks, each caught by the GameTest: the log-order filter, the kind filter, a channel that takes writes, and the shard left out of the capability registration.
+- Docs: `docs/CC_PERIPHERALS.md` ("Data cores and log shards as disks"), the item's line in `docs/design/ships-and-stations.md`.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **A disk shows only the logs the world has decoded**, not the logs the carrier would give when decoded. A core read in a drive never spoils its logs: decoding at a Monolith is still what unlocks them. The other way: show every log of the kind on the disk (the carrier is then a spoiler and decoding is only for the Journal), or only the next log to come.
+- **The disk is as the archive stood when it went into the drive**, not live: the mount is a snapshot because a computer reads off the server thread. The other way: a live mount that asks the archive on each read (needs a thread-safe archive read).
+- **Any core or shard is accepted by the drive**, a bare one (no kind, from the creative tab) as well, with a README that says it carries no logs. The other way: only carriers with a kind are disks.
+- **No file names the kind or the log's id**, only the order (`log-01.txt`), so no player-visible text says the story's kind ids. The other way: put the kind and the milestone id in the README for scripts to key on (item 11 may want that).
+
+### Ideas for the owner
+- Item 11's old programs can sit on the same disk as extra files (`/startup.lua`, `/programs/dock.lua`) once the first is written; a core of the ship kind would carry the docking autopilot, a core of the mind kind the orbit keeper.
+- A pocket computer's `disk` is not touched here; the disk drive is the whole of it.
+
+## 2026-11-13: Click rewind, PR 2 of 4: the Nanite Swarm builds against the face its client aimed at on a fast ship (`Modules.aim`)
+The second PR of click rewind on fast ships (`docs/design/plans.md`, "Click rewind on fast ships"). The swarm's server picked its target with its own look, against the ship's pose when the packet arrived, so on a fast ship it missed the face the player clicked: a sneak use built a stray block in empty space ahead instead.
+
+- **The client's aim goes with the use:** `BodyActionPayload`'s tool use carries the block face the client aimed at (`mc.hitResult` when it is a block: the position, the face and the hit point, behind a present flag; `useTool(sneak, aim)`), sent by `ClientNaniteController.onUseKey`.
+- **The server takes it only for a ship's block** (`Modules.takesAim`): a loaded, solid block aboard a ship that the player reaches now (`canInteractWithBlock`, 1 block of slack) or reached in the rewind's ticks (`ClickRewind.reachedBefore`, PR 1). A block in the world is never taken from the client: the server's own look is right there. Anything else falls back to the server's own pick, as before.
+- **`Modules.aim(ServerPlayer)`:** what a tool is aimed at, the client's aim during a use that took it, else the server's pick. `Modules.use` (the `onBlock` it passes to `ToolModuleType.use`) and the Nanite Swarm's own target both ask it. `ToolModuleType` (API) is unchanged.
+- **Measured** (`ClickRewindGameTests.theSwarmBuildsWhereItsClientAimedOnAFastShip`, main suite, batch `click_rewind`, X 2_900 Z 3_100): a still test player looking up beside a 3 x 3 deck going 30 blocks a second east. An aim at a world block beside it is not taken and the swarm builds where the server looks; six ticks on, the plain check refuses the deck's block, and a sneak use aimed there builds on the deck; eighteen ticks on, past the 10 ticks, the aim is not taken and the swarm builds where the server looks.
+- **Unit test:** `BodyActionPayloadTest.useToolCarriesTheClientsAim` (no aim, and an aim far out round-trips whole).
+- **Fault checks (6 of 6 caught, `tools/fault.py`):** the aim never taken ("the swarm did not build where its client aimed at the deck six ticks ago"); the ship test dropped ("the swarm took a client's aim at a block in the world"); the rewind dropped from the reach test ("did not build ... six ticks ago"); no reach test at all ("the swarm took an aim at where the deck was eighteen ticks ago"); the swarm back on the server's own pick ("did not build ... six ticks ago"); the codec writing the hit point's y for its z (`BodyActionPayloadTest`).
+- Docs: `docs/design/ships-and-stations.md` ("The ship layer": the click rewind bullet), `docs/design/plans.md` ("Click rewind on fast ships": PR 2 built).
+
+## Known issues
+- **Ghost prints and fragments are not rewound yet:** ghost prints don't work aboard a ship at all (PR 3), and a fragment drilled on a ship never breaks off another (PR 4).
+- **An addon's tool module can't see the client's aim:** `ToolModuleType.use` gets only `onBlock`, which now follows it. `Modules.aim` is outside the API package.
+- **The swarm's outline on a ship's face** is drawn at plot coordinates on the client (`ClientNaniteController`), so it is likely never seen; unchanged here (found in the click-path survey).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
