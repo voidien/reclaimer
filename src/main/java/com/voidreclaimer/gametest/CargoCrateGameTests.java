@@ -59,6 +59,36 @@ public final class CargoCrateGameTests {
         });
     }
 
+    /** A stack it can't read whole (a gone mod's component) stays in the crate as saved, and the rest is handed over (extensibility rule 9). */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateKeepsWhatItCantReadWhole(GameTestHelper helper) {
+        BlockPos at = new BlockPos(213_100, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            try {
+                List<net.minecraft.nbt.Tag> stacks = new java.util.ArrayList<>(stacks(space));
+                net.minecraft.nbt.CompoundTag pickaxe = (net.minecraft.nbt.CompoundTag) new ItemStack(Items.IRON_PICKAXE).save(space.registryAccess());
+                net.minecraft.nbt.CompoundTag components = new net.minecraft.nbt.CompoundTag();
+                components.putInt("gone_mod:affix", 1);
+                pickaxe.put("components", components);
+                stacks.add(pickaxe);
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks, UUID.randomUUID(), player.getUUID());
+                player.getInventory().clearContent();
+                crate.interact(player, InteractionHand.MAIN_HAND);
+                net.minecraft.nbt.ListTag left = crate.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getList("items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                helper.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 40 && player.getInventory().countItem(Items.IRON_PICKAXE) == 0,
+                        "the pickaxe was handed over stripped of its gone component, or the rest wasn't handed over");
+                helper.assertTrue(!crate.isRemoved() && left.size() == 1 && left.getCompound(0).getCompound("components").contains("gone_mod:affix"),
+                        "the crate kept " + left);
+                crate.discard();
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     /** All it holds is saved, whatever it is, and it stays one crate if it is made twice. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrateIsSavedWhole(GameTestHelper helper) {

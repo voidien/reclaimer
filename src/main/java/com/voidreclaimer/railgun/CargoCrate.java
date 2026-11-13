@@ -123,7 +123,8 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
         ListTag left = new ListTag();
         int taken = 0;
         for (int i = 0; i < items.size(); i++) {
-            ItemStack stack = ItemStack.parseOptional(registries, items.getCompound(i));
+            // Read whole or not at all: a lenient read would hand over a known item stripped of a gone mod's component.
+            ItemStack stack = com.voidreclaimer.registry.SavedStacks.readWhole(registries, items.getCompound(i)).orElse(ItemStack.EMPTY);
             if (stack.isEmpty()) {
                 left.add(items.get(i));
                 continue;
