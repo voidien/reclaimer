@@ -5571,6 +5571,19 @@ The CC track's item 3 (owner-approved 2026-11-08) lists turtle upgrades one PR e
 - **`docs/design/plans.md`:** "Click rewind on fast ships", the plan in four PRs (drill and laser with hand placing and breaking; nanites; ghost prints aboard ships; fragments fracturing again). Its defaults are Running page rows `n1113y-rewind-ticks`, `n1113y-rewind-who`, `n1113y-rewind-where` and `n1113y-rewind-order`.
 - **`docs/approved-ideas.md`:** the lines for i040 (the burner's number, c7e996a6) and i007 (the wired plate aa9ea2ed and the conduit 53e445d6) are gone: both are built.
 
+## 2026-11-13: Click rewind, PR 1 of 4: a click on a fast ship is checked against where the ship was (`ship/motion/ClickRewind`)
+The first PR of click rewind on fast ships (`docs/design/plans.md`, "Click rewind on fast ships"; the owner's yes of 2026-11-05). A click names a block aboard a ship by its place in the ship's plot, and the server checked its reach against the ship's pose when the packet came in, with vanilla's 1 block of slack, so a click on a ship going faster than a block a tick was dropped without a word.
+
+- **The second look** (`ship/motion/ClickRewind.reachedBefore`): where the server checks a break's reach (`ServerPlayerGameMode.handleBlockBreakAction`, `mixin/ClickBreakReachMixin`) and a place's or use's (`ServerGamePacketListenerImpl.handleUseItemOn`, `mixin/ClickUseReachMixin`), a click on a block in a ship's plot that the plain check refuses is checked again with the ship where it was in each of the last `ships.clickRewindTicks` ticks of `ShipHistory` (new config, 10, half a second; 0 is vanilla's check alone). The player's eye is carried into the ship's frame through that tick's place and turn (`ShipKinematics.carried`, pure), taking the ship's rotation point and scale as unchanged over those ticks. The checks are wrapped at the two packet handlers (`@WrapOperation` on the call), not in `Player.canInteractWithBlock`, so a block's open screen still closes out of reach and Sable's own change to that check is left alone. This covers the drill and the laser (plain survival mining, with the laser's reach), and placing, breaking and using blocks by hand.
+- **Measured** (`ClickRewindGameTests.aClickAimedWhereAFastShipWasIsTaken`, main suite, X 2_900, through the real packet handlers): Sable's own reach check uses the ship's pose of now. A 3 x 3 deck flies off at 30 blocks a second from a still test player beside it (reach 4.5); six ticks on, 11 blocks off, the plain check refuses both a place and a creative break aimed where it was, and the rewind takes both; eighteen ticks on, 29 blocks off, past the 10 ticks, a place is refused.
+- **Unit test:** `ShipKinematicsTest.aPointCarriedWithTheShipKeepsItsPlaceOnIt` (a move, a quarter turn, there and back under a tilt, the same pose).
+- **Config and lang:** `ships.clickRewindTicks` ("Click rewind ticks").
+- **Fault checks (5 of 5 caught, `tools/fault.py`):** the use wrap returning the plain check alone ("a block placed where the deck was six ticks ago was refused"); the break wrap the same ("a block broken ... was refused"); the rewind ignoring `ships.clickRewindTicks` ("a click aimed where the deck was eighteen ticks ago was taken"); the eye not carried into the past pose ("placed ... was refused"); `ShipKinematics.carried` not undoing the past turn (`ShipKinematicsTest`).
+- Docs: `docs/design/ships-and-stations.md` ("The ship layer"), `docs/design/plans.md` ("Click rewind on fast ships": PR 1 built).
+
+## Known issues
+- **Nanites, ghost prints and fragments are not rewound yet:** the nanite swarm still picks against the ship's pose of now on the server (PR 2), ghost prints don't work aboard a ship at all (PR 3), and a fragment drilled on a ship never breaks off another (PR 4).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
