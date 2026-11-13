@@ -144,15 +144,34 @@ public class HelperDrone extends Entity implements GeoEntity {
         drone.setPos(pos.x, pos.y, pos.z);
         drone.setLinks(links);
         drone.owner = owner;
-        if (links.collecting()) {
-            drone.setCollectPhase(Collecting.after(Collecting.Phase.IDLE, Collecting.Action.NONE, links.complete(), false, false, false, false, false));
-        } else if (links.mining()) {
-            drone.setMinePhase(Mining.after(Mining.Phase.IDLE, Mining.Action.NONE, links.complete(), false, false, false, false));
-        } else {
-            drone.setPhase(Ferry.after(Ferry.Phase.IDLE, Ferry.Action.NONE, links.complete(), false, false));
-        }
+        drone.startJob();
         level.addFreshEntity(drone);
         return drone;
+    }
+
+    /** The phase of the job the links name, as a drone starts it: idle until it has what it needs, then at work. */
+    private void startJob() {
+        if (links.collecting()) {
+            setCollectPhase(Collecting.after(Collecting.Phase.IDLE, Collecting.Action.NONE, links.complete(), false, false, false, false, false));
+        } else if (links.mining()) {
+            setMinePhase(Mining.after(Mining.Phase.IDLE, Mining.Action.NONE, links.complete(), false, false, false, false));
+        } else {
+            setPhase(Ferry.after(Ferry.Phase.IDLE, Ferry.Action.NONE, links.complete(), false, false));
+        }
+    }
+
+    /**
+     * Gives a drone that is already flying a new job (a computer at a Charging Pad does: {@link DroneJobs}), as releasing it with those links
+     * would: the rock it was digging, the way it had found and the phase of the old job are dropped, and the links are made in the drone's own dimension.
+     * What it carries stays with it, and {@link DroneJobs} refuses a new job to a drone that carries something.
+     */
+    public void assign(HelperLinks links) {
+        setLinks(links.madeIn(level().dimension()));
+        rock = null;
+        dug = 0f;
+        scanIn = 0;
+        route.clear();
+        startJob();
     }
 
     @Override
