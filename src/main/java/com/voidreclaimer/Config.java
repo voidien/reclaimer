@@ -93,6 +93,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_SPEED;
     public static final ModConfigSpec.IntValue HELPER_CARRY;
     public static final ModConfigSpec.DoubleValue HELPER_REACH;
+    public static final ModConfigSpec.DoubleValue HELPER_SHIP_SPEED;
     public static final ModConfigSpec.IntValue HELPER_PAUSE;
     public static final ModConfigSpec.IntValue HELPER_MINE_RADIUS;
     public static final ModConfigSpec.IntValue HELPER_DIG_TICKS;
@@ -477,6 +478,8 @@ public final class Config {
         HELPER_SPEED = BUILDER.comment("Flight speed in blocks per tick.").defineInRange("speed", 0.35, 0.05, 2.0);
         HELPER_CARRY = BUILDER.comment("Items a drone carries per trip.").defineInRange("carry", 16, 1, 64);
         HELPER_REACH = BUILDER.comment("How close to its hover point a drone must be to load or unload.").defineInRange("reach", 1.5, 0.5, 4.0);
+        HELPER_SHIP_SPEED = BUILDER.comment("The fastest a vessel may go, in blocks a second, for a drone to fly to a chest on it. A faster vessel (or one that is not loaded) is waited for: the drone holds still and says why.")
+                .defineInRange("vesselSpeed", 4.0, 0.0, 100.0);
         HELPER_PAUSE = BUILDER.comment("Ticks a drone waits when there is nothing to take or no room to give.").defineInRange("pause", 40, 1, 1200);
         HELPER_MINE_RADIUS = BUILDER.comment("How far from its mine point a mining drone looks for asteroid rock, in blocks.").defineInRange("mineRadius", 8, 1, 32);
         HELPER_DIG_TICKS = BUILDER.comment("Ticks a mining drone digs one asteroid block.").defineInRange("digTicks", 40, 1, 1200);
