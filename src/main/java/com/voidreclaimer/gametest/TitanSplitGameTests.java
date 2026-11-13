@@ -115,6 +115,39 @@ public final class TitanSplitGameTests {
         });
     }
 
+    /**
+     * A half whose neck has no core still separates, on the fallback store, and the charge is shared by the stores: each half keeps the
+     * same share of what it can hold, and nothing is made or lost.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTitanWithAnEmptyNeckSeparatesOnTheFallbackStore(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(179_200, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyData.Mount neck = new BodyData.Mount("neck", com.voidreclaimer.api.body.ModuleKind.CORE, 0);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN).withModule(neck, net.minecraft.world.item.ItemStack.EMPTY));
+            com.voidreclaimer.energy.EnergyData energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            com.voidreclaimer.energy.Energy.update(player, new com.voidreclaimer.energy.EnergyData(energy.capacity() * 0.5f, energy.capacity(), false), true);
+            float power = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy();
+
+            var result = com.voidreclaimer.link.Links.separate(player);
+            helper.assertTrue(result == com.voidreclaimer.link.Links.Result.SEPARATED, "a half with an empty neck did not separate: " + result);
+            var half = halfOf(player);
+            helper.assertTrue(half != null && Bodies.data(half).module(neck).isEmpty(), "the half is not the one with the empty neck");
+            var kept = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            var given = half.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            helper.assertTrue(close(given.capacity(), Bodies.preview(Bodies.data(half), player.registryAccess()).stats().energyCapacity()) && given.capacity() > 0f
+                    && given.capacity() < kept.capacity(), "the drive half's store is not the fallback: " + given.capacity() + " against the saucer's " + kept.capacity());
+            helper.assertTrue(close(kept.energy() + given.energy(), power), "energy went from " + power + " to " + kept.energy() + " and " + given.energy());
+            helper.assertTrue(close(given.energy() / given.capacity(), kept.energy() / kept.capacity()),
+                    "the halves keep different shares: the saucer " + kept.energy() + " of " + kept.capacity() + ", the drive half " + given.energy() + " of " + given.capacity());
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.REJOINED, "it did not join");
+            helper.assertTrue(close(player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy(), power), "energy came back as "
+                    + player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy());
+            helper.succeed();
+        });
+    }
+
     /** A heavy body gains less in a tick than vanilla's smallest speed, which would zero it every tick: a body that heavy never starts. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aHeavyBodyCanStartFromRest(GameTestHelper helper) {

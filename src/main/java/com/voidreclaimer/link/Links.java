@@ -325,7 +325,8 @@ public final class Links {
         float energy = player.getData(ModAttachments.ENERGY).energy();
         // Each half's share of the charge is its share of the stores: with a core on each half (a Titan's neck has its own), what each core held.
         float kept = Bodies.preview(parts.rest(), player.registryAccess()).stats().energyCapacity();
-        float given = energy * stats.energyCapacity() / (kept + stats.energyCapacity());
+        float stores = kept + stats.energyCapacity();
+        float given = stores > 0f ? energy * stats.energyCapacity() / stores : 0f;
         BodySnapshot leaving = new BodySnapshot(parts.half(), new EnergyData(given, stats.energyCapacity(), false), TetherData.NONE, new net.minecraft.nbt.ListTag(), 0,
                 healthShare * stats.maxHealth(), new net.minecraft.nbt.ListTag());
         CompoundTag tag = saved(leaving, player);

@@ -323,6 +323,18 @@ public final class BodyGameTests {
         helper.assertTrue(waiting.module(neck).isEmpty() && waiting.unread().modules().size() == 1,
                 "a gone mod's core lost its mount: " + waiting.module(neck) + ", " + waiting.unread().modules().size() + " kept");
 
+        CompoundTag noSaucerCore = (CompoundTag) BodyData.CODEC.encodeStart(ops, whole.withModule(saucer, ItemStack.EMPTY)).getOrThrow();
+        noSaucerCore.remove("format");
+        BodyData coreSocketLeft = BodyData.CODEC.parse(ops, noSaucerCore).getOrThrow();
+        helper.assertTrue(coreSocketLeft.module(saucer).isEmpty() && coreSocketLeft.module(neck).is(ModItems.CORE_MK4.get()),
+                "an empty core mount off a Titan neck (as a datapack section's extra one) was filled: " + coreSocketLeft.module(saucer));
+        BodyData driveHalf = com.voidreclaimer.body.BodySplit.split(emptyNeck,
+                com.voidreclaimer.body.BuiltinBodies.CHASSIS.get(com.voidreclaimer.body.BuiltinBodies.TITAN_DRIVE)).half();
+        CompoundTag oldHalf = (CompoundTag) BodyData.CODEC.encodeStart(ops, driveHalf).getOrThrow();
+        oldHalf.remove("format");
+        helper.assertTrue(BodyData.CODEC.parse(ops, oldHalf).getOrThrow().module(neck).is(ModItems.CORE_MK1.get()),
+                "an old drive half, whose core socket is the neck, got no core: " + driveHalf.coreSocket());
+
         float one = Bodies.preview(emptyNeck, access).stats().energyCapacity();
         float two = Bodies.preview(whole, access).stats().energyCapacity();
         helper.assertTrue(Math.abs(two - 2f * one) < 0.01f, "two Mk IV cores hold " + two + ", one holds " + one);

@@ -205,8 +205,11 @@ public final class BodyData implements BodyParts {
     }
 
     /**
-     * {@code body} with a Core Mk I on each core mount its sections offer and nothing fills: an old Titan's neck. A mount that a part kept
-     * as saved names (its mod gone) is left for that part, which takes it back when its mod does.
+     * {@code body} with a Core Mk I on each empty core mount of a Titan neck (socket type {@code titan_neck}), the one section that gained a
+     * core mount with format 1: an old Titan's neck, or an old drive half's, whose core socket is the neck. A mount that a part kept as saved
+     * names (its mod gone) is left for that part, which takes it back when its mod does. Every other section is left alone: an empty core
+     * mount elsewhere (a datapack section with two) held nothing before cores added up and must not gain a Mk I now, since the weakest core
+     * sets the tier.
      */
     static BodyData withCoresFilled(BodyData body) {
         java.util.Set<Mount> waiting = new java.util.HashSet<>();
@@ -218,7 +221,10 @@ public final class BodyData implements BodyParts {
         Map<Mount, ItemStack> modules = new LinkedHashMap<>(body.modules);
         body.sections.forEach((socket, stack) -> {
             com.voidreclaimer.api.body.SectionStats section = Parts.section(stack);
-            for (int i = 0; section != null && i < section.mounts(ModuleKind.CORE); i++) {
+            if (section == null || !section.socketType().equals(BuiltinBodies.TITAN_NECK)) {
+                return;
+            }
+            for (int i = 0; i < section.mounts(ModuleKind.CORE); i++) {
                 Mount mount = new Mount(socket, ModuleKind.CORE, i);
                 if (!modules.containsKey(mount) && !waiting.contains(mount)) {
                     modules.put(mount, new ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK1.get()));
