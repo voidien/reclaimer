@@ -235,6 +235,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_FE_BUFFER;
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_PER_TICK;
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_BUFFER;
+    public static final ModConfigSpec.IntValue WIRED_PLATE_FE_BUFFER;
+    public static final ModConfigSpec.IntValue WIRED_PLATE_FE_PER_STEP;
     public static final ModConfigSpec.IntValue GRAVITY_FE_BASE;
     public static final ModConfigSpec.DoubleValue GRAVITY_FE_PER_RADIUS_SQUARED;
     public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
@@ -836,6 +838,10 @@ public final class Config {
         SHIP_LIGHT_FE_PER_TICK = BUILDER.comment("Forge Energy a Hull Lamp or Light Strip uses each tick it shines; without it the light is dark (the owner's answer of 2026-11-04: powered only). 0: lights shine for free once switched on.")
                 .defineInRange("lightFePerTick", 1, 0, 100_000);
         SHIP_LIGHT_FE_BUFFER = BUILDER.comment("Forge Energy one light holds. Touching lights share it, so one cable lights a row: a light hands on half of what it has more than its neighbour each step, so a row fed at one end stays lit for about the square root of (buffer / (use x 10)) lights, 20 at 4,000 and 1 FE/t.").defineInRange("lightFeBuffer", 4000, 10, 100_000_000);
+        WIRED_PLATE_FE_BUFFER = BUILDER.comment("Forge Energy one Wired Hull Plate holds. Touching plates even it out, so a run of plates carries power down a hull from one cable (i007).")
+                .defineInRange("wiredPlateFeBuffer", 2000, 10, 100_000_000);
+        WIRED_PLATE_FE_PER_STEP = BUILDER.comment("The most Forge Energy a Wired Hull Plate hands on to each touching block in one step (4 ticks): 500 is 125 FE/t a block, so one cable of any size feeds a whole hull of lights and a few Relays.")
+                .defineInRange("wiredPlateFePerStep", 500, 1, 100_000_000);
         GRAVITY_FE_BASE = BUILDER.comment("Forge Energy a Gravity Generator uses each tick it runs, whatever its field (the owner's answer of 2026-11-04: FE, more for a bigger field).")
                 .defineInRange("gravityFeBase", 5, 0, 1_000_000);
         GRAVITY_FE_PER_RADIUS_SQUARED = BUILDER.comment("More Forge Energy a tick for each square block of its radius, times its strength: 0.1 makes a full-strength field of 16 cost 26 more, and one of 64 cost 410 more.")

@@ -19,6 +19,7 @@
     "void_reclaimer:viewport_pane",
     "void_reclaimer:hull_lamp",
     "void_reclaimer:light_strip",
+    "void_reclaimer:wired_hull_plate",
     {
       "id": "create:adjustable_chain_gearshift",
       "required": false

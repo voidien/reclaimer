@@ -1,0 +1,157 @@
+package com.voidreclaimer.hull;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.machine.MachineGoggles;
+import com.voidreclaimer.registry.ModBlockEntities;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+
+/**
+ * A wired hull plate's power: Forge Energy from any side into a small buffer, evened out with the wired plates it touches and handed to
+ * anything else it touches that takes power, in steps of {@link WirePower#STEP} ticks. Nothing can be taken out of it but by another
+ * plate, so it carries power and never drains a machine: feed it from a cable or from a block that pushes power out. A neighbour that both
+ * gives and takes (a battery) is handed power as any other, so one beside a plate that is fed by it trades the same power back and forth.
+ */
+public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
+    private static final String ENERGY = "energy";
+
+    private final IEnergyStorage energy = new Energy();
+    private int stored;
+
+    public WiredPlateBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.WIRED_PLATE.get(), pos, state);
+    }
+
+    /** Forge Energy input; nothing can be taken out but by another plate. */
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.WIRED_PLATE_FE_BUFFER.get();
+    }
+
+    /** The most it hands on in one step, to each touching block. */
+    public int energyPerStep() {
+        return Config.WIRED_PLATE_FE_PER_STEP.get();
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, WiredPlateBlockEntity plate) {
+        // Plates step at different ticks, by where they are, so a hull's worth never works on the same tick.
+        if (Math.floorMod(level.getGameTime() + pos.asLong(), WirePower.STEP) == 0) {
+            plate.share(level, pos);
+        }
+    }
+
+    /** Hands power on: evens out with each touching plate, and gives each other neighbour that takes power what it will take. */
+    private void share(Level level, BlockPos pos) {
+        int rate = energyPerStep();
+        for (Direction direction : Direction.values()) {
+            if (stored <= 0) {
+                return;
+            }
+            BlockPos next = pos.relative(direction);
+            if (!level.isLoaded(next)) {
+                continue;
+            }
+            if (level.getBlockEntity(next) instanceof WiredPlateBlockEntity other) {
+                int moved = WirePower.share(stored, other.stored, other.energyCapacity() - other.stored, rate);
+                if (moved > 0) {
+                    stored -= moved;
+                    other.stored += moved;
+                    setChanged();
+                    other.setChanged();
+                }
+                continue;
+            }
+            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, next, direction.getOpposite());
+            if (target != null && target.canReceive()) {
+                int taken = target.receiveEnergy(WirePower.offer(stored, rate), false);
+                if (taken > 0) {
+                    stored -= taken;
+                    setChanged();
+                }
+            }
+        }
+    }
+
+    /** What a right-click says. */
+    public Component readout() {
+        return Component.translatable("message.void_reclaimer.wired_plate.energy", stored, energyCapacity(), energyPerStep());
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("goggles.void_reclaimer.wired_plate.rate", energyPerStep()).withStyle(ChatFormatting.GRAY));
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt(ENERGY, stored);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored = Math.max(0, tag.getInt(ENERGY));
+    }
+
+    /** Takes energy up to the configured buffer; gives none back. */
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.max(0, Math.min(maxReceive, energyCapacity() - stored));
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+}
