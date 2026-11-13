@@ -2435,7 +2435,7 @@
   "void_reclaimer.configuration.padCharge": "Pad charge",
   "void_reclaimer.configuration.padCharge.tooltip": "Charge gained per tick within padRange of a Charging Pad with power, on top of sunlight and a Station Core.\nDefault: 3.0",
   "void_reclaimer.configuration.padFeBuffer": "Pad FE buffer",
-  "void_reclaimer.configuration.padFeBuffer.tooltip": "Forge Energy a Charging Pad holds.\nDefault: 4000",
+  "void_reclaimer.configuration.padFeBuffer.tooltip": "Forge Energy a Charging Pad holds.\nDefault: 6000",
   "void_reclaimer.configuration.padFePerTick": "Pad FE per tick",
   "void_reclaimer.configuration.padFePerTick.tooltip": "Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.\nDefault: 10",
   "void_reclaimer.configuration.padRange": "Pad range",
