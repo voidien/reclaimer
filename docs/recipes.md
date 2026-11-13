@@ -268,7 +268,6 @@ Step through the Atmospheric Portal onto ruined Earth
 | `aeronautics_wooden_propeller` | Wooden Propeller | blocks | 0 / 20 / 0 / 10 | 20 s |  |  |  |
 | `airship_envelope` | Airship Envelope x4 | parts | 20 / 10 / 0 / 10 | 20 s |  |  |  |
 | `airship_propeller` | Airship Propeller | parts | 10 / 40 / 10 / 30 | 40 s |  |  |  |
-| `bio_engine` | Bio Engine | parts | 160 / 120 / 80 / 120 | 120 s |  |  |  |
 | `gondola_hull` | Gondola Hull x4 | parts | 0 / 20 / 0 / 10 | 20 s |  |  |  |
 | `planetary_grid` | Planetary Grid | tools | 10 / 15 / 5 / 10 | 10 s |  |  |  |
 
@@ -292,6 +291,14 @@ Raise the Dyson Sphere to sky tier 3
 | `titan_saucer` | Titan Saucer | parts | 1200 / 900 / 600 / 800 | 900 s | 8 Void Alloy | 4 |  |
 | `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy | 4 |  |
 | `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge |  |  |
+
+### First Green (locked in survival)
+
+Restore your first sector of ruined Earth
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `bio_engine` | Bio Engine | parts | 160 / 120 / 80 / 120 | 120 s |  |  |  |
 
 ### Restoration (locked in survival)
 

@@ -64,6 +64,33 @@ public final class SectorGameTests {
     }
 
     /**
+     * The first sector restored is First Green (the owner's answer of 2026-11-12, i043), by anyone, and the Bio Engine's recipe waits on it: not on Earthfall
+     * and not on the whole planet. Its own batch, since it sets the planet's map.
+     */
+    @GameTest(template = "empty", batch = "firstGreen")
+    public static void theFirstSectorRestoredIsFirstGreenAndOpensTheBioEngine(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        SectorMap before = SectorMap.of(earth);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 67_100.5, 80, 0.5);
+        try {
+            EarthRestoration.set(earth, SectorMap.NONE);
+            Replicator.checkMilestones(player);
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.FIRST_GREEN), "reached with no sector restored");
+            helper.assertTrue(EarthRestoration.restore(earth, 0), "the first sector did not count");
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.FIRST_GREEN), "not reached with a sector restored");
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.RESTORATION), "one sector is not the planet");
+            var bio = helper.getLevel().getRecipeManager().byKey(VoidReclaimer.id("replicator/bio_engine")).orElse(null);
+            helper.assertTrue(bio != null && bio.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe recipe && recipe.milestone().equals(Milestones.FIRST_GREEN),
+                    "the Bio Engine's recipe should wait on First Green: " + bio);
+            helper.succeed();
+        } finally {
+            EarthRestoration.set(earth, before);
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
      * CC events, PR 5: every Spire a computer listens to gets vr_sector_restored when any sector is restored, with the sector and the
      * planet's count; a listened-to block that is no Spire gets nothing, and a sector already restored tells nothing. The map changes
      * and goes back within one tick, so no other test sees it.

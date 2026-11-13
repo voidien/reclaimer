@@ -661,6 +661,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Every player's body, not only a linked shell.** Default taken: the tag applies to the main body too, so nothing drowns on ruined Earth either. The idea (i028) asked about shells; a body is a body, and the owner's words were "only the environment and deliberate acts". Limiting it to a linked shell would be a check on the link state.
 - **Which types the tag holds.** Default taken, the three the owner named and nothing wider: melee (`mob_attack`, `mob_attack_no_aggro`, `player_attack`), drowning and suffocation. Arrows and other projectiles, thorns, stings, entity cramming and the rest are not in it; adding them is one line of the tag.
 - **How far a stuck body is moved.** Default taken: the nearest free spot within 3 blocks each second and within 8 every fifth; a body deeper in rock than that stays where it is, unharmed.
+- None: the owner chose First Green on the Running Decisions page. The wording of its hint is mine.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4850,6 +4851,17 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - A big body stuck in a block that was placed on it is not moved (the flight rules only send back a body that was clear somewhere else), so it stays stuck, unharmed: as before, minus the suffocation.
 - A drowning body still empties its air bar and shows bubbles once a second, for damage that cannot happen: the reviewer's idea of keeping the air full with `LivingBreatheEvent` is not built.
 - The held-frame, carried, creative and flight-tracker guards have no test of their own (a held body needs a Sable ship).
+
+## First Green: the Bio Engine opens with the first healed sector (2026-11-12, i043, the owner's answer)
+- Nothing came after Earthfall for the Bio Engine, so only its price (120 carbon, 80 ice, 160 metallic, 120 silicate) held it back. A new milestone, First Green (`Milestones.FIRST_GREEN`, order 65), is reached when the first sector of ruined Earth is restored, by anyone (`SectorsRestored(1)`, the same criterion Restoration uses for all of them), and the Bio Engine's Replicator recipe waits on it instead of on Earthfall. Order 65 puts it after Dyson tier 3 (61) and before Restoration (70).
+- The entry goes last in `Milestones`' table, after the schematics and relic logs, because those work their orders out from the table's size: put earlier, it moved every one of them up by one (all their generated files changed) for no reason.
+- Data and text: the milestone's entry in `Milestones`, an advancement under Earthfall with the Bio Engine as its icon (`ModAdvancementProvider`), the recipe's milestone (`ModRecipeProvider`), and a title and a hint in `ModLangProvider` ("First Green", "Restore your first sector of ruined Earth"). No log text: nobody asked for story words for it.
+- A world that has reached Earthfall but healed no sector loses the Bio Engine's recipe until its first sector is healed; a world that has healed one is unaffected (its milestone is reached on the next check).
+- `SectorGameTests.theFirstSectorRestoredIsFirstGreenAndOpensTheBioEngine` (own batch): not reached with no sector, reached with one, Restoration not reached with one, and the Bio Engine's recipe names First Green. `docs/progression.md` has the row (7c), `tools/progression.py`'s order of play has it, and `docs/recipes.md` and the reachability list are regenerated.
+- Fault-checked: 2 of 2 faults caught by the assertion meant for each, in the generated data the game reads (a milestone is read from its JSON at runtime, so a fault in `Milestones.java` would change nothing): First Green needing two sectors instead of one ("not reached with a sector restored"), and the Bio Engine's recipe put back on Earthfall ("the Bio Engine's recipe should wait on First Green").
+
+## Known issues
+- The Bio Engine's other uses (a body part, the ship tests that place one) read the block, not the recipe, so only making it in the Replicator is gated.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

@@ -7,7 +7,7 @@
     "void_reclaimer:metallic": 160.0,
     "void_reclaimer:silicate": 120.0
   },
-  "milestone": "void_reclaimer:earthfall",
+  "milestone": "void_reclaimer:first_green",
   "result": {
     "count": 1,
     "id": "void_reclaimer:bio_engine"

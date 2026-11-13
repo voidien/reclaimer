@@ -1526,6 +1526,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.climate_shield.text", "Four pylons hold the sky shut. The rain is only rain now, and nothing falls that I did not throw. I have finished what I was built for, or what I was told I was built for. The pylons are quiet. The return on their carrier wave is not, and none of them sent it.");
         add("milestone.void_reclaimer.earthfall", "Earthfall");
         add("milestone.void_reclaimer.earthfall.hint", "Step through the Atmospheric Portal onto ruined Earth");
+        add("milestone.void_reclaimer.first_green", "First Green");
+        add("milestone.void_reclaimer.first_green.hint", "Restore your first sector of ruined Earth");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
         add("log.void_reclaimer.earthfall.text", "[Placeholder, lore text pending.] Air. Weight. A horizon. The old world is under the ash, "
                 + "and the air itself can carry a hull: propellers, envelopes and burners are in the drafts now.");

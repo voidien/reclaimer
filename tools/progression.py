@@ -19,7 +19,7 @@ OUT = os.path.join(ROOT, 'docs/recipes.md')
 
 # The order of play. Update REACHABLE when a hole in docs/progression.md closes; tools/reachability.py says what a player can get.
 ORDER = ['awakening', 'first_dust', 'first_structure', 'diversified', 'expansion', 'schematic_cutting_torch', 'schematic_runaway_thruster',
-         'schematic_ark_cell', 'schematic_cargo_hold', 'schematic_minds_eye', 'schematic_seed_vault', 'starship', 'dyson_tier_2', 'earthfall', 'dyson_tier_3', 'restoration']
+         'schematic_ark_cell', 'schematic_cargo_hold', 'schematic_minds_eye', 'schematic_seed_vault', 'starship', 'dyson_tier_2', 'earthfall', 'dyson_tier_3', 'first_green', 'restoration']
 REACHABLE = set(ORDER[:11])
 # Made in survival today, and can't run: what each still needs.
 STRANDED = {'cloud_siphon': 'needs rotation or Forge Energy', 'electrolyzer': 'needs rotation and piped water', 'spinner': 'needs rotation',

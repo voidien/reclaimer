@@ -34,7 +34,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 - (i010) **Printing on a preset Mech runs out of energy (T14's measure):** 3.3 cells a second lasts under a minute, then about 2. A pylon is about 28 minutes on a preset Mech, near two hours for four. A cheaper print, or printing as the Replicator charges, would close the gap with the 13 minutes the docs quote at full power.
 - (i011) **Climbing a pylon's shaft while looking up doesn't work (T14):** thrust follows the body's own up, so looking up and pressing Space pushes into the wall. It reads as a bug to anyone in a shaft.
-- (i043) **A later milestone for the Bio Engine:** nothing comes after Earthfall yet, so it has only a high price to hold it back.
 - (i068) **A log when the first Monolith rises:** nothing marks the moment, though it is the first thing built on healed ground.
 
 ### Saves, code and extension points
