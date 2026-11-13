@@ -655,6 +655,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - None.
 - None: the owner chose 512 on the Running Decisions page.
 - None: the owner chose the origin on the Running Decisions page.
+- **The title no longer fits the words.** Default taken: "Log 0004: Redundancy" is left as it is, because the owner approved the words and not a new title. The log is now about variety, not redundancy, so the title reads a step off; "Log 0004: Variety" would fit. Say which.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4820,6 +4821,14 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 
 ## Known issues
 - The "dark" line is not seen by this picture in the test world (the origin is lit there), so that line still has no picture of its own: the earlier note's idea of a picture per state stands.
+
+## The Diversified log is in the owner's chosen words (2026-11-12, i140, the owner's answer)
+- Log 0004 said the Backup Core could hold the AI's pattern "as if the core were new", but the core now opens at First Dust, one step earlier, and First Structure already asks for one. The owner chose "Use my words": the log now reads "Two kinds of dust, and what they make together: variety enough to work with. A cell for the sun, a flask for the ice, a wheel to spin, a siphon for the cloud itself. The backup core can wait for something to protect." It names what Diversified opens (the Solar Core, the Electrolyzer, the Spinner and the Cloud Siphon) and no longer introduces the core.
+- Only the lang text changed (`log.void_reclaimer.diversified.text` in `ModLangProvider`, and the generated `en_us.json`). The title, "Log 0004: Redundancy", is unchanged: nobody approved another.
+- No test: it is wording, with no logic in it; `fastTest` passes.
+
+## Known issues
+- None.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
