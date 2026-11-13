@@ -285,6 +285,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.DoubleValue MACHINE_ORE_SHARE;
     public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
+    public static final ModConfigSpec.IntValue SURVEY_LIMIT;
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
@@ -900,6 +901,7 @@ public final class Config {
         MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
                 .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
+        SURVEY_LIMIT = BUILDER.comment("How many ore blocks a Survey Scanner lists at most, nearest first, within the Ore Prospector's range.").defineInRange("surveyLimit", 64, 1, 512);
         BUILDER.pop();
 
         BUILDER.comment("The Cargo Railgun: fires a crate at a Railgun Catcher.").push("railgun");

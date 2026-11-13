@@ -46,6 +46,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "block/andesite_propeller/item")));
         simpleBlockWithItem(ModBlocks.TETHER_ANCHOR.get(), cubeAll(ModBlocks.TETHER_ANCHOR.get()));
         simpleBlockWithItem(ModBlocks.SKY_SENSOR.get(), cubeAll(ModBlocks.SKY_SENSOR.get()));
+        simpleBlockWithItem(ModBlocks.SURVEY_SCANNER.get(), cubeAll(ModBlocks.SURVEY_SCANNER.get()));
         simpleBlockWithItem(ModBlocks.BACKUP_CORE.get(), cubeAll(ModBlocks.BACKUP_CORE.get()));
         machine(ModBlocks.ELECTROLYZER.get(), "electrolyzer");
         machine(ModBlocks.SPINNER.get(), "spinner");

@@ -199,7 +199,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
     - Holo Projector `setShip` and `setMap` can show the contacts.
     - It's what formations, automatic docking and collision avoidance need.
 11. **Old scripts found in wrecks** (the owner's favourite; its own section below).
-12. **The survey scanner block:** it scans nearby asteroids for ore veins and rich rock and returns coordinates, so scanner plus drill turtles make a full mining loop.
+12. **The survey scanner block:** it scans nearby asteroids for ore veins and rich rock and returns coordinates, so scanner plus drill turtles make a full mining loop. **Done, 2026-11-13:** the Survey Scanner (`SURVEY_SCANNER`, a plain block with no power and no block entity, `compat/cc/SurveyScannerPeripheral`): `scan()`, `getRange()` and `getLimit()`; `OreProspector.survey` gives every `#void_reclaimer:prospected` block in reach nearest first up to the config `surveyLimit`, where the module marks one a kind. Price and milestone are placeholders. The choices taken alone are in `docs/progress/cc-survey-scanner.md`.
 13. **Programs that ship with the mod:**
     - a `vr` Lua library plus commands (`vr status`, `dock`, `formation`, `mine`, …) and pages for CC's `help`;
     - **check first** how a mod adds programs to CC's read-only ROM (a datapack overlay, or our own mount);
