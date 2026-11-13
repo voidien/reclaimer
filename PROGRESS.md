@@ -673,6 +673,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - First Green's log has placeholder words, written by me (default): the owner may supply their own. Also on the Running page (`n1112z-first-green-log`).
 - None.
 - None.
+- The Levitite Blend gets a JEI note and no recipe change (default: the smaller of the two the idea names). Also on the Running page (`n1112z-levitite-note`).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4934,6 +4935,11 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - How far a body may move is one formula now, `FlightPhysics.allowedDistance`, used by `exceedsSpeedLimit`, by the stats and by the warning in the log. The decision is unchanged: the old flight tests and `FlightPhysicsTest.speedLimitCheck` pass as they were.
 - Tests: `SpeedCheckStatsTest` (6 tests), one in `FlightPhysicsTest` for the formula, and two GameTests that drive the real tick and the real command: `theSpeedCheckCountsLegalFlight` (a hundred ticks at top speed: 70 or more checks, none pulled back, the closest pass at the share the formula gives) and `theSpeedCheckCountsAPullBack` (a speed hack is one check and one pull back, kept after the tracker is cleared, and the command names the player by selector). 14 faults, each breaking one assertion or the decision itself, were caught.
 - With this, i111 (debug readouts) is finished: `core list`, `link outboxes`, `debug clamp` and `debug speedcheck` are built.
+
+## The Levitite Blend's JEI page says both ingredients go in together, and a test keeps every translation key the code names translated (i095; 2026-11-12)
+- (i095): Create's heated mixing for the Levitite Blend (Pure Silicon Dust and Fine Carbon Powder) can't be fed one item at a time to a Basin: the dust alone melts into Liquid Silicon first, and that with the powder makes Silicon-Carbide Slurry instead. The owner approved "a recipe change, or a note in JEI"; this is the note, the smaller of the two. `VoidReclaimerJeiPlugin` adds an Information page to the Levitite Blend fluid (`jei.void_reclaimer.levitite_blend`), only when Aeronautics' fluid exists. Seen in the headless client with JEI: the fluid's page has the Information tab, and the words wrap inside its box. The recipe itself is Create's and is unchanged.
+- `TranslationKeysTest` (a unit test over the source and the generated `en_us.json`): every translation key of ours (one with `void_reclaimer` in it) that the code names in full, in a `translatable("...")` call, is in the lang file. 473 are checked today, and it failed on exactly the new key before its lang line was generated. It does for keys in code what `MilestoneTextTest` does for milestones: a missing key shows raw to the player, as First Green's log did. Keys built by joining a prefix and an id are not checked by it, nor are keys named by a constant. Two faults caught (the key renamed in the lang file, and in the code).
+- Not done: a recipe a hopper or funnel can feed (the other half of the idea) would change a chain that is Create's; the note stands in for it until the owner says.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

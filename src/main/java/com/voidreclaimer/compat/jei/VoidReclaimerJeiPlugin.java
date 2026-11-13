@@ -66,6 +66,12 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
                     Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FREEZING.get()));
             registration.addRecipes(FabricatingJeiCategory.TYPE, com.voidreclaimer.fabricator.Fabricator.ownRecipes(Minecraft.getInstance().level));
         }
+        // Create's mixing for the Levitite Blend (a heated Basin) has a trap for anyone who automates it (i095): the page of the fluid says so.
+        net.minecraft.world.level.material.Fluid blend = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(ResourceLocation.parse("aeronautics:levitite_blend"));
+        if (blend != net.minecraft.world.level.material.Fluids.EMPTY) {
+            registration.addIngredientInfo(new net.neoforged.neoforge.fluids.FluidStack(blend, net.neoforged.neoforge.fluids.FluidType.BUCKET_VOLUME),
+                    mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, net.minecraft.network.chat.Component.translatable("jei.void_reclaimer.levitite_blend"));
+        }
     }
 
     /**
