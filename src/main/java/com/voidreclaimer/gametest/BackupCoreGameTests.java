@@ -279,6 +279,20 @@ public final class BackupCoreGameTests {
                         helper.assertTrue(list.waiting().stream().anyMatch(entry -> entry.pos().equals(extraAt)), "the fourth core is not waiting: " + list);
                         helper.assertTrue(list.get(extraAt).isEmpty() && list.cores().size() == BackupCoreList.MAX_CORES, "the fourth core is listed: " + list);
                     })
+                    .thenWaitUntil(() -> {
+                        // Once a second the core works out where it stands in the line, for its goggles.
+                        helper.assertTrue(extra.waitingPlace() == 1, "the waiting core's place: " + extra.waitingPlace());
+                    })
+                    .thenExecute(() -> {
+                        String goggles = extra.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+                        helper.assertTrue(goggles.contains("Not on your list: waiting for a slot (place 1 in line), as 3 cores are listed"), "the waiting core's goggle lines: " + goggles);
+                        helper.assertTrue(extra.getUpdateTag(space.registryAccess()).getInt("place") == 1, "the place does not reach a client: " + extra.getUpdateTag(space.registryAccess()));
+                        var lua = new com.voidreclaimer.compat.cc.SpawnTravelPeripherals.BackupCore();
+                        helper.assertTrue(lua.isWaiting(extra) && !lua.isListed(extra) && lua.getWaitingPlace(extra) == 1, "the waiting core's peripheral");
+                        BackupCoreBlockEntity listed = core(space, origin.offset(4, 0, 0));
+                        helper.assertTrue(!lua.isWaiting(listed) && lua.isListed(listed) && lua.getWaitingPlace(listed) == 0 && listed.waitingPlace() == 0
+                                && listed.goggleLines().size() == 3, "a listed core's peripheral and goggles: " + listed.goggleLines());
+                    })
                     .thenExecute(() -> {
                         // The debug readout shows the line, which nothing else does.
                         List<net.minecraft.network.chat.contents.TranslatableContents> lines = coreList(player);
@@ -306,6 +320,10 @@ public final class BackupCoreGameTests {
                     .thenWaitUntil(() -> {
                         BackupCoreList list = BackupCores.list(player);
                         helper.assertTrue(list.get(extraAt).filter(entry -> entry.name().equals("Spare")).isPresent(), "the fourth core did not join: " + list);
+                    })
+                    .thenWaitUntil(() -> {
+                        helper.assertTrue(extra.waitingPlace() == 0 && extra.goggleLines().size() == 3, "the core that joined still says it waits: " + extra.waitingPlace());
+                        helper.assertTrue(new com.voidreclaimer.compat.cc.SpawnTravelPeripherals.BackupCore().isListed(extra), "the core that joined is not listed for its peripheral");
                     })
                     .thenExecute(() -> {
                         BackupCoreList list = BackupCores.list(player);

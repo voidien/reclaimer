@@ -438,6 +438,7 @@
   "goggles.void_reclaimer.artificial_mass.toward.west": "west",
   "goggles.void_reclaimer.backup_core.charges": "Charges: %s of %s",
   "goggles.void_reclaimer.backup_core.sun": "Sunlight towards the next: %s%%",
+  "goggles.void_reclaimer.backup_core.waiting": "Not on your list: waiting for a slot (place %s in line), as %s cores are listed",
   "goggles.void_reclaimer.catcher.full": "Full: a crate would land beside it",
   "goggles.void_reclaimer.catcher.no_energy": "Not enough power to catch a crate",
   "goggles.void_reclaimer.catcher.ready": "Ready to catch a crate",

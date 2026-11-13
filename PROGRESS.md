@@ -677,6 +677,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - The Levitite Blend gets a JEI note and no recipe change (default: the smaller of the two the idea names). Also on the Running page (`n1112z-levitite-note`).
 - None.
 - None.
+- The waiting line's words ("Not on your list: waiting for a slot (place N in line), as 3 cores are listed") and the three CC names are mine (default). Also on the Running page (`n1112z-core-waiting-line`).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4955,6 +4956,12 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - No clash turned up: the 65 or so `clearArea` spots it can read (one is left out, as before) are all apart. A new fixture test in the file keeps the reading honest (two calls in one test, an `east` step, a test in a batch and a level of its own).
 - 5 faults caught: a real clash made between two Station tests of the default batch (`aStationCoreAssemblesItsHullAndNamesIt` moved onto `aStationSetsDownWhereItIsTurned`'s spot), the pattern without `clearArea`, the radius, the level name and the declaration skip. (The first try of the real clash used a pair in different batches, which never run together, and was rightly not caught.)
 - `.claude/skills/gametest/SKILL.md` names the three calls.
+
+## A Backup Core that waits for a slot says so, with its place in line (i137; 2026-11-12)
+- A core that finds its owner's list full (an old save can hold more than three) waited off the list with only a chat line and `core list` to say so, so a player saw a core missing from the death screen with nothing on the core to explain it. Now the block says: its goggles and Jade lines read "Not on your list: waiting for a slot (place 1 in line), as 3 cores are listed" (gold, under its name), and are gone once it joins. The core works out its place once a second (`BackupCoreList.place`, `BackupCores.placeOf`), keeps it in `place` (saved, and sent in its update tag, where the client's goggles read it) and says nothing while its owner is offline.
+- CC: the Backup Core's peripheral gains `isListed()` (on its owner's list, the cores the death screen offers), `isWaiting()` and `getWaitingPlace()` (counting from 1, 0 when it is not waiting); `docs/CC_PERIPHERALS.md` and `docs/design/replicator-and-tools.md` say so.
+- Tests: `BackupCoreWaitingTest` (the place by the core's id, a listed core's 0, the next moving up), the existing `aFourthCoreWaitsAndJoinsWhenASlotFrees` GameTest now also waits for the place, reads the goggle lines, the update tag and the peripheral of the waiting core and of a listed one, and checks that it clears once the fourth core joins; `theSpawnAndTravelBlocksArePeripherals` checks the three new functions exist and answer for an unplaced core. 9 faults caught, from the place counted from 0 to the place missing from the update tag.
+- Not seen in a running game: the line on a real client's goggles and Jade box (its words and colour are one line of lang and one style; `TranslationKeysTest` keeps the key translated).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

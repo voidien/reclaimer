@@ -431,10 +431,12 @@ public final class CCPeripheralGameTests {
             BackupCoreBlockEntity core = place(level, base, ModBlocks.BACKUP_CORE.get(), BackupCoreBlockEntity.class);
             core.setName("Home");
             core.setCharges(2);
-            requireMethods(helper, Lookup.of(level, base), "Backup Core", "getName", "getOwner", "getCharges", "getMaxCharges", "getSunProgress");
+            requireMethods(helper, Lookup.of(level, base), "Backup Core", "getName", "getOwner", "getCharges", "getMaxCharges", "getSunProgress",
+                    "isListed", "isWaiting", "getWaitingPlace");
             helper.assertTrue("Home".equals(coreLua.getName(core)) && coreLua.getCharges(core) == 2
                     && coreLua.getMaxCharges(core) == com.voidreclaimer.core.CoreCharging.MAX_CHARGES, "Backup Core values");
             helper.assertTrue(coreLua.getOwner(core) == null, "an unplaced core has an owner");
+            helper.assertTrue(!coreLua.isListed(core) && !coreLua.isWaiting(core) && coreLua.getWaitingPlace(core) == 0, "an unplaced core is listed or waits");
 
             // Tether Anchor (plain block: a capability peripheral).
             BlockPos anchorPos = base.east(3);
