@@ -324,6 +324,7 @@ None.
 - **A gone mod's job waits behind the others, and a job that makes nothing at all is still given back** (i146 asked for the first; the second can never finish). It holds one of the 5 queue slots until its mod is back or it's cancelled. Default: as built. Running page row `n1113g-i146-waits-behind`.
 - **Which blocks a click near a ghost uses.** Default: a block entity, a menu, or a use of its own in its class; a block in the ghost's own cells prints unless it has a block entity. No tag was added for a datapack to change it. Running page row `n1113g-i016-click-rule`.
 - **Which thrusters share, and how fast.** Default: any electric thruster with any touching one (an Ion Thruster feeds an RCS jet and the other way), every 10 ticks as lights do, with no config switch. A ship battery block that feeds everything it touches (the idea's other half) was not built. Running page row `n1113h-i099-share`.
+- **Where the Uplink is refused.** Default: aboard any ship, moving or parked, the same as a passenger already was; making the mirror ride along with the ship was not built (far harder). Running page row `n1113h-i046-aboard`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4922,6 +4923,12 @@ Tests: `LookupTrapTest` (8 unit tests: caller choice, `kind`, the table); `Looku
 
 ## The full CI on 809c8262: green (2026-11-13)
 - The T14 ran `tools/ci-local.sh` on 809c8262 (i186's per-job ids, with i019's lookup trap and i118's probe and drone halves before it): all 37 steps green in 1938 s, finished 09:45 CST (build 34 s, tools 5 s, GameTests 470 s, datagen 14 s, Aeronautics 171 s, the aero restarts, then the 32 restart tests in one lane, 1244 s). `HANDOFF.md`'s full CI line names it, and "Code merges since" counts the game-code merges after it: i146, i016 and i099, so 3 (i029's crash test and the T14's ci-due-codec are tools only).
+
+## No Uplink link from aboard a ship (i046, 2026-11-13)
+- A body standing on a moving ship could link through its own Uplink Module and be left behind: the mirror stays where the body stood while the ship flies on. Only a passenger was refused, and silently. Now `BodyUplink.free` refuses whenever the body is aboard (`BodyUplink.aboard`: a passenger, held to a ship's deck by its pull or Mag Boots, or carried by Sable as it stands on one), and says why on the action bar: "Not aboard a vessel: the body would be left behind". A hold among the world's own blocks (`Holds.WORLD`) doesn't move, so it doesn't count. The picker key and a link from the picker both go through `free`.
+- Docs: `docs/design/plans.md`, the Uplink module's "done" text. i046 leaves `docs/approved-ideas.md`. Lang: `message.void_reclaimer.uplink.aboard`.
+- Tests: GameTest `UplinkModuleGameTests.aBodyAboardAShipCantLeaveThroughItsUplink` (a Ship body with an Uplink held to an assembled deck is aboard and its link is refused; released and held among the world's blocks, it is not aboard and links). Seen to fail (`tools/fault.py`, 2 of 2 caught): without the `aboard` check in `free`, "it left a body held to a ship's deck"; counting a hold among the world's blocks as aboard, "held among the world's own blocks, the body counted as aboard".
+- Not checked in the client: the message is one action-bar line. In-game check: stand on a ship's deck in a Ship body with an Uplink Module, press the Uplink key: the action bar says the line and no picker opens; step off onto a station's blocks and it opens.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
