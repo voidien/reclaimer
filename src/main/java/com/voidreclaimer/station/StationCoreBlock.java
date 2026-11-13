@@ -92,6 +92,9 @@ public class StationCoreBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof StationCoreBlockEntity core) {
             Containers.dropContents(level, pos, core);
+            if (!level.isClientSide()) {
+                core.dropKept(level);
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

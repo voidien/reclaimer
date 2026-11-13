@@ -50,11 +50,18 @@ public final class IonShields {
 
     /** {@code drops} and the upgrade the block held. It goes with the drops rather than when the block goes, because a ship taking a block aboard is not the block breaking. */
     public static List<ItemStack> withUpgrade(List<ItemStack> drops, LootParams.Builder params) {
-        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof IonShieldable block && block.shielded()) {
-            List<ItemStack> all = new ArrayList<>(drops);
-            all.add(block.ionShield());
-            return all;
+        if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof IonShieldable block)
+                || !block.shielded() && block.keptIonShields().isEmpty()) {
+            return drops;
         }
-        return drops;
+        List<ItemStack> all = new ArrayList<>(drops);
+        if (block.shielded()) {
+            all.add(block.ionShield());
+        }
+        if (!block.keptIonShields().isEmpty() && block instanceof net.minecraft.world.level.block.entity.BlockEntity be) {
+            all.addAll(com.voidreclaimer.registry.SavedStacks.keptToDrop(block.keptIonShields(), entry -> entry, params.getLevel().registryAccess(),
+                    "A block's ion shield", be.getBlockPos()));
+        }
+        return all;
     }
 }

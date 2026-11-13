@@ -13,7 +13,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -47,6 +46,11 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
     };
     private final IEnergyStorage energy = new Energy();
     private int stored;
+    /**
+     * Saved stacks that can't be read whole (a mod gone), or had no room, as saved: written back, never launched (extensibility rule 9). Taken
+     * out of the world, it sends them with the rest of the crate, as saved, in the crate it leaves.
+     */
+    private java.util.List<CompoundTag> kept = java.util.List.of();
     /** On a client, what the goggles show as the server said: the client has neither the crate nor the link. */
     private String stateSeen = "";
     private int loadSeen;
@@ -104,7 +108,14 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
 
     /** Taken out of the world, it leaves what it held in a crate, because a stack on the floor despawns. */
     void spill(ServerLevel level) {
-        List<net.minecraft.nbt.CompoundTag> stacks = takeAll(level);
+        List<net.minecraft.nbt.CompoundTag> stacks = new ArrayList<>(takeAll(level));
+        // A flight carries stacks as saved tags, so what it kept goes too, whole; the Slot a crate wrote is not a stack's.
+        kept.forEach(entry -> {
+            net.minecraft.nbt.CompoundTag stack = entry.copy();
+            stack.remove("Slot");
+            stacks.add(stack);
+        });
+        kept = java.util.List.of();
         if (!stacks.isEmpty()) {
             Vec3 place = Optional.ofNullable(Ships.worldCentre(level, worldPosition)).orElse(Vec3.atCenterOf(worldPosition));
             RailgunFlights.spill(level, worldPosition, place, stacks);
@@ -131,6 +142,7 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
     @Override
     public void clearContent() {
         crate.clearContent();
+        kept = java.util.List.of();
     }
 
     /** How many of its slots hold something. */
@@ -151,7 +163,7 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt(ENERGY, stored);
-        ContainerHelper.saveAllItems(tag, crate.getItems(), registries);
+        com.voidreclaimer.registry.SavedStacks.saveItems(tag, crate.getItems(), kept, registries);
     }
 
     @Override
@@ -159,7 +171,7 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt(ENERGY));
         crate.clearContent();
-        ContainerHelper.loadAllItems(tag, crate.getItems(), registries);
+        kept = com.voidreclaimer.registry.SavedStacks.loadItems(tag, crate.getItems(), registries, "A Cargo Railgun's crate");
     }
 
     /** The goggles' word for what it is doing, the end of a {@code goggles.void_reclaimer} key: ready, or why not. Server side. */

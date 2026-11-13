@@ -274,6 +274,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Turn a pin with its contraption** (i036, 2026-11-13): implementing Create's `TransformableBlockEntity` on the Holo Projector would turn the pin's offset with a contraption's rotation (and mirror), so a pinned readout on a bearing or a gantry keeps its block. Small, but it needs a contraption GameTest.
 - **"Turn a pin with its contraption" is done** (i036, 2026-11-13): the Holo Projector implements Create's `TransformableBlockEntity` (06410250), and a GameTest turns a pinned projector on a real Create bearing (ac9c3559), so the earlier idea of that name can go on the next prune.
 - **`debug use` does not assemble a Create bearing** (2026-11-13): it goes through `ServerPlayerGameMode.useItemOn` as a click does and reports success, yet a motor-driven Mechanical Bearing stays unassembled (above). Worth a look before relying on `debug use` for Create blocks; a real right-click was not tried, since in zero-G a `/tp ... facing` did not hold the view on the block.
+- **A readout of kept stacks:** `/void debug kept <pos>`, or a goggles line like the Fabricator's "can't be read" count, so a player sees what a block holds unseen before breaking it (the reviewer's idea).
+- **Bring kept stacks back on a tick,** as the Fabricator's `bringBackReadable` does, not only at the next load, once their mod is back and there is room (the reviewer's idea).
+- **Sneak-use with an empty hand takes an ion shield out** of a Relay or an Uplink Seat, without breaking it (the reviewer's idea).
+- Run the six cases above once a week (i088) and add a row to the baseline when a change touches Sable, ships or stations; a script that appends the `BENCH` summary lines to a file under `docs/` would make it a one-line job. Not built; say if you want it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -341,6 +345,7 @@ None.
 - The three gravity entries are left with no energy so their fields never push the tester out of the menu (default taken alone: `debug charge` switches them on, so the screen's picture differs from `/vrphoto screen`'s lit generator).
 - **How a player pins without a computer.** Default taken: only CC (and the debug command). An in-world way (say, sneak-use with a wrench on the projector, then on the block) needs a gesture of its own. Running page row `n1113k-i036-pin-cc-only`.
 - **A pinned block that is gone shows nothing** rather than falling back to the nearest, so a readout never quietly switches machines. Same row.
+- **`ci_due.py` and `debug/` (2026-11-13, the T14):** the idea in "Ideas for the owner" said to leave `debug/` out of the saved-data words. Default taken alone: leave out only the loose NBT words there, keep the words that store something (`SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`) and the chunk words. Easy to widen or revert: one regular expression in `tools/ci_due.py`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5063,6 +5068,92 @@ The T14's review of 06410250 found no blockers and left two notes, neither acted
 
 ## Docs: correction: the hand was empty when `debug use` skipped the bearing (i036, 2026-11-13)
 60baffda's note (pin-turn-seen) says the hand in the Omen's `debug use` check "was not cleared first, so it fits" the T14's reason (8e5a136d: Create's bearing acts only on an empty hand). That sentence is wrong. In that check `/clear @s` had run first (it removed 2 items) and `data get entity @s SelectedItem` found nothing before the second `debug use`, which still said success without assembling the bearing. So the empty-hand rule is a real precondition worth its line in the `debug use` row, but it does not explain this gap, which is still open. Next check: run `debug use` with `/clear @s` again and read the server log for the bearing's `useItemOn` result; a real right-click (`quick.sh use`) assembles it.
+
+## Tools: `ci_due.py` ignores NBT words in a debug command (2026-11-13)
+`tools/ci_due.py` said "Full CI due: DebugMenus.java: CompoundTag" for i072's `debug screen`, which uses a `CompoundTag` only to fill a placed block through a save round trip and keeps nothing. Under `src/main/java/com/voidreclaimer/debug/` the loose NBT words (`CompoundTag`, `ListTag`, `NbtOps`, `NbtUtils`, `fieldOf`, `optionalFieldOf`) no longer count as saved data. The words that store something still do there (`SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`), and the chunk words count everywhere, as before.
+
+- Narrower than the idea ("leave `debug/` out"), taken alone: a debug command that really kept state would still make the full CI due.
+- Tests (`python3 tools/test_ci_due.py`, 13 tests): `test_nbt_in_a_debug_command_is_not_saved_data` and `test_a_stored_word_in_a_debug_command_is_still_saved_data`.
+
+**Seen to fail:** with the debug rule taken out of `hits`, `test_nbt_in_a_debug_command_is_not_saved_data` fails; put back, 13 of 13 pass.
+
+## Docs: wording fix for the `debug use` empty-hand note (2026-11-13)
+The note of 8e5a136d said the bearing gap with `debug use` was probably a precondition and not a bug. The Omen's check showed the hand was empty in that try, so the empty-hand rule stays true (it is in the `debug use` row) but is not the cause there; the entry in `PROGRESS.md` now says so and keeps the Omen's one named difference (the face clicked). Still unexplained; worth a look another time.
+
+## Held bodies: the local player takes its hold up again when its ship arrives after the word (2026-11-13)
+Known issue since held 1.9: a player who logs in held, before its vessel has reached its client, heard the server's word (`HeldStatePayload`) with no ship pose to place it by, so the client let go at once; the server still held the body and tells its own player nothing between a hold's changes (`afterServerTick` syncs trackers only), so the client stayed free beside a body the server held until the hold next changed. Now `Holds.applySync` keeps that word for the local player (`PendingHold`) and `Holds.placeOnClient` hands it back the first client tick the ship's pose is there, through the same `applySync`, which takes the hold up at the body's own place as for any hold the client hears. The word is dropped when the server lets go or sends a newer whole word, when the entity is not the local player any more, or after 600 ticks (30 s) of waiting.
+
+- Tests: `PendingHoldTest` (5): kept until its ship is here and given back once; a word for another ship keeps waiting; cleared is not given back; a newer word replaces the older and restarts the wait; gives up after the wait.
+- **Seen to fail (`tools/fault.py`):** with the give-up taken out, `aWordGivesUpWhenItsShipNeverComes` fails; with an older word kept over a newer, `aNewerWordReplacesTheOlderAndRestartsTheWait` fails.
+- **Client check (the owner's "log out held on a 45° deck, log back in", on a flat `scene ship` deck):** stopped the game with the player standing held, started it again on the same world, and `quick.sh photo` showed "Client: holds player" and the server's "held in ship" together. The same with the retry call commented out: the client held in that try as well, so the vessel was on the client before the word on this machine (a software-rendered headless client on an integrated server) and **the bug was not reproduced**. This change is a guard for the slower order, seen by the unit tests only.
+- Not touched: the other two `space/hold` known issues (a body resumed inside a block placed while it was away; a body deep in a world block pushed twice), each its own PR.
+
+## Held bodies: a body held again from a save is lifted out of blocks built where it stood (2026-11-13)
+Known issue since held 1.9: `Holds.waitForShip` put a body back at its saved feet without looking at its ship's blocks there, so a block built on that spot while its chunk was unloaded held it inside the block until it walked or was let go. Now, before `place`, `Holds.liftOutOfShip` stands the body's boxes (its one box, or a parked big body's several) at the saved feet among the ship's blocks and lifts them along the face's axis by the least `ResumeLift.clear` finds, in steps of a tenth of a block up to 4 blocks; a body that is clear is not moved, one more than 0.01 deep in a block counts as in it (a resting body is not always exactly flush), and one deeper than 4 blocks of blocks is left where it was, as before.
+
+- Tests: `ResumeLiftTest` (6): flush on a deck is not lifted; barely sunk is left alone; half a block deep is lifted 0.5; a 3-block column is lifted over; a wall past the most is left; a sideways face lifts along its own axis. GameTest `HeldSaveGameTests.aSavedHeldPigIsLiftedOutOfABlockBuiltWhereItStood` (a pig saved standing on a deck, a stone block set where its feet were, the pig loaded again: held, with its feet on top of the block).
+- **Seen to fail (`tools/fault.py`):** the unit tests with the tolerance taken to 1e-9 (`aBodyBarelySunkIntoItsDeckIsLeftAlone`) and with the search stopped at one block (`aBodyInATallColumnIsLiftedOverTheWholeOfIt`); the GameTest with the `liftOutOfShip` call taken out ("left inside the block built where it stood"). A lift too far is not caught by the GameTest: the pig falls back onto the block within its ten ticks, so only "not left inside" is tested there.
+- Not touched: the held-at-login client case (landed as `PendingHold`), and the body deep in a world block pushed twice (its own PR).
+
+## Blocks keep the items they can't read, as saved (extensibility rule 9, 2026-11-13)
+Six blocks read their saved items with `ContainerHelper.loadAllItems` or `ItemStack.parseOptional`, which drop an item from a mod that has gone and read a known item with a gone mod's component stripped of it (the first fault below shows an iron pickaxe coming back without its component). Both losses were for good: the next save wrote the slot empty, or the stripped stack. Now:
+
+- **`registry/SavedStacks`**, a shared helper (the block half of i144). `readWhole` reads a stack strictly, with `ItemStack.CODEC` and no partial result. `fill` puts saved entries into slots. A stack read whole goes in its own slot. If that slot is taken, it goes in the first empty slot that no kept stack was saved in. An entry that can't be read, or has no room, comes back as saved, slot and all. `loadItems` and `saveItems` do this for the `Items` list a container writes, with what was kept written after the rest.
+- **Station Core:** both its plain slots (`Items`) and the slots past 256 (`more_items`) keep what they can't read, each in its own list.
+- **Relic Locker** and the **Cargo Railgun's and Catcher's crate** (`RailgunEnd`): their `Items`.
+- **Fabricator pattern:** a ghost it can't read is kept with its `Slot` until that cell is laid again or emptied. While one is kept, the pattern runs no recipe: read as an empty cell, it ran another recipe (the fault below matched the test pack's `fabricator/picker`).
+- **Link Relay** and **Uplink Seat:** an ion shield that can't be read waits under the new key `kept_ion_shields`. If one is put in meanwhile, it takes the slot. A kept shield that can be read again goes into an empty slot at the next load.
+- A slot that looks empty can be filled meanwhile. The kept stack then waits until it can be read and there is an empty slot for it, and it never goes into a slot another kept stack was saved in.
+- `FabricatorBlockEntity.readWhole` now calls the shared one.
+- **An entry that holds nothing** (an empty tag, air, a count under one) is let go rather than kept for ever.
+- **Breaking one:** the Station Core and the Relic Locker drop, with their slots, what they kept that can be read by then (`SavedStacks.dropKept`); the Relay and the Uplink Seat add such shields to their drops (`IonShields.withUpgrade`, `IonShieldable.keptIonShields`). What still can't be read can't become an item and goes with the block, logged with how many. The railgun's spill sends what it kept with the rest of the crate, as saved, since a flight carries saved tags; launching sends only what it can read.
+- **`clearContent` clears what is kept too,** in the Station Core, the Relic Locker and the railgun: Sable empties a block it has copied into a ship before it removes it, and the break would otherwise drop a second copy.
+- **The client is never sent what is kept** (the reviewer's finding): the Relay's update tag leaves `kept_ion_shields` out, and the Fabricator's sends only the cells it can read, with `pattern_kept`, their count, so the client's `keepsPatternCells()` is true too and `FabricatorScreen` shows and queues no recipe while a cell is kept. Without it, every client update logged the kept stacks as a warning. The Uplink Seat sends no update tag.
+- **A pattern ghost whose cell is taken stays kept** rather than move to another cell, which would lay out another recipe (`SavedStacks.loadItems(..., overflow false)`).
+
+**Tests:** `KeptItemsGameTests` (10), at x 410,000 to 419,000. One per block (6): each loads a save holding a gone mod's item, a pickaxe with a gone mod's component and a readable stack that has lost its slot. It checks what reads, what is kept, and that the kept ones are written back whole. It then puts an item into a kept stack's slot and checks a save and a load keep both. The Station Core's also lets go of three entries that hold nothing; the pattern's checks the update tag and a ghost whose cell is taken. Four more break a block: a Relic Locker and a Station Core saved full drop the stack they had no room for, and nothing kept when emptied first; a Relay drops its kept shield and never sends it to the client; a railgun's spill carries its kept stacks whole.
+
+**Seen to fail (`tools/fault.py`, 8 of 8 caught):**
+- the lenient read (`ItemStack.parse`) fails all five container and shield tests, with the pickaxe read stripped;
+- kept entries not written back fails four;
+- overflow allowed into a kept stack's slot fails the three plain containers;
+- a pattern with a kept cell allowed a recipe fails the pattern test;
+- a laid cell that doesn't drop its kept ghost fails the pattern test;
+- the Relay's and the Uplink Seat's kept shields not saved fail their tests;
+- the Station Core's far slots not kept fail its test.
+
+**Seen to fail after the review fixes (`tools/fault.py`, 11 of 11 caught):**
+- entries that hold nothing not let go: the Station Core test writes back the count-0 stick, the empty tag and the air;
+- the pattern loaded with overflow on fails the pattern test (the ghost over the taken cell moves);
+- the pattern not rewritten in the update tag, and `pattern_kept` not read, each fail the pattern test's update-tag check;
+- the Relic Locker's and the Station Core's `dropKept` calls removed each fail their break test;
+- their `clearContent` not clearing what is kept each fail the emptied-first half of their break test;
+- the Relay's update tag keeping `kept_ion_shields` fails the Relay break test;
+- `IonShields.withUpgrade` not adding kept shields fails it too;
+- the railgun's spill not adding its kept stacks fails the railgun break test.
+
+## Known issues
+- **Breaking one of these blocks loses what it keeps that still can't be read:** it can't drop as an item. It is logged, with how many. The Fabricator's unread output does the same, and its goggles say so first; these blocks' goggles don't (an idea below).
+- **A Relic Locker given a loot table later** (a command) writes the loot table in place of its items and loses what it kept, as vanilla loses the items themselves then.
+- No restart test: the tests go through `saveCustomOnly` and `loadCustomOnly`, the same `saveAdditional` and `loadAdditional` a chunk save calls. The railgun's spill sends its kept stacks in the same due row as the rest of the crate (`railgun/CLAUDE.md`), so no new save order: the restart tests of a spill cover it.
+- Until `keep-unread-reads` lands, a crate spilled with a kept stack in it is opened with the lenient read (`CargoCrate.interact`), which strips a gone component, as every crate did before.
+- Still lenient, next PR (`keep-unread-reads`): `RailgunFlights.readable`, `CargoCrate.interact`, `Wrecks.salvage`, `BodySnapshot.stacks` (a joined half's unreadable items are lost) and `IssuedParts.withoutIssued` read with `ItemStack.parseOptional`, which reads a stack stripped of a gone component.
+
+## Docs: a baseline for the ship-cost bench, and how to name a bench (i088, 2026-11-13)
+Ran six of `ShipCostBench`'s cases on the T14 (Ryzen 5 PRO 5650U, 12 threads, flat-out tick rate) at `main` 24147733, with `tools/gametest.sh main quietSpaceBench,aBigStationBench,aRockFieldBench,aShuttleThroughAFrameBench,aStationWithMachinesBench,everyHeavyCaseBench`. All six passed in about a minute. Each logs the last 200 ticks (`BENCH <case>:` in `build/gametest-main.log`); the tick time is the whole server tick, Sable physics runs 10 steps a tick in every case:
+
+| Case | Ships, blocks | Tick mean / max (ms) | Sable physics mean / max (ms) | Ship layer mean (ms) |
+|---|---|---|---|---|
+| quiet | 0, 0 | 0.34 / 1.40 | 0.12 / 1.17 | 0.009 |
+| station | 1, 5,736 | 0.61 / 32.90 | 0.12 / 0.89 | 0.022 |
+| shuttle | 1, 176 | 0.74 / 8.35 | 0.23 / 7.28 | 0.033 |
+| machines | 1, 173 | 0.97 / 3.58 | 0.17 / 2.08 | 0.040 |
+| rocks | 40, 1,080 | 1.97 / 3.89 | 0.99 / 2.17 | 0.253 |
+| all | 43, 7,165 | 3.35 / 6.99 | 1.21 / 2.58 | 0.415 |
+
+What it shows: a station of 5,736 blocks costs a mean of 0.61 ms a tick, close to an empty world's 0.34, while forty small rocks cost most (0.25 ms in the ship layer and about 1 ms of physics for 1,080 blocks), probably because each is its own body (not checked). Everything at once stays near 3.4 ms of a 50 ms tick. The station's 32.9 ms maximum is a single tick in the window; its cause is not known (not looked into). One run, not an average, so the table is a rough baseline: a later run that moves a mean by more than about a third is worth a second look.
+
+The bench filter's rule is now in the `tools/gametest.sh main bench` row: a term must be a bench method's exact name (or `bench` for all of them); a class name alone matches nothing, and the server stops with "No test functions were given!". I hit that first.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
