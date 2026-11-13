@@ -31,6 +31,11 @@ public class GravityPreviewRenderer implements BlockEntityRenderer<GravityGenera
 
     /** The generators whose field this client shows. */
     private static final Set<GlobalPos> SHOWN = new HashSet<>();
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("gravity previews shown", SHOWN::size, SHOWN::clear);
+    }
+
     /** The cells last worked out for a generator, kept while its settings stay as they were. */
     private record Look(FieldPreview.Shape shape, List<BlockPos> cells) {}
 

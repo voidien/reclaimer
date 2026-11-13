@@ -26,14 +26,32 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
     private static final int STEP_WIDTH = 16;
     private static final String KEY = "screen.void_reclaimer.artificial_mass.";
 
+    /** For a picture ({@code /vrphoto screen}): the made-up block it shows, which stands in no world. */
+    @javax.annotation.Nullable
+    private final ArtificialMassBlockEntity picture;
+
     public ArtificialMassScreen(ArtificialMassMenu menu, Inventory inventory, Component title) {
+        this(menu, inventory, title, null);
+    }
+
+    /** Private, so that {@code ArtificialMassScreen::new} in the menu registration stays the one constructor it can see. */
+    private ArtificialMassScreen(ArtificialMassMenu menu, Inventory inventory, Component title, @javax.annotation.Nullable ArtificialMassBlockEntity picture) {
         super(menu, inventory, title);
+        this.picture = picture;
         imageWidth = WIDTH;
         imageHeight = HEIGHT;
     }
 
+    /** A screen that shows {@code picture}, a block that stands in no world, in place of the block at the menu's place. */
+    public static ArtificialMassScreen picture(ArtificialMassMenu menu, Inventory inventory, Component title, ArtificialMassBlockEntity picture) {
+        return new ArtificialMassScreen(menu, inventory, title, picture);
+    }
+
     @javax.annotation.Nullable
     private ArtificialMassBlockEntity mass() {
+        if (picture != null) {
+            return picture;
+        }
         return minecraft.level != null && minecraft.level.getBlockEntity(menu.pos()) instanceof ArtificialMassBlockEntity found ? found : null;
     }
 
@@ -95,6 +113,6 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
                         Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()));
         graphics.drawString(font, gravity, LEFT, y + 11, Kit.DIM, false);
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity()), LEFT, y + 22, Kit.DIM, false);
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
     }
 }

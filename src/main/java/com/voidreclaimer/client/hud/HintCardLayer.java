@@ -39,6 +39,18 @@ public final class HintCardLayer {
     /** The card width the lines were split for, or -1 to split them again. */
     private static int splitFor = -1;
 
+    static {
+        // i102, 2026-11-12: leaving a world ends the card. The connection check in render already kept it out of the next world, but
+        // until the next hint the card held the old connection, and with it the old level.
+        com.voidreclaimer.client.ClientResets.register("hint card", () -> showing == null && connection == null ? 0 : 1, () -> {
+            showing = null;
+            connection = null;
+            title = List.of();
+            text = List.of();
+            splitFor = -1;
+        });
+    }
+
     private HintCardLayer() {}
 
     /** Installed as {@link HintPayload#clientHandler}. */
@@ -52,6 +64,7 @@ public final class HintCardLayer {
             splitFor = -1;
         } else if (payload.id().equals(showing)) {
             showing = null;
+            connection = null;
         }
     }
 
@@ -68,6 +81,7 @@ public final class HintCardLayer {
         if (hint == null
                 || now - shownAt - heldMs >= HintCardLayout.lastsMs(hint.seconds(), mc.options.notificationDisplayTime().get())) {
             showing = null;
+            connection = null;
             return;
         }
         if (mc.options.hideGui || mc.screen instanceof ChatScreen) {

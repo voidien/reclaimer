@@ -103,6 +103,43 @@ class PositionHoldTest {
     }
 
     @Test
+    void aServersNumbersChangeHowTheHoldCloses() {
+        // Half the closing speed for each block, a top speed of 2, all of the braking counted on.
+        Rules slow = Rules.of(0.5, 2.0, 1.0, RULES.arrived(), RULES.damping());
+        assertEquals(1.5, PositionHold.axis(3, 100, 100, slow), EPS);
+        assertEquals(2.0, PositionHold.axis(40, 100, 100, slow), EPS);
+        // A brake of 4 from 9 blocks out: 6 with half of it counted on, as the code has it, and the root of 72 with all of it.
+        assertEquals(6.0, PositionHold.axis(9, 4, 9, Rules.of(1.0, 100.0, 0.5, RULES.arrived(), RULES.damping())), EPS);
+        assertEquals(Math.sqrt(72.0), PositionHold.axis(9, 4, 9, Rules.of(1.0, 100.0, 1.0, RULES.arrived(), RULES.damping())), EPS);
+        // Where an axis counts as there: a quarter of a block out is flown by the code's number and is there by a server's half block.
+        assertEquals(0.25, PositionHold.axis(0.25, 100, 100, RULES), EPS);
+        assertEquals(0.0, PositionHold.axis(0.25, 100, 100, Rules.of(1.0, 8.0, 0.5, 0.5, RULES.damping())), EPS);
+        // The damping: a weak axis (thrust 2) closes at thrust over damping for each block, a half by the code's 4 and a quarter by 8.
+        assertEquals(0.5, PositionHold.axis(1, 2, 2, RULES), EPS);
+        assertEquals(0.25, PositionHold.axis(1, 2, 2, Rules.of(1.0, 8.0, 0.5, RULES.arrived(), 8.0)), EPS);
+        // The command closes by the numbers it is told, not the code's own.
+        Autopilot.HoldPosition hold = new Autopilot.HoldPosition(10, 64, 20);
+        Vector3d strong = new Vector3d(100, 100, 100);
+        Autopilot.Situation told = new Autopilot.Situation(new Vector3d(4, 64, 20), new Vector3d(), new Quaterniond(), strong, strong, null, null, slow);
+        assertEquals(2.0, hold.velocity(told).x, EPS);
+        assertEquals(6.0, hold.velocity(new Autopilot.Situation(new Vector3d(4, 64, 20), new Vector3d(), new Quaterniond(), strong, strong, null)).x, EPS);
+        // And so does the approach to a clamp: three blocks out along the line in, not yet sent in, it stands off and asks nothing;
+        // seven out it closes on the stand-off spot four blocks on.
+        Autopilot.Dock dock = new Autopilot.Dock(new Vector3d(0, 0, -7), new Vector3d(0, 0, 1), new Vector3d(), new Quaterniond(), new Vector3d(0, 0, -1), false, false);
+        Autopilot.ApproachDock approach = new Autopilot.ApproachDock();
+        double byDefault = approach.velocity(new Autopilot.Situation(new Vector3d(), new Vector3d(), new Quaterniond(), strong, strong, null, dock)).length();
+        double bySlow = approach.velocity(new Autopilot.Situation(new Vector3d(), new Vector3d(), new Quaterniond(), strong, strong, null, dock, slow)).length();
+        assertEquals(byDefault / 2.0, bySlow, EPS);
+        assertTrue(bySlow > 0.5);
+    }
+
+    @Test
+    void theConfigsDefaultsAreTheCodesOwn() {
+        Rules same = Rules.of(RULES.closing(), RULES.topSpeed(), RULES.braking(), RULES.arrived(), RULES.damping());
+        assertEquals(RULES, same);
+    }
+
+    @Test
     void aSpotThatIsNotANumberIsRefused() {
         assertEquals("bad argument #2 (number expected, got nan)",
                 assertThrows(IllegalArgumentException.class, () -> new Autopilot.HoldPosition(0, Double.NaN, 0)).getMessage());

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fast in-game checks: start the headless client once, then push code changes into the running game instead of restarting it.
 #
-#   tools/client-test/quick.sh start [world]   start Xvfb and the client (default world vrtest), return when the world has loaded
+#   tools/client-test/quick.sh start [world]   start Xvfb and the client (default world vrtest), return when the world has loaded; refuses while a heavy job runs
+#   tools/client-test/quick.sh idle            exit status 0 when no heavy job (tools/heavy.sh) holds the machine's lock, 1 when one does: what `start` and `window` ask first
 #   tools/client-test/quick.sh window [world]  your own game in a real window, in this terminal; `swap` works on it from anywhere
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
@@ -55,6 +56,17 @@ pid() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" 
 # Any checkout's test client: they share the display :99 and the debug port, so only one runs at a time.
 other() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -E "clientRunVmArgs" | grep -v grep | grep -vF "$ROOT/build/" | sed -E 's/^ *([0-9]+) .*@(.*)\/build\/moddev\/clientRunVmArgs.*/\1 in \2/' | head -1; }
 
+# Whether no heavy job holds the machine's lock (tools/heavy.sh). A client started beside a verify, a GameTest run or the full CI ran the machine
+# out of memory (docs/machine.md), so `start` and `window` refuse while one runs. A start inside tools/heavy.sh (VR_HEAVY_HELD) holds the lock
+# itself and goes ahead; VR_CLIENT_ANYWAY=1 goes ahead beside a job (the owner's call). VR_HEAVY_LOCK moves the lock, for the tool's own test.
+idle() {
+    if [ -n "${VR_HEAVY_HELD:-}" ] || [ -n "${VR_CLIENT_ANYWAY:-}" ]; then return 0; fi
+    flock -n "${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}" true 2>/dev/null || {
+        echo "a heavy job (tools/heavy.sh: a verify, GameTests, the full CI or a build) is running: start the client when it ends, or set VR_CLIENT_ANYWAY=1 to start it beside the job" >&2
+        return 1
+    }
+}
+
 # A worktree that never ran the client has no test world and no options (GUI scale 3, which gclick counts on): take them from a
 # checkout that has, so a branch's visuals can be checked in its own worktree before it merges.
 seed() {
@@ -103,10 +115,14 @@ wait_world() {
 }
 
 case "${1:-}" in
+idle)
+    idle
+    ;;
 start)
     world=${2:-vrtest}
     [ -z "$(pid)" ] || { echo "already running: $(pid)"; exit 0; }
     [ -z "$(other)" ] || { echo "another checkout's test client is running (pid $(other)): stop it there first" >&2; exit 1; }
+    idle || exit 1
     seed "$world" || exit 1
     pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
@@ -120,6 +136,7 @@ start)
 window)
     world=${2:-vrtest}
     [ -z "$(pid)" ] || { echo "already running: $(pid)"; exit 0; }
+    idle || exit 1
     mkdir -p build
     ./gradlew classes -q || exit 1
     hashes > "$STAMP"
@@ -178,6 +195,13 @@ cmd)
     sleep 0.6
     # What it said, if anything: `data get`, a debug readout or an error comes back as the answer.
     tail -c +"$((mark + 1))" "$LOG" | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //' || true
+    ;;
+safe)
+    # Somewhere nothing kills the player (i133, 2026-11-12): a copied world can hold whatever the last check left.
+    send "/gamemode creative" || exit 1
+    send "/void_reclaimer scene arena" || exit 1
+    sleep 1
+    echo "creative, at the arena"
     ;;
 photo)
     shots=run/screenshots
@@ -276,11 +300,17 @@ hud)
         "1280x720 3 720p at 3"
         "640x480 2 the smallest GUI"
     )
-    [ -n "${2:-}" ] || { echo "usage: quick.sh hud NAME [STATE]" >&2; exit 2; }
+    [ -n "${2:-}" ] || { echo "usage: quick.sh hud NAME [STATE] [chat]" >&2; exit 2; }
     [ -n "$(pid)" ] || { echo "no game running: use start" >&2; exit 1; }
-    if [ -n "${3:-}" ]; then
-        setup=$(awk -v want="[$3]" '/^\[/ { on = ($0 == want); next } on && /^\// { print }' tools/client-test/hud_setup.txt)
-        [ -n "$setup" ] || { echo "no state [$3] in tools/client-test/hud_setup.txt" >&2; exit 2; }
+    # "chat" as the last word says three lines before each size's shot, so every sheet shows where the chat sits: left alone it
+    # fades after 10 s, before the small sizes it crowds (i157, 2026-11-12).
+    state=${3:-}
+    chat=${4:-}
+    if [ "$state" = chat ]; then state=; chat=chat; fi
+    [ -z "$chat" ] || [ "$chat" = chat ] || { echo "usage: quick.sh hud NAME [STATE] [chat]" >&2; exit 2; }
+    if [ -n "$state" ]; then
+        setup=$(awk -v want="[$state]" '/^\[/ { on = ($0 == want); next } on && /^\// { print }' tools/client-test/hud_setup.txt)
+        [ -n "$setup" ] || { echo "no state [$state] in tools/client-test/hud_setup.txt" >&2; exit 2; }
         while IFS= read -r line; do send "$line" || exit 1; sleep 0.3; done <<< "$setup"
         sleep 1
     fi
@@ -299,6 +329,14 @@ hud)
         h=${size#*x}
         xdotool windowsize "$win" "$w" "$h"
         send "/vrphoto scale $s" || exit 1
+        if [ -n "$chat" ]; then
+            # F3+D clears the chat first, so every size shows the same three lines and not the sizes before it.
+            $XT key F3+d
+            sleep 0.2
+            for line in "Signal from the Relay: the deck is clear." "Helper Drone 3 is waiting at the Charging Pad." "Dust reserves low."; do
+                send "/tellraw @s \"$line\"" || exit 1
+            done
+        fi
         # A resize rebuilds the frame buffers, and a headless client draws slowly: give it two seconds to settle.
         sleep 2
         n=$((n + 1))
@@ -316,7 +354,13 @@ hud)
     ;;
 stop)
     p=$(pid)
-    [ -z "$p" ] || kill "$p"
+    [ -n "$p" ] || exit 0
+    kill "$p"
+    # Wait for it to go: a ship or a rebase straight after must not find it still there. Once (2026-11-12) a client closed its
+    # world, saved, and then never exited; after 20 s it is killed outright, which loses nothing once the world has saved.
+    for _ in $(seq 1 40); do kill -0 "$p" 2>/dev/null || exit 0; sleep 0.5; done
+    echo "the client did not exit in 20 s after closing: killed (pid $p)" >&2
+    kill -9 "$p"
     ;;
 *)
     sed -n '2,25p' "$0" | sed 's/^# \?//'

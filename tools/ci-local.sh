@@ -4,10 +4,16 @@
 # tool tests and the restart tests are read from .github/workflows/build.yml, so the two can't drift. It runs in the reclaimer-ci worktree, on a fresh checkout
 # of the commit with no worlds and no run folders, so to the tests it looks like a clean machine.
 #
-#   tools/ci-local.sh [--no-restart] [COMMIT]     COMMIT is origin/main by default; --no-restart skips the restart tests (about an hour)
+#   tools/ci-local.sh [--no-restart] [COMMIT]     COMMIT is origin/main by default; --no-restart skips the main restart tests
 #
-# One line per step; a failure's log is build/ci-<step>.log in that worktree. Exit status 0 means main is green. One heavy job at a
-# time on the desktop: run nothing else beside it.
+# The restart tests are three quarters of the run (31 of them, about 28 s each), so they run in two lanes side by side where
+# tools/test-slots.sh says there is room: lane 1 in the reclaimer-ci worktree, lane 2 in reclaimer-ci2, which the run makes on its
+# first need. Each lane has its own build/ and run/: two runs in one checkout share a world, a lock and the run-config files in
+# build/moddev. tools/ci-lanes.sh splits the tests. VR_CI_LANES=1 runs them in a row, as before; VR_CI_LANES=3 uses a third
+# worktree (reclaimer-ci3), and so on, up to the machine's slots.
+#
+# One line per step; a failure's log is build/ci-<step>.log in the worktree it ran in. Exit status 0 means main is green. One heavy job
+# at a time on the desktop: run nothing else beside it.
 set -u
 here="$(cd "$(dirname "$0")/.." && pwd)"
 restart=1
@@ -28,17 +34,63 @@ echo "CI run on $(git log -1 --format='%h %s' "$commit" | cut -c1-90)"
 start=$SECONDS
 failed=0
 
-step() { # name command...
-    local name=$1 at=$SECONDS
+step() { # name command...   runs in the current directory, which is the worktree whose build/ gets the log
+    local name=$1 at=$SECONDS out detail
     shift
     if "$@" > "build/ci-$name.log" 2>&1 8>&-; then
         echo "ok    $name $((SECONDS - at))s"
     else
-        echo "FAIL  $name $((SECONDS - at))s, see $ci/build/ci-$name.log"
-        grep -aE "failed at|failed in game tick|FAILED|error:|What went wrong|tests? failed" "build/ci-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5
+        out="FAIL  $name $((SECONDS - at))s, see $PWD/build/ci-$name.log"
+        detail=$(grep -aE "failed at|failed in game tick|FAILED|error:|What went wrong|tests? failed" "build/ci-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5)
+        [ -z "$detail" ] || out+=$'\n'$detail
+        echo "$out"
         failed=1
+        return 1
     fi
 }
+
+# The lanes of the restart tests. Lane 1 is the CI worktree; lane N is the same path with N on the end (reclaimer-ci2).
+lane_dir() { if [ "$1" = 1 ]; then echo "$ci"; else echo "$ci$1"; fi; }
+
+# A lane beside the first: its own worktree on the same commit, with no worlds, compiled (from Gradle's build cache, so in seconds).
+prepare_lane() { # directory
+    local dir=$1
+    if [ ! -d "$dir" ]; then
+        git worktree prune
+        git worktree add -q --detach "$dir" "$commit" || return 1
+    fi
+    cd "$dir" || return 1
+    [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "$dir has local changes: it is for CI runs only"; return 1; }
+    git checkout -q --detach "$commit" || return 1
+    rm -rf run run-aero
+    mkdir -p build
+    ./gradlew classes
+}
+
+# One lane's restart tests, one after another, in that lane's worktree. The status says whether any failed.
+restart_lane() { # lane
+    local lane=$1 suite name rc=0
+    cd "$(lane_dir "$lane")" || return 1
+    while read -r suite name; do
+        if [ "$suite" = aero ]; then
+            step "aero-restart-$name" tools/restart-test.sh aero "$name" || rc=1
+        else
+            step "restart-$name" tools/restart-test.sh main "$name" || rc=1
+        fi
+    done < <("$here/tools/ci-lanes.sh" "${aero_only[@]}" "$lanes" "$lane" "$workflow")
+    return $rc
+}
+
+lanes=${VR_CI_LANES:-2}
+case "$lanes" in ''|*[!0-9]*|0) lanes=1 ;; esac
+slots=$("$here/tools/test-slots.sh")
+[ "$lanes" -le "$slots" ] || lanes=$slots
+[ "$restart" = 1 ] || lanes=1
+prepared=()
+for lane in $(seq 2 "$lanes"); do
+    ( prepare_lane "$(lane_dir "$lane")" ) > "build/ci-prepare-lane$lane.log" 2>&1 8>&- &
+    prepared+=($!)
+done
 
 datagen() {
     timeout 300 ./gradlew runData --stacktrace || return 1
@@ -54,17 +106,29 @@ step build ./gradlew build --stacktrace
 step gametests tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 step datagen datagen
 step aeronautics tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestAeronautics -PgametestHeap=10G -PgametestChunkSaves --stacktrace
-# Every Aeronautics restart test, read from the workflow's steps as the main suite's are read from its matrix.
-for test in $(grep -o 'tools/restart-test\.sh aero [A-Za-z]*' .github/workflows/build.yml | awk '{print $3}'); do
-    step "aero-restart-$test" tools/restart-test.sh aero "$test"
-done
-if [ "$restart" = 1 ]; then
-    for test in $(awk '/^  restart:/{r=1} r&&/^ *- [A-Za-z]+$/{print $2} r&&/steps:/{exit}' .github/workflows/build.yml); do
-        step "restart-$test" tools/restart-test.sh main "$test"
-    done
-else
-    echo "skip  restart tests (--no-restart)"
+# The restart tests: every Aeronautics one from the workflow's steps and every one in the main job's matrix, read and split between
+# the lanes by tools/ci-lanes.sh, so a test added to the workflow runs here too.
+workflow=$ci/.github/workflows/build.yml
+aero_only=()
+[ "$restart" = 1 ] || { aero_only=(--aero-only); echo "skip  main restart tests (--no-restart)"; }
+plan=$("$here/tools/ci-lanes.sh" "${aero_only[@]}" 1 1 "$workflow")
+if [ "$restart" = 1 ] && ! grep -q '^main ' <<< "$plan"; then
+    echo "FAIL  restart: no main restart tests found in .github/workflows/build.yml"
+    failed=1
 fi
+# A lane whose worktree could not be made leaves the whole phase to lane 1: a slower answer, not none.
+for pid in "${prepared[@]}"; do
+    wait "$pid" || { echo "warn  a restart lane could not be prepared (build/ci-prepare-lane*.log): every restart test runs in lane 1"; lanes=1; }
+done
+restart_at=$SECONDS
+lane_pids=()
+for lane in $(seq 2 "$lanes"); do
+    ( restart_lane "$lane" ) 8>&- &
+    lane_pids+=($!)
+done
+restart_lane 1 || failed=1
+for pid in "${lane_pids[@]}"; do wait "$pid" || failed=1; done
+echo "      $(grep -c . <<< "$plan") restart tests in $lanes lane(s): $((SECONDS - restart_at))s"
 git checkout -q -- src/generated 2>/dev/null
 echo "done in $((SECONDS - start))s: main at $(git rev-parse --short "$commit") is $([ "$failed" = 0 ] && echo green || echo red)"
 exit $failed

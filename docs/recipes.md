@@ -268,7 +268,6 @@ Step through the Atmospheric Portal onto ruined Earth
 | `aeronautics_wooden_propeller` | Wooden Propeller | blocks | 0 / 20 / 0 / 10 | 20 s |  |  |  |
 | `airship_envelope` | Airship Envelope x4 | parts | 20 / 10 / 0 / 10 | 20 s |  |  |  |
 | `airship_propeller` | Airship Propeller | parts | 10 / 40 / 10 / 30 | 40 s |  |  |  |
-| `bio_engine` | Bio Engine | parts | 160 / 120 / 80 / 120 | 120 s |  |  |  |
 | `gondola_hull` | Gondola Hull x4 | parts | 0 / 20 / 0 / 10 | 20 s |  |  |  |
 | `planetary_grid` | Planetary Grid | tools | 10 / 15 / 5 / 10 | 10 s |  |  |  |
 
@@ -293,6 +292,14 @@ Raise the Dyson Sphere to sky tier 3
 | `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy | 4 |  |
 | `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge |  |  |
 
+### First Green (locked in survival)
+
+Restore your first sector of ruined Earth
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `bio_engine` | Bio Engine | parts | 160 / 120 / 80 / 120 | 120 s |  |  |  |
+
 ### Restoration (locked in survival)
 
 Restore every sector of ruined Earth
@@ -311,6 +318,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 |---|---|---|---|---|---|
 | `andesite_propeller` | Basin and Press | Carbon Composite Plate | Andesite Propeller |  | BasinRigGameTests |
 | `levitite_blend` | Basin and Mixer | Pure Silicon Dust, Fine Carbon Powder | Levitite Blend | heated | BasinRigGameTests |
+| `levitite_blend_from_slurry` | Basin and Mixer | Silicon-Carbide Slurry | Levitite Blend | heated | BasinRigGameTests |
 | `steam_vent` | Basin and Press | Micro-Alloy Sheet | Steam Vent |  | BasinRigGameTests |
 | `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
 | `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |

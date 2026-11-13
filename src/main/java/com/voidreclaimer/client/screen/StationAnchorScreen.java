@@ -28,6 +28,8 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
     /** Under this share of the reserve the bar turns amber; the server's own warning line is config. */
     private static final double LOW = 0.25;
     private static final int BUTTON = 12;
+    /** The least space between the reserve's label and its amount. */
+    private static final int LABEL_GAP = 4;
     private static final int LABEL_Y = StationAnchorMenu.INVENTORY_Y - 11;
     static final String KEY = "screen.void_reclaimer.station_anchor.";
 
@@ -120,6 +122,32 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         }
     }
 
+    /** Whole Forge Energy with thousands separators: 98,765,432. */
+    static String grouped(int amount) {
+        return String.format(java.util.Locale.ROOT, "%,d", amount);
+    }
+
+    /**
+     * A Forge Energy amount short enough for a tight line: whole under a million, then millions with a decimal under a hundred and
+     * without over, so 98,765,432 is "98.8M" and 100,000,000 "100M".
+     */
+    static String compact(int amount) {
+        if (amount < 1_000_000) {
+            return grouped(amount);
+        }
+        long tenths = Math.round(amount / 100_000.0);
+        return tenths < 1000 ? (tenths / 10) + "." + (tenths % 10) + "M" : grouped((int) Math.round(amount / 1_000_000.0)) + "M";
+    }
+
+    /**
+     * "98,765 / 100,000 FE", or "98.8M / 100M FE" when that would run over the label: the config lets a reserve hold nine digits, and the
+     * line then needs 139 of the 118 pixels the label leaves.
+     */
+    static Component reserveAmount(net.minecraft.client.gui.Font font, int reserve, int capacity, int room) {
+        Component exact = Component.translatable(KEY + "reserve_amount", grouped(reserve), grouped(capacity));
+        return font.width(exact) <= room ? exact : Component.translatable(KEY + "reserve_amount", compact(reserve), compact(capacity));
+    }
+
     /** The station's name, cut with an ellipsis to the room left of the hold switch: a player's own name can be any length. */
     static String fit(net.minecraft.client.gui.Font font, String name, int room) {
         return font.width(name) <= room ? name : font.plainSubstrByWidth(name, room - font.width("...")) + "...";
@@ -130,8 +158,8 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         int right = WIDTH - StationAnchorMenu.SLOT_X;
         graphics.drawString(font, fit(font, title.getString(), right - SWITCH_WIDTH - 4 - StationAnchorMenu.SLOT_X), StationAnchorMenu.SLOT_X, 6, Kit.ACCENT, false);
         graphics.drawString(font, Component.translatable(KEY + "reserve"), StationAnchorMenu.SLOT_X, RESERVE_Y, Kit.DIM, false);
-        Component amount = Component.translatable(KEY + "reserve_amount", String.format(java.util.Locale.ROOT, "%,d", menu.reserve()),
-                String.format(java.util.Locale.ROOT, "%,d", menu.capacity()));
+        Component label = Component.translatable(KEY + "reserve");
+        Component amount = reserveAmount(font, menu.reserve(), menu.capacity(), right - (StationAnchorMenu.SLOT_X + font.width(label) + LABEL_GAP));
         graphics.drawString(font, amount, right - font.width(amount), RESERVE_Y, Kit.TEXT, false);
         int state = menu.state();
         graphics.drawString(font, Component.translatable(KEY + "state." + state), StationAnchorMenu.SLOT_X, STATE_Y, colour(state, menu.reserve(), menu.capacity()), false);

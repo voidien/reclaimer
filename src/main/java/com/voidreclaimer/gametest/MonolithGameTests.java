@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.MonolithRaisedEvent;
 import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
@@ -15,6 +16,8 @@ import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Village;
 import com.voidreclaimer.monolith.VillageBuilder;
 import com.voidreclaimer.monolith.Villagers;
+import com.voidreclaimer.replicator.MilestoneCriteria;
+import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.registry.ModBlocks;
@@ -34,6 +37,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -180,6 +184,27 @@ public final class MonolithGameTests {
                     })
                     .thenSucceed();
         });
+    }
+
+    /** When a Monolith rises, every player on the server gets its log, "Standing" (i068); looking at what a player has never reaches it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMonolithRisingGivesEveryPlayerItsLog(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 269_000.5, 80, 0.5);
+        try {
+            boolean listed = Milestones.all(player.registryAccess()).stream()
+                    .anyMatch(entry -> entry.key().equals(Milestones.MONOLITH_RISEN) && entry.milestone().criterion() instanceof MilestoneCriteria.Never);
+            helper.assertTrue(listed, "the generated milestone is missing from the registry, or is not a never one");
+            Replicator.checkMilestones(player);
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.MONOLITH_RISEN), "reached by looking, before any Monolith rose");
+            NeoForge.EVENT_BUS.post(new MonolithRaisedEvent(earth, new BlockPos(0, 200, 0)));
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.MONOLITH_RISEN), "a Monolith rose and the player did not get its log");
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.MONOLITH_RISEN), "a check took it away");
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
     }
 
     /** It stays a ghost, spending nothing, until every cell holds the shape's block. The shape is the test pack's, not the built-in one. */
@@ -636,6 +661,11 @@ public final class MonolithGameTests {
                         com.voidreclaimer.debug.VillageReadout.hurry(earth, monolith);
                         helper.assertTrue(monolith.village().nextTributeAt() <= earth.getGameTime() && monolith.village().nextHouseAt() <= earth.getGameTime(), "nothing was hurried: " + monolith.village());
                         helper.assertTrue(com.voidreclaimer.debug.VillageReadout.lines(earth, monolith).get(0).contains("raised"), "it read as a ghost");
+                        // `debug village trust`: it has stood long enough for the trust asked for, and asking for less takes nothing back.
+                        int wanted = Math.min(com.voidreclaimer.monolith.Trust.MOST, monolith.trust() + 40);
+                        helper.assertTrue(monolith.debugStandFor(wanted) && monolith.trust() >= wanted && monolith.trust() <= wanted + 1,
+                                "trust " + monolith.trust() + " after asking for " + wanted);
+                        helper.assertTrue(monolith.debugStandFor(0) && monolith.trust() < wanted, "asking for none left it at " + monolith.trust());
                         earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
                         SpireGameTests.forceChunks(earth, pos, 3, false);

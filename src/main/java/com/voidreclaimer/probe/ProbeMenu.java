@@ -43,9 +43,10 @@ public class ProbeMenu extends AbstractContainerMenu {
     private static final int COLUMNS = 9;
     private static final int COIL_ROWS = 2;
     private static final int COIL_COLUMNS = ProbeLauncherBlockEntity.COIL_SLOTS / COIL_ROWS;
-    private static final int PAYLOAD_SLOT = 0;
-    private static final int CASING_SLOT = 1;
-    private static final int COILS_START = 2;
+    /** Where the menu's slots start: the payload, the casing, then the coils. {@code /vrphoto screen probe} fills them. */
+    public static final int PAYLOAD_SLOT = 0;
+    public static final int CASING_SLOT = 1;
+    public static final int COILS_START = 2;
     private static final int INVENTORY_START = COILS_START + ProbeLauncherBlockEntity.COIL_SLOTS;
     private static final int INVENTORY_END = INVENTORY_START + 27 + COLUMNS;
     /** How far past their own reach a player may stand: Sable's check, so it works on a ship too, whose blocks sit far off in a plot. */

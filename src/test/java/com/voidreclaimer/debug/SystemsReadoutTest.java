@@ -22,14 +22,14 @@ class SystemsReadoutTest {
     @Test
     void oneSystemIsCountedInTheSingular() {
         OnlineSystems log = new OnlineSystems(List.of(new Entry(Kind.FRAME, id("void_reclaimer", "drone"))));
-        assertEquals(List.of("1 system logged, oldest first", "  frame void_reclaimer:drone"), SystemsReadout.lines(log));
+        assertEquals(List.of("1 system logged, oldest first", "  frame void_reclaimer:drone, time not saved"), SystemsReadout.lines(log));
     }
 
     @Test
     void eachSystemHasItsLineInTheLogsOrder() {
         OnlineSystems log = new OnlineSystems(List.of(new Entry(Kind.FRAME, id("void_reclaimer", "drone")),
-                new Entry(Kind.SENSOR, id("some_pack", "gone_sensor")), new Entry(Kind.FRAME, id("void_reclaimer", "mech"))));
-        assertEquals(List.of("3 systems logged, oldest first", "  frame void_reclaimer:drone", "  sensor some_pack:gone_sensor",
-                "  frame void_reclaimer:mech"), SystemsReadout.lines(log));
+                new Entry(Kind.SENSOR, id("some_pack", "gone_sensor"), 2400L), new Entry(Kind.FRAME, id("void_reclaimer", "mech"), 72000L)));
+        assertEquals(List.of("3 systems logged, oldest first", "  frame void_reclaimer:drone, time not saved",
+                "  sensor some_pack:gone_sensor, at game time 2400", "  frame void_reclaimer:mech, at game time 72000"), SystemsReadout.lines(log));
     }
 }

@@ -15,6 +15,14 @@ public final class ClientTetherController {
     private static boolean held;
     private static int holdTicks;
 
+    static {
+        // i102, 2026-11-12: the tick below does this when it sees no player; leaving a world now does it for certain.
+        com.voidreclaimer.client.ClientResets.register("tether recall held", () -> held ? 1 : 0, () -> {
+            held = false;
+            holdTicks = 0;
+        });
+    }
+
     private ClientTetherController() {}
 
     /** Ticks the recall key has been held (0 when released). */

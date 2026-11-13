@@ -40,14 +40,32 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     private Button preview;
     private final Button[][] steppers = new Button[GravityGeneratorMenu.STRENGTH + 1][];
 
+    /** For a picture ({@code /vrphoto screen}): the made-up generator it shows, which stands in no world. */
+    @javax.annotation.Nullable
+    private final GravityGeneratorBlockEntity picture;
+
     public GravityGeneratorScreen(GravityGeneratorMenu menu, Inventory inventory, Component title) {
+        this(menu, inventory, title, null);
+    }
+
+    /** Private, so that {@code GravityGeneratorScreen::new} in the menu registration stays the one constructor it can see. */
+    private GravityGeneratorScreen(GravityGeneratorMenu menu, Inventory inventory, Component title, @javax.annotation.Nullable GravityGeneratorBlockEntity picture) {
         super(menu, inventory, title);
+        this.picture = picture;
         imageWidth = WIDTH;
         imageHeight = HEIGHT;
     }
 
+    /** A screen that shows {@code picture}, a generator that stands in no world, in place of the generator at the menu's place. */
+    public static GravityGeneratorScreen picture(GravityGeneratorMenu menu, Inventory inventory, Component title, GravityGeneratorBlockEntity picture) {
+        return new GravityGeneratorScreen(menu, inventory, title, picture);
+    }
+
     @javax.annotation.Nullable
     private GravityGeneratorBlockEntity generator() {
+        if (picture != null) {
+            return picture;
+        }
         return minecraft.level != null && minecraft.level.getBlockEntity(menu.pos()) instanceof GravityGeneratorBlockEntity found ? found : null;
     }
 
@@ -174,7 +192,8 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         int y = TOP + 6 * ROW + 4;
         String state = generator.isLit() ? "on" : generator.isPowered() ? "switched_off" : "dark";
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, generator.isLit() ? Kit.OK : Kit.CAUTION, false);
-        Component use = Component.translatable("goggles.void_reclaimer.gravity_generator.use", generator.energyPerTick());
+        // "FE/t", not the goggles' "FE a tick": the line stands left of the field button, and four digits of use ran under it.
+        Component use = Component.translatable(KEY + "use", generator.energyPerTick());
         graphics.drawString(font, use, LEFT, y + 11, Kit.DIM, false);
     }
 }

@@ -47,6 +47,10 @@ public final class WindDrift {
             Vector3dc at = ship.logicalPose().position();
             Vec3 wind = EarthWind.field(at.x(), at.z(), earth.getGameTime(), maxSpeed);
             Vector3d velocity = body.getLinearVelocity(new Vector3d());
+            if (velocity.lengthSquared() < com.voidreclaimer.ship.motion.ShipKinematics.HELD_SPEED * com.voidreclaimer.ship.motion.ShipKinematics.HELD_SPEED) {
+                // Nearly still in the wind: something holds it. A push every tick would keep a landed ship awake for good (i119).
+                continue;
+            }
             Vector3d nudge = new Vector3d((wind.x - velocity.x) * FlightPhysics.WIND_COUPLING, 0.0, (wind.z - velocity.z) * FlightPhysics.WIND_COUPLING);
             body.addLinearAndAngularVelocity(nudge, new Vector3d());
         }

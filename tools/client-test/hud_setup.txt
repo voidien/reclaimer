@@ -21,6 +21,11 @@
 [calm]
 /void_reclaimer weather stop
 
+# One fake mark of every kind, some in view and some at the edge (`/vrphoto markers`, client/hud/DebugMarkers): the shapes, colours and where
+# the labels land, with no storm, scan, sensor or named station. It needs no scene, and adds to what is on screen.
+[markers]
+/vrphoto markers true
+
 # Marks in the world: the test station's mark and a Mech shell's, with the full Mech's sensors on, held still so the marks
 # stay where they are from one GUI size to the next. Best from a fresh world, since it moves you to the station scene.
 [marks]

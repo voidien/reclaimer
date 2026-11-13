@@ -6,9 +6,12 @@ import com.voidreclaimer.link.BodySnapshot;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,9 +24,13 @@ import net.minecraft.world.phys.AABB;
  * from a plain one shows with a mark after its id, the same for the same stack.
  * It counts everything a body carries: armor, offhand, the stack on the cursor, and the sections, modules and pending items of
  * the body itself, and what the Replicator holds: items a queued job took, and its output. Dropped items are only counted when
- * asked for, with {@link #nearby}.
+ * asked for, with {@link #nearby}. What they keep that can't be read (an item's mod gone) is counted too, each stack by its id behind {@link #UNREAD}:
+ * a gone mod's items show in a change by name, and are not quietly left out. A Fabricator's contents are not counted, readable or not.
  */
 public record ItemCensus(Map<String, Integer> counts) {
+    /** What a saved item that can't be read is counted as, before its id: {@code "unread gone_mod:part"}. */
+    public static final String UNREAD = "unread ";
+
     public static ItemCensus of(ServerPlayer player) {
         Map<String, Integer> counts = new HashMap<>();
         Inventory inventory = player.getInventory();
@@ -33,8 +40,13 @@ public record ItemCensus(Map<String, Integer> counts) {
         add(counts, player.containerMenu.getCarried());
         add(counts, Bodies.data(player));
         com.voidreclaimer.replicator.ReplicatorData replicator = com.voidreclaimer.replicator.Replicator.data(player);
-        replicator.jobs().forEach(job -> job.items().forEach(stack -> add(counts, stack)));
+        replicator.jobs().forEach(job -> {
+            job.items().forEach(stack -> add(counts, stack));
+            job.unreadItems().forEach(saved -> addUnread(counts, saved));
+        });
         replicator.buffer().forEach(stack -> add(counts, stack));
+        replicator.unreadJobs().forEach(job -> addUnreadJob(counts, job));
+        replicator.unreadItems().forEach(saved -> addUnread(counts, saved));
         return new ItemCensus(counts);
     }
 
@@ -42,7 +54,8 @@ public record ItemCensus(Map<String, Integer> counts) {
         Map<String, Integer> counts = new HashMap<>();
         ListTag items = snapshot.items();
         for (int i = 0; i < items.size(); i++) {
-            add(counts, ItemStack.parse(registries, items.getCompound(i)).orElse(ItemStack.EMPTY));
+            CompoundTag saved = items.getCompound(i);
+            ItemStack.parse(registries, saved).ifPresentOrElse(stack -> add(counts, stack), () -> addUnread(counts, saved));
         }
         add(counts, snapshot.body());
         return new ItemCensus(counts);
@@ -83,6 +96,35 @@ public record ItemCensus(Map<String, Integer> counts) {
         body.sections().values().forEach(stack -> add(counts, stack));
         body.modules().values().forEach(stack -> add(counts, stack));
         body.pending().forEach(stack -> add(counts, stack));
+        BodyData.Unread unread = body.unread();
+        unread.sections().forEach(saved -> addUnread(counts, saved));
+        unread.modules().forEach(saved -> addUnread(counts, saved));
+        unread.pending().forEach(saved -> addUnread(counts, saved));
+    }
+
+    /**
+     * Counts the saved items in {@code tag} that can't be read, as a body, the Replicator or a job keeps them: a compound with an {@code id} is one stack,
+     * counted once whatever its components hold (as a readable stack is), and anything else is looked through, so an entry that holds an item under a key
+     * and a list of items both count. A tag with no item in it counts nothing.
+     */
+    static void addUnread(Map<String, Integer> counts, @Nullable Tag tag) {
+        if (tag instanceof CompoundTag compound) {
+            if (compound.contains("id", Tag.TAG_STRING)) {
+                int count = compound.contains("count", Tag.TAG_ANY_NUMERIC) ? Math.max(1, compound.getInt("count")) : 1;
+                counts.merge(UNREAD + compound.getString("id"), count, Integer::sum);
+            } else {
+                compound.getAllKeys().forEach(key -> addUnread(counts, compound.get(key)));
+            }
+        } else if (tag instanceof ListTag list) {
+            list.forEach(element -> addUnread(counts, element));
+        }
+    }
+
+    /** What a Replicator job that can't be read took: its {@code items}, which is all the census counts of a readable one (not what it makes). */
+    static void addUnreadJob(Map<String, Integer> counts, Tag job) {
+        if (job instanceof CompoundTag compound) {
+            addUnread(counts, compound.get("items"));
+        }
     }
 
     private static void add(Map<String, Integer> counts, ItemStack stack) {

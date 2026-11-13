@@ -62,6 +62,20 @@ public final class ClimateShieldGameTests {
         return new BlockPos(Sectors.minX(sector) + 64, 220, Sectors.minZ(sector) + 64);
     }
 
+    /**
+     * A pylon needs 512 SU per RPM (the owner's answer of 2026-11-12, i009; it was 128, which four pylons met with a quarter of a shell): at the
+     * Receiver's RPM that is 65,536 SU, so four of them need the whole stress of a complete shell and the Dyson Sphere matters to the end.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void fourPylonsNeedTheWholeStressOfACompleteShell(GameTestHelper helper) {
+        double perPylon = com.voidreclaimer.Config.PYLON_STRESS.getDefault() * com.voidreclaimer.Config.RECEIVER_RPM.getDefault();
+        helper.assertTrue(perPylon == 65_536.0, "a pylon needs 65,536 SU at the Receiver's RPM, not " + perPylon);
+        double all = 4 * perPylon;
+        helper.assertTrue(all == com.voidreclaimer.Config.RECEIVER_MAX_STRESS.getDefault(),
+                "four pylons need the whole of a complete shell: " + all + " of " + com.voidreclaimer.Config.RECEIVER_MAX_STRESS.getDefault());
+        helper.succeed();
+    }
+
     /** A corner sector, one to each, and only once the planet is ready. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aPylonStandsInACornerOnceThePlanetIsReady(GameTestHelper helper) {

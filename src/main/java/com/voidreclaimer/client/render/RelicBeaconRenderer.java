@@ -43,6 +43,10 @@ public final class RelicBeaconRenderer {
 
     private static volatile List<BlockPos> beacons = List.of();
 
+    static {
+        com.voidreclaimer.client.ClientResets.register("relic beacons", () -> beacons.size(), () -> beacons = List.of());
+    }
+
     private RelicBeaconRenderer() {}
 
     /** Installed as {@link RelicBeaconsPayload#clientHandler}. */

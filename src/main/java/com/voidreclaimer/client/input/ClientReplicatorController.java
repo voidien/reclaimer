@@ -21,7 +21,12 @@ public final class ClientReplicatorController {
     /** Installed as {@link ReplicatorData#clientSyncListener}. */
     public static void onSync(ReplicatorData previous, ReplicatorData current) {
         Minecraft mc = Minecraft.getInstance();
-        for (ResourceKey<Milestone> milestone : ReplicatorData.newlyUnlocked(previous, current)) {
+        java.util.List<ResourceKey<Milestone>> reached = ReplicatorData.newlyUnlocked(previous, current);
+        if (MilestoneToast.batched(reached.size())) {
+            mc.execute(() -> mc.getToasts().addToast(new MilestoneToast(reached)));
+            return;
+        }
+        for (ResourceKey<Milestone> milestone : reached) {
             mc.execute(() -> mc.getToasts().addToast(new MilestoneToast(milestone)));
         }
     }

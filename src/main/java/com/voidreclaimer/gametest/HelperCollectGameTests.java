@@ -83,7 +83,7 @@ public final class HelperCollectGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "fastCollector")
     public static void aCollectorFillsItsTankInTheCloudAndHandsTheDustToItsOwner(GameTestHelper helper) {
         withFastCollecting(helper, new Vec3(91_000, 80, 0), (space, cloud, centre) -> {
             removeDrones(space, centre);
@@ -106,7 +106,7 @@ public final class HelperCollectGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "fastCollector")
     public static void aFullCollectorWithItsOwnerFarAwayWaits(GameTestHelper helper) {
         // Its own cloud: two tests on one cloud would discard each other's drones when they clean up.
         withFastCollecting(helper, new Vec3(-91_000, 80, 0), (space, cloud, centre) -> {

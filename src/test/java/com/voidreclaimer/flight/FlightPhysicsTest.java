@@ -159,6 +159,16 @@ class FlightPhysicsTest {
     }
 
     @Test
+    void theAllowedDistanceIsWhereTheLimitBreaks() {
+        // 0.5 b/t for 20 ticks at tolerance 1.5 and slack 1: 16 blocks, and a move of exactly that is still legal.
+        double allowed = FlightPhysics.allowedDistance(20, 0.5, 1.5, 1.0);
+        assertEquals(16.0, allowed, EPS);
+        assertFalse(FlightPhysics.exceedsSpeedLimit(Vec3.ZERO, new Vec3(allowed, 0, 0), 20, 0.5, 1.5, 1.0));
+        assertTrue(FlightPhysics.exceedsSpeedLimit(Vec3.ZERO, new Vec3(allowed + 0.01, 0, 0), 20, 0.5, 1.5, 1.0));
+        assertEquals(1.0, FlightPhysics.allowedDistance(0, 0.5, 1.5, 1.0), EPS, "no ticks leaves only the slack");
+    }
+
+    @Test
     void cloudDragSlowsDriftEvenWithDampenerOff() {
         FlightPhysics.CloudDrag dense = new FlightPhysics.CloudDrag(1.0, 0.04, 0.6);
         Vec3 v = new Vec3(0, 0, 0.1);

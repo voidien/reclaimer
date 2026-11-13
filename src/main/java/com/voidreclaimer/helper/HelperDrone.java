@@ -189,7 +189,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     private HelperStatus markNow() {
         boolean waiting = links.collecting() ? collectPhase() == Collecting.Phase.WAITING
                 : links.mining() ? minePhase() == Mining.Phase.WAITING : phase() == Ferry.Phase.WAITING;
-        return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()));
+        boolean low = battery < Config.HELPER_HOME_BELOW.get().floatValue();
+        return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()), low);
     }
 
     public Collecting.Phase collectPhase() {
@@ -583,10 +584,10 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** The asteroid block nearest to {@code centre} within {@code helper.mineRadius} with an open face, or null. */
     @Nullable
     private BlockPos findRock(ServerLevel level, BlockPos centre) {
-        int radius = Config.HELPER_MINE_RADIUS.get();
+        LinkMarks.Reach reach = LinkMarks.mineReach(centre, Config.HELPER_MINE_RADIUS.get());
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-radius, -radius, -radius), centre.offset(radius, radius, radius))) {
+        for (BlockPos pos : BlockPos.betweenClosed(reach.min(), reach.max())) {
             if (isRock(level, pos)) {
                 double distance = pos.distSqr(centre);
                 if (distance < bestDistance && HelperSteering.exposed(pos, cells)) {

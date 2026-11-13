@@ -17,6 +17,12 @@ public final class FlightTracker {
     private int deepTicks;
     /** The view at the last tick a big body was pointing along it. */
     private BodyHeading settled;
+    /** What the speed check has made of this player since the tracker began: {@link #clear()} forgets the window, not this. */
+    private final SpeedCheckStats stats = new SpeedCheckStats();
+
+    public SpeedCheckStats stats() {
+        return stats;
+    }
 
     /** {@code position} as this tracker keeps it, with this tick's {@code shipSpeed} added to what the body was carried. */
     Vec3 inFrame(Vec3 position, Vec3 shipSpeed) {

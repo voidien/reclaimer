@@ -2,6 +2,7 @@ package com.voidreclaimer;
 
 import com.voidreclaimer.link.ShellPrices;
 import com.voidreclaimer.ship.DockingApproach;
+import com.voidreclaimer.ship.PositionHold;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -19,6 +20,11 @@ public final class Config {
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_CLOSING;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_TOP_SPEED;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_BRAKING;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_ARRIVED;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_DAMPING;
     public static final ModConfigSpec.IntValue HELM_SCRIPT_TIMEOUT;
     public static final ModConfigSpec.DoubleValue DOCKING_RANGE;
     public static final ModConfigSpec.BooleanValue WEATHER_ENABLED;
@@ -482,7 +488,7 @@ public final class Config {
         HELPER_PAD_CHARGE = BUILDER.comment("Charge gained per tick within padRange of a Charging Pad with power, on top of sunlight and a Station Core.").defineInRange("padCharge", 3.0, 0.0, 1000.0);
         HELPER_PAD_RANGE = BUILDER.comment("How close to a Charging Pad a drone charges from it, in blocks.").defineInRange("padRange", 8.0, 1.0, 256.0);
         HELPER_PAD_FE_PER_TICK = BUILDER.comment("Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.").defineInRange("padFePerTick", 10, 0, 1_000_000);
-        HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 4000, 1, 100_000_000);
+        HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 6000, 1, 100_000_000);
         HELPER_HOME_BELOW = BUILDER.comment("Share of a full battery below which a drone leaves its job for a Station Core or a Charging Pad, if one is in homeRange.").defineInRange("homeBelow", 0.2, 0.0, 1.0);
         HELPER_HOME_FULL = BUILDER.comment("Share of a full battery at which a drone that went to charge goes back to its job.").defineInRange("homeFull", 0.9, 0.0, 1.0);
         HELPER_HOME_RANGE = BUILDER.comment("How far a low drone looks for somewhere to charge, in blocks.").defineInRange("homeRange", 128.0, 0.0, 4096.0);
@@ -547,6 +553,16 @@ public final class Config {
                 .defineInRange("helmScriptTimeout", 100, 0, 72_000);
         HELM_MATCH_RANGE = BUILDER.comment("How far from another vessel, in blocks between the hulls, a Helm can start matching speed with it. The match is kept to one and a half times this. 0 turns matching off.")
                 .defineInRange("helmMatchRange", 128.0, 0.0, 512.0);
+        HELM_HOLD_CLOSING = BUILDER.comment("How fast a Helm's holdPosition and approachDock (a computer's autopilot) close on their spot: the speed asked for each block of distance left, in blocks a second. 1 closes four blocks at 4 blocks a second and half a block at a half. Higher arrives sooner and overshoots more easily; a vessel with weak thrusters is held below this whatever it says.")
+                .defineInRange("helmHoldClosing", PositionHold.Rules.DEFAULT.closing(), 0.05, 10.0);
+        HELM_HOLD_TOP_SPEED = BUILDER.comment("The most speed a Helm's holdPosition and approachDock ever ask for, in blocks a second. helmSpeedCap still holds above it.")
+                .defineInRange("helmHoldTopSpeed", PositionHold.Rules.DEFAULT.topSpeed(), 0.1, 1_000.0);
+        HELM_HOLD_BRAKING = BUILDER.comment("The share of its thrusters' braking a Helm's holdPosition and approachDock count on when they pick a speed to come in at, 0.05 to 1: the rest is in hand. 1 comes in as fast as the thrusters could just stop from, with nothing to spare.")
+                .defineInRange("helmHoldBraking", PositionHold.Rules.DEFAULT.braking(), 0.05, 1.0);
+        HELM_HOLD_ARRIVED = BUILDER.comment("How near its spot, in blocks along each of the vessel's axes, a Helm's holdPosition and approachDock count as there and ask for no more speed. Smaller holds tighter and may never rest; larger lets the vessel sit that far off.")
+                .defineInRange("helmHoldArrived", PositionHold.Rules.DEFAULT.arrived(), 0.001, 1.0);
+        HELM_HOLD_DAMPING = BUILDER.comment("How gently a Helm's holdPosition and approachDock close on an axis with weak thrusters: for each block left, no faster than that axis's weaker thrust (blocks a second each second) over this number. 4 keeps the hold from swinging past its spot; lower closes faster and can swing, higher is slower and steadier.")
+                .defineInRange("helmHoldDamping", PositionHold.Rules.DEFAULT.damping(), 0.5, 64.0);
         DOCKING_RANGE = BUILDER.comment("How far from a free Docking Clamp on another vessel, in blocks from the hull, a Helm starts docking mode: the HUD's target and rows and CC's getApproach().")
                 .defineInRange("dockingRange", DockingApproach.DEFAULT_RANGE, 1.0, 512.0);
         BUILDER.pop();
@@ -619,7 +635,7 @@ public final class Config {
         PYLON_CELLS = BUILDER.comment("Shield Cells each pylon takes before it can charge.").defineInRange("pylonCells", 64, 0, 100_000);
         PYLON_CHARGE_TICKS = BUILDER.comment("Ticks a pylon charges for at 64 RPM, shorter when faster: 48,000 is a Minecraft day at a Quantum Receiver's 128 RPM.").defineInRange("pylonChargeTicks", 48_000, 1, 100_000_000);
         PYLON_MIN_RPM = BUILDER.comment("Slowest shaft that charges a pylon.").defineInRange("pylonMinRpm", 64, 0, 256);
-        PYLON_STRESS = BUILDER.comment("Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 128 is 16,384 SU: more than ordinary machinery gives.").defineInRange("pylonStress", 128.0, 0.0, 8192.0);
+        PYLON_STRESS = BUILDER.comment("Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 512 is 65,536 SU, so four pylons on one Receiver need the whole of a complete shell (262,144 SU) and the Dyson Sphere matters to the end. It was 128 until 2026-11-12, which four pylons met with a quarter of a shell; a world keeps what its config file says.").defineInRange("pylonStress", 512.0, 0.0, 8192.0);
         EARTH_BELT_LEFT = BUILDER.comment("The share of the debris belt's rocks left however many sectors are healed. Only the Climate Shield ends them.").defineInRange("beltLeft", 0.15, 0.0, 1.0);
         EARTH_BELT_ROCKS = BUILDER.comment("Rocks a second at a body in the belt over a ruined planet. It thins as sectors are restored.").defineInRange("beltRocks", 0.5, 0.0, 20.0);
         EARTH_THIN_AIR = BUILDER.comment("How much of its full pressure Earth's air has over a ruined planet. It rises to all of it as sectors are restored, which is what lifts balloons and turns propellers. 1 keeps the air full from the start.").defineInRange("thinAir", 0.5, 0.0, 1.0);

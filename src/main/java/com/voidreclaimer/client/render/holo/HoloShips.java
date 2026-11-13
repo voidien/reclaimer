@@ -56,6 +56,10 @@ final class HoloShips {
         }
     };
 
+    static {
+        com.voidreclaimer.client.ClientResets.register("holo ship meshes", ENTRIES::size, ENTRIES::clear);
+    }
+
     private HoloShips() {}
 
     /** Whether a ship's blocks should be looked at again. */

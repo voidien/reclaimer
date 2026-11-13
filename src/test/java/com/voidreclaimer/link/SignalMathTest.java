@@ -1,6 +1,7 @@
 package com.voidreclaimer.link;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -124,5 +125,16 @@ class SignalMathTest {
         assertEquals(0.0, SignalMath.underStorm(0.3, 0.4), EXACT);
         assertEquals(0.3, SignalMath.underStorm(0.3, 0.0), EXACT);
         assertEquals(0.3, SignalMath.underStorm(0.3, -1.0), EXACT);
+    }
+    @Test
+    void aWeakSignalIsUnderTheLineAndStillHeld() {
+        assertTrue(SignalMath.weak(0.1, 0.15));
+        assertTrue(SignalMath.weak(0.001, 0.15));
+        assertFalse(SignalMath.weak(0.15, 0.15));
+        assertFalse(SignalMath.weak(0.5, 0.15));
+        // Lost: the countdown speaks instead.
+        assertFalse(SignalMath.weak(0, 0.15));
+        // 0 turns the warning off.
+        assertFalse(SignalMath.weak(0.1, 0));
     }
 }

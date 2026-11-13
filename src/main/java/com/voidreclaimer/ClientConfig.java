@@ -16,6 +16,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue SIGNAL_MAP;
     public static final ModConfigSpec.BooleanValue PROSPECTOR_PING;
     public static final ModConfigSpec.DoubleValue HELM_LOW_SUPPLY;
+    public static final ModConfigSpec.DoubleValue SIGNAL_WARN_BELOW;
     public static final ModConfigSpec.DoubleValue HELM_FAR_OUT_NOTE;
     public static final ModConfigSpec.DoubleValue HELM_FAR_OUT_WARNING;
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
@@ -54,6 +55,9 @@ public final class ClientConfig {
         SIGNAL_MAP = BUILDER
                 .comment("Signal Mapper: show its map on the HUD (toggle in game with the signal map key).")
                 .define("signalMap", true);
+        SIGNAL_WARN_BELOW = BUILDER
+                .comment("Remote link: the signal strength under which the HUD says SIGNAL WEAK, before the link is lost. 0 never warns.")
+                .defineInRange("signalWarnBelow", 0.15, 0.0, 1.0);
         HELM_LOW_SUPPLY = BUILDER
                 .comment("Helm HUD: the share of a vessel's energy or fuel under which its row turns amber and says LOW.")
                 .defineInRange("helmLowSupply", 0.25, 0.0, 1.0);
@@ -76,7 +80,7 @@ public final class ClientConfig {
                 .define("pinnedObjective", true);
         REDUCE_FLASHING = BUILDER
                 .comment("Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells"
-                        + " at low power, the lost signal's countdown, and the static of a weak link or a storm.")
+                        + " at low power, the lost signal's countdown, the static of a weak link or a storm, and a body's fast Running Lights (steps under a quarter second), which hold their brightest.")
                 .define("reduceFlashing", false);
         HUD_SCALE = BUILDER
                 .comment("Size of the HUD's corners (the dust meter and the pinned objective at the top left, the signal bars and map at the top"

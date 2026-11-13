@@ -55,6 +55,18 @@ public final class DeathScreenCores {
     /** The shells the server said can be woken in at this death. */
     private static List<ShellRow> shells = List.of();
 
+    static {
+        // i102, 2026-11-12: the shells listed at a death in one world could show as cards at the first death in the next.
+        com.voidreclaimer.client.ClientResets.register("death screen cards and shells", () -> cards.size() + shells.size(), () -> {
+            cards.clear();
+            more = null;
+            first = 0;
+            shown = 0;
+            selected = Choice.SPAWN;
+            shells = List.of();
+        });
+    }
+
     private DeathScreenCores() {}
 
     /** Installed as {@link com.voidreclaimer.network.DeathShellsPayload#clientHandler}. */

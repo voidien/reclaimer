@@ -242,6 +242,109 @@ public final class UplinkSeatGameTests {
         chargeTest(helper, new BlockPos(147_400, 80, 200), false, null, 0.0);
     }
 
+    /** The owner's answer of 2026-11-12 (i116): a seat that is broken charges the main body no more, from the moment it goes. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBrokenSeatStopsChargingTheMainBody(GameTestHelper helper) {
+        seatEndTest(helper, new BlockPos(147_800, 80, 200), false, false);
+    }
+
+    /** Another seat built on the spot is not the one that went: it has its own id, so it does not mend the loss. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aNewSeatOnTheSpotDoesNotMendTheLoss(GameTestHelper helper) {
+        seatEndTest(helper, new BlockPos(148_400, 80, 200), false, true);
+    }
+
+    /** A ship takes a seat along: it goes and comes back with its id, and a charge that went on all the while must not have been cut. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSeatThatOnlyMovesKeepsChargingTheMainBody(GameTestHelper helper) {
+        seatEndTest(helper, new BlockPos(148_000, 80, 200), true, false);
+    }
+
+    /**
+     * The link is made at the end of the tick, so a seat broken in the tick its pick came in has no link to tell yet. The link finds out
+     * for itself, when it is made.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSeatBrokenWhileTheLinkWaitsStopsChargingToo(GameTestHelper helper) {
+        pendingLossTest(helper, new BlockPos(148_200, 80, 200), false);
+    }
+
+    /** The same, with another seat built on the spot in that tick: it is a different seat, so the one that went has still gone. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSeatReplacedWhileTheLinkWaitsStopsChargingToo(GameTestHelper helper) {
+        pendingLossTest(helper, new BlockPos(148_600, 80, 200), true);
+    }
+
+    private static void pendingLossTest(GameTestHelper helper, BlockPos pos, boolean replaced) {
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerPlayer player = player(helper, pos);
+            ServerLevel level = player.serverLevel();
+            UplinkSeatBlockEntity seat = seat(level, pos);
+            Energy.update(player, new EnergyData(1f, player.getData(ModAttachments.ENERGY).capacity(), false), true);
+            UUID id = shell(player).getUUID();
+            helper.runAfterDelay(25, () -> {
+                seat.connect(player, id);
+                level.removeBlock(pos, false);
+                if (replaced) {
+                    seat(level, pos);
+                }
+                helper.assertFalse(Links.state(player).linked(), "the link was made in the same tick, so there is nothing to wait for");
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link"))
+                        .thenExecuteAfter(40, () -> {
+                            LinkState.Link link = Links.state(player).link().orElseThrow();
+                            helper.assertTrue(link.seatEnd() == link.since(), "the link says the seat was lost at " + link.seatEnd() + ", not at " + link.since());
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                            float energy = player.getData(ModAttachments.ENERGY).energy();
+                            helper.assertTrue(Math.abs(energy - 1f) < 0.01f, "energy " + energy + ", not 1: the main body charged from a seat that was not there");
+                            level.getEntity(id).discard();
+                            finish(helper, player, level, pos);
+                        });
+            });
+        });
+    }
+
+    /** {@code moved}: the seat comes back with its own id, as a ship brings it. {@code replaced}: another seat is built on its spot. */
+    private static void seatEndTest(GameTestHelper helper, BlockPos pos, boolean moved, boolean replaced) {
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerPlayer player = player(helper, pos);
+            ServerLevel level = player.serverLevel();
+            UplinkSeatBlockEntity seat = seat(level, pos);
+            Energy.update(player, new EnergyData(1f, player.getData(ModAttachments.ENERGY).capacity(), false), true);
+            UUID id = shell(player).getUUID();
+            long[] lostAt = {0L};
+            helper.runAfterDelay(25, () -> {
+                seat.connect(player, id);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link"))
+                        .thenExecuteAfter(40, () -> {
+                            CompoundTag saved = seat.saveCustomOnly(level.registryAccess());
+                            lostAt[0] = level.getServer().overworld().getGameTime();
+                            level.removeBlock(pos, false);
+                            long noted = Links.state(player).link().orElseThrow().seatEnd();
+                            helper.assertTrue(noted == lostAt[0], "the loss was noted as " + noted + ", not " + lostAt[0]);
+                            if (moved) {
+                                seat(level, pos).loadCustomOnly(saved, level.registryAccess());
+                            } else if (replaced) {
+                                seat(level, pos);
+                            }
+                        })
+                        .thenExecuteAfter(60, () -> {
+                            LinkState.Link link = Links.state(player).link().orElseThrow();
+                            helper.assertTrue(link.seatEnd() == (moved ? 0L : lostAt[0]), "the link says the seat was lost at " + link.seatEnd());
+                            long now = level.getServer().overworld().getGameTime();
+                            long ticks = (moved ? now : lostAt[0]) - link.since();
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                            float energy = player.getData(ModAttachments.ENERGY).energy();
+                            float expected = 1f + (float) (Config.LINK_SEAT_CHARGE.get() * ticks / 20.0);
+                            helper.assertTrue(Math.abs(energy - expected) < 0.01f, "energy " + energy + ", not " + expected);
+                            level.getEntity(id).discard();
+                            finish(helper, player, level, pos);
+                        });
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void thePickerListsWhatIsLeftAndSaysWhatCanBeReached(GameTestHelper helper) {
         BlockPos pos = new BlockPos(149_400, 80, 0);

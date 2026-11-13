@@ -106,7 +106,7 @@ public final class AcidDrizzleGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "acid_drizzle_off")
     public static void theConfigSwitchesItOff(GameTestHelper helper) {
         onEarth(helper, 396, (earth, player, pos) -> {
             Config.EARTH_ACID_DRIZZLE.set(false);

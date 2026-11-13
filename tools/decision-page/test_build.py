@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Tests for build.py: python3 tools/decision-page/test_build.py"""
+import copy
+import pathlib
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from build import answer, build, extract, problems
+
+ROW = {"id": "n1-box", "t": "A miner's reach is a box", "have": "<b>Built:</b> a box.", "take": "<b>Why:</b> it is how the drone searches.",
+       "opts": ["Keep: a box", "A sphere"]}
+PAGE = {"title": "Running Decisions", "heading": "Running decisions", "lead": "Tick a box & it saves.",
+        "sections": [{"h": "Newest", "s": "One row.", "items": [ROW]},
+                     {"h": "Older", "s": "", "items": [dict(ROW, id="n0-key", t="The key is </script> safe")]}],
+        "answered": ["An old row: <b>Keep</b> Kept as built."]}
+
+
+class BuildTest(unittest.TestCase):
+    def test_a_built_page_reads_back_as_its_rows(self):
+        text = build(PAGE)
+        self.assertNotIn("__", text.split("<style>")[0])
+        self.assertEqual(text.count("</script>"), 1, "a row's text must not end the script")
+        self.assertIn("collection('answers')", text, "the decisions mod watches a page only by this collection")
+        self.assertEqual(extract(text), PAGE)
+
+    def test_a_page_with_nothing_answered_has_no_answered_section(self):
+        page = dict(PAGE, answered=[])
+        text = build(page)
+        self.assertNotIn('<h2 id="s-answered">', text)
+        self.assertEqual(extract(text), page)
+
+    def test_rows_that_would_lose_an_answer_are_refused(self):
+        twice = copy.deepcopy(PAGE)
+        twice["sections"][1]["items"][0]["id"] = "n1-box"
+        self.assertTrue(any("used twice" in line for line in problems(twice)))
+        one = copy.deepcopy(PAGE)
+        one["sections"][0]["items"][0]["opts"] = ["Keep"]
+        self.assertTrue(any("under two options" in line for line in problems(one)))
+        same = copy.deepcopy(PAGE)
+        same["sections"][0]["items"][0]["opts"] = ["Keep", "Keep"]
+        self.assertTrue(any("same words" in line for line in problems(same)))
+        bad = copy.deepcopy(PAGE)
+        bad["sections"][0]["items"][0]["id"] = "N1 box"
+        self.assertTrue(any("lower-case" in line for line in problems(bad)))
+        self.assertEqual(problems(PAGE), [])
+        with self.assertRaises(ValueError):
+            build(twice)
+
+    def test_an_answered_row_moves_to_the_top_of_the_list_and_its_empty_section_goes(self):
+        page = answer(copy.deepcopy(PAGE), "n1-box", "Keep: a box", "Kept as built.")
+        self.assertEqual([s["h"] for s in page["sections"]], ["Older"])
+        self.assertEqual(page["answered"][0], "A miner&#x27;s reach is a box: <b>Keep: a box</b> Kept as built.")
+        self.assertEqual(len(page["answered"]), 2)
+        with self.assertRaises(ValueError):
+            answer(page, "n1-box", "", "")
+
+    def test_the_live_running_page_shape_is_read(self):
+        live = build(PAGE).replace("<title>", "<!doctype html><html><head></head><body>\n<title>", 1) + "</body></html>"
+        self.assertEqual(extract(live), PAGE)
+        with self.assertRaises(ValueError):
+            extract("<p>not a page</p>")
+
+
+if __name__ == "__main__":
+    unittest.main()
