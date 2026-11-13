@@ -1,3 +1,0 @@
-## i036: a contraption that turns a pinned Holo Projector turns its pin (2026-11-13)
-- The projector implements Create's `TransformableBlockEntity`: when a contraption turns or mirrors it, the pin's offset becomes where the contraption puts the pinned block, seen from where it puts the projector (`applyWithoutOffset(pin) - applyWithoutOffset(0)`), so the readout keeps its block. Fixes the known limit written in 6fb949ea; `docs/design/plans.md` says so now.
-- GameTest `aContraptionThatTurnsAPinnedProjectorTurnsItsPin` (X 132,500): each of the four turns about the up axis gives the offset vanilla's `BlockPos.rotate` gives; an unpinned projector stays unpinned.

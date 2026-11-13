@@ -5022,6 +5022,10 @@ A script for the test client that does what the idea asked, in one command: buil
 ## i036: a known limit of the readout pin (2026-11-13)
 - Found reading the merged diff again: a Create contraption that turns a pinned Holo Projector and its block keeps the pin's offset unturned, so after a quarter turn the readout reads another block (or nothing). A Sable vessel is not affected: its plot turns as a whole. Written into `docs/design/plans.md` beside the pin; not fixed.
 
+## i036: a contraption that turns a pinned Holo Projector turns its pin (2026-11-13)
+- The projector implements Create's `TransformableBlockEntity`: when a contraption turns or mirrors it, the pin's offset becomes where the contraption puts the pinned block, seen from where it puts the projector (`applyWithoutOffset(pin) - applyWithoutOffset(0)`), so the readout keeps its block. Fixes the known limit written in 6fb949ea; `docs/design/plans.md` says so now.
+- GameTest `aContraptionThatTurnsAPinnedProjectorTurnsItsPin` (X 132,500): each of the four turns about the up axis gives the offset vanilla's `BlockPos.rotate` gives; an unpinned projector stays unpinned.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
