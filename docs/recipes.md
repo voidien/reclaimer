@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-187 rows, with the 16 envelope colours as one and shells at the default price. 94 open in survival today.
+188 rows, with the 16 envelope colours as one and shells at the default price. 95 open in survival today.
 
 ## Replicator
 
