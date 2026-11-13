@@ -636,6 +636,8 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `getPin()` | `x, y, z`: the offset the readout is pinned to, or nil |
 | `getSize()` | `8, 48`: how many lines and characters fit |
 
+## Turtle upgrades
+- **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.
+
 ## Coming next
-Item upgrades: turtle and pocket computer upgrades for our tools (for example a Mechanical Drill turtle and a Dust Sensor
-pocket computer), as their own step.
+Item upgrades: the Dust Collector, Ore Prospector and Salvage Tool turtle upgrades, and a Dust Sensor pocket computer upgrade, each as its own step (CC track, item 3).

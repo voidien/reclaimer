@@ -177,7 +177,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
      - **To check while building, not known yet:** that a computer which is shut down (not broken) detaches its peripherals, so the question throws (a real computer, in the client); what `getAttachmentName()` costs from the server thread once a second (CC's note says any thread); that `Aimed` holds a heading with nobody's mouse (a parked Helm already runs it along its own nose).
      - **Still owed in the game after it is built:** a real computer flying a ship from a wired modem, the seat taken and left in the middle of a script, a computer broken in flight under each loss setting, a dock made by `approachDock()`, and `approachDock()` off an unpowered clamp ending `not_ready` after 30 seconds, and a docked vessel's own computer, with a startup program that listens, hearing `vr_autopilot_done ... docked`.
 3. **Turtle upgrades**, one PR each:
-   - the **Mechanical Drill** first: asteroid rock only breaks to drill-type tools, so turtles can't mine asteroids today;
+   - the **Mechanical Drill** first: asteroid rock only breaks to drill-type tools, so turtles can't mine asteroids today. **Done, 2026-11-13** (`computercraft:turtle_upgrade` entry `mechanical_drill`, `Drilling.canDig` for a fake player holding a tool module, test `CCTurtleGameTests`; the choices taken alone are in `docs/progress/cc-turtle-drill.md`);
    - then the **Dust Collector** (gathers dust in clouds), the **Ore Prospector** (finds veins) and the **Salvage Tool** (wrecks).
    - Turtles on moving vessels are a compat-lab test in the workshop.
    - A pocket computer upgrade (for example the Dust Sensor) fits the same PRs if it's cheap.
