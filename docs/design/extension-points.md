@@ -81,7 +81,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:artifact` | Data component (`relic.Artifact`) | What makes a part from a wreck one of a kind: its tier and traits (`void_reclaimer:artifact_trait`), rolled by the `roll_artifact` loot function |
 | `void_reclaimer:schematic` | Data component (id) | The milestone a schematic gives when used (`taught` criterion; rolled by `roll_schematic`) |
 | `void_reclaimer:relic_kind` | Data component (id) | Which kind of logs a Data Core or Data Shard holds, an open id (`relic/RelicDesign`); nothing shows it until a log is decoded |
-| `void_reclaimer:helper_links` | Data component (`helper.HelperLinks`) | A Helper Drone item's source and destination |
+| `void_reclaimer:helper_links` | Data component (`helper.HelperLinks`) | A Helper Drone item's source and destination (or mine or collect point), and the dimension they were made in (`dimension`, optional: links saved without one are taken as the dimension the drone is released in) |
 | `void_reclaimer:helper_battery` | Data component (Float, 0 to 1) | A Helper Drone item's battery as a share of full; absent means full (`helper/HelperBattery`) |
 | `void_reclaimer:helper_cargo` | Data component (`CustomData`) | A Helper Drone item's cargo that can't be read (a gone mod's item), as it was saved; the drone carries it again when set down |
 | `void_reclaimer:module` `collector` spec | Part of the module data component (`api.body.ModuleStats.Collector`) | On module items: `yield` (items per dust gathered), `energy_per_second`, `outputs` (dust kind id → item id). Run by `dust.Collectors` from `DustTicker` |
