@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-185 rows, with the 16 envelope colours as one and shells at the default price. 92 open in survival today.
+186 rows, with the 16 envelope colours as one and shells at the default price. 93 open in survival today.
 
 ## Replicator
 
@@ -76,6 +76,7 @@ Gather two kinds of dust
 | `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
 | `holo_projector` | Holo Projector | blocks | 30 / 40 / 10 / 20 | 60 s |  |  |  |
 | `hull_lamp` | Hull Lamp x4 | blocks | 2 / 3 / 0 / 1 | 20 s |  |  |  |
+| `sky_sensor` | Sky Sensor | blocks | 15 / 20 / 5 / 10 | 40 s |  |  |  |
 | `sliding_hatch` | Sliding Hatch x2 | blocks | 4 / 1 / 0 / 1 | 20 s |  |  |  |
 | `spinner` | Spinner (needs rotation) | blocks | 25 / 15 / 0 / 15 | 60 s |  |  |  |
 | `wired_conduit` | Wired Conduit x8 | blocks | 1 / 4 / 0 / 1 | 15 s |  |  |  |

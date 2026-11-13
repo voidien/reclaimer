@@ -11,7 +11,6 @@ import com.voidreclaimer.machine.QuantumReceiverBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -29,15 +28,7 @@ public final class DysonPeripheral implements GenericPeripheral {
 
     /** The sphere as the server sees it: launch counters, sky tier, shell progress and remaining sunlight. */
     static Map<String, Object> sphere(BlockEntity entity) {
-        DysonSphereData data = DysonSphereData.of(entity.getLevel());
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("satellites", data.satellites());
-        out.put("trusses", data.trusses());
-        out.put("shellTotal", data.shellTotal());
-        out.put("tier", data.tier());
-        out.put("shellProgress", data.shellProgress());
-        out.put("sunlight", data.sunlight());
-        return out;
+        return SkyReadings.dyson(DysonSphereData.of(entity.getLevel()));
     }
 
     // ---- Launch Controller (the launch complex) ---------------------------------------------------------------------
