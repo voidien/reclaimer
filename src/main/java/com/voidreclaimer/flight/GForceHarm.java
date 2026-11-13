@@ -8,6 +8,10 @@ import com.voidreclaimer.body.CrashRules;
  * wears first, then the other sections at random, then health.
  */
 public final class GForceHarm {
+    /** The least health a hurt takes, in points: smaller harm is gathered until it comes to this, as a hurt every tick would be lost to vanilla's half second of grace. */
+    public static final float LEAST_HURT = 1.0f;
+    /** Vanilla's grace after a hurt, in ticks: a hurt no bigger than the last is lost while more than this is left. */
+    public static final int GRACE_FROM = 10;
     private static final double TICKS_PER_SECOND = 20.0;
 
     private GForceHarm() {}
@@ -53,5 +57,18 @@ public final class GForceHarm {
         }
         out[rooms.length] = left;
         return out;
+    }
+
+    /**
+     * The hurt that {@code owed} harm comes to now, in health points: {@code owed} of {@code health}, once that is at least
+     * {@link #LEAST_HURT} and vanilla's grace after the last hurt ({@code invulnerableTime} ticks left) would not swallow it; else 0, and
+     * the harm stays owed. Never more than a float holds.
+     */
+    public static float due(double owed, double health, int invulnerableTime) {
+        double damage = owed * health;
+        if (!(damage >= LEAST_HURT) || invulnerableTime > GRACE_FROM) {
+            return 0f;
+        }
+        return (float) Math.min(damage, Float.MAX_VALUE);
     }
 }

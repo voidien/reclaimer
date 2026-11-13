@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -23,11 +22,6 @@ import net.neoforged.neoforge.common.NeoForge;
  * {@link BodyCrash}'s own rule until it is folded in, so it is not charged twice: only its share of the held load counts here.
  */
 public final class GForceBodyHarm {
-    /** The least health a hurt takes, in points: smaller harm is gathered until it comes to this, as a hurt every tick would be lost to vanilla's half second of grace. */
-    public static final float LEAST_HURT = 1.0f;
-    /** Vanilla's grace after a hurt: a smaller hurt is lost while the time left is over this. */
-    private static final int GRACE_FROM = 10;
-
     private GForceBodyHarm() {}
 
     /** One tick of G-force on {@code player}'s body, after the meter read it ({@code track}). A creative or spectating body owes nothing. */
@@ -53,7 +47,7 @@ public final class GForceBodyHarm {
 
     /**
      * Harms {@code player}'s body by {@code share} of its health under its plating: the frame wears first, then the other sections in a
-     * random order, each down to half its condition, then health, which is owed on {@code track} until it comes to {@link #LEAST_HURT}. The
+     * random order, each down to half its condition, then health, which is owed on {@code track} until it comes to {@link GForceHarm#LEAST_HURT}. The
      * body is stored once, however many sections wear.
      */
     public static void harm(ServerPlayer player, GForceTrack track, double share) {
@@ -87,16 +81,17 @@ public final class GForceBodyHarm {
     }
 
     /**
-     * Takes the health owed on {@code track} once it comes to {@link #LEAST_HURT} and vanilla's grace would not swallow it. What is owed is
-     * cleared as it is taken, so a hurt that something refuses (a respawn's grace, an addon) is lost, never charged twice.
+     * Takes the health owed on {@code track} once it comes to {@link GForceHarm#LEAST_HURT} and vanilla's grace would not swallow it
+     * ({@link GForceHarm#due}). What is owed is cleared as it is taken, so a hurt that something refuses (a respawn's grace, an addon) is
+     * lost, never charged twice.
      */
     public static void pay(ServerPlayer player, GForceTrack track) {
         double owed = track.owe(0.0);
         if (!(owed > 0.0)) {
             return;
         }
-        float damage = (float) Mth.clamp(owed * Bodies.healthUnderPlating(player), 0.0, Float.MAX_VALUE);
-        if (damage >= LEAST_HURT && player.invulnerableTime <= GRACE_FROM && player.isAlive()) {
+        float damage = GForceHarm.due(owed, Bodies.healthUnderPlating(player), player.invulnerableTime);
+        if (damage > 0f && player.isAlive()) {
             track.paid();
             player.hurt(player.serverLevel().damageSources().flyIntoWall(), damage);
         }
