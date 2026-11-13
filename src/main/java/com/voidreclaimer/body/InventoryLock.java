@@ -29,7 +29,8 @@ public final class InventoryLock {
     }
 
     /**
-     * Whether a new item put straight into main-inventory slot {@code index} should be refused there: a locked slot, or the empty hand
+     * Whether a new item put straight into main-inventory slot {@code index} should be refused there: a locked slot (empty or not: a
+     * locked slot that holds the same item takes no more of it, as with {@code Inventory#add}), or the empty hand
      * that holds a tool module while another open slot is empty. The same choice {@code InventoryLockMixin} makes for
      * {@code Inventory#add}, for code that fills one slot at a time (NeoForge's {@code PlayerMainInvWrapper}).
      */

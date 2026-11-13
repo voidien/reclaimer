@@ -10,9 +10,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * NeoForge's player item handler fills one slot at a time, past {@code InventoryLockMixin}: {@code ItemHandlerHelper.giveItemToPlayer}
- * uses it, and so can any addon. Here a slot {@link InventoryLock#keepsOut} refuses the item, so a locked slot stays empty and the
- * hand holding a tool takes an item only when nothing else is free, as with {@code Inventory#add}. What no slot takes,
- * {@code giveItemToPlayer} drops at the player.
+ * uses it, and so can any addon. Here a slot {@link InventoryLock#keepsOut} refuses the item, so a locked slot takes nothing new
+ * and the hand holding a tool takes an item only when nothing else is free, as with {@code Inventory#add}. What no slot takes,
+ * {@code giveItemToPlayer} drops at the player; a direct caller gets it back. Only {@code insertItem} is covered:
+ * {@code setStackInSlot} and {@code isItemValid} are not.
  */
 @Mixin(PlayerMainInvWrapper.class)
 public abstract class PlayerInvLockMixin {

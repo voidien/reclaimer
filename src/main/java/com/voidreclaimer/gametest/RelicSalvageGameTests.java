@@ -98,12 +98,14 @@ public final class RelicSalvageGameTests {
     /**
      * An item given through NeoForge's player item handler, as {@code ItemHandlerHelper.giveItemToPlayer} and addons give one (i054), goes
      * where a picked-up item would: never into the empty hand that holds a tool while another slot is free, even when that slot is asked
-     * for, and never into a locked slot. With every other open slot full, the hand takes it; with the hand full too, it is dropped.
+     * for, and never into a locked slot, even one that holds the same item. With every other open slot full, the hand takes it; with the
+     * hand full too, it is dropped.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aGivenItemKeepsOutOfTheToolHandAndLockedSlots(GameTestHelper helper) {
         BlockPos at = new BlockPos(219_600, 300, 8);
-        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+        // The dropped item is looked up as an entity, so the area must tick entities, not just be loaded.
+        NaniteGameTests.inEntityTickingArea(helper, at, 3, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
             try {
@@ -124,9 +126,13 @@ public final class RelicSalvageGameTests {
                 helper.assertTrue(inventory.items.get(0).is(Items.EMERALD), "with every open slot full, a given item is not in the hand: "
                         + inventory.items.get(0));
 
+                // A locked slot that already holds the same item (a body that shrank keeps what its locked rows held) takes no more of it.
+                inventory.items.set(20, new ItemStack(Items.GOLD_INGOT, 5));
                 ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(Items.GOLD_INGOT));
+                helper.assertTrue(inventory.items.get(20).is(Items.GOLD_INGOT) && inventory.items.get(20).getCount() == 5,
+                        "a locked slot holding gold took more: " + inventory.items.get(20));
                 for (int slot = 18; slot < 36; slot++) {
-                    helper.assertTrue(inventory.items.get(slot).isEmpty(), "locked slot " + slot + " took " + inventory.items.get(slot));
+                    helper.assertTrue(slot == 20 || inventory.items.get(slot).isEmpty(), "locked slot " + slot + " took " + inventory.items.get(slot));
                 }
                 List<ItemEntity> dropped = space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(8), item -> item.getItem().is(Items.GOLD_INGOT));
                 helper.assertTrue(dropped.size() == 1, "with no open slot, the given item was not dropped: " + dropped);
