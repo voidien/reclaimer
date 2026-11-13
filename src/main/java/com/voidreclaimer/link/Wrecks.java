@@ -112,7 +112,8 @@ public final class Wrecks {
         ListTag left = new ListTag();
         int taken = 0;
         for (int i = 0; i < contents.size(); i++) {
-            ItemStack stack = ItemStack.parseOptional(registries, contents.getCompound(i));
+            // Read whole or not at all: a lenient read would hand over a known item stripped of a gone mod's component.
+            ItemStack stack = com.voidreclaimer.registry.SavedStacks.readWhole(registries, contents.getCompound(i)).orElse(ItemStack.EMPTY);
             if (stack.isEmpty()) {
                 // An item from a mod that has gone stays, in case the mod comes back.
                 if (!contents.getCompound(i).isEmpty()) {

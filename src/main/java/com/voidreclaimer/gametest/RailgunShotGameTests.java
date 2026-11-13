@@ -285,6 +285,31 @@ public final class RailgunShotGameTests {
         });
     }
 
+    /** A crate holding a stack it can't read whole (a gone mod's component) is not caught: it comes down whole, that stack as saved (rule 9). */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCatcherLetsACrateItCantReadFall(GameTestHelper helper) {
+        BlockPos at = new BlockPos(215_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            RailgunCatcherBlockEntity catcher = catcher(space, at);
+            catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            CompoundTag pickaxe = (CompoundTag) new ItemStack(Items.IRON_PICKAXE).save(space.registryAccess());
+            CompoundTag components = new CompoundTag();
+            components.putInt("gone_mod:affix", 1);
+            pickaxe.put("components", components);
+            List<CompoundTag> stacks = new java.util.ArrayList<>(stacks(space));
+            stacks.add(pickaxe);
+            RailgunFlights.launch(space, stacks, link(space, at), null, Vec3.ZERO, 1);
+            helper.succeedWhen(() -> {
+                helper.assertFalse(cratesAt(space, at).isEmpty(), "no crate came down");
+                net.minecraft.nbt.ListTag held = cratesAt(space, at).get(0).saveWithoutId(new CompoundTag()).getList("items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                helper.assertTrue(held.size() == 3 && held.getCompound(2).getCompound("components").contains("gone_mod:affix"), "the crate holds " + held);
+                helper.assertTrue(catcher.load() == 0, "the Catcher caught " + catcher.load() + " stacks");
+                clear(space, at);
+            });
+        });
+    }
+
     /** With no room for all of it nothing is split off: it comes down whole. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aFullCatcherLetsACrateFall(GameTestHelper helper) {

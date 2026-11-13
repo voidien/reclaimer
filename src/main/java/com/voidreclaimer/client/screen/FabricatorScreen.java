@@ -182,6 +182,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The block's pattern, and the recipe it lays out, kept up to date with the block. */
     @javax.annotation.Nullable
     private RecipeHolder<CraftingRecipe> laidRecipe() {
+        // A cell the block keeps unread (a mod gone) makes the pattern run nothing, as on the server.
+        if (shownPattern == null && minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator && fabricator.keepsPatternCells()) {
+            return null;
+        }
         List<ItemStack> now = pattern();
         boolean same = now.size() == laid.size();
         for (int i = 0; same && i < now.size(); i++) {

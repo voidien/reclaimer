@@ -12,4 +12,9 @@ public interface IonShieldable {
     default boolean shielded() {
         return !ionShield().isEmpty();
     }
+
+    /** Saved upgrades it keeps as saved, that couldn't be read whole or had no room (extensibility rule 9); they drop with it if they can be read by then. */
+    default java.util.List<net.minecraft.nbt.CompoundTag> keptIonShields() {
+        return java.util.List.of();
+    }
 }
