@@ -58,7 +58,7 @@ final class MachineScenes {
 
         scene.world().showSection(util.select().fromTo(2, 1, 3, 2, 1, 4), Direction.NORTH);
         scene.idle(10);
-        scene.overlay().showText(60).text("Pipes fill it with Water").attachKeyFrame().placeNearTarget()
+        scene.overlay().showText(60).text("Pumped pipes fill it with Water").attachKeyFrame().placeNearTarget()
                 .pointAt(util.vector().blockSurface(machine, Direction.SOUTH));
         scene.idle(70);
 
@@ -68,7 +68,7 @@ final class MachineScenes {
 
         scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 1, 1), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(70).text("Pipes draw the gases off. If they aren't drawn off, it stops when it is full").attachKeyFrame()
+        scene.overlay().showText(70).text("Pumped pipes draw the gases off. If they aren't drawn off, it stops when it is full").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.NORTH));
         scene.idle(80);
         scene.markAsFinished();
@@ -169,7 +169,7 @@ final class MachineScenes {
 
         scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 1, 1), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(60).text("Pipes fill it with fuel").attachKeyFrame().placeNearTarget()
+        scene.overlay().showText(60).text("Pumped pipes fill it with fuel").attachKeyFrame().placeNearTarget()
                 .pointAt(util.vector().blockSurface(thruster, Direction.NORTH));
         scene.idle(70);
 
