@@ -1,5 +1,0 @@
-## i036's turned pin, tried on a real bearing in the client (2026-11-13)
-- At the arena (`quick.sh safe`, at a5ea76dc): a Creative Motor under a Mechanical Bearing facing up, a Holo Projector on it pinned with `/void_reclaimer holo 20003 206 20000 pin 2 0 0` (saved as `[I; 2, 0, 0]`). `debug use` on the bearing said "Used Mechanical Bearing ... on its west face: success" twice, but the bearing never assembled: `Running` stayed 0b and `Angle` 0.0 at `Speed` 16 from the motor, with no error saved or logged. So the turned pin is not yet seen in the game; the GameTest `aBearingThatStopsAQuarterTurnOnTurnsThePin` (ac9c3559) goes through Create's own assemble and disassemble instead.
-
-## Ideas for the owner
-- **`debug use` does not assemble a Create bearing** (2026-11-13): it goes through `ServerPlayerGameMode.useItemOn` as a click does and reports success, yet a motor-driven Mechanical Bearing stays unassembled (above). Worth a look before relying on `debug use` for Create blocks; a real right-click was not tried, since in zero-G a `/tp ... facing` did not hold the view on the block.
