@@ -23,7 +23,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Drones and machines
 
 - (i012) **Pad on a dark base (T14):** a pad's 4,000 FE won't quite fill one drone from 20% to 90%, about 5,600 FE, so an unfed pad gives up partway.
-- (i095) Levitite Blend (heated: Pure Silicon Dust and Fine Carbon Powder) can't be made by a hopper or funnel feeding a Basin one item at a time: the dust alone melts into Liquid Silicon first (a heated recipe of one item), and that with the powder makes Silicon-Carbide Slurry. Only both dropped in at once make it. A recipe change, or a note in JEI, would save a player the puzzle.
 
 ### Earth and endgame
 
