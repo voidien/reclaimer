@@ -52,6 +52,11 @@ public final class OrbitCamera {
         return STATE.zoom();
     }
 
+    /** Whether the orbit key has the camera on: the HUD says so ({@code client/hud/OrbitHudLine}). */
+    public static boolean isOn() {
+        return on;
+    }
+
     /** Whether mouse movement currently orbits instead of turning the body. */
     public static boolean orbiting() {
         return held;

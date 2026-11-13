@@ -657,6 +657,8 @@
   "hud.void_reclaimer.hover": "HOVER",
   "hud.void_reclaimer.link.losing": "SIGNAL LOST: RETURNING IN %s",
   "hud.void_reclaimer.link.weak": "SIGNAL WEAK: %s%%",
+  "hud.void_reclaimer.orbit": "ORBIT: %s to stop",
+  "hud.void_reclaimer.orbit.short": "ORBIT",
   "hud.void_reclaimer.ore_prospector": "%s %s b",
   "hud.void_reclaimer.ore_prospector.following": "Ping follows %s",
   "hud.void_reclaimer.pilot.at_cap": "%s b/s AT CAP",
