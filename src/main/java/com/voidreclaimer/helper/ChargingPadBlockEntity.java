@@ -115,6 +115,22 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
+    /**
+     * The drones in reach of this pad, charged or not, the nearest first (a pad on a ship measures from where the ship has it): the ones a computer
+     * at the pad may look at and give jobs to ({@link DroneJobs}).
+     */
+    public java.util.List<HelperDrone> dronesInReach(ServerLevel level) {
+        Vec3 place = Ships.worldCentre(level, worldPosition);
+        if (place == null) {
+            return java.util.List.of();
+        }
+        double range = range();
+        java.util.List<HelperDrone> near = new java.util.ArrayList<>(level.getEntitiesOfClass(HelperDrone.class, new AABB(place, place).inflate(range),
+                drone -> drone.position().distanceToSqr(place) <= range * range));
+        near.sort(java.util.Comparator.comparingDouble(drone -> drone.position().distanceToSqr(place)));
+        return near;
+    }
+
     private void look(ServerLevel level) {
         Vec3 place = Ships.worldCentre(level, worldPosition);
         int cost = energyPerTick() * LOOK_TICKS;
