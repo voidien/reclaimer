@@ -683,6 +683,11 @@ public final class ModCommands {
                                 .executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), null))
                                 .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), true)))
                                 .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), false))))
+                        .then(Commands.literal("lookups")
+                                .executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), null))
+                                .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), "on")))
+                                .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), "off")))
+                                .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.LookupTrap.command(ctx.getSource(), "clear"))))
                         .then(Commands.literal("use")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),

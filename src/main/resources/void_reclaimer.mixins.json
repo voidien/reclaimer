@@ -29,6 +29,7 @@
     "PlayerInvLockMixin",
     "ServerChunkCacheInvoker",
     "LevelPlotMixin",
+    "ChunkLookupTrapMixin",
     "SablePressureMixin",
     "HeldEntityMixin",
     "HeldTeleportMixin",
