@@ -256,4 +256,16 @@ class GForceTrackTest {
         assertEquals(0.0, track.reading(), 1e-9);
         assertEquals(0.0, track.load(), 1e-9);
     }
+
+    @Test
+    void aStateIsToldOnceUntilItChanges() {
+        GForceTrack track = new GForceTrack();
+        assertTrue(track.tell("calm"), "a new track has told nothing");
+        assertFalse(track.tell("calm"));
+        assertFalse(track.tell(new String("calm")), "an equal state is no news");
+        assertTrue(track.tell("pulling"));
+        assertTrue(track.tell("calm"), "going back is news");
+        track.within("a seat");
+        assertFalse(track.tell("calm"), "a new frame keeps what the HUD was told");
+    }
 }
