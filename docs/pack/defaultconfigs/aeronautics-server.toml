@@ -1,0 +1,9 @@
+# Void Reclaimer's value for Create Aeronautics' server config (i040), for a modpack to copy into its own defaultconfigs/ folder.
+# Aeronautics' default of 1.5 throws a light balloon to the ceiling: on the showcase Earth airship (weight 119.75, a balloon of 246 cubic
+# metres) a full burner climbs 7.4 blocks a second at 1.5, 3.1 at 1.2 and 1.6 at 1.1, and 1.0 only just holds it up (docs/progress/hot-air-bench.md).
+# The value fits that airship's balloon against its weight; lift grows with the balloon's volume, and the burner's signal can still be trimmed.
+[physics]
+	#kpg lifted per cubic meter of Hot Air
+	# Default: 1.5
+	# Range: 0.0 ~ 3.4028234663852886E38
+	hotAirStrength = 1.2
