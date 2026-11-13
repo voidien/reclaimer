@@ -20,6 +20,7 @@ public final class ModPayloads {
         registrar.playToServer(FabricatorPatternPayload.TYPE, FabricatorPatternPayload.STREAM_CODEC, FabricatorPatternPayload::handle);
         registrar.playToServer(ThrustInputPayload.TYPE, ThrustInputPayload.STREAM_CODEC, ThrustInputPayload::handle);
         registrar.playToServer(BodyCrashPayload.TYPE, BodyCrashPayload.STREAM_CODEC, BodyCrashPayload::handle);
+        registrar.playToServer(GForcePayload.TYPE, GForcePayload.STREAM_CODEC, GForcePayload::handle);
         registrar.playToServer(BodyHeadingPayload.TYPE, BodyHeadingPayload.STREAM_CODEC, BodyHeadingPayload::handle);
         registrar.playToServer(PilotInputPayload.TYPE, PilotInputPayload.STREAM_CODEC, PilotInputPayload::handle);
         registrar.playToServer(PilotMousePayload.TYPE, PilotMousePayload.STREAM_CODEC, PilotMousePayload::handle);

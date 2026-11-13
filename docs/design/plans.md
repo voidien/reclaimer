@@ -171,7 +171,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Parts:** the frame wears first, then parts at random.
   - **The dampener:** a setting chooses whether it may hurt.
   - **The warning:** a meter above 5 g, with a red edge and a sound near the limit.
-  - **Built so far (2026-11-13):** the maths (`flight/GForce`) and the meter (`flight/GForceMeter`, `GForceTrack`, read with `debug gforce`). The server measures every living thing and `#void_reclaimer:feels_g_force` (helper drones) from where it is each tick, less the fields' pull (a spinning ship's throw is no gravity); a body its own client flies or walks reads only its crashes until its client measures it (step 2b, next). Config `gforce.*`. Nothing is hurt yet. The plan: `docs/progress/gforce-maths.md`.
+  - **Built so far (2026-11-13):** the maths (`flight/GForce`) and the meter (`flight/GForceMeter`, `GForceTrack`, read with `debug gforce`). The server measures every living thing and `#void_reclaimer:feels_g_force` (helper drones) from where it is each tick, less the fields' pull (a spinning ship's throw is no gravity); a body its own client flies or walks is measured by that client (`client/input/ClientGForce`, step 2b), which sends its reading (`GForcePayload`, rounded to 0.05 g, on a change and once a second); the server holds it to what the body's flight can do in a tick (`GForce.mostReported`: thrust, dampener, cloud drag, weight and pull, plus 1 g), and a crash still comes whole. Config `gforce.*`. Nothing is hurt yet. The plan: `docs/progress/gforce-maths.md`.
 
 **Build order (2026-11-05, after an architect's and a strategist's reviews):**
 0. The railgun test-world fix, then the Sable precision test.

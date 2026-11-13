@@ -1,6 +1,7 @@
 package com.voidreclaimer.flight;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.world.phys.Vec3;
@@ -127,5 +128,77 @@ class GForceTest {
         assertEquals(0.0, GForce.over(10.0, 10.0));
         assertEquals(1.0, GForce.over(20.0, 10.0), 1e-12);
         assertEquals(0.0, GForce.over(50.0, 0.0), "a limit of 0 is off");
+    }
+
+    @Test
+    void noTickOfFlightReadsAboveWhatAClientMayReport() {
+        // Every mix of speed, heading, keys, dampener, cloud, weight and wind one tick of flight can take, measured as the meter does it.
+        FlightStats[] bodies = {new FlightStats(1.0, 0.05, 0.03, 1.0, 0.01, 0.02), new FlightStats(4.0, 2.0, 1.2, 3.0, 0.4, 0.8)};
+        Vec3[] downs = {FlightPhysics.DOWN, new Vec3(1.0, 0.0, 0.0)};
+        FlightPhysics.CloudDrag[] clouds = {FlightPhysics.CloudDrag.NONE, new FlightPhysics.CloudDrag(1.0, 0.04, 0.6)};
+        Vec3[] winds = {Vec3.ZERO, new Vec3(0.5, 0.0, -0.5)};
+        Vec3[] keys = {Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), new Vec3(1.0, 0.0, 0.0), new Vec3(1.0, 1.0, 1.0)};
+        double worst = 0.0;
+        for (FlightStats stats : bodies) {
+            for (double speed : new double[] {0.0, stats.maxSpeed() / 2.0, stats.maxSpeed()}) {
+                for (Vec3 heading : new Vec3[] {new Vec3(0.0, 0.0, 1.0), new Vec3(0.0, 0.0, -1.0), new Vec3(1.0, 0.0, 0.0), new Vec3(0.0, -1.0, 0.0)}) {
+                    for (Vec3 key : keys) {
+                        for (boolean dampener : new boolean[] {true, false}) {
+                            for (FlightPhysics.CloudDrag cloud : clouds) {
+                                for (double gravity : new double[] {0.0, GForce.G}) {
+                                    for (double factor : new double[] {1.0, 2.0}) {
+                                        for (Vec3 down : downs) {
+                                            for (Vec3 wind : winds) {
+                                                for (double side : new double[] {0.0, 1.0}) {
+                                                    Vec3 before = heading.scale(speed);
+                                                    double weight = gravity * factor;
+                                                    Vec3 after = FlightPhysics.step(before, key, true, dampener, stats, cloud, weight, down, wind, side);
+                                                    Vec3 pull = down.scale(gravity);
+                                                    double read = GForce.reading(before, after, pull);
+                                                    double most = GForce.mostReported(stats, gravity, weight, cloud.dragPerTick());
+                                                    assertTrue(read <= most, "read " + read + " g over the bound " + most + " g");
+                                                    worst = Math.max(worst, read / most);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The bound is not so loose that it holds nothing back: the hardest tick reads over half of it (0.6 on 2026-11-13).
+        assertTrue(worst > 0.5, "the hardest tick read only " + worst + " of the bound");
+    }
+
+    @Test
+    void theBoundAddsTheRoomAndFallsBackToItForABrokenBody() {
+        FlightStats still = new FlightStats(1.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        assertEquals(GForce.REPORT_ROOM, GForce.mostReported(still, 0.0, 0.0, 0.0), 1e-12);
+        assertEquals(GForce.REPORT_ROOM + 2.0, GForce.mostReported(still, GForce.G, GForce.G, 0.04), 1e-12);
+        assertEquals(GForce.REPORT_ROOM, GForce.mostReported(new FlightStats(0.0, 1.0, 1.0, 1.0, 0.0, 0.0), 0.0, 0.0, 0.0), 1e-12);
+        assertEquals(GForce.REPORT_ROOM, GForce.mostReported(still, Double.NaN, 0.0, 0.0), 1e-12);
+    }
+
+    @Test
+    void aReportIsRoundedToTheStep() {
+        assertEquals(1.0, GForce.reported(1.02), 1e-9);
+        assertEquals(1.05, GForce.reported(1.03), 1e-9);
+        assertEquals(0.0, GForce.reported(0.02), 1e-9);
+        assertEquals(0.0, GForce.reported(-3.0), 1e-9);
+        assertEquals(0.0, GForce.reported(Double.NaN), 1e-9);
+        assertEquals(0.0, GForce.reported(Double.POSITIVE_INFINITY), 1e-9);
+    }
+
+    @Test
+    void aReportGoesOnAChangeAndOnceASecondWhileNotZero() {
+        assertTrue(GForce.reportDue(1.05, 1.0, 1), "a change of one step is sent at once");
+        assertFalse(GForce.reportDue(1.0, 1.0, 1), "the same reading is not sent again the next tick");
+        assertFalse(GForce.reportDue(1.0, 1.0, GForce.REPORT_AGAIN_TICKS - 1));
+        assertTrue(GForce.reportDue(1.0, 1.0, GForce.REPORT_AGAIN_TICKS), "a steady reading is sent again after a second");
+        assertFalse(GForce.reportDue(0.0, 0.0, GForce.REPORT_AGAIN_TICKS * 10), "nothing to say is never said again");
+        assertTrue(GForce.reportDue(0.0, 2.0, 1), "a drop to 0 is sent");
     }
 }
