@@ -5,27 +5,43 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 /**
  * What a helper drone works on: either a source inventory (the ferry) or a mine point near asteroid rock (mining), and
  * the destination inventory it brings things to. Set on the drone's item, carried by the drone.
+ *
+ * <p>{@code dimension} is the dimension the links were made in (the owner's answer of 2026-11-13: a drone refuses links in another dimension, and
+ * a drone with links in another dimension is not released). Positions are plain block positions, so without it the same numbers in another
+ * dimension would name other blocks. Empty for links saved before it, which a drone takes as its own wherever it is released, and for a
+ * drone with no links.
  */
-public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect) {
+public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect,
+                          Optional<ResourceKey<Level>> dimension) {
     public static final HelperLinks EMPTY = new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     public static final Codec<HelperLinks> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BlockPos.CODEC.optionalFieldOf("source").forGetter(HelperLinks::source),
             BlockPos.CODEC.optionalFieldOf("destination").forGetter(HelperLinks::destination),
             BlockPos.CODEC.optionalFieldOf("mine").forGetter(HelperLinks::mine),
-            BlockPos.CODEC.optionalFieldOf("collect").forGetter(HelperLinks::collect)
+            BlockPos.CODEC.optionalFieldOf("collect").forGetter(HelperLinks::collect),
+            Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(HelperLinks::dimension)
     ).apply(instance, HelperLinks::new));
     public static final StreamCodec<ByteBuf, HelperLinks> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::source,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::destination,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::mine,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::collect,
+            ByteBufCodecs.optional(ResourceKey.streamCodec(Registries.DIMENSION)), HelperLinks::dimension,
             HelperLinks::new);
+
+    /** Links with no dimension: what a drone synced to a client holds, and what a test makes. */
+    public HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect) {
+        this(source, destination, mine, collect, Optional.empty());
+    }
 
     /** Ferry links only. */
     public HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination) {
@@ -39,21 +55,31 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
 
     /** A source makes a ferry: it replaces any mine point. */
     public HelperLinks withSource(BlockPos pos) {
-        return new HelperLinks(Optional.of(pos.immutable()), destination, Optional.empty(), Optional.empty());
+        return new HelperLinks(Optional.of(pos.immutable()), destination, Optional.empty(), Optional.empty(), dimension);
     }
 
     public HelperLinks withDestination(BlockPos pos) {
-        return new HelperLinks(source, Optional.of(pos.immutable()), mine, collect);
+        return new HelperLinks(source, Optional.of(pos.immutable()), mine, collect, dimension);
     }
 
     /** A mine point makes a miner: it replaces any source. */
     public HelperLinks withMine(BlockPos pos) {
-        return new HelperLinks(Optional.empty(), destination, Optional.of(pos.immutable()), Optional.empty());
+        return new HelperLinks(Optional.empty(), destination, Optional.of(pos.immutable()), Optional.empty(), dimension);
     }
 
     /** A collect point makes a dust collector that brings its dust to its owner: it replaces a source or mine point. */
     public HelperLinks withCollect(BlockPos pos) {
-        return new HelperLinks(Optional.empty(), destination, Optional.empty(), Optional.of(pos.immutable()));
+        return new HelperLinks(Optional.empty(), destination, Optional.empty(), Optional.of(pos.immutable()), dimension);
+    }
+
+    /** These links, made in {@code in}. */
+    public HelperLinks madeIn(ResourceKey<Level> in) {
+        return new HelperLinks(source, destination, mine, collect, Optional.of(in));
+    }
+
+    /** Whether links made here are one more of these: no dimension is known, or it is {@code here}. Links in another dimension name other blocks. */
+    public boolean fitDimension(ResourceKey<Level> here) {
+        return dimension.isEmpty() || dimension.get().equals(here);
     }
 
     /** Whether the drone collects cloud dust for its owner. */

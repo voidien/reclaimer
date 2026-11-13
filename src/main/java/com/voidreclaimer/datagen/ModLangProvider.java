@@ -766,6 +766,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.none", "not set (sneak-use on an inventory)");
         add("message.void_reclaimer.helper.source_set", "Source set: %s %s %s. Sneak-use the destination next.");
         add("message.void_reclaimer.helper.destination_set", "Destination set: %s %s %s. Release the drone.");
+        add("message.void_reclaimer.helper.links_dropped", "Its old links were in another dimension, so they are dropped: the job starts again here.");
+        add("message.void_reclaimer.helper.other_dimension", "Its links are in another dimension. Sneak-use a container here to link it again.");
         add("message.void_reclaimer.helper.not_a_container", "That block holds no items and is not asteroid rock.");
         add("message.void_reclaimer.helper.picked_up", "Helper Drone taken back.");
         add("message.void_reclaimer.helper.empty", "nothing");
