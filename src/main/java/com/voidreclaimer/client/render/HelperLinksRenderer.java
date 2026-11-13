@@ -92,13 +92,13 @@ public final class HelperLinksRenderer {
             HelperLinks links = drone.syncedLinks();
             links(poses, lines, links, ACCENT, ACCENT_LIGHT, PLACED_ALPHA);
             Optional<BlockPos> heading = LinkMarks.heading(links, drone.phase(), drone.minePhase(), drone.collectPhase());
-            heading.ifPresent(to -> line(poses, lines, drone.getPosition(partial), Vec3.atCenterOf(to), colour(drone.mark()), PLACED_ALPHA));
+            heading.ifPresent(to -> placeOf(to).ifPresent(at -> line(poses, lines, drone.getPosition(partial), at, colour(drone.mark()), PLACED_ALPHA)));
         }
         buffers.endBatch(RenderType.lines());
 
         Font font = mc.font;
         for (LinkMarks.Mark mark : LinkMarks.marks(own)) {
-            label(poses, camera, font, buffers, Vec3.atCenterOf(mark.pos()).add(0, 0.8, 0), Component.translatable(mark.key()), ACCENT_LIGHT);
+            placeOf(mark.pos()).ifPresent(at -> label(poses, camera, font, buffers, at.add(0, 0.8, 0), Component.translatable(mark.key()), ACCENT_LIGHT));
         }
         for (HelperDrone drone : drones) {
             HelperStatus status = drone.mark();
@@ -112,10 +112,14 @@ public final class HelperLinksRenderer {
     /** Outlines each linked block and draws the route between them. */
     private static void links(PoseStack poses, VertexConsumer lines, HelperLinks links, int box, int route, float alpha) {
         for (LinkMarks.Mark mark : LinkMarks.marks(links)) {
-            LevelRenderer.renderLineBox(poses, lines, new AABB(mark.pos()).inflate(0.02), red(box), green(box), blue(box), alpha);
+            placeOf(mark.pos()).ifPresent(at -> LevelRenderer.renderLineBox(poses, lines, AABB.ofSize(at, 1.04, 1.04, 1.04), red(box), green(box), blue(box), alpha));
         }
         for (LinkMarks.Leg leg : LinkMarks.legs(links)) {
-            line(poses, lines, Vec3.atCenterOf(leg.from()), Vec3.atCenterOf(leg.to()), route, alpha);
+            Optional<Vec3> from = placeOf(leg.from());
+            Optional<Vec3> to = placeOf(leg.to());
+            if (from.isPresent() && to.isPresent()) {
+                line(poses, lines, from.get(), to.get(), route, alpha);
+            }
         }
         // A miner's reach, faint: every rock inside it is the drone's to take (i164).
         links.mine().ifPresent(mine -> {
@@ -123,6 +127,12 @@ public final class HelperLinksRenderer {
             LevelRenderer.renderLineBox(poses, lines, AABB.encapsulatingFullBlocks(reach.min(), reach.max()), red(box), green(box), blue(box),
                     alpha * REACH_ALPHA);
         });
+    }
+
+    /** The middle of a linked block in the world: a chest on a ship is where the ship has it now, and nowhere while the ship is not loaded here. */
+    private static Optional<Vec3> placeOf(BlockPos pos) {
+        Vec3 at = com.voidreclaimer.ship.Ships.worldCentre(Minecraft.getInstance().level, pos);
+        return Optional.ofNullable(at);
     }
 
     private static void line(PoseStack poses, VertexConsumer lines, Vec3 from, Vec3 to, int colour, float alpha) {
@@ -160,9 +170,9 @@ public final class HelperLinksRenderer {
     static int colour(HelperStatus status) {
         return switch (status) {
             case WORKING -> OK;
-            case BLOCKED, GOING_HOME, WORKING_LOW -> CAUTION;
+            case BLOCKED, GOING_HOME, WORKING_LOW, SHIP_GONE -> CAUTION;
             case CHARGING -> ACCENT;
-            case WAITING, IDLE -> DIM_TEXT;
+            case WAITING, IDLE, SHIP_FAST -> DIM_TEXT;
         };
     }
 
@@ -170,9 +180,9 @@ public final class HelperLinksRenderer {
     static String glyph(HelperStatus status) {
         return switch (status) {
             case WORKING, WORKING_LOW -> "✓";
-            case BLOCKED, GOING_HOME -> "▲";
+            case BLOCKED, GOING_HOME, SHIP_GONE -> "▲";
             case CHARGING -> "+";
-            case WAITING -> "…";
+            case WAITING, SHIP_FAST -> "…";
             case IDLE -> "-";
         };
     }

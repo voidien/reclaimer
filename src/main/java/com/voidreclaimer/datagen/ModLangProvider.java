@@ -786,6 +786,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.status.waiting", "Waiting: nothing to take or no room to give. Carrying %s.");
         add("message.void_reclaimer.helper.battery", "Battery %s%%.");
         add("tooltip.void_reclaimer.helper.battery", "Battery: %s%%");
+        add("message.void_reclaimer.helper.status.ship_gone", "Waiting: the vessel its chest is on is not loaded or has gone. It holds still. Carrying %s.");
+        add("message.void_reclaimer.helper.status.ship_fast", "Waiting: the vessel its chest is on is going too fast to follow. It holds still. Carrying %s.");
         add("message.void_reclaimer.helper.status.blocked", "Blocked: no way to its target. It will look again. Carrying %s.");
         // UI 6.2: helper drone links you can see, while a Helper Drone item is held.
         add("hud.void_reclaimer.helper.link.source", "Source");
@@ -799,6 +801,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.going_home", "Low: going to charge");
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
         add("hud.void_reclaimer.helper.mark.working_low", "Working, low");
+        add("hud.void_reclaimer.helper.mark.ship_gone", "Its vessel isn't loaded");
+        add("hud.void_reclaimer.helper.mark.ship_fast", "Its vessel is too fast");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");

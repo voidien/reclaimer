@@ -37,6 +37,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue GFORCE_INSTANT_LIMIT;
     public static final ModConfigSpec.DoubleValue GFORCE_RISE_SECONDS;
     public static final ModConfigSpec.DoubleValue GFORCE_FALL_SECONDS;
+    public static final ModConfigSpec.DoubleValue GFORCE_HELD_HARM;
+    public static final ModConfigSpec.DoubleValue GFORCE_WEAR_PER_HARM;
     public static final ModConfigSpec.BooleanValue CRASH_BREAKS_BLOCKS;
     public static final ModConfigSpec.IntValue CRASH_MOST_BLOCKS;
     public static final ModConfigSpec.DoubleValue CRASH_MORE_PAST;
@@ -93,6 +95,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_SPEED;
     public static final ModConfigSpec.IntValue HELPER_CARRY;
     public static final ModConfigSpec.DoubleValue HELPER_REACH;
+    public static final ModConfigSpec.DoubleValue HELPER_SHIP_SPEED;
     public static final ModConfigSpec.IntValue HELPER_PAUSE;
     public static final ModConfigSpec.IntValue HELPER_MINE_RADIUS;
     public static final ModConfigSpec.IntValue HELPER_DIG_TICKS;
@@ -477,6 +480,8 @@ public final class Config {
         HELPER_SPEED = BUILDER.comment("Flight speed in blocks per tick.").defineInRange("speed", 0.35, 0.05, 2.0);
         HELPER_CARRY = BUILDER.comment("Items a drone carries per trip.").defineInRange("carry", 16, 1, 64);
         HELPER_REACH = BUILDER.comment("How close to its hover point a drone must be to load or unload.").defineInRange("reach", 1.5, 0.5, 4.0);
+        HELPER_SHIP_SPEED = BUILDER.comment("The fastest a vessel may go, in blocks a second, for a drone to fly to a chest on it. A faster vessel (or one that is not loaded) is waited for: the drone holds still and says why.")
+                .defineInRange("vesselSpeed", 4.0, 0.0, 100.0);
         HELPER_PAUSE = BUILDER.comment("Ticks a drone waits when there is nothing to take or no room to give.").defineInRange("pause", 40, 1, 1200);
         HELPER_MINE_RADIUS = BUILDER.comment("How far from its mine point a mining drone looks for asteroid rock, in blocks.").defineInRange("mineRadius", 8, 1, 32);
         HELPER_DIG_TICKS = BUILDER.comment("Ticks a mining drone digs one asteroid block.").defineInRange("digTicks", 40, 1, 1200);
@@ -552,13 +557,17 @@ public final class Config {
                 .defineInRange("morePast", 150.0, 1.0, 10_000.0);
         BUILDER.pop();
 
-        BUILDER.comment("G-force: what a body, a mob or a helper drone feels, read like an accelerometer (1 g is vanilla's gravity). It builds up and cools down like heat. Measured and shown by /void_reclaimer debug gforce; it hurts nothing yet.").push("gforce");
+        BUILDER.comment("G-force: what a body, a mob or a helper drone feels, read like an accelerometer (1 g is vanilla's gravity). It builds up and cools down like heat. Measured and shown by /void_reclaimer debug gforce. Over a limit it harms a player's body: its frame wears first, then its other sections in a random order each tick, each down to half its condition, then its health.").push("gforce");
         GFORCE_HELD_LIMIT = BUILDER.comment("The load a body can hold, in g. The load follows the reading slowly (riseSeconds, fallSeconds), so a short burst stays under it.")
                 .defineInRange("heldLimit", 10.0, 0.0, 10_000.0);
-        GFORCE_INSTANT_LIMIT = BUILDER.comment("The most a body can take at once, in one tick, in g. A crash counts the speed it lost as if spent over a twentieth of a tick: 30 g is a hit at 2.4 blocks a second.")
+        GFORCE_INSTANT_LIMIT = BUILDER.comment("The most a body can take at once, in one tick, in g. A crash counts the speed it lost as if spent over a twentieth of a tick: 30 g is a hit at 2.4 blocks a second. A move over it harms a body as a crash does, growing with the square of how far over it is, to crash.atTopSpeed at a stop from its top speed; a crash itself still hurts by the crash options alone.")
                 .defineInRange("instantLimit", 30.0, 0.0, 10_000.0);
         GFORCE_RISE_SECONDS = BUILDER.comment("Seconds the load takes to climb about two thirds of the way to a higher steady reading.").defineInRange("riseSeconds", 2.0, 0.0, 600.0);
         GFORCE_FALL_SECONDS = BUILDER.comment("Seconds the load takes to fall about two thirds of the way to a lower reading.").defineInRange("fallSeconds", 3.0, 0.0, 600.0);
+        GFORCE_HELD_HARM = BUILDER.comment("The share of a body's health under its plating that a load at twice heldLimit takes each second, in step with how far over the limit it is: a load 10% over takes a tenth of this.")
+                .defineInRange("heldHarm", 0.5, 0.0, 100.0);
+        GFORCE_WEAR_PER_HARM = BUILDER.comment("The wear a section takes for each share of health it spares the body: at 1, harm that would take a tenth of the body's health takes a tenth of its frame's condition instead. Wear stops at half a section's condition, where a section starts to lose its effect; harm past that goes to health. At 0, or with wear.enabled off, nothing wears and all harm goes to health.")
+                .defineInRange("wearPerHarm", 1.0, 0.0, 100.0);
         BUILDER.pop();
 
         BUILDER.comment("The Helm.").push("ship");

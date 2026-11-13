@@ -268,4 +268,84 @@ class GForceTrackTest {
         track.within("a seat");
         assertFalse(track.tell("calm"), "a new frame keeps what the HUD was told");
     }
+    /** A body coasting at 1 block a tick along x in zero gravity, stepped at game times {@code from} to {@code from + ticks - 1}. */
+    private static double coast(GForceTrack track, long from, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            track.at(from + i);
+            track.step(new Vec3(from + i, 0.0, 0.0), Vec3.ZERO, RISE, FALL);
+        }
+        return from + ticks;
+    }
+
+    @Test
+    void aStepThatIsNotTheNextTickStartsTheTrackAgain() {
+        GForceTrack track = new GForceTrack();
+        coast(track, 100L, 4);
+        assertEquals(0.0, track.reading(), 1e-9);
+        // Tick 104 was missed (a seat that wasn't ticked): two ticks of coasting in one step would read 12.5 g.
+        track.at(105L);
+        track.step(new Vec3(105.0, 0.0, 0.0), Vec3.ZERO, RISE, FALL);
+        assertEquals(0.0, track.reading(), 1e-9);
+        // A step back in time too.
+        coast(track, 106L, 3);
+        track.at(50L);
+        track.step(new Vec3(110.0, 0.0, 0.0), Vec3.ZERO, RISE, FALL);
+        assertEquals(0.0, track.reading(), 1e-9);
+    }
+
+    @Test
+    void theNextTickKeepsReading() {
+        GForceTrack track = new GForceTrack();
+        coast(track, 100L, 3);
+        // A stop in one tick: 1 block a tick lost, 12.5 g.
+        track.at(103L);
+        track.step(new Vec3(102.0, 0.0, 0.0), Vec3.ZERO, RISE, FALL);
+        assertEquals(1.0 / GForce.G, track.reading(), 1e-9);
+    }
+
+    @Test
+    void stepsWithinOneTickCountAsOneApart() {
+        GForceTrack track = new GForceTrack();
+        for (int i = 0; i < 3; i++) {
+            track.at(7L);
+            track.step(Vec3.ZERO, Vec3.ZERO, RISE, FALL);
+        }
+        track.at(7L);
+        track.step(new Vec3(1.0, 0.0, 0.0), Vec3.ZERO, RISE, FALL);
+        assertEquals(1.0 / GForce.G, track.reading(), 1e-9);
+    }
+
+    @Test
+    void jumpedForgetsTheSpeedAndKeepsTheLoad() {
+        GForceTrack track = new GForceTrack();
+        for (int i = 0; i < 20; i++) {
+            track.impact(40.0);
+            track.step(Vec3.ZERO, Vec3.ZERO, RISE, FALL);
+        }
+        double load = track.load();
+        assertTrue(load > 5.0);
+        track.jumped();
+        // Two blocks off where it stood: no speed is read from it.
+        track.step(new Vec3(2.0, 0.0, 0.0), Vec3.ZERO, RISE, FALL);
+        assertEquals(0.0, track.reading(), 1e-9);
+        assertTrue(track.load() < load && track.load() > 0.9 * load, "the load cools as before: " + track.load());
+    }
+
+    @Test
+    void aLandingIsTheTickItLandsInAndTheNext() {
+        GForceTrack track = new GForceTrack();
+        assertFalse(track.landed());
+        track.land();
+        assertTrue(track.landed());
+        assertTrue(track.landed());
+        assertFalse(track.landed());
+        // Landing again while one is counted starts the count again; it never stacks.
+        track.land();
+        assertTrue(track.landed());
+        track.land();
+        track.land();
+        assertTrue(track.landed());
+        assertTrue(track.landed());
+        assertFalse(track.landed());
+    }
 }
