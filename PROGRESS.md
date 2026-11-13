@@ -654,6 +654,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Only the face is colored.** Default taken: Minecraft's light has no color, so a red lamp still lights its surroundings white. A colored glow would need a lighting mod's support.
 - None.
 - None: the owner chose 512 on the Running Decisions page.
+- None: the owner chose the origin on the Running Decisions page.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4809,6 +4810,16 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 
 ## Known issues
 - Nothing was played to see how long a 512-stress pylon takes to charge a world's first Receiver: with a partial shell a Receiver gives stress in proportion to its trusses, so one pylon now needs a quarter of a complete shell before it turns at full speed (the default charge waits while the shaft is still).
+
+## The made-up Backup Core in /vrphoto screen stands at the origin (2026-11-12, the owner's answer)
+- `/vrphoto screen backup_core` made its core stand where the player does, so the "dark" line it can show was the real sky light of that place. The owner chose the other way: a fixed place, the origin, as the Artificial Mass picture's block has. `DebugScreens.BACKUP_CORE_AT` is `BlockPos.ZERO` and the opener uses it, so the picture is the same wherever the player is.
+- What changes on screen: nothing in the test world (the origin is lit there, so no "dark" line shows, as before). Where the origin lies in a chunk that is not loaded, or underground, the line reads dark whatever the light is; the Backup Core note of the same day said so.
+- `DebugScreensTest` (18 tests, 1 new) pins the place. The docs row of `docs/debug-commands.md` says the core stands at the origin.
+- Fault-checked: 1 of 1 fault caught by the assertion meant for it: the place changed to (1, 0, 0) fails "a fixed place, as the Artificial Mass picture's block has".
+- Seen in a game (the headless client at 427 x 240): the picture with the name `Hadar Station Outer Core`, two of three charges, the sunlight bar at 60%, Rename, Charge and Done, and `gui` listing four widgets with "No overlaps".
+
+## Known issues
+- The "dark" line is not seen by this picture in the test world (the origin is lit there), so that line still has no picture of its own: the earlier note's idea of a picture per state stands.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
