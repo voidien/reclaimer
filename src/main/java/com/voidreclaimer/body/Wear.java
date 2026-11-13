@@ -119,19 +119,65 @@ public final class Wear {
     }
 
     /**
-     * How much more wear the section on {@code socket} can take from {@link #add(ServerPlayer, String, float)} before it is worn out, or
-     * down to the floor that keeps the last thrust: 0 when wear is off, for a creative or spectating body, and for a socket with no
-     * section. A wear-resistant section loses less than that for it (G-force, step 3: what a section can spare the body's health).
+     * How much G-force harm the section on {@code socket} can still spare the body (G-force, step 3), as an amount for {@link #addAll}: what
+     * takes it down to {@link #FULL_EFFECT}, where it would start to lose effect and the body health, scaled up by how little of an amount
+     * it takes ({@link #rate}). 0 when wear is off, for a creative or spectating body, for a socket with no section, and for a section that
+     * takes no wear: one that never wears can spare nothing.
      */
     public static float room(ServerPlayer player, String socket) {
         if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator()) {
             return 0f;
         }
         ItemStack section = Bodies.data(player).section(socket);
-        if (Parts.section(section) == null) {
+        SectionStats stats = Parts.section(section);
+        return stats == null ? 0f : room(condition(section), rate(section, stats), FULL_EFFECT);
+    }
+
+    /** What an amount of wear down to {@code floor} comes to for a section at {@code condition} that takes {@code rate} of each amount. */
+    public static float room(float condition, float rate, float floor) {
+        if (!(rate > 0f) || !(condition > floor)) {
             return 0f;
         }
-        return Math.max(0f, condition(section) - (lastThrust(player, socket) ? FLOOR_FROM_USE : 0f));
+        return Math.min(Float.MAX_VALUE, (condition - floor) / rate);
+    }
+
+    /**
+     * Wears each section of {@code amounts} by its amount, scaled by its wear resistance as {@link #add(ServerPlayer, String, float)} does,
+     * but never below {@link #FULL_EFFECT}, and stores the body once (G-force, step 3: harm spread over many sections in one tick).
+     */
+    public static void addAll(ServerPlayer player, Map<String, Float> amounts) {
+        if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator() || amounts.isEmpty()) {
+            return;
+        }
+        BodyData body = Bodies.data(player);
+        BodyData worn = body;
+        Map<String, Float> gathered = GATHERED.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
+        for (Map.Entry<String, Float> entry : amounts.entrySet()) {
+            ItemStack section = body.section(entry.getKey());
+            SectionStats stats = Parts.section(section);
+            if (stats == null || !(entry.getValue() > 0f)) {
+                continue;
+            }
+            float total = gathered.getOrDefault(entry.getKey(), 0f) + entry.getValue() * rate(section, stats);
+            if (total < STEP) {
+                gathered.put(entry.getKey(), total);
+                continue;
+            }
+            gathered.remove(entry.getKey());
+            float condition = condition(section);
+            if (condition > FULL_EFFECT) {
+                worn = worn.withSection(entry.getKey(), withCondition(section, Math.max(FULL_EFFECT, condition - total)));
+            }
+        }
+        if (worn != body) {
+            Bodies.store(player, worn);
+        }
+    }
+
+    /** The share of each amount of wear that {@code section} takes: less its wear resistance, times its relic's wear multiplier. */
+    private static float rate(ItemStack section, SectionStats stats) {
+        // The relic is asked here and not rolled into the resistance: most sections have none, and a share of nothing can't get worse.
+        return (1f - stats.wearResistance()) * com.voidreclaimer.relic.Artifact.multiplier(section, com.voidreclaimer.api.relic.ArtifactStat.WEAR);
     }
 
     /** Whether {@code socket} carries a thruster and no other section with one has any life left. */
@@ -157,9 +203,7 @@ public final class Wear {
             return;
         }
         Map<String, Float> gathered = GATHERED.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
-        // Asked here and not rolled into the resistance: most sections have none, and a share of nothing can't get worse.
-        float total = gathered.getOrDefault(socket, 0f) + amount * (1f - stats.wearResistance())
-                * com.voidreclaimer.relic.Artifact.multiplier(section, com.voidreclaimer.api.relic.ArtifactStat.WEAR);
+        float total = gathered.getOrDefault(socket, 0f) + amount * rate(section, stats);
         if (total < STEP) {
             gathered.put(socket, total);
             return;

@@ -65,6 +65,21 @@ public final class Holds {
         return of(entity) != null;
     }
 
+    /**
+     * How many moves a held player took since the last ask, and starts counting again: one a tick from its client ({@link #acceptMove}), or
+     * from the server's own walk of a test's player. -1 when it isn't held. The G-force meter reads a held player's speed only across ticks
+     * that took one each.
+     */
+    public static int takeMoves(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return -1;
+        }
+        int moves = hold.moves;
+        hold.moves = 0;
+        return moves;
+    }
+
     /** A held entity's up in the world, a unit vector by its ship's pose this tick; null when it isn't held or its ship isn't here. */
     public static Vec3 worldUp(Entity entity) {
         Hold hold = of(entity);
@@ -1225,6 +1240,7 @@ public final class Holds {
                 velocity -> parked ? sweep(player, hold, velocity, 0.0, true) : climbSweep(player, hold, velocity, stoodBefore));
         if (!player.level().isClientSide()) {
             fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
+            hold.moves++;
         }
         place(player, pose, hold, true);
         if (player.level().isClientSide()) {
@@ -1496,6 +1512,7 @@ public final class Holds {
         }
         fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
         place(player, pose, hold, false);
+        hold.moves++;
         if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
             correct(player, hold);
         }
