@@ -50,6 +50,7 @@ public final class VoidReclaimerClient {
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
         com.voidreclaimer.client.render.MachineRotorRenderer.init();
         modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
+        modBus.addListener(VoidReclaimerClient::onRegisterBlockColors);
         // Each Holo Projector mode's picture: ours, then RegisterHoloRenderersEvent for addons, once every mod's listeners are in.
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.voidreclaimer.client.render.holo.HoloRenderers::collect));
@@ -139,6 +140,14 @@ public final class VoidReclaimerClient {
     /** The Test Starship item uses vanilla's spawn egg model: brass shell, cyan spots. */
     private static void onRegisterItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, layer) -> layer == 0 ? 0xFFBF8B3A : 0xFF2FC0E0, com.voidreclaimer.registry.ModItems.TEST_STARSHIP.get());
+    }
+
+    /** A ship light's face takes its dye's colour, brighter while it shines ({@link com.voidreclaimer.hull.LightTint}); the models carry tint index 0 on it. */
+    private static void onRegisterBlockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+        var lamp = com.voidreclaimer.registry.ModBlocks.HULL_LAMP.get();
+        var strip = com.voidreclaimer.registry.ModBlocks.LIGHT_STRIP.get();
+        event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.of(
+                state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp, strip);
     }
 
     private static void onRegisterDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {

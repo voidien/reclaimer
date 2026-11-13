@@ -396,7 +396,7 @@ A plain block, found through the peripheral capability. Every call moves the who
 The same functions as the Sliding Hatch (both extend `MovingDoorPeripheral`), for the whole iris: touching segments across the same axis, 1 x 1 up to 16 x 16. Partway, the segments the round opening covers let things through, from the middle out; fully open, every segment is clear. `getSize()` is `{blocks, width, height}`.
 
 ## Hull Lamp and Light Strip (`ShipLightPeripheral`)
-A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power.
+A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power. A dye colours its face (right-click with one); the light it gives is the same.
 
 | Function | Returns |
 |---|---|
@@ -404,6 +404,8 @@ A ship light shines while it is switched on, has power and has no redstone signa
 | `isOn()` | whether it is switched on; it still needs power and no redstone signal to shine |
 | `setOn(on)` | switches it on or off: off goes dark at once, on shines within half a second if it has power |
 | `isHeldByRedstone()` | whether a redstone signal holds it off, which a script can't override |
+| `getColor()` | the dye its face is tinted with, as a name: `white` until it is dyed |
+| `setColor(name)` | dyes it, with no dye used up: one of the sixteen dye names (`red`, `light_blue`, ...); any other name is an error that lists them; case and spaces round the name do not matter |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick while it shines |
 
