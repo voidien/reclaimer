@@ -22,6 +22,10 @@ TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resour
 GAME = re.compile(r"^src/(main|generated)/")
 RESTART = re.compile(r"^src/main/java/com/voidreclaimer/gametest/Restart[A-Za-z]*\.java$|^tools/restart-test\.sh$")
 SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditional|AttachmentType|NbtOps|NbtUtils|optionalFieldOf|fieldOf)\b")
+# Debug commands (debug/) use NBT only to fill a placed block or read a screen, never to keep it: only the words that store
+# something count there.
+DEBUG = re.compile(r"^src/main/java/com/voidreclaimer/debug/")
+STORED = re.compile(r"\b(SavedData|saveAdditional|loadAdditional|AttachmentType)\b")
 CHUNKS = re.compile(r"\b(TicketType|ForcedChunk|setChunkForced|addRegionTicket|removeRegionTicket|LevelChunk|ChunkAccess|ChunkMap)\b")
 
 
@@ -40,10 +44,11 @@ def hits(base):
             continue
         if not file or TESTS.search(file) or file in seen or line[:1] not in "+-":
             continue
-        found = SAVED.search(line) or CHUNKS.search(line)
+        saved = (STORED if DEBUG.search(file) else SAVED).search(line)
+        found = saved or CHUNKS.search(line)
         if found:
             seen.add(file)
-            out.append((pathlib.Path(file).name, found.group(1), "saved data" if SAVED.search(line) else "chunk handling"))
+            out.append((pathlib.Path(file).name, found.group(1), "saved data" if saved else "chunk handling"))
     return out
 
 
