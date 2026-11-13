@@ -392,7 +392,8 @@ public final class Links {
             return Result.CANCELLED;
         }
         BodySnapshot.take(player);
-        BodyData joined = BodySplit.join(Bodies.data(player), half.body()).plusPending(half.stacks(player.registryAccess()));
+        com.voidreclaimer.registry.ModCodecs.Kept<net.minecraft.world.item.ItemStack> carried = half.stacks(player.registryAccess());
+        BodyData joined = BodySplit.join(Bodies.data(player), half.body()).plusPending(carried.read()).plusUnreadPending(carried.unread());
         float health = player.getHealth() + half.health();
         LinkState state = state(player);
         LinkState.KnownShell known = state.known(shell.getUUID()).orElseGet(() -> seen(shell));

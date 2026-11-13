@@ -9,6 +9,8 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.registry.SavedStacks;
 import com.voidreclaimer.tether.TetherData;
 import java.util.List;
 import java.util.Optional;
@@ -33,8 +35,8 @@ import org.slf4j.Logger;
  * All that belongs to a body and not to the mind running it, so that a link can move a mind from one body to another. Dust,
  * the Replicator, milestones and the like stay with the mind and are not here.
  *
- * <p>Items and effects stay as the game saves them, and {@code Inventory.load} reads them one slot at a time, so one bad item
- * costs that item and not the rest.
+ * <p>Items and effects stay as the game saves them, one slot at a time, so one bad item stays that item alone: an item that can't be
+ * read whole waits among the body's kept items, as saved ({@link #applyTo(ServerPlayer)}), and the rest come through.
  *
  * @param items    as {@code Inventory.save} writes them, armor and offhand included
  * @param selected the selected hotbar slot
@@ -86,16 +88,29 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         }
     }
 
-    /** The items, one by one: one that can't be read is lost and the rest are not. */
-    List<ItemStack> stacks(HolderLookup.Provider registries) {
-        List<ItemStack> stacks = new java.util.ArrayList<>();
+    /**
+     * The items, one by one: those read whole, and the rest as saved (without their slot), for the body to keep among what it hands back
+     * (extensibility rule 9). A lenient read would lose an item from a mod that has gone, or strip a known item of a gone mod's component.
+     */
+    ModCodecs.Kept<ItemStack> stacks(HolderLookup.Provider registries) {
+        List<ItemStack> read = new java.util.ArrayList<>();
+        List<Tag> unread = new java.util.ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
-            ItemStack stack = ItemStack.parseOptional(registries, items.getCompound(i));
-            if (!stack.isEmpty()) {
-                stacks.add(stack);
+            CompoundTag entry = items.getCompound(i);
+            Optional<ItemStack> stack = SavedStacks.readWhole(registries, entry);
+            if (stack.isPresent()) {
+                read.add(stack.get());
+            } else if (!entry.isEmpty()) {
+                unread.add(withoutSlot(entry));
             }
         }
-        return stacks;
+        return new ModCodecs.Kept<>(read, unread);
+    }
+
+    private static CompoundTag withoutSlot(CompoundTag entry) {
+        CompoundTag item = entry.copy();
+        item.remove("Slot");
+        return item;
     }
 
     /** What {@code host} is holding now. */
@@ -129,7 +144,18 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         player.setData(ModAttachments.TETHER, tether);
         player.syncData(ModAttachments.TETHER);
         Inventory inventory = player.getInventory();
-        inventory.load(items);
+        // Inventory.load reads leniently: an item it can't read whole goes among the body's kept items instead, as saved.
+        ListTag readable = new ListTag();
+        List<Tag> unread = new java.util.ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
+            CompoundTag entry = items.getCompound(i);
+            if (SavedStacks.readWhole(player.registryAccess(), entry).isPresent()) {
+                readable.add(entry.copy());
+            } else if (!entry.isEmpty()) {
+                unread.add(withoutSlot(entry));
+            }
+        }
+        inventory.load(readable);
         inventory.selected = Inventory.isHotbarSlot(selected) ? selected : 0;
         inventory.setChanged();
         player.removeAllEffects();
@@ -139,7 +165,7 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
                 player.addEffect(effect);
             }
         }
-        Bodies.store(player, fitted(player.registryAccess()));
+        Bodies.store(player, fitted(player.registryAccess()).plusUnreadPending(unread));
         player.setHealth(Mth.clamp(health, 1f, player.getMaxHealth()));
         player.inventoryMenu.sendAllDataToRemote();
         player.connection.send(new ClientboundSetCarriedItemPacket(inventory.selected));

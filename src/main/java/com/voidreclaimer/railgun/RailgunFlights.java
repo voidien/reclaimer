@@ -224,7 +224,8 @@ public final class RailgunFlights {
     private static List<ItemStack> readable(ServerLevel level, RailgunFlight flight) {
         List<ItemStack> stacks = new ArrayList<>(flight.stacks().size());
         for (CompoundTag tag : flight.stacks()) {
-            ItemStack stack = ItemStack.parseOptional(level.registryAccess(), tag);
+            // Read whole or not at all: a Catcher taking a known item stripped of a gone mod's component would lose that part for good.
+            ItemStack stack = com.voidreclaimer.registry.SavedStacks.readWhole(level.registryAccess(), tag).orElse(ItemStack.EMPTY);
             if (stack.isEmpty()) {
                 return null;
             }

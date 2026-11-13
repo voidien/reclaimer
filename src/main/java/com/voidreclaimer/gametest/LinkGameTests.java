@@ -384,22 +384,33 @@ public final class LinkGameTests {
         }
     }
 
-    /** One item that can no longer be read costs that item, not the rest: this is why items stay in the game's own per-slot form. */
+    /**
+     * An item that can no longer be read whole, gone or with a gone mod's component, waits as saved among the body's kept items, never read
+     * stripped of that part, and the rest come through: this is why items stay in the game's own per-slot form (extensibility rule 9).
+     */
     @GameTest(template = "empty")
-    public static void aBadItemCostsThatItemAndNotTheRest(GameTestHelper helper) {
+    public static void aBadItemWaitsWithTheBodyAndTheRestComeThrough(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 74_250.5, 80, 0.5);
         try {
             var registries = player.registryAccess();
             player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 3));
             player.getInventory().setItem(4, new ItemStack(Items.EMERALD, 2));
+            player.getInventory().setItem(5, new ItemStack(Items.GOLD_INGOT));
             BodySnapshot snapshot = BodySnapshot.take(player);
             ListTag items = snapshot.items();
             items.getCompound(0).putString("id", "void_reclaimer:removed_from_the_game");
+            CompoundTag components = new CompoundTag();
+            components.putInt("gone_mod:affix", 1);
+            items.getCompound(2).put("components", components);
             CompoundTag tag = snapshot.save(registries);
             tag.put("items", items);
             BodySnapshot.load(tag, registries).orElseThrow().applyTo(player);
             helper.assertTrue(player.getInventory().getItem(3).isEmpty(), "the unreadable item is there");
             helper.assertTrue(player.getInventory().getItem(4).is(Items.EMERALD), "the good item went with it");
+            helper.assertTrue(player.getInventory().getItem(5).isEmpty(), "the gold was read stripped of its gone component: " + player.getInventory().getItem(5));
+            var kept = com.voidreclaimer.body.Bodies.data(player).unread().pending().stream()
+                    .map(saved -> ((CompoundTag) saved).getString("id")).toList();
+            helper.assertTrue(kept.equals(java.util.List.of("void_reclaimer:removed_from_the_game", "minecraft:gold_ingot")), "the body keeps " + kept);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

@@ -115,9 +115,20 @@ public final class LinkWreckGameTests {
             helper.assertTrue(gone(shell) == 3, gone(shell) + " of the 3 gone mod's things are in the wreck's loot");
             helper.assertTrue(shell.getData(ModAttachments.BODY).unread().equals(BodyData.Unread.NONE),
                     "the wreck's look still keeps them too, so they would be two when the mod is back");
+            // A known item with a gone mod's component stays too, whole: read leniently, it would be handed over stripped of it.
+            ListTag loot = shell.items();
+            CompoundTag stick = new CompoundTag();
+            stick.putString("id", "minecraft:stick");
+            stick.putInt("count", 1);
+            CompoundTag components = new CompoundTag();
+            components.putInt("gone_mod:affix", 1);
+            stick.put("components", components);
+            loot.add(stick);
+            shell.setItems(loot);
             shell.interact(player, InteractionHand.MAIN_HAND);
             helper.assertFalse(shell.isRemoved(), "the wreck went with the gone mod's things in it");
-            helper.assertTrue(gone(shell) == 3 && shell.items().size() == 3, "salvage left " + shell.items());
+            helper.assertTrue(gone(shell) == 3 && shell.items().size() == 4 && player.getInventory().countItem(net.minecraft.world.item.Items.STICK) == 0,
+                    "salvage left " + shell.items());
             finish(helper, player, shell);
         });
     }

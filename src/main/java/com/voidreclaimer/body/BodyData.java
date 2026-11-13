@@ -374,6 +374,11 @@ public final class BodyData implements BodyParts {
         return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, pending, value);
     }
 
+    /** With {@code more} kept as saved among what it hands back: items that can't be read whole (a mod gone), which come back with their mod. */
+    public BodyData plusUnreadPending(List<Tag> more) {
+        return more.isEmpty() ? this : withUnread(unread.plus(new Unread(List.of(), List.of(), more)));
+    }
+
     public BodyData plusPending(List<ItemStack> more) {
         List<ItemStack> all = new ArrayList<>(pending);
         all.addAll(more);

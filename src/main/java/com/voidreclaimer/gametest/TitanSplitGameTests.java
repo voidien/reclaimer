@@ -148,6 +148,41 @@ public final class TitanSplitGameTests {
         });
     }
 
+    /**
+     * What the half carried comes home with the join: a stack it can read whole among the parts it hands back, and one it can't (a gone mod's
+     * component) kept as saved beside them, never read stripped of that part or lost (extensibility rule 9).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aJoinKeepsWhatTheHalfCarriedThatItCantRead(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(179_600, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.SEPARATED, "it did not separate");
+            var half = halfOf(player);
+            var registries = player.registryAccess();
+            net.minecraft.nbt.ListTag carried = new net.minecraft.nbt.ListTag();
+            net.minecraft.nbt.CompoundTag emerald = (net.minecraft.nbt.CompoundTag) new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 2).save(registries);
+            emerald.putByte("Slot", (byte) 0);
+            carried.add(emerald);
+            net.minecraft.nbt.CompoundTag gold = (net.minecraft.nbt.CompoundTag) new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT).save(registries);
+            net.minecraft.nbt.CompoundTag components = new net.minecraft.nbt.CompoundTag();
+            components.putInt("gone_mod:affix", 1);
+            gold.put("components", components);
+            gold.putByte("Slot", (byte) 1);
+            carried.add(gold);
+            half.setItems(carried);
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.REJOINED, "it did not join");
+            BodyData body = Bodies.data(player);
+            helper.assertTrue(body.pending().stream().anyMatch(stack -> stack.is(net.minecraft.world.item.Items.EMERALD))
+                    && body.pending().stream().noneMatch(stack -> stack.is(net.minecraft.world.item.Items.GOLD_INGOT)), "the parts handed back are " + body.pending());
+            helper.assertTrue(body.unread().pending().size() == 1 && body.unread().pending().get(0) instanceof net.minecraft.nbt.CompoundTag kept
+                    && kept.getString("id").equals("minecraft:gold_ingot") && kept.getCompound("components").contains("gone_mod:affix") && !kept.contains("Slot"),
+                    "what it can't read wasn't kept whole, as saved: " + body.unread().pending());
+            helper.succeed();
+        });
+    }
+
     /** A heavy body gains less in a tick than vanilla's smallest speed, which would zero it every tick: a body that heavy never starts. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aHeavyBodyCanStartFromRest(GameTestHelper helper) {
