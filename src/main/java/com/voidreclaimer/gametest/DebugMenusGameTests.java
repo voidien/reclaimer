@@ -4,7 +4,10 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.DebugMenus;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationCoreBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -45,7 +48,7 @@ public final class DebugMenusGameTests {
                 }
                 int at = 0;
                 for (DebugMenus.Entry entry : DebugMenus.ENTRIES) {
-                    BlockPos pos = SPOT.offset(2, 1, -3 + at * 2);
+                    BlockPos pos = SPOT.offset(-6 + at * 2, 2, 2);
                     at++;
                     int result = DebugMenus.command(source, player, entry.name(), pos);
                     boolean block = space.getBlockState(pos).is(entry.block().get());
@@ -58,6 +61,7 @@ public final class DebugMenusGameTests {
                     if (entry.name().equals("fabricator")) {
                         problems.append(fabricator(space, player, pos));
                     }
+                    problems.append(contents(space, pos));
                     if (entry.name().startsWith("gravity") && space.getBlockEntity(pos) instanceof GravityGeneratorBlockEntity generator
                             && generator.storedEnergy() != 0) {
                         problems.append(entry.name()).append(" has energy; ");
@@ -82,6 +86,25 @@ public final class DebugMenusGameTests {
                 }
             });
         });
+    }
+
+    /** What is wrong with the made-up contents of the Probe Launcher, the Station Core and the Station Anchor, or nothing. */
+    private static String contents(ServerLevel space, BlockPos pos) {
+        var entity = space.getBlockEntity(pos);
+        if (entity instanceof ProbeLauncherBlockEntity launcher) {
+            return launcher.coilCount() == ProbeLauncherBlockEntity.COIL_SLOTS && !launcher.payload().getStackInSlot(0).isEmpty()
+                    && !launcher.casings().getStackInSlot(0).isEmpty() && launcher.storedEnergy() == launcher.energyCapacity()
+                    && pos.offset(3_000, 0, 2_000).equals(launcher.target()) ? "" : "the launcher is not the made-up one; ";
+        }
+        if (entity instanceof StationCoreBlockEntity core) {
+            return !core.getItem(0).isEmpty() && core.getItem(DebugMenus.FAR_SLOT).is(Items.GOLD_INGOT) && core.stationName().startsWith("Hadar")
+                    ? "" : "the Core is not the made-up one; ";
+        }
+        if (entity instanceof StationAnchorBlockEntity anchor) {
+            return !anchor.chest().getStackInSlot(0).isEmpty() && anchor.chest().getStackInSlot(DebugMenus.FAR_SLOT).is(Items.GOLD_INGOT)
+                    && anchor.storedEnergy() == anchor.energyCapacity() ? "" : "the Anchor is not the made-up one; ";
+        }
+        return "";
     }
 
     /** What is wrong with the placed Fabricator and its menu, or nothing. */
