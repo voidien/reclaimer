@@ -2185,8 +2185,23 @@ public final class Holds {
         hold.fieldGrace = saved.byRule() ? SavedHold.WAIT_FIELD : 0;
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
         HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
+        liftOutOfShip(entity, hold);
         place(entity, pose, hold, true);
         sync(entity, hold, true);
+    }
+
+    /**
+     * A body held again at its saved feet may find its ship's blocks there that were built while it was away: it is lifted along its face's
+     * axis out of them ({@link ResumeLift}), or left where it is if they are thicker than that.
+     */
+    private static void liftOutOfShip(Entity entity, Hold hold) {
+        List<BodyBoxes.Box> body = boxes(entity, hold, boxUp(hold));
+        List<BodyBoxes.Box> blocks = parts(entity.level(), bounds(body).inflate(ResumeLift.MOST + 0.1)).stream().map(BodyBoxes.Box::of).toList();
+        if (blocks.isEmpty()) {
+            return;
+        }
+        Vec3 axis = hold.upVector();
+        ResumeLift.clear(body, blocks, axis).ifPresent(lift -> hold.feet = hold.feet.add(axis.scale(lift)));
     }
 
     /**
