@@ -951,7 +951,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.codex.key.sneak", "Thrust down");
         add("replicator.void_reclaimer.replicate", "Replicate");
         add("replicator.void_reclaimer.collect", "Collect output");
-        add("commands.void_reclaimer.link.census", "Carried: %s items. Lying nearby: %s items.");
+        add("commands.void_reclaimer.link.census", "Carried: %s items. Nearby, lying or in a Fabricator: %s items.");
         add("commands.void_reclaimer.link.census.changed", "Changed since the last count: %s");
         add("commands.void_reclaimer.link.census.same", "Nothing changed since the last count.");
         add("commands.void_reclaimer.link.spawned", "Spawned a %s shell");
