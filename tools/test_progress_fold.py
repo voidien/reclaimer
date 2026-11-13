@@ -43,6 +43,16 @@ class Fold(unittest.TestCase):
         self.assertIn("- Old idea.\n- New idea.\n\n## Decisions", out)
         self.assertNotIn("- None", out)
 
+    def test_a_none_without_its_dash_is_left_out(self):
+        out = fold(PROGRESS, ["## Decisions pending (for the owner)\nNone.\n\n## Ideas for the owner\nNone\n- New idea.\n"])
+        self.assertIn("- Old decision.\n\n## Old work", out)
+        self.assertIn("- Old idea.\n- New idea.\n\n## Decisions", out)
+
+    def test_a_fold_drops_the_nones_already_in_the_list(self):
+        progress = PROGRESS.replace("- Old decision.\n", "- Old decision.\nNone.\n- None.\n")
+        out = fold(progress, ["## Decisions pending (for the owner)\n- New decision.\n"])
+        self.assertIn("- Old decision.\n- New decision.\n\n## Old work", out)
+
     def test_a_none_with_words_stays(self):
         out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- None: the owner chose 512.\n"])
         self.assertIn("- Old decision.\n- None: the owner chose 512.\n", out)
