@@ -1,0 +1,11 @@
+# Helper drones (`helper`)
+
+Read `docs/design/plans.md` ("Helper drones") first. The rules a review asked for:
+
+- **A drone never loads a chunk.** Reading a block in a chunk that is not loaded loads it, or generates it, on the server thread: a lag spike, and a chunk kept in memory for nothing. So every block lookup outside the drone's own cell checks `level.isLoaded(pos)` first, and a chunk that is not loaded reads as nothing there:
+  - a cell to fly through (`canFlyThrough`): not free;
+  - a rock to mine (`isRock`): none, so a far mine point finds nothing and the miner waits;
+  - an inventory at a link (`HelperDrone.inventoryAt`): none, so nothing is loaded or unloaded;
+  - the rock it digs: read only while `rockFound` says it is still there.
+- `getCapability`, `getBlockState`, `getBlockEntity` and `destroyBlock` all read the block, so each needs the check. Saved rows (`ChargingPads`, the station list) are not lookups, and `Stations.loaded` already checks.
+- A new lookup gets a test that names a far chunk, checks `hasChunk` is false before and after (`HelperSteeringGameTests.aDroneCountsBlocksAndTheWorldsEdgesAndNeverLoadsAChunkToLook`, `HelperMiningGameTests.aMinerWithItsMinePointUnloadedLoadsNoChunk`, `HelperDroneGameTests.aDroneReadsNoInventoryInAChunkThatIsNotLoaded`).
