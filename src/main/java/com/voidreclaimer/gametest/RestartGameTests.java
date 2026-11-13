@@ -36,6 +36,7 @@ public final class RestartGameTests {
     private static final BlockPos ONCE_SPOT = new BlockPos(213_400, 300, 8);
     private static final BlockPos SPILL_SPOT = new BlockPos(213_800, 300, 8);
     private static final BlockPos DOWN_SPOT = new BlockPos(213_600, 300, 8);
+    private static final BlockPos BESIDE_SPOT = new BlockPos(213_300, 300, 8);
     private static final BlockPos RAILGUN_SPOT = new BlockPos(212_600, 300, 8);
     private static final BlockPos RAILGUN_TARGET = RAILGUN_SPOT.south(100);
     private static final BlockPos SHOT_SPOT = new BlockPos(211_400, 300, 8);
@@ -641,6 +642,56 @@ public final class RestartGameTests {
                     crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
                     space.setChunkForced(chunk.x, chunk.z, false);
                     helper.assertTrue(catcher != null, "the Catcher didn't come back");
+                    helper.assertTrue(crates.size() == 1 && crates.get(0).load() == 1, "after the crash there are " + crates.size() + " crates");
+                    helper.assertTrue(caught == 0, "the Catcher took it as well: " + caught + " diamonds");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A crate that came down beside a Catcher with too little charge (the Catcher is there, so it is no empty spot as above) is read back from the
+     * disk as on its way, and the Catcher, charged since, must not take it as well: the crate is already there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateThatCrashedBesideACatcherIsNotCaughtOnceItIsChargedBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, BESIDE_SPOT, 1, () -> {
+            space.setBlock(BESIDE_SPOT, com.voidreclaimer.registry.ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
+            var catcher = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) space.getBlockEntity(BESIDE_SPOT);
+            helper.assertTrue(catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) == 0, "the Catcher is not empty to begin with");
+            sendCrate(space, BESIDE_SPOT);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flightTo(space, BESIDE_SPOT) != null && flightTo(space, BESIDE_SPOT).done(), "it hasn't come down"))
+                    .thenExecute(() -> {
+                        var crates = space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(BESIDE_SPOT).inflate(4.0));
+                        helper.assertTrue(crates.size() == 1, "it came down as " + crates.size() + " crates");
+                        helper.assertTrue(catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) == 0, "the Catcher with no charge took it");
+                        // Charged now, then everything on the disk: the flight's row reads back as on its way, so it arrives again.
+                        catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+                        space.save(null, true, false);
+                        com.voidreclaimer.link.Links.saveLevelDataNow(space);
+                        RestartTests.crash();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateThatCrashedBesideACatcherIsNotCaughtOnceItIsChargedAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new net.minecraft.world.level.ChunkPos(BESIDE_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flightTo(space, BESIDE_SPOT) != null && flightTo(space, BESIDE_SPOT).done(), "it hasn't arrived again"))
+                .thenExecute(() -> {
+                    var catcher = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) space.getChunk(BESIDE_SPOT).getBlockEntity(BESIDE_SPOT);
+                    var crates = space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(BESIDE_SPOT).inflate(4.0));
+                    int caught = catcher == null ? -1 : catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND);
+                    boolean charged = catcher != null && catcher.energy().getEnergyStored() >= com.voidreclaimer.Config.RAILGUN_CATCH_FE.get();
+                    crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
+                    space.setChunkForced(chunk.x, chunk.z, false);
+                    helper.assertTrue(catcher != null, "the Catcher didn't come back");
+                    helper.assertTrue(charged, "the Catcher came back without its charge, so it could not have taken the crate anyway");
                     helper.assertTrue(crates.size() == 1 && crates.get(0).load() == 1, "after the crash there are " + crates.size() + " crates");
                     helper.assertTrue(caught == 0, "the Catcher took it as well: " + caught + " diamonds");
                 })

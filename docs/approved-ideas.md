@@ -70,7 +70,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i047) **From earlier reviews:** a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
 - (i049) **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
-- (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
 
 ### UI and HUD
 

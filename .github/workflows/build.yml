@@ -99,6 +99,7 @@ jobs:
           - aCaughtCrateOutlivesACrash
           - aCaughtCrateIsNotDoubledByACrash
           - aCrateThatCameDownIsNotCaughtAgain
+          - aCrateThatCrashedBesideACatcherIsNotCaughtOnceItIsCharged
           - aSpilledCrateOutlivesACrash
           - aLandedShellIsNotDoubledByACrash
           - aLandedShellOutlivesACrash
