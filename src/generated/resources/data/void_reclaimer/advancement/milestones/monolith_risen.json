@@ -1,0 +1,31 @@
+{
+  "parent": "void_reclaimer:milestones/first_green",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:monolith_risen"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.monolith_risen.hint"
+    },
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:data_monolith"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.monolith_risen"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

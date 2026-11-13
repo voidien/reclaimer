@@ -46,6 +46,8 @@ public final class Milestones {
     public static final ResourceKey<Milestone> EARTHFALL = key("earthfall");
     /** The first sector of ruined Earth restored, by anyone: the Bio Engine opens with the first living ground (the owner's answer of 2026-11-12, i043). */
     public static final ResourceKey<Milestone> FIRST_GREEN = key("first_green");
+    /** A Data Monolith has risen: its log marks the first thing built on healed ground. Granted by code ({@code MonolithMilestone}), never reached by looking (the owner's answer of 2026-11-12, i068). */
+    public static final ResourceKey<Milestone> MONOLITH_RISEN = key("monolith_risen");
     /** Every sector of ruined Earth restored: the end of the planet's story. Log entry only; nothing waits on it. */
     public static final ResourceKey<Milestone> RESTORATION = key("restoration");
     public static final ResourceKey<Milestone> CLIMATE_SHIELD = key("climate_shield");
@@ -217,6 +219,7 @@ public final class Milestones {
         map.put(DYSON_TIER_4, new Milestone(new MilestoneCriteria.DysonTier(4), 103));
         // Last, so the orders the schematics and logs above work out from the map's size stay what they were.
         map.put(FIRST_GREEN, new Milestone(new MilestoneCriteria.SectorsRestored(1), 65));
+        map.put(MONOLITH_RISEN, new Milestone(MilestoneCriteria.Never.INSTANCE, 66));
         return Map.copyOf(map);
     }
 }

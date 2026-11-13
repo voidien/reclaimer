@@ -1528,6 +1528,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.earthfall.hint", "Step through the Atmospheric Portal onto ruined Earth");
         add("milestone.void_reclaimer.first_green", "First Green");
         add("milestone.void_reclaimer.first_green.hint", "Restore your first sector of ruined Earth");
+        add("milestone.void_reclaimer.monolith_risen", "Standing");
+        add("milestone.void_reclaimer.monolith_risen.hint", "Raise a Data Monolith on healed ground");
+        add("log.void_reclaimer.monolith_risen.title", "Log: Standing");
+        add("log.void_reclaimer.monolith_risen.text", "Printed stone on ground that was ash. Nothing I carried up from the void; it stands because the ground allowed it. "
+                + "It will keep what I read, and whoever comes may read it too.");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
         add("log.void_reclaimer.earthfall.text", "[Placeholder, lore text pending.] Air. Weight. A horizon. The old world is under the ash, "
                 + "and the air itself can carry a hull: propellers, envelopes and burners are in the drafts now.");

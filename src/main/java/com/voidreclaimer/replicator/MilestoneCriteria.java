@@ -19,6 +19,7 @@ public final class MilestoneCriteria {
 
     static {
         TYPES.register("always", () -> Always.CODEC);
+        TYPES.register("never", () -> Never.CODEC);
         TYPES.register("dust_collected", () -> DustCollected.CODEC);
         TYPES.register("dust_kinds_held", () -> DustKindsHeld.CODEC);
         TYPES.register("blocks_placed", () -> BlocksPlaced.CODEC);
@@ -173,6 +174,22 @@ public final class MilestoneCriteria {
 
         @Override
         public MapCodec<Always> codec() {
+            return CODEC;
+        }
+    }
+
+    /** Never reached by looking: a milestone that code grants ({@code Replicator.grant}), as the first Monolith's log is when one rises. */
+    public record Never() implements MilestoneCriterion {
+        public static final Never INSTANCE = new Never();
+        public static final MapCodec<Never> CODEC = MapCodec.unit(INSTANCE);
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return false;
+        }
+
+        @Override
+        public MapCodec<Never> codec() {
             return CODEC;
         }
     }
