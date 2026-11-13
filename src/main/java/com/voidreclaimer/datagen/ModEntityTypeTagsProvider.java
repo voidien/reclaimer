@@ -21,5 +21,7 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
         tag(ModTags.PULLED_BY_GRAVITY_FIELDS).add(EntityType.ITEM, EntityType.EXPERIENCE_ORB, EntityType.FALLING_BLOCK);
         // Nothing is kept out by default: a pack adds what its own movement code must keep.
         tag(ModTags.NEVER_HELD);
+        // What feels G-force besides living things (the owner's answer of 2026-11-13: bodies, shells, mobs and helper drones).
+        tag(ModTags.FEELS_G_FORCE).add(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get());
     }
 }

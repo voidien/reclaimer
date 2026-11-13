@@ -104,6 +104,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<FlightTracker>> FLIGHT_TRACKER = ATTACHMENT_TYPES.register("flight_tracker",
             () -> AttachmentType.builder(FlightTracker::new).build());
 
+    /** Server-only, transient: the G-force an entity feels (flight/GForceMeter). Never saved: the load cools in seconds. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.flight.GForceTrack>> G_FORCE = ATTACHMENT_TYPES.register("g_force",
+            () -> AttachmentType.builder(com.voidreclaimer.flight.GForceTrack::new).build());
+
     /**
      * Dust the player has actually gathered (from clouds and by drilling), per kind, over the whole game. Milestones count this,
      * not the reserve, so a gift of starter dust or a refund never reaches them. Persisted, kept on death, server only.
