@@ -8,7 +8,7 @@
 #                                     (the body may be one of those notes: it is copied before the fold removes it)
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
-# It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
+# It commits under the owner's name with no model name (HANDOFF.md), and refuses a branch with a commit by any other address. $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
 # A merge that only conflicts in generated files is regenerated: en_us.json (the datagen cache skips a file whose hash it knows, so its line is
 # removed first) and docs/recipes.md.
 # Anything else stops here for a person to merge. It also stops when the branch removes more than 50 lines under src/main that main's
@@ -27,7 +27,10 @@ ship() {
     branch=$(git branch --show-current)
     [ -n "$branch" ] && [ "$branch" != "main" ] || { echo "not on a branch, or on main: branch first" >&2; exit 2; }
     trailer=${CLAUDE_SESSION_URL:+$'\n\n'"Claude-Session: $CLAUDE_SESSION_URL"}
-    commit() { git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com commit -q -m "$1$trailer"; }
+    # Every commit that reaches main carries the owner's noreply address and no other (owner, 2026-11-13: a personal address once
+    # reached main through a commit made with a machine's own git identity).
+    local me=99926166+voidien@users.noreply.github.com
+    commit() { git -c user.name=voidien -c user.email="$me" commit -q -m "$1$trailer"; }
 
     git add -A
     if [ -n "$(git diff --cached --name-only)" ]; then
@@ -35,6 +38,16 @@ ship() {
     fi
     before=$(git hash-object tools/ship.sh)
     git fetch -q origin || { echo "could not fetch origin: nothing was merged or pushed" >&2; exit 4; }
+    local strangers
+    strangers=$(git log --format='%h %ae %ce' origin/main..HEAD | awk -v me="$me" '$2 != me || $3 != me')
+    if [ -n "$strangers" ]; then
+        echo "These commits on the branch carry an author or committer address other than $me:" >&2
+        printf '%s\n' "$strangers" | head -8 >&2
+        echo "Set it here (git config user.email $me) and rewrite them:" >&2
+        echo "  git -c user.email=$me rebase -q --exec 'git commit -q --amend --no-edit --reset-author' \$(git merge-base origin/main HEAD)" >&2
+        echo "Nothing was merged or pushed." >&2
+        exit 1
+    fi
     # A squash onto the wrong commit once put an older tree on a branch: every check passed and the merge took a landed change
     # back out of main. So count the lines under src/main this branch removes that main's last 20 merges added to the same file.
     if [ -z "${SHIP_DELETIONS_MEANT:-}" ]; then
@@ -58,7 +71,7 @@ ship() {
             exit 1
         fi
     fi
-    if ! git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com merge -q --no-edit origin/main >/dev/null 2>&1; then
+    if ! git -c user.name=voidien -c user.email="$me" merge -q --no-edit origin/main >/dev/null 2>&1; then
         local lang=src/generated/resources/assets/void_reclaimer/lang/en_us.json recipes=docs/recipes.md others
         others=$(git diff --name-only --diff-filter=U | grep -vxF -e "$lang" -e "$recipes")
         if [ -n "$others" ]; then
