@@ -218,6 +218,22 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         return collecting ? plainSlots() : items;
     }
 
+    /** Emptied (a command, or Sable once it has copied the block into a ship), it keeps nothing as saved either: else the break would drop a second copy. */
+    @Override
+    public void clearContent() {
+        super.clearContent();
+        keptPlain = java.util.List.of();
+        keptMore = java.util.List.of();
+    }
+
+    /** As the block breaks: drops what it kept as saved that can be read now, as its slots drop; the rest is lost with it, and logged. */
+    void dropKept(net.minecraft.world.level.Level level) {
+        SavedStacks.dropKept(level, worldPosition, keptPlain, entry -> entry, "A Station Core");
+        SavedStacks.dropKept(level, worldPosition, keptMore, entry -> entry.getCompound("item"), "A Station Core");
+        keptPlain = java.util.List.of();
+        keptMore = java.util.List.of();
+    }
+
     /** A copy of the slots a plain container's save can hold. */
     private NonNullList<ItemStack> plainSlots() {
         NonNullList<ItemStack> plain = NonNullList.withSize(PLAIN_SLOTS, ItemStack.EMPTY);

@@ -70,6 +70,11 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     }
 
     @Override
+    public java.util.List<CompoundTag> keptIonShields() {
+        return keptShields;
+    }
+
+    @Override
     public void setIonShield(ItemStack stack) {
         ionShield = stack.copy();
         setChanged();
@@ -172,6 +177,8 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
+        // What it keeps unread stays on the server, so the client doesn't log it at every update.
+        tag.remove(KEPT_ION_SHIELDS);
         tag.putDouble("range", range());
         tag.putInt("relays", relaysInLevel());
         return tag;

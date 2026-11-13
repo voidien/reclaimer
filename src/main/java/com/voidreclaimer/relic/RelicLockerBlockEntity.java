@@ -46,6 +46,13 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
     public void clearContent() {
         setLootTable(null);
         super.clearContent();
+        kept = java.util.List.of();
+    }
+
+    /** As the block breaks: drops what it kept as saved that can be read now, as its slots drop; the rest is lost with it, and logged. */
+    void dropKept(net.minecraft.world.level.Level level) {
+        SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "A Relic Locker");
+        kept = java.util.List.of();
     }
 
     @Override

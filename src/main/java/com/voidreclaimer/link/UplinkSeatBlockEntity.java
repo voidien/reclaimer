@@ -61,6 +61,11 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
     }
 
     @Override
+    public java.util.List<CompoundTag> keptIonShields() {
+        return keptShields;
+    }
+
+    @Override
     public void setIonShield(ItemStack stack) {
         ionShield = stack.copy();
         setChanged();

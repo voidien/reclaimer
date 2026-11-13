@@ -8,8 +8,13 @@ Six blocks read their saved items with `ContainerHelper.loadAllItems` or `ItemSt
 - **Link Relay** and **Uplink Seat:** an ion shield that can't be read waits under the new key `kept_ion_shields`. If one is put in meanwhile, it takes the slot. A kept shield that can be read again goes into an empty slot at the next load.
 - A slot that looks empty can be filled meanwhile. The kept stack then waits until it can be read and there is an empty slot for it, and it never goes into a slot another kept stack was saved in.
 - `FabricatorBlockEntity.readWhole` now calls the shared one.
+- **An entry that holds nothing** (an empty tag, air, a count under one) is let go rather than kept for ever.
+- **Breaking one:** the Station Core and the Relic Locker drop, with their slots, what they kept that can be read by then (`SavedStacks.dropKept`); the Relay and the Uplink Seat add such shields to their drops (`IonShields.withUpgrade`, `IonShieldable.keptIonShields`). What still can't be read can't become an item and goes with the block, logged with how many. The railgun's spill sends what it kept with the rest of the crate, as saved, since a flight carries saved tags; launching sends only what it can read.
+- **`clearContent` clears what is kept too,** in the Station Core, the Relic Locker and the railgun: Sable empties a block it has copied into a ship before it removes it, and the break would otherwise drop a second copy.
+- **The client is never sent what is kept** (the reviewer's finding): the Relay's update tag leaves `kept_ion_shields` out, and the Fabricator's sends only the cells it can read, with `pattern_kept`, their count, so the client's `keepsPatternCells()` is true too and `FabricatorScreen` shows and queues no recipe while a cell is kept. Without it, every client update logged the kept stacks as a warning. The Uplink Seat sends no update tag.
+- **A pattern ghost whose cell is taken stays kept** rather than move to another cell, which would lay out another recipe (`SavedStacks.loadItems(..., overflow false)`).
 
-**Tests:** `KeptItemsGameTests`, one per block (6). Each loads a save holding a gone mod's item, a pickaxe with a gone mod's component and a readable stack that has lost its slot. It checks what reads, what is kept, and that the kept ones are written back whole. It then puts an item into a kept stack's slot and checks a save and a load keep both.
+**Tests:** `KeptItemsGameTests` (10), at x 410,000 to 419,000. One per block (6): each loads a save holding a gone mod's item, a pickaxe with a gone mod's component and a readable stack that has lost its slot. It checks what reads, what is kept, and that the kept ones are written back whole. It then puts an item into a kept stack's slot and checks a save and a load keep both. The Station Core's also lets go of three entries that hold nothing; the pattern's checks the update tag and a ghost whose cell is taken. Four more break a block: a Relic Locker and a Station Core saved full drop the stack they had no room for, and nothing kept when emptied first; a Relay drops its kept shield and never sends it to the client; a railgun's spill carries its kept stacks whole.
 
 **Seen to fail (`tools/fault.py`, 8 of 8 caught):**
 - the lenient read (`ItemStack.parse`) fails all five container and shield tests, with the pickaxe read stripped;
@@ -20,7 +25,24 @@ Six blocks read their saved items with `ContainerHelper.loadAllItems` or `ItemSt
 - the Relay's and the Uplink Seat's kept shields not saved fail their tests;
 - the Station Core's far slots not kept fail its test.
 
+**Seen to fail after the review fixes (`tools/fault.py`, 11 of 11 caught):**
+- entries that hold nothing not let go: the Station Core test writes back the count-0 stick, the empty tag and the air;
+- the pattern loaded with overflow on fails the pattern test (the ghost over the taken cell moves);
+- the pattern not rewritten in the update tag, and `pattern_kept` not read, each fail the pattern test's update-tag check;
+- the Relic Locker's and the Station Core's `dropKept` calls removed each fail their break test;
+- their `clearContent` not clearing what is kept each fail the emptied-first half of their break test;
+- the Relay's update tag keeping `kept_ion_shields` fails the Relay break test;
+- `IonShields.withUpgrade` not adding kept shields fails it too;
+- the railgun's spill not adding its kept stacks fails the railgun break test.
+
 ## Known issues
-- **Breaking one of these blocks loses what it keeps.** A stack that can't be read can't drop as an item. The Fabricator already does the same, and logs it. These six don't log yet.
-- No restart test: the tests go through `saveCustomOnly` and `loadCustomOnly`, the same `saveAdditional` and `loadAdditional` a chunk save calls.
+- **Breaking one of these blocks loses what it keeps that still can't be read:** it can't drop as an item. It is logged, with how many. The Fabricator's unread output does the same, and its goggles say so first; these blocks' goggles don't (an idea below).
+- **A Relic Locker given a loot table later** (a command) writes the loot table in place of its items and loses what it kept, as vanilla loses the items themselves then.
+- No restart test: the tests go through `saveCustomOnly` and `loadCustomOnly`, the same `saveAdditional` and `loadAdditional` a chunk save calls. The railgun's spill sends its kept stacks in the same due row as the rest of the crate (`railgun/CLAUDE.md`), so no new save order: the restart tests of a spill cover it.
+- Until `keep-unread-reads` lands, a crate spilled with a kept stack in it is opened with the lenient read (`CargoCrate.interact`), which strips a gone component, as every crate did before.
 - Still lenient, next PR (`keep-unread-reads`): `RailgunFlights.readable`, `CargoCrate.interact`, `Wrecks.salvage`, `BodySnapshot.stacks` (a joined half's unreadable items are lost) and `IssuedParts.withoutIssued` read with `ItemStack.parseOptional`, which reads a stack stripped of a gone component.
+
+## Ideas for the owner
+- **A readout of kept stacks:** `/void debug kept <pos>`, or a goggles line like the Fabricator's "can't be read" count, so a player sees what a block holds unseen before breaking it (the reviewer's idea).
+- **Bring kept stacks back on a tick,** as the Fabricator's `bringBackReadable` does, not only at the next load, once their mod is back and there is room (the reviewer's idea).
+- **Sneak-use with an empty hand takes an ion shield out** of a Relay or an Uplink Seat, without breaking it (the reviewer's idea).

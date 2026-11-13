@@ -45,6 +45,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String OUTPUT = "output";
     private static final String ENERGY = "energy";
     private static final String PATTERN = "pattern";
+    /** In an update tag only: how many pattern cells the server keeps unread. */
+    private static final String PATTERN_KEPT = "pattern_kept";
     private static final String UNREAD_OUTPUT = "unread_output";
     /** Only in what the client is sent: how many saved things the server keeps unread, for the goggles line. Never saved. */
     private static final String UNREAD_HELD = "unread_held";
@@ -93,6 +95,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * laid again or emptied. While any is kept the pattern runs no recipe, which would be another one with that cell empty.
      */
     private final List<CompoundTag> keptPattern = new ArrayList<>();
+    /** On a client, how many cells the server keeps unread, as it said: the client is never sent them. */
+    private int patternKeptSeen;
     private final IItemHandler takeOnly = new TakeOnly();
     /** What the client was last sent for the goggles, so an unchanged Fabricator sends nothing. */
     private int sent = -1;
@@ -159,7 +163,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** The crafting recipe the pattern lays out, if the Fabricator runs it, or null. */
     @javax.annotation.Nullable
     public net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> patternRecipe() {
-        return keptPattern.isEmpty() ? patternRecipe(level, pattern) : null;
+        return keepsPatternCells() ? null : patternRecipe(level, pattern);
+    }
+
+    /** Whether it keeps a pattern cell it can't read, as saved: the pattern runs no recipe until that cell is laid again or emptied. Either side. */
+    public boolean keepsPatternCells() {
+        return !keptPattern.isEmpty() || patternKeptSeen > 0;
     }
 
     /** The crafting recipe a 3 x 3 {@code pattern} lays out in {@code level}, if the Fabricator runs it, or null. */
@@ -427,13 +436,19 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /**
      * The client gets the queue and the output, which is what its goggles and screen show. Not what can't be read: that stays on the
      * server, which keeps it and brings it back, so the client neither logs it at every update nor puts it into its own output.
-     * It gets their count alone, for the goggles line.
+     * It gets their count alone, for the goggles line, and how many pattern cells are kept, so its screen shows no recipe either.
      */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.remove(UNREAD_OUTPUT);
         tag.put(JOBS, savedJobs(registries, true));
+        CompoundTag laid = new CompoundTag();
+        net.minecraft.world.ContainerHelper.saveAllItems(laid, pattern, registries);
+        tag.put(PATTERN, laid);
+        if (!keptPattern.isEmpty()) {
+            tag.putInt(PATTERN_KEPT, keptPattern.size());
+        }
         if (unreadHeld() > 0) {
             tag.putInt(UNREAD_HELD, unreadHeld());
         }
@@ -493,7 +508,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         stored = Math.max(0, tag.getInt(ENERGY));
         java.util.Collections.fill(pattern, ItemStack.EMPTY);
         keptPattern.clear();
-        keptPattern.addAll(SavedStacks.loadItems(tag.getCompound(PATTERN), pattern, registries, "A Fabricator's pattern"));
+        // A cell's place is its meaning: a ghost whose cell is taken is kept, not moved to another cell.
+        keptPattern.addAll(SavedStacks.loadItems(tag.getCompound(PATTERN), pattern, registries, "A Fabricator's pattern", false));
+        patternKeptSeen = Math.max(0, tag.getInt(PATTERN_KEPT));
         jobs.clear();
         unreadJobs.clear();
         roomChanged = true;

@@ -42,6 +42,12 @@ public class KeptItemsGameTests {
             ListTag more = new ListTag();
             more.add(moreEntry(300, gone("gone_mod:far")));
             more.add(moreEntry(301, new ItemStack(Items.APPLE).save(registries)));
+            // Entries that hold nothing are let go, not kept: an empty tag, air, a count of none.
+            more.add(moreEntry(302, new CompoundTag()));
+            more.add(moreEntry(303, gone("minecraft:air")));
+            CompoundTag none = gone("minecraft:stick");
+            none.putInt("count", 0);
+            more.add(moreEntry(304, none));
             tag.put("more_items", more);
             be.loadCustomOnly(tag, registries);
             Container core = (Container) be;
@@ -84,6 +90,12 @@ public class KeptItemsGameTests {
             fabricator.loadCustomOnly(tag, registries);
             helper.assertTrue(fabricator.pattern().get(4).is(Items.OAK_PLANKS) && fabricator.pattern().get(7).isEmpty(), "the pattern read as " + fabricator.pattern());
             helper.assertTrue(fabricator.patternRecipe() == null, "a pattern with a cell it can't read runs " + fabricator.patternRecipe());
+            // The client is sent the cells it can read and how many are kept, never the kept ones, which it would log at every update.
+            CompoundTag update = fabricator.getUpdateTag(registries);
+            FabricatorBlockEntity seen = new FabricatorBlockEntity(pos, fabricator.getBlockState());
+            seen.loadCustomOnly(update, registries);
+            helper.assertTrue(ids(update.getCompound("pattern").getList("Items", Tag.TAG_COMPOUND), entry -> entry).equals(List.of("minecraft:oak_planks", "minecraft:oak_planks"))
+                    && seen.keepsPatternCells(), "the client was sent " + update.getCompound("pattern") + ", kept " + update.getInt("pattern_kept"));
             ListTag saved = fabricator.saveCustomOnly(registries).getCompound("pattern").getList("Items", Tag.TAG_COMPOUND);
             helper.assertTrue(ids(saved, entry -> entry).equals(List.of("minecraft:oak_planks", "minecraft:oak_planks", "gone_mod:ghost"))
                     && saved.getCompound(2).getByte("Slot") == 7, "the pattern was written back as " + saved);
@@ -91,6 +103,18 @@ public class KeptItemsGameTests {
             ListTag emptied = fabricator.saveCustomOnly(registries).getCompound("pattern").getList("Items", Tag.TAG_COMPOUND);
             helper.assertTrue(ids(emptied, entry -> entry).equals(List.of("minecraft:oak_planks", "minecraft:oak_planks")) && fabricator.patternRecipe() != null,
                     "emptying the cell left " + emptied + ", recipe " + fabricator.patternRecipe());
+            // A ghost whose cell is taken stays kept rather than move to another cell, which would lay out another recipe.
+            CompoundTag twice = new CompoundTag();
+            ListTag both = new ListTag();
+            both.add(slotted(new ItemStack(Items.OAK_PLANKS).save(registries), 1));
+            both.add(slotted(new ItemStack(Items.OAK_PLANKS).save(registries), 4));
+            both.add(slotted(new ItemStack(Items.STICK).save(registries), 4));
+            twice.put("Items", both);
+            CompoundTag doubled = new CompoundTag();
+            doubled.put("pattern", twice);
+            fabricator.loadCustomOnly(doubled, registries);
+            helper.assertTrue(fabricator.pattern().stream().noneMatch(cell -> cell.is(Items.STICK)) && fabricator.keepsPatternCells(),
+                    "a ghost whose cell was taken read as " + fabricator.pattern());
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
@@ -104,6 +128,141 @@ public class KeptItemsGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anUplinkSeatKeepsAnIonShieldItCantRead(GameTestHelper helper) {
         ionShield(helper, new BlockPos(415_000, 80, 0), ModBlocks.UPLINK_SEAT.get().defaultBlockState());
+    }
+
+    /**
+     * A locker saved full keeps a stack it had no room for; broken, it drops that one with the rest and loses only what can't be read. Emptied
+     * first, as Sable empties a block it has copied into a ship, it drops nothing it kept: the copy has it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenLockerDropsWhatItKeptThatCanBeRead(GameTestHelper helper) {
+        brokenFull(helper, new BlockPos(416_000, 80, 0), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), 18, registries -> {
+            ListTag items = sticks(registries, 18);
+            items.add(slotted(new ItemStack(Items.DIAMOND).save(registries), 0));
+            items.add(slotted(gone("gone_mod:part"), 1));
+            CompoundTag full = new CompoundTag();
+            full.put("Items", items);
+            return full;
+        });
+    }
+
+    /** The same for a Station Core, whose slots past 256 are saved apart: a stack kept there drops too. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBrokenStationCoreDropsWhatItKeptThatCanBeRead(GameTestHelper helper) {
+        brokenFull(helper, new BlockPos(419_000, 80, 0), ModBlocks.STATION_CORE.get().defaultBlockState(), 512, registries -> {
+            CompoundTag full = new CompoundTag();
+            full.put("Items", sticks(registries, 256));
+            ListTag more = new ListTag();
+            for (int slot = 256; slot < 512; slot++) {
+                more.add(moreEntry(slot, new ItemStack(Items.STICK).save(registries)));
+            }
+            more.add(moreEntry(300, new ItemStack(Items.DIAMOND).save(registries)));
+            more.add(moreEntry(301, gone("gone_mod:part")));
+            full.put("more_items", more);
+            return full;
+        });
+    }
+
+    /**
+     * A block saved full keeps a stack it had no room for; broken, it drops that one with the rest and loses only what can't be read. Emptied
+     * first, as Sable empties a block it has copied into a ship, it drops nothing it kept: the copy has it.
+     */
+    private static void brokenFull(GameTestHelper helper, BlockPos pos, BlockState state, int slots, Function<HolderLookup.Provider, CompoundTag> saved) {
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            CompoundTag full = saved.apply(registries);
+            for (boolean emptied : new boolean[] {false, true}) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+                level.setBlock(pos, state, 3);
+                BlockEntity be = level.getBlockEntity(pos);
+                be.loadCustomOnly(full, registries);
+                if (emptied) {
+                    ((Container) be).clearContent();
+                }
+                level.destroyBlock(pos, true);
+                List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
+                int sticks = count(dropped, Items.STICK);
+                int diamonds = count(dropped, Items.DIAMOND);
+                helper.assertTrue(emptied ? sticks == 0 && diamonds == 0 : sticks == slots && diamonds == 1,
+                        (emptied ? "emptied first, " : "") + "the broken block dropped " + sticks + " sticks and " + diamonds + " diamonds");
+                dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            }
+            helper.succeed();
+        });
+    }
+
+    private static ListTag sticks(HolderLookup.Provider registries, int slots) {
+        ListTag items = new ListTag();
+        for (int slot = 0; slot < slots; slot++) {
+            items.add(slotted(new ItemStack(Items.STICK).save(registries), slot));
+        }
+        return items;
+    }
+
+    /** A relay's kept shields that can be read drop with it; and the client is never sent what it keeps. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenRelayDropsAKeptShieldThatCanBeRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(417_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            dropped(level, pos).forEach(net.minecraft.world.entity.Entity::discard);
+            level.setBlock(pos, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            BlockEntity be = level.getBlockEntity(pos);
+            CompoundTag tag = new CompoundTag();
+            tag.put("ion_shield", new ItemStack(Items.DIAMOND).save(registries));
+            ListTag kept = new ListTag();
+            kept.add(new ItemStack(Items.EMERALD).save(registries));
+            kept.add(goneComponent("minecraft:iron_ingot"));
+            tag.put("kept_ion_shields", kept);
+            be.loadCustomOnly(tag, registries);
+            helper.assertTrue(be.saveCustomOnly(registries).getList("kept_ion_shields", Tag.TAG_COMPOUND).size() == 2
+                    && !be.getUpdateTag(registries).contains("kept_ion_shields"), "kept " + be.saveCustomOnly(registries) + ", sent " + be.getUpdateTag(registries));
+            level.destroyBlock(pos, true);
+            List<net.minecraft.world.entity.item.ItemEntity> dropped = dropped(level, pos);
+            helper.assertTrue(count(dropped, Items.DIAMOND) == 1 && count(dropped, Items.EMERALD) == 1 && count(dropped, Items.IRON_INGOT) == 0,
+                    "the broken relay dropped " + dropped.stream().map(item -> item.getItem().toString()).toList());
+            dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** A railgun taken out of the world sends what it kept, as saved, with the rest of its crate; launching sends only what it can read. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenRailgunSendsWhatItKeptInItsCrate(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(418_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+            level.getBlockEntity(pos).loadCustomOnly(plainSaved(registries), registries);
+            java.util.Set<java.util.UUID> before = new java.util.HashSet<>(com.voidreclaimer.railgun.RailgunFlights.of(level).stream()
+                    .map(com.voidreclaimer.railgun.RailgunFlight::id).toList());
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            List<com.voidreclaimer.railgun.RailgunFlight> spilled = com.voidreclaimer.railgun.RailgunFlights.of(level).stream()
+                    .filter(flight -> !before.contains(flight.id())).toList();
+            spilled.forEach(flight -> com.voidreclaimer.railgun.RailgunFlights.forget(level, flight.id()));
+            helper.assertTrue(spilled.size() == 1, "the broken railgun sent " + spilled.size() + " crates");
+            List<CompoundTag> stacks = spilled.get(0).stacks();
+            ListTag sent = new ListTag();
+            sent.addAll(stacks);
+            helper.assertTrue(ids(sent, entry -> entry).equals(List.of("minecraft:stick", "minecraft:diamond", "gone_mod:part", "minecraft:iron_pickaxe"))
+                    && stacks.get(3).getCompound("components").contains("gone_mod:affix") && stacks.stream().noneMatch(stack -> stack.contains("Slot")),
+                    "the broken railgun's crate holds " + stacks);
+            helper.succeed();
+        });
+    }
+
+    private static List<net.minecraft.world.entity.item.ItemEntity> dropped(ServerLevel level, BlockPos pos) {
+        return level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3.0));
+    }
+
+    private static int count(List<net.minecraft.world.entity.item.ItemEntity> dropped, net.minecraft.world.item.Item item) {
+        return dropped.stream().filter(entity -> entity.getItem().is(item)).mapToInt(entity -> entity.getItem().getCount()).sum();
     }
 
     private static void ionShield(GameTestHelper helper, BlockPos pos, BlockState state) {
