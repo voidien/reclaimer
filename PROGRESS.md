@@ -653,6 +653,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **A dyed light drops as a plain Hull Lamp.** Default taken: the color is the placed block's, and the item has none. The other way is an item data component that carries the dye, so a colored lamp can be carried and placed, and a recipe for it.
 - **Only the face is colored.** Default taken: Minecraft's light has no color, so a red lamp still lights its surroundings white. A colored glow would need a lighting mod's support.
 - None.
+- None: the owner chose 512 on the Running Decisions page.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4797,6 +4798,17 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The coloured lights PR (i008) added a block-state property to two existing blocks, which is a change to saved data: the owner's rule of 2026-11-12 runs the full CI straight after such a merge. It ran on `846e8833` on the Omen: the build and unit tests, the tool tests, datagen up to date, both GameTest suites with real chunk saves, and the restart tests in two lanes: green in 841 s. `HANDOFF.md` says so, and its merge counter is 0 again.
 - The CI only makes fresh worlds, so no world saved before the change was loaded. What stands in for that is the lights GameTest that reads an old lamp's and strip's tags through `NbtUtils` and through the chunk codec (`BlockState.CODEC`). Not checked: how Sable stores a ship's blocks (the reviewer could not read it, nor may we).
 - (i048), a readout of the Helm's steering, was already built as `debug helm` (`debug/HelmTrace`, commit `fff7e9af`): its line is gone from `docs/approved-ideas.md`.
+
+## A Climate Shield pylon needs 512 SU per RPM (2026-11-12, i009, the owner's answer)
+- The config default `earth.pylonStress` is 512 SU per RPM, up from 128. At a Quantum Receiver's 128 RPM a pylon needs 65,536 SU, so four pylons on one Receiver need exactly the 262,144 SU of a complete shell (`receiverMaxStress`), where 128 had let four pylons run on a quarter of one. The Dyson Sphere then matters until the last pylon, not only until the first sectors are healed. The comment on the config line says so.
+- A world keeps what its config file says: the default reaches only a config that has no line for it yet, so an existing world's pylons need what they did unless its file is changed. (The T14's measure that raised the question: 125 trusses, 6.25% of the shell, gave a Receiver the 16,384 SU one pylon needed.)
+- `ClimateShieldGameTests.fourPylonsNeedTheWholeStressOfACompleteShell` pins the relationship from the defaults: a pylon is 65,536 SU at the Receiver's RPM and four are the whole of `receiverMaxStress`. The existing pylon tests, which build a complete shell, pass unchanged.
+- The config comment is the option's tooltip in the generated `en_us.json`, so that file changed too (`ConfigNamesTest` caught it when the ship ran `fastTest`).
+- Docs: `docs/design/earth.md` (the pylon's charging bullet) and the (i009) line of `docs/approved-ideas.md`, which is gone.
+- Fault-checked: 2 of 2 faults caught by the assertion meant for each: the default put back to 128 ("a pylon needs 65,536 SU at the Receiver's RPM, not 16384.0") and the Receiver's complete-shell stress halved ("four pylons need the whole of a complete shell: 262144.0 of 131072.0").
+
+## Known issues
+- Nothing was played to see how long a 512-stress pylon takes to charge a world's first Receiver: with a partial shell a Receiver gives stress in proportion to its trusses, so one pylon now needs a quarter of a complete shell before it turns at full speed (the default charge waits while the shaft is still).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

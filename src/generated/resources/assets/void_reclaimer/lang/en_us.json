@@ -2471,7 +2471,7 @@
   "void_reclaimer.configuration.pylonSlurry": "Pylon slurry",
   "void_reclaimer.configuration.pylonSlurry.tooltip": "Millibuckets of Bio-Nutrient Slurry each pylon takes before it can charge.\nDefault: 32000",
   "void_reclaimer.configuration.pylonStress": "Pylon stress",
-  "void_reclaimer.configuration.pylonStress.tooltip": "Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 128 is 16,384 SU: more than ordinary machinery gives.\nDefault: 128.0",
+  "void_reclaimer.configuration.pylonStress.tooltip": "Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 512 is 65,536 SU, so four pylons on one Receiver need the whole of a complete shell (262,144 SU) and the Dyson Sphere matters to the end. It was 128 until 2026-11-12, which four pylons met with a quarter of a shell; a world keeps what its config file says.\nDefault: 512.0",
   "void_reclaimer.configuration.quantumReceiver": "Quantum receiver",
   "void_reclaimer.configuration.quantumReceiver.tooltip": "The Sub-Light Quantum Receiver turns launched trusses into stress, and its Sequenced Assembly recipe exists.\nRecipes read this when they load: restart or /reload after changing it.",
   "void_reclaimer.configuration.queueSize": "Queue size",
