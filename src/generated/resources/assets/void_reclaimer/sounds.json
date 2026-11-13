@@ -20,6 +20,17 @@
     ],
     "subtitle": "subtitles.void_reclaimer.dampener"
   },
+  "g_force_warning": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.note_block.bass",
+        "pitch": 0.8,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.g_force_warning"
+  },
   "low_power": {
     "sounds": [
       {

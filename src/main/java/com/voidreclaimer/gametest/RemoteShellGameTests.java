@@ -272,6 +272,35 @@ public final class RemoteShellGameTests {
         helper.succeed();
     }
 
+    /**
+     * The extension point {@code #void_reclaimer:tier4_cores}: the second core is any item of the tag. The GameTest pack adds a clock to it, so a clock
+     * pays it as a Core Mk IV does, and a Core Mk III, which is in no such tag, does not.
+     */
+    @GameTest(template = "empty")
+    public static void theTitanShellsSecondCoreIsAnyItemOfTheTier4CoresTag(GameTestHelper helper) {
+        var id = VoidReclaimer.id("replicator/titan_shell_parts");
+        var value = (com.voidreclaimer.replicator.ReplicatorRecipe) helper.getLevel().getServer().getRecipeManager().byKey(id).orElseThrow().value();
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        var dust = com.voidreclaimer.dust.DustData.of(0, 0, 0, 0);
+        for (var cost : value.cost().amounts().entrySet()) {
+            dust = dust.with(cost.getKey(), cost.getValue());
+        }
+        player.setData(com.voidreclaimer.registry.ModAttachments.DUST, dust);
+        com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.Replicator.data(player).withUnlocked(value.milestone()));
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_SAUCER.get()));
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_NECK.get()));
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_BRIDGE.get()));
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK3.get()));
+        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS,
+                "a Core Mk III, in no tier 4 tag, paid the second core");
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
+        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED,
+                "an item the tag was given by a pack did not pay the second core");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** The extension point: one setting of a config choice keeps one set of recipes. */
     @GameTest(template = "empty")
     public static void theConfigKeepsOneSetOfShellPrices(GameTestHelper helper) {

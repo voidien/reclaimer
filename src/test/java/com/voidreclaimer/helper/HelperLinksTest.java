@@ -1,0 +1,70 @@
+package com.voidreclaimer.helper;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import org.junit.jupiter.api.Test;
+
+class HelperLinksTest {
+    private static final BlockPos A = new BlockPos(1, 2, 3);
+    private static final BlockPos B = new BlockPos(4, 5, 6);
+
+    @Test
+    void linksKeepTheDimensionTheyWereMadeIn() {
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).madeIn(Level.NETHER).withDestination(B);
+        assertEquals(Optional.of(Level.NETHER), links.dimension(), "adding a destination lost the dimension");
+        assertEquals(Optional.of(Level.NETHER), links.withMine(A).dimension());
+        assertEquals(Optional.of(Level.NETHER), links.withCollect(A).dimension());
+        assertEquals(Optional.of(Level.NETHER), links.withSource(B).dimension());
+    }
+
+    @Test
+    void linksFitTheDimensionTheyWereMadeInOrNoneWasKept() {
+        assertTrue(HelperLinks.EMPTY.withSource(A).fitDimension(Level.OVERWORLD), "links saved before the dimension was kept are taken as anywhere's");
+        HelperLinks nether = HelperLinks.EMPTY.withSource(A).madeIn(Level.NETHER);
+        assertTrue(nether.fitDimension(Level.NETHER));
+        assertFalse(nether.fitDimension(Level.OVERWORLD), "links made in the nether fit the overworld");
+    }
+
+    @Test
+    void theDimensionIsSavedAndASaveWithNoneStillLoads() {
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).withDestination(B).madeIn(Level.END);
+        JsonObject saved = HelperLinks.CODEC.encodeStart(JsonOps.INSTANCE, links).getOrThrow().getAsJsonObject();
+        assertTrue(saved.has("dimension"));
+        assertEquals(links, HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+        saved.remove("dimension");
+        HelperLinks old = HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(Optional.empty(), old.dimension(), "a save with no dimension did not load as one");
+        assertEquals(Optional.of(A), old.source());
+        assertEquals(Optional.of(B), old.destination());
+    }
+
+    @Test
+    void aBareDimensionIdInAHandWrittenComponentIsOurs() {
+        JsonObject written = com.google.gson.JsonParser.parseString("{\"source\": [1, 2, 3], \"dimension\": \"deep_space\"}").getAsJsonObject();
+        HelperLinks links = HelperLinks.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow();
+        assertEquals(Optional.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer", "deep_space"))), links.dimension());
+        written.addProperty("dimension", "minecraft:the_nether");
+        assertEquals(Optional.of(Level.NETHER), HelperLinks.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow().dimension());
+    }
+
+    @Test
+    void theDimensionTravelsToTheClientWithTheItem() {
+        HelperLinks links = HelperLinks.EMPTY.withMine(A).withDestination(B).madeIn(Level.NETHER);
+        ByteBuf buffer = Unpooled.buffer();
+        HelperLinks.STREAM_CODEC.encode(buffer, links);
+        assertEquals(links, HelperLinks.STREAM_CODEC.decode(buffer));
+        buffer = Unpooled.buffer();
+        HelperLinks.STREAM_CODEC.encode(buffer, HelperLinks.EMPTY);
+        assertEquals(HelperLinks.EMPTY, HelperLinks.STREAM_CODEC.decode(buffer));
+    }
+}
