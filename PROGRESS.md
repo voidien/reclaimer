@@ -300,6 +300,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **How the Dyson Sphere adds to two cores:** weighted by each core's sunlight, so each gains what it would alone (you said only that the sunlight rates add up).
 None.
 None.
+None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4751,6 +4752,16 @@ Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The p
 - In practice a drone is next to the block when it does either, so the chunk is nearly always loaded: this closes the gap rather than fixing a seen bug.
 - The rule, with the three tests that hold it, is in a new area file, `helper/CLAUDE.md`, and `CLAUDE.md`'s list of area files names it. `docs/design/plans.md` (the steering bullet) says a link's inventory is read the same way. Its line leaves `docs/approved-ideas.md`.
 - Test: `HelperDroneGameTests.aDroneReadsNoInventoryInAChunkThatIsNotLoaded` (a chest in a loaded chunk is an inventory; a far chunk is none, and is still not loaded after looking).
+
+## Test helpers that run a body pass only when the body says so (i015, 2026-11-13)
+- The approved idea (i015): a helper that ran a test body and then passed the test (`.thenExecute(body).thenSucceed()`) passed as soon as the body returned. A body that waits for anything (a sequence, a delay) passed before its later checks ran, so it proved nothing; an early pump test passed under both of its faults that way.
+- The two helpers that did it now hand the body a `done` that clears the test's blocks away and passes the test, and never pass it themselves:
+  - `ClimateShieldGameTests.raised` (a pylon raised from the test pack's shape; three tests);
+  - `MonolithGameTests.villageAt` (a raised Monolith with its village; six tests), through a small `VillageTest` interface, since a body now takes three arguments.
+- A body that forgets `done` times out, so it fails instead of passing. Every body today checks everything before it returns, so each calls `done.run()` at its end, after any `finally` that puts the world back.
+- The other helpers that run a body (`NaniteGameTests.inLoadedArea`, `LinkReachGameTests.farShell`, `LinkSignalGameTests.linked`) already leave passing to the body.
+- The rule is in the `gametest` skill's list of traps. The i015 line leaves `docs/approved-ideas.md`.
+- Fault check: a body whose last check waits two ticks and fails now fails the test (`aPylonTakesItsCellsThroughAnyStone`, `fault.py` exit 0).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
