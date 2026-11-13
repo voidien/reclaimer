@@ -5044,6 +5044,9 @@ Read while a key is held, the Helm's trace says two different things by the ship
 
 **Seen to fail:** with Q swapped for W the Q line still fails on the T14's lock-off world (the spin there is positive, so neither line matches); all six lines are `ok` on it with the real keys. The lock-on world that failed before is the Omen's; it re-runs the script there.
 
+## The gametest skill: a real Create contraption in a test (2026-11-13)
+- `.claude/skills/gametest/SKILL.md` gains how to take blocks up on a `BearingContraption` and put them back turned without an entity or a motor, and the one step Create 6 needs in between (`getStorage().initialize()`), as `HoloGameTests.aBearingThatStopsAQuarterTurnOnTurnsThePin` (ac9c3559) does.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
