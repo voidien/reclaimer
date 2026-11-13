@@ -241,6 +241,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **One shared CC color parser** (the reviewer's): the lights and the Holo Projector would take the same inputs (case-insensitive dye names, `#RRGGBB`, CC's own `colors.red` constants), so a script written for one works on the other.
 - **Keep the air bar full while drowning is harmless** (`LivingBreatheEvent`), so a body under water shows no empty bar and bubbles for nothing.
 - **A debug command for stuck bodies** (`debug stuck`): whether the vanilla box, each hit box and the held-frame check each say the body is in a wall, and where the move would send it. The review showed those checks can disagree, and this is how it would be found.
+- **A Ponder scene of the drones' own** (what a Helper Drone does: ferry, collect, mine, and how a Relay, a pad and a Station Core keep it going), using the shared helper.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -666,6 +667,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The milestone's title and hint.** Default taken: "Standing" for the title (the log's own name) and "Raise a Data Monolith on healed ground" for the hint (the Objectives panel does not list it). Both are mine.
 - **The mark and where unread items show.** Default taken: in the same table as the rest, named `unread <id>` with their count, so `link census` before and after a mod is removed shows them moving from the readable names to `unread` ones. A separate line for them would be the other way.
 - **A job that can't be read counts its readable items as unread too.** Default taken, since the whole job is kept as saved and nothing in the game sees it.
+- **The drone only hovers.** Default taken: it stands over the pad for the whole scene. A drone that flies in, docks and shows a charge would say more about the pad, and needs the scene to drive its position (`modifyEntity`) and a charging mark; the helper is where that would go.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4890,6 +4892,16 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - Fabricators are not counted at all (i192).
 - A saved tag with a count and no `id` names no item and is not counted.
 - Not seen in a running game: the census is a command whose numbers the GameTest checks through the real codecs.
+
+## The Charging Pad's Ponder scene shows a Helper Drone (2026-11-12, i077)
+- `MachineScenes.drone(scene, at)` is the one shared way for a scene to show a Helper Drone (the idea's "one shared helper"): it makes a `HelperDrone` in the scene's fake level with `scene.world().createEntity`, placed with `moveTo` so its old position is its place too and it does not fly in from the origin. A drone's own `tick` returns at once off a `ServerLevel`, so none of its logic runs there: what a scene shows of it is where it hovers and its idle animation (GeckoLib).
+- The Charging Pad scene has one hovering just over the pad from its first caption on, and that caption now points at the drone.
+- Docs: "Ponder scenes" in `docs/design/machines-and-materials.md` says how to show a drone, and the (i077) line of `docs/approved-ideas.md` is gone.
+- Seen in a game (the headless client, `quick.sh ponder void_reclaimer:charging_pad`, a shot every 3 seconds): the drone from the first caption to the last, the three captions as before, and nothing in the log from it.
+
+## Known issues
+- The change is client-only and visual: no test runs it, and it was not fault-run. The contact sheet is stills three seconds apart, so the idle animation is not seen moving.
+- Only the Charging Pad's scene has a drone. The idea named the Station Core's scene and the drones' own scene as well: the station scene says nothing about drones, and the drones' own scene does not exist.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
