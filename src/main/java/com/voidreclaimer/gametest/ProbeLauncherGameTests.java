@@ -419,6 +419,44 @@ public final class ProbeLauncherGameTests {
         helper.succeed();
     }
 
+    /**
+     * A payload that can't be read, from a mod that has gone (an unknown item, or a known one with a gone mod's component), is kept as
+     * saved: the flight waits where it is, lands nothing, holds no chunk, and writes the payload back as it was.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPayloadThatCannotBeReadWaitsKeptAsSaved(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var ops = space.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        BlockPos target = new BlockPos(225_600, 300, 8);
+        java.util.List<ProbeFlight> waiting = new java.util.ArrayList<>();
+        for (boolean component : new boolean[] {false, true}) {
+            CompoundTag gone = com.voidreclaimer.debug.UnreadReadout.unreadableItem(component);
+            var saved = (CompoundTag) ProbeFlight.CODEC.encodeStart(ops, new ProbeFlight(UUID.randomUUID(), new ItemStack(Items.STICK),
+                    target.offset(component ? 16 : 0, 0, 0), java.util.Optional.empty(), space.getGameTime(), java.util.Optional.empty(), 0L)).getOrThrow();
+            saved.put("payload", gone.copy());
+            ProbeFlight read = ProbeFlight.CODEC.parse(ops, saved).getOrThrow();
+            helper.assertTrue(read.waitsUnread() && !read.delivered() && read.payload().isEmpty(), "a gone mod's payload read as " + read);
+            var again = (CompoundTag) ProbeFlight.CODEC.encodeStart(ops, read).getOrThrow();
+            helper.assertTrue(gone.equals(again.get("payload")), "it was written back as " + again.get("payload"));
+            waiting.add(read);
+        }
+        var flights = new java.util.ArrayList<>(ProbeFlights.of(space));
+        flights.addAll(waiting);
+        space.setData(com.voidreclaimer.registry.ModAttachments.PROBE_FLIGHTS, java.util.List.copyOf(flights));
+        helper.startSequence()
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    for (ProbeFlight each : waiting) {
+                        var now = ProbeFlights.of(space).stream().filter(flight -> flight.id().equals(each.id())).findFirst().orElse(null);
+                        helper.assertTrue(now != null && now.waitsUnread() && now.spot().isEmpty(), "it moved on as " + now);
+                        helper.assertFalse(space.isLoaded(each.target()), "it holds the chunk at " + each.target().toShortString());
+                    }
+                    ProbeFlights.forget(space, target);
+                    ProbeFlights.forget(space, target.offset(16, 0, 0));
+                })
+                .thenSucceed();
+    }
+
     /** Forge Energy goes in up to its buffer, and funnels reach its payload and casings but not its coils. */
     @GameTest(template = "empty")
     public static void aLauncherTakesPowerAndItems(GameTestHelper helper) {

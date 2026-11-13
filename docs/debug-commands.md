@@ -135,7 +135,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `debug railguns` | Every crate in flight in this level: its Catcher, its stacks and its stage, from ticks left to when its row is safe to drop |
 | `debug crates` | Every Cargo Crate in this level, loaded or not, from where it was last seen (`railgun/CrateList`): its stacks and who it is for |
 | `debug railguns hurry` | Makes them all arrive now |
-| `debug probes` | Every probe in this level: where it is aimed, what it carries, how far along it is |
+| `debug probes` | Every probe in this level: where it is aimed, what it carries, how far along it is; one whose payload can't be read (a missing mod) says it is waiting and names the saved item id |
 | `debug probes hurry` | Lands them all now, and lets go of any chunk they still hold |
 | `debug spires` | The assembled Terraforming Spire towers the server sees in this level, nearest first: where, sector, at work or idle, how far (`debug/SpiresReadout`). It is the list the Planetary Grid is drawn from, so only towers in loaded chunks |
 | `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, how long until the next house and tribute, and any cells with something in the way of its ghost |

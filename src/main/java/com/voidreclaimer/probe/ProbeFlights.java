@@ -119,6 +119,13 @@ public final class ProbeFlights {
     /** One tick of {@code flight}: what it is now, or null when it is over. */
     @Nullable
     private static ProbeFlight step(ServerLevel level, ProbeFlight flight, long now) {
+        if (flight.waitsUnread()) {
+            // Before anything else, and holding no chunk: it can wait for its mod as long as it takes, and goes on when it reads again.
+            if (now % REFUSED_LOG_TICKS == 0L) {
+                LOGGER.warn("A probe aimed at {} carries something that can't be read (a missing mod?): it waits, kept as saved", flight.target());
+            }
+            return flight;
+        }
         if (now < flight.landsAt()) {
             return flight;
         }
