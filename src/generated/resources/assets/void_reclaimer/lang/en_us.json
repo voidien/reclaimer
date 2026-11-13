@@ -2008,6 +2008,7 @@
   "tooltip.void_reclaimer.sensor_card.read": "Holds the Catcher at %s, %s, %s",
   "tooltip.void_reclaimer.tank": "%s mB %s",
   "upgrade.void_reclaimer.mechanical_drill.adjective": "Drilling",
+  "upgrade.void_reclaimer.ore_prospector.adjective": "Prospecting",
   "void_reclaimer.configuration.acidDrizzle": "Acid drizzle",
   "void_reclaimer.configuration.acidDrizzle.tooltip": "Acid Drizzle falls on ruined Earth outside restored sectors, and slowly wears body sections under the open sky.",
   "void_reclaimer.configuration.airshipPropellerFactor": "Airship propeller factor",

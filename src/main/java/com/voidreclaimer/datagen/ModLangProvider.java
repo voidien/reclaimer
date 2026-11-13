@@ -2005,6 +2005,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.mech_upper_arm", "A Mech upper arm. Attach it to the torso, then add a forearm.");
         // The word before "Turtle" in the name of a turtle that carries the Mechanical Drill (CC: Tweaked, CC track item 3).
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");
+        // The same for a turtle that carries the Ore Prospector (CC track item 3).
+        add("upgrade.void_reclaimer.ore_prospector.adjective", "Prospecting");
         add("replicator.void_reclaimer.description.mechanical_drill", "A tool module that breaks asteroid rock quickly and gives back its dust. You need it to mine asteroids.");
         add("replicator.void_reclaimer.description.metallic_grains", "Turns 8 metallic dust into 4 Metallic Grains, a raw material for the Metallic chain in Create machines.");
         add("replicator.void_reclaimer.description.nanite_swarm", "Builds blocks for you in empty space in front of you, for a little energy each.");
