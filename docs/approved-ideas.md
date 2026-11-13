@@ -28,7 +28,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Saves, code and extension points
 
 - (i034) **An event just before a pulse is paid,** so addons can change or cancel its cost, and a sector that reserves itself when a charge starts, which closes the two-tower gap.
-- (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps. Not built for now (2026-11-13): the T14 checked every static per-player map (Wear, CCEventBridge, BackupCores, Collectors, Outboxes, ObjectivesSync, Links, BodyUplink, ShipCrash, Fracture, Speedway, DebugAttractor, DebugStill), and each is cleared on logout or server stop except `Wear.GATHERED`, which is documented as harmless to lose. So the helper would tidy the code, not fix a leak. It stays here for your call (Running page row `n1113c-i112-not-built`).
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea): the body, a wreck's salvage and the Cargo Crate each keep unreadable stacks their own way; one helper in `ModCodecs` would keep them alike.
 - (i189) **Put an api type in front of the last game type still leaked (2026-11-07; three done 2026-11-12 and 2026-11-13).** `api.body.BodyParts` and `api.dust.DustView` now stand in front of `BodyData` and `DustData` (`API_VERSION` 2), and `OnlineSystems.Kind` moved into the api as `api.body.SystemKind` (`API_VERSION` 3). Left: `BodyStats`, which `BodyStatsEvent` hands out and takes (a record an addon builds to replace the stats, so it moves into the api rather than get an interface; 21 files). Then an addon can handle every api event against the api jar alone.
@@ -52,7 +51,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Tests and CI
 
-- (i016) **A second fault-free look at near-ghost clicks:** a lever, door, or the top of a Helm can't be used with the Swarm active near a ghost. A cleaner rule would need to know which blocks do something.
 - (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin.
 - (i029) **A repeatable singleplayer crash test:** a `tools/client-test` script doing what was done by hand here (link, `kill -9`, reload), because no GameTest can reach `level.dat`.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.

@@ -76,14 +76,19 @@ public final class ClientNaniteController {
         return player.level().getBlockState(pos).canBeReplaced() ? pos : null;
     }
 
-    /** A click near a ghost prints it rather than placing by hand, unless it is on something to use, such as a chest or the Monolith itself. */
+    /**
+     * A click near a ghost prints it rather than placing by hand, unless it is on something to use: a block entity (a chest, the Monolith
+     * itself), a block with a use of its own (a lever, a door, the top of a Helm) outside the ghost's own cells ({@link GhostPrint#usedByHand}),
+     * or a menu.
+     */
     private static boolean printing(Minecraft mc, LocalPlayer player) {
-        if (!naniteActive(player) || GhostPrint.near(player) == null) {
+        net.minecraft.world.level.block.entity.BlockEntity ghost = naniteActive(player) ? GhostPrint.near(player) : null;
+        if (ghost == null) {
             return false;
         }
         if (mc.hitResult instanceof BlockHitResult hit) {
             BlockState state = player.level().getBlockState(hit.getBlockPos());
-            return !state.hasBlockEntity() && state.getMenuProvider(player.level(), hit.getBlockPos()) == null;
+            return !GhostPrint.usedByHand(player.level(), hit.getBlockPos(), state, ghost) && state.getMenuProvider(player.level(), hit.getBlockPos()) == null;
         }
         return true;
     }
