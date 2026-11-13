@@ -679,6 +679,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - None.
 - The waiting line's words ("Not on your list: waiting for a slot (place N in line), as 3 cores are listed") and the three CC names are mine (default). Also on the Running page (`n1112z-core-waiting-line`).
 - 6,000 is my default for the pad's buffer (the smallest round number that holds one drone's trip). Also on the Running page (`n1112z-pad-buffer`).
+- None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4967,6 +4968,11 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 ## A Charging Pad holds enough to charge one drone: the buffer default is 6,000 FE (i012; 2026-11-12)
 - The T14 measured that a pad's 4,000 FE won't fill one drone from where it goes home (20%) to where it goes back to work (90%): that trip costs about 5,600 FE, so a pad that is not fed, on a base the sun can't reach, gave up partway. `helper.padFeBuffer` now defaults to 6,000, the smallest round number that holds the whole trip at the defaults. A config file written before this keeps its 4,000 until its `padFeBuffer` line is deleted (the config's tooltip says "Default: 6000").
 - `ChargingPadDefaultsTest` works the trip out from the other defaults (70% of a 2,400 battery is 1,680 charge, at 3 a tick for 560 ticks, at 10 Forge Energy a tick: 5,600) and says the buffer holds it. If someone changes one of those defaults, it fails and says what a pad should hold now. 3 faults caught (the buffer back to 4,000, the charge rate, the share a drone goes back to work at).
+
+## The full CI on c27e16e1 is green in 846 s (2026-11-12)
+- Six code merges since the last full CI (3e7b5b77): First Green's log (8578ac83), `debug clamp` and `debug dock` (cc2b38c2), `debug speedcheck` (faa788ad), the Levitite Blend's JEI note with the translation-key test (6fa43365), a waiting Backup Core's place in line (19b60e28) and the Charging Pad's 6,000 FE buffer (c27e16e1). Two merges of tests alone (the GameTest config batches, 02a83ef6, and the cleared-areas test reading `clearArea`, 0cdce239) do not count. The run was on `c27e16e1` on the Omen, started from the `reclaimer-w2` worktree at 21:29: the build and unit tests (20 s), the tool tests, both GameTest suites with real chunk saves (177 s and 76 s), datagen up to date, and the 31 main restart tests in two lanes (559 s). `HANDOFF.md` says so, and its merge counter is 0 again.
+- The run was due straight away, not at ten merges: the waiting Backup Core's place in line (19b60e28) adds one saved field to the Backup Core block (`place`, written by `saveAdditional`, read as 0 when an older save has none). It is the only change among the six that touches saved data.
+- Not checked: loading a world saved before these changes. The CI only makes fresh worlds; the one new saved field reads as 0 when it is missing (`tag.getInt`), and the speed-check counts live on a player attachment built without a codec, so they are never saved.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
