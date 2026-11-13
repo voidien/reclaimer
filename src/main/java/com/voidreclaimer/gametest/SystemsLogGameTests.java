@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.api.body.SystemKind;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.BodyData;
@@ -9,7 +10,6 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.OnlineSystems;
 import com.voidreclaimer.body.OnlineSystems.Entry;
-import com.voidreclaimer.body.OnlineSystems.Kind;
 import com.voidreclaimer.body.SystemsLog;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
@@ -55,14 +55,14 @@ public final class SystemsLogGameTests {
         player.tickCount++;
         player.doTick();
         ResourceLocation drone = BuiltinBodies.DRONE_SIZE.location();
-        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, drone))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(SystemKind.FRAME, drone))),
                 "the first look logs the frame alone: " + SystemsLog.data(player));
 
         fitSensor(helper, player, ModItems.DUST_SENSOR.get());
         SystemsLog.check(player);
         OnlineSystems fitted = SystemsLog.data(player);
         ResourceLocation scanner = BuiltInRegistries.ITEM.getKey(ModItems.DUST_SENSOR.get());
-        helper.assertTrue(fitted.untimed().equals(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.SENSOR, scanner))),
+        helper.assertTrue(fitted.untimed().equals(List.of(new Entry(SystemKind.FRAME, drone), new Entry(SystemKind.SENSOR, scanner))),
                 "a sensor fitted is logged after the frame: " + fitted);
         // Each entry carries the game time of the look that logged it (i004), and the rejoin below must bring the times back.
         long now = player.serverLevel().getGameTime();
@@ -74,15 +74,15 @@ public final class SystemsLogGameTests {
         Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
         SystemsLog.check(player);
         ResourceLocation mech = BuiltinBodies.MECH_SIZE.location();
-        helper.assertTrue(SystemsLog.data(player).has(Kind.FRAME, mech), "a new frame size is not logged: " + SystemsLog.data(player));
-        helper.assertTrue(SystemsLog.data(player).has(Kind.SENSOR, scanner), "a sensor no longer fitted left the log");
+        helper.assertTrue(SystemsLog.data(player).has(SystemKind.FRAME, mech), "a new frame size is not logged: " + SystemsLog.data(player));
+        helper.assertTrue(SystemsLog.data(player).has(SystemKind.SENSOR, scanner), "a sensor no longer fitted left the log");
 
         // A half of a Titan is logged by its size class, the titan, never by the half's own chassis.
         Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN_DRIVE));
         SystemsLog.check(player);
-        helper.assertTrue(SystemsLog.data(player).has(Kind.FRAME, BuiltinBodies.TITAN_SIZE.location()),
+        helper.assertTrue(SystemsLog.data(player).has(SystemKind.FRAME, BuiltinBodies.TITAN_SIZE.location()),
                 "the Titan's drive half did not log the titan: " + SystemsLog.data(player));
-        helper.assertTrue(!SystemsLog.data(player).has(Kind.FRAME, BuiltinBodies.TITAN_DRIVE.location()),
+        helper.assertTrue(!SystemsLog.data(player).has(SystemKind.FRAME, BuiltinBodies.TITAN_DRIVE.location()),
                 "the Titan's drive half logged its chassis: " + SystemsLog.data(player));
         // Each new entry fired its event once, in the log's order.
         List<String> fired = SystemsLog.data(player).online().stream().map(e -> e.kind().getSerializedName() + " " + e.id()).toList();
@@ -90,7 +90,7 @@ public final class SystemsLogGameTests {
                 "the events were " + TestEventListeners.ONLINE.get(player.getUUID()) + ", the log " + fired);
 
         List<Entry> withGone = new ArrayList<>(SystemsLog.data(player).online());
-        withGone.add(new Entry(Kind.SENSOR, GONE));
+        withGone.add(new Entry(SystemKind.SENSOR, GONE));
         OnlineSystems saved = new OnlineSystems(withGone);
         player.setData(ModAttachments.ONLINE_SYSTEMS, saved);
         ServerPlayer back = TestPlayers.rejoin(helper, player);
@@ -113,8 +113,8 @@ public final class SystemsLogGameTests {
         Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
         ResourceLocation drone = BuiltinBodies.DRONE_SIZE.location();
         ResourceLocation mech = BuiltinBodies.MECH_SIZE.location();
-        player.setData(ModAttachments.ONLINE_SYSTEMS, new OnlineSystems(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.FRAME, mech),
-                new Entry(Kind.SENSOR, GONE))));
+        player.setData(ModAttachments.ONLINE_SYSTEMS, new OnlineSystems(List.of(new Entry(SystemKind.FRAME, drone), new Entry(SystemKind.FRAME, mech),
+                new Entry(SystemKind.SENSOR, GONE))));
         TestEventListeners.ONLINE.remove(player.getUUID());
         var source = player.createCommandSourceStack().withSuppressedOutput().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
         var commands = player.getServer().getCommands();
@@ -128,16 +128,16 @@ public final class SystemsLogGameTests {
         result[0] = -1;
         commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + GONE);
         helper.assertTrue(result[0] == 1, "forgetting a logged id returned " + result[0]);
-        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.FRAME, mech))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(SystemKind.FRAME, drone), new Entry(SystemKind.FRAME, mech))),
                 "forget left " + SystemsLog.data(player));
         commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + GONE);
         helper.assertTrue(result[0] == 0, "forgetting an id the log does not hold returned " + result[0]);
 
         // The body's own frame, forgotten, is logged again by the next look, at the end, with its event.
         commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + drone);
-        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, mech))), "forget left " + SystemsLog.data(player));
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(SystemKind.FRAME, mech))), "forget left " + SystemsLog.data(player));
         SystemsLog.check(player);
-        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, mech), new Entry(Kind.FRAME, drone))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(SystemKind.FRAME, mech), new Entry(SystemKind.FRAME, drone))),
                 "the look after a forget gave " + SystemsLog.data(player));
         helper.assertTrue(List.of("frame " + drone).equals(TestEventListeners.ONLINE.get(player.getUUID())),
                 "the events after a forget were " + TestEventListeners.ONLINE.get(player.getUUID()));
@@ -146,7 +146,7 @@ public final class SystemsLogGameTests {
         helper.assertTrue(result[0] == 2, "clear returned " + result[0] + " for a log of 2");
         helper.assertTrue(SystemsLog.data(player).online().isEmpty(), "clear left " + SystemsLog.data(player));
         SystemsLog.check(player);
-        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, drone))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(SystemKind.FRAME, drone))),
                 "the look after a clear gave " + SystemsLog.data(player));
         TestPlayers.remove(player);
         helper.succeed();

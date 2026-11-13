@@ -70,12 +70,12 @@ class BootLogTest {
     void aFrameRowFallsBackToTheFrameLineAndASensorWithNoLineHasNoRow() {
         Set<String> known = Set.of("item.void_reclaimer.wreck_finder.online", "body.void_reclaimer.size.titan.online", SystemsBoot.FRAME_LOG);
         assertEquals("body.addon.size.cruiser", SystemsBoot.frameId(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("addon", "cruiser")));
-        assertEquals(SystemsBoot.FRAME_LOG, SystemsBoot.rowKey(com.voidreclaimer.body.OnlineSystems.Kind.FRAME, "body.addon.size.cruiser", known::contains));
+        assertEquals(SystemsBoot.FRAME_LOG, SystemsBoot.rowKey(com.voidreclaimer.api.body.SystemKind.FRAME, "body.addon.size.cruiser", known::contains));
         assertEquals("body.void_reclaimer.size.titan.online",
-                SystemsBoot.rowKey(com.voidreclaimer.body.OnlineSystems.Kind.FRAME, "body.void_reclaimer.size.titan", known::contains), "a frame's own line wins");
+                SystemsBoot.rowKey(com.voidreclaimer.api.body.SystemKind.FRAME, "body.void_reclaimer.size.titan", known::contains), "a frame's own line wins");
         assertEquals("item.void_reclaimer.wreck_finder.online",
-                SystemsBoot.rowKey(com.voidreclaimer.body.OnlineSystems.Kind.SENSOR, "item.void_reclaimer.wreck_finder", known::contains));
-        assertNull(SystemsBoot.rowKey(com.voidreclaimer.body.OnlineSystems.Kind.SENSOR, "item.addon.radar", known::contains),
+                SystemsBoot.rowKey(com.voidreclaimer.api.body.SystemKind.SENSOR, "item.void_reclaimer.wreck_finder", known::contains));
+        assertNull(SystemsBoot.rowKey(com.voidreclaimer.api.body.SystemKind.SENSOR, "item.addon.radar", known::contains),
                 "an addon's sensor with no line has no row, and no frame line");
     }
 

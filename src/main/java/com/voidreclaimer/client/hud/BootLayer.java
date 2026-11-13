@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SizeClass;
+import com.voidreclaimer.api.body.SystemKind;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.OnlineSystems;
@@ -115,7 +116,7 @@ public final class BootLayer {
     public static Row row(RegistryAccess access, OnlineSystems.Entry entry) {
         Component name;
         String descriptionId;
-        if (entry.kind() == OnlineSystems.Kind.FRAME) {
+        if (entry.kind() == SystemKind.FRAME) {
             SizeClass size = OrderedRegistry.get(access, VoidReclaimerRegistries.SIZE_CLASS, ResourceKey.create(VoidReclaimerRegistries.SIZE_CLASS, entry.id()));
             if (size == null) {
                 return null;

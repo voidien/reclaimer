@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.voidreclaimer.api.body.SystemKind;
 import com.voidreclaimer.body.OnlineSystems.Entry;
-import com.voidreclaimer.body.OnlineSystems.Kind;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -34,7 +34,7 @@ class OnlineSystemsTest {
     @Test
     void theFirstLookLogsTheFrameThenItsSensorsInOrder() {
         OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(RELIC_SCANNER, DUST_SENSOR), 0L);
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, RELIC_SCANNER), new Entry(Kind.SENSOR, DUST_SENSOR)),
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE), new Entry(SystemKind.SENSOR, RELIC_SCANNER), new Entry(SystemKind.SENSOR, DUST_SENSOR)),
                 log.online());
     }
 
@@ -44,17 +44,17 @@ class OnlineSystemsTest {
         assertSame(log, log.after(DRONE, List.of(DUST_SENSOR), 0L), "the same body again logs nothing");
         assertSame(log, log.after(DRONE, List.of(), 0L), "a sensor taken off stays logged");
         OnlineSystems more = log.after(MECH, List.of(DUST_SENSOR, RELIC_SCANNER), 0L);
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, DUST_SENSOR), new Entry(Kind.FRAME, MECH),
-                new Entry(Kind.SENSOR, RELIC_SCANNER)), more.online());
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE), new Entry(SystemKind.SENSOR, DUST_SENSOR), new Entry(SystemKind.FRAME, MECH),
+                new Entry(SystemKind.SENSOR, RELIC_SCANNER)), more.online());
         assertSame(more, more.after(DRONE, List.of(RELIC_SCANNER), 0L), "back to a frame logged before: first time ever, not per session");
-        assertTrue(more.has(Kind.FRAME, MECH));
-        assertFalse(more.has(Kind.SENSOR, MECH), "a frame and a sensor with the same id are two systems");
+        assertTrue(more.has(SystemKind.FRAME, MECH));
+        assertFalse(more.has(SystemKind.SENSOR, MECH), "a frame and a sensor with the same id are two systems");
     }
 
     @Test
     void aBareIdIsOursAndAnIdNothingHasIsKept() {
         OnlineSystems log = read("{\"online\": [{\"kind\": \"frame\", \"id\": \"drone\"}, {\"kind\": \"sensor\", \"id\": \"some_pack:gone_sensor\"}]}");
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, GONE)), log.online(),
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE), new Entry(SystemKind.SENSOR, GONE)), log.online(),
                 "a bare id is ours; a sensor no pack has any more is kept, in order");
         assertEquals(log, read(OnlineSystems.CODEC.encodeStart(JsonOps.INSTANCE, log).getOrThrow().toString()), "the save reads back");
     }
@@ -62,20 +62,20 @@ class OnlineSystemsTest {
     @Test
     void anEntryThatCannotBeReadCostsOnlyItself() {
         OnlineSystems log = read("{\"online\": [{\"kind\": \"warp_drive\", \"id\": \"drone\"}, {\"kind\": \"sensor\", \"id\": \"dust_sensor\"}]}");
-        assertEquals(List.of(new Entry(Kind.SENSOR, DUST_SENSOR)), log.online());
+        assertEquals(List.of(new Entry(SystemKind.SENSOR, DUST_SENSOR)), log.online());
     }
 
     @Test
     void aNewSystemTakesTheTimeOfTheLookAndAnOldOneKeepsItsOwn() {
         OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(DUST_SENSOR), 400L);
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE, 400L), new Entry(Kind.SENSOR, DUST_SENSOR, 400L)), log.online());
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE, 400L), new Entry(SystemKind.SENSOR, DUST_SENSOR, 400L)), log.online());
         assertSame(log, log.after(DRONE, List.of(DUST_SENSOR), 900L), "a later look at the same body logs nothing again");
         OnlineSystems more = log.after(MECH, List.of(DUST_SENSOR), 900L);
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE, 400L), new Entry(Kind.SENSOR, DUST_SENSOR, 400L), new Entry(Kind.FRAME, MECH, 900L)),
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE, 400L), new Entry(SystemKind.SENSOR, DUST_SENSOR, 400L), new Entry(SystemKind.FRAME, MECH, 900L)),
                 more.online(), "only the new frame takes the later time");
-        assertTrue(more.has(Kind.FRAME, DRONE), "the time is no part of which system it is");
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, DUST_SENSOR), new Entry(Kind.FRAME, MECH)), more.untimed());
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE, 400L), new Entry(Kind.FRAME, MECH, 900L)), more.without(DUST_SENSOR).online());
+        assertTrue(more.has(SystemKind.FRAME, DRONE), "the time is no part of which system it is");
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE), new Entry(SystemKind.SENSOR, DUST_SENSOR), new Entry(SystemKind.FRAME, MECH)), more.untimed());
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE, 400L), new Entry(SystemKind.FRAME, MECH, 900L)), more.without(DUST_SENSOR).online());
     }
 
     @Test
@@ -94,6 +94,16 @@ class OnlineSystemsTest {
         assertEquals(timed, OnlineSystems.STREAM_CODEC.decode(buf), "the synced copy carries the times");
     }
 
+    /** {@link SystemKind} is saved by its name and synced by its order, so neither may change (it moved into the api on 2026-11-13, i189). */
+    @Test
+    void aSystemKindKeepsItsSavedNameAndItsPlaceOnTheWire() {
+        assertEquals(List.of("frame", "sensor"), java.util.Arrays.stream(SystemKind.values()).map(SystemKind::getSerializedName).toList());
+        assertEquals(List.of(new Entry(SystemKind.SENSOR, DUST_SENSOR)), read("{\"online\": [{\"kind\": \"sensor\", \"id\": \"dust_sensor\"}]}").online());
+        ByteBuf buf = Unpooled.buffer();
+        SystemKind.STREAM_CODEC.encode(buf, SystemKind.SENSOR);
+        assertEquals(1, net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf), "a sensor is sent as 1");
+    }
+
     @Test
     void anOldSaveWithoutTheLogReadsAsEmpty() {
         assertEquals(OnlineSystems.EMPTY, read("{}"));
@@ -110,10 +120,10 @@ class OnlineSystemsTest {
     @Test
     void forgettingAnIdTakesItsEntriesAndKeepsTheOrderOfTheRest() {
         OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(RELIC_SCANNER, DUST_SENSOR), 0L);
-        assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, DUST_SENSOR)), log.without(RELIC_SCANNER).online());
+        assertEquals(List.of(new Entry(SystemKind.FRAME, DRONE), new Entry(SystemKind.SENSOR, DUST_SENSOR)), log.without(RELIC_SCANNER).online());
         assertSame(log, log.without(GONE));
         // What was forgotten is logged again by the next look, at the end, as the first time.
-        assertEquals(List.of(new Entry(Kind.SENSOR, RELIC_SCANNER), new Entry(Kind.SENSOR, DUST_SENSOR), new Entry(Kind.FRAME, DRONE)),
+        assertEquals(List.of(new Entry(SystemKind.SENSOR, RELIC_SCANNER), new Entry(SystemKind.SENSOR, DUST_SENSOR), new Entry(SystemKind.FRAME, DRONE)),
                 log.without(DRONE).after(DRONE, List.of(), 0L).online());
     }
 }
