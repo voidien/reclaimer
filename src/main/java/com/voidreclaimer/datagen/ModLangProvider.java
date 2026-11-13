@@ -24,6 +24,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.gravity", "GRAV %s g");
+        add("hud.void_reclaimer.g_force", "G-FORCE %s g");
+        add("hud.void_reclaimer.g_force.short", "G %s g");
         add("hud.void_reclaimer.orbit", "ORBIT: %s to stop");
         add("hud.void_reclaimer.orbit.short", "ORBIT");
         add("hud.void_reclaimer.falling_fast", "FALLING");
@@ -766,6 +768,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.none", "not set (sneak-use on an inventory)");
         add("message.void_reclaimer.helper.source_set", "Source set: %s %s %s. Sneak-use the destination next.");
         add("message.void_reclaimer.helper.destination_set", "Destination set: %s %s %s. Release the drone.");
+        add("message.void_reclaimer.helper.links_dropped", "Its old links were in another dimension, so they are dropped: the job starts again here.");
+        add("message.void_reclaimer.helper.other_dimension", "Its links are in another dimension. Sneak-use a container here to link it again.");
         add("message.void_reclaimer.helper.not_a_container", "That block holds no items and is not asteroid rock.");
         add("message.void_reclaimer.helper.picked_up", "Helper Drone taken back.");
         add("message.void_reclaimer.helper.empty", "nothing");
@@ -823,6 +827,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.acid_drizzle", "Acid Drizzle falls");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
+        add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
 
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
         add("key.void_reclaimer.recall", "Tether Recall (hold)");
@@ -1517,15 +1522,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.chemical_thruster.header", "Pushing a Vessel with a Chemical Thruster");
         add("void_reclaimer.ponder.chemical_thruster.text_1", "A Chemical Thruster pushes the vessel it is built into, away from its nozzle");
         add("void_reclaimer.ponder.chemical_thruster.text_2", "It needs a shaft turning at its back");
-        add("void_reclaimer.ponder.chemical_thruster.text_3", "Pipes fill it with fuel");
+        add("void_reclaimer.ponder.chemical_thruster.text_3", "Pumped pipes fill it with fuel");
         add("void_reclaimer.ponder.chemical_thruster.text_4", "Redstone opens the throttle: the stronger the signal, the harder it pushes");
         add("void_reclaimer.ponder.chemical_thruster.text_5", "A pilot at a Helm sets the throttle too, and off-centre it also turns the vessel");
         add("void_reclaimer.ponder.electrolyzer.header", "Splitting Water with the Electrolyzer");
         add("void_reclaimer.ponder.electrolyzer.text_1", "The Electrolyzer runs from a shaft through two opposite sides");
         add("void_reclaimer.ponder.electrolyzer.text_2", "The faster the shaft turns, the faster it works");
-        add("void_reclaimer.ponder.electrolyzer.text_3", "Pipes fill it with Water");
+        add("void_reclaimer.ponder.electrolyzer.text_3", "Pumped pipes fill it with Water");
         add("void_reclaimer.ponder.electrolyzer.text_4", "Each cycle splits the Water into Oxygen Gas and twice as much Hydrogen Gas");
-        add("void_reclaimer.ponder.electrolyzer.text_5", "Pipes draw the gases off. If they aren't drawn off, it stops when it is full");
+        add("void_reclaimer.ponder.electrolyzer.text_5", "Pumped pipes draw the gases off. If they aren't drawn off, it stops when it is full");
         add("milestone.void_reclaimer.restoration", "Restoration");
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");

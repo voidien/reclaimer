@@ -33,6 +33,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.PROBE_PAYLOADS).add(ModItems.DRONE_SHELL.get(), ModItems.MECH_SHELL.get(), ModItems.SHIP_SHELL.get(), ModItems.SHUTTLE_SHELL.get(), ModItems.RELAY.get());
         tag(ModTags.PROBE_CASINGS).add(ModItems.PROBE_CASING.get());
         tag(ModTags.LAUNCHER_COILS).add(ModItems.LAUNCHER_COIL.get());
+        tag(ModTags.TIER4_CORES).add(ModItems.CORE_MK4.get());
         tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
         tag(ModTags.HEATER_FUEL).add(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get());

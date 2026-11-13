@@ -1,0 +1,10 @@
+[Unit]
+Description=Void Reclaimer ship-cost bench, Sundays at 03:00
+
+[Timer]
+OnCalendar=Sun *-*-* 03:00:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

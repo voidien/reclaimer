@@ -278,6 +278,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Bring kept stacks back on a tick,** as the Fabricator's `bringBackReadable` does, not only at the next load, once their mod is back and there is room (the reviewer's idea).
 - **Sneak-use with an empty hand takes an ion shield out** of a Relay or an Uplink Seat, without breaking it (the reviewer's idea).
 - Run the six cases above once a week (i088) and add a row to the baseline when a change touches Sable, ships or stations; a script that appends the `BENCH` summary lines to a file under `docs/` would make it a one-line job. Not built; say if you want it.
+- **Ships that cross clash on the merge counter.** Every ship that overlaps another fails at `land.sh` on the HANDOFF.md merge-counter line, since both sides bump it; the T14 lost three ~10-minute ships that way on 2026-11-13. Keeping the counter in a file git can merge on its own, or working it out from `git log`, would stop it (the T14's idea).
+- **A failed ship leaves its own commits on the branch.** After `tools/ship.sh` fails, "Fold the progress notes" and "HANDOFF: the merge counter" stay on the branch, and an `--amend` then lands on the wrong commit. `ship.sh` could reset them away on failure, or say so in its last line.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -288,24 +290,14 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **The mark and where unread items show.** Default taken: in the same table as the rest, named `unread <id>` with their count, so `link census` before and after a mod is removed shows them moving from the readable names to `unread` ones. A separate line for them would be the other way.
 - **A job that can't be read counts its readable items as unread too.** Default taken, since the whole job is kept as saved and nothing in the game sees it.
 - **The drone only hovers.** Default taken: it stands over the pad for the whole scene. A drone that flies in, docks and shows a charge would say more about the pad, and needs the scene to drive its position (`modifyEntity`) and a charging mark; the helper is where that would go.
-- None.
 - First Green's log has placeholder words, written by me (default): the owner may supply their own. Also on the Running page (`n1112z-first-green-log`).
-- None.
-- None.
 - The Levitite Blend gets a JEI note and no recipe change (default: the smaller of the two the idea names). Also on the Running page (`n1112z-levitite-note`).
-- None.
-- None.
 - The waiting line's words ("Not on your list: waiting for a slot (place N in line), as 3 cores are listed") and the three CC names are mine (default). Also on the Running page (`n1112z-core-waiting-line`).
 - 6,000 is my default for the pad's buffer (the smallest round number that holds one drone's trip). Also on the Running page (`n1112z-pad-buffer`).
-- None.
 - `quick.sh start` and `window` refuse beside a heavy job and do not hold the lock while the client is up (default: the half of i180 that cannot hold a verify up forever). Also on the Running page (`n1112z-quick-idle`).
 - How the Levitite Blend can be fed by a hopper (default: recipes unchanged, the JEI note stands). Also on the Running page (`n1112z-levitite-design`).
 - Whether the waiting Backup Core's line stays at 79 characters (default: it stays, as you chose; the shorter line is ready on a local branch). Also on the Running page (`n1112z-waiting-line-width`).
 - The Levitite Blend's JEI note says to put the powder in first and the recipes stay as they are (default: the smaller of the ways to answer "a hopper can feed it"; the recipe change is the row `n1112z-levitite-design` on the Running page).
-- None.
-- None.
-- None.
-- None.
 - The words that make a merge "due now" (saved data: `CompoundTag`, `ListTag`, `SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`, `NbtOps`, `NbtUtils`; chunks: `TicketType`, `ForcedChunk`, `setChunkForced`, region tickets, `LevelChunk`, `ChunkAccess`, `ChunkMap`) are my default: wide enough to catch a save change, narrow enough that datapack codecs do not count. Also on the Running page.
 - **The `docked` end is kept 10 seconds for the restarted computer.** Built: 200 ticks, a constant (`CCEventBridge.DOCKED_END_HELD_TICKS`), handed to the first `listen()` on the docked Helm. Other choices: not at all, scripts read `isDocked()` (as before); a config value; or keeping the computer's listener across the move, which CC does not allow since it makes a new computer instance.
 - **`getMovedTo()` on `HelmAutopilotEndedEvent`** is new public API beyond the one `ShipDockedEvent` getter that was agreed. It is how the CC side learns the new place without knowing of clamps. The other choice: the bridge works it out itself from `ShipDockedEvent`, with the two events' order to get right.
@@ -318,13 +310,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **An old Titan runs at tier 1 after it loads** (a Mk I in its neck, and the weakest core sets the tier) until a Mk IV replaces it; parts already on it keep working, but no new tier-2-or-higher part goes on. That follows your "a Mk I core" and "the weakest core". Other option: an old Titan gets a copy of its saucer's core instead (a free Mk IV).
 - **The neck is lighter by the second core's mass** (1.6, from 3 to 1.4), so a whole Titan keeps your 12 s half turn; a hand-built Titan whose neck has no core yet turns a little faster until one goes in. Other option: keep the neck at 3, and the Titan turns in about 12.4 s.
 - **How the Dyson Sphere adds to two cores:** weighted by each core's sunlight, so each gains what it would alone (you said only that the sunlight rates add up).
-None.
-None.
-None.
-None.
 - **i112, one per-player cache helper:** the T14 found every static per-player map already cleared on logout or server stop, except `Wear.GATHERED`, which is harmless to lose. Default: not built; the line stays in "Build it" with the finding. Say if you still want it as a tidy-up. (Running page row `n1113c-i112-not-built`)
-None.
-None.
 - **The program's name is `dock`, at the ROM's top level** (`/rom/programs/dock.lua`), so it is typed as `dock`. Another mod with a ROM `dock` would clash; a `void_reclaimer` subfolder would need an autorun file to add it to the shell's path. Default: `dock`. (Running page row to add: `n1113d-dock-name`)
 - **i135 is a guard in `tools/ship.sh`, not a change to the handoff mod.** The mod is shared by every project; the guard holds whatever a handoff or a reminder says. Running page row `n1113e-i135-guard`.
 - **The name `SystemKind`** (beside `ModuleKind` in `api.body`), for what was `OnlineSystems.Kind`. Default: `SystemKind`. Running page row `n1113f-system-kind-name`.
@@ -346,6 +332,20 @@ None.
 - **How a player pins without a computer.** Default taken: only CC (and the debug command). An in-world way (say, sneak-use with a wrench on the projector, then on the block) needs a gesture of its own. Running page row `n1113k-i036-pin-cc-only`.
 - **A pinned block that is gone shows nothing** rather than falling back to the nearest, so a readout never quietly switches machines. Same row.
 - **`ci_due.py` and `debug/` (2026-11-13, the T14):** the idea in "Ideas for the owner" said to leave `debug/` out of the saved-data words. Default taken alone: leave out only the loose NBT words there, keep the words that store something (`SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`) and the chunk words. Easy to widen or revert: one regular expression in `tools/ci_due.py`.
+- **The Module Wheel's key (2026-11-13, default taken alone):** the wheel moved from Left Alt to the key under Esc (grave accent), so Left Alt is only Free Look and free look works on bodies with tool mounts. Other choices: a mouse button (middle is the orbit camera's old key), Left Alt for the wheel and Free Look moved instead, or a modifier pair such as Ctrl+Q. The default is reversible: one constant in `ModKeyMappings`.
+- **The README's burner line (2026-11-13):** the owner asked for the Aeronautics hot-air number (i040) under "Recommended settings" and in `docs/pack/defaultconfigs/aeronautics-server.toml`. The T14 has not measured it yet, so the README names the setting (`hotAirStrength`, checked in Aeronautics 1.3.2's server config) and says a value will follow. The number, and the pack's default config file, go in when the T14 sends it, in their own small PR.
+- **Crashes would hurt from 2.4 blocks a second (2026-11-13, default taken alone, no code yet):** the owner's numbers (30 g at once, a crash spread over 1/20 tick) make a hit hurt from 2.4 blocks a second, where today it hurts from 5 (`crash.safeSpeed`). The default for the harm PR is to follow the owner's numbers, both in config. To keep today's 5 blocks a second, the instant limit would be 62.5 g, or a crash would be spread over 1/10 of a tick.
+- **The dampener setting's default:** the owner chose "a setting chooses" whether the dampener's braking may hurt. The default for the harm PR is that it does not, Space Engineers' way (the calls page's lean). A dampener braking at a body's own 0.5 g never comes near the limit anyway; the setting matters only for strong brakes and for ships.
+- **Speed set in one tick:** a launch, a winch recall or a gravity field switched on reads as a spike. The default for the meter PR is to count it, like any other change of speed, and list each in the readout, so the harm PR can leave out what the owner wants left out.
+- **Where a free body is measured:** the default above is its own client, bounded on the server, because the server sees a client-moved body's positions in uneven bunches, and that jitter alone would read several g. The other way, measuring on the server and smoothing the positions, needs no new payload but smooths away short real spikes.
+- **Step 2 split in two (2026-11-13, default taken alone):** the server's meter first, then the client's measuring of a flying body with its payload, so the networking change is its own small PR. Nothing changes in what gets built.
+- **A change of over 16 blocks a tick in one tick is a teleport (2026-11-13, default taken alone):** it starts the track again rather than read as a spike. That change is 200 g, far past the 30 g limit at once, so only a crash that hard is missed by the meter (a body's crash still reads through its crash report); speed itself is never a jump. A launch, a winch recall or a gravity field switched on still read, as the plan's pending row says.
+- **Spikes from speed set in one tick (the maths PR's pending row):** counted, as that row's default says. The readout shows the peak and how many ticks ago it was, not its cause; naming the causes (a launch, a winch recall, a field switched on) waits for the harm step, if the owner wants any left out.
+- G-force 2b: how far a client's reading is believed. Default: what one tick of its own flight can do, plus 1 g of room (`GForce.REPORT_ROOM`); a crash still comes whole. A wall stop, landing, winch pull or ship push on a body its client flies reads as no more than that bound. Change: a larger room, or a config option.
+- G-force 2b: a client reports to the nearest 0.05 g, on each change and once a second while it is not 0 (`GForce.REPORT_STEP`, `REPORT_AGAIN_TICKS`). Change: a coarser step for fewer packets, or every tick.
+- **The HUD before the harm.** The plan's order was the harm (step 3) and then the HUD (step 4). I took the HUD first, since the plan says the body warns before it hurts, and the harm step wants a reviewer and a full CI that a stretch's end can't give. Nothing hurts yet either way. Default: the HUD's three PRs, then the harm.
+- **The G-force meter's form.** The owner's answer was "a meter above 5 g". I made it one line and a bar in the stack right of the hotbar, over the gravity felt: the reading held 2 s after a peak, the bar the held load against the held limit, cyan until the next PR colours it near a limit. Default: as built. At a Helm it takes the Leave Seat line's place while it shows, since the smallest screen has no room for both. Change: a dial, another place, a longer or shorter hold, the bar against the instant limit too, or a pilot's row dropped instead of Leave Seat.
+- **The G-force warning's form (step 4c).** The plan said a red edge and a sound near the limit, at 70% of either limit, dimmed with less flashing. I made the meter, its bar and the edge amber with a ▲ from 70%, then red with a ■ at the limit, so red keeps meaning "at the limit" (the style guide), and the edge a glow a sixteenth of the screen deep that pulses once a second. One tone as each level is reached, higher at the limit, re-armed under 60% and 90%; for now vanilla's note block bass, until the owner's UI sound set. Default: as built. Change: red from 70%, a thinner or thicker edge, no pulse, a different sound, other thresholds, or a tone that repeats while over the limit.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5206,6 +5206,141 @@ The two fixes on `forge/parked/client-check` (2026-11-01), parked "before moving
 
 ## Known issues
 - Neither has been looked at in a client since 2026-11-01: the drone's nose and the smoke at the barrel's mouth want a look with `tools/client-test/quick.sh`.
+
+## 2026-11-13: the Module Wheel moves off Left Alt (audit)
+The audit found that Left Alt was two keys away from a Helm: the body's Free Look (`fly_free_look`, built 2026-11-09) and the Module Wheel. `KeyDefaultsTest.KNOWN` listed the share as meant ("the wheel's screen stops the free look"), but that is the bug: on any body with tool mounts, holding Left Alt opened the wheel, and its open screen stopped the free look (`OrbitState.swings` lets go while a screen is open), so free look never worked on those bodies.
+- `ModKeyMappings.MODULE_WHEEL` defaults to the key under Esc (`GLFW_KEY_GRAVE_ACCENT`). Free Look keeps Left Alt, as in Space Engineers and as the owner's answer of 2026-11-09 has it. Every letter A to Z is already ours or vanilla's, and vanilla binds nothing to the grave key; the other mods' defaults were not checked one by one (NeoForge's Controls screen marks a clash red).
+- The `fly_free_look + module_wheel` row is gone from `KeyDefaultsTest.KNOWN`, so the test now fails if the two share a key again.
+- Comments in `ModKeyMappings`, `SeatKeyContext` and `ClientBodyController`, and the texts in `docs/design/ui.md` ("Keys"), `docs/design/body.md` ("Modules") and `docs/PLAYTEST.md`, now name the new key. The Codex's key tables read the binding, so they follow on their own.
+- A world played before keeps whatever its `options.txt` saved: a player who had the wheel on Left Alt still has it there until they rebind it (Controls, or the Codex's Controls chip).
+
+In-game check: on a body with a tool mount, hold Left Alt in flight. The view swings and the wheel stays shut. Hold the key under Esc and the wheel opens; let go and it picks the hovered tool.
+
+## 2026-11-13: a README (the audit's answer: write it)
+`README.md` at the root, for a player or a pack maker: what the mod is, the Minecraft and NeoForge versions, the required and optional mods with the version ranges the generated `neoforge.mods.toml` asks for (checked against it on 2026-11-13), the performance mods it is tested with (and Iris not), recommended settings (Jade's box), how to build from source, and the licence (`mod_license` in `gradle.properties`: All Rights Reserved).
+
+The version table is copied by hand. When a dependency range changes in `build.gradle`, the README's table changes in the same PR (`docs/toolchain.md` already has to).
+
+## 2026-11-13: G-force, step 1: the plan and the maths (`flight/GForce`)
+The owner's go of 2026-11-13: G-force next, the meter first. Their answers are in `docs/design/plans.md` ("G-force", 2026-11-05) and on the G-force calls page (https://claude.ai/artifact/NXznXTSMeYpgvyMHmNPpEU, all seven rows answered): read like an accelerometer; crashes folded in, a hit counting the speed lost as if spent over a twentieth of a tick; your body, a shell while linked, mobs and helper drones; it builds up and cools down like heat; the frame wears first, then parts at random; a setting chooses whether the dampener may hurt; a meter above 5 g, and a red edge and a sound near the limit; 10 g held or 30 g at once, in config.
+
+This PR adds only the pure maths, `flight/GForce`, with `GForceTest` (10 tests). Nothing in the game calls it yet.
+- `reading(before, now, pull)`: what an accelerometer reads over one tick, in g. 1 g is 0.08 blocks a tick squared, vanilla's gravity and a full Gravity Generator's pull. The change in velocity less the field's pull: a body held still on a deck under 1 g reads 1, one falling freely reads 0.
+- `impact(speedLost)`: a crash, the speed lost over 1/20 of a tick. A hit at 5 blocks a second reads 62.5 g. `speedForImpact` is its inverse: the owner's 30 g at once is a hit at 2.4 blocks a second.
+- `load(load, reading, rise, fall)`: the held load, like heat. It closes `rise` of the gap to a higher reading each tick and `fall` of the gap to a lower one. `share(seconds)` turns a time into that share, about two thirds of the way in that time. Five ticks at 25 g leave the load near 3 g; 11 g held passes 10 g after about 5 s (with a 2 s rise); 9 g never does.
+- `ticksToReach(reading, limit, rise)`: how long a steady reading takes to reach a limit, for the HUD's warning.
+- `over(value, limit)`: the share over a limit, for the harm.
+
+For scale: the starter drone's thrust is 0.375 g and its dampener 0.5 g, so flying a body alone never comes near the limits. Crashes, ships, launches and fields are what can.
+
+### The plan (one PR each, in this order)
+1. **This PR:** the maths and the plan.
+2. **The meter (`gforce-meter`):** measure, keep the load, show it in a debug readout. No harm yet.
+   - Who is measured, and where:
+     - **A free-flying body:** on its client, which moves it. The reading is the second difference of its own positions each tick, in the world's frame so a ship carrying it counts, less the field's pull (`space/GravityField`). The client sends one float a tick while the reading is over 1 g, and one 0 when it drops back (a new `GForcePayload`). The server takes the client's word only as far as the body could have gone: its thrust, brake and boost, the field's pull, and a carrying ship's own acceleration, as `BodyCrash` already bounds a crash report.
+     - **A held body, a seated body, a linked shell, mobs and helper drones:** on the server, which moves them, from the second difference of their positions.
+     - **A crash:** the speed `BodyCrash.heard` already settles, as `GForce.impact`.
+   - **The load:** a per-entity value that is never saved. It cools in seconds, so a reload that starts it at 0 loses nothing, and the save format does not change.
+   - **The debug readout:** `/void_reclaimer debug gforce [entity]`: the last reading, the load, the peak of the last 5 s, the two limits, and the ticks to the held limit at the current reading. It goes into `docs/debug-commands.md`.
+   - **Config:** `gforce.heldLimit` 10, `gforce.instantLimit` 30, `gforce.riseSeconds` 2, `gforce.fallSeconds` 3, `gforce.dampenerHurts`.
+3. **The harm (`gforce-harm`, reviewer agent; full CI after it, since it touches wear and health):**
+   - Over the held limit, or a reading over the instant limit: the frame wears first, then parts at random (`body/Wear`), then health.
+   - A crash goes through it: `BodyCrash` hands its impact to G-force on the same curve as now (`CrashRules.healthShare`, in g).
+   - Mobs and helper drones take plain damage.
+   - The dampener setting decides whether the dampener's braking counts.
+   - A `GForceEvent` in `api/event` lets an addon change or cancel the harm, with a GameTest (extensibility rules 4 and 7) and a row in `docs/design/extension-points.md`.
+4. **The HUD, one client step per PR:**
+   - a meter above 5 g (`docs/design/ui.md`, a layout slot);
+   - then the red edge and the sound near the limit (at 70% of either limit; comfort's reduce-flashing option dims the edge).
+
+## 2026-11-13: G-force, step 2a: the meter on the server (`flight/GForceMeter`)
+Step 2 of the plan in `docs/progress/gforce-maths.md` is split in two, so each PR stays small: this one measures on the server, the next (2b) has a flying body's own client measure it and send the reading (`GForcePayload`).
+
+- **`flight/GForceTrack`** (pure, `GForceTrackTest`, 13 tests): one entity's G-force over time. Each tick it reads the second difference of where the entity is, less what gravity pulled it by (`GForce.reading`), or at least a crash's impact that tick; it keeps the held load like heat (`GForce.load`) and the peak of about the last 5 s. A move that differs from the tick before's by over 16 blocks (a change of 200 g) is a teleport and starts the track again; a body may fly as fast as it likes, as does a change of level, seat or hold, so sitting down or being taken into a frame reads nothing. The load is kept across those.
+- **`flight/GForceMeter`**: after every entity's tick on the server (lowest priority, after anything else moved it), for every living thing and each type in the new entity tag `#void_reclaimer:feels_g_force` (helper drones; a new extension point). The track is a transient attachment (`g_force`), never saved: the load cools in seconds. The pull it takes off is the fields' pull in deep space (`GravityFields.fieldsOnly`, new: a spinning ship's throw is left out, since the deck really pushes a body round and it feels that), and the entity's own gravity elsewhere and where it stands under a field.
+- **Who is measured here:** everything the server moves: mobs, shells, helper drones, and a player in a seat or held in a frame. A player its own client flies or walks is not, since the server hears its moves in uneven bunches: it reads only its crashes for now (2b).
+- **Crashes:** `BodyCrash.heard` and `struck` hand every hit to the meter, a gentle one too, as `GForce.impact`.
+- **Config** `gforce`: `heldLimit` 10, `instantLimit` 30, `riseSeconds` 2, `fallSeconds` 3. Nothing is hurt by G-force yet (step 3).
+- **Debug:** `/void_reclaimer debug gforce [entity]` (`docs/debug-commands.md`).
+- **GameTests** (`GForceGameTests`, 4, at X 480,000 to 482,000): a mob standing on the ground reads 1 g; in zero-G a still mob reads nothing and a push to 0.8 blocks a tick reads 10 g; a gentle crash reads its impact once and hurts nothing; a minecart (the GameTest pack's tag) is measured and an item is not.
+- **Fault checks** (`tools/fault.py`, each failure read): 9 of 9 caught, one only after a new test. The jump check off (two teleport tests read 212 g and 6,250 g); the frame reset off (sitting down read 37.5 g); the tag clause in `GForceMeter.feels` off (the minecart was not measured); the meter's call in `BodyCrash.heard` gone (a hit read 0 g, not 50); `movedHere` turned round (the client-flown player was measured, the mob was not); the pull off the ground gone (a standing mob read 0 g). For the maths PR, which was never fault-checked: the fall share replaced by the rise share (the load cooled as fast as it rose), and the pull left out of x or of z, which nothing caught at first since every test pulled straight down; `GForceTest.aFieldPullsAnyWayAndEachAxisCounts` (new, a sideways and a slanted field) catches both.
+- **Not covered by a test:** the meter's call in `BodyCrash.struck` (the same one line as in `heard`); the standing branch of `GForceMeter.pull` in deep space, which differs from the field's own pull only for a field tilted within the standing angle, as vanilla then pulls straight down; and a spinning ship's deck, which needs a Sable ship (the `fieldsOnly` split is read in review: `GravityFields.pull` is `fieldsOnly` plus `SpinFields.pull`, as before).
+- Also: `ModTags`' javadoc for `PULLED_BY_GRAVITY_FIELDS` sat above `NEVER_HELD`; moved to its own field.
+
+## 2026-11-13: G-force, step 2b: a flying body's client measures it (`GForcePayload`)
+The second half of step 2 (`docs/progress/gforce-maths.md`). Step 2a's meter could not read a body its own client flies or walks: the server hears its moves in uneven bunches, and that alone reads several g. Now that client measures it the same way and says what it read.
+
+- **`client/input/ClientGForce`**: each client tick, unless the game is paused (the first tick after would read the stop as a change of speed), the same accelerometer as the server's (`GForceTrack`, on `GForceMeter.frame` and `GForceMeter.pull`, both now public) reads where the body is. It sends the reading rounded to 0.05 g (`GForce.reported`) when that changes, and once a second while it is not 0 (`GForce.reportDue`), so a server that started its track again hears it. A seat or a ship's frame hands the body to the server's own meter: the client then sends 0 once and stops. A new player object (a respawn, another dimension) starts its track again; `ClientResets` ("g-force sent") forgets it all on leaving a world.
+- **`network/GForcePayload(float g)`**, client to server, registered beside `BodyCrashPayload`.
+- **`GForceMeter.heard`**: heard only while the server does not move the player, and held to `GForce.mostReported` for its body: the most one tick of its own flight can read (thrust on the nose and sides, the dampener's trim, a dust cloud's drag and overspeed bleed at top speed, the weight its thrusters hold up and the pull of gravity) plus 1 g of room (`REPORT_ROOM`, for Earth's wind and rounding). A word that is no number is heard as 0.
+- **`GForceTrack.hear`**: a tick the server does not measure reads the highest word heard since the tick before, so a spike that came with a later word in one server tick still counts once, or the last word when none came, since a client speaks only on a change. A crash's impact on top reads the higher. The word is forgotten when the frame changes and on any tick measured here. The `debug gforce` line says "Its own client flies it and measures it; its crashes are added here".
+- **Known limit:** for a body its client flies, a wall stop, a jump's landing, a winch's pull or a ship's push changes its speed faster than its flight can, and reads as no more than the bound. A crash still comes whole, as before, through `BodyCrashPayload` and `BodyCrash.heard`.
+- **Unit tests:** `GForceTest` 4 new, among them `noTickOfFlightReadsAboveWhatAClientMayReport`, which runs `FlightPhysics.step` over every mix of speed, heading, keys, dampener, cloud, weight (with a hover factor of 1 and 2), the way the weight pulls, wind and side share for two bodies, and checks that no tick reads above the bound, and that the hardest reads over half of it (0.6 now); `GForceTrackTest` 5 new.
+- **GameTests** (`GForceGameTests`, 2 new, at X 483,000 and 484,000): a client's 500 g reads as the bound, half the bound reads as itself and stays the tick after, and a word that is no number reads 0; a seated body, measured by the server, is not taken at its client's 8 g.
+- **Fault checks** (`tools/fault.py`, each failure read): 9 of 12 caught. The cap in `GForceMeter.heard` gone (a client's 500 g read 500 g, not the Ship body's bound of 3.7 g); a word that is no number kept; the spike rule replaced by the last word; the word kept over a new frame; the word kept after a tick measured here; a step reading the old peak; the once-a-second resend gone; the rounding gone; the weight left out of the bound. **Not caught:** the dampener's trim or the overspeed bleed left out of the bound: the bound adds up parts that never all act in one tick, and that slack, with the 1 g room, covers every tick the sweep tries, so a bound short of one part still holds; and the `movedHere` check in `heard`, a second lock by design, since a tick measured here never reads a heard word and forgets it.
+
+## Ponder: the Electrolyzer and Chemical Thruster scenes say the pipes are pumped (2026-11-13)
+The `electrolyzer` scene said "Pipes fill it with Water" and "Pipes draw the gases off", and the `chemical_thruster` scene "Pipes fill it with fuel". Create's pipes move nothing from a tank without a Mechanical Pump, so a player who copied the scene got a machine that never filled (ideas i094 and i098). The three texts now say "Pumped pipes". Lang only (`ModLangProvider` and the generated `en_us.json`, the scene's `text(...)` strings): no scene, structure or rig changed.
+
+- Not done: the scenes still don't *show* a pump. A pump's shaft runs along the pipe, so adding one means a new rig layout (`tools/ponder_structures.py`) and a Ponder kinetic step; the Electrolyzer's pumps and a bucket-fill on the Chemical Thruster (i098's second half, a design choice) are still open.
+- Checked by the unit tests and the lang datagen check only; the wording was not looked at in the client (three strings, no layout).
+
+## Probe Launcher: the range slot is held at what a menu slot carries (2026-11-13)
+A menu's data slot reaches the client as a 16-bit short, and the Probe Launcher sent `(int) range()` in one. The config lets the base range go to 100,000 blocks and each coil to 100,000 more, so a launcher with all 12 coils could be given 1.3 million blocks and the slot wrapped: the screen then showed a short or even negative range, and drew its map chart to a wrong radius. `ProbeMath.slotRange` holds the number between 0 and `Short.MAX_VALUE` (32,767 blocks); the server still checks a shot against the true range, so the only change is what the screen shows and draws its chart to, and only for a config far past the defaults (250 base, 500 a coil, 6,250 with all 12).
+
+- Test: `ProbeMathTest.aRangeFitsTheMenusSixteenBitSlot`.
+- Found by the Omen's review list (item 3); the other slots are fine (`FLIGHT_SECONDS` was already clamped, the rest are small).
+
+## 2026-11-13: G-force, step 4a: the HUD is told what the body feels (`GForceStatePayload`)
+The first of the HUD's PRs (step 4 of the plan in `docs/progress/gforce-maths.md`, folded into `PROGRESS.md`): the data the meter will draw, with nothing drawn yet. The next PR draws the meter above 5 g; the one after adds the red edge and the sound near a limit.
+- `network/GForceStatePayload` (server to client, `g_force_state`): the reading and the held load, in g, rounded to 0.1 g (`GForce.shown`, `SHOWN_STEP`), and the two limits from the server's config (`gforce.heldLimit`, `gforce.instantLimit`). The server's meter is the one truth for the HUD whoever measured the body: in a seat or a hold the server measures it, in free flight its own client does (step 2b) and the server holds that to what its flight can do.
+- `GForceMeter.tick` sends it to a player (not a `FakePlayer`) only when one of the four changes (`GForceTrack.tell`), so a body at rest or holding a steady reading sends nothing; a load still climbing or cooling changes it about every other tick. A new body (a respawn, a login) starts with nothing told, so its first tick tells.
+- `client/hud/ClientGForceState` keeps the last word for the HUD; leaving the world forgets it (`ClientResets`, listed by `/vrclient statics` as "g-force state").
+- Tests: `GForceTest.theHudIsToldToATenthOfAG`, `GForceTrackTest.aStateIsToldOnceUntilItChanges`, `GForceStatePayloadTest` (the four floats come back in their places) and the GameTest `aPlayersHudIsToldOnlyOfAChange` (X 485_000).
+- Fault checks (`tools/fault.py`), 7 of 7 caught: telling every tick, never sending, the two limits swapped, no rounding, reading and load swapped in `of`, the codec's fields swapped, and a new frame forgetting what was told.
+
+## The Titan shell's second core is any item of `#void_reclaimer:tier4_cores` (2026-11-13)
+The Titan shell recipe (`ModRecipeProvider.titanShell`) named the Core Mk IV item for the second core the shell unfolds with. Project rule 3 asks for a tag where an addon could reasonably want its own: a new tag `void_reclaimer:tier4_cores` (`ModTags.TIER4_CORES`, filled by `ModItemTagsProvider` with the Core Mk IV only) is now the ingredient. The shell still unfolds into the preset Titan, a Core Mk IV on each mount (`Bodies.presetCore`), whatever paid.
+
+- **Default taken alone:** the Solar Core Mk IV is *not* in the tag, so the price is unchanged (the owner's answer of 2026-11-12 said a Core Mk IV). Adding it is one line in `ModItemTagsProvider`, or a pack's tag file, and a balance call for the owner: it costs 3 Void Alloy to the Mk IV's 2.
+- Extension point listed in `docs/design/extension-points.md`. Test: `RemoteShellGameTests.theTitanShellsSecondCoreIsAnyItemOfTheTier4CoresTag` (the GameTest pack puts a clock in the tag: a clock pays the second core, a Core Mk III does not). The existing `theTitanShellTakesTheCoreSectionsAndAFeeABodyCanHold` still passes with a Core Mk IV.
+
+## 2026-11-13: G-force, step 4b: the meter on the HUD (`GForceHudLine`)
+The second of the HUD's PRs (step 4 of the G-force plan in `PROGRESS.md`): from 5 g the HUD draws what the server told in step 4a. Client only; nothing hurts yet. The next PR adds amber and red, the screen's edge and the sound near a limit.
+- `client/hud/GForceHudLine`, in the stack right of the hotbar over the gravity felt: "G-FORCE 7.4 g" (short "G 7.4 g", lang `hud.void_reclaimer.g_force` and `.short`), cyan, the reading to a tenth, and under it a 2 px bar (48 px at most) of the held load against the held limit, full at the limit. 13 px tall.
+- `client/hud/GForceShown` (pure, `GForceShownTest`, 7 tests): it shows while the reading or the load is 5 g or more; a reading stays up 2 s after its peak, so a crash's one-tick spike can be read; a higher one takes over and holds afresh; nonsense (NaN, infinity, below 0) reads 0.
+- `ClientGForceState.takeHighest` (`ClientGForceStateTest`, 3 tests): the highest reading told since the meter's last client tick, so a spike followed at once by a quieter word is not lost.
+- `/vrphoto gforce <reading> <load>` makes up a state for a HUD shot (`docs/debug-commands.md`); `/vrclient statics` lists "g-force meter".
+- At a Helm the meter takes the dim Leave Seat line's place while it shows (`PilotHudLayer.pieces`): the pilot's stack at its tallest already fills GUI 320 x 240 under a boss bar, and even a 10 px row more ran into the top centre (`HudSlotsTest`). The meter is 13 px, the Leave Seat line 20 at its tallest.
+- `HudSlotsTest`: the stack right of the hotbar at its tallest now has the meter, and also the gravity row and the orbit line it lacked; `theGForceMeterFitsTheLeaveSeatLinesPlace`. `HudShortFormsTest`: "G 999.9 g" fits 62 px at GUI 320.
+- Fault checks (`tools/fault.py`), 8 of 8 caught: the load alone not showing the meter, no hold, a hold that never ends, the bar over full, a spike lost between two ticks, the highest never forgotten, a meter taller than the Leave Seat line, a short form too wide.
+- Docs: `docs/design/ui.md` ("G-force meter"), `docs/design/plans.md` (the G-force "Built so far" line).
+
+### In-game checklist
+- `/vrphoto gforce 7.4 6.2`: "G-FORCE 7.4 g" over the stack, the bar about three fifths full; at GUI 320 wide, "G 7.4 g".
+- `/vrphoto gforce 4 4`: nothing. `/vrphoto gforce 0 0` clears it.
+- Ram a rock at speed: the meter shows the crash's reading for 2 s, then goes.
+- F1 hides it; `hud.hiddenLayers` with `right_of_hotbar` hides it with the stack.
+
+## Known issues
+- At a Helm in a gravity field, the "GRAV" row is not in `HudSlotsTest`'s piloting stack, and at GUI 320 x 240 under a boss bar, with every top-centre line showing, it would run into them (found here, older than this PR; the mod shows no boss bars itself).
+
+## 2026-11-13: G-force, step 4c: the warning near a limit (`GForceWarning`, `GForceEdgeLayer`)
+The last of the HUD's PRs (step 4 of the G-force plan in `PROGRESS.md`): near a limit the meter turns amber, then red, the screen's edge glows and a tone sounds. Client only; nothing hurts yet (step 3, the harm, is next).
+- `client/hud/GForceWarning` (pure, `GForceWarningTest`, 9 tests): the share of the nearer limit, the held load against `gforce.heldLimit` or the reading the meter shows (held 2 s after a peak) against `gforce.instantLimit`; a limit of 0, infinity or NaN counts for nothing. Caution from 70% of either (the plan's figure), critical at the limit. A tone sounds once as each level is reached, and again only after the share falls back under 60% (caution) or 90% (critical), so a body riding the line does not chime; a crash's spike straight past the limit sounds the critical tone alone.
+- `client/hud/GForceHudLine`: the meter turns amber (`0xFFB040`, the pilot rows' caution) with a ▲ before it, and red (`0xFF5050`, their warning) with a ■ at a limit, so it reads without its colour (the style guide's shapes); its bar takes the colour too. It also shows under 5 g while it warns, for a server whose limits are set low. The tone (a new sound event, `void_reclaimer:g_force_warning`, subtitled "G-force warning", for now vanilla's note block bass at 0.8 pitch) plays from the client tick, pitch 1.0 near a limit and 1.4 at it, with the HUD hidden too, and not while paused. `/vrclient statics` lists "g-force warning".
+- `client/hud/GForceEdgeLayer` (`GForceEdgeLayerTest`, 4 tests), a new GUI layer `void_reclaimer:g_force_edge` over the camera's overlays and under the rest of the HUD: a glow in the meter's colour fading in from all four sides, a sixteenth of the screen's shorter side deep (8 to 32 GUI px), as the square of the way in. Its strength grows from 35% at caution to full at the limit, and it pulses once a second between half and full; with less flashing (`hud.reduceFlashing`) it holds at the half. Drawn as stepped 1 px frames, since `fillGradient` runs one way only. `hud.hiddenLayers` hides it by `g_force_edge` (the option's comment and `docs/design/ui.md` list it).
+- `/vrphoto gforce` shows the warning as well (`gforce 8 7.5` amber, `gforce 12 11` red at the default limits).
+- Fault checks (`tools/fault.py`): 8 of 8 caught: caution from 80% instead of 70%, the instant limit left out of the share, the caution tone never re-armed, the critical tone never re-armed, a tone every tick while near, the edge only from the limit, no fade inward, no deepest bound.
+- Docs: `docs/design/ui.md` ("G-force meter", the layer list, Sounds now 12), `docs/design/plans.md` (the G-force "Built so far" line), `docs/debug-commands.md` (`/vrphoto gforce`).
+
+### In-game checklist
+- `/vrphoto gforce 8 7.5`: "▲ G-FORCE 8.0 g" in amber, the bar three quarters full and amber, a faint amber glow round the screen pulsing once a second, one low tone, the subtitle "G-force warning" with subtitles on.
+- `/vrphoto gforce 12 11`: "■ G-FORCE 12.0 g" in red, the bar full, a stronger red glow, a higher tone.
+- `/vrphoto gforce 0 0`: all gone, no tone. Again `gforce 8 7.5`: the tone sounds again.
+- Comfort, Reduce Flashing on: the glow holds steady and dimmer.
+- `hud.hiddenLayers` with `g_force_edge`: no glow, the meter still warns.
+- At GUI 320 wide: "▲ G 8.0 g" fits right of the hotbar.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

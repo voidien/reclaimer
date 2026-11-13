@@ -15,6 +15,14 @@ public final class ProbeMath {
         return base + Math.max(0, coils) * perCoil;
     }
 
+    /**
+     * A range as a menu's data slot carries it: a slot reaches the client as a 16-bit short, and the config lets a launcher fire up to 1.3 million
+     * blocks, so a longer one would arrive wrapped, as a short or even negative range.
+     */
+    public static int slotRange(double range) {
+        return (int) Math.max(0.0, Math.min(Short.MAX_VALUE, range));
+    }
+
     /** Seconds a shot takes for each thousand blocks, falling evenly from {@code slowest} with no coils to {@code fastest} with all of them. */
     public static double secondsPerThousand(int coils, int mostCoils, double slowest, double fastest) {
         double share = mostCoils <= 0 ? 0.0 : Math.min(1.0, Math.max(0, coils) / (double) mostCoils);

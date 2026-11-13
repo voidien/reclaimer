@@ -7,8 +7,9 @@ import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Every key of the mod. Most are in-game keys; the ones that only fly a ship are {@link SeatKeyContext#HELM} keys and the Module Wheel a
- * {@link SeatKeyContext#BODY} key, so Left Alt can be Free Look at the Helm and the wheel elsewhere (docs/design/ui.md, "Keys").
+ * Every key of the mod. Most are in-game keys; the ones that only fly a ship are {@link SeatKeyContext#HELM} keys and the body's own
+ * (Free Look, the roll keys, the Module Wheel) {@link SeatKeyContext#BODY} keys, so one key can act at the Helm and another away from it:
+ * Left Alt is Free Look and Q and E roll in both (docs/design/ui.md, "Keys").
  */
 public final class ModKeyMappings {
     public static final String CATEGORY = "key.categories.void_reclaimer";
@@ -59,9 +60,12 @@ public final class ModKeyMappings {
     public static final KeyMapping RELIC_SCAN = new KeyMapping("key.void_reclaimer.relic_scan",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
 
-    /** Hold to open the module wheel (Left Alt: C is vanilla's save-hotbar key). */
+    /**
+     * Hold to open the module wheel. The key under Esc (grave accent): it was Left Alt until 2026-11-13, but the wheel's screen stopped
+     * the body's Free Look on the same key on any body with tool mounts; C is vanilla's save-hotbar key, and every letter is taken.
+     */
     public static final KeyMapping MODULE_WHEEL = new KeyMapping("key.void_reclaimer.module_wheel",
-            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
 
     /** Press, in third person, to orbit the camera round the body with the mouse, and again to stop (O by default). */
     public static final KeyMapping ORBIT_CAMERA = new KeyMapping("key.void_reclaimer.orbit_camera",

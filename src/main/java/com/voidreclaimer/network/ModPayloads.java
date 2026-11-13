@@ -20,6 +20,7 @@ public final class ModPayloads {
         registrar.playToServer(FabricatorPatternPayload.TYPE, FabricatorPatternPayload.STREAM_CODEC, FabricatorPatternPayload::handle);
         registrar.playToServer(ThrustInputPayload.TYPE, ThrustInputPayload.STREAM_CODEC, ThrustInputPayload::handle);
         registrar.playToServer(BodyCrashPayload.TYPE, BodyCrashPayload.STREAM_CODEC, BodyCrashPayload::handle);
+        registrar.playToServer(GForcePayload.TYPE, GForcePayload.STREAM_CODEC, GForcePayload::handle);
         registrar.playToServer(BodyHeadingPayload.TYPE, BodyHeadingPayload.STREAM_CODEC, BodyHeadingPayload::handle);
         registrar.playToServer(PilotInputPayload.TYPE, PilotInputPayload.STREAM_CODEC, PilotInputPayload::handle);
         registrar.playToServer(PilotMousePayload.TYPE, PilotMousePayload.STREAM_CODEC, PilotMousePayload::handle);
@@ -42,6 +43,7 @@ public final class ModPayloads {
         registrar.playToServer(RecoverShellPayload.TYPE, RecoverShellPayload.STREAM_CODEC, RecoverShellPayload::handle);
         registrar.playToClient(LaunchStreakPayload.TYPE, LaunchStreakPayload.STREAM_CODEC, LaunchStreakPayload::handle);
         registrar.playToClient(HeldStatePayload.TYPE, HeldStatePayload.STREAM_CODEC, HeldStatePayload::handle);
+        registrar.playToClient(GForceStatePayload.TYPE, GForceStatePayload.STREAM_CODEC, GForceStatePayload::handle);
         registrar.playToClient(DebugAttractorPayload.TYPE, DebugAttractorPayload.STREAM_CODEC, DebugAttractorPayload::handle);
         registrar.playToClient(DebugStillPayload.TYPE, DebugStillPayload.STREAM_CODEC, DebugStillPayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);

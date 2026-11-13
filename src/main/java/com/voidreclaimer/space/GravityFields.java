@@ -134,12 +134,20 @@ public final class GravityFields {
 
     /** The pull at {@code at}, every field added up to no more than normal gravity: zero where no field reaches. */
     public static Vec3 pull(Level level, Vec3 at) {
+        // A spinning ship throws what is aboard outward (Phase 5): no field, so it holds nothing in a frame, it only pushes.
+        return GravityField.add(fieldsOnly(level, at), SpinFields.pull(level, at));
+    }
+
+    /**
+     * The pull of the fields alone at {@code at}, the made and the natural ones, without a spinning ship's throw: gravity as G-force reads
+     * it. A body turning with a ship is really pushed round by its deck, which an accelerometer feels, so that throw is no gravity.
+     */
+    public static Vec3 fieldsOnly(Level level, Vec3 at) {
         Vec3 total = Vec3.ZERO;
         for (Field field : at(level, at)) {
             total = GravityField.add(total, field.pull(at));
         }
-        // A spinning ship throws what is aboard outward (Phase 5): no field, so it holds nothing in a frame, it only pushes.
-        return GravityField.add(total, SpinFields.pull(level, at));
+        return total;
     }
 
     private static List<Field> build(Level level, Set<BlockEntity> generators) {
