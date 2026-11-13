@@ -1023,6 +1023,8 @@
   "log.void_reclaimer.expansion.title": "Log 0005: Outgrown",
   "log.void_reclaimer.first_dust.text": "Resistance against my hull, then grains in the intake. Dust. Not much, but it is matter, and matter is everything. Drafted a salvage tool so nothing I build is ever wasted, and a nanite swarm to build where nothing stands.",
   "log.void_reclaimer.first_dust.title": "Log 0002: Matter",
+  "log.void_reclaimer.first_green.text": "[Placeholder, lore text pending.] The first sector of ruined Earth is restored: the Bio Engine can be made.",
+  "log.void_reclaimer.first_green.title": "Log: First Green",
   "log.void_reclaimer.first_structure.text": "Ten blocks, bolted to nothing. It is the first thing out here that did not drift. I could tie myself to it. A tether would let me work without losing my way back.",
   "log.void_reclaimer.first_structure.title": "Log 0003: Foothold",
   "log.void_reclaimer.monolith_risen.text": "Printed stone on ground that was ash. Nothing I carried up from the void; it stands because the ground allowed it. It will keep what I read, and whoever comes may read it too.",
