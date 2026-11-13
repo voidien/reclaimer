@@ -2,7 +2,9 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.CrashTrace;
 import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.ship.ShipCrash;
 import com.voidreclaimer.ship.motion.ShipSpeedLimit;
 import java.util.ArrayList;
 import java.util.List;
@@ -217,6 +219,65 @@ public final class ShipCrashGameTests {
         });
     }
 
+    private static final double[] BENCH_YAWS = {0, 10, 30, 45};
+    private static final double[] BENCH_SPEEDS = {8, 15, 22, 30};
+    private static final double[] BENCH_SPINS = {0, 90};
+
+    /**
+     * What a crash breaks, as numbers (i152, 2026-11-12): a 9 by 9 deck yawed 0, 10, 30 and 45 degrees, still or spinning at 90 degrees a
+     * second, flown at 8 to 30 blocks a second into a glass wall 13 long, one block off. Logged as `CRASHBENCH` lines: the glass broken,
+     * and the speed the deck kept. It checks nothing. Run by name: `tools/gametest.sh main shipCrashYawBench`.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "ship_crash_yaw_bench")
+    public static void shipCrashYawBench(GameTestHelper helper) {
+        setup();
+        benchSpeed(helper, 0);
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_crash_yaw_bench")
+    public static void afterYawBench(ServerLevel level) {
+        afterCrashes(level);
+    }
+
+    /** Every yaw and spin at the speed of {@code index}, side by side, then the next speed. */
+    private static void benchSpeed(GameTestHelper helper, int index) {
+        if (index == BENCH_SPEEDS.length) {
+            helper.succeed();
+            return;
+        }
+        double speed = BENCH_SPEEDS[index];
+        int cases = BENCH_YAWS.length * BENCH_SPINS.length;
+        int[] done = {0};
+        for (int y = 0; y < BENCH_YAWS.length; y++) {
+            for (int s = 0; s < BENCH_SPINS.length; s++) {
+                double yaw = BENCH_YAWS[y];
+                double spin = BENCH_SPINS[s];
+                BlockPos pos = new BlockPos(5_000 + 64 * (y * BENCH_SPINS.length + s), 200, 8_000 + 64 * index);
+                byAWall(helper, pos, new Quaterniond().rotateY(Math.toRadians(yaw)), 1, (space, deck, wall) -> {
+                    ShipSpeed.set(deck.ship(), new Vec3(speed, 0, 0));
+                    if (spin != 0) {
+                        ShipSpeed.spin(deck.ship(), new Vec3(0, spin, 0));
+                    }
+                    helper.runAfterDelay(30, () -> {
+                        long broken = wall.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
+                        boolean gone = deck.ship().isRemoved();
+                        VoidReclaimer.LOGGER.info("CRASHBENCH {}", String.format(Locale.ROOT, "yaw %.0f, spin %.0f deg/s, %.0f b/s: %d of %d glass broke, %s",
+                                yaw, spin, speed, broken, wall.size(), gone ? "the deck broke up" : String.format(Locale.ROOT, "the deck kept %.2f b/s along x", speed(deck))));
+                        if (!gone) {
+                            deck.remove(space);
+                        }
+                        for (BlockPos at : wall) {
+                            space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                        if (++done[0] == cases) {
+                            benchSpeed(helper, index + 1);
+                        }
+                    });
+                });
+            }
+        }
+    }
+
     private interface ByAWall {
         void run(ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall);
     }
@@ -320,9 +381,29 @@ public final class ShipCrashGameTests {
                     if (!deck.ship().isRemoved()) {
                         deck.remove(space);
                     }
+                    checkTrace(helper, deck, broken, what);
                     helper.succeed();
                 });
             });
         });
+    }
+
+    /**
+     * What {@code debug crash} would say of the deck ({@link ShipCrash#trace}): a tick with a contact, and the blocks it says broke are the
+     * glass that is gone, no more and no fewer.
+     */
+    private static void checkTrace(GameTestHelper helper, HeldDecks.Deck deck, int broken, String what) {
+        CrashTrace trace = ShipCrash.trace(deck.ship());
+        helper.assertTrue(trace != null, what + ": the crash check kept nothing of the deck");
+        int recorded = 0;
+        int contacts = 0;
+        for (CrashTrace.Tick tick : trace.ticks()) {
+            recorded += tick.broke.size();
+            contacts += tick.contacts;
+        }
+        List<String> lines = trace.lines("the deck");
+        helper.assertTrue(contacts >= 1, what + ": no contact in the trace: " + lines);
+        helper.assertTrue(recorded == broken, what + ": the trace says " + recorded + " broke and " + broken + " are gone: " + lines);
+        helper.assertTrue(lines.stream().anyMatch(line -> line.contains("result: ") && line.contains("; broke ") && !line.contains("broke nothing")), what + ": no result line: " + lines);
     }
 }

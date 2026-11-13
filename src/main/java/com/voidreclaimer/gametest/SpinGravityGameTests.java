@@ -130,7 +130,7 @@ public final class SpinGravityGameTests {
      * its up toward the axis, as it is in the world: at rest, so in the ship's frame it drifts against the spin while it falls outward,
      * meets a wall and stands on it as on a floor (which wall is the drift's business). Spun down under the threshold, it is let go.
      */
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "hold_bodies_on")
     public static void aSpinningShipHoldsAPigToItsRim(GameTestHelper helper) {
         BlockPos pos = new BlockPos(335_800, 230, 3_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -202,7 +202,7 @@ public final class SpinGravityGameTests {
      * among them), {@code debug held} names the spin, and only a marked hold takes its up from the spin ({@code Holds.refreshUp}): with
      * the mark off, a hold no field of its frame reaches keeps the up it has.
      */
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "hold_bodies_on")
     public static void aBodyTheSpinHoldsIsMarkedAndItsClientsTold(GameTestHelper helper) {
         BlockPos pos = new BlockPos(336_200, 230, 3_000);
         ServerLevel space = TestPlayers.deepSpace(helper);

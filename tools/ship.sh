@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Takes the current branch to main in one step, stopping at the first thing that goes wrong:
-#   commit, merge main, ./gradlew fastTest (about 5 s, before the two minutes of tools/verify.sh), tools/verify.sh, tools/land.sh.
+#   commit, merge main, move the full CI's merge counter (tools/ci_due.py), ./gradlew fastTest (about 5 s, before the two minutes
+#   of tools/verify.sh), tools/verify.sh, tools/land.sh, and a line saying whether the full CI is due.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
 #   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s)
@@ -8,7 +9,7 @@
 #                                     (the body may be one of those notes: it is copied before the fold removes it)
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
-# It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
+# It commits under the owner's name with no model name (HANDOFF.md), and refuses a branch with a commit by any other address. $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
 # A merge that only conflicts in generated files is regenerated: en_us.json (the datagen cache skips a file whose hash it knows, so its line is
 # removed first) and docs/recipes.md.
 # Anything else stops here for a person to merge. It also stops when the branch removes more than 50 lines under src/main that main's
@@ -27,7 +28,10 @@ ship() {
     branch=$(git branch --show-current)
     [ -n "$branch" ] && [ "$branch" != "main" ] || { echo "not on a branch, or on main: branch first" >&2; exit 2; }
     trailer=${CLAUDE_SESSION_URL:+$'\n\n'"Claude-Session: $CLAUDE_SESSION_URL"}
-    commit() { git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com commit -q -m "$1$trailer"; }
+    # Every commit that reaches main carries the owner's noreply address and no other (owner, 2026-11-13: a personal address once
+    # reached main through a commit made with a machine's own git identity).
+    local me=99926166+voidien@users.noreply.github.com
+    commit() { git -c user.name=voidien -c user.email="$me" commit -q -m "$1$trailer"; }
 
     git add -A
     if [ -n "$(git diff --cached --name-only)" ]; then
@@ -35,6 +39,16 @@ ship() {
     fi
     before=$(git hash-object tools/ship.sh)
     git fetch -q origin || { echo "could not fetch origin: nothing was merged or pushed" >&2; exit 4; }
+    local strangers
+    strangers=$(git log --format='%h %ae %ce' origin/main..HEAD | awk -v me="$me" '$2 != me || $3 != me')
+    if [ -n "$strangers" ]; then
+        echo "These commits on the branch carry an author or committer address other than $me:" >&2
+        printf '%s\n' "$strangers" | head -8 >&2
+        echo "Set it here (git config user.email $me) and rewrite them:" >&2
+        echo "  git -c user.email=$me rebase -q --exec 'git commit -q --amend --no-edit --reset-author' \$(git merge-base origin/main HEAD)" >&2
+        echo "Nothing was merged or pushed." >&2
+        exit 1
+    fi
     # A squash onto the wrong commit once put an older tree on a branch: every check passed and the merge took a landed change
     # back out of main. So count the lines under src/main this branch removes that main's last 20 merges added to the same file.
     if [ -z "${SHIP_DELETIONS_MEANT:-}" ]; then
@@ -58,7 +72,7 @@ ship() {
             exit 1
         fi
     fi
-    if ! git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com merge -q --no-edit origin/main >/dev/null 2>&1; then
+    if ! git -c user.name=voidien -c user.email="$me" merge -q --no-edit origin/main >/dev/null 2>&1; then
         local lang=src/generated/resources/assets/void_reclaimer/lang/en_us.json recipes=docs/recipes.md others
         others=$(git diff --name-only --diff-filter=U | grep -vxF -e "$lang" -e "$recipes")
         if [ -n "$others" ]; then
@@ -81,6 +95,17 @@ ship() {
     if [ "$before" != "$(git hash-object tools/ship.sh)" ]; then
         echo "main has a newer tools/ship.sh: running that one" >&2
         exec bash tools/ship.sh "$subject" "$title" "$body"
+    fi
+    # The full CI's merge counter in HANDOFF.md (owner, 2026-11-12: only game code counts; saved data, chunk handling or a
+    # restart test makes it due at once). It moves here, after main is merged in, as main's count plus one, so a ship run again
+    # counts once. The line it prints is said again after the landing.
+    local due=""
+    if [ -f tools/ci_due.py ] && [ -f HANDOFF.md ]; then
+        due=$(python3 tools/ci_due.py --bump origin/main) || { echo "tools/ci_due.py failed. Nothing was pushed." >&2; exit 1; }
+        git add HANDOFF.md
+        if [ -n "$(git diff --cached --name-only)" ]; then
+            commit "HANDOFF: the merge counter" || exit 1
+        fi
     fi
     # A phase's last code PR carries the fold of the notes (SHIP_FOLD=1), with no docs-only PR after it. It folds here, after main
     # is merged in, so it writes onto main's PROGRESS.md and cannot conflict with it.
@@ -115,7 +140,8 @@ ship() {
         grep -E "FAIL|failed at" "$log" | cut -c1-200 | head -8 >&2
         exit 1
     fi
-    tools/land.sh "$branch" "$title" "$body"
+    tools/land.sh "$branch" "$title" "$body" || return $?
+    [ -z "$due" ] || echo "$due"
 }
 
 ship "$@"; exit $?

@@ -43,11 +43,23 @@ public final class OreProspectorLayer {
     private static final float PING_PITCH_NEAR = 1.5f;
     private static final int FOLLOWING = 0xFF9FE8FF;
 
+    /** The colour of an ore's mark: its map colour, paled. */
+    static int colour(net.minecraft.world.level.block.Block block) {
+        return FastColor.ARGB32.lerp(PALER, 0xFF000000 | block.defaultMapColor().col, 0xFFFFFFFF);
+    }
+
     private static List<OreProspector.Mark> marks = List.of();
     private static long heardAt;
     /** The marks nearest first, the nearest few labelled: sorted, coloured and measured once a tick. */
     private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
     private static int pingIn;
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("ore marks", () -> marks.size(), () -> {
+            marks = List.of();
+            pingIn = 0;
+        });
+    }
     /** The ore the ping follows, or null for the nearest of any kind. It stays picked with none in reach, and the ping waits for one. */
     private static Block followed;
 
@@ -73,7 +85,7 @@ public final class OreProspectorLayer {
         }
         Vec3 eyes = mc.getCameraEntity().getEyePosition();
         List<EdgeMark> shown = SHOWN.get(mc.getCameraEntity(), () -> EdgeMark.nearestFirst(marks, eyes, LABELLED, mark -> Vec3.atCenterOf(mark.at()),
-                mark -> FastColor.ARGB32.lerp(PALER, 0xFF000000 | mark.block().defaultMapColor().col, 0xFFFFFFFF),
+                mark -> colour(mark.block()),
                 (mark, distance) -> Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), distance), mc.font::width));
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();

@@ -55,15 +55,19 @@ public final class SystemsLogGameTests {
         player.tickCount++;
         player.doTick();
         ResourceLocation drone = BuiltinBodies.DRONE_SIZE.location();
-        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, drone))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, drone))),
                 "the first look logs the frame alone: " + SystemsLog.data(player));
 
         fitSensor(helper, player, ModItems.DUST_SENSOR.get());
         SystemsLog.check(player);
         OnlineSystems fitted = SystemsLog.data(player);
         ResourceLocation scanner = BuiltInRegistries.ITEM.getKey(ModItems.DUST_SENSOR.get());
-        helper.assertTrue(fitted.online().equals(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.SENSOR, scanner))),
+        helper.assertTrue(fitted.untimed().equals(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.SENSOR, scanner))),
                 "a sensor fitted is logged after the frame: " + fitted);
+        // Each entry carries the game time of the look that logged it (i004), and the rejoin below must bring the times back.
+        long now = player.serverLevel().getGameTime();
+        helper.assertTrue(now > 0 && fitted.online().stream().allMatch(entry -> entry.time() == now),
+                "the entries are not timed " + now + ": " + fitted);
         SystemsLog.check(player);
         helper.assertTrue(SystemsLog.data(player) == fitted, "a second look logged again: " + SystemsLog.data(player));
 
@@ -124,16 +128,16 @@ public final class SystemsLogGameTests {
         result[0] = -1;
         commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + GONE);
         helper.assertTrue(result[0] == 1, "forgetting a logged id returned " + result[0]);
-        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.FRAME, mech))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.FRAME, mech))),
                 "forget left " + SystemsLog.data(player));
         commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + GONE);
         helper.assertTrue(result[0] == 0, "forgetting an id the log does not hold returned " + result[0]);
 
         // The body's own frame, forgotten, is logged again by the next look, at the end, with its event.
         commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + drone);
-        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, mech))), "forget left " + SystemsLog.data(player));
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, mech))), "forget left " + SystemsLog.data(player));
         SystemsLog.check(player);
-        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, mech), new Entry(Kind.FRAME, drone))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, mech), new Entry(Kind.FRAME, drone))),
                 "the look after a forget gave " + SystemsLog.data(player));
         helper.assertTrue(List.of("frame " + drone).equals(TestEventListeners.ONLINE.get(player.getUUID())),
                 "the events after a forget were " + TestEventListeners.ONLINE.get(player.getUUID()));
@@ -142,7 +146,7 @@ public final class SystemsLogGameTests {
         helper.assertTrue(result[0] == 2, "clear returned " + result[0] + " for a log of 2");
         helper.assertTrue(SystemsLog.data(player).online().isEmpty(), "clear left " + SystemsLog.data(player));
         SystemsLog.check(player);
-        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, drone))),
+        helper.assertTrue(SystemsLog.data(player).untimed().equals(List.of(new Entry(Kind.FRAME, drone))),
                 "the look after a clear gave " + SystemsLog.data(player));
         TestPlayers.remove(player);
         helper.succeed();

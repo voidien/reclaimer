@@ -7,54 +7,32 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Art and Ponder
 
-- (i077) **A Helper Drone in Ponder.** The Charging Pad's scene has no drone, as a Ponder entity needs its own setup; one shared helper would let the pad, the Station Core and the drones' own scene show one.
 - (i090) A Ponder-like "what is this" key in the showcase: look at a block and its gallery's holo highlights its name, so a hall of 40 blocks reads without counting from the left.
-- (i188) **The art page's builder in the repo (2026-11-07):** move `build.py` and `template.html` into `tools/art/` (say `tools/art/art_page.py`), with a test that each section's command selects exactly its rows. The T14 or a later session can then rebuild the page whenever `assets.csv` changes, and the page can't drift from the list. Today the builder lives only on the Omen, outside the repo.
 
 ### Balance, design and lore
 
-- (i028) **Decide what can destroy a shell before PR 10:** today a shell takes melee, drowning and suffocation, while the vision says there are no hazards but time. "Only deliberate actions" or "invulnerable while parked" would be simpler.
-- (i044) **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core".
-- (i116) **Seat charge after the seat is gone:** breaking the seat while linked still charges at the seat rate; decide whether it should stop.
-- (i140) **The Diversified log still introduces the Backup Core** (`ModLangProvider`, its log text), which now opens at First Dust. A lore rewrite is yours to word; until then it reads out of order.
+- (i044) **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core". **The owner chose it (2026-11-12): a second core mount on the neck, and answered how two cores add up (row `n1112z-titan-two-cores`, "As proposed"):** energy capacity and sunlight rate add up over the cores, the tier a part may have is that of the weakest core, a Titan saved before this gets a Mk I core put in its neck when it next loads (a core mount is never left empty), and the Core Kit's price rises by the second core; each half keeps its own core once apart. The rules are in `docs/design/body.md`, "Two cores in a Titan". Not built yet: a body and saved-data change (the mount, `BodyStats` adding the cores, the load-time core, the Core Kit's price, how a Titan separates round it), which wants a reviewer pass and a full CI straight after.
 
 ### Debug tools
 
 - (i019) **A "lookup trap" debug tool:** a test-only mixin that logs who makes the chunk lookup remember Sable's empty chunk, with the caller. In one passing run it found `HelmSeat.follow` and Create Propulsion's raycast, with no failure needed.
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
-- (i048) **Steering feel on screen:** a debug readout of the wanted turn, the real spin and the thrusters' authority per axis would make tuning `maxRate`, `stopSeconds` and `settle` quick once the Helm uses this.
-- (i072) **A debug command that opens any of our screens** (`/void_reclaimer debug screen monolith|shell_picker|...`). The Monolith and Shell Picker screens need a raised Monolith or a seat with shells, so tonight they were checked in code only.
-- (i111) **Debug readouts:** `core list` (each Backup Core row against what is really there), `debug clamp` (docked positions and whether they are in the station's plot), outboxes in `link status`, a speed-check counter (`/vr flight stats`).
-- (i143) **`link census` counting kept entries** (the reviewer's idea): `ItemCensus.add(BodyData)` could count a body's kept-unread entries by id, so the census shows a gone mod's parts instead of quietly leaving them out.
-- (i147) **`link census` counting the Replicator's kept entries** (`debug/ItemCensus.java`), as suggested for bodies.
-- (i151) **A `debug crash [ship]` trace** like `debug sweep`: per tick the change, the gate, and for each contact the closing before and now, the stop, the sweep's cap and what broke. There is no crash tool in `docs/debug-commands.md`.
-- (i160) **A `debug markers` command** that puts one fake mark of every kind on the HUD (rock, ore, dust cloud, station, the lost body, relic, wreck), some in view and some on the screen's edges, with their labels. UI 2.3's shapes could then be checked in one shot of the HUD sweep; today only the lost body's cross is quick to light (`/kill` and a respawn), and the others need a storm, a scan or a named station.
-- (i169) **A docking debug tool:** `debug dock` (power or unpower the nearest clamp, and print `getApproach()` for the ship the player sits in), or a docking-approach scene. In the headless client the clamp's lever can't be reached from the Helm's seat, so 5.3b's "docked: the block goes" was never seen.
-- (i174) **`debug use <pos> [sneak]` (T14's idea, 2026-11-07):** a command that uses a block as the player would, sneaking or not. In zero-G Shift thrusts, so a scripted sneak-use drifts off the block, and 6.1b had to land without a client check of its sneak-use.
-- (i187) **A debug lag for Replicator syncs** (delay the client's handling by N ms) would make these races testable by hand and in client tests. (From the reviewer.)
-- (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting Fabricators' unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
+- (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting what a Fabricator holds (it counts no block's contents yet, readable or not) and its unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
+- (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. Not built.
 
 ### Drones and machines
 
-- (i012) **Pad on a dark base (T14):** a pad's 4,000 FE won't quite fill one drone from 20% to 90%, about 5,600 FE, so an unfed pad gives up partway.
-- (i095) Levitite Blend (heated: Pure Silicon Dust and Fine Carbon Powder) can't be made by a hopper or funnel feeding a Basin one item at a time: the dust alone melts into Liquid Silicon first (a heated recipe of one item), and that with the powder makes Silicon-Carbide Slurry. Only both dropped in at once make it. A recipe change, or a note in JEI, would save a player the puzzle.
 
 ### Earth and endgame
 
-- (i009) **A Receiver's 16,384 SU is cheap (T14's measure):** a Quantum Receiver reaches it at 125 trusses, 6.25% of the shell, so four pylons on one Receiver need 25%. By then all 16 sectors are healed. Raising `earth.pylonStress` would make the Dyson Sphere matter more at the end.
-- (i010) **Printing on a preset Mech runs out of energy (T14's measure):** 3.3 cells a second lasts under a minute, then about 2. A pylon is about 28 minutes on a preset Mech, near two hours for four. A cheaper print, or printing as the Replicator charges, would close the gap with the 13 minutes the docs quote at full power.
+- (i010) **Printing on a preset Mech runs out of energy (T14's measure):** 3.3 cells a second lasts under a minute, then about 2. A pylon is about 28 minutes on a preset Mech, near two hours for four. A cheaper print, or printing as the Replicator charges, would close the gap with the 13 minutes the docs quote at full power. **The owner chose "print as the Replicator charges, no stop-and-wait" (2026-11-12).** Not built: what to change is unclear, since a print use (`GhostPrint.use`) already runs at the recharge rate once the buffer is empty; the two readings I see (a rate that never refuses, or a queued Replicator job) are a question on the Running Decisions page.
 - (i011) **Climbing a pylon's shaft while looking up doesn't work (T14):** thrust follows the body's own up, so looking up and pressing Space pushes into the wall. It reads as a bug to anyone in a shaft.
-- (i043) **A later milestone for the Bio Engine:** nothing comes after Earthfall yet, so it has only a high price to hold it back.
-- (i068) **A log when the first Monolith rises:** nothing marks the moment, though it is the first thing built on healed ground.
-- (i092) **A Monolith a datapack can grow:** the village shows three houses because trust starts at five per healed sector. A config or command to set a Monolith's trust would let the showcase show a full eight-house village.
 
 ### Saves, code and extension points
 
 - (i034) **An event just before a pulse is paid,** so addons can change or cancel its cost, and a sector that reserves itself when a charge starts, which closes the two-tower gap.
 - (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
-- (i085) Gravity: an `api` gravity-source interface, so an addon block can make a field too (today only the Gravity Generator does).
-- (i102) **One client reset point** on logout (relic marks, beacons, Leave Shell confirm, pilot state, holo caches), and a `/vrclient statics` readout of client caches, so leaks across worlds show in the headless client.
 - (i109) **One `Ships.worldPos` / `Ships.inOwnPlot` helper** and a GameTest that puts each positional block (Backup Core, Tether Anchor, Relay) on a station: plot-versus-world mix-ups are now the commonest bug class.
 - (i110) **Listed blocks re-note themselves in `onLoad`** (Backup Core, Relay, Monolith, Pylon), so assembly, set-down and the portal can't drop or orphan a row.
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps.
@@ -63,19 +41,18 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea): the body, a wreck's salvage and the Cargo Crate each keep unreadable stacks their own way; one helper in `ModCodecs` would keep them alike.
 - (i146) **Unreadable jobs could wait instead of being given back** (the reviewer's idea): now that the codec keeps a gone result, a job whose results are all from a gone mod could wait at the back of the queue and finish when its mod returns, at the cost of a queue slot. Today it is given back when it reaches the front.
 - (i186) **A per-job id** on `ReplicatorJob` (an int, 0 by default in the codec so saves load) would let a cancel or move name the exact job: no same-recipe limit and no pause. A saved-data change, so its own PR. (From the reviewer.)
-- (i189) **Put api types in front of the four leaked ones (2026-11-07).** For example, a `BodyView` interface in `api.body` that `BodyData` implements, used by `BodyChangedEvent`/`BodyStatsEvent`, and likewise for `DustData` and `OnlineSystems.Kind`. Then an addon can handle every api event against the api jar alone. Why: those events are the ones an addon most wants. It's a small refactor, but it touches gameplay classes, so it waits for your yes.
+- (i189) **Put api types in front of the two game types still leaked (2026-11-07; the other two done 2026-11-12).** `api.body.BodyParts` and `api.dust.DustView` now stand in front of `BodyData` and `DustData` (`API_VERSION` 2). Left: `BodyStats`, which `BodyStatsEvent` hands out and takes (a record an addon builds to replace the stats, so it moves into the api rather than get an interface; 21 files), and `OnlineSystems.Kind`, which `SystemOnlineEvent` names (13 files; saved by the names `frame` and `sensor` and sent by ordinal, so a move keeps both). Then an addon can handle every api event against the api jar alone.
 
 ### Ships and stations
 
+- (i095) **The Levitite Blend by hopper (the owner, 2026-11-12: "Also change the recipe so a hopper can feed it"; row `n1112z-levitite-note`):** the JEI note is built. The recipe change is not: our three silicon recipes (`liquid_silicon`, `silicon_carbide_slurry`, `levitite_blend`) share inputs and a Basin starts the first recipe that matches, so any change that makes the order of feeding not matter also changes the chain elsewhere. The ways I see, and my default (nothing changed), are the row `n1112z-levitite-design` on the Running page; build whichever the owner picks. The JEI note now says to put the powder in first, and two tests (`BasinRigGameTests`) keep that true; the recipe change is still open.
 - (i006) **Ship blocks, three calls made unattended (2026-11-04):** (1) touching lights share Forge Energy, so one cable lights a row of about twenty; (2) a redstone signal switches a light off, so a lever is a light switch; (3) the plating blocks are named Plate (Hull Plate, Light Alloy Plate, Armored Plate) so they don't read like the body's Hull Plating Mk I to III. Each is a line to change if you'd rather not.
 - (i007) **A power line in the hull (idea):** lights far from a battery each need a cable today. A "wired" plate or a thin conduit block that carries Forge Energy through a ship's hull would make lighting a big ship one connection. It would also feed thrusters and Relays.
-- (i008) **Coloured lights (idea, with markings and decor):** dye a Hull Lamp for a red, amber or green light, for running lights and airlock signals.
 - (i040) **A full burner throws a light balloon to the ceiling (T14 flew one, 2026-11-02):** 422 blocks of mass 120.8 left the ground in under a second, reached 20 blocks a second by 3 s, and went from y 117 to 308 in 11 s, with over 4 times the lift it needs. There is no gentle climb unless the player trims the signal. Balance to decide.
 - (i041) **Propellers push little:** thrust 96 at 64 rpm moved that 120.8 mass ship only 0.7 blocks a second. Nobody knows why yet.
 - (i042) **Slow spins stop by themselves:** a ship under about 8 to 13 degrees a second stops dead about 2 s after the last torque, even with the RCS lock off, likely Sable putting the body to sleep. So "lock off keeps spinning" isn't true at low speed.
 - (i045) **Mending ship blocks:** the Repair Arm can't, because a ship block has no condition. It would need a record of what a crash broke, near Sable #1636.
 - (i046) **An Uplink aboard a ship:** a body standing on a moving ship can link and be left behind, where a seat would ride with it. A passenger is refused; a body just standing there is not.
-- (i057) **`scene ship` runs dry:** its jets hold 16,000 FE with nothing recharging them, so a long flight tumbles. A small generator on it would make it a better test ship.
 - (i066) **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
 - (i084) Gravity: send the server's field list to clients in a payload, to settle the view-distance and non-ticking-chunk gaps and ship-pose lag together.
 - (i089) Sable spike: frame rates were measured with software rendering only. `scene heavy` and a photo-mode shot (its facts now start with the frame rate) on your own machine would give real numbers in a minute.
@@ -91,43 +68,23 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i015) **The `raised`-style test helper declares success when its body returns:** an async body proves nothing, and my first pump test passed under both faults because of that.
 - (i016) **A second fault-free look at near-ghost clicks:** a lever, door, or the top of a Helm can't be used with the Swarm active near a ghost. A cleaner rule would need to know which blocks do something.
 - (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin.
-- (i022) **Plain Mech preset:** it has a tier 1 core with tier 2 hands, which the rules would refuse. It only matters for testing. **Not only testing (2026-11-08):** a built-in Mech Remote Shell unfolds as this preset (`RemoteShellItem.bodyOf`, `Bodies.preset`), and its tier 2 arms come off but won't go back on; which way to fix it waits on a call in `PROGRESS.md`, "Decisions pending".
 - (i029) **A repeatable singleplayer crash test:** a `tools/client-test` script doing what was done by hand here (link, `kill -9`, reload), because no GameTest can reach `level.dat`.
-- (i031) **`gametest.sh` and a stopped wrapper:** a JVM whose wrapper is stopped keeps running outside the test lock, and one in OutOfMemoryError never ends: it costs 9 cores until someone kills it. A watchdog on the JVM itself would end it.
-- (i047) **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
+- (i047) **From earlier reviews:** a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
 - (i049) **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
-- (i071) **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
 - (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
-- (i119) **`WindDrift` may keep Earth ships from ever sleeping**, so `ShipRestedEvent` may never fire there: a GameTest with a landed ship would settle it.
-- (i152) **A crash bench** like `shipSweepTurnedBench`: decks yawed 0/10/30/45 degrees and spinning, at 8 to 30 b/s, logging glass broken.
-- (i180) `tools/client-test/quick.sh start` does not take the heavy lock, so a client can start beside a CI run; a `heavy.sh --hold` (or quick.sh taking the lock until `stop`) would keep the machine from running out of memory.
 
 ### UI and HUD
 
-- (i001) **Keyboard access for the body details' text buttons (2026-11-07):** [Remove], [Repair], the chips, the swatches and the area filters take only a click, while the socket tree and part places now take the keyboard (UI 4.4e, f). Tab stops on them would finish 4.4 for the Body tab.
-- (i004) **A game time per systems-online entry (2026-11-07, from the review):** the Journal's "Online: X" rows sit after the hints in no time order; a saved game time per entry would let them, and the hints, read as one timeline.
 - (i005) **Boot only when the synced log grows (2026-11-07, from the review):** today the boot plays at a new frame or sensor in this session, the row at the first time ever, so two sensors fitted at once boot once and log twice, and one fitted and removed within a second boots with no row. Playing the boot only when the synced `online_systems` grows would make boot and row match one for one.
-- (i023) **Warn before signal loss:** a Drone's few unlocked rows make "inventory full" normal, so a forced swap hits the edge cases. A short HUD warning would also give the player time to put down a stack.
-- (i074) **The body tab's slots sit 17 px apart**, so the kit's 18 px slot doesn't fit. Laying them out 18 apart would let the tab use it, at the cost of a few pixels of room.
 - (i078) **Jade sits top-centre by default, where our HUD markers can be** (a WRECK marker sat under it in tonight's checks). A player can move Jade; we could say so in a README line, or leave it.
 - (i079) **Jade Sable Compat (MIT, client only)** makes Jade see blocks on Sable ships. Not a dependency; worth a line in any modpack list we publish.
-- (i137) **Show a waiting core's place on the core:** "Waiting for a slot (2nd in line)" in the goggles or Jade readout, and `isListed()`/`isWaiting()` on its CC peripheral, so a player with an old save sees why a core is missing from the death screen. (The reviewer agent's idea.)
-- (i158) **Jade's tooltip** also sits at the top centre by default and is not part of the stack, so it can still cover the sensor's lines. Jade lets a player move it; our own default could move it lower, or the stack could step aside while it shows. Not built.
-- (i159) **Reduce flashing could also steady Running Lights:** their patterns come from data, so a datapack pattern could strobe. With the option on, a body's lights could hold their brightest level. Not built: it changes how a part the player chose looks.
 - (i161) **One label placer for every marker layer**, so labels of different kinds never overlap (the known issue above): each layer would hand its marks to a shared list drawn last, the way the stacks place their pieces. It fits 2.5b, which moves the markers' labels to once a tick.
-- (i162) **Milestone toasts at the top right cover the signal map** for a few seconds; the toast could go under the map, or the map could move down while one shows.
-- (i164) A miner's mine radius drawn as a faint sphere around its mine point, so the player sees which rocks it will take.
-- (i165) A mark for a low battery while still working ("✓ Working, low"), before the drone turns for home.
-- (i172) **Batch a flood of milestone toasts:** a `showcase kit` that grants many milestones at once queues about 20 toasts (a join no longer does: "Fix: reached milestones no longer toast again at every join"). One "N logs recovered" toast, with R opening the Journal, would say the same in a few seconds.
-- (i184) The "Anchor Hadar" label sits over a distance number.
 
 ### Workflow and tools
 
 - (i120) **A "Helm controls" client-test scene** (sit, item in hand, press Q and E).
 - (i129) **The phone mod's `send` reports an error after it has sent.** `~/.claude/mods/phone/hooks/register.ts:474` returns `result: {sent, topic}`, an object, where the tool's result must be a string, a list or nothing. So the message goes out, and then the call fails with "does not match its output shape". Line 453 returns an object too. Dropping `result`, or making it a string, would fix it. Not changed: it is your mod.
-- (i131) **A decision-page template in one place,** such as a small skill under `.claude/skills/`. Sessions now copy whichever old page they find first.
-- (i133) **`quick.sh start` could put the player somewhere safe.** A copy of the `vrtest` world from another worktree killed the player within seconds of `/gamemode survival`. Starting in creative at the arena, or a `quick.sh safe` step, would stop a check from being lost to the world's state.
 - (i135) **Handoffs should take the commit footer from `HANDOFF.md`,** not from the harness's attribution reminder. The handoff for this session copied the model line in, and I followed it.
 
 ## Later

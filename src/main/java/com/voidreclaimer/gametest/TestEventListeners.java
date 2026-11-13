@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.event.BodyChangedEvent;
 import com.voidreclaimer.api.event.BodyStatsEvent;
 import com.voidreclaimer.api.event.DustGainEvent;
@@ -391,6 +392,17 @@ public final class TestEventListeners {
     /** Body changes per player, for every player. */
     static final Map<UUID, Integer> BODY_CHANGES = new ConcurrentHashMap<>();
 
+    /**
+     * What the last body change of a player looked like through the api's {@code BodyParts}, as an addon's listener reads it (i189): the
+     * modules fitted before and after, whether a Storage module is fitted now, and the core socket now.
+     */
+    record BodySeen(int modulesBefore, int modulesAfter, boolean storageAfter, String coreSocket) {}
+
+    static final Map<UUID, BodySeen> BODY_SEEN = new ConcurrentHashMap<>();
+
+    /** The modules fitted in the body that the last {@code BodyStatsEvent} of a TOUGH player showed, through {@code BodyParts}. */
+    static final Map<UUID, Integer> STATS_MODULES = new ConcurrentHashMap<>();
+
     /** Milestones reached per player, in order, for every player. */
     static final Map<UUID, List<ResourceKey<Milestone>>> REACHED = new ConcurrentHashMap<>();
 
@@ -539,6 +551,7 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onBodyStats(BodyStatsEvent event) {
         if (event.getEntity().getTags().contains(TOUGH)) {
+            STATS_MODULES.put(event.getEntity().getUUID(), event.getBody().fittedModules().size());
             BodyStats s = event.getStats();
             event.setStats(new BodyStats(s.size(), s.scale(), s.sizeRank(), s.mass(), s.massBudget(), s.coreTier(), s.flight(),
                     s.energyUse(), s.energyCapacity(), s.solarRate(), s.maxHealth() + 10f, s.reach(), s.dustIntake(), s.rows(),
@@ -549,6 +562,8 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onBodyChanged(BodyChangedEvent event) {
         BODY_CHANGES.merge(event.getEntity().getUUID(), 1, Integer::sum);
+        BODY_SEEN.put(event.getEntity().getUUID(), new BodySeen(event.getPrevious().fittedModules().size(), event.getCurrent().fittedModules().size(),
+                event.getCurrent().hasInstalled(ModuleKind.STORAGE, stack -> true), event.getCurrent().coreSocket()));
     }
 
     @SubscribeEvent

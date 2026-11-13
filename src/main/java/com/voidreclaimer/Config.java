@@ -488,7 +488,7 @@ public final class Config {
         HELPER_PAD_CHARGE = BUILDER.comment("Charge gained per tick within padRange of a Charging Pad with power, on top of sunlight and a Station Core.").defineInRange("padCharge", 3.0, 0.0, 1000.0);
         HELPER_PAD_RANGE = BUILDER.comment("How close to a Charging Pad a drone charges from it, in blocks.").defineInRange("padRange", 8.0, 1.0, 256.0);
         HELPER_PAD_FE_PER_TICK = BUILDER.comment("Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.").defineInRange("padFePerTick", 10, 0, 1_000_000);
-        HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 4000, 1, 100_000_000);
+        HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 6000, 1, 100_000_000);
         HELPER_HOME_BELOW = BUILDER.comment("Share of a full battery below which a drone leaves its job for a Station Core or a Charging Pad, if one is in homeRange.").defineInRange("homeBelow", 0.2, 0.0, 1.0);
         HELPER_HOME_FULL = BUILDER.comment("Share of a full battery at which a drone that went to charge goes back to its job.").defineInRange("homeFull", 0.9, 0.0, 1.0);
         HELPER_HOME_RANGE = BUILDER.comment("How far a low drone looks for somewhere to charge, in blocks.").defineInRange("homeRange", 128.0, 0.0, 4096.0);
@@ -635,7 +635,7 @@ public final class Config {
         PYLON_CELLS = BUILDER.comment("Shield Cells each pylon takes before it can charge.").defineInRange("pylonCells", 64, 0, 100_000);
         PYLON_CHARGE_TICKS = BUILDER.comment("Ticks a pylon charges for at 64 RPM, shorter when faster: 48,000 is a Minecraft day at a Quantum Receiver's 128 RPM.").defineInRange("pylonChargeTicks", 48_000, 1, 100_000_000);
         PYLON_MIN_RPM = BUILDER.comment("Slowest shaft that charges a pylon.").defineInRange("pylonMinRpm", 64, 0, 256);
-        PYLON_STRESS = BUILDER.comment("Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 128 is 16,384 SU: more than ordinary machinery gives.").defineInRange("pylonStress", 128.0, 0.0, 8192.0);
+        PYLON_STRESS = BUILDER.comment("Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 512 is 65,536 SU, so four pylons on one Receiver need the whole of a complete shell (262,144 SU) and the Dyson Sphere matters to the end. It was 128 until 2026-11-12, which four pylons met with a quarter of a shell; a world keeps what its config file says.").defineInRange("pylonStress", 512.0, 0.0, 8192.0);
         EARTH_BELT_LEFT = BUILDER.comment("The share of the debris belt's rocks left however many sectors are healed. Only the Climate Shield ends them.").defineInRange("beltLeft", 0.15, 0.0, 1.0);
         EARTH_BELT_ROCKS = BUILDER.comment("Rocks a second at a body in the belt over a ruined planet. It thins as sectors are restored.").defineInRange("beltRocks", 0.5, 0.0, 20.0);
         EARTH_THIN_AIR = BUILDER.comment("How much of its full pressure Earth's air has over a ruined planet. It rises to all of it as sectors are restored, which is what lifts balloons and turns propellers. 1 keeps the air full from the start.").defineInRange("thinAir", 0.5, 0.0, 1.0);

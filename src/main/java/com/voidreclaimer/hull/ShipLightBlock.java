@@ -4,8 +4,14 @@ import com.mojang.serialization.MapCodec;
 import com.voidreclaimer.registry.ModBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -18,21 +24,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A ship light: it shines only on Forge Energy (the owner's answer of 2026-11-04), passes power on to the lights it touches, and goes
- * dark under a redstone signal, so a lever is a light switch. Right-click reads it. See {@link ShipLightBlockEntity}.
+ * dark under a redstone signal, so a lever is a light switch. Right-click reads it, and a dye colours its face (i008): the light it gives is
+ * the same, and a dyed light drops as a plain one. See {@link ShipLightBlockEntity}.
  */
 public class ShipLightBlock extends BaseEntityBlock {
     public static final MapCodec<ShipLightBlock> CODEC = simpleCodec(ShipLightBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** A redstone signal holds it off. */
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    /** The dye its face is tinted with ({@link LightTint}): white, the plain light, until it is dyed. A state's property, so every client sees it with the block. */
+    public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
 
     public ShipLightBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(LIT, false).setValue(POWERED, false));
+        registerDefaultState(stateDefinition.any().setValue(LIT, false).setValue(POWERED, false).setValue(COLOR, DyeColor.WHITE));
     }
 
     @Override
@@ -42,7 +52,7 @@ public class ShipLightBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LIT, POWERED);
+        builder.add(LIT, POWERED, COLOR);
     }
 
     @Nullable
@@ -74,6 +84,24 @@ public class ShipLightBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.SHIP_LIGHT.get(), ShipLightBlockEntity::serverTick);
+    }
+
+    /**
+     * A dye colours it, as a dye does a sign: for a player who may build, with a dye that is not already its colour; the dye is used up unless the player
+     * has infinite materials (creative). Anything else falls through to the right-click that reads the light.
+     */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        DyeColor dye = DyeColor.getColor(stack);
+        if (dye == null || dye == state.getValue(COLOR) || !player.mayBuild()) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide()) {
+            level.setBlock(pos, state.setValue(COLOR, dye), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            stack.consume(1, player);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override

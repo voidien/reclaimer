@@ -206,12 +206,12 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         }
     }
 
-    /** {@code colour} as it is now: blinking, if the body has Running Lights. */
+    /** {@code colour} as it is now: blinking, if the body has Running Lights; a fast pattern held at its brightest when the player asked for less flashing. */
     private static int accent(BodyRenderer.Frame frame, int colour, float partialTick) {
         return frame.lights().map(pattern -> {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             double seconds = (level.getGameTime() + partialTick) / com.voidreclaimer.flight.FlightStats.TICKS_PER_SECOND;
-            return com.voidreclaimer.api.body.LightPattern.dim(colour, pattern.brightness(seconds));
+            return com.voidreclaimer.api.body.LightPattern.dim(colour, com.voidreclaimer.client.hud.Flashing.light(com.voidreclaimer.client.hud.Flashing.reduced(), pattern, seconds));
         }).orElse(colour);
     }
 }

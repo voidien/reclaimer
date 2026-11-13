@@ -2,10 +2,14 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.hull.ShipLightBlockEntity;
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import net.minecraft.world.item.DyeColor;
 
-/** Lua functions of the Hull Lamp and Light Strip (CC: Tweaked generic peripheral): read it, and switch it on or off. */
+/** Lua functions of the Hull Lamp and Light Strip (CC: Tweaked generic peripheral): read it, switch it on or off, and colour it. */
 public final class ShipLightPeripheral implements GenericPeripheral {
     @Override
     public String id() {
@@ -28,6 +32,22 @@ public final class ShipLightPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final void setOn(ShipLightBlockEntity light, boolean on) {
         light.setOn(on);
+    }
+
+    /** The dye its face is tinted with, by name: {@code "white"} until it is dyed, then {@code "red"}, {@code "light_blue"} and so on. */
+    @LuaFunction(mainThread = true)
+    public final String getColor(ShipLightBlockEntity light) {
+        return light.color().getName();
+    }
+
+    /** Dyes it, as a dye does but free: one of the sixteen dye names, in any case and with or without spaces round it. */
+    @LuaFunction(mainThread = true)
+    public final void setColor(ShipLightBlockEntity light, String name) throws LuaException {
+        DyeColor color = DyeColor.byName(name.strip().toLowerCase(java.util.Locale.ROOT), null);
+        if (color == null) {
+            throw new LuaException("unknown color '" + name + "': one of " + Arrays.stream(DyeColor.values()).map(DyeColor::getName).collect(Collectors.joining(", ")));
+        }
+        light.setColor(color);
     }
 
     /** Whether a redstone signal holds it off, which a script can't override. */

@@ -20,7 +20,7 @@ import org.joml.Vector3d;
 /**
  * Keeping slow ships moving ({@code ship.motion.ShipKeeper}). Alone, Sable stops a ship spinning at 0.05 radians a second, or drifting at
  * 0.08 blocks a second, two seconds after it starts (`shipPrecisionBench`); kept, both go on for ten seconds at their speed. With the
- * precision corrector on too, a drifting ship is never put to sleep (its moves keep it awake) and goes exactly. A ship that slows to a stop
+ * precision corrector on too, a ship drifting over 0.02 blocks a second is never put to sleep (its moves keep it awake) and goes exactly. A ship that slows to a stop
  * stays stopped, one stopped on purpose too, and an addon can let one rest.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -168,16 +168,21 @@ public final class ShipKeeperGameTests {
         });
     }
 
+    /** How often the keeper may give a deck at a wall its leftover spin back: once, never again and again. */
+    private static final long LEFTOVER_KEEPS = 1;
+
     /**
-     * A slow drift into a stone wall: the wall stops it, and what stops it there is not sleep, so the keeper never sets it going on into
-     * the wall.
+     * A slow push against a stone wall the deck touches: the wall stops it, and what stops it there is not sleep, so the keeper never
+     * sets it going on into the wall. The hit leaves the deck a real spin of about 0.002 radians a second; since the precision corrector
+     * leaves a nearly still ship alone (i119, 2026-11-12) Sable puts the deck to sleep, and the keeper may give that leftover back once.
+     * It must end there: the deck at the wall, still, and not kept again and again.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_keeper_wall")
     public static void aSlowDriftStopsAtAWall(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3_900, 230, 0);
         withDeck(helper, pos, null, deck -> {
             ServerLevel space = space(helper);
-            // Half a block past the deck's east edge (it is five blocks wide about pos).
+            // Against the deck's east edge (it is five blocks wide about pos, so its edge is three blocks east of pos).
             for (BlockPos at : BlockPos.betweenClosed(pos.offset(3, -3, -3), pos.offset(3, 3, 3))) {
                 space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
             }
@@ -188,7 +193,7 @@ public final class ShipKeeperGameTests {
                 String facts = String.format(Locale.ROOT, "east edge at %.4f against a wall at %.1f, going %.5f a second, kept %d times", edge,
                         pos.getX() + 3.0, speed.x, kept(deck));
                 VoidReclaimer.LOGGER.info("KEEPER wall: {}", facts);
-                helper.assertTrue(edge > pos.getX() + 2.9 && edge < pos.getX() + 3.02 && Math.abs(speed.x) < 0.01 && kept(deck) == 0,
+                helper.assertTrue(edge > pos.getX() + 2.9 && edge < pos.getX() + 3.02 && Math.abs(speed.x) < 0.01 && kept(deck) <= LEFTOVER_KEEPS,
                         "a slow drift into a wall: " + facts);
                 deck.remove(space);
                 helper.succeed();

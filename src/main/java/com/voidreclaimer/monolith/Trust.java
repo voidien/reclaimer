@@ -15,6 +15,29 @@ public final class Trust {
         return Mth.clamp((int) Math.floor(sectors * perSector + days * perDay), 0, MOST);
     }
 
+    /**
+     * The fewest whole days a Monolith must have stood for {@link #of} to reach {@code trust} with {@code sectors} healed: 0 when the
+     * sectors alone give it, -1 when days can't (nothing a day). For the debug command that sets a village's trust (i092).
+     */
+    public static long daysFor(int trust, int sectors, double perSector, double perDay) {
+        int wanted = Mth.clamp(trust, 0, MOST);
+        if (of(sectors, 0L, perSector, perDay) >= wanted) {
+            return 0L;
+        }
+        if (perDay <= 0.0) {
+            return -1L;
+        }
+        long days = Math.max(1L, (long) Math.ceil((wanted - sectors * perSector) / perDay));
+        // Rounding in the division can leave it a day short or over.
+        while (days > 1L && of(sectors, days - 1L, perSector, perDay) >= wanted) {
+            days--;
+        }
+        while (of(sectors, days, perSector, perDay) < wanted) {
+            days++;
+        }
+        return days;
+    }
+
     /** How much of something a village has at {@code trust}, from {@code fewest} at none to {@code most} at full: houses, or shares of a tribute. */
     public static int scale(int trust, int fewest, int most) {
         return fewest + (most - fewest) * trust / MOST;

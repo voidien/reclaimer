@@ -21,6 +21,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("biome.void_reclaimer.deep_space", "Deep Space");
 
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
+        add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.gravity", "GRAV %s g");
         add("hud.void_reclaimer.falling_fast", "FALLING");
@@ -181,7 +182,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station_anchor.state.3", "Drifting: reserve empty");
         add("toast.void_reclaimer.station_anchor.low", "Anchor reserve at %1$s%%: about %2$s s of holding left. Feed it Forge Energy or the station drifts.");
         add("toast.void_reclaimer.station_anchor.empty", "Anchor reserve empty. The station drifts until the Anchor has charge.");
-        add("screen.void_reclaimer.station_anchor.slots_paged", "Chest: %1$s slots, page %2$s of %3$s");
+        add("screen.void_reclaimer.station_anchor.slots_paged", "%1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");
         add("screen.void_reclaimer.gravity_generator.mode.plane", "Onto its face");
         add("screen.void_reclaimer.gravity_generator.shape", "Shape");
@@ -195,6 +196,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.gravity_generator.strength", "Strength");
         add("screen.void_reclaimer.gravity_generator.blocks", "%s blocks");
         add("screen.void_reclaimer.gravity_generator.percent", "%s%%");
+        add("screen.void_reclaimer.gravity_generator.use", "Uses %s FE/t");
         add("screen.void_reclaimer.gravity_generator.preview.show", "Show field");
         add("screen.void_reclaimer.gravity_generator.preview.hide", "Hide field");
         add("screen.void_reclaimer.gravity_generator.preview.tooltip", "Draws the field's edge in the world as phantom blocks, for you only: violet where it pulls, amber where it pushes");
@@ -234,6 +236,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.ship_light.off", "Switched off");
         add("goggles.void_reclaimer.ship_light.redstone", "Held off by redstone");
         add("goggles.void_reclaimer.ship_light.use", "Uses %s FE/t while lit");
+        add("goggles.void_reclaimer.ship_light.colour", "Colour: %s");
         add("message.void_reclaimer.ship_light.energy", ", %s / %s FE, %s FE/t");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
@@ -784,6 +787,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.blocked", "Blocked");
         add("hud.void_reclaimer.helper.mark.going_home", "Low: going to charge");
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
+        add("hud.void_reclaimer.helper.mark.working_low", "Working, low");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
@@ -1030,6 +1034,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.relay.count", "Relays in this dimension: %s");
         add("goggles.void_reclaimer.backup_core.charges", "Charges: %s of %s");
         add("goggles.void_reclaimer.backup_core.sun", "Sunlight towards the next: %s%%");
+        add("goggles.void_reclaimer.backup_core.waiting", "Not on your list: place %s in line for a slot");
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
         add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
         add("goggles.void_reclaimer.pylon.unraised", "%s of %s blocks left to fill with the Nanite Swarm");
@@ -1142,7 +1147,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.heater.superheated", "superheated");
         add("message.void_reclaimer.relay.dark", "Relay dark: %s / %s FE, needs %s FE/t. Relays in this dimension: %s. Reach when lit: %s blocks");
         add("screen.void_reclaimer.uplink.title", "Uplink");
-        add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks off");
+        add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks");
         add("screen.void_reclaimer.uplink.elsewhere", "Shell %s, in %s");
         add("screen.void_reclaimer.uplink.signal", "%s%%");
         add("screen.void_reclaimer.uplink.out_of_range", "out of range");
@@ -1244,6 +1249,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("narrator.void_reclaimer.fabricator.position", "Recipe %s of %s");
         add("narrator.void_reclaimer.body.socket", "%s: %s. Socket %s of %s");
         add("narrator.void_reclaimer.body.open", "Details shown");
+        add("narrator.void_reclaimer.body.colour", "%s %s of %s");
         add("narrator.void_reclaimer.body.part", "Part %s of %s");
         add("narrator.void_reclaimer.body.mount", "%s mount: %s");
         add("narrator.void_reclaimer.body.mount_empty", "empty");
@@ -1272,6 +1278,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("toast.void_reclaimer.designs", "+%1$s new designs. Press %2$s to open the Replicator.");
         add("toast.void_reclaimer.design", "A new design. Press %s to open the Replicator.");
         add("toast.void_reclaimer.read", "Press %s to read it in the Codex.");
+        add("toast.void_reclaimer.logs", "%s logs recovered");
+        add("toast.void_reclaimer.read_all", "Press %s to read them in the Codex.");
         // One-time hint cards (BuiltinHints): what came online, then what to do with the bound key.
         add("hint.void_reclaimer.flight.title", "Thrusters online");
         add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "
@@ -1377,8 +1385,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.diversified", "Diversified");
         add("milestone.void_reclaimer.diversified.hint", "Gather two kinds of dust");
         add("log.void_reclaimer.diversified.title", "Log 0004: Redundancy");
-        add("log.void_reclaimer.diversified.text", "Two kinds of dust, and what they make together: enough variety to copy myself. "
-                + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
+        add("log.void_reclaimer.diversified.text", "Two kinds of dust, and what they make together: variety enough to work with. "
+                + "A cell for the sun, a flask for the ice, a wheel to spin, a siphon for the cloud itself. "
+                + "The backup core can wait for something to protect.");
 
         add("void_reclaimer.ponder.heater.header", "Heating a Basin with the Heater");
         add("void_reclaimer.ponder.heater.text_1", "A Heater warms the Basin above it, as a Blaze Burner does, with no Blaze");
@@ -1518,6 +1527,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.climate_shield.text", "Four pylons hold the sky shut. The rain is only rain now, and nothing falls that I did not throw. I have finished what I was built for, or what I was told I was built for. The pylons are quiet. The return on their carrier wave is not, and none of them sent it.");
         add("milestone.void_reclaimer.earthfall", "Earthfall");
         add("milestone.void_reclaimer.earthfall.hint", "Step through the Atmospheric Portal onto ruined Earth");
+        add("jei.void_reclaimer.levitite_blend", "Mixed in a heated Basin from Pure Silicon Dust and Fine Carbon Powder. Put the powder in first, or both together: "
+                + "fed the dust alone, the Basin melts it into Liquid Silicon, and that with the powder then makes Silicon-Carbide Slurry instead.");
+        add("milestone.void_reclaimer.first_green", "First Green");
+        add("milestone.void_reclaimer.first_green.hint", "Restore your first sector of ruined Earth");
+        add("log.void_reclaimer.first_green.title", "Log: First Green");
+        add("log.void_reclaimer.first_green.text", "[Placeholder, lore text pending.] The first sector of ruined Earth is restored: the Bio Engine can be made.");
+        add("milestone.void_reclaimer.monolith_risen", "Standing");
+        add("milestone.void_reclaimer.monolith_risen.hint", "Raise a Data Monolith on healed ground");
+        add("log.void_reclaimer.monolith_risen.title", "Log: Standing");
+        add("log.void_reclaimer.monolith_risen.text", "Printed stone on ground that was ash. Nothing I carried up from the void; it stands because the ground allowed it. "
+                + "It will keep what I read, and whoever comes may read it too.");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
         add("log.void_reclaimer.earthfall.text", "[Placeholder, lore text pending.] Air. Weight. A horizon. The old world is under the ash, "
                 + "and the air itself can carry a hull: propellers, envelopes and burners are in the drafts now.");

@@ -47,6 +47,8 @@ public final class HelperLinksRenderer {
     private static final int OK = Kit.OK;
     /** The links of placed drones are drawn at this share of the held item's opacity. */
     private static final float PLACED_ALPHA = 0.45f;
+    /** How faint a miner's reach is beside its own marks. */
+    private static final float REACH_ALPHA = 0.4f;
     /** A label's size in blocks per GUI pixel, as vanilla's name tags. */
     private static final float LABEL_SCALE = 0.025f;
     private static final int LABEL_BACKGROUND = 0x60000000;
@@ -114,6 +116,12 @@ public final class HelperLinksRenderer {
         for (LinkMarks.Leg leg : LinkMarks.legs(links)) {
             line(poses, lines, Vec3.atCenterOf(leg.from()), Vec3.atCenterOf(leg.to()), route, alpha);
         }
+        // A miner's reach, faint: every rock inside it is the drone's to take (i164).
+        links.mine().ifPresent(mine -> {
+            LinkMarks.Reach reach = LinkMarks.mineReach(mine, com.voidreclaimer.Config.HELPER_MINE_RADIUS.get());
+            LevelRenderer.renderLineBox(poses, lines, AABB.encapsulatingFullBlocks(reach.min(), reach.max()), red(box), green(box), blue(box),
+                    alpha * REACH_ALPHA);
+        });
     }
 
     private static void line(PoseStack poses, VertexConsumer lines, Vec3 from, Vec3 to, int colour, float alpha) {
@@ -145,13 +153,13 @@ public final class HelperLinksRenderer {
     }
 
     /**
-     * The style guide's colour for a status: OK green at work, caution amber when blocked or going to charge (both fixable, so not
+     * The style guide's colour for a status: OK green at work, caution amber when blocked, low or going to charge (all fixable, so not
      * red, which is for empty or broken), cyan (energy) charging, dim while idle or waiting for work (neither is a problem).
      */
     static int colour(HelperStatus status) {
         return switch (status) {
             case WORKING -> OK;
-            case BLOCKED, GOING_HOME -> CAUTION;
+            case BLOCKED, GOING_HOME, WORKING_LOW -> CAUTION;
             case CHARGING -> ACCENT;
             case WAITING, IDLE -> DIM_TEXT;
         };
@@ -160,7 +168,7 @@ public final class HelperLinksRenderer {
     /** The style guide's shape for a status, so it reads without its colour: each shape keeps one meaning (✓ ok, ▲ caution). */
     static String glyph(HelperStatus status) {
         return switch (status) {
-            case WORKING -> "✓";
+            case WORKING, WORKING_LOW -> "✓";
             case BLOCKED, GOING_HOME -> "▲";
             case CHARGING -> "+";
             case WAITING -> "…";

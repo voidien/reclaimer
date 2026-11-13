@@ -1,0 +1,78 @@
+package com.voidreclaimer.flight;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** What {@code debug speedcheck} says ({@link SpeedCheckStats}): the counts, the closest pass, the last pull back, and how long ago. */
+class SpeedCheckStatsTest {
+    @Test
+    void aNewTrackerSaysNothingHappenedYet() {
+        SpeedCheckStats stats = new SpeedCheckStats();
+        assertEquals(0L, stats.checks());
+        assertEquals(0L, stats.pullBacks());
+        assertNull(stats.closest());
+        assertNull(stats.lastPullBack());
+        assertEquals(List.of("Speed check for Dev (since login or respawn): 0 checks, 0 pulled back",
+                "  closest pass: none yet (a check needs a second of thruster flight)",
+                "  last pull back: none"), stats.lines("Dev", 1000));
+    }
+
+    @Test
+    void passesAreCountedAndTheClosestIsKept() {
+        SpeedCheckStats stats = new SpeedCheckStats();
+        stats.record(5, 20, 20, 100, false);
+        stats.record(15, 20, 20, 200, false);
+        stats.record(10, 20, 20, 300, false);
+        assertEquals(3L, stats.checks());
+        assertEquals(0L, stats.pullBacks());
+        assertEquals(15.0, stats.closest().moved(), 1.0E-9);
+        assertEquals(200L, stats.closest().at());
+        assertEquals(List.of("Speed check for Dev (since login or respawn): 3 checks, 0 pulled back",
+                "  closest pass: 75% of the distance allowed (moved 15.0 of 20.0 blocks in 20 ticks), 7 s ago",
+                "  last pull back: none"), stats.lines("Dev", 340));
+    }
+
+    @Test
+    void aPullBackIsCountedAndRememberedButIsNeverTheClosestPass() {
+        SpeedCheckStats stats = new SpeedCheckStats();
+        stats.record(10, 20, 20, 100, false);
+        stats.record(30, 20, 20, 160, true);
+        assertEquals(2L, stats.checks());
+        assertEquals(1L, stats.pullBacks());
+        assertEquals(10.0, stats.closest().moved(), 1.0E-9, "a pull back is not a pass");
+        assertEquals(List.of("Speed check for Dev (since login or respawn): 2 checks, 1 pulled back",
+                "  closest pass: 50% of the distance allowed (moved 10.0 of 20.0 blocks in 20 ticks), 5 s ago",
+                "  last pull back: moved 30.0 of 20.0 blocks allowed in 20 ticks (150%), 2 s ago"), stats.lines("Dev", 200));
+    }
+
+    @Test
+    void aLaterPullBackReplacesTheLastOne() {
+        SpeedCheckStats stats = new SpeedCheckStats();
+        stats.record(30, 20, 20, 100, true);
+        stats.record(25, 20, 20, 400, true);
+        assertEquals(2L, stats.pullBacks());
+        assertEquals(25.0, stats.lastPullBack().moved(), 1.0E-9);
+        assertEquals(400L, stats.lastPullBack().at());
+    }
+
+    @Test
+    void timeIsInSecondsThenMinutes() {
+        SpeedCheckStats stats = new SpeedCheckStats();
+        stats.record(10, 20, 20, 0, false);
+        assertEquals("  closest pass: 50% of the distance allowed (moved 10.0 of 20.0 blocks in 20 ticks), 0 s ago", stats.lines("Dev", 19).get(1));
+        assertEquals("  closest pass: 50% of the distance allowed (moved 10.0 of 20.0 blocks in 20 ticks), 119 s ago", stats.lines("Dev", 119 * 20).get(1));
+        assertEquals("  closest pass: 50% of the distance allowed (moved 10.0 of 20.0 blocks in 20 ticks), 2 min ago", stats.lines("Dev", 120 * 20).get(1));
+        assertEquals("  closest pass: 50% of the distance allowed (moved 10.0 of 20.0 blocks in 20 ticks), 0 s ago", stats.lines("Dev", -100).get(1), "a clock gone back is no negative time");
+    }
+
+    @Test
+    void oneCheckIsSingularAndNoAllowanceIsNoShare() {
+        SpeedCheckStats stats = new SpeedCheckStats();
+        stats.record(1, 20, 20, 0, false);
+        assertEquals("Speed check for Dev (since login or respawn): 1 check, 0 pulled back", stats.lines("Dev", 0).get(0));
+        assertEquals(0.0, new SpeedCheckStats.Check(5, 0, 20, 0).share(), 0.0);
+    }
+}

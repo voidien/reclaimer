@@ -1,0 +1,7 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:sectors_restored",
+    "count": 1
+  },
+  "order": 65
+}

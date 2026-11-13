@@ -142,6 +142,16 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return docked.contains(pos);
     }
 
+    /** The docked vessel's blocks, in the station's plot; empty when nothing is docked. */
+    public List<BlockPos> dockedBlocks() {
+        return List.copyOf(docked);
+    }
+
+    /** Whether the clamp lets its ship go when its power goes (it took the ship because it was powered), and not only when used or told to. */
+    public boolean letsGoWithPower() {
+        return dockedByPower;
+    }
+
     public Status status() {
         return status;
     }

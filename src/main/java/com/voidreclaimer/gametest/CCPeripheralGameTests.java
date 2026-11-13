@@ -431,10 +431,12 @@ public final class CCPeripheralGameTests {
             BackupCoreBlockEntity core = place(level, base, ModBlocks.BACKUP_CORE.get(), BackupCoreBlockEntity.class);
             core.setName("Home");
             core.setCharges(2);
-            requireMethods(helper, Lookup.of(level, base), "Backup Core", "getName", "getOwner", "getCharges", "getMaxCharges", "getSunProgress");
+            requireMethods(helper, Lookup.of(level, base), "Backup Core", "getName", "getOwner", "getCharges", "getMaxCharges", "getSunProgress",
+                    "isListed", "isWaiting", "getWaitingPlace");
             helper.assertTrue("Home".equals(coreLua.getName(core)) && coreLua.getCharges(core) == 2
                     && coreLua.getMaxCharges(core) == com.voidreclaimer.core.CoreCharging.MAX_CHARGES, "Backup Core values");
             helper.assertTrue(coreLua.getOwner(core) == null, "an unplaced core has an owner");
+            helper.assertTrue(!coreLua.isListed(core) && !coreLua.isWaiting(core) && coreLua.getWaitingPlace(core) == 0, "an unplaced core is listed or waits");
 
             // Tether Anchor (plain block: a capability peripheral).
             BlockPos anchorPos = base.east(3);
@@ -779,8 +781,23 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.ShipLightPeripheral();
             var light = place(level, pos, ModBlocks.HULL_LAMP.get(), com.voidreclaimer.hull.ShipLightBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Ship light", "isLit", "isOn", "setOn", "isHeldByRedstone", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            requireMethods(helper, Lookup.of(level, pos), "Ship light", "isLit", "isOn", "setOn", "isHeldByRedstone", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getColor", "setColor");
             helper.assertTrue(!lua.isLit(light) && lua.isOn(light) && !lua.isHeldByRedstone(light) && lua.getEnergy(light) == 0, "a new light reads dark, on and empty");
+            helper.assertTrue("white".equals(lua.getColor(light)), "a new light reads white: " + lua.getColor(light));
+            try {
+                lua.setColor(light, " Light_Blue ");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("setColor(\" Light_Blue \") should dye it, whatever its case and spaces: " + e.getMessage());
+            }
+            helper.assertTrue("light_blue".equals(lua.getColor(light)) && level.getBlockState(pos).getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR)
+                    == net.minecraft.world.item.DyeColor.LIGHT_BLUE, "setColor dyes the block, and getColor reads it: " + lua.getColor(light));
+            try {
+                lua.setColor(light, "plaid");
+                helper.fail("setColor(\"plaid\") should say it is no colour");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.assertTrue(e.getMessage().contains("plaid") && e.getMessage().contains("light_blue"), "the error names the colour and lists the dyes: " + e.getMessage());
+            }
+            helper.assertTrue("light_blue".equals(lua.getColor(light)), "a name that is no colour leaves it as it was");
             helper.assertTrue(lua.getEnergyCapacity(light) == com.voidreclaimer.Config.SHIP_LIGHT_FE_BUFFER.get()
                     && lua.getEnergyUse(light) == com.voidreclaimer.Config.SHIP_LIGHT_FE_PER_TICK.get(), "buffer and use: " + lua.getEnergyCapacity(light) + ", " + lua.getEnergyUse(light));
             light.energy().receiveEnergy(200, false);

@@ -50,6 +50,7 @@ public final class VoidReclaimerClient {
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
         com.voidreclaimer.client.render.MachineRotorRenderer.init();
         modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
+        modBus.addListener(VoidReclaimerClient::onRegisterBlockColors);
         // Each Holo Projector mode's picture: ours, then RegisterHoloRenderersEvent for addons, once every mod's listeners are in.
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.voidreclaimer.client.render.holo.HoloRenderers::collect));
@@ -61,6 +62,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.LaunchStreakPayload.clientHandler = com.voidreclaimer.client.render.DeepSpaceEffects::onLaunchStreak;
         com.voidreclaimer.network.HeldStatePayload.clientHandler = com.voidreclaimer.client.hold.HeldClient::onState;
         ReplicatorData.clientSyncListener = ClientReplicatorController::onSync;
+        com.voidreclaimer.replicator.ReplicatorSync.clientDelay = com.voidreclaimer.client.debug.ReplicatorLag::hold;
         BackupCoreBlock.screenOpener = pos -> Minecraft.getInstance().setScreen(new BackupCoreScreen(pos));
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
         com.voidreclaimer.network.ProbeChartPayload.clientHandler = com.voidreclaimer.client.screen.ProbeScreen::showChart;
@@ -140,6 +142,14 @@ public final class VoidReclaimerClient {
         event.register((stack, layer) -> layer == 0 ? 0xFFBF8B3A : 0xFF2FC0E0, com.voidreclaimer.registry.ModItems.TEST_STARSHIP.get());
     }
 
+    /** A ship light's face takes its dye's colour, brighter while it shines ({@link com.voidreclaimer.hull.LightTint}); the models carry tint index 0 on it. */
+    private static void onRegisterBlockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+        var lamp = com.voidreclaimer.registry.ModBlocks.HULL_LAMP.get();
+        var strip = com.voidreclaimer.registry.ModBlocks.LIGHT_STRIP.get();
+        event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.of(
+                state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp, strip);
+    }
+
     private static void onRegisterDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
         event.register(DeepSpaceEffects.ID, new DeepSpaceEffects());
         event.register(com.voidreclaimer.client.render.RuinedEarthEffects.ID, new com.voidreclaimer.client.render.RuinedEarthEffects());
@@ -173,6 +183,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("way_home"), com.voidreclaimer.client.hud.WayHomeLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);
+        // After every real marker layer, so the fake marks of /vrphoto markers stack their labels with the real ones.
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.DebugMarkers.ID, com.voidreclaimer.client.hud.DebugMarkers::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("dust_meter"), com.voidreclaimer.client.hud.HudCorners.topLeft(DustMeterLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("pinned_objective"), com.voidreclaimer.client.hud.HudCorners.topLeft(com.voidreclaimer.client.hud.PinnedObjectiveLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("dust_sensor"), DustSensorLayer::render);

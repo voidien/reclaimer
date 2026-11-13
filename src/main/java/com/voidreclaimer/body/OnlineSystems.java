@@ -15,7 +15,8 @@ import net.minecraft.util.StringRepresentable;
 
 /**
  * Every system that has come online in a player's body, the first time ever, in the order it came: each frame size class and each sensor
- * (docs/design/ui.md, "Systems online"). The Codex's Journal shows one row for each, so the AI's line about it can be read again. Saved,
+ * (docs/design/ui.md, "Systems online"), each with the game time it came at. The Codex's Journal shows one row for each, so the AI's line
+ * about it can be read again. Saved,
  * kept on death and synced to the owner. An id nothing has any more is kept, so a pack that comes back doesn't log its sensor again
  * (CLAUDE.md, "Extensibility", rule 9); an entry that can't be read at all costs only itself.
  */
@@ -43,17 +44,44 @@ public record OnlineSystems(List<Entry> online) {
         }
     }
 
-    /** One system: a size class's id for a frame, an item's id for a sensor. */
-    public record Entry(Kind kind, ResourceLocation id) {
+    /**
+     * One system: a size class's id for a frame, an item's id for a sensor, and the game time (the server's ticks) it came online at.
+     * A time of {@link #UNKNOWN} is an entry logged before times were saved (2026-11-12); it is not written. The time is no part of which
+     * system this is: see {@link #is}.
+     */
+    public record Entry(Kind kind, ResourceLocation id, long time) {
+        public static final long UNKNOWN = 0L;
+
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Kind.CODEC.fieldOf("kind").forGetter(Entry::kind),
-                ModCodecs.ID.fieldOf("id").forGetter(Entry::id)
+                ModCodecs.ID.fieldOf("id").forGetter(Entry::id),
+                Codec.LONG.optionalFieldOf("time", UNKNOWN).forGetter(Entry::time)
         ).apply(instance, Entry::new));
 
         public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
                 Kind.STREAM_CODEC, Entry::kind,
                 ResourceLocation.STREAM_CODEC, Entry::id,
+                ByteBufCodecs.VAR_LONG, Entry::time,
                 Entry::new);
+
+        public Entry {
+            time = Math.max(UNKNOWN, time);
+        }
+
+        /** An entry whose time is not known. */
+        public Entry(Kind kind, ResourceLocation id) {
+            this(kind, id, UNKNOWN);
+        }
+
+        /** Whether this is the system {@code id} of {@code kind}, whenever it came. */
+        public boolean is(Kind kind, ResourceLocation id) {
+            return this.kind == kind && this.id.equals(id);
+        }
+
+        /** This entry without its time, to compare which systems two logs hold. */
+        public Entry untimed() {
+            return time == UNKNOWN ? this : new Entry(kind, id);
+        }
     }
 
     public static final Codec<OnlineSystems> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -68,18 +96,33 @@ public record OnlineSystems(List<Entry> online) {
     }
 
     public boolean has(Kind kind, ResourceLocation id) {
-        return online.contains(new Entry(kind, id));
+        return has(online, kind, id);
+    }
+
+    private static boolean has(List<Entry> list, Kind kind, ResourceLocation id) {
+        for (Entry entry : list) {
+            if (entry.is(kind, id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The systems in order, without their times. */
+    public List<Entry> untimed() {
+        return online.stream().map(Entry::untimed).toList();
     }
 
     /**
      * This log after a look at a body of the size class {@code frame} with {@code sensors} fitted: whatever of them is not in it yet goes at
-     * the end, the frame first, then the sensors in the order given. What is new is always the tail of the result. The same log when nothing is new.
+     * the end with the time {@code now}, the frame first, then the sensors in the order given. What is new is always the tail of the result,
+     * and what was there keeps its own time. The same log when nothing is new.
      */
-    public OnlineSystems after(ResourceLocation frame, List<ResourceLocation> sensors) {
+    public OnlineSystems after(ResourceLocation frame, List<ResourceLocation> sensors, long now) {
         List<Entry> more = new ArrayList<>(online);
-        add(more, new Entry(Kind.FRAME, frame));
+        add(more, new Entry(Kind.FRAME, frame, now));
         for (ResourceLocation sensor : sensors) {
-            add(more, new Entry(Kind.SENSOR, sensor));
+            add(more, new Entry(Kind.SENSOR, sensor, now));
         }
         return more.size() == online.size() ? this : new OnlineSystems(more);
     }
@@ -94,7 +137,7 @@ public record OnlineSystems(List<Entry> online) {
     }
 
     private static void add(List<Entry> list, Entry entry) {
-        if (!list.contains(entry)) {
+        if (!has(list, entry.kind(), entry.id())) {
             list.add(entry);
         }
     }

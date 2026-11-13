@@ -1,0 +1,402 @@
+package com.voidreclaimer.client.debug;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.BodyInventoryMenu;
+import com.voidreclaimer.client.screen.ArtificialMassScreen;
+import com.voidreclaimer.client.screen.AssemblyScreen;
+import com.voidreclaimer.client.screen.BackupCoreScreen;
+import com.voidreclaimer.client.screen.BodyInventoryScreen;
+import com.voidreclaimer.client.screen.FabricatorScreen;
+import com.voidreclaimer.client.screen.GravityGeneratorScreen;
+import com.voidreclaimer.client.screen.MonolithScreen;
+import com.voidreclaimer.client.screen.ProbeScreen;
+import com.voidreclaimer.client.screen.ReplicatorScreen;
+import com.voidreclaimer.client.screen.ShellPickerScreen;
+import com.voidreclaimer.client.screen.StationAnchorScreen;
+import com.voidreclaimer.client.screen.StationCoreScreen;
+import com.voidreclaimer.core.BackupCoreBlockEntity;
+import com.voidreclaimer.core.CoreCharging;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorJob;
+import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.link.ShellRow;
+import com.voidreclaimer.monolith.MonolithBlockEntity;
+import com.voidreclaimer.monolith.MonolithMenu;
+import com.voidreclaimer.network.ProbeChartPayload;
+import com.voidreclaimer.network.ShellListPayload;
+import com.voidreclaimer.probe.ProbeChart;
+import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
+import com.voidreclaimer.probe.ProbeMenu;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.relic.Archives;
+import com.voidreclaimer.replicator.DustCost;
+import com.voidreclaimer.space.GravityMode;
+import com.voidreclaimer.station.AnchorRules;
+import com.voidreclaimer.station.ArtificialMassBlock;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.ArtificialMassMenu;
+import com.voidreclaimer.station.GravityGeneratorBlock;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.GravityGeneratorMenu;
+import com.voidreclaimer.station.PagedChestMenu;
+import com.voidreclaimer.station.StationAnchorMenu;
+import com.voidreclaimer.station.StationCoreMenu;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * {@code /vrphoto screen NAME}: opens one of our screens with made-up numbers (i072), so its layout can be looked at, shot and sized
+ * with no raised Monolith, no seat with shells and no scene to build first. The screens of the AI's own state (the Replicator and its tabs,
+ * the Assembly view, the body inventory) show what the player really has instead: they need no block, and a made-up body would only hide
+ * what the real one looks like. Client-only and a picture: a menu made here is not the
+ * server's, and its container id stands above the 1 to 100 a server counts its menus by, so a click in it never reaches a real one (the
+ * client leaves its own menu alone, and says so in the log). A screen's buttons that send an order, such as the Shell Picker's, still
+ * send it, for a shell that does not exist, and the server turns it down as it does anything a client sends.
+ */
+public final class DebugScreens {
+    /** Above anything a server hands out ({@code ServerPlayer.nextContainerCounter} wraps at 100). */
+    static final int FAKE_ID = 126;
+    /** The made-up core's name: as long as a core's name goes ({@code BackupCoreBlockEntity.MAX_NAME_LENGTH}), so the name box is as full as it gets. */
+    static final String BACKUP_CORE_NAME = "Hadar Station Outer Core";
+
+    /** A screen that can be opened with made-up data: the name after {@code /vrphoto screen}, what it shows, and how it is made. */
+    public record Entry(String name, String about, Function<Minecraft, Screen> make) {}
+
+    /** In the order the list says them. */
+    public static final List<Entry> ENTRIES = List.of(
+            new Entry("shell_picker", "the Uplink Seat's list: eleven shells over two pages, ready, out of range, a wreck, an old copy and another dimension",
+                    DebugScreens::shellPicker),
+            new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith),
+            new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
+                    DebugScreens::stationCore),
+            new Entry("station_anchor", "the Station Anchor holding, with a nine-digit reserve, a long name and a closed slot that still holds something",
+                    DebugScreens::stationAnchor),
+            new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
+            new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
+            new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
+            new Entry("backup_core", "a Backup Core with the longest name, two of three charges and its sunlight bar at 60%", DebugScreens::backupCore),
+            new Entry("probe", "a Probe Launcher ready to fire, at the world's far corner: a Relay, a casing, twelve coils and the widest aim its boxes take",
+                    mc -> probe(mc, null)),
+            new Entry("probe_map", "that Probe Launcher with its Map open: the reach as a ring and one mark of each kind", mc -> probe(mc, probeChart())),
+            new Entry("fabricator", "a Fabricator working through a full queue, the front job 60% done on Forge Energy, five stacks in its output and the recipe list the player has",
+                    mc -> fabricator(mc, false)),
+            new Entry("fabricator_grid", "that Fabricator on its Grid: an iron pickaxe laid out in the ghost cells, with what it makes and its Make and Clear buttons",
+                    mc -> fabricator(mc, true)),
+            new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
+                    mc -> new ReplicatorScreen(ReplicatorScreen.Start.RECIPES)),
+            new Entry("journal", "the Codex at its Journal tab, with the logs the player has really read", mc -> new ReplicatorScreen(ReplicatorScreen.Start.JOURNAL)),
+            new Entry("codex", "the Codex where the player left it last", mc -> new ReplicatorScreen(ReplicatorScreen.Start.CODEX)),
+            new Entry("body", "the Replicator's Body tab, with the body the player really has (body preset @s mech full gives a test player one)",
+                    mc -> new ReplicatorScreen(ReplicatorScreen.Start.BODY)),
+            new Entry("assembly", "the Assembly view of the body the player really has", mc -> new AssemblyScreen()),
+            new Entry("body_inventory", "the body inventory, a survival player's inventory screen, with the slots the body locks", DebugScreens::bodyInventory));
+
+    private DebugScreens() {}
+
+    public static List<String> names() {
+        return ENTRIES.stream().map(Entry::name).toList();
+    }
+
+    /** Opens the named screen on the next tick, after a chat screen has closed itself: a screen set inside the command would be shut with it. */
+    public static void open(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            if (mc.player == null || mc.level == null) {
+                say(mc, "Not in a world");
+                return;
+            }
+            Optional<Entry> found = ENTRIES.stream().filter(entry -> entry.name().equals(name)).findFirst();
+            if (found.isEmpty()) {
+                say(mc, "No screen called " + name + ": " + String.join(", ", names()));
+                return;
+            }
+            mc.setScreen(found.get().make().apply(mc));
+        });
+    }
+
+    /** Every name, with what it shows, in chat and the log. */
+    public static void list() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.tell(() -> {
+            for (Entry entry : ENTRIES) {
+                say(mc, entry.name() + ": " + entry.about());
+            }
+        });
+    }
+
+    private static void say(Minecraft mc, String line) {
+        mc.gui.getChat().addMessage(Component.literal(line));
+        VoidReclaimer.LOGGER.info("[screen] {}", line);
+    }
+
+    /** Eleven shells, so the second page and its Next button show, one of each status and one in another dimension. */
+    static List<ShellRow> shellRows() {
+        String here = "void_reclaimer:deep_space";
+        String earth = "void_reclaimer:ruined_earth";
+        List<ShellRow> rows = new ArrayList<>();
+        rows.add(row(1, here, 42, ShellRow.READY, 0.92f));
+        rows.add(row(2, here, 1840, ShellRow.READY, 0.35f));
+        rows.add(row(3, here, 9120, ShellRow.OUT_OF_RANGE, 0f));
+        rows.add(row(4, here, 310, ShellRow.WRECK, 0f));
+        rows.add(row(5, here, 126500, ShellRow.OLD_COPY, 0f));
+        rows.add(row(6, earth, -1, ShellRow.READY, 0.6f));
+        rows.add(row(7, earth, -1, ShellRow.OUT_OF_RANGE, 0f));
+        for (int number = 8; number <= 11; number++) {
+            rows.add(row(number, here, number * 130, ShellRow.READY, 0.5f));
+        }
+        return rows;
+    }
+
+    private static ShellRow row(int number, String dimension, double distance, String status, float strength) {
+        return new ShellRow(new UUID(0xD3B06L, number), number, dimension, distance, status, strength);
+    }
+
+    private static Screen shellPicker(Minecraft mc) {
+        // No seat, so the picker does not close itself when the player is far from one.
+        return new ShellPickerScreen(new ShellListPayload(Optional.empty(), shellRows()));
+    }
+
+    /** The numbers of a Monolith as the menu's client side holds them, with the widest text each line can say. */
+    static final int[][] MONOLITH_NUMBERS = {
+            {MonolithMenu.POWER, 100}, {MonolithMenu.TRUST, 100}, {MonolithMenu.HOUSES, 12}, {MonolithMenu.HOUSES_ALLOWED, 16},
+            {MonolithMenu.VILLAGERS, 24}, {MonolithMenu.SHIELD_READY, 1}, {MonolithMenu.ARCHIVE_PERCENT, 100},
+            {MonolithMenu.ARCHIVE_STATE, Archives.State.DECODING.ordinal()}, {MonolithMenu.LOGS_READ, 12}, {MonolithMenu.LOGS_ALL, 24},
+            {MonolithMenu.SHARDS, 12}};
+
+    private static Screen monolith(Minecraft mc) {
+        MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, MONOLITH_NUMBERS);
+        ItemStack[] tributes = {new ItemStack(Items.EMERALD, 64), new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.BREAD, 16),
+                new ItemStack(Items.IRON_INGOT, 32), new ItemStack(Items.WHEAT, 3)};
+        for (int slot = 0; slot < tributes.length && slot < MonolithBlockEntity.SLOTS; slot++) {
+            menu.getSlot(slot).set(tributes[slot]);
+        }
+        menu.getSlot(menu.slots.size() - 1).set(new ItemStack(ModItems.DATA_CORE.get()));
+        return new MonolithScreen(menu, mc.player.getInventory(), ModBlocks.DATA_MONOLITH.get().getName());
+    }
+
+    /** A station's name long enough to be cut: the screens fit a player's own name to the room beside their buttons. */
+    private static final String STATION_NAME = "Hadar Deep Orbital Foundry Complex";
+    /** The widest a chest can grow: a Core's 512 slots (the config's largest) on 19 pages of 27, the last page open for 26 of them. */
+    static final int CORE_SLOTS = 512;
+    /** An Anchor's reserve and capacity: the config lets the capacity reach nine digits, which is what the line has to carry. */
+    static final int ANCHOR_RESERVE = 98_765_432;
+    static final int ANCHOR_CAPACITY = 100_000_000;
+    static final int ANCHOR_SLOTS = 128;
+    static final int ANCHOR_UPKEEP = 1234;
+    static final int ANCHOR_MAX_BLOCKS = 4096;
+
+    /** A Core's numbers as its menu's client side holds them: the chest on the last page. */
+    static final int[][] STATION_CORE_NUMBERS = {
+            {PagedChestMenu.PAGE, PagedChestMenu.pages(CORE_SLOTS, 0) - 1}, {PagedChestMenu.OPEN, CORE_SLOTS},
+            {PagedChestMenu.PAGES, PagedChestMenu.pages(CORE_SLOTS, 0)}};
+
+    /** An Anchor's: the same paging for its own chest, then the reserve, what it is doing and its switch. Two halves for what is over 16 bits. */
+    static final int[][] STATION_ANCHOR_NUMBERS = {
+            {PagedChestMenu.PAGE, PagedChestMenu.pages(ANCHOR_SLOTS, 0) - 1}, {PagedChestMenu.OPEN, ANCHOR_SLOTS},
+            {PagedChestMenu.PAGES, PagedChestMenu.pages(ANCHOR_SLOTS, 0)},
+            {StationAnchorMenu.RESERVE_LOW, StationAnchorMenu.low(ANCHOR_RESERVE)}, {StationAnchorMenu.RESERVE_HIGH, StationAnchorMenu.high(ANCHOR_RESERVE)},
+            {StationAnchorMenu.CAPACITY_LOW, StationAnchorMenu.low(ANCHOR_CAPACITY)}, {StationAnchorMenu.CAPACITY_HIGH, StationAnchorMenu.high(ANCHOR_CAPACITY)},
+            {StationAnchorMenu.UPKEEP, ANCHOR_UPKEEP}, {StationAnchorMenu.STATE, AnchorRules.HOLDING},
+            {StationAnchorMenu.MAX_LOW, StationAnchorMenu.low(ANCHOR_MAX_BLOCKS)}, {StationAnchorMenu.MAX_HIGH, StationAnchorMenu.high(ANCHOR_MAX_BLOCKS)},
+            {StationAnchorMenu.SWITCH, 1}};
+
+    private static void setNumbers(AbstractContainerMenu menu, int[][] numbers) {
+        for (int[] number : numbers) {
+            menu.setData(number[0], number[1]);
+        }
+    }
+
+    /** Some stacks into the chest's first {@code count} slots, so the slot frames show with things in them, and one into {@code closed}, a closed slot. */
+    private static void stock(PagedChestMenu menu, int count, int closed) {
+        ItemStack[] pool = {new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.COPPER_INGOT, 48), new ItemStack(Items.REDSTONE, 37),
+                new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.OAK_LOG, 7), new ItemStack(Items.BREAD, 1)};
+        for (int slot = 0; slot < count; slot++) {
+            menu.getSlot(slot).set(pool[slot % pool.length].copy());
+        }
+        menu.getSlot(closed).set(new ItemStack(Items.GOLD_INGOT, 5));
+    }
+
+    private static Screen stationCore(Minecraft mc) {
+        StationCoreMenu menu = new StationCoreMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, STATION_CORE_NUMBERS);
+        // The last page of 512: 26 slots open, the 27th closed.
+        stock(menu, 14, PagedChestMenu.PAGE_SLOTS - 1);
+        return new StationCoreScreen(menu, mc.player.getInventory(), Component.literal(STATION_NAME));
+    }
+
+    private static Screen stationAnchor(Minecraft mc) {
+        StationAnchorMenu menu = new StationAnchorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, STATION_ANCHOR_NUMBERS);
+        // The last page of 128: 20 slots open, the rest closed.
+        stock(menu, 10, 22);
+        return new StationAnchorScreen(menu, mc.player.getInventory(), Component.literal(STATION_NAME));
+    }
+
+    /** A generator that stands in no world, set the way the picture wants it: the screen is shown it in place of one at the menu's place. */
+    private static Screen gravityGenerator(Minecraft mc, boolean box) {
+        GravityGeneratorBlockEntity generator = new GravityGeneratorBlockEntity(BlockPos.ZERO,
+                ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(GravityGeneratorBlock.LIT, true));
+        generator.setMode(box ? GravityMode.PLANE : GravityMode.POINT);
+        generator.setBoxShape(box);
+        int largest = GravityGeneratorBlockEntity.maxRadius();
+        generator.setBox(largest, largest, largest);
+        generator.setRadius(largest);
+        generator.setStrength(-1.0);
+        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        GravityGeneratorMenu menu = new GravityGeneratorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return GravityGeneratorScreen.picture(menu, mc.player.getInventory(), ModBlocks.GRAVITY_GENERATOR.get().getName(), generator);
+    }
+
+    /**
+     * Where the made-up core stands: the origin, a fixed place (the owner's answer of 2026-11-12), as the Artificial Mass picture's block does, so the picture
+     * is the same wherever the player is. The sky light its "dark" line explains is that place's, which may not be loaded and so reads dark whatever the light is.
+     */
+    static final BlockPos BACKUP_CORE_AT = BlockPos.ZERO;
+
+    /** A core as the server would send it, standing at {@link #BACKUP_CORE_AT}. */
+    private static Screen backupCore(Minecraft mc) {
+        BackupCoreBlockEntity core = new BackupCoreBlockEntity(BACKUP_CORE_AT, ModBlocks.BACKUP_CORE.get().defaultBlockState());
+        core.setName(BACKUP_CORE_NAME);
+        core.setCharges(2);
+        // The sunlight progress has no setter: it reaches a client in the update tag, as the server sends it.
+        HolderLookup.Provider registries = mc.level.registryAccess();
+        CompoundTag tag = core.saveCustomOnly(registries);
+        tag.putInt("sun_progress", backupCoreSunProgress(Config.CORE_SUN_TICKS.get()));
+        core.loadWithComponents(tag, registries);
+        return BackupCoreScreen.picture(core);
+    }
+
+    /** Three fifths of the way to a core's next charge. The progress counts light-ticks: a full charge is the config's ticks times full sky light. */
+    static int backupCoreSunProgress(int ticksPerCharge) {
+        return (int) ((long) ticksPerCharge * CoreCharging.FULL_SKY_LIGHT * 3 / 5);
+    }
+
+    /** The most a launcher fires on the default config: 250 blocks with no coils, and 500 more for each of its twelve. */
+    static final int PROBE_RANGE = 250 + ProbeLauncherBlockEntity.COIL_SLOTS * 500;
+    /** Where the made-up launcher stands, near the world's far corner, so every coordinate on its screen and its map has the most characters it can. */
+    static final BlockPos PROBE_AT = new BlockPos(-29_995_000, 319, 29_995_000);
+    /** Its aim: the widest the boxes take, a minus sign and eight digits, and 5,098 blocks off, inside the reach. */
+    static final BlockPos PROBE_AIM = new BlockPos(-29_999_999, 319, 29_996_000);
+    /** A launcher's numbers as its menu's client side holds them: ready to fire, each line as wide as it goes. A data slot carries 16 bits, so none is over 32,767. */
+    static final int[][] PROBE_NUMBERS = {
+            {ProbeMenu.ENERGY_PERCENT, 100}, {ProbeMenu.SPEED, 256}, {ProbeMenu.RANGE, PROBE_RANGE}, {ProbeMenu.STATUS, 0},
+            {ProbeMenu.FLIGHT_SECONDS, Short.MAX_VALUE}, {ProbeMenu.BLIND, 0}, {ProbeMenu.COMPASS, 359}, {ProbeMenu.ELEVATION, -90}};
+    /** The map's marks as east and south of the launcher, and their kind: one of each, all inside the ring. */
+    static final int[][] PROBE_MARKS = {
+            {3000, -2200, ProbeChart.RELAY_LIT}, {-4200, 1500, ProbeChart.RELAY_DARK}, {-1800, -3900, ProbeChart.SHELL}, {900, 2400, ProbeChart.WRECK}};
+
+    /** The launcher's menu on the client, with the payload and casing in and every coil, over the player's own slots. */
+    private static ProbeMenu probeMenu(Minecraft mc) {
+        ProbeMenu menu = new ProbeMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, PROBE_NUMBERS);
+        menu.getSlot(ProbeMenu.PAYLOAD_SLOT).set(new ItemStack(ModItems.RELAY.get()));
+        menu.getSlot(ProbeMenu.CASING_SLOT).set(new ItemStack(ModItems.PROBE_CASING.get()));
+        for (int coil = 0; coil < ProbeLauncherBlockEntity.COIL_SLOTS; coil++) {
+            menu.getSlot(ProbeMenu.COILS_START + coil).set(new ItemStack(ModItems.LAUNCHER_COIL.get()));
+        }
+        return menu;
+    }
+
+    /** What the server answers to the Map button: where the launcher is, and the marks round it as x, z and kind. */
+    static ProbeChartPayload probeChart() {
+        List<ProbeChart.Point> marks = new ArrayList<>();
+        for (int[] mark : PROBE_MARKS) {
+            marks.add(new ProbeChart.Point(PROBE_AT.getX() + mark[0], PROBE_AT.getZ() + mark[1], mark[2]));
+        }
+        return ProbeChartPayload.of(Vec3.atCenterOf(PROBE_AT), marks);
+    }
+
+    /** The launcher's screen over the made-up menu, with the map open when {@code chart} is given. */
+    private static Screen probe(Minecraft mc, ProbeChartPayload chart) {
+        return ProbeScreen.picture(probeMenu(mc), mc.player.getInventory(), ModBlocks.PROBE_LAUNCHER.get().getName(), PROBE_AIM, chart);
+    }
+
+    /** A Fabricator's numbers as its menu's client side holds them: the front job 60% done and working on Forge Energy, with room in the output. */
+    static final int FABRICATOR_PROGRESS = 36;
+    static final int FABRICATOR_TOTAL = 60;
+
+    /** A full queue: a job for every place the config gives the Fabricator, and never more than the nine cells its screen draws ("Queue 8/8", not 9/8). */
+    static int fabricatorJobCount(int queueSize) {
+        return Math.max(0, Math.min(queueSize, FabricatorScreen.QUEUE_CELLS));
+    }
+    static final int[][] FABRICATOR_NUMBERS = {{FabricatorMenu.PROGRESS, FABRICATOR_PROGRESS}, {FabricatorMenu.TOTAL, FABRICATOR_TOTAL},
+            {FabricatorMenu.WAITING, 0}, {FabricatorMenu.POWERED, 1}};
+
+    /** The made-up queue, full, with the counts a cell's corner number has to fit; the front job is the one at work. */
+    private static List<FabricatorJob> fabricatorJobs() {
+        ItemStack[] made = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.PISTON, 2), new ItemStack(Items.BREAD, 3), new ItemStack(Items.GLASS_PANE, 16),
+                new ItemStack(Items.LEVER), new ItemStack(Items.CHEST, 4), new ItemStack(Items.TORCH, 64), new ItemStack(Items.REPEATER), new ItemStack(Items.RAIL, 16)};
+        List<FabricatorJob> jobs = new ArrayList<>();
+        for (int cell = 0; cell < fabricatorJobCount(Config.FABRICATOR_QUEUE.get()); cell++) {
+            jobs.add(new FabricatorJob(VoidReclaimer.id("picture_" + cell), List.of(made[cell % made.length]), List.of(), Optional.empty(), DustCost.NONE,
+                    cell == 0 ? FABRICATOR_PROGRESS : 0, FABRICATOR_TOTAL, List.of(), List.of()));
+        }
+        return jobs;
+    }
+
+    /** An iron pickaxe laid out in the ghost cells: three ingots over two sticks. */
+    private static List<ItemStack> fabricatorPattern() {
+        ItemStack iron = new ItemStack(Items.IRON_INGOT);
+        ItemStack stick = new ItemStack(Items.STICK);
+        return List.of(iron, iron, iron, ItemStack.EMPTY, stick, ItemStack.EMPTY, ItemStack.EMPTY, stick, ItemStack.EMPTY);
+    }
+
+    /** The Fabricator over its made-up menu: five stacks in the output, a full queue and a pickaxe laid out, on its Grid or on its list. */
+    private static Screen fabricator(Minecraft mc, boolean grid) {
+        FabricatorMenu menu = new FabricatorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, FABRICATOR_NUMBERS);
+        ItemStack[] output = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.BREAD, 64), new ItemStack(Items.TORCH, 37), new ItemStack(Items.PISTON),
+                new ItemStack(Items.GLASS_PANE, 16)};
+        for (int slot = 0; slot < output.length && slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+            menu.getSlot(slot).set(output[slot].copy());
+        }
+        return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), fabricatorJobs(), grid);
+    }
+
+    private static Screen artificialMass(Minecraft mc) {
+        ArtificialMassBlockEntity mass = new ArtificialMassBlockEntity(BlockPos.ZERO,
+                ModBlocks.ARTIFICIAL_MASS.get().defaultBlockState().setValue(ArtificialMassBlock.LIT, true));
+        mass.setMass(0.65);
+        mass.energy().receiveEnergy(mass.energyCapacity() * 3 / 4, false);
+        // The gravity where it stands and which way it pulls reach a client in the update tag, as the server sends them.
+        HolderLookup.Provider registries = mc.level.registryAccess();
+        CompoundTag tag = mass.saveCustomOnly(registries);
+        tag.putInt(ArtificialMassBlockEntity.GRAVITY, 100);
+        tag.putInt(ArtificialMassBlockEntity.PULL_FACE, Direction.SOUTH.get3DDataValue());
+        mass.loadWithComponents(tag, registries);
+        ArtificialMassMenu menu = new ArtificialMassMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return ArtificialMassScreen.picture(menu, mc.player.getInventory(), ModBlocks.ARTIFICIAL_MASS.get().getName(), mass);
+    }
+
+    /** The body inventory over the player's own slots: a menu of the client's, as the others, so its break-down button reaches no real one. */
+    private static Screen bodyInventory(Minecraft mc) {
+        BodyInventoryMenu menu = new BodyInventoryMenu(FAKE_ID, mc.player.getInventory());
+        return new BodyInventoryScreen(menu, mc.player.getInventory(), Component.translatable("menu.void_reclaimer.inventory"));
+    }
+
+    /** What the server writes after a block's menu opens: where the block is, which a client menu reads and a made-up one does not use. */
+    private static FriendlyByteBuf atOrigin() {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        buffer.writeBlockPos(BlockPos.ZERO);
+        return buffer;
+    }
+}

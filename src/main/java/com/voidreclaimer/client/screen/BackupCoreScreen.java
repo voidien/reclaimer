@@ -29,6 +29,8 @@ public final class BackupCoreScreen extends Screen {
     private static final int SUNLIGHT = 0xFFFFE08A;
 
     private final BlockPos pos;
+    /** A made-up core to show in place of the world's (the picture of {@code /vrphoto screen}), or null for the real screen. */
+    private BackupCoreBlockEntity shown;
     private EditBox nameBox;
     /** The name as typed, kept when the screen is laid out again (a resize); null until the player types. */
     private String typed;
@@ -41,7 +43,20 @@ public final class BackupCoreScreen extends Screen {
         this.pos = pos;
     }
 
+    /**
+     * The screen over a core that stands in no world, as {@code /vrphoto screen backup_core} shows it (i072): it reads this core, not the
+     * one at its place, and stays open without one. The Rename and Charge buttons still send their orders, for a core that does not exist.
+     */
+    public static BackupCoreScreen picture(BackupCoreBlockEntity core) {
+        BackupCoreScreen screen = new BackupCoreScreen(core.getBlockPos());
+        screen.shown = core;
+        return screen;
+    }
+
     private BackupCoreBlockEntity core() {
+        if (shown != null) {
+            return shown;
+        }
         return minecraft != null && minecraft.level != null
                 && minecraft.level.getBlockEntity(pos) instanceof BackupCoreBlockEntity core ? core : null;
     }
@@ -85,7 +100,9 @@ public final class BackupCoreScreen extends Screen {
     @Override
     public void tick() {
         BackupCoreBlockEntity core = core();
-        if (core == null || minecraft.player == null || !minecraft.player.canInteractWithBlock(pos, com.voidreclaimer.core.BackupCores.REACH)) {
+        // A picture has no core to reach, so only the real screen asks whether the player is still within reach of one.
+        if (core == null || minecraft.player == null
+                || shown == null && !minecraft.player.canInteractWithBlock(pos, com.voidreclaimer.core.BackupCores.REACH)) {
             onClose();
             return;
         }

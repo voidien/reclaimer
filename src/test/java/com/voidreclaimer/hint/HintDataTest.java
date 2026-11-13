@@ -36,6 +36,38 @@ class HintDataTest {
     }
 
     @Test
+    void aHintKeepsTheTimeItWasSeenAt() {
+        HintData data = HintData.EMPTY.with(FLIGHT, 400L);
+        assertEquals(400L, data.time(FLIGHT));
+        assertSame(data, data.with(FLIGHT, 900L), "seen again later: its first time stands");
+        assertEquals(HintData.UNKNOWN, data.time(GONE), "never seen");
+        HintData both = data.with(GONE, 900L);
+        assertEquals(900L, both.time(GONE));
+        assertEquals(HintData.UNKNOWN, both.without(FLIGHT).time(FLIGHT), "forgotten, its time goes too");
+        assertEquals(HintData.UNKNOWN, both.without(FLIGHT).with(FLIGHT).time(FLIGHT), "and does not come back with the id");
+        assertEquals(900L, both.without(FLIGHT).time(GONE));
+    }
+
+    @Test
+    void theTimesAreSavedBesideTheOldListAndAnOldSaveHasNone() {
+        HintData old = read("{\"seen\": [\"flight\", \"some_pack:gone\"]}");
+        assertEquals(HintData.UNKNOWN, old.time(FLIGHT), "a save from before times were kept");
+        String untimed = HintData.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow().toString();
+        assertFalse(untimed.contains("times"), "a log with no times saves as it always did: " + untimed);
+        HintData timed = old.with(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "helm"), 123_456_789_012L);
+        String saved = HintData.CODEC.encodeStart(JsonOps.INSTANCE, timed).getOrThrow().toString();
+        assertTrue(saved.contains("\"seen\":[\"void_reclaimer:flight\",\"some_pack:gone\",\"void_reclaimer:helm\"]"), "the old list is unchanged: " + saved);
+        assertEquals(timed, read(saved), "the times read back");
+        assertEquals(123_456_789_012L, read(saved).time(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "helm")));
+        assertEquals(HintData.UNKNOWN, read(saved).time(FLIGHT), "the old ones stay unknown");
+        HintData shortList = read("{\"seen\": [\"flight\", \"some_pack:gone\"], \"times\": [70]}");
+        assertEquals(70L, shortList.time(FLIGHT));
+        assertEquals(HintData.UNKNOWN, shortList.time(GONE), "a time list shorter than the ids leaves the rest unknown");
+        assertEquals(HintData.UNKNOWN, read("{\"seen\": [\"flight\"], \"times\": [-5, 9]}").time(FLIGHT), "a time before the world began is unknown");
+        assertEquals(timed, HintData.STREAM_CODEC.decode(encoded(timed)), "the synced copy carries the times");
+    }
+
+    @Test
     void theSyncedCopyMatches() {
         HintData data = HintData.EMPTY.with(FLIGHT).with(GONE);
         HintData synced = HintData.STREAM_CODEC.decode(encoded(data));

@@ -41,7 +41,7 @@ public final class StarterDustGameTests {
         }
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "starter_dust_off")
     public static void theStarterDustCoversTheFirstRecipesAndCanBeSwitchedOff(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 98_000.5, 80, 0.5);
         boolean was = Config.STARTER_DUST_ENABLED.get();

@@ -7,6 +7,18 @@ import net.minecraft.world.phys.Vec3;
  * Pure, so it is unit tested.
  */
 public final class ShipKinematics {
+    /**
+     * Under this speed, in blocks a second, a ship is left alone by the precision corrector and by Earth's wind, so one lying on
+     * ground or held by something comes to rest and Sable puts it to sleep (i119, the owner's choice of 2026-11-12). What it costs: a
+     * ship drifting slower than this far from the origin may stall on rounding, and the wind never starts a ship hanging still.
+     */
+    public static final double HELD_SPEED = 0.02;
+    /**
+     * And under this spin, in radians a second: a ship that turns in place far out is still corrected, as before (the reviewer's point,
+     * 2026-11-12; a landed hull and a deck at a wall turn at about 0.002).
+     */
+    public static final double HELD_SPIN = 0.02;
+
     public static final double TICKS_PER_SECOND = 20.0;
 
     private ShipKinematics() {}

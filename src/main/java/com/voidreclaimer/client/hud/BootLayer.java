@@ -61,7 +61,20 @@ public final class BootLayer {
     private static int left;
     private static Component what = Component.empty();
 
+    static {
+        // i102, 2026-11-12: a tick with no player already forgot these; leaving a world now does too, whether or not such a tick comes.
+        com.voidreclaimer.client.ClientResets.register("boot: player watched and sensors seen", () -> (watched == null ? 0 : 1) + SEEN.size(), BootLayer::forget);
+    }
+
     private BootLayer() {}
+
+    private static void forget() {
+        watched = null;
+        frame = null;
+        SEEN.clear();
+        left = 0;
+        what = Component.empty();
+    }
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
@@ -71,10 +84,7 @@ public final class BootLayer {
         }
         LocalPlayer player = mc.player;
         if (player == null) {
-            watched = null;
-            frame = null;
-            SEEN.clear();
-            left = 0;
+            forget();
             return;
         }
         ResourceKey<SizeClass> size = Bodies.stats(player).size();

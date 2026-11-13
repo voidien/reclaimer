@@ -262,15 +262,22 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0).rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
         });
         simpleBlockItem(ModBlocks.IRIS_HATCH.get(), iris);
-        // Ship lights: dark and lit models; the strip is a 2 px panel, turned to face away from what holds it.
-        var lamp = models().cubeAll("hull_lamp", modLoc("block/hull_lamp"));
-        var lampOn = models().cubeAll("hull_lamp_on", modLoc("block/hull_lamp_on"));
-        getVariantBuilder(ModBlocks.HULL_LAMP.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
-                .modelFile(state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? lampOn : lamp).build());
+        // Ship lights: dark and lit models; the strip is a 2 px panel, turned to face away from what holds it. The lit face carries tint index 0,
+        // which a dye colours (VoidReclaimerClient, LightTint), so one model serves every dye and the variants leave the colour out.
+        var lamp = lightCube("hull_lamp", modLoc("block/hull_lamp"));
+        var lampOn = lightCube("hull_lamp_on", modLoc("block/hull_lamp_on"));
+        getVariantBuilder(ModBlocks.HULL_LAMP.get()).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? lampOn : lamp).build(), com.voidreclaimer.hull.ShipLightBlock.COLOR);
         simpleBlockItem(ModBlocks.HULL_LAMP.get(), lamp);
         var strip = lightStrip("light_strip", modLoc("block/light_strip"));
         var stripOn = lightStrip("light_strip_on", modLoc("block/light_strip_on"));
-        directionalBlock(ModBlocks.LIGHT_STRIP.get(), state -> state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? stripOn : strip);
+        getVariantBuilder(ModBlocks.LIGHT_STRIP.get()).forAllStatesExcept(state -> {
+            net.minecraft.core.Direction facing = state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                    .modelFile(state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? stripOn : strip)
+                    .rotationX(facing == net.minecraft.core.Direction.DOWN ? 180 : facing.getAxis().isHorizontal() ? 90 : 0)
+                    .rotationY(facing.getAxis().isVertical() ? 0 : (((int) facing.toYRot()) + 180) % 360).build();
+        }, com.voidreclaimer.hull.ShipLightBlock.COLOR);
         simpleBlockItem(ModBlocks.LIGHT_STRIP.get(), strip);
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
@@ -278,7 +285,16 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.DENSE_CORE.get(), cubeAll(ModBlocks.DENSE_CORE.get()));
     }
 
-    /** A light strip's model: a panel 2 px thick on the floor, its face up, its edges in hull plate. */
+    /** A ship light's cube: what {@code cubeAll} makes, with tint index 0 on every face for a dye to colour. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder lightCube(String name, net.minecraft.resources.ResourceLocation texture) {
+        return models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", texture).texture("all", texture)
+                .element().from(0, 0, 0).to(16, 16, 16)
+                .allFaces((direction, builder) -> builder.texture("#all").cullface(direction).tintindex(0))
+                .end();
+    }
+
+    /** A light strip's model: a panel 2 px thick on the floor, its face up (tint index 0, for a dye), its edges in hull plate. */
     private net.neoforged.neoforge.client.model.generators.BlockModelBuilder lightStrip(String name, net.minecraft.resources.ResourceLocation face) {
         var edge = modLoc("block/hull_plating");
         return models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
@@ -286,6 +302,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .element().from(0, 0, 0).to(16, 2, 16)
                 .allFaces((direction, builder) -> {
                     builder.texture(direction == net.minecraft.core.Direction.UP ? "#face" : "#edge");
+                    if (direction == net.minecraft.core.Direction.UP) {
+                        builder.tintindex(0);
+                    }
                     if (direction == net.minecraft.core.Direction.DOWN) {
                         builder.cullface(net.minecraft.core.Direction.DOWN);
                     } else if (direction.getAxis().isHorizontal()) {

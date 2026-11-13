@@ -100,6 +100,21 @@ public final class PhotoScript {
                     later(mc -> PhotoDebug.setLabels(on));
                     return 1;
                 })))
+                // One fake mark of every kind on the HUD, some in view and some at the edge, to see the shapes and labels in one shot.
+                .then(Commands.literal("markers").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
+                    com.voidreclaimer.client.hud.DebugMarkers.set(BoolArgumentType.getBool(c, "on"));
+                    return 1;
+                })))
+                // One of our screens with made-up numbers, or the list of them (client/debug/DebugScreens): no raised Monolith or seat to build first.
+                .then(Commands.literal("screen").executes(c -> {
+                    com.voidreclaimer.client.debug.DebugScreens.list();
+                    return 1;
+                }).then(Commands.argument("name", StringArgumentType.word())
+                        .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(com.voidreclaimer.client.debug.DebugScreens.names(), builder))
+                        .executes(c -> {
+                            com.voidreclaimer.client.debug.DebugScreens.open(StringArgumentType.getString(c, "name"));
+                            return 1;
+                        })))
                 .then(Commands.literal("overlay").then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
                     boolean on = BoolArgumentType.getBool(c, "on");
                     later(mc -> PhotoDebug.setOverlay(on));

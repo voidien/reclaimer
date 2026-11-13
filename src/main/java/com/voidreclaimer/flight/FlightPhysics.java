@@ -211,9 +211,14 @@ public final class FlightPhysics {
         return verticalSpeed < -FALLING_SPEED;
     }
 
+    /** How far a body may move over {@code ticks} ticks before it breaks the speed limit: its top speed for that long, times the tolerance, and some slack. */
+    public static double allowedDistance(int ticks, double maxSpeed, double tolerance, double slack) {
+        return maxSpeed * ticks * tolerance + slack;
+    }
+
     /** Whether moving from {@code start} to {@code end} over {@code ticks} ticks breaks the speed limit. */
     public static boolean exceedsSpeedLimit(Vec3 start, Vec3 end, int ticks, double maxSpeed, double tolerance, double slack) {
-        return start.distanceTo(end) > maxSpeed * ticks * tolerance + slack;
+        return start.distanceTo(end) > allowedDistance(ticks, maxSpeed, tolerance, slack);
     }
 
     /**

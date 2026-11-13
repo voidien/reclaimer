@@ -19,6 +19,8 @@
 #                                          run's dropped items in the world. VR_CHUNK_SAVES=1 does the same. The options can be given
 #                                          in any order.
 #
+# The server also ends itself, after a thread dump (a VR_WATCHDOG line, status 124), 300 s past this script's own bound: a wrapper that
+# is stopped or killed leaves no JVM running outside the lock (-PgametestMaxSeconds, GameTestWatchdog).
 # Exit status is 0 when every test passed. The full log is kept in build/gametest-<suite>.log.
 set -u
 cd "$(dirname "$0")/.."
@@ -90,10 +92,14 @@ args=()
 [ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
 [ -n "$saves" ] && args+=(-PgametestChunkSaves)
+# Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
+polls=450
+[ -n "$rate" ] && polls=5400
+# The server ends itself five minutes after that, with a thread dump, even when this script is gone by then (GameTestWatchdog).
+args+=(-PgametestMaxSeconds=$((polls * 2 + 300)))
 ./gradlew "$task" "${args[@]}" > "$log" 2>&1 8>&- 9>&- &
 gradle=$!
-# Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
-for _ in $(seq 1 "$([ -n "$rate" ] && echo 5400 || echo 450)"); do
+for _ in $(seq 1 "$polls"); do
   grep -aq "required tests\|BUILD FAILED\|error:" "$log" && break
   # A server that dies while mods load says none of those, and Gradle calls it a success.
   if ! kill -0 $gradle 2>/dev/null; then
@@ -105,6 +111,8 @@ for _ in $(seq 1 "$([ -n "$rate" ] && echo 5400 || echo 450)"); do
 done
 sleep 2
 grep -aE "required tests|failed at|error:|What went wrong" "$log" | grep -v "DEBUG\|WARN" | cut -c1-"$width" | head -12
+# A server that ran past its limit ended itself (GameTestWatchdog) and says so; its thread dump follows in the log.
+grep -a "VR_WATCHDOG" "$log" | head -1 | cut -c1-"$width"
 # The slowest tests: a batch lasts as long as its slowest test.
 grep -a "VR_TEST_TIME" "$log" | sed 's/.*VR_TEST_TIME //' | sort -rn | head -5
 # CI has no killer: the server must exit by itself after the summary (GameTestStopMixin bounds the stop loop). Give it

@@ -19,7 +19,8 @@ public final class SystemsReadout {
         List<String> lines = new ArrayList<>();
         lines.add(log.online().size() + (log.online().size() == 1 ? " system" : " systems") + " logged, oldest first");
         for (OnlineSystems.Entry entry : log.online()) {
-            lines.add("  " + entry.kind().getSerializedName() + " " + entry.id());
+            lines.add("  " + entry.kind().getSerializedName() + " " + entry.id()
+                    + (entry.time() == OnlineSystems.Entry.UNKNOWN ? ", time not saved" : ", at game time " + entry.time()));
         }
         return lines;
     }

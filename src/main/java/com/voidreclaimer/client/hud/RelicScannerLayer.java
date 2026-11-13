@@ -25,10 +25,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class RelicScannerLayer {
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
-    private static final int COLOUR = 0xFFFFC36B;
+    static final int COLOUR = 0xFFFFC36B;
     private static final int TICKS_PER_SECOND = 20;
 
     private static List<RelicScanner.Mark> marks = List.of();
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("relic marks", () -> marks.size(), () -> marks = List.of());
+    }
     private static long heardAt;
     /** The marks and their labels, measured once a tick. */
     private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();

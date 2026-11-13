@@ -75,6 +75,7 @@ public final class GameTestPack {
     @SubscribeEvent
     static void onCommonSetup(FMLCommonSetupEvent event) {
         if (GameTestHooks.isGametestServer()) {
+            GameTestWatchdog.start();
             NeoForge.EVENT_BUS.register(TestEventListeners.class);
             NeoForge.EVENT_BUS.register(TickReporter.class);
             // A stand-in addon's carried-entity tests: one by tag, and one that throws, which must cost only itself.
