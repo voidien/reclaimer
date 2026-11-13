@@ -673,6 +673,17 @@ public final class ReplicatorGameTests {
         helper.assertTrue(old.results().isEmpty() && old.unreadResults().equals(List.of(gone("gone_mod:old"))), "an old job's gone result read as " + old);
         legacy.put("result", new ItemStack(Items.IRON_INGOT).save(helper.getLevel().registryAccess()));
         helper.assertTrue(ReplicatorJob.CODEC.parse(ops, legacy).getOrThrow().result().is(Items.IRON_INGOT), "an old job's result didn't read");
+        // i186: a job's id survives a save and the trip to the client; a job saved before ids came in reads as NO_ID.
+        ReplicatorJob named = job.withId(77);
+        net.minecraft.nbt.CompoundTag namedTag = (net.minecraft.nbt.CompoundTag) ReplicatorJob.CODEC.encodeStart(ops, named).getOrThrow();
+        helper.assertTrue(namedTag.getInt("id") == 77 && ReplicatorJob.CODEC.parse(ops, namedTag).getOrThrow().id() == 77,
+                "a job's id didn't survive a save: " + namedTag);
+        net.minecraft.nbt.CompoundTag noId = (net.minecraft.nbt.CompoundTag) ReplicatorJob.CODEC.encodeStart(ops, job).getOrThrow();
+        helper.assertTrue(!noId.contains("id") && ReplicatorJob.CODEC.parse(ops, noId).getOrThrow().id() == ReplicatorJob.NO_ID,
+                "a job saved with no id read as another: " + noId);
+        var wire = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        ReplicatorJob.STREAM_CODEC.encode(wire, named);
+        helper.assertTrue(ReplicatorJob.STREAM_CODEC.decode(wire).id() == 77, "a job's id didn't reach the client");
 
         ReplicatorData again = ReplicatorData.CODEC.parse(ops, ReplicatorData.CODEC.encodeStart(ops, cancelled).getOrThrow()).getOrThrow();
         helper.assertTrue(again.unreadItems().equals(cancelled.unreadItems()), "the output's kept items didn't survive a save");

@@ -69,6 +69,51 @@ class ReplicatorLogicTest {
         assertSame(data, ReplicatorLogic.reorder(data, 1, 1), "same place");
     }
 
+    private static ResourceLocation recipe(String name) {
+        return ResourceLocation.fromNamespaceAndPath("void_reclaimer", "replicator/" + name);
+    }
+
+    private static ReplicatorJob job(String name) {
+        return new ReplicatorJob(recipe(name), List.of(), DustCost.NONE, List.of(), Optional.empty(), 0, 1);
+    }
+
+    @Test
+    void everyQueuedJobHasItsOwnId() {
+        ReplicatorData data = queueOf("a", "b", "c");
+        List<Integer> ids = data.jobs().stream().map(ReplicatorJob::id).toList();
+        assertEquals(3, ids.stream().distinct().count(), "ids: " + ids);
+        assertFalse(ids.contains(ReplicatorJob.NO_ID), "ids: " + ids);
+        // The number the game draws may be one the queue holds already: the new job still gets its own.
+        int held = data.jobs().get(1).id();
+        ReplicatorData more = ReplicatorLogic.queue(data, DustData.of(100, 100, 0, 0), ID, RECIPE, List.of(), Optional.empty(), held).data();
+        assertEquals(4, more.jobs().stream().mapToInt(ReplicatorJob::id).distinct().count(), "ids: " + more.jobs().stream().map(ReplicatorJob::id).toList());
+        assertEquals(data.jobs().get(0).id(), ReplicatorLogic.tick(more, true).data().jobs().get(0).id(), "a tick of work changed the job's id");
+    }
+
+    @Test
+    void aFreshIdSkipsNoIdAndTakenIds() {
+        assertEquals(1, ReplicatorLogic.freshId(List.of(), ReplicatorJob.NO_ID));
+        assertEquals(5, ReplicatorLogic.freshId(List.of(), 5));
+        List<ReplicatorJob> jobs = List.of(job("a").withId(5), job("b").withId(6), job("c").withId(-1));
+        assertEquals(7, ReplicatorLogic.freshId(jobs, 5));
+        assertEquals(1, ReplicatorLogic.freshId(jobs, -1), "-1 is taken and 0 is no id");
+        assertEquals(Integer.MIN_VALUE, ReplicatorLogic.freshId(List.of(job("d").withId(Integer.MAX_VALUE)), Integer.MAX_VALUE), "it wraps");
+    }
+
+    @Test
+    void aClickNamesItsJobByIdWhereverItIsAndAnOldJobByPlaceAndRecipe() {
+        List<ReplicatorJob> jobs = List.of(job("a").withId(10), job("b").withId(20), job("b").withId(30));
+        assertEquals(2, ReplicatorLogic.named(jobs, 0, recipe("b"), 30), "by id, wherever the job is now");
+        assertEquals(-1, ReplicatorLogic.named(jobs, 1, recipe("b"), 40), "an id no job has names nothing, not the job at its place");
+        assertEquals(-1, ReplicatorLogic.named(jobs, 1, recipe("b"), ReplicatorJob.NO_ID), "a click with no id never names a job that has one");
+        List<ReplicatorJob> old = List.of(job("a"), job("b"), job("b"));
+        assertEquals(1, ReplicatorLogic.named(old, 1, recipe("b"), ReplicatorJob.NO_ID), "a job saved before ids, by its place and recipe");
+        assertEquals(-1, ReplicatorLogic.named(old, 0, recipe("b"), ReplicatorJob.NO_ID), "another recipe at that place");
+        assertEquals(-1, ReplicatorLogic.named(old, 3, recipe("b"), ReplicatorJob.NO_ID), "past the end");
+        assertEquals(-1, ReplicatorLogic.named(old, -1, recipe("b"), ReplicatorJob.NO_ID), "before the start");
+        assertEquals(-1, ReplicatorLogic.named(old, 1, recipe("b"), 20), "a click with an id never names a job saved without one");
+    }
+
     @Test
     void queuePaysDustUpFront() {
         ReplicatorLogic.Queued queued = ReplicatorLogic.queue(UNLOCKED, RICH, ID, RECIPE);

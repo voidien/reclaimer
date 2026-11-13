@@ -125,11 +125,6 @@ public final class ReplicatorLogic {
         return new Queued(QueueResult.QUEUED, data.withJobs(jobs).withUnreadItems(removed.unreadItems()), removed.paid().giveTo(dust, capacity));
     }
 
-    /**
-     * Moves queued job {@code from} to position {@code to} (clamped to the queue). The first job is being worked on and never
-     * moves, and nothing moves in front of it, so progress is never lost. Anything invalid, or a move to the same place,
-     * returns {@code data} itself.
-     */
     /** {@code from}, or the next number up from it that is neither {@link ReplicatorJob#NO_ID} nor a job's id in {@code jobs}. */
     public static int freshId(List<ReplicatorJob> jobs, int from) {
         int id = from;
@@ -166,6 +161,11 @@ public final class ReplicatorLogic {
         return index >= 0 && index < jobs.size() && jobs.get(index).id() == ReplicatorJob.NO_ID && jobs.get(index).recipe().equals(recipe) ? index : -1;
     }
 
+    /**
+     * Moves queued job {@code from} to position {@code to} (clamped to the queue). The first job is being worked on and never
+     * moves, and nothing moves in front of it, so progress is never lost. Anything invalid, or a move to the same place,
+     * returns {@code data} itself.
+     */
     public static ReplicatorData reorder(ReplicatorData data, int from, int to) {
         int size = data.jobs().size();
         if (from < 1 || from >= size) {
