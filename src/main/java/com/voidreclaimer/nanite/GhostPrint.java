@@ -43,7 +43,52 @@ public final class GhostPrint {
     /** What a use of the Swarm did: no ghost to print, a ghost and nothing placed, or some of it printed. Only the last wears the tool. */
     public enum Result { NO_GHOST, NOTHING, PRINTED }
 
+    private static final Class<?>[] USE_WITHOUT_ITEM = {net.minecraft.world.level.block.state.BlockState.class, Level.class, BlockPos.class, Player.class,
+            BlockHitResult.class};
+    private static final Class<?>[] USE_ITEM_ON = {ItemStack.class, net.minecraft.world.level.block.state.BlockState.class, Level.class, BlockPos.class,
+            Player.class, InteractionHand.class, BlockHitResult.class};
+
+    /**
+     * Whether a block's class has a use of its own: it, or a class between it and {@link net.minecraft.world.level.block.Block}, overrides
+     * {@code useWithoutItem} or {@code useItemOn}. Matched by parameter and return types, so it reads the same under any mappings. Found once a class.
+     */
+    private static final ClassValue<Boolean> HAS_USE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != net.minecraft.world.level.block.Block.class
+                    && c != net.minecraft.world.level.block.state.BlockBehaviour.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Method method : c.getDeclaredMethods()) {
+                    if (!method.isBridge() && !method.isSynthetic() && (isUse(method, net.minecraft.world.InteractionResult.class, USE_WITHOUT_ITEM)
+                            || isUse(method, net.minecraft.world.ItemInteractionResult.class, USE_ITEM_ON))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+    };
+
     private GhostPrint() {}
+
+    private static boolean isUse(java.lang.reflect.Method method, Class<?> result, Class<?>[] parameters) {
+        return method.getReturnType() == result && java.util.Arrays.equals(method.getParameterTypes(), parameters);
+    }
+
+    /**
+     * Whether a right-click on {@code state} at {@code pos}, near {@code ghost}, uses the block rather than printing (i016): a block entity (a
+     * chest, the Monolith itself), or a block with a use of its own (a lever, a door, a button, the top of a Helm) unless it stands in one of
+     * the ghost's own cells, as a stone already printed does, which a click prints on. A block that only takes certain items counts too: a click
+     * elsewhere still prints. A menu with neither is the client's own check ({@code ClientNaniteController}).
+     */
+    public static boolean usedByHand(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, @Nullable BlockEntity ghost) {
+        if (state.hasBlockEntity()) {
+            return true;
+        }
+        if (ghost instanceof Raised raised && Monoliths.shape(level, raised.shapeKey()).holds(pos.subtract(ghost.getBlockPos()))) {
+            return false;
+        }
+        return HAS_USE.get(state.getBlock().getClass());
+    }
 
     /** The nearest ghost within {@code player}'s reach, or null. Both sides ask: the client, so a right-click goes to the Swarm and places nothing by hand. */
     @Nullable
