@@ -37,8 +37,6 @@ class KeyDefaultsTest {
 
     /** Shares that are meant, each "first + second" in the order the test prints them, with why it is safe. */
     private static final Map<String, String> KNOWN = Map.of(
-            "fly_free_look + module_wheel",
-            "Left Alt away from a Helm: the wheel opens only on a body with tool mounts, and its screen stops the free look",
             "fly_roll_left + key.drop", "ClientFlightRoll makes vanilla's drop step aside while thrusters are on",
             "fly_roll_right + key.inventory", "ClientFlightRoll makes vanilla's inventory key step aside while thrusters are on",
             "roll_left + key.drop", "at the Helm Q rolls; ClientPilotController keeps vanilla's drop from firing there",
