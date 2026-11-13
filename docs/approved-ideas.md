@@ -39,7 +39,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i041) **Propellers push little:** thrust 96 at 64 rpm moved that 120.8 mass ship only 0.7 blocks a second. Nobody knows why yet.
 - (i042) **Slow spins stop by themselves:** a ship under about 8 to 13 degrees a second stops dead about 2 s after the last torque, even with the RCS lock off, likely Sable putting the body to sleep. So "lock off keeps spinning" isn't true at low speed.
 - (i045) **Mending ship blocks:** the Repair Arm can't, because a ship block has no condition. It would need a record of what a crash broke, near Sable #1636.
-- (i046) **An Uplink aboard a ship:** a body standing on a moving ship can link and be left behind, where a seat would ride with it. A passenger is refused; a body just standing there is not.
 - (i066) **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
 - (i084) Gravity: send the server's field list to clients in a payload, to settle the view-distance and non-ticking-chunk gaps and ship-pose lag together.
 - (i089) Sable spike: frame rates were measured with software rendering only. `scene heavy` and a photo-mode shot (its facts now start with the frame rate) on your own machine would give real numbers in a minute.
