@@ -89,7 +89,7 @@ public final class CCEventBridge {
 
     /**
      * A command this Helm's script gave its autopilot ended, whatever ended it: the command's name, then how it ended
-     * ({@code "out_of_range"}, {@code "cleared"}, {@code "pilot"} and the rest: {@code HelmAutopilotEndedEvent}'s reasons).
+     * ({@code "out_of_range"}, {@code "not_ready"}, {@code "cleared"}, {@code "pilot"} and the rest: {@code HelmAutopilotEndedEvent}'s reasons).
      */
     public static final String AUTOPILOT_DONE = "vr_autopilot_done";
 
