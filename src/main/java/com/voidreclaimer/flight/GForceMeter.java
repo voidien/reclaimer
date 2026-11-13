@@ -2,6 +2,7 @@ package com.voidreclaimer.flight;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.GForceBodyHarm;
 import com.voidreclaimer.network.GForceStatePayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModTags;
@@ -78,8 +79,8 @@ public final class GForceMeter {
     }
 
     /**
-     * One tick of the meter for {@code entity}, on the server: where it is now, and any crash since the last. A player's HUD is then told
-     * what it feels when that changed (GForceStatePayload, G-force step 4).
+     * One tick of the meter for {@code entity}, on the server: where it is now, and any crash since the last. A player's body is then
+     * harmed if that is over a limit (G-force step 3a), and its HUD told what it feels when that changed (GForceStatePayload, step 4).
      */
     public static void tick(Entity entity) {
         if (entity.level().isClientSide() || !feels(entity) || entity.isRemoved()) {
@@ -91,6 +92,7 @@ public final class GForceMeter {
         track.step(here ? entity.position() : null, pull(entity), GForce.share(Config.GFORCE_RISE_SECONDS.get()),
                 GForce.share(Config.GFORCE_FALL_SECONDS.get()));
         if (entity instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
+            GForceBodyHarm.feel(player, track);
             GForceStatePayload state = GForceStatePayload.of(track, Config.GFORCE_HELD_LIMIT.get(), Config.GFORCE_INSTANT_LIMIT.get());
             if (track.tell(state)) {
                 PacketDistributor.sendToPlayer(player, state);

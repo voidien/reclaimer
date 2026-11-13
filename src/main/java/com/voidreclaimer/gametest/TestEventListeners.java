@@ -371,6 +371,16 @@ public final class TestEventListeners {
         }
     }
 
+    /** G-force harms nothing. */
+    public static final String NO_G_FORCE = "vr_test_no_g_force";
+
+    @SubscribeEvent
+    static void onGForce(com.voidreclaimer.api.event.GForceEvent event) {
+        if (event.getEntity().getTags().contains(NO_G_FORCE)) {
+            event.setCanceled(true);
+        }
+    }
+
     /** While set, no rock splits. It is the whole server's, so its test runs alone. */
     static volatile boolean noFractures;
 

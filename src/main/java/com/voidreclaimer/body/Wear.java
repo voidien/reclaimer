@@ -118,6 +118,22 @@ public final class Wear {
         add(player, socket, amount, lastThrust(player, socket) ? FLOOR_FROM_USE : 0f);
     }
 
+    /**
+     * How much more wear the section on {@code socket} can take from {@link #add(ServerPlayer, String, float)} before it is worn out, or
+     * down to the floor that keeps the last thrust: 0 when wear is off, for a creative or spectating body, and for a socket with no
+     * section. A wear-resistant section loses less than that for it (G-force, step 3: what a section can spare the body's health).
+     */
+    public static float room(ServerPlayer player, String socket) {
+        if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator()) {
+            return 0f;
+        }
+        ItemStack section = Bodies.data(player).section(socket);
+        if (Parts.section(section) == null) {
+            return 0f;
+        }
+        return Math.max(0f, condition(section) - (lastThrust(player, socket) ? FLOOR_FROM_USE : 0f));
+    }
+
     /** Whether {@code socket} carries a thruster and no other section with one has any life left. */
     private static boolean lastThrust(ServerPlayer player, String socket) {
         BodyData body = Bodies.data(player);

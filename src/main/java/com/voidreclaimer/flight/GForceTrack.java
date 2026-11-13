@@ -32,7 +32,9 @@ public final class GForceTrack {
     private double heardPeak;
     private boolean heardSince;
     private double reading;
+    private double motion;
     private double load;
+    private double owed;
     private double peak;
     private int peakAge;
     private boolean measured;
@@ -102,6 +104,7 @@ public final class GForceTrack {
             velocity = moved;
             last = position;
         }
+        motion = now;
         reading = Math.max(now, pending);
         pending = 0.0;
         load = GForce.load(load, reading, rise, fall);
@@ -129,6 +132,30 @@ public final class GForceTrack {
     /** This tick's reading, in g. */
     public double reading() {
         return reading;
+    }
+
+    /**
+     * This tick's reading from how the body moved, in g, leaving out its crashes: the harm reads it against the instant limit while a crash
+     * still hurts through BodyCrash's own rule (G-force, step 3a), so a hit is not charged twice.
+     */
+    public double motion() {
+        return motion;
+    }
+
+    /**
+     * Adds {@code share} to the harm owed to the body's health (G-force, step 3) and says what is owed now: a held load harms it a little
+     * each tick, too little to hurt alone, so it is gathered here until it is. A share that is not a number, or is 0 or less, adds nothing.
+     */
+    public double owe(double share) {
+        if (Double.isFinite(share) && share > 0.0) {
+            owed += share;
+        }
+        return owed;
+    }
+
+    /** The owed harm was taken. */
+    public void paid() {
+        owed = 0.0;
     }
 
     /** The held load, in g: the reading followed slowly, like heat. */
