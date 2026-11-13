@@ -24,6 +24,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -80,7 +81,8 @@ public final class GForceMeter {
 
     /**
      * One tick of the meter for {@code entity}, on the server: where it is now, and any crash since the last. A player's body is then
-     * harmed if that is over a limit (G-force step 3a), and its HUD told what it feels when that changed (GForceStatePayload, step 4).
+     * harmed if that is over a limit (G-force step 3a), and its HUD told what it feels when that changed (GForceStatePayload, step 4); a mob
+     * or a helper drone is harmed plainly ({@link GForceEntityHarm}, step 3b).
      * Speed is read only across whole ticks in a row ({@link GForceTrack#at}), and for a player held in a frame only across ticks that
      * each took one move from its client: after a server hitch its moves come bunched, several in a tick and none in the next, and that
      * is no real change of speed. The cost is a held player's meter reads nothing for a few ticks around one.
@@ -101,17 +103,37 @@ public final class GForceMeter {
         }
         track.step(here ? entity.position() : null, pull(entity), GForce.share(Config.GFORCE_RISE_SECONDS.get()),
                 GForce.share(Config.GFORCE_FALL_SECONDS.get()));
-        if (entity instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
-            GForceBodyHarm.feel(player, track);
-            GForceStatePayload state = GForceStatePayload.of(track, Config.GFORCE_HELD_LIMIT.get(), Config.GFORCE_INSTANT_LIMIT.get());
-            if (track.tell(state)) {
-                PacketDistributor.sendToPlayer(player, state);
+        if (entity instanceof ServerPlayer player) {
+            if (!(player instanceof FakePlayer)) {
+                GForceBodyHarm.feel(player, track);
+                GForceStatePayload state = GForceStatePayload.of(track, Config.GFORCE_HELD_LIMIT.get(), Config.GFORCE_INSTANT_LIMIT.get());
+                if (track.tell(state)) {
+                    PacketDistributor.sendToPlayer(player, state);
+                }
             }
+        } else {
+            GForceEntityHarm.feel(entity, track);
         }
     }
 
-    /** Whether the server moves {@code entity}: everything but a player, and a player in a seat or held in a frame. */
+    /** A teleport is no flight: whatever made it, the track starts again from where the entity lands ({@link GForceTrack#jumped}). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onTeleport(EntityTeleportEvent event) {
+        GForceTrack track = track(event.getEntity());
+        if (track != null) {
+            track.jumped();
+        }
+    }
+
+    /**
+     * Whether the server moves {@code entity}: everything but a player, and a player in a seat or held in a frame; but never what a
+     * player's client steers, a mount or a boat, nor whoever rides it (G-force, step 3b). The server hears those moves in uneven bunches,
+     * which would read as jolts that never happened; a player's own client measures it there.
+     */
     public static boolean movedHere(Entity entity) {
+        if (entity.getRootVehicle().getControllingPassenger() instanceof Player) {
+            return false;
+        }
         return !(entity instanceof Player) || entity.isPassenger() || Holds.isHeld(entity);
     }
 

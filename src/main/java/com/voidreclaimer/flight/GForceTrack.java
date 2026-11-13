@@ -19,6 +19,8 @@ public final class GForceTrack {
      * teleport shorter than this that leaves its frame alone reads as flight (a {@code /tp} of a ship).
      */
     public static final double JUMP = 16.0;
+    /** How many ticks a landing reads over ({@link #land}). */
+    public static final int LANDING = 2;
     /** How long the peak is kept, in ticks: 5 s. */
     public static final int PEAK_TICKS = 100;
 
@@ -39,6 +41,7 @@ public final class GForceTrack {
     private double peak;
     private int peakAge;
     private boolean measured;
+    private int landing;
     @Nullable
     private Object told;
     private long stepped = Long.MIN_VALUE;
@@ -59,8 +62,9 @@ public final class GForceTrack {
     }
 
     /**
-     * The body was moved by no flight (a teleport): the next tick starts the track again from where it is, keeping the load, as a move past
-     * {@link #JUMP} does.
+     * The body was moved by no flight (a teleport: an Enderman's or a Shulker's hop, a command, an Ender Pearl; or moves that came
+     * bunched): the next tick starts the track again from where it is, keeping the load, as a move past {@link #JUMP} does. A hop shorter
+     * than that would read as flight: 8 blocks in a tick is 100 g.
      */
     public void jumped() {
         last = null;
@@ -78,6 +82,24 @@ public final class GForceTrack {
             jumped();
         }
         stepped = now;
+    }
+
+    /**
+     * The body landed this tick: a mob's fall, which vanilla charges for (G-force, step 3b). {@link #landed} says so for {@link #LANDING}
+     * asks, one a tick: read from where the body is each tick, a landing's stop comes over two, the tick it lands in moving it part of the
+     * way and the next not at all.
+     */
+    public void land() {
+        landing = LANDING;
+    }
+
+    /** Whether the body landed this tick or the tick before ({@link #land}), counting this ask as one tick. */
+    public boolean landed() {
+        if (landing <= 0) {
+            return false;
+        }
+        landing--;
+        return true;
     }
 
     /** A crash this tick, in g ({@link GForce#impact}): this tick reads at least that. */

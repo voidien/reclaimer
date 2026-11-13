@@ -330,4 +330,22 @@ class GForceTrackTest {
         assertEquals(0.0, track.reading(), 1e-9);
         assertTrue(track.load() < load && track.load() > 0.9 * load, "the load cools as before: " + track.load());
     }
+
+    @Test
+    void aLandingIsTheTickItLandsInAndTheNext() {
+        GForceTrack track = new GForceTrack();
+        assertFalse(track.landed());
+        track.land();
+        assertTrue(track.landed());
+        assertTrue(track.landed());
+        assertFalse(track.landed());
+        // Landing again while one is counted starts the count again; it never stacks.
+        track.land();
+        assertTrue(track.landed());
+        track.land();
+        track.land();
+        assertTrue(track.landed());
+        assertTrue(track.landed());
+        assertFalse(track.landed());
+    }
 }
