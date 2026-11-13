@@ -86,8 +86,22 @@ public final class HotAirBench {
             Quaterniond turn = new Quaterniond(boat.logicalPose().orientation());
             double mass = boat.getMassTracker() == null ? -1.0 : boat.getMassTracker().getMass();
             VoidReclaimer.LOGGER.info("BENCH hotair: the airship weighs {} and its balloon holds {} (burner at {}, lever {})", mass, capacity, burner.toShortString(), lever.toShortString());
-            helper.runAfterDelay(FILL_TICKS, () -> measure(helper, boat, start, turn, 0, undo));
+            fill(helper, boat, start, turn, undo, 0);
         });
+    }
+
+    /** The balloon fills with no lift: the ship is watched every second, so a ship that has gone says where and when. */
+    private static void fill(GameTestHelper helper, ServerSubLevel ship, Vector3d start, Quaterniond turn, Runnable undo, int waited) {
+        helper.assertTrue(!ship.isRemoved(), "the airship was removed after " + waited + " ticks, last at y " + String.format(Locale.ROOT, "%.2f", ship.logicalPose().position().y()) + " (it started at " + start.y + ")");
+        if (waited % 20 == 0) {
+            VoidReclaimer.LOGGER.info("BENCH hotair: filling, tick {}: y {}, speed {}", waited, String.format(Locale.ROOT, "%.2f", ship.logicalPose().position().y()),
+                    String.format(Locale.ROOT, "%.2f", RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()).length()));
+        }
+        if (waited >= FILL_TICKS) {
+            measure(helper, ship, start, turn, 0, undo);
+        } else {
+            helper.runAfterDelay(1, () -> fill(helper, ship, start, turn, undo, waited + 1));
+        }
     }
 
     private static void measure(GameTestHelper helper, ServerSubLevel ship, Vector3d start, Quaterniond turn, int index, Runnable undo) {
