@@ -24,7 +24,9 @@ $Q cmd "/give @s minecraft:stick" >/dev/null 2>&1
 check "the player sits at the Helm" "is at a Helm" "$($Q cmd "/void_reclaimer debug sit" 2>&1)"
 sleep 2
 
-# A key is held for 3 s in the background while the trace is read in the middle of it, so what is read is what the key asks for.
+# A key is held for 3 s in the background while the trace is read in the middle of it, so what is read is what the key asks for. Either line
+# will do: with the RCS lock off the Helm's "Wanted turn" roll is -1.00 or 1.00 for as long as the key is held; with the lock on the spin reaches its
+# cap (90 degrees a second) within a second, and from then on the lock asks for no more, so "Wanted turn" reads 0.00 and "Real spin" shows the roll.
 held() { # KEY, NAME, the text the trace should hold
     $Q key "$1" 3 >/dev/null 2>&1 &
     local pid=$!
@@ -34,9 +36,9 @@ held() { # KEY, NAME, the text the trace should hold
     wait "$pid"
     check "$2" "$3" "$trace"
 }
-held q "Q asks the Helm to roll one way" "Wanted turn now.*roll -1\\.00"
+held q "Q asks the Helm to roll one way" "Wanted turn now.*roll -1\\.00|Real spin now.*roll -[1-9]"
 sleep 2
-held e "E asks the Helm to roll the other way" "Wanted turn now.*roll 1\\.00"
+held e "E asks the Helm to roll the other way" "Wanted turn now.*roll 1\\.00|Real spin now.*roll [1-9]"
 
 check "the stick is still in the inventory" "Found 1 matching" "$($Q cmd "/clear @s minecraft:stick 0" 2>&1)"
 check "no item was dropped" "Test failed" "$($Q cmd "/execute if entity @e[type=item]" 2>&1)"
