@@ -1,7 +1,0 @@
-## The full CI on c27e16e1 is green in 846 s (2026-11-12)
-- Six code merges since the last full CI (3e7b5b77): First Green's log (8578ac83), `debug clamp` and `debug dock` (cc2b38c2), `debug speedcheck` (faa788ad), the Levitite Blend's JEI note with the translation-key test (6fa43365), a waiting Backup Core's place in line (19b60e28) and the Charging Pad's 6,000 FE buffer (c27e16e1). Two merges of tests alone (the GameTest config batches, 02a83ef6, and the cleared-areas test reading `clearArea`, 0cdce239) do not count. The run was on `c27e16e1` on the Omen, started from the `reclaimer-w2` worktree at 21:29: the build and unit tests (20 s), the tool tests, both GameTest suites with real chunk saves (177 s and 76 s), datagen up to date, and the 31 main restart tests in two lanes (559 s). `HANDOFF.md` says so, and its merge counter is 0 again.
-- The run was due straight away, not at ten merges: the waiting Backup Core's place in line (19b60e28) adds one saved field to the Backup Core block (`place`, written by `saveAdditional`, read as 0 when an older save has none). It is the only change among the six that touches saved data.
-- Not checked: loading a world saved before these changes. The CI only makes fresh worlds; the one new saved field reads as 0 when it is missing (`tag.getInt`), and the speed-check counts live on a player attachment built without a codec, so they are never saved.
-
-## Decisions pending (for the owner)
-- None.
