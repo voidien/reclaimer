@@ -529,6 +529,15 @@ while true do
 end
 ```
 
+## Data cores and log shards as disks (`ArchiveMedia`)
+A data core or a log shard goes in a CC disk drive like any disk, with CC's `disk` peripheral: `disk.hasData`, `disk.getMountPath`, `disk.getLabel` (the item's name). The disk is read-only text, flat, one `README.txt` and one `log-NN.txt` for every log of the carrier's kind that the world's archive has decoded, in story order (`log-01.txt` first), each file the log's title, a blank line and its text. A log shows once a Monolith has decoded it, so the disk never says more than the Codex's Journal does. The README names the carrier and how many of its kind's logs are decoded (`Logs decoded: 2 of 5.`); a core with no kind says it carries no logs. The files are as the archive stood when the disk went into the drive: take it out and put it back to read a log decoded since.
+
+```lua
+local path = disk.getMountPath("right")
+for _, name in ipairs(fs.list(path)) do print(name) end
+print(fs.open(path .. "/log-01.txt", "r").readAll())
+```
+
 ## Heater (`HeaterPeripheral`)
 Read-only: fuel goes in through funnels and hoppers, power through Forge Energy cables.
 
@@ -675,6 +684,8 @@ while true do
 end
 ```
 
+## Turtle upgrades
+- **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.
+
 ## Coming next
-Item upgrades: turtle and pocket computer upgrades for our tools (for example a Mechanical Drill turtle and a Dust Sensor
-pocket computer), as their own step.
+Item upgrades: the Dust Collector, Ore Prospector and Salvage Tool turtle upgrades, and a Dust Sensor pocket computer upgrade, each as its own step (CC track, item 3).

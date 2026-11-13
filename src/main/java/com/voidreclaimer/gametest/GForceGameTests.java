@@ -91,7 +91,10 @@ public final class GForceGameTests {
         });
     }
 
-    /** A gentle hit, under the safe speed, hurts nothing and still reads on the meter as its speed lost over a twentieth of a tick. */
+    /**
+     * A gentle hit, under the speed whose spike is the instant limit (2.4 blocks a second), harms nothing and still reads on the meter as
+     * its speed lost over a twentieth of a tick.
+     */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrashReadsOnTheMeter(GameTestHelper helper) {
         BlockPos pos = new BlockPos(481_000, 300, 0);
@@ -102,7 +105,7 @@ public final class GForceGameTests {
             TestPlayers.endSpawnProtection(player);
             float health = player.getHealth();
             GForceMeter.tick(player);
-            BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.2));
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.1));
             GForceMeter.tick(player);
             GForceTrack track = GForceMeter.track(player);
             double reading = track.reading();
@@ -110,10 +113,11 @@ public final class GForceGameTests {
             boolean measured = track.measured();
             GForceMeter.tick(player);
             double after = track.reading();
+            float frame = com.voidreclaimer.body.Wear.condition(Bodies.data(player).section(Bodies.data(player).coreSocket()));
             TestPlayers.remove(player);
-            helper.assertTrue(player.getHealth() == health, "a hit at 4 blocks a second hurt");
+            helper.assertTrue(player.getHealth() == health && frame == 1f, "a hit at 2 blocks a second harmed: health " + player.getHealth() + ", frame " + frame);
             helper.assertTrue(motion == 0.0, "a hit read " + motion + " g as motion: the harm would charge a crash twice");
-            helper.assertTrue(Math.abs(reading - GForce.impact(0.2)) < 1e-6, "a hit at 4 blocks a second read " + reading + " g, not " + GForce.impact(0.2));
+            helper.assertTrue(Math.abs(reading - GForce.impact(0.1)) < 1e-6, "a hit at 2 blocks a second read " + reading + " g, not " + GForce.impact(0.1));
             helper.assertTrue(!measured, "a body its client flies was measured on the server");
             helper.assertTrue(after == 0.0, "the hit read again the tick after: " + after + " g");
             helper.succeed();

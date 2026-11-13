@@ -364,8 +364,20 @@ public final class TestEventListeners {
     /** A crash does nothing. */
     public static final String NO_CRASH = "vr_test_no_crash";
 
+    /** A tagged test player's crash leaves {@link #CRASH_SAID_BREAKS} on it if the event offered to break blocks (BodyCrashEvent.breaksBlocks). */
+    public static final String CRASH_SAYS = "vr_test_crash_says";
+    public static final String CRASH_SAID_BREAKS = "vr_test_crash_said_breaks";
+    /** A tagged test player's crash is set to endless damage, as a careless addon might. */
+    public static final String CRASH_ENDLESS = "vr_test_crash_endless";
+
     @SubscribeEvent
     static void onCrash(com.voidreclaimer.api.event.BodyCrashEvent event) {
+        if (event.getPlayer().getTags().contains(CRASH_SAYS) && event.breaksBlocks()) {
+            event.getPlayer().addTag(CRASH_SAID_BREAKS);
+        }
+        if (event.getPlayer().getTags().contains(CRASH_ENDLESS)) {
+            event.setDamage(Float.POSITIVE_INFINITY);
+        }
         if (event.getPlayer().getTags().contains(NO_CRASH)) {
             event.setCanceled(true);
         }

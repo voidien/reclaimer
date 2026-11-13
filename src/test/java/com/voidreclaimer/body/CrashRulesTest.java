@@ -86,4 +86,14 @@ class CrashRulesTest {
         assertEquals(0.0, CrashRules.stopSpeed(Double.NaN, 0.0), "no speed on record");
         assertEquals(0.0, CrashRules.stopSpeed(10.0, Double.NaN), "no speed now");
     }
+
+    @Test
+    void aCrashHarmsFromTheSpeedWhoseSpikeIsTheInstantLimit() {
+        assertEquals(2.4, CrashRules.hurtsFrom(30.0, 5.0), 1e-9, "30 g is a hit at 2.4 blocks a second");
+        assertEquals(4.8, CrashRules.hurtsFrom(60.0, 5.0), 1e-9, "twice the limit, twice the speed");
+        assertEquals(5.0, CrashRules.hurtsFrom(0.0, 5.0), 1e-9, "a limit of 0 turns the instant rule off: the safe speed");
+        assertEquals(5.0, CrashRules.hurtsFrom(-1.0, 5.0), 1e-9, "below 0 as well");
+        assertEquals(0.0, CrashRules.healthShare(2.4, 20.0, CrashRules.hurtsFrom(30.0, 5.0), 1.0), 1e-12, "nothing at the speed itself");
+        assertEquals(1.0, CrashRules.healthShare(20.0, 20.0, CrashRules.hurtsFrom(30.0, 5.0), 1.0), 1e-12, "all at top speed");
+    }
 }

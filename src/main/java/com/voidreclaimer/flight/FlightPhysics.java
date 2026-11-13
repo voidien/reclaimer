@@ -206,6 +206,21 @@ public final class FlightPhysics {
         return velocity;
     }
 
+    /**
+     * The part of a {@code hit} that the body brought into it: the hit's size, but no more than the body was already going that way before
+     * this tick's thrust ({@code carried}). Thrust held into a wall pushes on it every tick and is no crash; a body braking as it touches down
+     * hits with what it kept, not what it had.
+     */
+    public static Vec3 broughtIn(Vec3 carried, Vec3 hit) {
+        double size = hit.length();
+        if (size == 0.0) {
+            return Vec3.ZERO;
+        }
+        Vec3 way = hit.scale(1.0 / size);
+        double brought = Math.min(size, carried.dot(way));
+        return brought > 0.0 ? way.scale(brought) : Vec3.ZERO;
+    }
+
     /** Whether a body going {@code verticalSpeed} blocks a tick is falling: faster down than any body lowers itself on purpose. */
     public static boolean falling(double verticalSpeed) {
         return verticalSpeed < -FALLING_SPEED;

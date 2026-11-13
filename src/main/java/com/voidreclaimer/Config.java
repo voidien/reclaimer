@@ -33,6 +33,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue WEATHER_GAP_MAX_HOURS;
     public static final ModConfigSpec.DoubleValue CRASH_SAFE_SPEED;
     public static final ModConfigSpec.DoubleValue CRASH_AT_TOP_SPEED;
+    public static final ModConfigSpec.BooleanValue CRASH_WEARS_FIRST;
     public static final ModConfigSpec.DoubleValue GFORCE_HELD_LIMIT;
     public static final ModConfigSpec.DoubleValue GFORCE_INSTANT_LIMIT;
     public static final ModConfigSpec.DoubleValue GFORCE_RISE_SECONDS;
@@ -265,6 +266,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SHIP_CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue SHIP_SPEED_LIMIT;
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
+    public static final ModConfigSpec.IntValue SHIP_CLICK_REWIND_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -548,9 +550,12 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("Crashes: a body flying into something.").push("crash");
-        CRASH_SAFE_SPEED = BUILDER.comment("Blocks a second along what is hit. Under this nothing happens.").defineInRange("safeSpeed", 5.0, 0.0, 1000.0);
-        CRASH_AT_TOP_SPEED = BUILDER.comment("The share of its health a body loses in a head-on hit at its top speed. It grows with the square of the speed over the safe one. At 1 such a hit destroys it.")
+        CRASH_SAFE_SPEED = BUILDER.comment("Blocks a second along what is hit. Under this a hit breaks no blocks, a body's or a vessel's. A body is harmed from gforce.instantLimit's speed instead (2.4 blocks a second at 30 g), or from this one when that is 0.")
+                .defineInRange("safeSpeed", 5.0, 0.0, 1000.0);
+        CRASH_AT_TOP_SPEED = BUILDER.comment("The share of a body's health under its plating that a head-on hit at its top speed takes. It grows with the square of the speed over the one a body is harmed from (gforce.instantLimit). At 1 such a hit takes all of it, once wearsFirst has worn the body's sections to half.")
                 .defineInRange("atTopSpeed", 1.0, 0.0, 100.0);
+        CRASH_WEARS_FIRST = BUILDER.comment("Whether a crash wears a body's sections before it takes health, as G-force does: its frame first, then its other sections in a random order, each down to half its condition (gforce.wearPerHarm). Off, a crash takes health at once. A debris rock always takes health.")
+                .define("wearsFirst", true);
         CRASH_BREAKS_BLOCKS = BUILDER.comment("Whether a big body breaks the blocks it hits, the weak ones first.").define("breaksBlocks", true);
         CRASH_MOST_BLOCKS = BUILDER.comment("The most blocks one hit can break.").defineInRange("mostBlocks", 32, 0, 1024);
         CRASH_MORE_PAST = BUILDER.comment("Past this speed, in blocks a second, a vessel's hit breaks more than mostBlocks, in step with its speed: twice as fast, twice as many. The owner's 150.")
@@ -560,7 +565,7 @@ public final class Config {
         BUILDER.comment("G-force: what a body, a mob or a helper drone feels, read like an accelerometer (1 g is vanilla's gravity). It builds up and cools down like heat. Measured and shown by /void_reclaimer debug gforce. Over a limit it harms a player's body: its frame wears first, then its other sections in a random order each tick, each down to half its condition, then its health.").push("gforce");
         GFORCE_HELD_LIMIT = BUILDER.comment("The load a body can hold, in g. The load follows the reading slowly (riseSeconds, fallSeconds), so a short burst stays under it.")
                 .defineInRange("heldLimit", 10.0, 0.0, 10_000.0);
-        GFORCE_INSTANT_LIMIT = BUILDER.comment("The most a body can take at once, in one tick, in g. A crash counts the speed it lost as if spent over a twentieth of a tick: 30 g is a hit at 2.4 blocks a second. A move over it harms a body as a crash does, growing with the square of how far over it is, to crash.atTopSpeed at a stop from its top speed; a crash itself still hurts by the crash options alone.")
+        GFORCE_INSTANT_LIMIT = BUILDER.comment("The most a body can take at once, in one tick, in g. A crash counts the speed it lost as if spent over a twentieth of a tick, so 30 g is a hit at 2.4 blocks a second. A move or a crash over it harms a body, growing with the square of how far over it is, to crash.atTopSpeed at a stop from its top speed. At 0 a move never harms a body, and a crash harms it from crash.safeSpeed.")
                 .defineInRange("instantLimit", 30.0, 0.0, 10_000.0);
         GFORCE_RISE_SECONDS = BUILDER.comment("Seconds the load takes to climb about two thirds of the way to a higher steady reading.").defineInRange("riseSeconds", 2.0, 0.0, 600.0);
         GFORCE_FALL_SECONDS = BUILDER.comment("Seconds the load takes to fall about two thirds of the way to a lower reading.").defineInRange("fallSeconds", 3.0, 0.0, 600.0);
@@ -841,6 +846,8 @@ public final class Config {
                 .defineInRange("speedLimit", 200.0, 1.0, 10_000.0);
         SHIP_SWEEP = BUILDER.comment("Whether fast vessels' paths are swept before each physics step. Sable checks for contacts once a step, so a vessel going more than about a block a step can pass straight through a thin wall; with this on, one that would meet something is put there and Sable's own contact stops it. Off, the speed limit follows Sable's steps a tick instead.")
                 .define("sweepFastShips", true);
+        SHIP_CLICK_REWIND_TICKS = BUILDER.comment("How many ticks back a click on a block aboard a moving vessel may have been aimed. The server checks a click's reach against where the vessel is when the click arrives; at speed the vessel has moved on since the player saw it (10 blocks a tick at 200 blocks a second), so a click it refuses is checked again against the vessel's place in each of these last ticks. 0: only where it is now, as vanilla.")
+                .defineInRange("clickRewindTicks", 10, 0, com.voidreclaimer.ship.motion.ShipHistory.KEPT - 1);
         BUILDER.pop();
 
         BUILDER.comment("Vessel and station blocks. Placeholder numbers.").push("shipBlocks");

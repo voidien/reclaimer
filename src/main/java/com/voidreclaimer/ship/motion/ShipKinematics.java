@@ -1,6 +1,8 @@
 package com.voidreclaimer.ship.motion;
 
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniondc;
+import org.joml.Vector3d;
 
 /**
  * The plain maths of a moving ship, for the ship layer ({@code ship.motion}). Speeds are Sable's: blocks a second and radians a second.
@@ -26,6 +28,18 @@ public final class ShipKinematics {
     /** How fast {@code point} on a ship goes: the ship's speed at its centre of mass, plus its turning about it. */
     public static Vec3 pointVelocity(Vec3 linear, Vec3 angular, Vec3 centreOfMass, Vec3 point) {
         return linear.add(angular.cross(point.subtract(centreOfMass)));
+    }
+
+    /**
+     * Where {@code point}, a place in the world while a ship stood at {@code placeThen} turned by {@code turnThen}, is in the world with the
+     * ship at {@code placeNow} turned by {@code turnNow}, keeping its place relative to the ship ({@code ClickRewind}). Holds for any pose
+     * that maps a ship's own coordinates as its place plus its turn of a fixed part (its rotation point and scale unchanged between the two).
+     */
+    public static Vec3 carried(Vec3 point, Vec3 placeThen, Quaterniondc turnThen, Vec3 placeNow, Quaterniondc turnNow) {
+        Vector3d offset = new Vector3d(point.x - placeThen.x, point.y - placeThen.y, point.z - placeThen.z);
+        turnThen.transformInverse(offset);
+        turnNow.transform(offset);
+        return new Vec3(placeNow.x + offset.x, placeNow.y + offset.y, placeNow.z + offset.z);
     }
 
     /**

@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.BodyCrashEvent;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.flight.GForceTrack;
 import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.tether.Tether;
@@ -18,8 +19,10 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * A body flying into something. Flight runs on the client, so the flying client says how much speed it lost, and the server takes that as
- * far as the body could have been going. Under the safe speed nothing happens. Above it the body is hurt, and a big body breaks the world's
- * blocks it hit, the weak ones first. A ship's blocks are left alone here: they go with a ship's own crashes.
+ * far as the body could have been going. A crash folds into G-force as an impact spike (the owner's answer, docs/design/plans.md,
+ * "G-force"): from the speed whose spike is the instant limit ({@link #hurtsFrom}, 2.4 blocks a second at 30 g) the body is harmed, its
+ * sections worn first as G-force wears them ({@link GForceBodyHarm#harm}), then its health. Over the safe speed a big body also breaks the
+ * world's blocks it hit, the weak ones first. A ship's blocks are left alone here: they go with a ship's own crashes.
  */
 public final class BodyCrash {
     /** How far ahead of a body a hit reaches, in blocks: what it ploughs into, beyond what it touched. */
@@ -29,7 +32,17 @@ public final class BodyCrash {
 
     private BodyCrash() {}
 
-    /** {@code lost} is the speed that went into what it hit, in blocks a tick. */
+    /** The speed a crash harms a body from, in blocks a second, by the config ({@link CrashRules#hurtsFrom}): 2.4 at 30 g. */
+    public static double hurtsFrom() {
+        return CrashRules.hurtsFrom(Config.GFORCE_INSTANT_LIMIT.get(), Config.CRASH_SAFE_SPEED.get());
+    }
+
+    /** The speed over which a flying client reports a crash, in blocks a second: the lower of where it harms and where it breaks blocks. */
+    public static double reportedFrom() {
+        return Math.min(hurtsFrom(), Config.CRASH_SAFE_SPEED.get());
+    }
+
+    /** {@code reported} is the speed that went into what it hit, in blocks a tick. */
     public static void heard(ServerPlayer player, Vec3 reported) {
         // The winch stops on the anchor's middle, and a long body's nose gets there first: that is the winch's doing, not the pilot's.
         if (!Double.isFinite(reported.lengthSqr()) || !player.isAlive() || player.isCreative() || player.isSpectator() || Tether.data(player).recalling()) {
@@ -44,15 +57,17 @@ public final class BodyCrash {
         double fastest = FlightStats.of(player).maxSpeed() * perSecond;
         double speed = Math.min(onlyTheHit(player, lost).length() * perSecond, Math.max(fastest, ServerFlightHandler.MOST_WIND) * SPEED_ROOM);
         double safe = Config.CRASH_SAFE_SPEED.get();
+        double hurts = hurtsFrom();
         // The meter reads every hit, a gentle one too, as the speed lost spent over a twentieth of a tick (G-force, step 2), but not one an
         // addon called off (BodyCrashEvent): a crash that did nothing doesn't build a load that harms the body after (G-force, step 3).
-        if (speed <= safe) {
+        if (speed <= Math.min(hurts, safe)) {
             GForceMeter.impact(player, speed / perSecond);
             return;
         }
-        float damage = (float) (CrashRules.healthShare(speed, top, safe, Config.CRASH_AT_TOP_SPEED.get()) * Bodies.healthUnderPlating(player));
+        float health = Bodies.healthUnderPlating(player);
+        float damage = (float) (CrashRules.healthShare(speed, top, hurts, Config.CRASH_AT_TOP_SPEED.get()) * health);
         boolean big = Bodies.view(player).chassis().sockets().stream().anyMatch(socket -> !socket.boxes().isEmpty());
-        BodyCrashEvent event = new BodyCrashEvent(player, speed, damage, big && Config.CRASH_BREAKS_BLOCKS.get());
+        BodyCrashEvent event = new BodyCrashEvent(player, speed, damage, big && Config.CRASH_BREAKS_BLOCKS.get() && speed > safe);
         if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             return;
         }
@@ -60,8 +75,24 @@ public final class BodyCrash {
         if (event.breaksBlocks()) {
             breakBlocks(player, lost, speed, safe);
         }
-        if (event.getDamage() > 0f) {
-            player.hurt(player.serverLevel().damageSources().flyIntoWall(), event.getDamage());
+        harm(player, event.getDamage(), health);
+    }
+
+    /**
+     * A crash's {@code damage} to {@code player}, in health points of its {@code health} under its plating: with {@code crash.wearsFirst}
+     * its sections wear first, as G-force wears them, and only what they have no room for hurts it; else it is all hurt at once.
+     */
+    private static void harm(ServerPlayer player, float damage, float health) {
+        if (!(damage > 0f)) {
+            return;
+        }
+        GForceTrack track = GForceMeter.track(player);
+        if (Config.CRASH_WEARS_FIRST.get() && track != null && health > 0f) {
+            // Endless damage (an addon's) would be no share at all, which the track ignores.
+            GForceBodyHarm.harm(player, track, (double) Math.min(damage, Float.MAX_VALUE) / health);
+            GForceBodyHarm.pay(player, track);
+        } else {
+            player.hurt(player.serverLevel().damageSources().flyIntoWall(), damage);
         }
     }
 

@@ -1,16 +1,22 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.body.BoxCollision;
+import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.Wear;
+import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -51,9 +57,28 @@ public final class CrashGameTests {
         return FlightStats.of(player).maxSpeed();
     }
 
+    /**
+     * Wears every section of {@code player}'s body to half its condition, where wear stops ({@link Wear#FULL_EFFECT}), so a crash takes
+     * its health at once (G-force, step 3c: a crash wears a fresh body first).
+     */
+    static void wornToHalf(ServerPlayer player) {
+        BodyData body = Bodies.data(player);
+        for (String socket : body.sections().keySet()) {
+            body = body.withSection(socket, Wear.withCondition(body.section(socket), Wear.FULL_EFFECT));
+        }
+        Bodies.store(player, body);
+    }
+
+    /** The condition of the section holding {@code player}'s core: its frame, which a crash wears first. */
+    private static float frame(ServerPlayer player) {
+        BodyData body = Bodies.data(player);
+        return Wear.condition(body.section(body.coreSocket()));
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHeadOnHitAtTopSpeedDestroysABody(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(99_400, 300, 0), BuiltinBodies.SHIP, player -> {
+            wornToHalf(player);
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
             helper.assertTrue(player.isDeadOrDying(), "it survived with " + player.getHealth());
             UUID wreck = TestEventListeners.WRECKS.get(player.getUUID());
@@ -67,6 +92,7 @@ public final class CrashGameTests {
     public static void aBurnDoesNotSoftenAHit(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(99_400, 300, 400), BuiltinBodies.SHIP, player -> {
             double usual = top(player);
+            wornToHalf(player);
             player.setData(com.voidreclaimer.registry.ModAttachments.AFTERBURNER, new com.voidreclaimer.flight.AfterburnerState(0.5f, true, false, 1.5f));
             BodyCrash.heard(player, new Vec3(0.0, 0.0, usual));
             helper.assertTrue(player.isDeadOrDying(), "a burn softened the hit: it survived with " + player.getHealth());
@@ -74,18 +100,86 @@ public final class CrashGameTests {
         });
     }
 
+    /** Under the speed whose impact spike is the instant limit (2.4 blocks a second at 30 g) a hit neither wears nor hurts a body. */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void underTheSafeSpeedAHitDoesNothing(GameTestHelper helper) {
+    public static void underTheInstantLimitAHitDoesNothing(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(99_800, 300, 0), BuiltinBodies.SHIP, player -> {
             float health = player.getHealth();
-            BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.24));
-            helper.assertTrue(player.getHealth() == health, "it lost health at 4.8 blocks a second");
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.115));
+            helper.assertTrue(frame(player) == 1f, "a hit at 2.3 blocks a second wore the frame to " + frame(player));
+            wornToHalf(player);
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.115));
+            helper.assertTrue(player.getHealth() == health, "a worn body lost health at 2.3 blocks a second");
+            helper.assertTrue(GForceMeter.track(player).owe(0.0) == 0.0, "a hit at 2.3 blocks a second left harm owed");
+        });
+    }
+
+    /**
+     * A crash folds into G-force (the owner's answers of 2026-11-05: crash damage folds in as an impact spike; the frame wears first, then
+     * parts at random): a fresh body's hit wears its frame
+     * first and takes no health; once the frame is down to half, the other sections, and only then health.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrashWearsAFreshBodysFrameFirst(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(499_000, 300, 0), BuiltinBodies.SHIP, player -> {
+            float health = player.getHealth();
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            float frame = frame(player);
+            helper.assertTrue(frame < 1f && frame >= Wear.FULL_EFFECT, "the frame is at " + frame);
+            helper.assertTrue(player.getHealth() == health, "a fresh body lost health: " + player.getHealth() + " of " + health);
+            helper.assertTrue(GForceMeter.track(player).owe(0.0) == 0.0, "a fresh body owes health");
+        });
+    }
+
+    /**
+     * Between the instant limit's speed and the safe speed a worn big body is harmed and breaks nothing: blocks break only over
+     * {@code crash.safeSpeed}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWornShipUnderTheSafeSpeedIsHarmedAndBreaksNothing(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(499_400, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos glass = origin.offset(0, 0, 20);
+            for (int x = -6; x <= 6; x++) {
+                for (int y = -6; y <= 12; y++) {
+                    space.setBlock(glass.offset(x, y, 0), Blocks.GLASS.defaultBlockState(), 3);
+                }
+            }
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            player.setHealth(player.getMaxHealth());
+            TestPlayers.endSpawnProtection(player);
+            player.setYRot(0f);
+            player.setXRot(0f);
+            wornToHalf(player);
+            player.addTag(TestEventListeners.CRASH_SAYS);
+            float health = player.getHealth();
+            hit(player, 0.245);
+            boolean offered = player.getTags().contains(TestEventListeners.CRASH_SAID_BREAKS);
+            double owed = GForceMeter.track(player).owe(0.0);
+            int glassLeft = 0;
+            for (int x = -6; x <= 6; x++) {
+                for (int y = -6; y <= 12; y++) {
+                    glassLeft += space.getBlockState(glass.offset(x, y, 0)).is(Blocks.GLASS) ? 1 : 0;
+                }
+            }
+            BlockPos.betweenClosed(glass.offset(-6, -6, 0), glass.offset(6, 12, 0)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(glass).inflate(16)).forEach(net.minecraft.world.entity.Entity::discard);
+            TestEventListeners.WRECKS.remove(player.getUUID());
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.assertTrue(player.getHealth() < health || owed > 0.0, "a hit at 4.9 blocks a second harmed nothing");
+            helper.assertTrue(glassLeft == 13 * 19, 13 * 19 - glassLeft + " glass broke under the safe speed");
+            helper.assertTrue(!offered, "under the safe speed the crash event offered addons to break blocks");
+            helper.succeed();
         });
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aHitAtHalfSpeedHurtsAndDoesNotKill(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(100_200, 300, 0), BuiltinBodies.SHIP, player -> {
+            wornToHalf(player);
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.6));
             helper.assertTrue(player.getHealth() < health && player.isAlive(), "health went from " + health + " to " + player.getHealth());
@@ -99,6 +193,7 @@ public final class CrashGameTests {
             var body = Bodies.data(player);
             var mount = new com.voidreclaimer.body.BodyData.Mount(body.coreSocket(), com.voidreclaimer.api.body.ModuleKind.UTILITY, 0);
             Bodies.store(player, body.withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HULL_PLATING_MK3.get())));
+            wornToHalf(player);
             float plated = Bodies.healthUnderPlating(player);
             player.setHealth(player.getMaxHealth());
             helper.assertTrue(plated < player.getMaxHealth(), "the plating added nothing: " + plated + " of " + player.getMaxHealth());
@@ -112,6 +207,7 @@ public final class CrashGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aWildReportIsHeldToTheBodysSpeed(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(100_600, 300, 0), BuiltinBodies.SHIP, player -> {
+            wornToHalf(player);
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(Double.NaN, 0.0, 1.0));
             helper.assertTrue(player.getHealth() == health, "a report of NaN hurt it");
@@ -122,9 +218,25 @@ public final class CrashGameTests {
     public static void anAddonCanCancelACrash(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(101_000, 300, 0), BuiltinBodies.SHIP, player -> {
             player.addTag(TestEventListeners.NO_CRASH);
+            wornToHalf(player);
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
             helper.assertTrue(player.getHealth() == health, "a cancelled crash hurt it");
+            helper.assertTrue(GForceMeter.track(player).owe(0.0) == 0.0, "a cancelled crash left harm owed");
+        });
+    }
+
+    /** An addon that sets a crash's damage to endless destroys the body, worn first or not: it is not lost on the way. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anEndlessCrashDestroysABody(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(500_600, 300, 0), BuiltinBodies.SHIP, player -> {
+            player.addTag(TestEventListeners.CRASH_ENDLESS);
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            helper.assertTrue(player.isDeadOrDying(), "endless damage left it " + player.getHealth() + " health");
+            UUID wreck = TestEventListeners.WRECKS.get(player.getUUID());
+            if (wreck != null && player.serverLevel().getEntity(wreck) != null) {
+                player.serverLevel().getEntity(wreck).discard();
+            }
         });
     }
 
@@ -133,9 +245,11 @@ public final class CrashGameTests {
     public static void aWinchPullingABodyIntoItsAnchorDoesNotHurtIt(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(102_600, 300, 0), BuiltinBodies.SHIP, player -> {
             player.setData(ModAttachments.TETHER, player.getData(ModAttachments.TETHER).withRecalling(true));
+            wornToHalf(player);
             float health = player.getHealth();
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
             helper.assertTrue(player.getHealth() == health, "the winch cost it " + (health - player.getHealth()));
+            helper.assertTrue(GForceMeter.track(player).owe(0.0) == 0.0, "the winch left harm owed");
             player.setData(ModAttachments.TETHER, player.getData(ModAttachments.TETHER).withRecalling(false));
         });
     }
@@ -161,6 +275,101 @@ public final class CrashGameTests {
                 ThrusterFlight.crashed = before;
             }
             space.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The flying client reports a hit from the speed a crash harms from ({@link BodyCrash#reportedFrom}, 2.4 blocks a second), not from
+     * the safe speed (5): a touch at 2 blocks a second goes unreported, and a bump at 3 is reported.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "crashSafeSpeed")
+    public static void aBumpOverTheInstantLimitIsReported(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(499_800, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos wall = origin.offset(0, 0, 3);
+            BlockPos.betweenClosed(wall.offset(-2, -2, 0), wall.offset(2, 3, 0)).forEach(p -> space.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+            // The dampener would brake a drift with no thrust held.
+            player.setData(ModAttachments.FLIGHT_SETTINGS, com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false));
+            AtomicReference<Vec3> heard = new AtomicReference<>();
+            Consumer<Vec3> before = ThrusterFlight.crashed;
+            double safeBefore = Config.CRASH_SAFE_SPEED.get();
+            ThrusterFlight.crashed = heard::set;
+            try {
+                for (int tick = 0; tick < 60 && heard.get() == null; tick++) {
+                    player.setDeltaMovement(0.0, 0.0, 0.1);
+                    ThrusterFlight.travel(player);
+                }
+                helper.assertTrue(heard.get() == null, "a touch at 2 blocks a second was reported: " + heard.get());
+                helper.assertTrue(player.getZ() + player.getBbWidth() / 2.0 > wall.getZ() - 0.01, "it never reached the wall: " + player.getZ());
+                player.setDeltaMovement(0.0, 0.0, 0.15);
+                ThrusterFlight.travel(player);
+                helper.assertTrue(heard.get() != null, "a bump at 3 blocks a second was not reported");
+                // A safe speed under the one a body is harmed from: blocks break from there, so the touch at 2 is reported.
+                heard.set(null);
+                Config.CRASH_SAFE_SPEED.set(1.0);
+                player.setDeltaMovement(0.0, 0.0, 0.1);
+                ThrusterFlight.travel(player);
+                helper.assertTrue(heard.get() != null, "a touch at 2 blocks a second, over a safe speed of 1, was not reported");
+            } finally {
+                Config.CRASH_SAFE_SPEED.set(safeBefore);
+                ThrusterFlight.crashed = before;
+            }
+            BlockPos.betweenClosed(wall.offset(-2, -2, 0), wall.offset(2, 3, 0)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Thrust held into a wall pushes on it every tick, and that is no crash: only the speed a body brought into a contact is reported, never
+     * the tick's own thrust (the reviewer's finding on G-force step 3c, where a Drone holding a side key against rock built a load that
+     * killed it). The instant limit is lowered so that any body's thrust from rest is over the reporting line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "crashInstantLimit")
+    public static void aThrustHeldIntoAWallIsNoCrash(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(500_200, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+            player.setYRot(0f);
+            player.setXRot(0f);
+            player.setData(ModAttachments.FLIGHT_SETTINGS, com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false));
+            FlightInput up = FlightInput.of(false, false, false, false, true, false);
+            player.setData(ModAttachments.FLIGHT_INPUT, up);
+            int ceiling = (int) Math.floor(player.getY() + player.getBbHeight()) + 1;
+            BlockPos.betweenClosed(new BlockPos(origin.getX() - 3, ceiling, origin.getZ() - 3), new BlockPos(origin.getX() + 3, ceiling, origin.getZ() + 3))
+                    .forEach(p -> space.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+            AtomicInteger reports = new AtomicInteger();
+            Consumer<Vec3> before = ThrusterFlight.crashed;
+            double limitBefore = Config.GFORCE_INSTANT_LIMIT.get();
+            ThrusterFlight.crashed = lost -> reports.incrementAndGet();
+            int flush = 0;
+            try {
+                Config.GFORCE_INSTANT_LIMIT.set(5.0);
+                double thrust = ThrusterFlight.step(player, Vec3.ZERO, up).length() * FlightStats.TICKS_PER_SECOND;
+                helper.assertTrue(thrust > BodyCrash.reportedFrom(), "a tick's thrust of " + thrust + " is under the reporting line " + BodyCrash.reportedFrom());
+                for (int tick = 0; tick < 200 && flush < 20; tick++) {
+                    // From rest every tick: the body creeps up to the ceiling and then only pushes on it.
+                    player.setDeltaMovement(Vec3.ZERO);
+                    ThrusterFlight.travel(player);
+                    if (player.getY() + player.getBbHeight() > ceiling - 0.01) {
+                        flush++;
+                    }
+                }
+            } finally {
+                Config.GFORCE_INSTANT_LIMIT.set(limitBefore);
+                ThrusterFlight.crashed = before;
+            }
+            helper.assertTrue(flush >= 20, "it never reached the ceiling at " + ceiling + ": its top is at " + (player.getY() + player.getBbHeight()));
+            helper.assertTrue(reports.get() == 0, "thrust held against the ceiling was reported as " + reports.get() + " crashes");
+            BlockPos.betweenClosed(new BlockPos(origin.getX() - 3, ceiling, origin.getZ() - 3), new BlockPos(origin.getX() + 3, ceiling, origin.getZ() + 3))
+                    .forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
             TestPlayers.remove(player);
             helper.succeed();
         });
@@ -267,6 +476,7 @@ public final class CrashGameTests {
             Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
             player.setHealth(player.getMaxHealth());
             TestPlayers.endSpawnProtection(player);
+            wornToHalf(player);
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.9));
             helper.assertTrue(space.getBlockState(wall).is(Blocks.GLASS), "a Drone broke a block");
             helper.assertTrue(player.getHealth() < player.getMaxHealth(), "the hit did not hurt it");
