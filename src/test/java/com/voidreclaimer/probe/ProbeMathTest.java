@@ -16,6 +16,13 @@ class ProbeMathTest {
     }
 
     @Test
+    void aRangeFitsTheMenusSixteenBitSlot() {
+        assertEquals(6_250, ProbeMath.slotRange(ProbeMath.range(ALL, 250.0, 500.0)));
+        assertEquals(Short.MAX_VALUE, ProbeMath.slotRange(ProbeMath.range(ALL, 100_000.0, 100_000.0)), "the config's most is held at what a slot carries");
+        assertEquals(0, ProbeMath.slotRange(-5.0));
+    }
+
+    @Test
     void coilsTakeItFrom30SecondsTo10() {
         assertEquals(30.0, ProbeMath.secondsPerThousand(0, ALL, 30.0, 10.0));
         assertEquals(20.0, ProbeMath.secondsPerThousand(ALL / 2, ALL, 30.0, 10.0));
