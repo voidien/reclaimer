@@ -5051,6 +5051,16 @@ Read while a key is held, the Helm's trace says two different things by the ship
 ## i036's turned pin, tried on a real bearing in the client (2026-11-13)
 - At the arena (`quick.sh safe`, at a5ea76dc): a Creative Motor under a Mechanical Bearing facing up, a Holo Projector on it pinned with `/void_reclaimer holo 20003 206 20000 pin 2 0 0` (saved as `[I; 2, 0, 0]`). `debug use` on the bearing said "Used Mechanical Bearing ... on its west face: success" twice, but the bearing never assembled: `Running` stayed 0b and `Angle` 0.0 at `Speed` 16 from the motor, with no error saved or logged. So the turned pin is not yet seen in the game; the GameTest `aBearingThatStopsAQuarterTurnOnTurnsThePin` (ac9c3559) goes through Create's own assemble and disassemble instead.
 
+## Docs: `debug use` on a Create bearing needs an empty hand (2026-11-13)
+The Omen's check of i036's turned pin found `debug use` on a motor-driven Mechanical Bearing saying "success" while the bearing never assembled, where a real right-click did. Create 6.0.10's `MechanicalBearingBlock.useItemOn` (read with `javap`, not run in the game) acts only when the player may build, is not sneaking and the item passed in is empty; otherwise it skips the click. `debug use` passes the player's main-hand item, as its row says, so a hand that held anything made the bearing skip, and the "success" could have come from the held item's own use. So it is probably a precondition and not a bug in `debug/DebugUse`. The `debug use` row now says it. Not tried in the game: the check to make is `/clear @s`, then `debug use <bearing>`.
+
+## Docs: the turned pin was seen in the game (i036, 2026-11-13)
+The Holo Projector's pin turning with its contraption (06410250, ac9c3559) was seen in the client, in the w8 test world's arena: a creative motor under a Mechanical Bearing facing up, with a projector pinned on top. A real right-click (`quick.sh use`, crosshair on the bearing) assembled it (Running, angle about 340); a second right-click stopped it half a turn on, and `/data get block 20003 206 20000 pin` went from `[I; 2, 0, 0]` to `[I; -2, 0, 0]`. The goggles line was not read. This corrects 4cfcb0e1's note, which said "not yet seen in the game" and "a real right-click was not tried". The T14's note (debug-use-empty-hand) explains why `debug use` skipped the bearing: Create's bearing acts only on an empty hand; the hand in that check was not cleared first, so it fits.
+
+The T14's review of 06410250 found no blockers and left two notes, neither acted on:
+1. `transform()` writes `pin` and calls `setChanged()`, while `setPin` also sends a block update and redraws the readout. If the goggles ever show the old offset after a bearing stops, switch `transform()` to `setPin`.
+2. Only Y-axis turns are tested; turns about X and Z are not asserted.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
