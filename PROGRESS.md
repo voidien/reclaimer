@@ -242,6 +242,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Keep the air bar full while drowning is harmless** (`LivingBreatheEvent`), so a body under water shows no empty bar and bubbles for nothing.
 - **A debug command for stuck bodies** (`debug stuck`): whether the vanilla box, each hit box and the held-frame check each say the body is in a wall, and where the move would send it. The review showed those checks can disagree, and this is how it would be found.
 - **A Ponder scene of the drones' own** (what a Helper Drone does: ferry, collect, mine, and how a Relay, a pad and a Station Core keep it going), using the shared helper.
+- **`tools/ci-local.sh` could keep its last result in a file** (say `build/ci-result.txt` in `reclaimer-ci`: the commit, the seconds, green or red), beside the per-step logs it already writes. Today the closing line ("done in 839s: main at 3e7b5b77 is green") is printed only on the terminal of whoever started the run, so a session that did not start it, or one restarted in the middle of it, cannot tell which commit the last full CI covered and whether it was green until `HANDOFF.md` is edited. Small, and it makes "whoever runs it reads the result and tells the other" something the other machine can read for itself.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -668,6 +669,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The mark and where unread items show.** Default taken: in the same table as the rest, named `unread <id>` with their count, so `link census` before and after a mod is removed shows them moving from the readable names to `unread` ones. A separate line for them would be the other way.
 - **A job that can't be read counts its readable items as unread too.** Default taken, since the whole job is kept as saved and nothing in the game sees it.
 - **The drone only hovers.** Default taken: it stands over the pad for the whole scene. A drone that flies in, docks and shows a charge would say more about the pad, and needs the scene to drive its position (`modifyEntity`) and a charging mark; the helper is where that would go.
+- None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4907,6 +4909,11 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The owner answered the Running Decisions page. Three of the changes they chose are not built yet; the backlog (`docs/approved-ideas.md`) now says so beside each: (i044) a second core mount on the Titan's neck, a body and save change; (i010) printing as the Replicator charges, where what should change is unclear (a print already runs at the recharge rate once the buffer is empty, and the page has a question for it); and a new (i072) line for the working version of `/vrphoto screen`, a server command that opens a working screen on made-up data.
 - The (i140) line is gone: the Diversified log is in the owner's words since 2ea62c6e, and the line that said it still introduced the Backup Core was left behind.
 - Docs only: no code, no data.
+
+## The full CI on 3e7b5b77 is green in 839 s (2026-11-12)
+- Eight code merges since the last full CI (846e8833): the pylon stress default (1a69f47a), the Backup Core picture's place (ceb05854), Log 0004's words (2ea62c6e), shell damage (6773c493), First Green (3c55cedd), Standing (dec75574), the census of unread items (664c6493) and the Charging Pad's Ponder drone (f2e616a8). The run was on `3e7b5b77` on the Omen, started from the `reclaimer-w2` worktree at 20:03 to have one green result for the end of the stretch: the build and unit tests, the tool tests, both GameTest suites with real chunk saves (174 s and 76 s), datagen up to date, and the 31 main restart tests in two lanes (555 s). `HANDOFF.md` says so, and its merge counter is 0 again.
+- Not checked: loading a world saved before these changes. The CI only makes fresh worlds, and none of the eight changes touches how a world is saved except the two new milestone keys (First Green and Standing), which an older save simply does not have yet.
+- First Green moved the Bio Engine's recipe from Earthfall to its own milestone, and `docs/reachability.md` does not mention the Bio Engine, so it needed no new run of `tools/reachability.py`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
