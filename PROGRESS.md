@@ -331,6 +331,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **A pinned block that is gone shows nothing** rather than falling back to the nearest, so a readout never quietly switches machines. Same row.
 - **`ci_due.py` and `debug/` (2026-11-13, the T14):** the idea in "Ideas for the owner" said to leave `debug/` out of the saved-data words. Default taken alone: leave out only the loose NBT words there, keep the words that store something (`SavedData`, `saveAdditional`, `loadAdditional`, `AttachmentType`) and the chunk words. Easy to widen or revert: one regular expression in `tools/ci_due.py`.
 - **The Module Wheel's key (2026-11-13, default taken alone):** the wheel moved from Left Alt to the key under Esc (grave accent), so Left Alt is only Free Look and free look works on bodies with tool mounts. Other choices: a mouse button (middle is the orbit camera's old key), Left Alt for the wheel and Free Look moved instead, or a modifier pair such as Ctrl+Q. The default is reversible: one constant in `ModKeyMappings`.
+- **The README's burner line (2026-11-13):** the owner asked for the Aeronautics hot-air number (i040) under "Recommended settings" and in `docs/pack/defaultconfigs/aeronautics-server.toml`. The T14 has not measured it yet, so the README names the setting (`hotAirStrength`, checked in Aeronautics 1.3.2's server config) and says a value will follow. The number, and the pack's default config file, go in when the T14 sends it, in their own small PR.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5200,6 +5201,11 @@ The audit found that Left Alt was two keys away from a Helm: the body's Free Loo
 - A world played before keeps whatever its `options.txt` saved: a player who had the wheel on Left Alt still has it there until they rebind it (Controls, or the Codex's Controls chip).
 
 In-game check: on a body with a tool mount, hold Left Alt in flight. The view swings and the wheel stays shut. Hold the key under Esc and the wheel opens; let go and it picks the hovered tool.
+
+## 2026-11-13: a README (the audit's answer: write it)
+`README.md` at the root, for a player or a pack maker: what the mod is, the Minecraft and NeoForge versions, the required and optional mods with the version ranges the generated `neoforge.mods.toml` asks for (checked against it on 2026-11-13), the performance mods it is tested with (and Iris not), recommended settings (Jade's box), how to build from source, and the licence (`mod_license` in `gradle.properties`: All Rights Reserved).
+
+The version table is copied by hand. When a dependency range changes in `build.gradle`, the README's table changes in the same PR (`docs/toolchain.md` already has to).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
