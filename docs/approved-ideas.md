@@ -11,7 +11,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Balance, design and lore
 
-- (i044) **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core". **The owner chose it (2026-11-12): a second core mount on the neck.** Not built yet: a body and save change (the mount, what it holds and how a Titan separates round it), for a session that can test separating.
+- (i044) **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core". **The owner chose it (2026-11-12): a second core mount on the neck, and answered how two cores add up (row `n1112z-titan-two-cores`, "As proposed"):** energy capacity and sunlight rate add up over the cores, the tier a part may have is that of the weakest core, a Titan saved before this gets a Mk I core put in its neck when it next loads (a core mount is never left empty), and the Core Kit's price rises by the second core; each half keeps its own core once apart. The rules are in `docs/design/body.md`, "Two cores in a Titan". Not built yet: a body and saved-data change (the mount, `BodyStats` adding the cores, the load-time core, the Core Kit's price, how a Titan separates round it), which wants a reviewer pass and a full CI straight after.
 
 ### Debug tools
 
@@ -45,6 +45,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Ships and stations
 
+- (i095) **The Levitite Blend by hopper (the owner, 2026-11-12: "Also change the recipe so a hopper can feed it"; row `n1112z-levitite-note`):** the JEI note is built. The recipe change is not: our three silicon recipes (`liquid_silicon`, `silicon_carbide_slurry`, `levitite_blend`) share inputs and a Basin starts the first recipe that matches, so any change that makes the order of feeding not matter also changes the chain elsewhere. The ways I see, and my default (nothing changed), are the row `n1112z-levitite-design` on the Running page; build whichever the owner picks.
 - (i006) **Ship blocks, three calls made unattended (2026-11-04):** (1) touching lights share Forge Energy, so one cable lights a row of about twenty; (2) a redstone signal switches a light off, so a lever is a light switch; (3) the plating blocks are named Plate (Hull Plate, Light Alloy Plate, Armored Plate) so they don't read like the body's Hull Plating Mk I to III. Each is a line to change if you'd rather not.
 - (i007) **A power line in the hull (idea):** lights far from a battery each need a cable today. A "wired" plate or a thin conduit block that carries Forge Energy through a ship's hull would make lighting a big ship one connection. It would also feed thrusters and Relays.
 - (i040) **A full burner throws a light balloon to the ceiling (T14 flew one, 2026-11-02):** 422 blocks of mass 120.8 left the ground in under a second, reached 20 blocks a second by 3 s, and went from y 117 to 308 in 11 s, with over 4 times the lift it needs. There is no gentle climb unless the player trims the signal. Balance to decide.
