@@ -1,13 +1,15 @@
 package com.voidreclaimer.body;
 
 import com.voidreclaimer.energy.Energy;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 
 /**
  * Main-inventory rows unlocked by the body: the hotbar always, then one row per frame base row and storage row
  * ({@link BodyStats#rows()}). Locked slots can't take new items (they can still be emptied, so nothing is ever
- * trapped). Creative and spectator players are not limited. Enforced by {@code InventoryLockMixin} and
- * {@code SlotLockMixin}.
+ * trapped). Creative and spectator players are not limited. Enforced by {@code InventoryLockMixin} (picking up and
+ * {@code Inventory#add}), {@code SlotLockMixin} (menus) and {@code PlayerInvLockMixin} (NeoForge's player item handler, which
+ * {@code ItemHandlerHelper.giveItemToPlayer} and addons use).
  */
 public final class InventoryLock {
     /** Hotbar slots 0..8 are always usable. */
@@ -24,6 +26,27 @@ public final class InventoryLock {
      */
     public static boolean keepsHandFree(Player player) {
         return Modules.activeType(player) != null;
+    }
+
+    /**
+     * Whether a new item put straight into main-inventory slot {@code index} should be refused there: a locked slot, or the empty hand
+     * that holds a tool module while another open slot is empty. The same choice {@code InventoryLockMixin} makes for
+     * {@code Inventory#add}, for code that fills one slot at a time (NeoForge's {@code PlayerMainInvWrapper}).
+     */
+    public static boolean keepsOut(Inventory inventory, int index) {
+        Player player = inventory.player;
+        if (isLocked(player, index)) {
+            return true;
+        }
+        if (index != inventory.selected || !inventory.items.get(index).isEmpty() || !keepsHandFree(player)) {
+            return false;
+        }
+        for (int i = 0; i < inventory.items.size(); i++) {
+            if (i != index && inventory.items.get(i).isEmpty() && !isLocked(player, i)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether main-inventory slot {@code index} (0..35) is locked. Other indices (armor, offhand) never are. */

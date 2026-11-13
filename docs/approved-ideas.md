@@ -29,7 +29,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Saves, code and extension points
 
 - (i034) **An event just before a pulse is paid,** so addons can change or cancel its cost, and a sector that reserves itself when a charge starts, which closes the two-tower gap.
-- (i054) **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
 - (i056) **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps. Not built for now (2026-11-13): the T14 checked every static per-player map (Wear, CCEventBridge, BackupCores, Collectors, Outboxes, ObjectivesSync, Links, BodyUplink, ShipCrash, Fracture, Speedway, DebugAttractor, DebugStill), and each is cleared on logout or server stop except `Wear.GATHERED`, which is documented as harmless to lose. So the helper would tidy the code, not fix a leak. It stays here for your call (Running page row `n1113c-i112-not-built`).
 - (i118) **Probe payloads and drone cargo as raw tags**, as `BodyHost` keeps its items, so a removed mod's item waits instead of vanishing.
