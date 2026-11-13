@@ -43,10 +43,11 @@ public final class BodyCrash {
         double top = Bodies.stats(player).flight().maxSpeed() * perSecond;
         double fastest = FlightStats.of(player).maxSpeed() * perSecond;
         double speed = Math.min(onlyTheHit(player, lost).length() * perSecond, Math.max(fastest, ServerFlightHandler.MOST_WIND) * SPEED_ROOM);
-        // The meter reads every hit, a gentle one too, as the speed lost spent over a twentieth of a tick (G-force, step 2).
-        GForceMeter.impact(player, speed / perSecond);
         double safe = Config.CRASH_SAFE_SPEED.get();
+        // The meter reads every hit, a gentle one too, as the speed lost spent over a twentieth of a tick (G-force, step 2), but not one an
+        // addon called off (BodyCrashEvent): a crash that did nothing doesn't build a load that harms the body after (G-force, step 3).
         if (speed <= safe) {
+            GForceMeter.impact(player, speed / perSecond);
             return;
         }
         float damage = (float) (CrashRules.healthShare(speed, top, safe, Config.CRASH_AT_TOP_SPEED.get()) * Bodies.healthUnderPlating(player));
@@ -55,6 +56,7 @@ public final class BodyCrash {
         if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             return;
         }
+        GForceMeter.impact(player, speed / perSecond);
         if (event.breaksBlocks()) {
             breakBlocks(player, lost, speed, safe);
         }
@@ -68,9 +70,12 @@ public final class BodyCrash {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) {
             return;
         }
-        GForceMeter.impact(player, speed / FlightStats.TICKS_PER_SECOND);
         BodyCrashEvent event = new BodyCrashEvent(player, speed, (float) (share * Bodies.healthUnderPlating(player)), false);
-        if (!NeoForge.EVENT_BUS.post(event).isCanceled() && event.getDamage() > 0f) {
+        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
+            return;
+        }
+        GForceMeter.impact(player, speed / FlightStats.TICKS_PER_SECOND);
+        if (event.getDamage() > 0f) {
             player.hurt(player.serverLevel().damageSources().flyIntoWall(), event.getDamage());
         }
     }

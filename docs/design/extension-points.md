@@ -44,6 +44,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `RelicLogDecodedEvent` | Event (`api.event`, cancellable) | A Monolith has finished decoding a log. Cancelled, the core or shards stay |
 | `void_reclaimer:archive_items`, `void_reclaimer:data_shards` | Item tags | What a Monolith's archive takes, and which of those need several to make a log |
 | Cargo Railgun | data component `void_reclaimer:sensor_link`; config section `railgun` | The Catcher a Sensor Card has read, and how far a railgun reaches. |
+| `void_reclaimer:tier4_cores` | Item tag | Which items pay the Titan shell's second core (built in: Core Mk IV; the Solar Core Mk IV is not in it). The shell unfolds with a Core Mk IV on each mount whatever paid |
 | Probe Launcher | tags `void_reclaimer:probe_payloads`, `probe_casings`, `launcher_coils`; config section `probe` | What it fires, what a shot uses and what extends it. |
 | `void_reclaimer:shield_raised` | Milestone criterion | The Climate Shield is up |
 | `void_reclaimer:house_design` | Datapack registry, server only (`api.monolith.HouseDesign`) | `palette`, `layers` (text, a row at a time), `door`. Villagers pick one at random. An unknown letter leaves that block alone |
@@ -80,7 +81,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:artifact` | Data component (`relic.Artifact`) | What makes a part from a wreck one of a kind: its tier and traits (`void_reclaimer:artifact_trait`), rolled by the `roll_artifact` loot function |
 | `void_reclaimer:schematic` | Data component (id) | The milestone a schematic gives when used (`taught` criterion; rolled by `roll_schematic`) |
 | `void_reclaimer:relic_kind` | Data component (id) | Which kind of logs a Data Core or Data Shard holds, an open id (`relic/RelicDesign`); nothing shows it until a log is decoded |
-| `void_reclaimer:helper_links` | Data component (`helper.HelperLinks`) | A Helper Drone item's source and destination |
+| `void_reclaimer:helper_links` | Data component (`helper.HelperLinks`) | A Helper Drone item's source and destination (or mine or collect point), and the dimension they were made in (`dimension`, optional: links saved without one are taken as the dimension the drone is released in) |
 | `void_reclaimer:helper_battery` | Data component (Float, 0 to 1) | A Helper Drone item's battery as a share of full; absent means full (`helper/HelperBattery`) |
 | `void_reclaimer:helper_cargo` | Data component (`CustomData`) | A Helper Drone item's cargo that can't be read (a gone mod's item), as it was saved; the drone carries it again when set down |
 | `void_reclaimer:module` `collector` spec | Part of the module data component (`api.body.ModuleStats.Collector`) | On module items: `yield` (items per dust gathered), `energy_per_second`, `outputs` (dust kind id → item id). Run by `dust.Collectors` from `DustTicker` |
@@ -155,6 +156,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `MassDriverLaunchEvent` | Event, cancellable, mutable counts | When a Mass Driver fires a payload, before the Dyson counters change; counts start from the payload's tag |
 | `void_reclaimer:config_choice` | Recipe condition (`machine.ConfigChoiceCondition`) | `key`, `value`: the recipe loads only at that setting of a config choice (`shellPrices`) |
 | `BodyCrashEvent` | Event | A body flew into something, on the server, before any harm. Cancel it, change the damage, or say whether blocks break |
+| `GForceEvent` | Event | G-force is about to harm a body, on the server, once a tick while its held load is over the held limit or how it moved reads over the instant limit (`body/GForceBodyHarm`). The harm is a share of its health under its plating: the frame wears first, then the other sections in a random order each tick, each down to half its condition, then health. `getHeldHarm` and `getInstantHarm` say what the rules gave for each; cancel it (health owed from earlier ticks is still taken), or change the harm (`setHarm`), for a part or a seat that softens G-force (`GForceGameTests.aGForceEventCanSpareABody`, `aGForceEventCanSetTheHarm`) |
 | `void_reclaimer:crash_proof` | Block tag | Blocks no crash breaks |
 | `void_reclaimer:village_clears` | Block tag | Ground a Monolith's villagers dig away to build a house (Earth's own: dirt, stone, sand, gravel, Ashen Slag); anything else in the way they build round |
 | `void_reclaimer:space_weather` | Synced datapack registry | A kind of bad weather: where, how often, how long, what shelters a body and what it does |
@@ -210,7 +212,8 @@ An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rul
 - `RelicScanner.Size` (`relic`): what a Relic Scanner tells apart, read from a design's length. Each is a word on the HUD, not content.
 - `Bearing.Way` (`station`): where a station preview's nearest problem lies from the player (ahead, behind, left, right, above, below). Each is a word in a message, not content.
 - `Archives.State` (`relic`): what a Monolith's archive slot is doing, for its screen. Each is a line of text, not content.
-- `HelperStatus` (`helper`): what the mark over a helper drone says while its item is held (idle, working, waiting, blocked, going to charge, charging, working while low). Each is a word over the drone, not content; an unknown synced value reads as idle.
+- `HelperStatus` (`helper`): what the mark over a helper drone says while its item is held (idle, working, waiting, blocked, going to charge, charging, working while low, its ship not loaded, its ship too fast). Each is a word over the drone, not content; an unknown synced value reads as idle.
+- `ShipLink.Reach` (`helper`): how a drone can get to a chest on a ship (it is not on one, it can be followed, its vessel is gone, or too fast), the verdict of a pure function of the plot, the load and the speed. Each is a status the drone shows, not content, and is never saved.
 - `Autopilot` (`ship`; a sealed interface, not an enum): the commands a script gives a Helm (`faceDirection`, `faceVelocity`, `holdPosition`, `matchVelocity`, `approachDock`). Each is a Lua function of the Helm, not content, and is never saved.
 - `ArtifactStat` (`api.relic`): what an artifact's traits can change. Each needs its own rule where the game reads it; new traits come from datapacks.
 - `ModuleKind` (`api.body`): the mount kinds sections offer (core, thruster, storage, sensor, tool, cosmetic, utility). Each has its own rule in `BodyStats`; new behaviour comes from new modules of these kinds (tools: `ToolModuleType`). Sections themselves are open (socket types are free ids).

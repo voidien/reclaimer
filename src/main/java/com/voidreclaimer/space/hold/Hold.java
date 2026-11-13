@@ -113,6 +113,11 @@ public final class Hold {
     /** A held player's moving still to spend, in blocks, and the tick it was last topped up (Holds.acceptMove). */
     double banked = Holds.MOST_BANKED;
     long bankedTick;
+    /**
+     * A held player's moves taken since the G-force meter last asked ({@link Holds#takeMoves}): its client sends one a tick, and a tick that
+     * took none or several (a server hitch bunches them) moved it by no real speed.
+     */
+    int moves;
     /** How many of a held player's moves the server has taken short and sent back: a desync meter for the debug readout. */
     public int corrections;
 

@@ -443,6 +443,43 @@ public class HullGameTests {
     }
 
     /**
+     * A wired hull plate carries power (i007): a cable at one end of a run of plates lights a lamp that touches the far end and one on top of a
+     * middle plate, and a lamp past a gap gets none. Power runs down the run, never back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRunOfWiredPlatesCarriesPowerToTheLampsItTouches(GameTestHelper helper) {
+        BlockPos start = new BlockPos(276_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start.offset(5, 0, 0), 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            List<com.voidreclaimer.hull.WiredPlateBlockEntity> run = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                level.setBlock(start.offset(i, 0, 0), ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+                run.add((com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start.offset(i, 0, 0)));
+            }
+            BlockPos far = start.offset(8, 0, 0);
+            BlockPos side = start.offset(3, 1, 0);
+            BlockPos gap = start.offset(10, 0, 0);
+            for (BlockPos lamp : List.of(far, side, gap)) {
+                level.setBlock(lamp, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            }
+            // A cable feeds the first plate, as much as it takes, every tick.
+            feedPlate(helper, run.get(0), 260);
+            helper.runAfterDelay(260, () -> {
+                var farLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(far);
+                var sideLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(side);
+                var gapLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(gap);
+                List<Integer> stored = run.stream().map(com.voidreclaimer.hull.WiredPlateBlockEntity::storedEnergy).toList();
+                helper.assertTrue(farLamp.isLit(), "the lamp at the far end of the run should shine: " + stored + ", the lamp holds " + farLamp.storedEnergy());
+                helper.assertTrue(sideLamp.isLit(), "the lamp on a middle plate should shine: " + stored + ", the lamp holds " + sideLamp.storedEnergy());
+                helper.assertTrue(!gapLamp.isLit() && gapLamp.storedEnergy() == 0, "a lamp past a gap gets nothing: " + gapLamp.storedEnergy());
+                helper.assertTrue(stored.get(0) >= stored.get(7), "power runs down the run, not back: " + stored);
+                BlockPos.betweenClosed(start, gap).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A dye colours a ship light (i008): it takes the dye's colour and uses one up in survival, the same dye again changes nothing and uses
      * none, a creative player keeps theirs, what is no dye does nothing, and the Light Strip takes a dye the same way. The light keeps what
      * it was: its lit state, its power and its block entity.
@@ -579,6 +616,14 @@ public class HullGameTests {
         BlockState chunkStrip = BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, strip).result().orElse(null);
         helper.assertTrue(chunkLamp == oldLamp && chunkStrip == oldStrip, "a chunk's palette reads an old lamp and strip the same way: " + chunkLamp + ", " + chunkStrip);
         helper.succeed();
+    }
+
+    /** Fills {@code plate} every tick for {@code ticks} ticks, as a cable would. */
+    private static void feedPlate(GameTestHelper helper, com.voidreclaimer.hull.WiredPlateBlockEntity plate, int ticks) {
+        plate.energy().receiveEnergy(Integer.MAX_VALUE, false);
+        if (ticks > 0) {
+            helper.runAfterDelay(1, () -> feedPlate(helper, plate, ticks - 1));
+        }
     }
 
     /** Fills {@code light} every tick for {@code ticks} ticks, as a cable would. */

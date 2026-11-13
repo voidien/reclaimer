@@ -26,6 +26,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> SHIELD_UP = register("shield_up");
     /** The AI alone hears it as it goes into low power. */
     public static final Supplier<SoundEvent> LOW_POWER = register("low_power");
+    /** The AI alone hears it near a G-force limit, played by its client; higher at the limit. */
+    public static final Supplier<SoundEvent> G_FORCE_WARNING = register("g_force_warning");
 
     private ModSounds() {}
 

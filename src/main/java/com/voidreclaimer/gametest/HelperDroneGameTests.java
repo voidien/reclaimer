@@ -180,6 +180,62 @@ public final class HelperDroneGameTests {
         });
     }
 
+    /**
+     * The owner's answer of 2026-11-13: links are positions, so links made in another dimension are not used here. A new link starts the job
+     * over (and says so), links with no dimension (saved before it) are taken as this one's, and a drone item whose links are in another
+     * dimension is not released.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void linksInAnotherDimensionAreDroppedByALinkAndNeverReleased(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_950, Y, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            BlockPos a = pos, b = pos.east(3);
+            chest(level, a);
+            chest(level, b);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 3.5);
+            player.setShiftKeyDown(true);
+            // A source made in another dimension: a chest here starts over as the source, in this dimension.
+            ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
+            item.set(ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY.withSource(pos.south(9)).madeIn(net.minecraft.world.level.Level.OVERWORLD));
+            player.setItemInHand(InteractionHand.MAIN_HAND, item);
+            useOn(level, player, item, a);
+            HelperLinks links = HelperDroneItem.links(item);
+            helper.assertTrue(links.source().equals(Optional.of(a)) && links.destination().isEmpty(), "the other dimension's source stayed: " + links);
+            helper.assertTrue(links.dimension().equals(Optional.of(com.voidreclaimer.space.ModDimensions.DEEP_SPACE)), "no dimension was kept: " + links);
+            // Then a chest in the same dimension is its destination.
+            useOn(level, player, item, b);
+            links = HelperDroneItem.links(item);
+            helper.assertTrue(links.complete() && links.destination().equals(Optional.of(b)), "the destination was not set: " + links);
+            // Links saved before the dimension was kept have none: they are taken as this one's, and a link gives them one.
+            item.set(ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY.withSource(a));
+            useOn(level, player, item, b);
+            links = HelperDroneItem.links(item);
+            helper.assertTrue(links.complete() && links.dimension().equals(Optional.of(com.voidreclaimer.space.ModDimensions.DEEP_SPACE)), "an old link was not taken: " + links);
+            // Complete links made in another dimension: not released here, and the item is kept.
+            player.setShiftKeyDown(false);
+            item.set(ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY.withSource(a).withDestination(b).madeIn(net.minecraft.world.level.Level.OVERWORLD));
+            item.getItem().use(level, player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(level.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(40)).isEmpty(), "a drone with links in another dimension was released");
+            helper.assertTrue(item.getCount() == 1, "the item was spent");
+            // The same links made here are released, and spend the item.
+            item.set(ModDataComponents.HELPER_LINKS.get(), HelperLinks.EMPTY.withSource(a).withDestination(b).madeIn(com.voidreclaimer.space.ModDimensions.DEEP_SPACE));
+            item.getItem().use(level, player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(level.getEntitiesOfClass(HelperDrone.class, new AABB(pos).inflate(40)).size() == 1, "the drone was not released");
+            helper.assertTrue(item.isEmpty(), "the item was kept");
+            removeDrones(level, pos);
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void useOn(ServerLevel level, ServerPlayer player, ItemStack item, BlockPos on) {
+        HelperDroneItem drone = (HelperDroneItem) item.getItem();
+        drone.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, InteractionHand.MAIN_HAND, item,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false)));
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void sneakUseTakesTheDroneBackAsAnItemWithItsLinks(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_200, Y, 0);

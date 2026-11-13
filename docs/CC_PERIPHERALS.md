@@ -415,6 +415,14 @@ A ship light shines while it is switched on, has power and has no redstone signa
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick while it shines |
 
+## Wired Hull Plate (`WiredPlatePeripheral`)
+A hull plate with a wire in it: Forge Energy put into it runs on through the plates it touches and into any lamp, Relay or battery that touches them. It carries power and never drains a machine.
+
+| Function | Returns |
+|---|---|
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyPerStep()` | the most it hands on to each touching block in one step (4 ticks) |
+
 ## Cargo Railgun and Railgun Catcher (`RailgunPeripheral`)
 | Function | Returns |
 |---|---|

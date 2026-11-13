@@ -24,6 +24,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.gravity", "GRAV %s g");
+        add("hud.void_reclaimer.g_force", "G-FORCE %s g");
+        add("hud.void_reclaimer.g_force.short", "G %s g");
         add("hud.void_reclaimer.orbit", "ORBIT: %s to stop");
         add("hud.void_reclaimer.orbit.short", "ORBIT");
         add("hud.void_reclaimer.falling_fast", "FALLING");
@@ -232,6 +234,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SLIDING_HATCH.get(), "Sliding Hatch");
         add(ModItems.IRIS_HATCH.get(), "Iris Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
+        add(ModItems.WIRED_HULL_PLATE.get(), "Wired Hull Plate");
+        add("message.void_reclaimer.wired_plate.energy", "Wired Hull Plate: %s / %s FE, hands on up to %s FE a step to each neighbour");
+        add("goggles.void_reclaimer.wired_plate.rate", "Hands on up to %s FE a step"); 
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
@@ -766,6 +771,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.none", "not set (sneak-use on an inventory)");
         add("message.void_reclaimer.helper.source_set", "Source set: %s %s %s. Sneak-use the destination next.");
         add("message.void_reclaimer.helper.destination_set", "Destination set: %s %s %s. Release the drone.");
+        add("message.void_reclaimer.helper.links_dropped", "Its old links were in another dimension, so they are dropped: the job starts again here.");
+        add("message.void_reclaimer.helper.other_dimension", "Its links are in another dimension. Sneak-use a container here to link it again.");
         add("message.void_reclaimer.helper.not_a_container", "That block holds no items and is not asteroid rock.");
         add("message.void_reclaimer.helper.picked_up", "Helper Drone taken back.");
         add("message.void_reclaimer.helper.empty", "nothing");
@@ -778,6 +785,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.status.waiting", "Waiting: nothing to take or no room to give. Carrying %s.");
         add("message.void_reclaimer.helper.battery", "Battery %s%%.");
         add("tooltip.void_reclaimer.helper.battery", "Battery: %s%%");
+        add("message.void_reclaimer.helper.status.ship_gone", "Waiting: the vessel its chest is on is not loaded or has gone. It holds still. Carrying %s.");
+        add("message.void_reclaimer.helper.status.ship_fast", "Waiting: the vessel its chest is on is going too fast to follow. It holds still. Carrying %s.");
         add("message.void_reclaimer.helper.status.blocked", "Blocked: no way to its target. It will look again. Carrying %s.");
         // UI 6.2: helper drone links you can see, while a Helper Drone item is held.
         add("hud.void_reclaimer.helper.link.source", "Source");
@@ -791,6 +800,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.going_home", "Low: going to charge");
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
         add("hud.void_reclaimer.helper.mark.working_low", "Working, low");
+        add("hud.void_reclaimer.helper.mark.ship_gone", "Its vessel isn't loaded");
+        add("hud.void_reclaimer.helper.mark.ship_fast", "Its vessel is too fast");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
@@ -819,6 +830,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.acid_drizzle", "Acid Drizzle falls");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
+        add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
 
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
         add("key.void_reclaimer.recall", "Tether Recall (hold)");
@@ -1513,15 +1525,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.chemical_thruster.header", "Pushing a Vessel with a Chemical Thruster");
         add("void_reclaimer.ponder.chemical_thruster.text_1", "A Chemical Thruster pushes the vessel it is built into, away from its nozzle");
         add("void_reclaimer.ponder.chemical_thruster.text_2", "It needs a shaft turning at its back");
-        add("void_reclaimer.ponder.chemical_thruster.text_3", "Pipes fill it with fuel");
+        add("void_reclaimer.ponder.chemical_thruster.text_3", "Pumped pipes fill it with fuel");
         add("void_reclaimer.ponder.chemical_thruster.text_4", "Redstone opens the throttle: the stronger the signal, the harder it pushes");
         add("void_reclaimer.ponder.chemical_thruster.text_5", "A pilot at a Helm sets the throttle too, and off-centre it also turns the vessel");
         add("void_reclaimer.ponder.electrolyzer.header", "Splitting Water with the Electrolyzer");
         add("void_reclaimer.ponder.electrolyzer.text_1", "The Electrolyzer runs from a shaft through two opposite sides");
         add("void_reclaimer.ponder.electrolyzer.text_2", "The faster the shaft turns, the faster it works");
-        add("void_reclaimer.ponder.electrolyzer.text_3", "Pipes fill it with Water");
+        add("void_reclaimer.ponder.electrolyzer.text_3", "Pumped pipes fill it with Water");
         add("void_reclaimer.ponder.electrolyzer.text_4", "Each cycle splits the Water into Oxygen Gas and twice as much Hydrogen Gas");
-        add("void_reclaimer.ponder.electrolyzer.text_5", "Pipes draw the gases off. If they aren't drawn off, it stops when it is full");
+        add("void_reclaimer.ponder.electrolyzer.text_5", "Pumped pipes draw the gases off. If they aren't drawn off, it stops when it is full");
         add("milestone.void_reclaimer.restoration", "Restoration");
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");
@@ -1919,6 +1931,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_hatch", "Two steel hatches for a floor, a ceiling or a wall. They open by hand, by redstone, or from a computer. Six plates make two.");
         add("replicator.void_reclaimer.description.sliding_hatch", "Two steel panels that slide aside, on a floor, a ceiling or a wall. Touching ones facing the same way join into one door, up to 16 by 16, wide enough for a shuttle. They open by hand, by redstone, or from a computer.");
         add("replicator.void_reclaimer.description.iris_hatch", "Four iris segments. Lay them in a square on a floor, a ceiling or a wall, from one block up to 16 by 16, and they are one iris whose blades draw back from the middle until the whole square is clear, wide enough for a shuttle. They open by hand, by redstone, or from a computer, partway too.");
+        add("replicator.void_reclaimer.description.wired_hull_plate", "Four hull plates with a wire in them. Forge Energy put into one from any side runs on through the plates it touches and into any lamp, Relay or battery that touches them, so one cable lights a whole hull. It carries power and never drains a machine.");
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a vessel, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");

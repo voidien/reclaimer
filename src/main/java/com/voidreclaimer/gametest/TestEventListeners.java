@@ -371,6 +371,20 @@ public final class TestEventListeners {
         }
     }
 
+    /** G-force harms nothing. */
+    public static final String NO_G_FORCE = "vr_test_no_g_force";
+    /** A tagged test player's G-force harm is set to a tenth of its health each tick it is harmed (GForceEvent.setHarm). */
+    public static final String G_FORCE_TENTH = "vr_test_g_force_tenth";
+
+    @SubscribeEvent
+    static void onGForce(com.voidreclaimer.api.event.GForceEvent event) {
+        if (event.getEntity().getTags().contains(NO_G_FORCE)) {
+            event.setCanceled(true);
+        } else if (event.getEntity().getTags().contains(G_FORCE_TENTH)) {
+            event.setHarm(0.1);
+        }
+    }
+
     /** While set, no rock splits. It is the whole server's, so its test runs alone. */
     static volatile boolean noFractures;
 

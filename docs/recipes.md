@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-183 rows, with the 16 envelope colours as one and shells at the default price. 90 open in survival today.
+184 rows, with the 16 envelope colours as one and shells at the default price. 91 open in survival today.
 
 ## Replicator
 
@@ -78,6 +78,7 @@ Gather two kinds of dust
 | `hull_lamp` | Hull Lamp x4 | blocks | 2 / 3 / 0 / 1 | 20 s |  |  |  |
 | `sliding_hatch` | Sliding Hatch x2 | blocks | 4 / 1 / 0 / 1 | 20 s |  |  |  |
 | `spinner` | Spinner (needs rotation) | blocks | 25 / 15 / 0 / 15 | 60 s |  |  |  |
+| `wired_hull_plate` | Wired Hull Plate x4 | blocks | 2 / 8 / 0 / 2 | 20 s |  |  |  |
 | `cloud_collector` | Cloud Collector | modules | 30 / 25 / 15 / 20 | 60 s |  | 1 |  |
 | `wreck_finder` | Wreck Finder | modules | 20 / 20 / 10 / 20 | 60 s |  | 1 |  |
 | `cogwheel_crown` | Cogwheel Crown | parts | 8 / 0 / 0 / 4 | 15 s |  | 1 |  |
@@ -290,7 +291,7 @@ Raise the Dyson Sphere to sky tier 3
 | `titan_pylon` | Titan Pylon | parts | 220 / 160 / 110 / 150 | 240 s | 1 Void Alloy | 4 |  |
 | `titan_saucer` | Titan Saucer | parts | 1200 / 900 / 600 / 800 | 900 s | 8 Void Alloy | 4 |  |
 | `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy | 4 |  |
-| `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge, 1 Core Mk IV |  |  |
+| `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge, 1 #void_reclaimer:tier4_cores |  |  |
 
 ### First Green (locked in survival)
 

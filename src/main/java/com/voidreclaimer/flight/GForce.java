@@ -79,6 +79,51 @@ public final class GForce {
         return Math.ceil(Math.log(1.0 - limit / reading) / Math.log(1.0 - rise));
     }
 
+    /**
+     * Room on top of what a body's own flight can do in a tick, in g, for what {@link #mostReported} does not count: the wind on Earth
+     * and rounding.
+     */
+    public static final double REPORT_ROOM = 1.0;
+    /** A client reports its reading to this step, in g (G-force, step 2b). */
+    public static final double REPORT_STEP = 0.05;
+    /** A client reports an unchanged reading again after this many ticks while it is not 0: a server that started its track again hears it. */
+    public static final int REPORT_AGAIN_TICKS = 20;
+
+    /**
+     * The most a body its own client flies can read in one tick from its own flight, in g, which a client's report is held to: thrust
+     * on its nose and sides, the dampener trimming drift, a dust cloud's drag and overspeed bleed at {@code stats}' top speed, the weight
+     * its thrusters hold up ({@code weight}, blocks a tick squared) and the pull of gravity ({@code pull}, the same), and
+     * {@link #REPORT_ROOM}. A wall, a landing, a winch or a ship's push may change its speed faster: a crash comes to the server whole
+     * on its own (BodyCrashPayload), and the rest is read as no more than this.
+     */
+    public static double mostReported(FlightStats stats, double pull, double weight, double cloudDrag) {
+        double flight = stats.acceleration() + stats.sideAcceleration() + stats.sideBrakeDeceleration()
+                + stats.maxSpeed() * (cloudDrag + FlightPhysics.CLOUD_OVERSPEED_BLEED);
+        double most = (Math.max(0.0, flight) + Math.abs(pull) + Math.abs(weight)) / G + REPORT_ROOM;
+        return Double.isFinite(most) ? most : REPORT_ROOM;
+    }
+
+    /** The HUD is told a body's reading and load to this step, in g (G-force, step 4): a change it would not show is not sent. */
+    public static final double SHOWN_STEP = 0.1;
+
+    /** {@code g} as the HUD is told it: to the nearest {@link #SHOWN_STEP}; 0 for a value that is not a number or is below 0. */
+    public static double shown(double g) {
+        return Double.isFinite(g) && g > 0.0 ? Math.round(g / SHOWN_STEP) * SHOWN_STEP : 0.0;
+    }
+
+    /** {@code g} as a client reports it: to the nearest {@link #REPORT_STEP}; 0 for a reading that is not a number or is below 0. */
+    public static double reported(double g) {
+        return Double.isFinite(g) && g > 0.0 ? Math.round(g / REPORT_STEP) * REPORT_STEP : 0.0;
+    }
+
+    /**
+     * Whether a client sends its rounded reading {@code reported} now: when it differs from the last it sent, {@code sent}, or when
+     * {@link #REPORT_AGAIN_TICKS} have passed since that one ({@code ticksSince}) and it is not 0.
+     */
+    public static boolean reportDue(double reported, double sent, int ticksSince) {
+        return Math.abs(reported - sent) > REPORT_STEP / 2.0 || reported > 0.0 && ticksSince >= REPORT_AGAIN_TICKS;
+    }
+
     /** How far {@code value} is over {@code limit}, as a share of the limit: 0 at or under it, 1 at twice it. A limit of 0 or less is off. */
     public static double over(double value, double limit) {
         return limit > 0.0 && value > limit ? value / limit - 1.0 : 0.0;

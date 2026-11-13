@@ -43,6 +43,7 @@ jobs:
           python3 tools/art/test_inspect_drop.py
           python3 tools/art/test_art_page.py
           python3 tools/test_progress_fold.py
+          python3 tools/test_bench_report.py
           python3 tools/test_fresh_world.py
           python3 tools/test_quick_idle.py
           python3 tools/progression.py --check

@@ -48,6 +48,9 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
         add(ModSounds.LOW_POWER, definition()
                 .subtitle("subtitles.void_reclaimer.low_power")
                 .with(vanilla("block.beacon.deactivate").pitch(1.4)));
+        add(ModSounds.G_FORCE_WARNING, definition()
+                .subtitle("subtitles.void_reclaimer.g_force_warning")
+                .with(vanilla("block.note_block.bass").pitch(0.8).volume(0.8)));
     }
 
     private static SoundDefinition.Sound vanilla(String event) {

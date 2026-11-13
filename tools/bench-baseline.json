@@ -1,0 +1,11 @@
+{
+  "note": "The T14 (Ryzen 5 PRO 5650U, 12 threads, flat-out tick rate), main at 24147733, 2026-11-13: one run of tools/bench.sh's six cases, from docs/progress/ship-cost-baseline.md (folded into PROGRESS.md). Times are milliseconds a server tick. Another machine has its own numbers: compare runs of one machine.",
+  "cases": {
+    "quiet":    {"ships": 0,  "blocks": 0,    "tick_mean": 0.34, "tick_max": 1.40,  "physics_mean": 0.12, "physics_max": 1.17, "layer_mean": 0.009},
+    "station":  {"ships": 1,  "blocks": 5736, "tick_mean": 0.61, "tick_max": 32.90, "physics_mean": 0.12, "physics_max": 0.89, "layer_mean": 0.022},
+    "shuttle":  {"ships": 1,  "blocks": 176,  "tick_mean": 0.74, "tick_max": 8.35,  "physics_mean": 0.23, "physics_max": 7.28, "layer_mean": 0.033},
+    "machines": {"ships": 1,  "blocks": 173,  "tick_mean": 0.97, "tick_max": 3.58,  "physics_mean": 0.17, "physics_max": 2.08, "layer_mean": 0.040},
+    "rocks":    {"ships": 40, "blocks": 1080, "tick_mean": 1.97, "tick_max": 3.89,  "physics_mean": 0.99, "physics_max": 2.17, "layer_mean": 0.253},
+    "all":      {"ships": 43, "blocks": 7165, "tick_mean": 3.35, "tick_max": 6.99,  "physics_mean": 1.21, "physics_max": 2.58, "layer_mean": 0.415}
+  }
+}
