@@ -269,6 +269,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Approved ideas that are already built** (2026-11-13): `docs/approved-ideas.md` still listed i161 two days after it was built (1b11437e, 2026-11-11). A check that greps merged commit subjects for each listed id and prints the matches (today: i036, i072, i112 and i189, all with work left) would catch a forgotten removal.
 - **`ci_due.py` and debug files** (2026-11-13, the T14 and the Omen both): it said "Full CI due: DebugMenus.java: CompoundTag" for i072's debug command, which only fills a placed block. Leaving `debug/` out of its saved-data words, as it already leaves out `gametest/`, would stop that false alarm; not changed, since the rule is yours.
 - **An in-world way to pin a Holo Projector's readout** (i036): today only CC and the debug command pin it. A wrench click on the projector, then on the block, would let a player without a computer do it; on the Running page as `n1113k-i036-pin-cc-only`.
+- **A ship with no roll authority can be rolled and not stopped (T14, seen at the Helm of `scene ship`, 2026-11-13):** `debug helm` there says "Authority ... roll 0", yet Q and E roll the ship at 54.4 degrees a second, and the spin stays at 54.4 for many seconds after the keys come up, with the dampener on (the HUD attitude keeps turning: roll +11 to +22 and pitch -27 to -81 within a minute). A pilot of a ship with no roll thrusters would tumble with no way to stop. Not looked into further: it may be only the test ship (an RCS jet or two); the "Wanted turn" roll also stays at the last key's value after release, which may be the trace holding its last sample. A look at `AimController` and the Helm's input on key-up would say.
+- **Say why a pinned readout is blank** (i036, 2026-11-13): while the pinned block is gone or is not the readout's kind, the hologram shows nothing and the goggles still say "Reads the block at x, y, z from it". A dim "nothing there to read" under it, in the goggles or on the hologram, would tell a player the pin is why.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -5007,6 +5009,14 @@ The second slice of `debug screen NAME [pos]` (`debug/DebugMenus`, the first lan
 Test: `DebugMenusGameTests.debugScreenPlacesTheRealBlockAndOpensItsRealMenu` now loops over all seven names and checks the launcher's coils, payload, casing, buffer and aim, the Core's name, first stack and far slot, and the Anchor's chest, far slot and buffer. Docs: the `debug screen` row of `docs/debug-commands.md` and the i072 line of `docs/approved-ideas.md`.
 
 **Seen to fail** (`tools/fault.py`, 7 of 7 caught): no coils, no aim, no payload, no gold in the Core, no name for the Core, no energy in the Anchor and no gold in the Anchor's chest.
+
+## Tools: `tools/client-test/helm_controls.sh`, the "Helm controls" client check (i120, 2026-11-13)
+A script for the test client that does what the idea asked, in one command: builds `scene ship`, gives a stick, sits the player at the Helm (`debug sit`), presses Q for a second and E for a second, and prints one `ok` or `FAIL` line each for the scene, the seat, Q asking the Helm to roll one way and E the other (the "Wanted turn" roll in `debug helm`, read straight after each key), the stick still in the inventory (Q is vanilla's drop key) and no item dropped. It exits 1 if any failed and leaves `build/client-shots/helm-controls.png`. It runs beside a started client (`quick.sh start`), not through `quick.sh`; a row in `docs/debug-commands.md` says so.
+
+**Seen to fail:** with Q swapped for W the Q line fails (the trace still held the roll from before); with two sticks given the inventory line fails. With the real keys all six lines are `ok`, on a client started from `origin/main` at 18dea863.
+
+## i036: the pinned readout seen in the game (2026-11-13)
+- Checked in the headless client at 16a5cefa: a Holo Projector at 0, 100, 3 showing `backup_core`, with Backup Cores at 3, 0, 0 and -2, 0, 0 from it. `holo 0 100 3 pin 3 0 0` showed the core's lines, and both the goggles and Jade said "Reads the block at 3, 0, 0 from it"; `pin 0 0 0` was refused in red with "Pin a block other than the projector, within the readout range.". With the pinned core broken the hologram went blank and did not move to the core at -2; after `unpin` it read that core and the goggles line went away.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
