@@ -201,11 +201,13 @@ public final class ServerFlightHandler {
                 // A turn pushes a body off what it swings into, on top of its own speed.
                 + (player.getData(ModAttachments.BODY_HEARD).lagging() ? com.voidreclaimer.body.BodyBoxes.MOST_PUSH : 0.0);
         double tolerance = Config.SPEED_CHECK_TOLERANCE.get();
-        if (!FlightPhysics.exceedsSpeedLimit(start, position, ticks, maxSpeed, tolerance, SLACK_BLOCKS)) {
+        double moved = start.distanceTo(position);
+        double allowed = FlightPhysics.allowedDistance(ticks, maxSpeed, tolerance, SLACK_BLOCKS);
+        boolean exceeded = FlightPhysics.exceedsSpeedLimit(start, position, ticks, maxSpeed, tolerance, SLACK_BLOCKS);
+        tracker.stats().record(moved, allowed, ticks, player.level().getGameTime(), exceeded);
+        if (!exceeded) {
             return false;
         }
-        double moved = start.distanceTo(position);
-        double allowed = maxSpeed * ticks * tolerance + SLACK_BLOCKS;
         VoidReclaimer.LOGGER.warn("{} moved {} blocks in {} ticks under thruster flight (allowed {}); correcting",
                 player.getName().getString(), String.format("%.2f", moved), ticks, String.format("%.2f", allowed));
         tracker.clear();

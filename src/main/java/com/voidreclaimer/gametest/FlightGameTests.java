@@ -315,6 +315,98 @@ public final class FlightGameTests {
         }
     }
 
+    /**
+     * {@code debug speedcheck} (i111): legal flight at top speed is counted check after check and never pulled back, and the closest pass comes at the share of
+     * the distance allowed that the formula gives; the command says the same.
+     */
+    @GameTest(template = "empty")
+    public static void theSpeedCheckCountsLegalFlight(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 25_000.5, 80, 0.5);
+        try {
+            double top = FlightStats.of(player).maxSpeed();
+            double x = player.getX();
+            for (int i = 0; i < 100; i++) {
+                x += top;
+                player.setPos(x, player.getY(), player.getZ());
+                player.doTick();
+            }
+            var stats = player.getData(ModAttachments.FLIGHT_TRACKER).stats();
+            double allowed = com.voidreclaimer.flight.FlightPhysics.allowedDistance(20, top, com.voidreclaimer.Config.SPEED_CHECK_TOLERANCE.get(), 1.0);
+            helper.assertTrue(stats.checks() >= 70 && stats.pullBacks() == 0, "checks " + stats.checks() + ", pull backs " + stats.pullBacks());
+            helper.assertTrue(stats.closest() != null && Math.abs(stats.closest().share() - 20 * top / allowed) < 1.0E-6,
+                    "the closest pass " + stats.closest() + ", the formula says " + 20 * top / allowed);
+            List<String> said = say(player, "void_reclaimer debug speedcheck");
+            helper.assertTrue(said.size() == 3 && said.get(0).contains(stats.checks() + " checks, 0 pulled back") && said.get(1).contains("closest pass: ")
+                    && said.get(2).endsWith("last pull back: none"), "debug speedcheck said " + said);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * {@code debug speedcheck}: a speed hack is one check that ends in a pull back, which the stats keep after the tracker forgets its window, and the command says
+     * so for a player named by a selector.
+     */
+    @GameTest(template = "empty")
+    public static void theSpeedCheckCountsAPullBack(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 26_000.5, 80, 0.5);
+        try {
+            double top = FlightStats.of(player).maxSpeed();
+            double x = player.getX();
+            int pulledAt = -1;
+            for (int i = 0; i < 60 && pulledAt < 0; i++) {
+                x += top * 2.0;
+                player.setPos(x, player.getY(), player.getZ());
+                player.doTick();
+                if (Math.abs(player.getX() - x) > 1.0E-6) {
+                    pulledAt = i;
+                }
+            }
+            var stats = player.getData(ModAttachments.FLIGHT_TRACKER).stats();
+            helper.assertTrue(pulledAt >= 0, "the speed hack was never pulled back");
+            helper.assertTrue(stats.checks() == 1 && stats.pullBacks() == 1 && stats.closest() == null, "checks " + stats.checks() + ", pull backs " + stats.pullBacks()
+                    + ", closest " + stats.closest());
+            helper.assertTrue(stats.lastPullBack() != null && stats.lastPullBack().share() > 1.0 && Math.abs(stats.lastPullBack().moved() - 40 * top) < 1.0E-6,
+                    "the last pull back " + stats.lastPullBack());
+            List<String> said = say(player, "void_reclaimer debug speedcheck @s");
+            helper.assertTrue(said.size() == 3 && said.get(0).contains("1 check, 1 pulled back") && said.get(1).contains("none yet") && said.get(2).contains("last pull back: moved "),
+                    "debug speedcheck said " + said);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** What a command says when {@code player} runs it, a line for each message. */
+    private static List<String> say(ServerPlayer player, String command) {
+        List<String> said = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource sink = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                said.add(message.getString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        player.server.getCommands().performPrefixedCommand(
+                player.createCommandSourceStack().withSource(sink).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS), command);
+        return said;
+    }
+
     private static void tick(ServerPlayer player, int ticks) {
         for (int i = 0; i < ticks; i++) {
             player.doTick();

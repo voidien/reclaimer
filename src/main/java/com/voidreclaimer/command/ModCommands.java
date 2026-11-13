@@ -212,6 +212,12 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lines(player.getScoreboardName(), player.level().getGameTime())
+                .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int sit(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         if (com.voidreclaimer.ship.HelmSeats.sitNearest(player, SIT_REACH)) {
             source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " is at a Helm"), false);
@@ -531,6 +537,10 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("speedcheck")
+                                .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> speedCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shield")
                                 .executes(ctx -> shield(ctx.getSource(), null))
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
