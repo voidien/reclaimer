@@ -58,7 +58,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Workflow and tools
 
-- (i120) **A "Helm controls" client-test scene** (sit, item in hand, press Q and E).
 
 ## Later
 

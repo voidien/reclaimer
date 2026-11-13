@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# The "Helm controls" check (i120): a ship, the player seated at its Helm with an item in the main hand, then Q and E pressed. At the Helm
+# Q and E roll the vessel, so Q must not drop the item and each key must turn into a roll command the Helm hears. Needs the test client
+# running in a world (`tools/client-test/quick.sh start`); it leaves it running, seated, and writes build/client-shots/helm-controls.png.
+#
+#   tools/client-test/helm_controls.sh      prints one "ok" or "FAIL" line per check and exits 1 if any failed
+#
+# The Helm's trace (`debug helm`) is read straight after each key comes up: its "Wanted turn" roll is -1 for Q and +1 for E.
+set -u
+cd "$(dirname "$0")/../.."
+Q=tools/client-test/quick.sh
+failed=0
+
+check() { # NAME, then the text it should hold, the text it was given
+    if grep -Eq -- "$2" <<<"$3"; then echo "ok   $1"; else echo "FAIL $1: wanted /$2/, got: $(tr '\n' ' ' <<<"$3")"; failed=1; fi
+}
+
+built=$($Q cmd "/void_reclaimer scene ship" 2>&1)
+check "the ship scene is built" "Built test scene ship" "$built"
+sleep 3
+$Q cmd "/clear @s minecraft:stick" >/dev/null 2>&1
+$Q cmd "/give @s minecraft:stick" >/dev/null 2>&1
+check "the player sits at the Helm" "is at a Helm" "$($Q cmd "/void_reclaimer debug sit" 2>&1)"
+sleep 2
+
+$Q key q 1 >/dev/null 2>&1
+check "Q asks the Helm to roll one way" "Wanted turn now.*roll -[0-9]" "$($Q cmd "/void_reclaimer debug helm" 2>&1)"
+sleep 2
+$Q key e 1 >/dev/null 2>&1
+check "E asks the Helm to roll the other way" "Wanted turn now.*roll [0-9]" "$($Q cmd "/void_reclaimer debug helm" 2>&1)"
+
+check "the stick is still in the inventory" "Found 1 matching" "$($Q cmd "/clear @s minecraft:stick 0" 2>&1)"
+check "no item was dropped" "Test failed" "$($Q cmd "/execute if entity @e[type=item]" 2>&1)"
+$Q shot helm-controls >/dev/null 2>&1
+exit $failed
