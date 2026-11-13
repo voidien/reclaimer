@@ -652,6 +652,38 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `getPin()` | `x, y, z`: the offset the readout is pinned to, or nil |
 | `getSize()` | `8, 48`: how many lines and characters fit |
 
+## Sky Sensor (`SkySensorPeripheral`)
+A block with no power and no setup: the CC track's item 7. It has no block entity, so CC finds it through the block capability, as with the
+Tether Anchor. Read-only, and every reading is of the sky the player could learn by looking: the cloud the sensor sits in (not the
+nearest one: finding clouds is the AI's own work), the weather its dimension has, and the Dyson Sphere. On a vessel the cloud is the one at
+the vessel's place in the world.
+
+| Function | Returns |
+|---|---|
+| `getCloud()` | `{ inside, kind, density }`: `inside` is true in a dust cloud, then `kind` is the dust's id (`"void_reclaimer:silicate"`) and `density` 0 to 1; outside every cloud, and anywhere but deep space, only `inside = false` and `density = 0` |
+| `getWeather()` | `{ state, id, strength, secondsLeft }`: `state` is `"calm"`, `"warning"` or `"active"`; with any weather `id` is its id, `strength` 0 to 1 and `secondsLeft` the seconds until it starts (warning) or ends (active). A calm sky has only `strength = 0` and `secondsLeft = 0`. When the next weather will be picked is not told |
+| `getDyson()` | `{ satellites, trusses, shellTotal, tier, shellProgress, sunlight }`, the same table the Launch Controller's `getSphere()` gives |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`, for the weather of the sensor's dimension (the id is the weather's, such as `"void_reclaimer:ion_storm"`):
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_weather_warning` | the weather's id | it is on its way and the warning has begun (not told for one a listener cancelled) |
+| `vr_weather_started` | the weather's id | it has started |
+| `vr_weather_ended` | the weather's id | it has ended, by itself or by the `weather stop` debug command |
+
+```lua
+local sky = peripheral.wrap("top")
+sky.listen()
+while true do
+  local event, side, id = os.pullEvent()
+  if event == "vr_weather_warning" then
+    print("coming: " .. id .. " in " .. sky.getWeather().secondsLeft .. " s")
+  end
+end
+```
+
 ## Turtle upgrades
 - **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.
 

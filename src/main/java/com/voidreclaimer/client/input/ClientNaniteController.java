@@ -111,7 +111,9 @@ public final class ClientNaniteController {
         event.setCanceled(true);
         if (!player.getCooldowns().isOnCooldown(Bodies.activeTool(player).getItem())) {
             event.setSwingHand(true);
-            PacketDistributor.sendToServer(BodyActionPayload.useTool(sneakHeld(mc)));
+            // The face aimed at goes too: on a fast ship the server's own look misses it (Modules.aim).
+            PacketDistributor.sendToServer(BodyActionPayload.useTool(sneakHeld(mc),
+                    onBlock && mc.hitResult instanceof BlockHitResult aimed ? aimed : null));
         } else {
             event.setSwingHand(false);
         }

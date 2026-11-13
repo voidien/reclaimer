@@ -17,6 +17,7 @@ import com.voidreclaimer.api.event.ShipHitEvent;
 import com.voidreclaimer.api.event.ShipRestedEvent;
 import com.voidreclaimer.api.event.ShipResumeEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
+import com.voidreclaimer.api.event.SpaceWeatherEvent;
 import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
 import com.voidreclaimer.api.event.VillageTributeEvent;
 import com.voidreclaimer.api.event.VillagerArrivedEvent;
@@ -66,6 +67,13 @@ public final class CCEventBridge {
     public static final String VILLAGER_ARRIVED = "vr_villager_arrived";
     /** A village gave its tribute: the trust it was sized by, then the items as a list of {name, count}. */
     public static final String TRIBUTE = "vr_tribute";
+
+    /** Weather is on its way to a Sky Sensor's dimension and its warning has begun: the weather's id. Not told for one a listener cancelled. */
+    public static final String WEATHER_WARNING = "vr_weather_warning";
+    /** The weather has started in the Sky Sensor's dimension: the weather's id. */
+    public static final String WEATHER_STARTED = "vr_weather_started";
+    /** The weather has ended in the Sky Sensor's dimension: the weather's id. */
+    public static final String WEATHER_ENDED = "vr_weather_ended";
 
     /** A sector of ruined Earth was restored, told to every Terraforming Spire on the planet: the sector, then how many are restored now. */
     public static final String SECTOR_RESTORED = "vr_sector_restored";
@@ -205,6 +213,30 @@ public final class CCEventBridge {
         ServerLevel level = event.getLevel();
         ListeningComputers.queueWhere(level, pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpireBlockEntity, SECTOR_RESTORED,
                 event.getSector(), event.getRestored());
+    }
+
+    /**
+     * The weather's three moments, to every Sky Sensor of the weather's dimension that a computer listens to. The warning can be cancelled
+     * by a listener, so it is heard last, as the Railgun's shot is: a cancelled warning is not handed on.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onWeatherWarning(SpaceWeatherEvent.Warning event) {
+        tellSensors(event, WEATHER_WARNING);
+    }
+
+    @SubscribeEvent
+    static void onWeatherStarted(SpaceWeatherEvent.Started event) {
+        tellSensors(event, WEATHER_STARTED);
+    }
+
+    @SubscribeEvent
+    static void onWeatherEnded(SpaceWeatherEvent.Ended event) {
+        tellSensors(event, WEATHER_ENDED);
+    }
+
+    private static void tellSensors(SpaceWeatherEvent event, String name) {
+        ServerLevel level = event.getLevel();
+        ListeningComputers.queueWhere(level, pos -> SkySensorPeripheral.isSensor(level, pos), name, event.getId().toString());
     }
 
     /**

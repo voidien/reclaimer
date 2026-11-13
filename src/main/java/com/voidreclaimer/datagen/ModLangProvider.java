@@ -834,6 +834,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
 
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
+        add(ModBlocks.SKY_SENSOR.get(), "Sky Sensor");
         add("key.void_reclaimer.recall", "Tether Recall (hold)");
         add("message.void_reclaimer.tether.clipped", "Tether clipped on.");
         add("message.void_reclaimer.tether.unclipped", "Tether released. Anchor kept as recall point.");
@@ -2085,6 +2086,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away, and holding %s recalls you to it.");
+        add("replicator.void_reclaimer.description.sky_sensor", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can read the dust cloud around it, the space weather coming or here, and how far the Dyson Sphere has grown, and can wait for the weather to change.");
         add("replicator.void_reclaimer.description.thruster_mk1", "The basic thruster module. It gives your body thrust to fly.");
         add("replicator.void_reclaimer.description.thruster_mk2", "A stronger thruster module with more thrust.");
         add("replicator.void_reclaimer.description.titan_bay_door", "A Titan bay door with two storage mounts.");

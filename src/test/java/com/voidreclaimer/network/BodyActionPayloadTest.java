@@ -2,11 +2,18 @@ package com.voidreclaimer.network;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.api.body.ModuleKind;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class BodyActionPayloadTest {
@@ -20,9 +27,22 @@ class BodyActionPayloadTest {
 
     @Test
     void useToolCarriesTheSneakFlag() {
-        assertTrue(roundTrip(BodyActionPayload.useTool(true)).sneak());
-        assertFalse(roundTrip(BodyActionPayload.useTool(false)).sneak());
-        assertEquals(BodyActionPayload.Action.USE_TOOL, roundTrip(BodyActionPayload.useTool(true)).action());
+        assertTrue(roundTrip(BodyActionPayload.useTool(true, null)).sneak());
+        assertFalse(roundTrip(BodyActionPayload.useTool(false, null)).sneak());
+        assertEquals(BodyActionPayload.Action.USE_TOOL, roundTrip(BodyActionPayload.useTool(true, null)).action());
+    }
+
+    /** Click rewind: the face the client aimed at goes with the use, so a fast ship's block can be built against. */
+    @Test
+    void useToolCarriesTheClientsAim() {
+        assertNull(roundTrip(BodyActionPayload.useTool(true, null)).aim());
+        BlockHitResult aim = new BlockHitResult(new Vec3(20_000_123.25, 70.5, -19_999_877.75), Direction.WEST, new BlockPos(20_000_123, 70, -19_999_878), false);
+        BlockHitResult back = roundTrip(BodyActionPayload.useTool(true, aim)).aim();
+        assertNotNull(back);
+        assertEquals(aim.getBlockPos(), back.getBlockPos());
+        assertEquals(aim.getDirection(), back.getDirection());
+        assertEquals(aim.getLocation(), back.getLocation());
+        assertEquals(HitResult.Type.BLOCK, back.getType());
     }
 
     @Test
