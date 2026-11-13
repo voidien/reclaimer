@@ -694,6 +694,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - None.
 - None.
 - None.
+- None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5022,6 +5023,12 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The waiting line added a few merges ago, "Not on your list: waiting for a slot (place 1 in line), as 3 cores are listed", is 79 characters. That is the longest goggles or Jade line in the mod by 22 (the next is 57, the median 26). In the headless client a listed core's Jade box (its longest line, "Sunlight towards the next: 11%", 30 characters) is 550 pixels wide at GUI scale 3 on a 1280-wide window, so 79 characters, 2.6 times that line, would make a box about as wide as the whole window at that scale (worked out from that line's width, not measured); `OverlayFit` draws Jade's box smaller in whole steps when it passes half the GUI's width, and here that is the smallest step: looking at a waiting core would shrink the whole box, its other lines too. The owner has had lines shortened for this before (the Station Anchor's, `i1111-anchor-jade`).
 - It now reads "Not on your list: place 1 in line for a slot" (46 characters, inside the 57 the others reach). It no longer says how many slots there are (3): `debug core list` and the Codex do. Changed: the lang line, the one translatable call (it stops passing the list's size), the GameTest's expected words (`aFourthCoreWaitsAndJoinsWhenASlotFrees`), and the words in `docs/design/replicator-and-tools.md`.
 - Not seen in a running game: the waiting line itself. A fourth core could not be placed by hand in the headless client (a right-click on a core uses the core, so it cannot be placed against another's face, and the view did not follow `/tp` with a rotation), so a quarter of an hour went on getting three listed. The width above is measured from a listed core's box in the same client.
+
+## tools/ship.sh refuses a branch with a commit by any address but the owner's noreply one (owner, 2026-11-13)
+- One commit on main (d9025fec, 2026-11-12) carries the owner's personal address, and 113 commits since 2026-11-12 carry a second address: the Omen's global git identity, used by quick commits made outside `tools/ship.sh` (such as the merge counter's). The owner chose the noreply address only.
+- `tools/ship.sh` now lists the branch's commits (`origin/main..HEAD`) after fetching and stops when any author or committer address differs from `99926166+voidien@users.noreply.github.com`, naming the commits and printing the rewrite that fixes them (`git rebase --exec 'git commit --amend --no-edit --reset-author'`). Its own commits and merges use the same address from one variable.
+- `tools/test_ship.sh` ships a branch with a commit by another address: it stops, names the address and lands nothing; after the printed rewrite it lands. Checked that the test fails with the check taken out.
+- Every Omen checkout now has the noreply address as its repository-local identity (`git config --local`, shared by the worktrees; the workshop repository too). The T14 was asked to do the same before its next commit. Commits already on main stay as they are: rewriting main's history was not asked for.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

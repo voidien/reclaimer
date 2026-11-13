@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that tools/ship.sh stops a branch that undoes main, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
+# Tests that tools/ship.sh stops a branch that undoes main or carries another author's address, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
 # with stand-ins for Gradle, tools/verify.sh and tools/land.sh.
 set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
@@ -37,6 +37,18 @@ out=$(bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "a ship with a fault s
 grep -q "fault.py --restore" <<< "$out" || fail "a fault still in says how to put it back: $out"
 [ "$(git log -1 --format=%s)" = "c" ] && fail "a fault still in was committed"
 rm .fault-backup.json c.txt
+
+# A commit made under any address but the owner's noreply one stops the ship (owner, 2026-11-13), and the printed rewrite lets it land.
+git checkout -q -b stranger origin/main
+echo s > s.txt
+g add -A && g commit -q -m "by another address"
+out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) && fail "a branch with another author went on: $out"
+grep -q "other than 99926166+voidien@users.noreply.github.com" <<< "$out" || fail "the author check says why: $out"
+grep -q "t@t" <<< "$out" || fail "the author check names the address: $out"
+grep -q "landed stranger" <<< "$out" && fail "a branch with another author landed"
+git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com rebase -q --exec 'git commit -q --amend --no-edit --reset-author' "$(git merge-base origin/main HEAD)"
+out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) || fail "the rewritten branch: $out"
+grep -q "landed stranger" <<< "$out" || fail "the rewritten branch lands: $out"
 
 # SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay.
 printf 'import pathlib\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
