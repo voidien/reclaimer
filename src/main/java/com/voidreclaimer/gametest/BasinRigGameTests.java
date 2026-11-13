@@ -160,11 +160,14 @@ public final class BasinRigGameTests {
                 com.voidreclaimer.registry.ModMaterials.PURE_SILICON_DUST.get(), 8, true);
     }
 
-    /** The dust first, the powder 40 ticks later: the dust alone has melted into Liquid Silicon by then, and the powder makes slurry of that. */
+    /**
+     * The dust first, the powder 40 ticks later: the dust alone has melted into Liquid Silicon by then, the powder makes slurry of that,
+     * and the heated Basin turns the slurry into Levitite Blend (owner, 2026-11-13), so the feeding order no longer matters.
+     */
     @GameTest(template = "empty", timeoutTicks = 800)
-    public static void aHeatedBasinFedTheDustFirstMakesSlurryInstead(GameTestHelper helper) {
+    public static void aHeatedBasinFedTheDustFirstStillMakesLevititeBlend(GameTestHelper helper) {
         levititeFed(helper, 217_700, com.voidreclaimer.registry.ModMaterials.PURE_SILICON_DUST.get(),
-                com.voidreclaimer.registry.ModMaterials.FINE_CARBON_POWDER.get(), 40, false);
+                com.voidreclaimer.registry.ModMaterials.FINE_CARBON_POWDER.get(), 40, true);
     }
 
     private static Rig plain(int x) {

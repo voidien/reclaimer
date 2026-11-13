@@ -318,6 +318,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 |---|---|---|---|---|---|
 | `andesite_propeller` | Basin and Press | Carbon Composite Plate | Andesite Propeller |  | BasinRigGameTests |
 | `levitite_blend` | Basin and Mixer | Pure Silicon Dust, Fine Carbon Powder | Levitite Blend | heated | BasinRigGameTests |
+| `levitite_blend_from_slurry` | Basin and Mixer | Silicon-Carbide Slurry | Levitite Blend | heated | BasinRigGameTests |
 | `steam_vent` | Basin and Press | Micro-Alloy Sheet | Steam Vent |  | BasinRigGameTests |
 | `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
 | `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |
