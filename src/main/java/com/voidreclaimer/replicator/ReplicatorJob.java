@@ -136,8 +136,20 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
         return new ReplicatorJob(recipe, results, paid, items, paidBy, Math.min(total, progress + steps), total, unreadResults, unreadItems, id);
     }
 
-    /** Whether nothing this job makes could be read back (an item's mod gone, say): it can only give back what it took. */
+    /**
+     * Whether nothing this job makes could be read back (an item's mod gone, say). One that {@link #waitsForMod waits for its mod} stays
+     * queued; one that makes nothing at all can never finish, so it gives back what it took when it reaches the front (Replicator).
+     */
     public boolean unreadable() {
         return results.isEmpty();
+    }
+
+    /**
+     * Whether everything this job makes is from a mod that has gone, kept as saved (i146): it can finish once that mod is back, so it waits
+     * behind the jobs that can be made ({@link ReplicatorLogic#tick}), still queued, keeping what it took. Server side only: the
+     * client is sent none of the unread results.
+     */
+    public boolean waitsForMod() {
+        return results.isEmpty() && !unreadResults.isEmpty();
     }
 }

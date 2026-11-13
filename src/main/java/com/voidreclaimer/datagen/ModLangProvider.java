@@ -1266,7 +1266,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.why.items", "Needs %s more %s.");
         add("replicator.void_reclaimer.select_hint", "Select a recipe to read what it does.");
         addReplicatorDescriptions();
-        add("replicator.void_reclaimer.unreadable", "Unreadable: given back");
+        add("replicator.void_reclaimer.unreadable", "Unreadable: waits for its mod");
         add("message.void_reclaimer.replicator.unreadable", "A Replicator job (%s) could not be read back: what it took is given back.");
         add("message.void_reclaimer.replicator.done", "Replicated: %s");
         add("message.void_reclaimer.replicator.locked", "That design is still locked.");

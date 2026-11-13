@@ -1401,7 +1401,10 @@ public final class ModCommands {
                 entry.core().map(java.util.UUID::toString).orElse("-"));
     }
 
-    /** Queues a job whose result can't be read back, which took nothing, behind what is queued: to see the queue's mark and the give-back. */
+    /**
+     * Queues a job whose result can't be read back (a gone mod's item, kept as saved), which took nothing, behind what is queued: to see the
+     * queue's mark and the job waiting behind the others for its mod (i146). A cancel takes it away.
+     */
     private static int queueUnreadable(CommandSourceStack source, ServerPlayer player) {
         ReplicatorData data = Replicator.data(player);
         if (data.jobs().size() >= ReplicatorData.MAX_JOBS) {
@@ -1410,7 +1413,8 @@ public final class ModCommands {
         }
         java.util.List<com.voidreclaimer.replicator.ReplicatorJob> jobs = new java.util.ArrayList<>(data.jobs());
         jobs.add(new com.voidreclaimer.replicator.ReplicatorJob(VoidReclaimer.id("replicator/unreadable"), java.util.List.of(),
-                com.voidreclaimer.replicator.DustCost.NONE, java.util.List.of(), Optional.empty(), 0, 200)
+                com.voidreclaimer.replicator.DustCost.NONE, java.util.List.of(), Optional.empty(), 0, 200,
+                java.util.List.of(com.voidreclaimer.debug.UnreadReadout.unreadableItem(false)), java.util.List.of())
                 .withId(com.voidreclaimer.replicator.ReplicatorLogic.freshId(data.jobs(), player.getRandom().nextInt())));
         Replicator.store(player, data.withJobs(jobs));
         source.sendSuccess(() -> Component.literal("Queued a job that can't be read back for " + player.getScoreboardName()), true);

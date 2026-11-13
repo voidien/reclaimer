@@ -1755,7 +1755,7 @@
   "replicator.void_reclaimer.tab.replicator": "Replicator",
   "replicator.void_reclaimer.tab.tools": "Tools",
   "replicator.void_reclaimer.title": "Replicator",
-  "replicator.void_reclaimer.unreadable": "Unreadable: given back",
+  "replicator.void_reclaimer.unreadable": "Unreadable: waits for its mod",
   "replicator.void_reclaimer.why.dust": "Needs %s more %s.",
   "replicator.void_reclaimer.why.items": "Needs %s more %s.",
   "replicator.void_reclaimer.why.queue_full": "The queue is full: wait for a job to finish.",
