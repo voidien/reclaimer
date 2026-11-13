@@ -477,7 +477,7 @@ Events, after `listen()`:
 | `vr_probe_fired` | the target's `x`, `y` and `z`; the payload as `{name, count}` | it fires. A shot that was stopped or `refused` sends nothing |
 
 ## Charging Pad (`ChargingPadPeripheral`)
-Read-only: a pad does nothing but run, and it pays only for the drones it charges.
+A pad does nothing but run, and it pays only for the drones it charges. A computer next to it also lists the helper drones in its reach and gives them jobs, as a player does with sneak-use on the drone's item (CC track, item 8). A drone in reach is any drone within `getRange()` blocks of the pad, charged or not; a job's links follow the same rules a player's do: a ferry's source and destination must be blocks with an item inventory, a miner's mine point must be asteroid rock, and a link in a chunk that is not loaded is refused as nothing there (a drone never loads a chunk).
 
 | Function | Returns |
 |---|---|
@@ -485,6 +485,13 @@ Read-only: a pad does nothing but run, and it pays only for the drones it charge
 | `getRange()` | how far it reaches, in blocks |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick for each drone it charges |
+| `getDrones()` | the drones in reach, the nearest first, each a table: `id` (a text to pass to the functions below), `x`, `y`, `z`, `battery` (0 to 1), `status` (`idle`, `working`, `waiting`, `blocked`, `going_home`, `charging`, `working_low`, `ship_gone`, `ship_fast`), `job` (`ferry`, `mine`, `collect` or `none`), `complete` (it has what it needs to work), `carrying`, and the links it has as `source`, `destination`, `mine` and `collect`, each a table of `x`, `y`, `z` |
+| `setFerry(id, sx, sy, sz, dx, dy, dz)` | sets the drone to take from the inventory at the first position to the one at the second; it errors with the reason when it cannot |
+| `setMine(id, mx, my, mz, dx, dy, dz)` | sets the drone to dig the asteroid rock at the first position and bring it to the inventory at the second |
+| `setCollect(id, x, y, z)` | sets the drone to gather cloud dust at the position and bring it to its owner |
+| `clearJob(id)` | takes the drone's job away: it stays where it is, with what it carries |
+
+A drone that carries something (or holds dust) refuses a new job, `setFerry`, `setMine` and `setCollect` alike, until it has delivered or its job is cleared: a new job would strand the load. An id that is no drone, or a drone out of reach, errors too.
 
 ## Data Monolith (`MonolithPeripheral`)
 Read-only. Its tributes come out through any inventory peripheral.
@@ -645,6 +652,8 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `getPin()` | `x, y, z`: the offset the readout is pinned to, or nil |
 | `getSize()` | `8, 48`: how many lines and characters fit |
 
+## Turtle upgrades
+- **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.
+
 ## Coming next
-Item upgrades: turtle and pocket computer upgrades for our tools (for example a Mechanical Drill turtle and a Dust Sensor
-pocket computer), as their own step.
+Item upgrades: the Dust Collector, Ore Prospector and Salvage Tool turtle upgrades, and a Dust Sensor pocket computer upgrade, each as its own step (CC track, item 3).

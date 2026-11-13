@@ -406,4 +406,19 @@ class FlightPhysicsTest {
         double titan = 15.0 / 20;
         assertEquals(titan, FlightPhysics.rollPerTick(180.0, 90.0, titan), 1e-9, "a Titan still rolls as it turns");
     }
+
+    /** A hit counts only the speed the body brought into it, never this tick's thrust, and never more than the hit took. */
+    @Test
+    void aHitCountsOnlyTheSpeedBroughtIntoIt() {
+        Vec3 up = new Vec3(0.0, 0.433, 0.0);
+        assertEquals(Vec3.ZERO, FlightPhysics.broughtIn(Vec3.ZERO, up), "thrust held against a ceiling from rest brings nothing in");
+        assertEquals(0.3, FlightPhysics.broughtIn(new Vec3(0.0, 0.3, 0.0), up).y, 1e-9, "what it carried, not the thrust on top");
+        assertEquals(0.3, FlightPhysics.broughtIn(new Vec3(0.0, 0.5, 0.0), new Vec3(0.0, 0.3, 0.0)).y, 1e-9,
+                "a braked touchdown hits with what it kept");
+        assertEquals(Vec3.ZERO, FlightPhysics.broughtIn(new Vec3(0.0, -0.4, 0.0), up), "going away from the hit brings nothing");
+        assertEquals(Vec3.ZERO, FlightPhysics.broughtIn(new Vec3(0.0, 0.4, 0.0), Vec3.ZERO), "no hit, nothing");
+        Vec3 slant = FlightPhysics.broughtIn(new Vec3(0.3, 0.3, 0.0), new Vec3(0.0, 0.5, 0.0));
+        assertEquals(0.0, slant.x, 1e-9, "the hit's own way");
+        assertEquals(0.3, slant.y, 1e-9, "only the share going into it");
+    }
 }

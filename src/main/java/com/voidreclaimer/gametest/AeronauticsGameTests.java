@@ -1176,9 +1176,12 @@ public final class AeronauticsGameTests {
             }).thenExecute(() -> {
                 player.setPos(player.getX() + 8.0, player.getY(), player.getZ());
                 com.voidreclaimer.flight.ShipFrame.tick(player);
+                // Worn to half, so a crash takes health at once (G-force, step 3c: a fresh body's crash wears it first).
+                CrashGameTests.wornToHalf(player);
                 float health = player.getHealth();
                 com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, -0.75));
                 float after = player.getHealth();
+                double owed = com.voidreclaimer.flight.GForceMeter.track(player).owe(0.0);
                 player.setHealth(health);
                 BlockPos rock = BlockPos.containing(player.position().add(0.0, 0.2, -0.85));
                 space.setBlock(rock, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
@@ -1188,6 +1191,7 @@ public final class AeronauticsGameTests {
                 TestPlayers.remove(player);
                 removeShip(server, space, pos);
                 helper.assertTrue(after == health, "keeping up with a ship cost " + (health - after) + " health");
+                helper.assertTrue(owed == 0.0, "keeping up with a ship left " + owed + " harm owed");
                 helper.assertTrue(onRock < health, "real rock in the way cost nothing: a body beside a ship can still crash");
                 helper.succeed();
             });
@@ -1673,10 +1677,12 @@ public final class AeronauticsGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
     public static void aLightShipGivesWayInACrash(GameTestHelper helper) {
         bodyAtAShip(helper, new BlockPos(186_800, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            CrashGameTests.wornToHalf(player);
             float health = player.getHealth();
             TestPlayers.endSpawnProtection(player);
             com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.75));
             helper.assertTrue(player.getHealth() == health, "a 15 block a second hit on a ship of mass " + ship.getMassTracker().getMass() + " cost " + (health - player.getHealth()) + " health");
+            helper.assertTrue(com.voidreclaimer.flight.GForceMeter.track(player).owe(0.0) == 0.0, "a ship that gave way left harm owed");
         });
     }
 
@@ -1707,14 +1713,16 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** Running up behind a moving hull at a closing speed under the safe one is no crash, however fast the two are going. */
+    /** Running up behind a moving hull at a closing speed under the one a crash harms from is no crash, however fast the two are going. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
     public static void aCrashGoesByTheClosingSpeed(GameTestHelper helper) {
         catching(helper, new BlockPos(187_000, 200, 0), 8.0, (player, ship) -> {
+            CrashGameTests.wornToHalf(player);
             float health = player.getHealth();
             TestPlayers.endSpawnProtection(player);
             com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.5));
             helper.assertTrue(player.getHealth() == health, "a closing speed of 2 cost " + (health - player.getHealth()) + " health");
+            helper.assertTrue(com.voidreclaimer.flight.GForceMeter.track(player).owe(0.0) == 0.0, "a closing speed of 2 left harm owed");
         });
     }
 

@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ToolModuleType;
 import com.voidreclaimer.body.Modules;
+import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.dust.DustData;
@@ -23,6 +24,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -30,6 +32,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * Asteroid rock only breaks to a powered Mechanical Drill, Mining Laser or Matter Harvester (active tool module, empty hand).
  * The drill and the laser remove the block and refund a little dust of its kind; the harvester lets the block drop as an item.
  * The laser does it from further off, slower and for more energy.
+ * A fake player (a turtle's) digs with the tool module in its hand, and the rock comes out whole.
  * Creative players break anything. The speed rule runs on both sides so the client doesn't even start digging; the
  * break rule is the server's own check.
  */
@@ -39,10 +42,19 @@ public final class Drilling {
 
     private Drilling() {}
 
-    /** Whether the player's active tool module is a powered drill, laser or harvester. */
+    /**
+     * Whether the player's active tool module is a powered drill, laser or harvester. A fake player (a CC: Tweaked turtle's, a Create deployer's) has no
+     * body: the tool module it holds in its hand is its tool, with no energy to power (CC track, item 3), and it takes the rock whole ({@link #onBreak}).
+     */
     public static boolean canDig(Player player) {
-        ToolModuleType type = Modules.activeType(player);
-        return type != null && (grinds(type) || type == ToolModules.HARVESTER.get() || type.takesOreWhole()) && Energy.canPowerSystems(player);
+        if (player instanceof FakePlayer) {
+            return digs(Parts.toolType(player.getMainHandItem()));
+        }
+        return digs(Modules.activeType(player)) && Energy.canPowerSystems(player);
+    }
+
+    private static boolean digs(ToolModuleType type) {
+        return type != null && (grinds(type) || type == ToolModules.HARVESTER.get() || type.takesOreWhole());
     }
 
     private static boolean grinds(ToolModuleType type) {
@@ -83,7 +95,13 @@ public final class Drilling {
         }
         if (!canDig(player)) {
             event.setCanceled(true);
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.drill.needed").withStyle(ChatFormatting.GRAY), true);
+            if (!(player instanceof FakePlayer)) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.drill.needed").withStyle(ChatFormatting.GRAY), true);
+            }
+            return;
+        }
+        if (player instanceof FakePlayer) {
+            // A turtle's or a deployer's drill: no body to spend energy or wear, no dust meter to refund; the rock and the ore come out whole, as the Harvester's do.
             return;
         }
         ToolModuleType type = Modules.activeType(player);

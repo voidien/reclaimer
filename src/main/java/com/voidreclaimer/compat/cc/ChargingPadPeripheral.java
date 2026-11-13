@@ -2,10 +2,25 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
+import com.voidreclaimer.helper.DroneJobs;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 
-/** Lua functions of the Charging Pad (CC: Tweaked generic peripheral). Read-only: a pad does nothing but run. */
+/**
+ * Lua functions of the Charging Pad (CC: Tweaked generic peripheral): what the pad holds, and the drones in its reach: a list of them, a job for each
+ * (a ferry, a miner or a collector, as a player sets it with sneak-use on the drone's item) and a way to take the job away ({@link DroneJobs}).
+ */
 public final class ChargingPadPeripheral implements GenericPeripheral {
     @Override
     public String id() {
@@ -40,5 +55,92 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final int getEnergyUse(ChargingPadBlockEntity pad) {
         return pad.energyPerTick();
+    }
+
+    /**
+     * The drones in reach of the pad, the nearest first, each a table: {@code id} (give it to the functions below), {@code x}, {@code y}, {@code z},
+     * {@code battery} (0 to 1), {@code status} (what its mark says: {@code working}, {@code waiting}, {@code charging}...), {@code job}
+     * ({@code ferry}, {@code mine}, {@code collect} or {@code none}), {@code complete} (it has what it needs to work), {@code carrying}, and the
+     * links it has as {@code source}, {@code destination}, {@code mine} and {@code collect}, each a table of {@code x}, {@code y}, {@code z}.
+     */
+    @LuaFunction(mainThread = true)
+    public final List<Map<String, Object>> getDrones(ChargingPadBlockEntity pad) {
+        List<Map<String, Object>> drones = new ArrayList<>();
+        if (pad.getLevel() instanceof ServerLevel level) {
+            for (HelperDrone drone : pad.dronesInReach(level)) {
+                drones.add(describe(drone));
+            }
+        }
+        return drones;
+    }
+
+    /** Sets the drone to ferry: it takes from the inventory at the first position to the inventory at the second. */
+    @LuaFunction(mainThread = true)
+    public final void setFerry(ChargingPadBlockEntity pad, String id, int sourceX, int sourceY, int sourceZ, int destinationX, int destinationY, int destinationZ)
+            throws LuaException {
+        ServerLevel level = level(pad);
+        refuse(DroneJobs.ferry(level, drone(level, pad, id), new BlockPos(sourceX, sourceY, sourceZ), new BlockPos(destinationX, destinationY, destinationZ)));
+    }
+
+    /** Sets the drone to mine: it digs the asteroid rock at the first position and brings what it digs to the inventory at the second. */
+    @LuaFunction(mainThread = true)
+    public final void setMine(ChargingPadBlockEntity pad, String id, int mineX, int mineY, int mineZ, int destinationX, int destinationY, int destinationZ)
+            throws LuaException {
+        ServerLevel level = level(pad);
+        refuse(DroneJobs.mine(level, drone(level, pad, id), new BlockPos(mineX, mineY, mineZ), new BlockPos(destinationX, destinationY, destinationZ)));
+    }
+
+    /** Sets the drone to collect cloud dust at the position and bring it to its owner. */
+    @LuaFunction(mainThread = true)
+    public final void setCollect(ChargingPadBlockEntity pad, String id, int x, int y, int z) throws LuaException {
+        ServerLevel level = level(pad);
+        refuse(DroneJobs.collect(level, drone(level, pad, id), new BlockPos(x, y, z)));
+    }
+
+    /** Takes the drone's job away: it stays where it is, with what it carries. */
+    @LuaFunction(mainThread = true)
+    public final void clearJob(ChargingPadBlockEntity pad, String id) throws LuaException {
+        ServerLevel level = level(pad);
+        DroneJobs.clear(drone(level, pad, id));
+    }
+
+    private static ServerLevel level(ChargingPadBlockEntity pad) throws LuaException {
+        if (pad.getLevel() instanceof ServerLevel level) {
+            return level;
+        }
+        throw new LuaException("the pad is not in a loaded world");
+    }
+
+    private static HelperDrone drone(ServerLevel level, ChargingPadBlockEntity pad, String id) throws LuaException {
+        return DroneJobs.find(level, pad, id).orElseThrow(() -> new LuaException("no drone with the id " + id + " in reach of the pad"));
+    }
+
+    private static void refuse(Optional<String> reason) throws LuaException {
+        if (reason.isPresent()) {
+            throw new LuaException(reason.get());
+        }
+    }
+
+    private static Map<String, Object> describe(HelperDrone drone) {
+        HelperLinks links = drone.links();
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("id", drone.getUUID().toString());
+        table.put("x", drone.getX());
+        table.put("y", drone.getY());
+        table.put("z", drone.getZ());
+        table.put("battery", (double) drone.battery());
+        table.put("status", drone.mark().name().toLowerCase(Locale.ROOT));
+        table.put("job", DroneJobs.job(links));
+        table.put("complete", links.complete());
+        table.put("carrying", !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.tank().total() > 0f);
+        put(table, "source", links.source());
+        put(table, "destination", links.destination());
+        put(table, "mine", links.mine());
+        put(table, "collect", links.collect());
+        return table;
+    }
+
+    private static void put(Map<String, Object> table, String key, Optional<BlockPos> pos) {
+        pos.ifPresent(at -> table.put(key, Map.of("x", at.getX(), "y", at.getY(), "z", at.getZ())));
     }
 }

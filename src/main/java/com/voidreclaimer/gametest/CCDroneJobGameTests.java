@@ -1,0 +1,218 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
+import com.voidreclaimer.helper.ChargingPadBlockEntity;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.registry.ModBlocks;
+import dan200.computercraft.api.lua.LuaException;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * CC track, item 8: a computer at a Charging Pad lists the drones in its reach, gives one a job (a ferry, a miner or a collector, with the rules
+ * a player's sneak-use has) and takes it away; a drone given a ferry this way really ferries.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CCDroneJobGameTests {
+    private CCDroneJobGameTests() {}
+
+    private static ChestBlockEntity chest(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+        return (ChestBlockEntity) level.getBlockEntity(pos);
+    }
+
+    private static void removeDrones(ServerLevel level, BlockPos around) {
+        level.getEntitiesOfClass(HelperDrone.class, new AABB(around).inflate(60)).forEach(HelperDrone::discard);
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(around).inflate(60)).forEach(ItemEntity::discard);
+    }
+
+    /** Runs a call a script makes and says what it threw, or null when it did not throw. */
+    private static String refusal(Lua call) {
+        try {
+            call.run();
+            return null;
+        } catch (LuaException e) {
+            return e.getMessage();
+        }
+    }
+
+    private interface Lua {
+        void run() throws LuaException;
+    }
+
+    private static Map<String, Object> only(List<Map<String, Object>> drones, String id) {
+        return drones.stream().filter(drone -> id.equals(drone.get("id"))).findFirst().orElse(null);
+    }
+
+    private static boolean at(Object table, BlockPos pos) {
+        return table instanceof Map<?, ?> map && Integer.valueOf(pos.getX()).equals(map.get("x")) && Integer.valueOf(pos.getY()).equals(map.get("y"))
+                && Integer.valueOf(pos.getZ()).equals(map.get("z"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aComputerAtTheChargingPadGivesItsDronesTheirJobs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(520_200, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(pos);
+            requireMethods(helper, pos, level);
+            BlockPos from = pos.east(3);
+            BlockPos to = pos.east(6);
+            BlockPos rock = pos.west(3);
+            BlockPos air = pos.north(3);
+            chest(level, from).setItem(0, new ItemStack(Items.STONE, 20));
+            chest(level, to);
+            level.setBlock(rock, asteroidRock().defaultBlockState(), 3);
+            level.setBlock(air, Blocks.AIR.defaultBlockState(), 3);
+            HelperDrone near = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above(2)), HelperLinks.EMPTY, null);
+            HelperDrone far = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(16)).add(0, 2, 0), HelperLinks.EMPTY, null);
+            // Inside the cube of the pad's range but outside the sphere of it: not in reach.
+            HelperDrone corner = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(7).south(7)), HelperLinks.EMPTY, null);
+            helper.assertTrue(corner.position().distanceTo(Vec3.atCenterOf(pos)) > pad.range(), "the corner drone is meant to be out of reach");
+            String id = near.getUUID().toString();
+
+            List<Map<String, Object>> seen = lua.getDrones(pad);
+            helper.assertTrue(seen.size() == 1 && id.equals(seen.get(0).get("id")), "only the drone in reach is listed: " + seen);
+            helper.assertTrue("none".equals(seen.get(0).get("job")) && Boolean.FALSE.equals(seen.get(0).get("complete"))
+                    && Boolean.FALSE.equals(seen.get(0).get("carrying")), "a drone with no job reads as none: " + seen.get(0));
+
+            String far1 = refusal(() -> lua.clearJob(pad, far.getUUID().toString()));
+            helper.assertTrue(far1 != null && far1.contains("in reach"), "a drone out of reach is refused: " + far1);
+            String nobody = refusal(() -> lua.clearJob(pad, "not a drone"));
+            helper.assertTrue(nobody != null && nobody.contains("no drone"), "an id that is no drone is refused: " + nobody);
+            String unknown = refusal(() -> lua.clearJob(pad, UUID.randomUUID().toString()));
+            helper.assertTrue(unknown != null && unknown.contains("no drone"), "an unknown drone is refused: " + unknown);
+
+            String noChest = refusal(() -> lua.setFerry(pad, id, air.getX(), air.getY(), air.getZ(), to.getX(), to.getY(), to.getZ()));
+            helper.assertTrue(noChest != null && noChest.contains("no inventory") && near.links().source().isEmpty(), "a source that holds nothing is refused and changes nothing: " + noChest);
+            String noRock = refusal(() -> lua.setMine(pad, id, air.getX(), air.getY(), air.getZ(), to.getX(), to.getY(), to.getZ()));
+            helper.assertTrue(noRock != null && noRock.contains("no asteroid rock") && !near.links().mining(), "a mine point that is not rock is refused: " + noRock);
+
+            Runnable setMine = () -> {
+                try {
+                    lua.setMine(pad, id, rock.getX(), rock.getY(), rock.getZ(), to.getX(), to.getY(), to.getZ());
+                } catch (LuaException e) {
+                    throw new AssertionError(e.getMessage());
+                }
+            };
+            setMine.run();
+            Map<String, Object> mining = only(lua.getDrones(pad), id);
+            helper.assertTrue("mine".equals(mining.get("job")) && at(mining.get("mine"), rock) && at(mining.get("destination"), to) && !mining.containsKey("source")
+                    && Boolean.TRUE.equals(mining.get("complete")), "a mine job reads back: " + mining);
+            helper.assertTrue(near.links().dimension().isPresent(), "the links are made in the drone's dimension");
+
+            try {
+                lua.setCollect(pad, id, pos.getX(), pos.getY() + 4, pos.getZ());
+            } catch (LuaException e) {
+                helper.fail("setCollect: " + e.getMessage());
+                return;
+            }
+            Map<String, Object> collecting = only(lua.getDrones(pad), id);
+            helper.assertTrue("collect".equals(collecting.get("job")) && at(collecting.get("collect"), pos.above(4)) && !collecting.containsKey("mine"), "a collect job reads back: " + collecting);
+
+            near.setCarried(new ItemStack(Items.COBBLESTONE, 3));
+            String busy = refusal(() -> lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));
+            helper.assertTrue(busy != null && busy.contains("carrying") && near.links().collecting(), "a drone that carries something keeps its job: " + busy);
+            helper.assertTrue(Boolean.TRUE.equals(only(lua.getDrones(pad), id).get("carrying")), "it reads as carrying");
+            try {
+                lua.clearJob(pad, id);
+            } catch (LuaException e) {
+                helper.fail("clearJob: " + e.getMessage());
+                return;
+            }
+            helper.assertTrue("none".equals(only(lua.getDrones(pad), id).get("job")) && near.carried().getCount() == 3, "a cleared drone has no job and keeps its load");
+            near.setCarried(ItemStack.EMPTY);
+
+            try {
+                lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+            } catch (LuaException e) {
+                helper.fail("setFerry: " + e.getMessage());
+                return;
+            }
+            Map<String, Object> ferry = only(lua.getDrones(pad), id);
+            helper.assertTrue("ferry".equals(ferry.get("job")) && at(ferry.get("source"), from) && at(ferry.get("destination"), to), "a ferry reads back: " + ferry);
+            helper.assertTrue(near.links().source().equals(java.util.Optional.of(from)) && near.links().destination().equals(java.util.Optional.of(to)), "the drone has the links: " + near.links());
+            // 6 blocks each way at 0.35 blocks a tick: two round trips take well under 300 ticks.
+            helper.runAfterDelay(300, () -> {
+                int moved = 0;
+                var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, to, null);
+                for (int i = 0; handler != null && i < handler.getSlots(); i++) {
+                    moved += handler.getStackInSlot(i).is(Items.STONE) ? handler.getStackInSlot(i).getCount() : 0;
+                }
+                helper.assertTrue(moved == 20, "a drone given its ferry by a computer ferries: " + moved + " stones arrived");
+                removeDrones(level, pos);
+                level.removeBlock(pos, false);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The rule of {@code helper/CLAUDE.md}: a link far away is looked at as nothing there, and its chunk is never loaded to look. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aJobPointInAChunkThatIsNotLoadedIsRefusedAndNeverLoadsIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(520_400, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(pos);
+            BlockPos to = pos.east(4);
+            chest(level, to);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above(2)), HelperLinks.EMPTY, null);
+            String id = drone.getUUID().toString();
+            // Far from every other test, so nothing else holds its chunk.
+            BlockPos far = new BlockPos(520_400, 80, 61_000);
+            int chunkX = far.getX() >> 4;
+            int chunkZ = far.getZ() >> 4;
+            helper.assertFalse(level.getChunkSource().hasChunk(chunkX, chunkZ), "the far chunk was loaded before the script looked");
+
+            String source = refusal(() -> lua.setFerry(pad, id, far.getX(), far.getY(), far.getZ(), to.getX(), to.getY(), to.getZ()));
+            helper.assertTrue(source != null && source.contains("no inventory") && drone.links().source().isEmpty(), "a far source is refused: " + source);
+            String destination = refusal(() -> lua.setFerry(pad, id, to.getX(), to.getY(), to.getZ(), far.getX(), far.getY(), far.getZ()));
+            helper.assertTrue(destination != null && destination.contains("no inventory") && drone.links().destination().isEmpty(), "a far destination is refused: " + destination);
+            String rock = refusal(() -> lua.setMine(pad, id, far.getX(), far.getY(), far.getZ(), to.getX(), to.getY(), to.getZ()));
+            helper.assertTrue(rock != null && rock.contains("no asteroid rock") && !drone.links().mining(), "a far mine point is refused: " + rock);
+            helper.assertFalse(level.getChunkSource().hasChunk(chunkX, chunkZ), "a script's job loaded the far chunk to look at it");
+
+            removeDrones(level, pos);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    private static Block asteroidRock() {
+        return BuiltInRegistries.BLOCK.getTag(ModBlocks.ASTEROID_BLOCKS).orElseThrow().stream().findFirst().orElseThrow().value();
+    }
+
+    private static void requireMethods(GameTestHelper helper, BlockPos pos, ServerLevel level) {
+        var lookup = CCPeripheralGameTests.Lookup.of(level, pos);
+        helper.assertTrue(lookup.type != null, "CC offers no peripheral for the Charging Pad");
+        for (String name : List.of("getDrones", "setFerry", "setMine", "setCollect", "clearJob")) {
+            helper.assertTrue(lookup.methods.contains(name), "the Charging Pad peripheral lacks " + name + ": " + lookup.methods);
+        }
+    }
+}
