@@ -207,6 +207,16 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
     }
 
+    /** Its jobs that can't be read, as saved, copied: for the item census, which counts what each took. */
+    public List<Tag> unreadJobs() {
+        return unreadJobs.stream().map(Tag::copy).toList();
+    }
+
+    /** The items it keeps for the output that can't be read, as saved, copied: for the item census. */
+    public List<Tag> unreadOutput() {
+        return unreadOutput.stream().map(Tag::copy).toList();
+    }
+
     /** How many saved things it holds that can't be read: jobs, and items a job took or the output holds. A break loses them. */
     public int unreadHeld() {
         return unreadJobs.size() + unreadOutput.size() + jobs.stream().mapToInt(job -> job.unreadPaid().size()).sum();

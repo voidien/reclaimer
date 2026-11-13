@@ -2,21 +2,27 @@ package com.voidreclaimer.debug;
 
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.link.BodySnapshot;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Counts items, by kind, so that a test or a person can say nothing appeared or vanished on the way from one place to another. A
@@ -24,8 +30,8 @@ import net.minecraft.world.phys.AABB;
  * from a plain one shows with a mark after its id, the same for the same stack.
  * It counts everything a body carries: armor, offhand, the stack on the cursor, and the sections, modules and pending items of
  * the body itself, and what the Replicator holds: items a queued job took, and its output. Dropped items are only counted when
- * asked for, with {@link #nearby}. What they keep that can't be read (an item's mod gone) is counted too, each stack by its id behind {@link #UNREAD}:
- * a gone mod's items show in a change by name, and are not quietly left out. A Fabricator's contents are not counted, readable or not.
+ * asked for, with {@link #nearby}, which also counts what a Fabricator nearby holds. What they keep that can't be read (an item's mod gone)
+ * is counted too, each stack by its id behind {@link #UNREAD}: a gone mod's items show in a change by name, and are not quietly left out.
  */
 public record ItemCensus(Map<String, Integer> counts) {
     /** What a saved item that can't be read is counted as, before its id: {@code "unread gone_mod:part"}. */
@@ -61,12 +67,31 @@ public record ItemCensus(Map<String, Integer> counts) {
         return new ItemCensus(counts);
     }
 
-    /** Items lying within {@code range} blocks of {@code player}: a stack on the floor has not vanished. Entity lookups only see ticking chunks. */
+    /**
+     * Items within {@code range} blocks of {@code player}: a stack on the floor has not vanished, nor has one in a Fabricator, whose
+     * queued jobs took it or whose output holds it (readable or not, as {@link #of(ServerPlayer)} counts the Replicator). Entity
+     * lookups only see ticking chunks; a Fabricator is counted in any chunk already loaded, and none is loaded for it. One aboard a
+     * ship stands in the ship's plot, far from the player, so it is not counted.
+     */
     public static ItemCensus nearby(ServerPlayer player, double range) {
         Map<String, Integer> counts = new HashMap<>();
         AABB area = player.getBoundingBox().inflate(range);
-        for (ItemEntity item : player.serverLevel().getEntitiesOfClass(ItemEntity.class, area)) {
+        ServerLevel level = player.serverLevel();
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, area)) {
             add(counts, item.getItem());
+        }
+        for (int x = SectionPos.blockToSectionCoord(area.minX); x <= SectionPos.blockToSectionCoord(area.maxX); x++) {
+            for (int z = SectionPos.blockToSectionCoord(area.minZ); z <= SectionPos.blockToSectionCoord(area.maxZ); z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity entity : chunk.getBlockEntities().values()) {
+                    if (entity instanceof FabricatorBlockEntity fabricator && area.contains(Vec3.atCenterOf(fabricator.getBlockPos()))) {
+                        add(counts, fabricator);
+                    }
+                }
+            }
         }
         return new ItemCensus(counts);
     }
@@ -100,6 +125,23 @@ public record ItemCensus(Map<String, Integer> counts) {
         unread.sections().forEach(saved -> addUnread(counts, saved));
         unread.modules().forEach(saved -> addUnread(counts, saved));
         unread.pending().forEach(saved -> addUnread(counts, saved));
+    }
+
+    /** What a Fabricator holds: what its jobs took (not what they make) and its output, with what of each it can't read. */
+    private static void add(Map<String, Integer> counts, FabricatorBlockEntity fabricator) {
+        fabricator.jobs().forEach(job -> {
+            job.paid().forEach(stack -> add(counts, stack));
+            job.unreadPaid().forEach(saved -> addUnread(counts, saved));
+        });
+        fabricator.unreadJobs().forEach(job -> {
+            if (job instanceof CompoundTag compound) {
+                addUnread(counts, compound.get("paid"));
+            }
+        });
+        for (int slot = 0; slot < fabricator.output().getSlots(); slot++) {
+            add(counts, fabricator.output().getStackInSlot(slot));
+        }
+        fabricator.unreadOutput().forEach(saved -> addUnread(counts, saved));
     }
 
     /**

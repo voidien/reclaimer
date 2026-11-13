@@ -88,7 +88,7 @@ Void Reclaimer is built to be extended by datapack makers, addon developers and 
 6. **Tags for groups, config for numbers.**
 7. **A GameTest per extension point**, using the GameTest-only datapack (`resources/gametest_pack`, namespace `void_reclaimer_test`, loaded by `GameTestPack` only on the GameTest server) and test listeners (`TestEventListeners`, acting only on tagged test players).
 8. **This list is kept current:** every new extension point is added to `docs/design/extension-points.md` in the same change.
-9. **Saves and data stay loadable:** ids default to our namespace when bare (`ModCodecs.ID`), unknown ids are kept rather than dropped, and built-in values keep their meaning (e.g. dust kind order keeps cloud generation identical).
+9. **Saves and data stay loadable:** ids default to our namespace when bare (`ModCodecs.ID`), unknown ids are kept rather than dropped, an item with any component from a gone mod is kept whole as saved and never read without it ("can't be read" is strict), and built-in values keep their meaning (e.g. dust kind order keeps cloud generation identical).
 
 The table of extension points, and the fixed sets (enums by design), are in `docs/design/extension-points.md`.
 

@@ -160,7 +160,7 @@ public final class ModCommands {
         return rows.size();
     }
 
-    /** Counts everything the player carries and the items lying near them, and says what changed since the last count. The result is the total. */
+    /** Counts everything the player carries and the items near them, lying or in a Fabricator, and says what changed since the last count. The result is the total. */
     private static int census(CommandSourceStack source, ServerPlayer player) {
         var carried = com.voidreclaimer.debug.ItemCensus.of(player);
         var nearby = com.voidreclaimer.debug.ItemCensus.nearby(player, CENSUS_RANGE);

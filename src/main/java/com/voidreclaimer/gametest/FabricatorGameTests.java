@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.ItemCensus;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.fabricator.DustOwed;
 import com.voidreclaimer.fabricator.Fabricator;
@@ -1056,6 +1057,44 @@ public class FabricatorGameTests {
                 helper.assertTrue(!saved.contains("unread_held"), "the count is saved");
             } finally {
                 TestPlayers.remove(player);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The item census counts what a Fabricator nearby holds (i192): queuing moves planks from the body into a job, and the two counted
+     * together stay the same; read back as a job that can't be read (its recipe id broken), the job still counts its planks, by their
+     * id; and what the output holds counts, with an item it keeps for a missing mod.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theItemCensusCountsWhatAFabricatorHolds(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_770, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 3)), (level, fabricator, player) -> {
+            try {
+                var registries = level.registryAccess();
+                ItemCensus before = ItemCensus.of(player).plus(ItemCensus.nearby(player, 4));
+                helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the sticks were not queued");
+                var queued = ItemCensus.of(player).plus(ItemCensus.nearby(player, 4)).since(before);
+                helper.assertTrue(queued.isEmpty(), "queuing the sticks changed the count by " + queued);
+                CompoundTag saved = fabricator.saveCustomOnly(registries);
+                saved.getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).putString("recipe", "Not An Id!");
+                fabricator.loadCustomOnly(saved, registries);
+                helper.assertTrue(fabricator.jobs().isEmpty() && fabricator.unreadJobs().size() == 1,
+                        "the job read back as " + fabricator.jobs() + ", unread " + fabricator.unreadJobs());
+                var unreadJob = ItemCensus.of(player).plus(ItemCensus.nearby(player, 4)).since(before);
+                helper.assertTrue(unreadJob.equals(java.util.Map.of("minecraft:oak_planks", -2, ItemCensus.UNREAD + "minecraft:oak_planks", 2)),
+                        "a job that can't be read changed the count by " + unreadJob);
+                ItemCensus around = ItemCensus.nearby(player, 4);
+                fabricator.output().insertItem(0, new ItemStack(Items.STICK, 2), false);
+                fabricator.keepUnread(List.of(com.voidreclaimer.debug.UnreadReadout.unreadableItem(false)));
+                var output = ItemCensus.nearby(player, 4).since(around);
+                helper.assertTrue(output.equals(java.util.Map.of("minecraft:stick", 2, ItemCensus.UNREAD + "gone_mod:item", 1)),
+                        "the output changed the count by " + output);
+            } finally {
+                TestPlayers.remove(player);
+                fabricator.clearContent();
                 level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             }
             helper.succeed();
