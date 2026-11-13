@@ -44,6 +44,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `RelicLogDecodedEvent` | Event (`api.event`, cancellable) | A Monolith has finished decoding a log. Cancelled, the core or shards stay |
 | `void_reclaimer:archive_items`, `void_reclaimer:data_shards` | Item tags | What a Monolith's archive takes, and which of those need several to make a log |
 | Cargo Railgun | data component `void_reclaimer:sensor_link`; config section `railgun` | The Catcher a Sensor Card has read, and how far a railgun reaches. |
+| `void_reclaimer:tier4_cores` | Item tag | Which items pay the Titan shell's second core (built in: Core Mk IV; the Solar Core Mk IV is not in it). The shell unfolds with a Core Mk IV on each mount whatever paid |
 | Probe Launcher | tags `void_reclaimer:probe_payloads`, `probe_casings`, `launcher_coils`; config section `probe` | What it fires, what a shot uses and what extends it. |
 | `void_reclaimer:shield_raised` | Milestone criterion | The Climate Shield is up |
 | `void_reclaimer:house_design` | Datapack registry, server only (`api.monolith.HouseDesign`) | `palette`, `layers` (text, a row at a time), `door`. Villagers pick one at random. An unknown letter leaves that block alone |

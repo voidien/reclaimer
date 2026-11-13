@@ -111,7 +111,7 @@ def replicator_rows(lang):
         cost = recipe['cost']
         rows.append(dict(id=shown_id, name=name, cat=recipe['category'].split(':')[1], ms=recipe['milestone'].split(':')[1],
                          cost=[int(cost.get('void_reclaimer:' + kind, 0)) for kind in DUST], sec=recipe['ticks'] // 20,
-                         n=sum(r.get('count', 1) for r in results), items=[[name_of(lang, i['ingredient'].get('item', '?')), i['count']] for i in recipe.get('inputs', [])],
+                         n=sum(r.get('count', 1) for r in results), items=[[name_of(lang, i['ingredient']['item']) if 'item' in i['ingredient'] else '#' + i['ingredient'].get('tag', '?'), i['count']] for i in recipe.get('inputs', [])],
                          tier=fact.get('tier'), minb=fact.get('body'), kind=fact.get('kind', ''),
                          desc=lang.get('replicator.void_reclaimer.description.' + recipe_id.replace('_parts', ''), lang.get('replicator.void_reclaimer.description.' + recipe_id, '')),
                          st=('stranded' if recipe_id in STRANDED else 'open') if recipe['milestone'].split(':')[1] in REACHABLE else 'blocked', why=STRANDED.get(recipe_id, '')))
