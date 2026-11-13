@@ -34,7 +34,7 @@ Sodium, ModernFix, FerriteCore and ImmediatelyFast are supported, and every deve
 
 ## Recommended settings
 - **Jade's box:** Jade draws at the top centre by default, where our HUD's markers can be. The mod moves Jade's box below its own top-centre lines, but a marker can still sit under it. If that bothers you, move Jade's box to another place in Jade's own settings.
-- **Hot-air balloons (Create Aeronautics):** at its default strength a full burner lifts several times what a light balloon needs, so the balloon shoots straight up. For a gentle climb, trim the burner's signal, or lower `hotAirStrength` in Aeronautics' server config. A recommended value will be given here once it has been measured in a test flight.
+- **Hot-air balloons (Create Aeronautics):** at its default strength a full burner lifts several times what a light balloon needs, so the balloon shoots straight up. For a gentle climb, trim the burner's signal, or lower `hotAirStrength` in Aeronautics' server config (`[physics]`): we recommend **1.2**, which lifts the showcase airship about 3 blocks a second with a full burner (the default 1.5 gives 7, and 1.0 only just holds it up). A pack can ship it as `defaultconfigs/aeronautics-server.toml`; ours is `docs/pack/defaultconfigs/aeronautics-server.toml`. The number fits that airship's balloon against its weight: a small balloon on a heavy hull may not rise at 1.2, and a big one on a light hull still climbs fast, so trim the signal as before.
 
 ## Building from source
 Java 21. `./gradlew build` builds and runs the unit tests; `./gradlew runClient` starts a development client. The toolchain, the exact versions and the other Gradle tasks are in `docs/toolchain.md`; how the project is worked on is in `CLAUDE.md`.
