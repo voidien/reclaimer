@@ -15,7 +15,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Debug tools
 
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
-- (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. Not built.
+- (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. First slice built (`debug screen NAME [pos]`, `debug/DebugMenus`): the Fabricator, both Gravity Generator pictures and the Artificial Mass, on a real block. Left: the screens that read a station, a seat or a shell (Station Core, Anchor, Monolith, Shell Picker) and the Probe, which need that scene built; the Backup Core's screen has no menu.
 
 ### Drones and machines
 

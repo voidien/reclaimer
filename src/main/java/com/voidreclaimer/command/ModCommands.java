@@ -695,6 +695,16 @@ public final class ModCommands {
                                         .then(Commands.literal("sneak")
                                                 .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true)))))
+                        .then(Commands.literal("screen")
+                                .executes(ctx -> com.voidreclaimer.debug.DebugMenus.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), null, null))
+                                .then(Commands.argument("name", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.DebugMenus.names(), builder))
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugMenus.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                StringArgumentType.getString(ctx, "name"), null))
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> com.voidreclaimer.debug.DebugMenus.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                        StringArgumentType.getString(ctx, "name"),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
                         .then(Commands.literal("attractor")

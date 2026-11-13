@@ -1,0 +1,169 @@
+package com.voidreclaimer.debug;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorJob;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.replicator.DustCost;
+import com.voidreclaimer.space.GravityMode;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Supplier;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * {@code debug screen [NAME] [pos]} (i072, the owner's choice of 2026-11-12): the working twin of the client's {@code /vrphoto screen}.
+ * That one shows a picture of a screen on made-up numbers, and a click in it reaches no menu the server knows, so its buttons do
+ * nothing. This one places the real block, in air only, fills it with made-up contents and opens its real menu, so every button, slot
+ * and order works as the player's would. The block stays where it is put; breaking it clears the test. Only blocks whose menu reads
+ * its own block entity are here: the screens that read a station, a seat or a shell need that scene built, and stay pictures.
+ */
+public final class DebugMenus {
+    /** How far in front of the eyes the block goes when no place is given, in blocks. */
+    public static final double REACH = 3.0;
+
+    /** Fills the block entity just placed at {@code pos}, before its menu opens. */
+    @FunctionalInterface
+    public interface Fill {
+        void fill(ServerLevel level, BlockPos pos, BlockEntity entity);
+    }
+
+    /** One screen: the name after {@code debug screen}, what it shows, the block it opens on and how that block is filled. */
+    public record Entry(String name, String about, Supplier<? extends Block> block, Fill fill) {}
+
+    /** In the order the list says them. */
+    public static final List<Entry> ENTRIES = List.of(
+            new Entry("fabricator", "a Fabricator with a full queue of jobs, five stacks in its output, an iron pickaxe laid out on its Grid and a full Forge Energy buffer: its jobs really run",
+                    ModBlocks.FABRICATOR, DebugMenus::fabricator),
+            new Entry("gravity_generator", "a Gravity Generator set to a box field at the largest size, push strength full, with no energy so its field never moves the tester (debug charge switches it on)",
+                    ModBlocks.GRAVITY_GENERATOR, (level, pos, entity) -> gravityGenerator(entity, true)),
+            new Entry("gravity_sphere", "a Gravity Generator pulling to itself, a sphere at its largest radius, with no energy (debug charge switches it on)",
+                    ModBlocks.GRAVITY_GENERATOR, (level, pos, entity) -> gravityGenerator(entity, false)),
+            new Entry("artificial_mass", "an Artificial Mass at 65% with no energy, so it pulls nothing (debug charge switches it on)", ModBlocks.ARTIFICIAL_MASS,
+                    (level, pos, entity) -> ((ArtificialMassBlockEntity) entity).setMass(0.65)));
+
+    private DebugMenus() {}
+
+    public static List<String> names() {
+        return ENTRIES.stream().map(Entry::name).toList();
+    }
+
+    public static Optional<Entry> find(String name) {
+        return ENTRIES.stream().filter(entry -> entry.name().equals(name)).findFirst();
+    }
+
+    /** The block {@link #REACH} blocks along the player's gaze from its eyes. */
+    public static BlockPos defaultPos(ServerPlayer player) {
+        Vec3 eyes = player.getEyePosition();
+        return BlockPos.containing(eyes.add(player.getLookAngle().scale(REACH)));
+    }
+
+    /**
+     * Places the entry's block at {@code pos} and fills it. Empty when the place is taken (only air is built over) or out of the world;
+     * otherwise the block entity, ready to open as a menu.
+     */
+    public static Optional<MenuProvider> place(ServerLevel level, BlockPos pos, Entry entry) {
+        if (!level.isInWorldBounds(pos) || !level.getBlockState(pos).isAir()) {
+            return Optional.empty();
+        }
+        if (!level.setBlock(pos, entry.block().get().defaultBlockState(), Block.UPDATE_ALL)) {
+            return Optional.empty();
+        }
+        BlockEntity entity = level.getBlockEntity(pos);
+        if (!(entity instanceof MenuProvider menu)) {
+            level.removeBlock(pos, false);
+            return Optional.empty();
+        }
+        entry.fill().fill(level, pos, entity);
+        entity.setChanged();
+        level.sendBlockUpdated(pos, entity.getBlockState(), entity.getBlockState(), Block.UPDATE_CLIENTS);
+        return Optional.of(menu);
+    }
+
+    /** {@code debug screen}: lists the names; {@code debug screen NAME [pos]}: places the block, opens its menu and says where it is. */
+    public static int command(CommandSourceStack source, ServerPlayer player, String name, BlockPos at) {
+        if (name == null) {
+            for (Entry entry : ENTRIES) {
+                source.sendSuccess(() -> Component.literal(entry.name() + ": " + entry.about()), false);
+            }
+            return ENTRIES.size();
+        }
+        Optional<Entry> found = find(name);
+        if (found.isEmpty()) {
+            source.sendFailure(Component.literal("No screen called " + name + ": " + String.join(", ", names())));
+            return 0;
+        }
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = at != null ? at : defaultPos(player);
+        Optional<MenuProvider> placed = place(level, pos, found.get());
+        if (placed.isEmpty()) {
+            source.sendFailure(Component.literal(String.format(Locale.ROOT, "Nothing placed: %d %d %d is not free air (give a place with debug screen %s <pos>)",
+                    pos.getX(), pos.getY(), pos.getZ(), name)));
+            return 0;
+        }
+        player.openMenu(placed.get());
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Placed %s at %d %d %d with made-up contents and opened it; break the block to clear it",
+                level.getBlockState(pos).getBlock().getName().getString(), pos.getX(), pos.getY(), pos.getZ())), false);
+        return 1;
+    }
+
+    /** A queue as long as the config gives (never past the nine cells the screen draws), the front job 60% done, then output, Grid and energy. */
+    private static void fabricator(ServerLevel level, BlockPos pos, BlockEntity entity) {
+        FabricatorBlockEntity fabricator = (FabricatorBlockEntity) entity;
+        ItemStack[] made = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.PISTON, 2), new ItemStack(Items.BREAD, 3), new ItemStack(Items.GLASS_PANE, 16),
+                new ItemStack(Items.LEVER), new ItemStack(Items.CHEST, 4), new ItemStack(Items.TORCH, 64), new ItemStack(Items.REPEATER), new ItemStack(Items.RAIL, 16)};
+        int count = Math.max(0, Math.min(Config.FABRICATOR_QUEUE.get(), made.length));
+        var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        ListTag jobs = new ListTag();
+        for (int cell = 0; cell < count; cell++) {
+            FabricatorJob job = new FabricatorJob(VoidReclaimer.id("debug_screen_" + cell), List.of(made[cell]), List.of(), Optional.empty(), DustCost.NONE,
+                    cell == 0 ? 36 : 0, 60, List.of(), List.of());
+            FabricatorJob.CODEC.encodeStart(ops, job).ifSuccess(jobs::add);
+        }
+        // The queue loads as a save would hand it over: a job has no way in from outside its package, and a save is the way every job arrives after a restart.
+        CompoundTag saved = fabricator.saveCustomOnly(level.registryAccess());
+        saved.put("jobs", jobs);
+        fabricator.loadWithComponents(saved, level.registryAccess());
+        ItemStack[] output = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.BREAD, 64), new ItemStack(Items.TORCH, 37), new ItemStack(Items.PISTON),
+                new ItemStack(Items.GLASS_PANE, 16)};
+        for (int slot = 0; slot < output.length && slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+            fabricator.output().setStackInSlot(slot, output[slot].copy());
+        }
+        ItemStack iron = new ItemStack(Items.IRON_INGOT);
+        ItemStack stick = new ItemStack(Items.STICK);
+        List<ItemStack> laid = new ArrayList<>(List.of(iron, iron, iron, ItemStack.EMPTY, stick, ItemStack.EMPTY, ItemStack.EMPTY, stick, ItemStack.EMPTY));
+        for (int slot = 0; slot < laid.size(); slot++) {
+            fabricator.setPattern(slot, laid.get(slot));
+        }
+        fabricator.energy().receiveEnergy(fabricator.energyCapacity(), false);
+    }
+
+    /** A box field at the largest size and full push, or a sphere pulling to itself, left with no energy. */
+    private static void gravityGenerator(BlockEntity entity, boolean box) {
+        GravityGeneratorBlockEntity generator = (GravityGeneratorBlockEntity) entity;
+        generator.setMode(box ? GravityMode.PLANE : GravityMode.POINT);
+        generator.setBoxShape(box);
+        int largest = GravityGeneratorBlockEntity.maxRadius();
+        generator.setBox(largest, largest, largest);
+        generator.setRadius(largest);
+        generator.setStrength(-1.0);
+    }
+}
