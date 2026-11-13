@@ -12,11 +12,16 @@ import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.body.Modules;
 import io.netty.buffer.ByteBuf;
 import java.util.function.IntFunction;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
@@ -28,9 +33,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * @param inventorySlot source inventory slot (installs)
  * @param cosmetics     new looks (cosmetics)
  * @param sneak         whether the sneak key is held (tool use; the server can't see it during thruster flight)
+ * @param aim           the block face the client aimed at (tool use), or null: on a fast ship the server's own look may miss it
+ *                      ({@link Modules#aim})
  */
 public record BodyActionPayload(Action action, String socket, ModuleKind kind, int index, int inventorySlot, Cosmetics cosmetics,
-                                boolean sneak) implements CustomPacketPayload {
+                                boolean sneak, @Nullable BlockHitResult aim) implements CustomPacketPayload {
     public static final Type<BodyActionPayload> TYPE = new Type<>(VoidReclaimer.id("body_action"));
 
     public enum Action {
@@ -51,6 +58,14 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
                 ByteBufCodecs.VAR_INT.encode(buf, payload.inventorySlot());
                 Cosmetics.STREAM_CODEC.encode(buf, payload.cosmetics());
                 ByteBufCodecs.BOOL.encode(buf, payload.sneak());
+                ByteBufCodecs.BOOL.encode(buf, payload.aim() != null);
+                if (payload.aim() != null) {
+                    BlockPos.STREAM_CODEC.encode(buf, payload.aim().getBlockPos());
+                    Direction.STREAM_CODEC.encode(buf, payload.aim().getDirection());
+                    ByteBufCodecs.DOUBLE.encode(buf, payload.aim().getLocation().x);
+                    ByteBufCodecs.DOUBLE.encode(buf, payload.aim().getLocation().y);
+                    ByteBufCodecs.DOUBLE.encode(buf, payload.aim().getLocation().z);
+                }
             },
             buf -> new BodyActionPayload(
                     Action.STREAM_CODEC.decode(buf),
@@ -59,43 +74,52 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
                     ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf),
                     Cosmetics.STREAM_CODEC.decode(buf),
-                    ByteBufCodecs.BOOL.decode(buf)));
+                    ByteBufCodecs.BOOL.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf) ? decodeAim(buf) : null));
+
+    private static BlockHitResult decodeAim(ByteBuf buf) {
+        BlockPos pos = BlockPos.STREAM_CODEC.decode(buf);
+        Direction face = Direction.STREAM_CODEC.decode(buf);
+        Vec3 at = new Vec3(ByteBufCodecs.DOUBLE.decode(buf), ByteBufCodecs.DOUBLE.decode(buf), ByteBufCodecs.DOUBLE.decode(buf));
+        return new BlockHitResult(at, face, pos, false);
+    }
 
     public static BodyActionPayload installSection(String socket, int inventorySlot) {
-        return new BodyActionPayload(Action.INSTALL_SECTION, socket, ModuleKind.CORE, 0, inventorySlot, Cosmetics.DEFAULT, false);
+        return new BodyActionPayload(Action.INSTALL_SECTION, socket, ModuleKind.CORE, 0, inventorySlot, Cosmetics.DEFAULT, false, null);
     }
 
     public static BodyActionPayload removeSection(String socket) {
-        return new BodyActionPayload(Action.REMOVE_SECTION, socket, ModuleKind.CORE, 0, 0, Cosmetics.DEFAULT, false);
+        return new BodyActionPayload(Action.REMOVE_SECTION, socket, ModuleKind.CORE, 0, 0, Cosmetics.DEFAULT, false, null);
     }
 
     public static BodyActionPayload installModule(BodyData.Mount mount, int inventorySlot) {
-        return new BodyActionPayload(Action.INSTALL_MODULE, mount.socket(), mount.kind(), mount.index(), inventorySlot, Cosmetics.DEFAULT, false);
+        return new BodyActionPayload(Action.INSTALL_MODULE, mount.socket(), mount.kind(), mount.index(), inventorySlot, Cosmetics.DEFAULT, false, null);
     }
 
     public static BodyActionPayload removeModule(BodyData.Mount mount) {
-        return new BodyActionPayload(Action.REMOVE_MODULE, mount.socket(), mount.kind(), mount.index(), 0, Cosmetics.DEFAULT, false);
+        return new BodyActionPayload(Action.REMOVE_MODULE, mount.socket(), mount.kind(), mount.index(), 0, Cosmetics.DEFAULT, false, null);
     }
 
     public static BodyActionPayload selectTool(int index) {
-        return new BodyActionPayload(Action.SELECT_TOOL, "", ModuleKind.TOOL, index, 0, Cosmetics.DEFAULT, false);
+        return new BodyActionPayload(Action.SELECT_TOOL, "", ModuleKind.TOOL, index, 0, Cosmetics.DEFAULT, false, null);
     }
 
     public static BodyActionPayload cosmetics(Cosmetics cosmetics) {
-        return new BodyActionPayload(Action.COSMETICS, "", ModuleKind.COSMETIC, 0, 0, cosmetics, false);
+        return new BodyActionPayload(Action.COSMETICS, "", ModuleKind.COSMETIC, 0, 0, cosmetics, false, null);
     }
 
     public static BodyActionPayload repair(String socket) {
-        return new BodyActionPayload(Action.REPAIR, socket, ModuleKind.CORE, 0, 0, Cosmetics.DEFAULT, false);
+        return new BodyActionPayload(Action.REPAIR, socket, ModuleKind.CORE, 0, 0, Cosmetics.DEFAULT, false, null);
     }
 
     /** A blueprint action on the blueprint in {@code inventorySlot}. */
     public static BodyActionPayload blueprint(Action action, int inventorySlot) {
-        return new BodyActionPayload(action, "", ModuleKind.CORE, 0, inventorySlot, Cosmetics.DEFAULT, false);
+        return new BodyActionPayload(action, "", ModuleKind.CORE, 0, inventorySlot, Cosmetics.DEFAULT, false, null);
     }
 
-    public static BodyActionPayload useTool(boolean sneak) {
-        return new BodyActionPayload(Action.USE_TOOL, "", ModuleKind.TOOL, 0, 0, Cosmetics.DEFAULT, sneak);
+    /** Uses the active tool; {@code aim} is the block face the client aimed at, or null. */
+    public static BodyActionPayload useTool(boolean sneak, @Nullable BlockHitResult aim) {
+        return new BodyActionPayload(Action.USE_TOOL, "", ModuleKind.TOOL, 0, 0, Cosmetics.DEFAULT, sneak, aim);
     }
 
     @Override
@@ -141,7 +165,7 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
             case REMOVE_MODULE -> Bodies.removeModule(player, mount);
             case SELECT_TOOL -> Bodies.selectTool(player, payload.index());
             case COSMETICS -> Bodies.setCosmetics(player, payload.cosmetics());
-            case USE_TOOL -> Modules.use(player, payload.sneak());
+            case USE_TOOL -> Modules.use(player, payload.sneak(), payload.aim());
             case REPAIR -> Bodies.repair(player, payload.socket());
             case BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE -> applyBlueprint(player, payload);
         }
