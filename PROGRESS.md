@@ -260,6 +260,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (From the T14's Titan review) Now that the shell takes a Core Mk IV, the "cheap" `shellPrices` fee could drop by about one core's metallic cost, so the shell's total price stays where it was.
 - **`tools/ci_due.py` prints main's old count for a docs-only branch** ("8 of 10") even when that branch resets the counter. Only the wording is wrong, but it reads like a mistake. It could say "not due: no game code changed; main's count before this merge: 8".
 - **A short player README would carry i078 and i079,** which wait because there is no README or published modpack list. It could cover the required and optional mods, a pointer to Jade Sable Compat for Jade on ships (MIT, client only), and a note that Jade can be moved off the top centre, where our HUD markers can sit. Not built: a new file players read is yours to call.
+- **One shared slot-choice function** over (empty slots, locked slots, selected, tool active), called by both `InventoryLockMixin.getFreeSlot` and `InventoryLock.keepsOut` and unit-tested, so the two copies of the hand rule cannot drift apart. (The Opus reviewer, through the T14)
+- **Cover `isItemValid` in the same mixin** (false for a locked slot), so an addon that asks before it inserts skips locked slots too. (The Opus reviewer)
+- **A debug command that gives an item by each path** (`Inventory#add`, the item handler, the whole capability) and prints which slot it landed in, or whether it was dropped. (The Opus reviewer)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -305,6 +308,7 @@ None.
 None.
 None.
 - **i112, one per-player cache helper:** the T14 found every static per-player map already cleared on logout or server stop, except `Wear.GATHERED`, which is harmless to lose. Default: not built; the line stays in "Build it" with the finding. Say if you still want it as a tidy-up. (Running page row `n1113c-i112-not-built`)
+None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4780,6 +4784,19 @@ Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The p
 - **i047 was already built** on 2026-11-07, so its line goes: the Helm cap indicator (`PilotHudLayer`, "AT CAP"), turn speed on the assembly screen (`StatDelta.TurnLimits`), and rock out of `crash_proof` ("Rams shatter rock"). Its item 1, the "wire-order replay test helper", was never described anywhere and waits for you to say what it means (`docs/history/decisions-2026-11-07-to-12.md`).
 - **i049 was already built:** 021bdfb7 ("CI: GameTests run once, with a thread dump on a hang") took the retry loops out of `build.yml`, as 11e6dbfc did for runData. Its line goes.
 - **i112 is not built.** The T14's audit of the static per-player maps found no leak (see the line in `docs/approved-ideas.md`). The line stays, with the finding.
+
+## An item given slot by slot keeps out of the tool hand and locked slots (i054, 2026-11-13)
+- The approved idea (i054): NeoForge's `ItemHandlerHelper.giveItemToPlayer` fills the inventory slot by slot through `PlayerMainInvWrapper`, past `InventoryLockMixin` (which only covers `Inventory#add`), so it could fill the empty hand that holds a tool module, switching the tool off, and locked slots too. The idea said nothing of ours called it; two things did: scrapping an artifact gives its Void Alloy that way (`ArtifactUse`), and so does the debug artifact command.
+- A new mixin, `PlayerInvLockMixin`, refuses an insert into a slot that `InventoryLock.keepsOut` names: a locked slot, or the empty selected hand while a tool is active and another open slot is empty. That is the choice `Inventory#add` makes, so the hand still takes an item when nothing else is free. It covers `giveItemToPlayer`, its preferred slot, and any addon that inserts through the player's item handler (`insertItem`). An addon that calls `setStackInSlot`, or asks `isItemValid` first, is not covered. `docs/design/extension-points.md` has a row for this.
+- What no slot takes, `giveItemToPlayer` drops at the player, as it did when the inventory was full. A stack bigger than the open slots can hold drops its rest rather than filling the hand (the hand is passed over while another slot is empty, and it comes first); the player picks the rest up by `Inventory#add`, which may then use the hand.
+- `docs/design/replicator-and-tools.md` (the tool-hand bullet) says so; `Salvage`'s comment no longer says `giveItemToPlayer` fills the hand. Its line leaves `docs/approved-ideas.md`.
+- Test: `RelicSalvageGameTests.aGivenItemKeepsOutOfTheToolHandAndLockedSlots`. Asked for the hand, an item goes to the first open slot. With every open slot full, the hand takes it. With the hand full too, no locked slot takes it, not even one that already holds the same item, and it is dropped. The test waits for an entity-ticking area, because it looks up the dropped item. Fault-checked: with `keepsOut` narrowed to refuse only an empty locked slot, the test failed (the slot holding gold took a sixth).
+- Reviewed by the T14 with the Opus reviewer (NeoForge 21.1.265 sources, every required dependency jar): no blockers. The two test fixes above, and the wording here, came from it. Its notes on behaviour, none of them bugs:
+  - The "drops its rest" case only happens with a stack bigger than its maximum size, when the hand comes before the last free slot. Neither of our callers can hit it: `ArtifactUse` gives at most 3 Void Alloy, and the debug command gives 1 artifact.
+  - With such an oversized stack, a simulated insert and a real one can disagree, because `keepsOut` reads the real inventory. The simulated one is never more optimistic, so nothing is lost, but it breaks the `IItemHandler` contract.
+  - Through the whole capability (main, armor and offhand wrappers), a full unlocked area now sends an insert into the empty offhand or an armor slot, where before it went into locked slot 18. That is NeoForge's normal full-inventory behaviour, reached sooner. No required dependency uses the player capability.
+  - Create's `ItemReturnInvWrapper` subclasses `PlayerMainInvWrapper` and calls `super`, so the toolbox equip path now respects locks. Its remainder goes back to the hotbar slot, so nothing is lost.
+  - Cost: one `isLocked` per `insertItem`; the 36-slot loop runs only for the empty selected hand. No other mod's mixin names `PlayerMainInvWrapper`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
