@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  * only when something really changed, so a steady readout costs no packets.
  */
 public final class HoloProjectorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout, HoloProjector {
+        com.voidreclaimer.machine.MachineGoggles.Readout, HoloProjector, com.simibubi.create.api.contraption.transformable.TransformableBlockEntity {
     /** How a network map draws: the projector, a lit relay, a dark one, and what the lit ones reach. */
     public static final HoloNetworkMap.Colours NETWORK_COLOURS = new HoloNetworkMap.Colours(
             MapColor.SNOW.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.DIAMOND.getPackedId(MapColor.Brightness.HIGH) & 0xFF,
@@ -171,6 +171,20 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     /** Back to the nearest block of the kind. */
     public void unpin() {
         setPin(null);
+    }
+
+    /**
+     * A Create contraption that turns or mirrors the projector turns its pin with it, so the readout keeps the block it was
+     * pinned to: the new offset is where the contraption puts that block, seen from where it puts the projector.
+     */
+    @Override
+    public void transform(BlockEntity blockEntity, com.simibubi.create.content.contraptions.StructureTransform transform) {
+        if (pin == null) {
+            return;
+        }
+        BlockPos turned = transform.applyWithoutOffset(new BlockPos(pin)).subtract(transform.applyWithoutOffset(BlockPos.ZERO));
+        pin = new Vec3i(turned.getX(), turned.getY(), turned.getZ());
+        setChanged();
     }
 
     private void setPin(@Nullable Vec3i next) {
