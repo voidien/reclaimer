@@ -1,0 +1,10 @@
+dock flies your vessel in to the nearest free Docking Clamp, with the Helm's own autopilot, and says how it went.
+
+Run it on a computer aboard the vessel, beside the Helm or joined to it by a wired modem. Nobody may sit at the Helm, and a station's clamp must be in range (64 blocks unless the server says otherwise). The clamp needs a redstone signal.
+
+While it flies, dock shows how far out the vessel is, how fast it closes, and what the clamp is waiting for. The Helm lines the vessel up, takes off its drift and closes slower as it nears. Hold Ctrl+T to stop: the Helm then stops the drift and holds the vessel.
+
+When the clamp takes the vessel, the computer moves into the station with the Helm and starts again, so the program ends there. Run dock again to see where you are docked.
+
+ex:
+"dock" flies in to the nearest free clamp.
