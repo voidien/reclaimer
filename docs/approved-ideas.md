@@ -91,7 +91,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 - (i053) **Drifting purple specks in deep space:** blotchy particles drift around a body in deep space, seen in many shots, in front of walls too. They are not weather (calm at the time), not a mob effect (none active), not a worn body (a new one has them) and nothing in our code spawns them. Earth's white ones are Acid Drizzle. They come and go, and they are real particles: with none alive, none show. They didn't appear when `/vrphoto particles` was first run, so what makes them is still unknown. That command names them by class the next time they do.
 - (i073) **The GUI kit has one button picture.** A hover or pressed version from RD would read better than shades. An empty version of its progress bar would let the Replicator's queue bars use it.
-- (i163) A dim "ORBIT" line on the HUD while the orbit camera is on, so a player who forgot it knows why the mouse doesn't turn the body.
 - (i175) **Milestone toasts cover a block screen's right side:** seen over the Probe Launcher's Blind and Map buttons, the Fabricator's queue and the Codex Journal's text column (after `showcase kit` they kept coming for over half a minute). Toasts could move left of an open screen, or wait while one is open. Batching them is already an idea above.
 - (i185) At GUI width 640, Jade's lines run off the right edge.
 
