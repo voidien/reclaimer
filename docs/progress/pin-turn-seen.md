@@ -1,0 +1,6 @@
+## Docs: the turned pin was seen in the game (i036, 2026-11-13)
+The Holo Projector's pin turning with its contraption (06410250, ac9c3559) was seen in the client, in the w8 test world's arena: a creative motor under a Mechanical Bearing facing up, with a projector pinned on top. A real right-click (`quick.sh use`, crosshair on the bearing) assembled it (Running, angle about 340); a second right-click stopped it half a turn on, and `/data get block 20003 206 20000 pin` went from `[I; 2, 0, 0]` to `[I; -2, 0, 0]`. The goggles line was not read. This corrects 4cfcb0e1's note, which said "not yet seen in the game" and "a real right-click was not tried". The T14's note (debug-use-empty-hand) explains why `debug use` skipped the bearing: Create's bearing acts only on an empty hand; the hand in that check was not cleared first, so it fits.
+
+The T14's review of 06410250 found no blockers and left two notes, neither acted on:
+1. `transform()` writes `pin` and calls `setChanged()`, while `setPin` also sends a block update and redraws the readout. If the goggles ever show the old offset after a bearing stops, switch `transform()` to `setPin`.
+2. Only Y-axis turns are tested; turns about X and Z are not asserted.
