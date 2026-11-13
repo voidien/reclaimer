@@ -309,6 +309,7 @@ None.
 None.
 - **i112, one per-player cache helper:** the T14 found every static per-player map already cleared on logout or server stop, except `Wear.GATHERED`, which is harmless to lose. Default: not built; the line stays in "Build it" with the finding. Say if you still want it as a tidy-up. (Running page row `n1113c-i112-not-built`)
 None.
+None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4797,6 +4798,10 @@ Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The p
   - Through the whole capability (main, armor and offhand wrappers), a full unlocked area now sends an insert into the empty offhand or an armor slot, where before it went into locked slot 18. That is NeoForge's normal full-inventory behaviour, reached sooner. No required dependency uses the player capability.
   - Create's `ItemReturnInvWrapper` subclasses `PlayerMainInvWrapper` and calls `super`, so the toolbox equip path now respects locks. Its remainder goes back to the hotbar slot, so nothing is lost.
   - Cost: one `isLocked` per `insertItem`; the 36-slot loop runs only for the empty selected hand. No other mod's mixin names `PlayerMainInvWrapper`.
+
+## Full CI green on 5bc06cf7 and on the T14's fed4427c (2026-11-13)
+- The full CI ran on `main` at 5bc06cf7 (give-keeps-out, i054): green in 859 s on the Omen, all 37 steps `ok`, the 32 restart tests in two lanes in 569 s. `HANDOFF.md`'s "last ran on" line names it and sets the counter back to 0.
+- The T14 ran the full CI on fed4427c (i115's railgun restart pair, which made it due at once): green in 1956 s, the 32 restart tests in one lane in 1250 s.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
