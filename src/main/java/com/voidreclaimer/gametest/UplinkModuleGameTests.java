@@ -13,8 +13,11 @@ import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.hold.Holds;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +27,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /** A body with an Uplink Module is its own seat. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -72,6 +76,50 @@ public final class UplinkModuleGameTests {
                         TestPlayers.remove(player);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * A body held to a ship's deck can't leave through its Uplink (i046): the ship would carry the body off from under the mirror. Held among
+     * the world's own blocks, which don't move, it can.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBodyAboardAShipCantLeaveThroughItsUplink(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(183_200, 300, 1_200);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 on = deck.world(deck.local(1.5, 0.2, 1.5));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, on.x, on.y, on.z);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(player), new ItemStack(ModItems.UPLINK_MODULE.get())));
+                UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(pos).add(0.0, 0.0, -12.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
+                        player.getUUID()).getUUID();
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                helper.assertTrue(BodyUplink.aboard(player), "held to a ship's deck, the body was not aboard");
+                BodyUplink.connect(player, shell);
+                helper.runAfterDelay(30, () -> {
+                    helper.assertTrue(!Links.state(player).linked(), "it left a body held to a ship's deck");
+                    Holds.release(player);
+                    Vec3 away = Vec3.atBottomCenterOf(pos).add(0.0, 0.0, 12.0);
+                    player.teleportTo(away.x, away.y, away.z);
+                    Holds.holdInWorld(player, Direction.UP, HeldDecks.PULL, new Vec3(0.0, 1.0, 0.0));
+                    helper.assertTrue(!BodyUplink.aboard(player), "held among the world's own blocks, the body counted as aboard");
+                    BodyUplink.connect(player, shell);
+                    helper.startSequence()
+                            .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link from a hold in the world"))
+                            .thenExecute(() -> {
+                                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
+                                Holds.release(player);
+                                space.getEntity(shell).discard();
+                                player.setData(ModAttachments.LINK, LinkState.NONE);
+                                TestPlayers.remove(player);
+                                deck.remove(space);
+                            })
+                            .thenSucceed();
+                });
+            });
         });
     }
 

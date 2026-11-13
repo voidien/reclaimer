@@ -7,6 +7,9 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.Sable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,11 +49,28 @@ public final class BodyUplink {
     }
 
     /**
-     * Whether {@code player} can leave their body from here. A seat aboard a ship rides with it and keeps the ship loaded; a body doesn't, so
-     * a passenger stays: stepping out of a moving ship would leave the body where the ship was.
+     * Whether {@code player} can leave their body from here, telling them why not when they are aboard a ship. A seat aboard a ship rides
+     * with it and keeps the ship loaded; a body doesn't, so a body aboard stays: stepping out of a moving ship would leave the body where
+     * the ship was.
      */
     private static boolean free(ServerPlayer player) {
-        return has(player) && !player.isPassenger() && !Links.state(player).linked();
+        if (!has(player) || Links.state(player).linked()) {
+            return false;
+        }
+        if (aboard(player)) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.aboard"), true);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Whether {@code player} rides a ship: a passenger (a seat, or anything else ridden), held to a ship's deck by its pull or Mag Boots
+     * (i046; a hold among the world's own blocks doesn't move, so it doesn't count), or carried by Sable as it stands on one.
+     */
+    public static boolean aboard(ServerPlayer player) {
+        Hold hold = Holds.of(player);
+        return player.isPassenger() || hold != null && !Holds.WORLD.equals(hold.ship) || Sable.HELPER.getTrackingSubLevel(player) != null;
     }
 
     /** Opens the picker for {@code player}, or tells them why not. A body with no Uplink hears nothing: the key does nothing for it. */
