@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that tools/ship.sh stops a branch that undoes main or carries another author's address, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
+# Tests that tools/ship.sh stops a branch that undoes main, carries another author's address or names a model, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
 # with stand-ins for Gradle, tools/verify.sh and tools/land.sh.
 set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
@@ -49,6 +49,25 @@ grep -q "landed stranger" <<< "$out" && fail "a branch with another author lande
 git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com rebase -q --exec 'git commit -q --amend --no-edit --reset-author' "$(git merge-base origin/main HEAD)"
 out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) || fail "the rewritten branch: $out"
 grep -q "landed stranger" <<< "$out" || fail "the rewritten branch lands: $out"
+
+# A commit or a body naming a model stops the ship (i135), and taking the line out lets it land; a Claude-Session line is fine.
+me() { git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com "$@"; }
+git checkout -q -b named origin/main
+echo n > n.txt
+me add -A && me commit -q -m $'named\n\nCo-Authored-By: Claude Opus 9 <noreply@anthropic.com>\nClaude-Session: https://example.invalid/s'
+out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) && fail "a commit naming a model went on: $out"
+grep -q "name a model" <<< "$out" || fail "the model check says why: $out"
+grep -qi "co-authored-by: claude opus 9" <<< "$out" || fail "the model check shows the line: $out"
+grep -q "landed named" <<< "$out" && fail "a commit naming a model landed"
+me commit -q --amend -m $'named\n\nClaude-Session: https://example.invalid/s'
+printf 'body\n\nCo-authored-by: Claude <noreply@anthropic.com>\n' > ../named-body.md
+out=$(bash tools/ship.sh "n" "N" ../named-body.md 2>&1) && fail "a body naming a model went on: $out"
+grep -q "^body: Co-authored-by" <<< "$out" || fail "the model check names the body: $out"
+out=$(bash tools/ship.sh "n" "N, by Claude Sonnet 9" ../body.md 2>&1) && fail "a title naming a model went on: $out"
+grep -q "^title: N, by Claude Sonnet 9" <<< "$out" || fail "the model check names the title: $out"
+printf 'body\n\nA `Co-Authored-By:` trailer for Claude is refused; Claude-Session is fine.\n' > ../prose-body.md
+out=$(bash tools/ship.sh "n" "N" ../prose-body.md 2>&1) || fail "prose about the rule, not a trailer, stops the reworded branch: $out"
+grep -q "landed named" <<< "$out" || fail "the reworded branch lands with prose about the rule: $out"
 
 # The full CI's counter moves once for a game-code branch, even when the ship is run again, and the landing says whether it is due.
 git checkout -q main && git merge -q --ff-only origin/main

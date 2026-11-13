@@ -9,7 +9,9 @@
 #                                     (the body may be one of those notes: it is copied before the fold removes it)
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
-# It commits under the owner's name with no model name (HANDOFF.md), and refuses a branch with a commit by any other address. $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
+# It commits under the owner's name with no model name (HANDOFF.md), and refuses a branch with a commit by any other address, or whose
+# commits, merge title or body name a model (a Co-Authored-By line for Claude or Anthropic,
+# or Claude followed by a model family's name). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
 # A merge that only conflicts in generated files is regenerated: en_us.json (the datagen cache skips a file whose hash it knows, so its line is
 # removed first) and docs/recipes.md.
 # Anything else stops here for a person to merge. It also stops when the branch removes more than 50 lines under src/main that main's
@@ -46,6 +48,21 @@ ship() {
         printf '%s\n' "$strangers" | head -8 >&2
         echo "Set it here (git config user.email $me) and rewrite them:" >&2
         echo "  git -c user.email=$me rebase -q --exec 'git commit -q --amend --no-edit --reset-author' \$(git merge-base origin/main HEAD)" >&2
+        echo "Nothing was merged or pushed." >&2
+        exit 1
+    fi
+    # No model's name in a commit or the merge (HANDOFF.md, "Docs"; i135: a handoff once copied the harness's attribution reminder,
+    # whose Co-Authored-By line names the model, and the next session followed it). Claude-Session lines are fine.
+    local named c
+    named=$( {
+        for c in $(git rev-list origin/main..HEAD); do git log -1 --format=%B "$c" | sed "s/^/${c:0:8}: /"; done
+        printf 'title: %s\n' "$title"
+        sed 's/^/body: /' "$body"
+    } | grep -iE '^[^ ]+ co-authored-by:.*(claude|anthropic)|\bclaude (opus|sonnet|haiku|fable)\b' | cut -c1-160)
+    if [ -n "$named" ]; then
+        echo "These lines name a model (HANDOFF.md: no model names in commits, PRs or code):" >&2
+        printf '%s\n' "$named" | head -8 >&2
+        echo "Take them out of the body, or reword the commits (git rebase with 'reword', or git commit --amend for the last)." >&2
         echo "Nothing was merged or pushed." >&2
         exit 1
     fi
