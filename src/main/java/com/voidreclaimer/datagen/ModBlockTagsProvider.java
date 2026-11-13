@@ -45,7 +45,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         });
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get());
         tag(net.minecraft.tags.BlockTags.SLABS).add(ModBlocks.DECK_GRATING_SLAB.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get());
         tag(net.minecraft.tags.BlockTags.DOORS).add(ModBlocks.HULL_DOOR.get());
@@ -65,7 +65,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK);
         // The owner's answer of 2026-11-10: our own windows and lights too, whose recipes have hull plating in them (no other mod's glass).
         // The owner's answer of 2026-11-11 (the running page): no trapdoors, not the Hull Door and not our Scaffold.
-        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
+        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get());
         // And Create's machines: every block of Create's a wrench turns (shafts, gearboxes, presses, tanks, pipes), listed one by one so
         // a datapack can take any out; not its sails, belts, water wheels,
         // table cloths and the like, which are cloth and wood (its casings are added below). The list is as of the Create this was generated with.

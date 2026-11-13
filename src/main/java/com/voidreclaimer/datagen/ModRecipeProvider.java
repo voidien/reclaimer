@@ -524,6 +524,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .save(output, VoidReclaimer.id("hull/iris_hatch"));
         // Lights at Diversified, with the first machines on Forge Energy; crafting from a plate, a viewport and redstone.
         replicator(output, "hull_lamp", ModItems.HULL_LAMP.get(), 4, DustCost.of(2, 3, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        // Placeholder price: a plate of hull with a wire in it, dear in metal.
+        replicator(output, "wired_hull_plate", ModItems.WIRED_HULL_PLATE.get(), 4, DustCost.of(2, 8, 0, 2), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)
                 .requires(standard.block().get()).requires(ModItems.VIEWPORT.get()).requires(net.neoforged.neoforge.common.Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_viewport", has(ModItems.VIEWPORT.get())).save(output, VoidReclaimer.id("hull/hull_lamp"));
