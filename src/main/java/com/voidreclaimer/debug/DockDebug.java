@@ -1,5 +1,6 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.debug.ClampsReadout.Row;
 import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -9,7 +10,6 @@ import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.DockingClampBlockEntity.Status;
 import java.util.ArrayList;
 import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +31,9 @@ public final class DockDebug {
             source.sendFailure(Component.literal(player.getScoreboardName() + " is not at a Helm"));
             return 0;
         }
-        approachLines(helm.readout().approach()).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        DockingApproach approach = helm.readout().approach();
+        List<String> lines = approach == null ? List.of(noClamp(Config.DOCKING_RANGE.get())) : approachLines(approach);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
     }
 
@@ -61,11 +63,16 @@ public final class DockDebug {
                 + (on ? "dock" : "let go") + ": " + ClampsReadout.words(answer));
     }
 
-    /** The lines for an approach, null when the Helm has no clamp in range. */
-    static List<String> approachLines(@Nullable DockingApproach a) {
-        if (a == null) {
-            return List.of("No Docking Clamp within " + (int) DockingApproach.DEFAULT_RANGE + " blocks of this Helm's ship (config ship.dockingRange)");
-        }
+    /**
+     * What a Helm with no clamp to dock to says. The finder (the Helm's own, which a script's {@code getApproach()} uses too) wants a free clamp on another
+     * vessel within the configured range, so a clamp on no ship or one that already holds something is left out; {@code debug clamp} says which.
+     */
+    static String noClamp(double range) {
+        return "No free Docking Clamp on another vessel within " + (int) range + " blocks of this Helm's ship (config ship.dockingRange); debug clamp says why a clamp is left out";
+    }
+
+    /** The lines for an approach. */
+    static List<String> approachLines(DockingApproach a) {
         List<String> lines = new ArrayList<>();
         lines.add("Approach to " + (a.station().isBlank() ? "an unnamed station" : "\"" + a.station() + "\"") + ": " + ClampsReadout.number(a.distance())
                 + " blocks from the clamp's face, closing at " + ClampsReadout.number(a.closing()) + " b/s");

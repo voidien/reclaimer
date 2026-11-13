@@ -42,8 +42,23 @@ class DockDebugTest {
 
     @Test
     void noClampInRangeSaysSo() {
-        assertEquals(List.of("No Docking Clamp within 64 blocks of this Helm's ship (config ship.dockingRange)"), DockDebug.approachLines(null));
+        assertEquals("No free Docking Clamp on another vessel within 64 blocks of this Helm's ship (config ship.dockingRange); debug clamp says why a clamp is left out",
+                DockDebug.noClamp(64.0));
         assertTrue(DockDebug.approachLines(new DockingApproach("", 1, 0, new double[3], 0, 0, 10, true, true, Status.IDLE, Vec3.ZERO)).get(0)
                 .startsWith("Approach to an unnamed station: "));
+    }
+
+    /** The range in the words is the configured one, not the default: a config of 200 says 200. */
+    @Test
+    void theRangeInTheWordsIsTheConfiguredOne() {
+        assertTrue(DockDebug.noClamp(200.0).contains("within 200 blocks"), DockDebug.noClamp(200.0));
+        assertTrue(DockDebug.noClamp(12.5).contains("within 12 blocks"), DockDebug.noClamp(12.5));
+    }
+
+    /** What the words promise is what the finder does: a free clamp on another vessel, so the words name both. */
+    @Test
+    void theWordsNameWhatTheFinderWants() {
+        String words = DockDebug.noClamp(64.0);
+        assertTrue(words.contains("free") && words.contains("another vessel"), words);
     }
 }
