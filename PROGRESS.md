@@ -5061,6 +5061,9 @@ The T14's review of 06410250 found no blockers and left two notes, neither acted
 1. `transform()` writes `pin` and calls `setChanged()`, while `setPin` also sends a block update and redraws the readout. If the goggles ever show the old offset after a bearing stops, switch `transform()` to `setPin`.
 2. Only Y-axis turns are tested; turns about X and Z are not asserted.
 
+## Docs: correction: the hand was empty when `debug use` skipped the bearing (i036, 2026-11-13)
+60baffda's note (pin-turn-seen) says the hand in the Omen's `debug use` check "was not cleared first, so it fits" the T14's reason (8e5a136d: Create's bearing acts only on an empty hand). That sentence is wrong. In that check `/clear @s` had run first (it removed 2 items) and `data get entity @s SelectedItem` found nothing before the second `debug use`, which still said success without assembling the bearing. So the empty-hand rule is a real precondition worth its line in the `debug use` row, but it does not explain this gap, which is still open. Next check: run `debug use` with `/clear @s` again and read the server log for the bearing's `useItemOn` result; a real right-click (`quick.sh use`) assembles it.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
