@@ -1,0 +1,2 @@
+## Docs: wording fix for the `debug use` empty-hand note (2026-11-13)
+The note of 8e5a136d said the bearing gap with `debug use` was probably a precondition and not a bug. The Omen's check showed the hand was empty in that try, so the empty-hand rule stays true (it is in the `debug use` row) but is not the cause there; the entry in `PROGRESS.md` now says so and keeps the Omen's one named difference (the face clicked). Still unexplained; worth a look another time.
