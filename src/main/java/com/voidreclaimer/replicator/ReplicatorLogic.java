@@ -81,9 +81,19 @@ public final class ReplicatorLogic {
         return queue(data, dust, id, recipe, List.of(), Optional.empty());
     }
 
-    /** {@code items} are what the job takes from the inventory, or null when the player hasn't got them; {@code body} is who pays. */
+    /** As the one below, the new job named by the first id from 1 up that the queue has not given out: for tests. */
     public static Queued queue(ReplicatorData data, DustData dust, ResourceLocation id, @Nullable ReplicatorRecipe recipe, @Nullable List<ItemStack> items,
                                Optional<UUID> body) {
+        return queue(data, dust, id, recipe, items, body, 1);
+    }
+
+    /**
+     * {@code items} are what the job takes from the inventory, or null when the player hasn't got them; {@code body} is who pays. The new job
+     * is named {@link #freshId freshId(jobs, idFrom)}: the game passes a random number, so a click the screen sent about a job that has since
+     * finished can't name a new one (a counter would start again at 1 whenever the queue empties).
+     */
+    public static Queued queue(ReplicatorData data, DustData dust, ResourceLocation id, @Nullable ReplicatorRecipe recipe, @Nullable List<ItemStack> items,
+                               Optional<UUID> body, int idFrom) {
         if (recipe == null) {
             return new Queued(QueueResult.UNKNOWN_RECIPE, data, dust);
         }
@@ -100,7 +110,7 @@ public final class ReplicatorLogic {
             return new Queued(QueueResult.NOT_ENOUGH_ITEMS, data, dust);
         }
         List<ReplicatorJob> jobs = new ArrayList<>(data.jobs());
-        jobs.add(new ReplicatorJob(id, recipe.results(), recipe.cost(), items, body, 0, recipe.ticks()));
+        jobs.add(new ReplicatorJob(id, recipe.results(), recipe.cost(), items, body, 0, recipe.ticks()).withId(freshId(data.jobs(), idFrom)));
         return new Queued(QueueResult.QUEUED, data.withJobs(jobs), recipe.cost().takeFrom(dust));
     }
 
@@ -113,6 +123,64 @@ public final class ReplicatorLogic {
         ReplicatorJob removed = jobs.remove(index);
         // What it took that can't be read waits in the output's unread list, as saved, for its mod.
         return new Queued(QueueResult.QUEUED, data.withJobs(jobs).withUnreadItems(removed.unreadItems()), removed.paid().giveTo(dust, capacity));
+    }
+
+    /** {@code from}, or the next number up from it that is neither {@link ReplicatorJob#NO_ID} nor a job's id in {@code jobs}. */
+    public static int freshId(List<ReplicatorJob> jobs, int from) {
+        int id = from;
+        while (id == ReplicatorJob.NO_ID || has(jobs, id)) {
+            id++;
+        }
+        return id;
+    }
+
+    private static boolean has(List<ReplicatorJob> jobs, int id) {
+        for (ReplicatorJob job : jobs) {
+            if (job.id() == id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Where in {@code jobs} the job a screen's cancel or move named is now, or -1 when it is gone (i186): the job with {@code id} and
+     * {@code recipe}, wherever the queue has moved it (an id whose job makes something else names nothing). A job saved before jobs had ids
+     * is named by its place and recipe instead ({@code index} and {@code recipe}, the job the screen showed there): a click on a queue that
+     * has moved on finds nothing rather than the job behind it, unless that one makes the same thing. A click with no id never names a job
+     * that has one.
+     */
+    public static int named(List<ReplicatorJob> jobs, int index, ResourceLocation recipe, int id) {
+        if (id != ReplicatorJob.NO_ID) {
+            for (int i = 0; i < jobs.size(); i++) {
+                if (jobs.get(i).id() == id) {
+                    return jobs.get(i).recipe().equals(recipe) ? i : -1;
+                }
+            }
+            return -1;
+        }
+        return index >= 0 && index < jobs.size() && jobs.get(index).id() == ReplicatorJob.NO_ID && jobs.get(index).recipe().equals(recipe) ? index : -1;
+    }
+
+    /**
+     * Where a drag of {@code dragJob}, which the screen showed at {@code dragFrom} when the drag began, moves from when it is dropped on queue
+     * place {@code row}, as the screen holds the queue now ({@code jobs}); or -1 when there is nothing to send: the job has gone, it is the
+     * running job now, or it was dropped on its own row. The job is looked up where it is now ({@link #named}), so a queue that moved on
+     * during the drag is counted here once, and the server makes up only for what moved while the move was on its way ({@link #moveNamed}).
+     */
+    public static int dragged(List<ReplicatorJob> jobs, int dragFrom, ReplicatorJob dragJob, int row) {
+        int at = named(jobs, dragFrom, dragJob.recipe(), dragJob.id());
+        return at >= 1 && row != at ? at : -1;
+    }
+
+    /**
+     * Moves the job a screen named ({@link #named}) from {@code from}, where the screen saw it, to {@code to}. When the queue has moved on
+     * since, the target moves with it: a job that went up one place because the one ahead finished still goes where the player put it among
+     * the others. Returns {@code data} itself when the job is gone or nothing moves.
+     */
+    public static ReplicatorData moveNamed(ReplicatorData data, int from, int to, ResourceLocation recipe, int id) {
+        int at = named(data.jobs(), from, recipe, id);
+        return at < 0 ? data : reorder(data, at, Math.clamp((long) to + at - from, 0, data.jobs().size()));
     }
 
     /**
