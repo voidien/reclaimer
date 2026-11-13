@@ -33,7 +33,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Earth and endgame
 
-- (i009) **A Receiver's 16,384 SU is cheap (T14's measure):** a Quantum Receiver reaches it at 125 trusses, 6.25% of the shell, so four pylons on one Receiver need 25%. By then all 16 sectors are healed. Raising `earth.pylonStress` would make the Dyson Sphere matter more at the end.
 - (i010) **Printing on a preset Mech runs out of energy (T14's measure):** 3.3 cells a second lasts under a minute, then about 2. A pylon is about 28 minutes on a preset Mech, near two hours for four. A cheaper print, or printing as the Replicator charges, would close the gap with the 13 minutes the docs quote at full power.
 - (i011) **Climbing a pylon's shaft while looking up doesn't work (T14):** thrust follows the body's own up, so looking up and pressing Space pushes into the wall. It reads as a bug to anyone in a shaft.
 - (i043) **A later milestone for the Bio Engine:** nothing comes after Earthfall yet, so it has only a high price to hold it back.
