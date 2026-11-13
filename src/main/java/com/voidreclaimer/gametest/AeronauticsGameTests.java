@@ -2816,6 +2816,74 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1112n, the docked vessel's own computer hears of the dock: docking moves the Helm and its computer into the station, where
+     * CC starts the computer again with nothing listening. The end {@code approachDock docked} says where the Helm went
+     * ({@code getMovedTo}), a Helm stands there, and the first computer to call {@code listen()} on it within ten seconds is
+     * handed {@code vr_autopilot_done approachDock docked}; one that listens after it hears nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDockedVesselsComputerHearsOfTheDockWhenItListensAgain(GameTestHelper helper) {
+        aDockedEndWaitsForAListener(helper, new BlockPos(370_000, 200, 3_000), 5);
+    }
+
+    /** The same, with nobody listening for longer than the end is kept ({@code DOCKED_END_HELD_TICKS}): the computer hears nothing. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDockedEndIsNotKeptPastItsTime(GameTestHelper helper) {
+        aDockedEndWaitsForAListener(helper, new BlockPos(371_000, 200, 3_000), com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS + 2);
+    }
+
+    /** A computer listens to the docked Helm {@code after} ticks after the dock, and another a tick later. */
+    private static void aDockedEndWaitsForAListener(GameTestHelper helper, BlockPos pos, int after) {
+        boolean inTime = after <= com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS;
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] since = new int[1];
+        String[] found = new String[1];
+        var first = new CCPeripheralGameTests.TestComputer("back");
+        var second = new CCPeripheralGameTests.TestComputer("left");
+        approachDock(helper, pos, true, 700, said, kept, (rig, clamp) -> {
+            if (clamp == null || !clamp.isDocked() || found[0] != null && found[0].startsWith("no ")) {
+                return;
+            }
+            since[0]++;
+            if (since[0] != after && since[0] != after + 1) {
+                return;
+            }
+            BlockPos to = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> rig.ship().getUniqueId().equals(event.getShip())
+                    && com.voidreclaimer.api.event.HelmAutopilotEndedEvent.DOCKED.equals(event.getReason())).map(event -> event.getMovedTo())
+                    .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+            if (to == null) {
+                found[0] = "no docked end that says where the Helm went";
+            } else if (!(rig.space().getBlockEntity(to) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) || !clamp.holds(to)) {
+                found[0] = "no Helm of the docked vessel at " + to + ", where the end said it went";
+            } else if (since[0] == after) {
+                found[0] = "kept " + com.voidreclaimer.compat.cc.ListeningComputers.held(rig.space(), to) + " before, listening "
+                        + rig.peripheral().listen(helm, first);
+                found[0] += ", " + com.voidreclaimer.compat.cc.ListeningComputers.held(rig.space(), to) + " after";
+            } else {
+                rig.peripheral().listen(helm, second);
+                rig.peripheral().stopListening(helm, first);
+                rig.peripheral().stopListening(helm, second);
+            }
+        }, (docked, ended) -> {
+            String heard = CCPeripheralGameTests.describe(first);
+            if (!docked || !ended.equals(List.of("approachDock docked"))) {
+                helper.fail("the clamp took the ship " + docked + ", the game bus was told " + ended + "; " + said[1]);
+            } else if (!"kept 1 before, listening true, 0 after".equals(found[0])) {
+                helper.fail(after + " ticks after the dock: " + found[0] + " (" + since[0] + " ticks docked)");
+            } else if (inTime && !heard.equals("[[vr_autopilot_done, back, approachDock, docked]]")) {
+                helper.fail("the docked Helm's computer listened " + after + " ticks after the dock and heard " + heard);
+            } else if (!inTime && !first.events.isEmpty()) {
+                helper.fail("a computer that listened " + after + " ticks after the dock, past the time the end is kept, heard " + heard);
+            } else if (!second.events.isEmpty()) {
+                helper.fail("the end is handed over once; a second computer heard " + CCPeripheralGameTests.describe(second));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR I: a clamp with no redstone signal would not take the vessel, so {@code approachDock()} lines it up and waits
      * three blocks out, never touching: the command stands, nothing docks and no end is told.
      */

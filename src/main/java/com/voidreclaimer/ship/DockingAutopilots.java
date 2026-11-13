@@ -21,6 +21,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * or, under any other command, whichever did. The vessel's blocks are the station's from then, the Helm that flew it is gone from its
  * plot and the one on the station knows nothing of a script. So each Helm under a command says so here every tick, and a vessel docked
  * within {@link #FRESH} ticks of saying so, its Helm's script still holding a command, ends that command {@link Autopilot#DOCKED}.
+ * The end says where the Helm went ({@code HelmAutopilotEndedEvent.getMovedTo}, from {@code ShipDockedEvent.getLanding}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DockingAutopilots {
@@ -61,7 +62,8 @@ public final class DockingAutopilots {
             HelmBlockEntity.Script script = flying.helm().script();
             if (script != null && script.autopilot() != null && flying.level() == event.getLevel().dimension()
                     && event.getLevel().getGameTime() - flying.tick() <= FRESH) {
-                NeoForge.EVENT_BUS.post(new HelmAutopilotEndedEvent(event.getLevel(), entry.getKey().at(), event.getVessel(), script.autopilot().name(), Autopilot.DOCKED));
+                NeoForge.EVENT_BUS.post(new HelmAutopilotEndedEvent(event.getLevel(), entry.getKey().at(), event.getVessel(), script.autopilot().name(), Autopilot.DOCKED,
+                        event.getLanding(entry.getKey().at())));
             }
         }
     }
