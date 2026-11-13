@@ -81,6 +81,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:relic_kind` | Data component (id) | Which kind of logs a Data Core or Data Shard holds, an open id (`relic/RelicDesign`); nothing shows it until a log is decoded |
 | `void_reclaimer:helper_links` | Data component (`helper.HelperLinks`) | A Helper Drone item's source and destination |
 | `void_reclaimer:helper_battery` | Data component (Float, 0 to 1) | A Helper Drone item's battery as a share of full; absent means full (`helper/HelperBattery`) |
+| `void_reclaimer:helper_cargo` | Data component (`CustomData`) | A Helper Drone item's cargo that can't be read (a gone mod's item), as it was saved; the drone carries it again when set down |
 | `void_reclaimer:module` `collector` spec | Part of the module data component (`api.body.ModuleStats.Collector`) | On module items: `yield` (items per dust gathered), `energy_per_second`, `outputs` (dust kind id → item id). Run by `dust.Collectors` from `DustTicker` |
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
 | `void_reclaimer:modules/signal_mapper` | Item tag | Sensors that show coverage on a map on the HUD |
