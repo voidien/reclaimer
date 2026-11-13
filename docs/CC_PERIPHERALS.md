@@ -529,6 +529,15 @@ while true do
 end
 ```
 
+## Data cores and log shards as disks (`ArchiveMedia`)
+A data core or a log shard goes in a CC disk drive like any disk, with CC's `disk` peripheral: `disk.hasData`, `disk.getMountPath`, `disk.getLabel` (the item's name). The disk is read-only text, flat, one `README.txt` and one `log-NN.txt` for every log of the carrier's kind that the world's archive has decoded, in story order (`log-01.txt` first), each file the log's title, a blank line and its text. A log shows once a Monolith has decoded it, so the disk never says more than the Codex's Journal does. The README names the carrier and how many of its kind's logs are decoded (`Logs decoded: 2 of 5.`); a core with no kind says it carries no logs. The files are as the archive stood when the disk went into the drive: take it out and put it back to read a log decoded since.
+
+```lua
+local path = disk.getMountPath("right")
+for _, name in ipairs(fs.list(path)) do print(name) end
+print(fs.open(path .. "/log-01.txt", "r").readAll())
+```
+
 ## Heater (`HeaterPeripheral`)
 Read-only: fuel goes in through funnels and hoppers, power through Forge Energy cables.
 
