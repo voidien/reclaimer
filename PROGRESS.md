@@ -290,6 +290,11 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **The count goes back to 0 whenever the clamp is ready**, so a clamp that flickers (a redstone clock, a vessel that lines up and slips) never ends `not_ready`. The other choice: a count that only pauses.
 - **A renewal keeps the count.** A script that gives `approachDock()` again every few seconds still hears `not_ready` after 30 seconds in all. The other choice (a renewal starts again) would make the end unreachable for such scripts.
 - **600 ticks is a constant, not config** (`ApproachDock.NOT_READY_TICKS`). Say so if a server should set it.
+- **The Core Kit's price.** You said the Titan Core Kit's price rises by the second core. The kit gives three sections and no core: the core that unfolds on a neck comes only with the Titan shell (`Bodies.preset`). So I put the second core on the shell's price, as a Core Mk IV it takes as an item, and left the kit's price as it was. Other options: also raise the kit's price; or have the kit give a Core Mk IV too, at a higher price.
+- **A neck fitted by hand comes with an empty core mount.** The player fits a core; on a tier-4 Titan only a Mk IV goes in, as for the saucer. A half with an empty neck still separates, on the fallback store. Filling it with a free core when it is fitted would hand out a core each time a neck goes on. Other options: refuse to separate a half with no core; or refuse a neck until a core is fitted to it.
+- **An old Titan runs at tier 1 after it loads** (a Mk I in its neck, and the weakest core sets the tier) until a Mk IV replaces it; parts already on it keep working, but no new tier-2-or-higher part goes on. That follows your "a Mk I core" and "the weakest core". Other option: an old Titan gets a copy of its saucer's core instead (a free Mk IV).
+- **The neck is lighter by the second core's mass** (1.6, from 3 to 1.4), so a whole Titan keeps your 12 s half turn; a hand-built Titan whose neck has no core yet turns a little faster until one goes in. Other option: keep the neck at 3, and the Titan turns in about 12.4 s.
+- **How the Dyson Sphere adds to two cores:** weighted by each core's sunlight, so each gains what it would alone (you said only that the sunlight rates add up).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4691,6 +4696,32 @@ An `approachDock()` that came to a clamp which would not take the vessel (no red
 
 ## Two standing rules for player-facing text (2026-11-13)
 - The owner's briefing of 2026-11-13 ("go with your suggestions") approved two rules, now in `HANDOFF.md`'s Tests bullet: text a player reads that states a rule gets a test of that rule in the same PR; and a PR that adds or changes such text is looked at in the test client (the `client-test` skill) before it merges.
+
+## Debug: `core list` checks each row against the core really there (i111, 2026-11-12)
+The `core list` part of idea i111. Under each row of a player's Backup Core list, listed or waiting, the command now says what is really at the row's place (`debug/CoreRows`): it matches the core there; the dimension is not on this server; the place is not loaded; no Backup Core is there; or the core differs, each difference named (another core's id, a row with no id, another owner or none, other charges, another name). It reads what is loaded and loads nothing. A core aboard an unloaded ship reads "not loaded".
+
+- `command/ModCommands.listCores` prints the line under each row, as plain words like the other debug readouts (no lang key).
+- Nothing in `core/` changed. Listed in `docs/debug-commands.md`.
+
+**Tests:**
+- Unit, `CoreRowsTest`: a match, the three places that cannot be read, each difference, a row with no id.
+- GameTest, `BackupCoreGameTests.coreListSaysWhatIsReallyAtARowsPlace`: a placed core's row reads "matches the core there"; renamed through its saved tag, which tells no list, "DIFFERS" with the new name; given another owner the same way and removed, "NO Backup Core at that place" while the row stays.
+
+**Seen to fail** (`tools/fault.py`, cold), 4 of 4 caught: a verdict that always matches; a core read as no core; no core read as a match (all three by the GameTest); the charges never compared (`CoreRowsTest`).
+
+## Known issues
+- The check never loads a chunk, so a row far away always reads "not loaded".
+
+## A second core on the Titan's neck (i044, 2026-11-13)
+- The owner's answer of 2026-11-12 (row `n1112z-titan-two-cores`, "As proposed"): the neck takes a second core, so the drive half has its own once it separates. Built as `docs/design/body.md`, "Two cores in a Titan", says; its line leaves `docs/approved-ideas.md`.
+- `TITAN_NECK` has a core mount. `BodySplit` already moves modules by socket, and the drive half's core socket is the neck, so its core goes with it. `Bodies.preset(TITAN)` (the Titan shell, `/void_reclaimer body preset`, the showcase) puts a Mk IV on both.
+- `BodyStats`: the cores' energy capacities and sunlight rates add up; the Dyson share is weighted by each core's sunlight, so two cores gain from the Sphere what each would alone; the core tier is the weakest core's; no core keeps the fallback store (100) and tier 0. For every body with one core nothing changes.
+- `Links.split`: each half takes the share of the charge its store holds of both stores (was: the half's store over the whole's plus the half's, which counted the neck's core twice once it was in the whole).
+- Saves: `BodyData` has a `format` field, always written (1). A body saved without it gets a Core Mk I on each empty core mount of a Titan neck (socket type `titan_neck`) once, as it loads: an old Titan's neck, or a separated drive half's, whose core socket is the neck. A mount that a gone mod's core still holds, kept as saved, is left for that core. No other section is filled (the T14's review): an empty core mount elsewhere, as on a datapack section with two, held nothing before cores added up, and a Mk I there would drop the body to tier 1. Network sync is unchanged. `Links.split` gives nothing, not NaN, when both stores are 0 (a datapack core). `docs/design/extension-points.md` says cores add up.
+- The neck section is 1.6 lighter (3 to 1.4), a Core Mk IV's mass, so a whole Titan weighs what it did and keeps the owner's 12 s half turn (`TestScenesGameTests.theBuiltInBodiesTakeTheOwnersTimeToTurn` caught the extra core at 12.4 s).
+- The Titan shell takes a Core Mk IV as an item beside its three sections (all four `link.shellPrices` settings): it unfolds with two cores. The fee already sits at the most a body holds, so the core goes in as an item, as the sections do.
+- Tests: `BodyStatsTest.twoCoresAddUpAndTheWeakestSetsTheTier` and `twoCoresGainFromTheDysonSphereWhatEachWouldAlone`; GameTest `BodyGameTests.anOldTitanGetsACoreInItsNeckOnce` (old save: Mk I in the neck, written with the format; new save: an empty neck stays empty; a gone mod's core keeps its mount; two cores hold twice one; tier 1 after migration); `TitanSplitGameTests` checks the half's core and that each half keeps half a charge, and `aTitanWithAnEmptyNeckSeparatesOnTheFallbackStore` that a half with no core separates on the fallback store with each half keeping the same share; the migration test also checks that an empty core mount off a neck is not filled and that an old drive half gets its Mk I; `RemoteShellGameTests.theTitanShellTakesTheCoreSectionsAndAFeeABodyCanHold` checks the shell waits for the core.
+- Seen in the test client (2026-11-13): a Titan preset's Body tab shows the neck's Core Mk IV mount beside its two tool mounts, no overlaps; the Remote Shell: Titan recipe shows its four items (Saucer, Neck, Bridge, Core Mk IV) in one row.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

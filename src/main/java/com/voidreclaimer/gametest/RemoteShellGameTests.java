@@ -234,7 +234,10 @@ public final class RemoteShellGameTests {
         helper.succeed();
     }
 
-    /** Its parts cost more than any body holds, so it is paid in real sections and a fee a Titan can hold. */
+    /**
+     * Its parts cost more than any body holds, so it is paid in real sections and a fee a Titan can hold, and a Core Mk IV for the second
+     * core it unfolds with, on the neck.
+     */
     @GameTest(template = "empty")
     public static void theTitanShellTakesTheCoreSectionsAndAFeeABodyCanHold(GameTestHelper helper) {
         var recipe = helper.getLevel().getServer().getRecipeManager().byKey(VoidReclaimer.id("replicator/titan_shell_parts"));
@@ -261,7 +264,9 @@ public final class RemoteShellGameTests {
         player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_SAUCER.get()));
         player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_NECK.get()));
         player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_BRIDGE.get()));
-        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED, "not queued with the sections and the fee");
+        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "queued with no second core");
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK4.get()));
+        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED, "not queued with the sections, the core and the fee");
         helper.assertTrue(player.getInventory().isEmpty(), "the sections stayed");
         TestPlayers.remove(player);
         helper.succeed();

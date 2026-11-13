@@ -57,6 +57,40 @@ class BodyStatsTest {
         assertEquals(1.0, worn.mass(), 1e-6, "only the plating's mass: no core or thruster here");
     }
 
+    /** A Titan's two cores (the owner's answer, 2026-11-12): stores and sunlight add up, and the weakest core sets the tier. */
+    @Test
+    void twoCoresAddUpAndTheWeakestSetsTheTier() {
+        ModuleStats mk4 = ModuleStats.core(4, 1f, new ModuleStats.Core(1000f, 2f));
+        BodyStats both = drone(List.of(mk4, CORE_MK1, THRUSTER_MK1));
+        assertEquals(1100f, both.energyCapacity(), 1e-3);
+        assertEquals(3f, both.solarRate(), 1e-6);
+        assertEquals(1, both.coreTier(), "the weaker core");
+        assertEquals(1, drone(List.of(CORE_MK1, mk4, THRUSTER_MK1)).coreTier(), "the weaker core, met first");
+        assertEquals(4, drone(List.of(mk4, THRUSTER_MK1)).coreTier());
+        assertEquals(4, drone(List.of(mk4, mk4, THRUSTER_MK1)).coreTier());
+        assertEquals(2000f, drone(List.of(mk4, mk4, THRUSTER_MK1)).energyCapacity(), 1e-3);
+
+        BodyStats none = drone(List.of(THRUSTER_MK1));
+        assertEquals(BodyStats.NO_CORE_CAPACITY, none.energyCapacity());
+        assertEquals(1f, none.solarRate());
+        assertEquals(0, none.coreTier());
+    }
+
+    /** The Dyson Sphere adds to each core what it would alone: the share is weighted by each core's sunlight. */
+    @Test
+    void twoCoresGainFromTheDysonSphereWhatEachWouldAlone() {
+        ModuleStats solar = ModuleStats.core(3, 0.5f, new ModuleStats.Core(200f, 1f, 0.5f));
+        ModuleStats plain = ModuleStats.core(3, 0.5f, new ModuleStats.Core(400f, 3f, 0f));
+        BodyStats both = drone(List.of(solar, plain, THRUSTER_MK1));
+        assertEquals(4f, both.solarRate(), 1e-6);
+        assertEquals(0.125f, both.dysonSolar(), 1e-6);
+        for (int tier = 0; tier <= 4; tier++) {
+            float alone = 1f * (1f + 0.5f * tier) + 3f * (1f + 0f * tier);
+            assertEquals(alone, both.solarRate() * (1f + both.dysonSolar() * tier), 1e-5, "Dyson tier " + tier);
+        }
+        assertEquals(0.5f, drone(List.of(solar, THRUSTER_MK1)).dysonSolar(), 1e-6, "one core keeps its own share");
+    }
+
     @Test
     void aWornOutBodyStillCarriesItselfAndGathers() {
         List<BodyStats.Installed<SectionStats>> sections = DRONE_SECTIONS.stream().map(section -> new BodyStats.Installed<>(section, 0f)).toList();
