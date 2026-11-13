@@ -946,6 +946,90 @@ public final class StationGameTests {
     }
 
     /**
+     * {@code debug clamp} and {@code debug dock on} / {@code off} (i111, i169) on a real station: the clamp reads empty, then holds the visitor it was told
+     * to take with every block in its ship's plot, then reads empty again once told to let go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theClampReadoutFollowsADocking(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(121_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("ClampRead");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    String name = "vr_test_" + pos.getX();
+                    var visitor = shipNamed(space, name);
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, "ClampRead");
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        String empty = clampLine(command(server, space, pos, "void_reclaimer debug clamp"), "ClampRead");
+                        String took = String.join(" ", command(server, space, pos, "void_reclaimer debug dock on"));
+                        String holding = clampLine(command(server, space, pos, "void_reclaimer debug clamp"), "ClampRead");
+                        String let = String.join(" ", command(server, space, pos, "void_reclaimer debug dock off"));
+                        String after = clampLine(command(server, space, pos, "void_reclaimer debug clamp"), "ClampRead");
+                        remove(server, space, pos, "ClampRead");
+                        if (shipNamed(space, name) != null) {
+                            remove(server, space, pos, name);
+                        }
+                        helper.assertTrue(empty.endsWith("empty (idle)"), "before: " + empty);
+                        helper.assertTrue(took.endsWith("was told to dock: docked"), "told to dock: " + took);
+                        helper.assertTrue(holding.contains("holds \"" + name + "\", 3 blocks, all in its ship's plot, lets go on use"), "holding: " + holding);
+                        helper.assertTrue(let.endsWith("was told to let go: let its ship go"), "told to let go: " + let);
+                        helper.assertTrue(after.endsWith("empty (let its ship go)"), "after: " + after);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** {@code debug clamp} and {@code debug dock on} for a clamp that sits on no ship: the readout says so, and docking answers that it cannot. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aClampOnNoShipSaysSoInTheReadout(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(121_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            BlockPos farther = pos.south(6);
+            command(server, space, pos, "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " void_reclaimer:docking_clamp[facing=south]");
+            command(server, space, pos, "setblock " + farther.getX() + " " + farther.getY() + " " + farther.getZ() + " void_reclaimer:docking_clamp[facing=north]");
+            List<String> readout = command(server, space, pos, "void_reclaimer debug clamp");
+            String took = String.join(" ", command(server, space, pos, "void_reclaimer debug dock on"));
+            space.removeBlock(pos, false);
+            space.removeBlock(farther, false);
+            helper.assertTrue(readout.size() >= 3 && readout.get(0).endsWith(" Docking Clamps loaded in this level, nearest first"), "the readout: " + readout);
+            helper.assertTrue(readout.get(1).startsWith("  on no ship: clamp at " + pos.toShortString() + " facing south, 0 blocks away, unpowered, face clear: ")
+                    && readout.get(1).endsWith("empty (idle)"), "its first line: " + readout.get(1));
+            helper.assertTrue(readout.get(2).contains("clamp at " + farther.toShortString() + " facing north, 6 blocks away"), "its second line: " + readout.get(2));
+            helper.assertTrue(took.startsWith("The clamp at " + pos.toShortString() + ", 0 blocks away, was told to dock: on no ship, so it cannot dock"),
+                    "told to dock: " + took);
+            helper.succeed();
+        });
+    }
+
+    /** The line of a {@code debug clamp} readout for the clamp aboard {@code ship}, or "" when it has none. */
+    private static String clampLine(List<String> readout, String ship) {
+        return readout.stream().filter(line -> line.contains(ship + ": clamp at")).findFirst().map(String::strip).orElse("");
+    }
+
+    /**
      * A clamp tells the game bus of a ship docked and of a ship let go ({@code ShipDockedEvent}, {@code ShipUndockedEvent}): once each,
      * with the clamp, the station, the ship and its name; a clamp that finds no ship tells nothing; and a clamp broken while it holds a
      * ship tells of the ship it let go a tick later.
