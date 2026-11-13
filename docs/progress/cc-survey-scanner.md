@@ -6,6 +6,7 @@ The CC track's Survey Scanner: a plain block (the `new-block` skill) whose perip
 - **`OreProspector.survey(level, from, range, limit)`** (new): every `#void_reclaimer:prospected` block in reach nearest first, up to `limit`. A bounded max-heap keeps the nearest `limit`; sections are visited nearest first and the visit stops at the first section lying no nearer than the farthest kept, so a long list in a small cluster opens few sections. The module's own `scan` is untouched.
 - **Config:** `surveyLimit` (64, 1 to 512) in the asteroid group beside `prospectorRange`.
 - Tests: `CCSurveyScannerGameTests.aSurveyScannerListsEveryOreInReachNearestFirst` (the peripheral through CC's capability, four ore blocks of three kinds, two of the same kind both listed, plain rock not listed, the order and offsets and distances, the limit keeping the nearest, the range cutting, and a mined ore gone).
+- Fault checks (`tools/fault.py`, 4 of 4 caught by `CCSurveyScannerGameTests`): the survey keeping the farthest ore instead of the nearest, the range cut loosened, the capability registering the Sky Sensor's peripheral in the scanner's place, and `getLimit` returning 1.
 - Docs: `docs/CC_PERIPHERALS.md` ("Survey Scanner"), the item's line in `docs/design/ships-and-stations.md`, `docs/art/ASSETS.md` and `assets.csv` (the placeholder texture).
 
 ### Decisions pending (for the owner; defaults taken alone)
