@@ -255,6 +255,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A general "the block moved" hand-over in `ListeningComputers`**: an undock moves the Helm and restarts its computer too, so a script flying out hears nothing of `vr_undocked` either. `hold` now makes that a few lines for `ShipUndockedEvent`.
 - **`getApproach()` could say why the clamp is not ready** (`reason = "no_signal" | "blocked" | "misaligned"`), so a script that hears `not_ready` can tell the player what to fix. The clamp already knows which check failed.
 - **`getAutopilot()` could carry `waited`** for `approachDock`, the ticks counted so far, so a script can show a countdown.
+- (From the T14's Titan review) A debug `body migrate-preview <player>` that says what loading a body of an older format would change (for the Titan: which neck gets a Core Mk I), before a save is opened for real.
+- (From the T14's Titan review) The Titan shell's recipe could take a `#void_reclaimer:tier4_cores` tag instead of the Core Mk IV item, so an addon's tier 4 core works too (extensibility rule 3).
+- (From the T14's Titan review) Now that the shell takes a Core Mk IV, the "cheap" `shellPrices` fee could drop by about one core's metallic cost, so the shell's total price stays where it was.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -295,6 +298,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **An old Titan runs at tier 1 after it loads** (a Mk I in its neck, and the weakest core sets the tier) until a Mk IV replaces it; parts already on it keep working, but no new tier-2-or-higher part goes on. That follows your "a Mk I core" and "the weakest core". Other option: an old Titan gets a copy of its saucer's core instead (a free Mk IV).
 - **The neck is lighter by the second core's mass** (1.6, from 3 to 1.4), so a whole Titan keeps your 12 s half turn; a hand-built Titan whose neck has no core yet turns a little faster until one goes in. Other option: keep the neck at 3, and the Titan turns in about 12.4 s.
 - **How the Dyson Sphere adds to two cores:** weighted by each core's sunlight, so each gains what it would alone (you said only that the sunlight rates add up).
+None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4722,6 +4726,22 @@ The `core list` part of idea i111. Under each row of a player's Backup Core list
 - The Titan shell takes a Core Mk IV as an item beside its three sections (all four `link.shellPrices` settings): it unfolds with two cores. The fee already sits at the most a body holds, so the core goes in as an item, as the sections do.
 - Tests: `BodyStatsTest.twoCoresAddUpAndTheWeakestSetsTheTier` and `twoCoresGainFromTheDysonSphereWhatEachWouldAlone`; GameTest `BodyGameTests.anOldTitanGetsACoreInItsNeckOnce` (old save: Mk I in the neck, written with the format; new save: an empty neck stays empty; a gone mod's core keeps its mount; two cores hold twice one; tier 1 after migration); `TitanSplitGameTests` checks the half's core and that each half keeps half a charge, and `aTitanWithAnEmptyNeckSeparatesOnTheFallbackStore` that a half with no core separates on the fallback store with each half keeping the same share; the migration test also checks that an empty core mount off a neck is not filled and that an old drive half gets its Mk I; `RemoteShellGameTests.theTitanShellTakesTheCoreSectionsAndAFeeABodyCanHold` checks the shell waits for the core.
 - Seen in the test client (2026-11-13): a Titan preset's Body tab shows the neck's Core Mk IV mount beside its two tool mounts, no overlaps; the Remote Shell: Titan recipe shows its four items (Saucer, Neck, Bridge, Core Mk IV) in one row.
+
+## Full CI green after the Titan's second core; two backlog lines were already done (2026-11-13)
+- The full CI ran on `main` at d2f2219a (titan-neck-core, i044, which changed saved data, so it was due at once): green in 852 s on the Omen, every step `ok`. `HANDOFF.md`'s "last ran on" line names the run, and its counter is 1: the T14's i115 restart pair (fed4427c) landed after it, which makes the next full CI due at once; the T14 runs that one.
+- The T14 found two "Build it" lines already done, and the Omen checked them: i109 (`Ships.inPlots`, `worldCentre` and `inWorld` are the helper; the Relay, the Tether Anchor and the Backup Core each have a test on a station) and i110 (the Relay, Monolith and Pylon re-note every second, the Backup Core relists itself once its owner is online, and the Spire re-notes in `onLoad`). Both lines leave `docs/approved-ideas.md`.
+
+## Tests: a railgun restart pair for a crate that crashed beside a Catcher (i115, 2026-11-13)
+Idea i115, "crate crashed beside a Catcher, Catcher then charged, reload". The pair is `RestartGameTests.aCrateThatCrashedBesideACatcherIsNotCaughtOnceItIsChargedBeforeRestart` and `...AfterRestart`, and it is in `build.yml`'s `restart:` list as `aCrateThatCrashedBesideACatcherIsNotCaughtOnceItIsCharged`. Tests only: no game code changed.
+
+`aCrateThatCameDownIsNotCaughtAgain` already covers a crate that came down on an empty spot and a charged Catcher placed there afterwards. This one has the Catcher there when the crate arrives: it holds too little charge (`RailgunCatcherBlockEntity.take` refuses), so `RailgunFlights.arrive` crashes the crate above it, and only then is the Catcher charged. The level and its data are written, the JVM ends, and after the restart the flight is read back as on its way and arrives again. The Catcher, which came back charged, must not take the crate as well:
+- Before: a Catcher with no charge is there; the crate comes down as one `CargoCrate` and the Catcher holds nothing; the Catcher is charged; everything is saved; `RestartTests.crash()`.
+- After: the flight arrives again; there is still one crate (a load of 1) and the Catcher holds no diamonds, and it did come back charged (so it could have taken it).
+
+**Seen to fail** (`tools/fault.py`, restart): two faults, two caught: the early return in `RailgunFlights.arrive` for a crate of the flight's id already there taken out (the After test: "the Catcher took it as well: 9 diamonds"), and the Catcher's charge check taken out of `take` (the Before test: it came down as 0 crates).
+
+## Known issues
+- The pair covers a Catcher that was short of charge. A Catcher that was full (`fits` false) takes the same path in `arrive`, and is not run separately.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
