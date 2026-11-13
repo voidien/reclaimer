@@ -74,7 +74,7 @@ public final class StationGameTests {
      * A Station Anchor assembles its platform as a Station Core does, but no more blocks than its own limit
      * ({@code station.anchorMaxBlocks}, set to 3 here for a 4-block platform), and the station is listed with the anchor's speed.
      */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "anchor_max_blocks")
     public static void aStationAnchorAssemblesItsPlatformUpToItsSize(GameTestHelper helper) {
         BlockPos pos = new BlockPos(115_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
@@ -118,7 +118,7 @@ public final class StationGameTests {
      * UI 6.1: the check counts what a Station Core would gather and changes nothing; past the limit it says where the fill stopped,
      * and assembling still does what the check said.
      */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "station_max_blocks")
     public static void aStationPreviewCountsWhatItWouldGather(GameTestHelper helper) {
         BlockPos pos = new BlockPos(117_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();

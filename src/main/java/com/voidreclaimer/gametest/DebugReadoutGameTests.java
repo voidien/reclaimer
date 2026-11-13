@@ -69,7 +69,7 @@ public final class DebugReadoutGameTests {
     }
 
     /** {@code debug held} reads a held pig's hold (its ship, face and standing) and says a free one isn't held. */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "hold_bodies_on")
     public static void debugHeldReadsAHold(GameTestHelper helper) {
         BlockPos pos = new BlockPos(324_800, 230, 3_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
