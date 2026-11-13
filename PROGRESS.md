@@ -678,6 +678,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - None.
 - None.
 - The waiting line's words ("Not on your list: waiting for a slot (place N in line), as 3 cores are listed") and the three CC names are mine (default). Also on the Running page (`n1112z-core-waiting-line`).
+- 6,000 is my default for the pad's buffer (the smallest round number that holds one drone's trip). Also on the Running page (`n1112z-pad-buffer`).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4962,6 +4963,10 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - CC: the Backup Core's peripheral gains `isListed()` (on its owner's list, the cores the death screen offers), `isWaiting()` and `getWaitingPlace()` (counting from 1, 0 when it is not waiting); `docs/CC_PERIPHERALS.md` and `docs/design/replicator-and-tools.md` say so.
 - Tests: `BackupCoreWaitingTest` (the place by the core's id, a listed core's 0, the next moving up), the existing `aFourthCoreWaitsAndJoinsWhenASlotFrees` GameTest now also waits for the place, reads the goggle lines, the update tag and the peripheral of the waiting core and of a listed one, and checks that it clears once the fourth core joins; `theSpawnAndTravelBlocksArePeripherals` checks the three new functions exist and answer for an unplaced core. 9 faults caught, from the place counted from 0 to the place missing from the update tag.
 - Not seen in a running game: the line on a real client's goggles and Jade box (its words and colour are one line of lang and one style; `TranslationKeysTest` keeps the key translated).
+
+## A Charging Pad holds enough to charge one drone: the buffer default is 6,000 FE (i012; 2026-11-12)
+- The T14 measured that a pad's 4,000 FE won't fill one drone from where it goes home (20%) to where it goes back to work (90%): that trip costs about 5,600 FE, so a pad that is not fed, on a base the sun can't reach, gave up partway. `helper.padFeBuffer` now defaults to 6,000, the smallest round number that holds the whole trip at the defaults. A config file written before this keeps its 4,000 until its `padFeBuffer` line is deleted (the config's tooltip says "Default: 6000").
+- `ChargingPadDefaultsTest` works the trip out from the other defaults (70% of a 2,400 battery is 1,680 charge, at 3 a tick for 560 ticks, at 10 Forge Energy a tick: 5,600) and says the buffer holds it. If someone changes one of those defaults, it fails and says what a pad should hold now. 3 faults caught (the buffer back to 4,000, the charge rate, the share a drone goes back to work at).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
