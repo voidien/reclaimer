@@ -235,7 +235,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.IRIS_HATCH.get(), "Iris Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.WIRED_HULL_PLATE.get(), "Wired Hull Plate");
-        add("message.void_reclaimer.wired_plate.energy", "Wired Hull Plate: %s / %s FE, hands on up to %s FE a step to each neighbour");
+        add(ModItems.WIRED_CONDUIT.get(), "Wired Conduit");
+        add("message.void_reclaimer.wired_plate.energy", "%s: %s / %s FE, hands on up to %s FE a step to each neighbour");
         add("goggles.void_reclaimer.wired_plate.rate", "Hands on up to %s FE a step"); 
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
@@ -1927,6 +1928,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_hatch", "Two steel hatches for a floor, a ceiling or a wall. They open by hand, by redstone, or from a computer. Six plates make two.");
         add("replicator.void_reclaimer.description.sliding_hatch", "Two steel panels that slide aside, on a floor, a ceiling or a wall. Touching ones facing the same way join into one door, up to 16 by 16, wide enough for a shuttle. They open by hand, by redstone, or from a computer.");
         add("replicator.void_reclaimer.description.iris_hatch", "Four iris segments. Lay them in a square on a floor, a ceiling or a wall, from one block up to 16 by 16, and they are one iris whose blades draw back from the middle until the whole square is clear, wide enough for a shuttle. They open by hand, by redstone, or from a computer, partway too.");
+        add("replicator.void_reclaimer.description.wired_conduit", "Eight thin conduits that carry Forge Energy as a wired hull plate does, in a pipe the width of a post. It bends and branches to every plate, lamp, Relay or battery it touches, so a cable at one end can light a lamp through a gap a plate would not fit. It carries power and never drains a machine.");
         add("replicator.void_reclaimer.description.wired_hull_plate", "Four hull plates with a wire in them. Forge Energy put into one from any side runs on through the plates it touches and into any lamp, Relay or battery that touches them, so one cable lights a whole hull. It carries power and never drains a machine.");
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a vessel, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");

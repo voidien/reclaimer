@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:wired_conduit",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.25
+  }
+}
