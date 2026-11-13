@@ -3,7 +3,8 @@
 
 Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never conflict over the same spot in PROGRESS.md.
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
-their bullets to those sections of PROGRESS.md, less a bare "- None."; every other section goes in before "## Phases".
+their bullets to those sections of PROGRESS.md, less a bare "- None." or "None." (and a fold drops any such line already
+in the list); every other section goes in before "## Phases".
 Files fold in name order.
 """
 import pathlib
@@ -11,6 +12,8 @@ import sys
 
 PHASES = "## Phases"
 LISTS = ("## Ideas for the owner", "## Decisions pending (for the owner)")
+# A note with nothing to ask says "- None." (or "None."): that says nothing in the list (owner, 2026-11-13).
+NONE = ("- None.", "- None", "None.", "None")
 
 
 def sections(text):
@@ -27,11 +30,15 @@ def sections(text):
 
 
 def add_to_list(lines, heading, bullets):
-    """Puts bullets at the end of the named section, before the blank line that closes it."""
+    """Puts bullets at the end of the named section, before the blank line that closes it, and drops the section's bare
+    "None." lines, which earlier folds let in."""
     start = lines.index(heading)
     end = start + 1
     while end < len(lines) and not lines[end].startswith("## "):
         end += 1
+    kept = [line for line in lines[start + 1:end] if line.strip() not in NONE]
+    lines[start + 1:end] = kept
+    end = start + 1 + len(kept)
     while lines[end - 1].strip() == "":
         end -= 1
     lines[end:end] = bullets
@@ -47,8 +54,7 @@ def fold(progress, fragments):
             while body and not body[0].strip():
                 body.pop(0)
             if heading in LISTS:
-                # A note with nothing to ask says "- None.": that says nothing in the list (owner, 2026-11-13).
-                body = [line for line in body if line.strip() not in ("- None.", "- None")]
+                body = [line for line in body if line.strip() not in NONE]
                 if body:
                     add_to_list(lines, heading, body)
             else:
