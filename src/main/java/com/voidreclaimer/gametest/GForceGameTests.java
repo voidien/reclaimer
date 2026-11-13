@@ -4,6 +4,9 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyCrash;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.GForceBodyHarm;
+import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.GForce;
@@ -11,8 +14,11 @@ import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.network.GForceStatePayload;
+import com.voidreclaimer.network.HeldMovePayload;
+import com.voidreclaimer.space.hold.Holds;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -28,8 +34,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
-/** The G-force meter (G-force, step 2): what it reads for a mob, a crash and an entity type in the tag. Nothing is hurt yet. */
+/**
+ * The G-force meter (G-force, step 2): what it reads for a mob, a crash and an entity type in the tag; and what it does to a player's body
+ * over a limit (step 3a): the frame wears first, then the other sections, then health.
+ */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class GForceGameTests {
@@ -87,11 +97,13 @@ public final class GForceGameTests {
             GForceMeter.tick(player);
             GForceTrack track = GForceMeter.track(player);
             double reading = track.reading();
+            double motion = track.motion();
             boolean measured = track.measured();
             GForceMeter.tick(player);
             double after = track.reading();
             TestPlayers.remove(player);
             helper.assertTrue(player.getHealth() == health, "a hit at 4 blocks a second hurt");
+            helper.assertTrue(motion == 0.0, "a hit read " + motion + " g as motion: the harm would charge a crash twice");
             helper.assertTrue(Math.abs(reading - GForce.impact(0.2)) < 1e-6, "a hit at 4 blocks a second read " + reading + " g, not " + GForce.impact(0.2));
             helper.assertTrue(!measured, "a body its client flies was measured on the server");
             helper.assertTrue(after == 0.0, "the hit read again the tick after: " + after + " g");
@@ -226,6 +238,280 @@ public final class GForceGameTests {
             helper.assertTrue(all.size() > pulled, "a climbing load was not told");
             GForceStatePayload last = (GForceStatePayload) all.get(all.size() - 1);
             helper.assertTrue(last.load() > 0f && last.load() < 2.0f, "the HUD was told a load of " + last.load() + " g after six ticks at 2");
+            helper.succeed();
+        });
+    }
+
+    /** {@code ticks} hits of 40 g in a row: the held load climbs past the 10 g limit in about 12 ticks. Nothing moves the body. */
+    private static GForceTrack overload(ServerPlayer player, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            GForceMeter.impact(player, GForce.speedForImpact(40.0));
+            GForceMeter.tick(player);
+        }
+        return GForceMeter.track(player);
+    }
+
+    /** A survival Ship body at full health in deep space, its spawn grace over. */
+    private static ServerPlayer shipBody(GameTestHelper helper, BlockPos pos) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+        player.setHealth(player.getMaxHealth());
+        TestPlayers.endSpawnProtection(player);
+        player.invulnerableTime = 0;
+        return player;
+    }
+
+    /**
+     * A held load over the limit wears the body's frame, its core section, while it has room, and nothing else: no other section, no health.
+     * 30 ticks at 40 g take about 0.29 of its health in all, under the frame's room of half its condition.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLoadOverTheHeldLimitWearsTheFrameFirst(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(486_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = shipBody(helper, pos);
+            try {
+                float health = player.getHealth();
+                GForceTrack track = overload(player, 30);
+                BodyData body = Bodies.data(player);
+                helper.assertTrue(track.load() > Config.GFORCE_HELD_LIMIT.get(), "30 ticks of 40 g left a load of only " + track.load() + " g");
+                float frame = Wear.condition(body.core());
+                helper.assertTrue(frame < 0.9f, "a load of " + track.load() + " g wore the frame only to " + frame);
+                body.sections().forEach((socket, section) -> helper.assertTrue(socket.equals(body.coreSocket()) || Wear.condition(section) == 1f,
+                        "the frame had room, yet " + socket + " wore to " + Wear.condition(section)));
+                helper.assertTrue(player.getHealth() == health, "the frame had room, yet health went from " + health + " to " + player.getHealth());
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Harm past what the frame has room for goes to the other sections, and past theirs to health, as a share of it under the plating. No
+     * section wears below half its condition, where it would start to lose effect and the body health without a hurt.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void harmPastTheFrameWearsTheOtherSectionsThenHurts(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(487_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = shipBody(helper, pos);
+            try {
+                BodyData body = Bodies.data(player);
+                BodyData worn = body;
+                for (String socket : body.sections().keySet()) {
+                    worn = worn.withSection(socket, Wear.withCondition(body.section(socket), 0.8f));
+                }
+                Bodies.store(player, worn);
+                GForceMeter.tick(player);
+                GForceTrack track = GForceMeter.track(player);
+                GForceBodyHarm.harm(player, track, 0.1);
+                BodyData first = Bodies.data(player);
+                helper.assertTrue(Wear.condition(first.core()) < 0.8f, "a tenth of harm did not wear the frame: " + Wear.condition(first.core()));
+                first.sections().forEach((socket, section) -> helper.assertTrue(socket.equals(first.coreSocket()) || Wear.condition(section) == 0.8f,
+                        "the frame had room, yet " + socket + " wore to " + Wear.condition(section)));
+                // What the frame took of a tenth says how much of each amount it takes: its room is then what takes it down to half.
+                float frameNow = Wear.condition(first.core());
+                double rate = (0.8f - frameNow) / 0.1;
+                double frameRoom = Wear.room(player, first.coreSocket());
+                helper.assertTrue(Math.abs(frameRoom - (frameNow - Wear.FULL_EFFECT) / rate) < 0.01,
+                        "a frame at " + frameNow + " that takes " + rate + " of each amount has room for " + frameRoom + ", not what takes it to half");
+                double rooms = 0.0;
+                for (String socket : first.sections().keySet()) {
+                    rooms += Wear.room(player, socket);
+                }
+                float health = player.getHealth();
+                float spared = Bodies.healthUnderPlating(player);
+                GForceBodyHarm.harm(player, track, rooms + 0.25);
+                GForceBodyHarm.pay(player, track);
+                BodyData after = Bodies.data(player);
+                after.sections().forEach((socket, section) -> helper.assertTrue(Math.abs(Wear.condition(section) - Wear.FULL_EFFECT) < 0.01f,
+                        "harm past every section's room left " + socket + " at " + Wear.condition(section) + ", not " + Wear.FULL_EFFECT));
+                float expected = health - 0.25f * spared;
+                helper.assertTrue(Math.abs(player.getHealth() - expected) < 0.01f,
+                        "harm a quarter past every section's room left health at " + player.getHealth() + ", not " + expected);
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A listener of GForceEvent can spare a body (the GameTest listener cancels it for a tagged player): nothing wears, nothing hurts. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGForceEventCanSpareABody(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(488_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = shipBody(helper, pos);
+            try {
+                player.addTag(TestEventListeners.NO_G_FORCE);
+                float health = player.getHealth();
+                GForceTrack track = overload(player, 40);
+                float frame = Wear.condition(Bodies.data(player).core());
+                helper.assertTrue(track.load() > Config.GFORCE_HELD_LIMIT.get(), "40 ticks of 40 g left a load of only " + track.load() + " g");
+                helper.assertTrue(frame == 1f, "a cancelled GForceEvent still wore the frame to " + frame);
+                helper.assertTrue(player.getHealth() == health, "a cancelled GForceEvent still hurt");
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A seated body flung 15 blocks in one tick (187.5 g) is harmed at once, over the instant limit, and wears its frame; a crash's spike as
+     * big is not, as a crash still hurts by its own rule until it is folded in (G-force, step 3a).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSeatedBodyFlungPastTheInstantLimitWearsItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(489_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = shipBody(helper, pos);
+            ArmorStand seat = new ArmorStand(EntityType.ARMOR_STAND, level);
+            try {
+                seat.setNoGravity(true);
+                seat.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                level.addFreshEntity(seat);
+                helper.assertTrue(player.startRiding(seat, true), "the body should sit on the stand");
+                for (int tick = 0; tick < 3; tick++) {
+                    GForceMeter.tick(player);
+                }
+                GForceMeter.impact(player, GForce.speedForImpact(187.5));
+                GForceMeter.tick(player);
+                GForceTrack track = GForceMeter.track(player);
+                float afterHit = Wear.condition(Bodies.data(player).core());
+                helper.assertTrue(track.reading() > 180.0, "the crash's spike read " + track.reading() + " g");
+                helper.assertTrue(afterHit == 1f, "a crash's spike wore the frame to " + afterHit + ": a crash would be charged twice");
+                player.setPos(player.getX() + 15.0, player.getY(), player.getZ());
+                GForceMeter.tick(player);
+                float flung = Wear.condition(Bodies.data(player).core());
+                helper.assertTrue(track.motion() > 180.0, "a fling of 15 blocks in a tick read " + track.motion() + " g");
+                helper.assertTrue(flung < 1f, "a fling at " + track.motion() + " g did not wear the frame");
+            } finally {
+                seat.discard();
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+    /** A listener of GForceEvent can change the harm (the GameTest listener sets a tenth for a tagged player): a fling takes just that. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGForceEventCanSetTheHarm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(490_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = shipBody(helper, pos);
+            ArmorStand seat = new ArmorStand(EntityType.ARMOR_STAND, level);
+            try {
+                player.addTag(TestEventListeners.G_FORCE_TENTH);
+                seat.setNoGravity(true);
+                seat.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                level.addFreshEntity(seat);
+                helper.assertTrue(player.startRiding(seat, true), "the body should sit on the stand");
+                for (int tick = 0; tick < 3; tick++) {
+                    GForceMeter.tick(player);
+                }
+                String frame = Bodies.data(player).coreSocket();
+                float before = Wear.room(player, frame);
+                player.setPos(player.getX() + 15.0, player.getY(), player.getZ());
+                GForceMeter.tick(player);
+                GForceTrack track = GForceMeter.track(player);
+                float took = before - Wear.room(player, frame);
+                helper.assertTrue(track.motion() > 180.0, "a fling of 15 blocks in a tick read " + track.motion() + " g");
+                helper.assertTrue(Math.abs(took - 0.1f) < 0.005f, "a harm set to a tenth took " + took + " of the frame's room");
+            } finally {
+                seat.discard();
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+    /**
+     * A held player's moves come from its client, one a tick; after a server hitch they come bunched, two in one tick and none in the next,
+     * which read as a jolt of several g that never happened. The meter reads nothing across such ticks, and reads again after.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "gforce_held")
+    public static void aHeldPlayersBunchedMovesReadAsNoJolt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(491_000, 230, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.world(deck.local(-1.5, 0.0, -3.5));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, start.x, start.y, start.z);
+                try {
+                    Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                    Holds.takeMoves(player);
+                    Vec3 along = new Vec3(0.0, 0.0, 0.175);
+                    int[] step = {0};
+                    Runnable move = () -> {
+                        step[0]++;
+                        Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, deck.local(-1.5, 0.0, -3.5 + step[0] * 0.175), along));
+                    };
+                    GForceTrack track = GForceMeter.track(player);
+                    for (int tick = 0; tick < 6; tick++) {
+                        move.run();
+                        GForceMeter.tick(player);
+                    }
+                    double steady = track.reading();
+                    boolean measured = track.measured();
+                    // Two moves in one tick, none in the next, then one a tick again.
+                    move.run();
+                    move.run();
+                    GForceMeter.tick(player);
+                    double bunched = track.reading();
+                    GForceMeter.tick(player);
+                    double gap = track.reading();
+                    double after = 0.0;
+                    for (int tick = 0; tick < 3; tick++) {
+                        move.run();
+                        GForceMeter.tick(player);
+                        after = Math.max(after, track.reading());
+                    }
+                    // It stops dead: 0.175 blocks a tick lost in one tick, 2.19 g, read as ever.
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, deck.local(-1.5, 0.0, -3.5 + step[0] * 0.175), Vec3.ZERO));
+                    GForceMeter.tick(player);
+                    double stop = track.reading();
+                    String facts = String.format(java.util.Locale.ROOT, "walking %.3f g (measured %s), two moves in a tick %.3f g, none %.3f g, after %.3f g, a stop %.3f g",
+                            steady, measured, bunched, gap, after, stop);
+                    helper.assertTrue(measured && steady < 0.5, "a steady walk did not read steady: " + facts);
+                    helper.assertTrue(bunched < 0.5 && gap < 0.5 && after < 0.5, "bunched moves read as a jolt: " + facts);
+                    helper.assertTrue(Math.abs(stop - 0.175 / GForce.G) < 0.1, "the meter did not read again after the bunch: " + facts);
+                } finally {
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+                helper.succeed();
+            });
+        });
+    }
+    /**
+     * A crash a listener calls off (BodyCrashEvent; the GameTest listener cancels it for a tagged player) reads nothing on the meter, so
+     * it builds no load that would harm the body after; the same crash let through reads as ever.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrashCalledOffReadsNothing(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(492_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = shipBody(helper, pos);
+            try {
+                player.addTag(TestEventListeners.NO_CRASH);
+                GForceMeter.tick(player);
+                BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.5));
+                GForceMeter.tick(player);
+                GForceTrack track = GForceMeter.track(player);
+                double calledOff = track.reading();
+                player.removeTag(TestEventListeners.NO_CRASH);
+                BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.5));
+                GForceMeter.tick(player);
+                double letThrough = track.reading();
+                helper.assertTrue(calledOff == 0.0, "a crash at 10 blocks a second that was called off read " + calledOff + " g");
+                helper.assertTrue(Math.abs(letThrough - GForce.impact(0.5)) < 1e-6, "the same crash let through read " + letThrough + " g, not " + GForce.impact(0.5));
+            } finally {
+                TestPlayers.remove(player);
+            }
             helper.succeed();
         });
     }

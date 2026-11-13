@@ -14,8 +14,9 @@ import net.minecraft.world.phys.Vec3;
 public final class GForceTrack {
     /**
      * A move that differs from the tick before's by more than this, in blocks, is a teleport and not flight, and the track starts again from
-     * it: a change of 16 blocks a tick in one tick is 200 g, far past the limit at once, so nothing that flies or crashes is lost by it. A
-     * body may fly as fast as it likes; only the change counts.
+     * it: a change of 16 blocks a tick in one tick is 200 g, far past the limit at once. A body may fly as fast as it likes; only the change
+     * counts. The cost: a seated or held body in a ship that stops from over 320 blocks a second in one tick reads nothing for it, and a
+     * teleport shorter than this that leaves its frame alone reads as flight (a {@code /tp} of a ship).
      */
     public static final double JUMP = 16.0;
     /** How long the peak is kept, in ticks: 5 s. */
@@ -32,12 +33,15 @@ public final class GForceTrack {
     private double heardPeak;
     private boolean heardSince;
     private double reading;
+    private double motion;
     private double load;
+    private double owed;
     private double peak;
     private int peakAge;
     private boolean measured;
     @Nullable
     private Object told;
+    private long stepped = Long.MIN_VALUE;
 
     /**
      * Starts the track again, keeping the load, when what the body moves in has changed since the last tick: its level, the seat it rides or
@@ -52,6 +56,28 @@ public final class GForceTrack {
             heardPeak = 0.0;
             heardSince = false;
         }
+    }
+
+    /**
+     * The body was moved by no flight (a teleport): the next tick starts the track again from where it is, keeping the load, as a move past
+     * {@link #JUMP} does.
+     */
+    public void jumped() {
+        last = null;
+        velocity = null;
+    }
+
+    /**
+     * Notes the game time {@code now} of the step about to be taken: the track starts again ({@link #jumped}) when it is not the tick after
+     * the last step's, since where the body was each tick is all it reads speed from. A passenger whose seat was not ticked (a ship that ran
+     * past the loaded chunks) is still carried, and its next step would read the ticks it missed as one. Steps within one tick (the tests)
+     * count as one tick apart.
+     */
+    public void at(long now) {
+        if (stepped != Long.MIN_VALUE && (now < stepped || now - stepped > 1L)) {
+            jumped();
+        }
+        stepped = now;
     }
 
     /** A crash this tick, in g ({@link GForce#impact}): this tick reads at least that. */
@@ -102,6 +128,7 @@ public final class GForceTrack {
             velocity = moved;
             last = position;
         }
+        motion = now;
         reading = Math.max(now, pending);
         pending = 0.0;
         load = GForce.load(load, reading, rise, fall);
@@ -129,6 +156,30 @@ public final class GForceTrack {
     /** This tick's reading, in g. */
     public double reading() {
         return reading;
+    }
+
+    /**
+     * This tick's reading from how the body moved, in g, leaving out its crashes: the harm reads it against the instant limit while a crash
+     * still hurts through BodyCrash's own rule (G-force, step 3a), so a hit is not charged twice.
+     */
+    public double motion() {
+        return motion;
+    }
+
+    /**
+     * Adds {@code share} to the harm owed to the body's health (G-force, step 3) and says what is owed now: a held load harms it a little
+     * each tick, too little to hurt alone, so it is gathered here until it is. A share that is not a number, or is 0 or less, adds nothing.
+     */
+    public double owe(double share) {
+        if (Double.isFinite(share) && share > 0.0) {
+            owed += share;
+        }
+        return owed;
+    }
+
+    /** The owed harm was taken. */
+    public void paid() {
+        owed = 0.0;
     }
 
     /** The held load, in g: the reading followed slowly, like heat. */

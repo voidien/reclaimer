@@ -2,6 +2,7 @@ package com.voidreclaimer.flight;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.GForceBodyHarm;
 import com.voidreclaimer.network.GForceStatePayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModTags;
@@ -29,10 +30,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The G-force meter (G-force, step 2; docs/design/plans.md, "G-force"): what each living thing and each entity in
  * {@code #void_reclaimer:feels_g_force} feels, read like an accelerometer from where the server has it each tick, less what gravity pulled
- * it by ({@link GForce#reading}), and from its crashes ({@link #impact}). It only measures: nothing is hurt by it yet. A body its own client
- * flies or walks is not measured here, since the server hears its moves in uneven bunches and that alone would read several g: its client
- * measures it the same way and says what it read ({@link #heard}, G-force step 2b), held to what its flight can do. One seated or held in a
- * ship's frame is moved by the server and is measured here.
+ * it by ({@link GForce#reading}), and from its crashes ({@link #impact}), and has it harmed (G-force step 3, {@link GForceBodyHarm}).
+ * A body its own client flies or walks is not measured here, since the server hears its moves in uneven bunches and that alone would read
+ * several g: its client measures it the same way and says what it read ({@link #heard}, G-force step 2b), held to what its flight can do.
+ * One seated or held in a ship's frame is moved by the server and is measured here.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class GForceMeter {
@@ -78,8 +79,11 @@ public final class GForceMeter {
     }
 
     /**
-     * One tick of the meter for {@code entity}, on the server: where it is now, and any crash since the last. A player's HUD is then told
-     * what it feels when that changed (GForceStatePayload, G-force step 4).
+     * One tick of the meter for {@code entity}, on the server: where it is now, and any crash since the last. A player's body is then
+     * harmed if that is over a limit (G-force step 3a), and its HUD told what it feels when that changed (GForceStatePayload, step 4).
+     * Speed is read only across whole ticks in a row ({@link GForceTrack#at}), and for a player held in a frame only across ticks that
+     * each took one move from its client: after a server hitch its moves come bunched, several in a tick and none in the next, and that
+     * is no real change of speed. The cost is a held player's meter reads nothing for a few ticks around one.
      */
     public static void tick(Entity entity) {
         if (entity.level().isClientSide() || !feels(entity) || entity.isRemoved()) {
@@ -88,9 +92,17 @@ public final class GForceMeter {
         GForceTrack track = entity.getData(ModAttachments.G_FORCE);
         boolean here = movedHere(entity);
         track.within(frame(entity));
+        track.at(entity.level().getGameTime());
+        if (entity instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
+            int moves = Holds.takeMoves(player);
+            if (moves >= 0 && moves != 1) {
+                track.jumped();
+            }
+        }
         track.step(here ? entity.position() : null, pull(entity), GForce.share(Config.GFORCE_RISE_SECONDS.get()),
                 GForce.share(Config.GFORCE_FALL_SECONDS.get()));
         if (entity instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
+            GForceBodyHarm.feel(player, track);
             GForceStatePayload state = GForceStatePayload.of(track, Config.GFORCE_HELD_LIMIT.get(), Config.GFORCE_INSTANT_LIMIT.get());
             if (track.tell(state)) {
                 PacketDistributor.sendToPlayer(player, state);
