@@ -5,7 +5,8 @@
 #
 #   tools/client-test/helm_controls.sh      prints one "ok" or "FAIL" line per check and exits 1 if any failed
 #
-# The Helm's trace (`debug helm`) is read straight after each key comes up: its "Wanted turn" roll is -1 for Q and +1 for E.
+# The Helm's trace (`debug helm`) is read while each key is still held: its "Wanted turn" roll is -1 for Q and +1 for E. Read after the key comes
+# up it would say the opposite on a ship whose RCS lock is on, because the lock is already braking the spin the other way.
 set -u
 cd "$(dirname "$0")/../.."
 Q=tools/client-test/quick.sh
@@ -23,11 +24,19 @@ $Q cmd "/give @s minecraft:stick" >/dev/null 2>&1
 check "the player sits at the Helm" "is at a Helm" "$($Q cmd "/void_reclaimer debug sit" 2>&1)"
 sleep 2
 
-$Q key q 1 >/dev/null 2>&1
-check "Q asks the Helm to roll one way" "Wanted turn now.*roll -[0-9]" "$($Q cmd "/void_reclaimer debug helm" 2>&1)"
+# A key is held for 3 s in the background while the trace is read in the middle of it, so what is read is what the key asks for.
+held() { # KEY, NAME, the text the trace should hold
+    $Q key "$1" 3 >/dev/null 2>&1 &
+    local pid=$!
+    sleep 1.5
+    local trace
+    trace=$($Q cmd "/void_reclaimer debug helm" 2>&1)
+    wait "$pid"
+    check "$2" "$3" "$trace"
+}
+held q "Q asks the Helm to roll one way" "Wanted turn now.*roll -1\\.00"
 sleep 2
-$Q key e 1 >/dev/null 2>&1
-check "E asks the Helm to roll the other way" "Wanted turn now.*roll [0-9]" "$($Q cmd "/void_reclaimer debug helm" 2>&1)"
+held e "E asks the Helm to roll the other way" "Wanted turn now.*roll 1\\.00"
 
 check "the stick is still in the inventory" "Found 1 matching" "$($Q cmd "/clear @s minecraft:stick 0" 2>&1)"
 check "no item was dropped" "Test failed" "$($Q cmd "/execute if entity @e[type=item]" 2>&1)"
