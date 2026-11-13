@@ -266,6 +266,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SHIP_CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue SHIP_SPEED_LIMIT;
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
+    public static final ModConfigSpec.IntValue SHIP_CLICK_REWIND_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -845,6 +846,8 @@ public final class Config {
                 .defineInRange("speedLimit", 200.0, 1.0, 10_000.0);
         SHIP_SWEEP = BUILDER.comment("Whether fast vessels' paths are swept before each physics step. Sable checks for contacts once a step, so a vessel going more than about a block a step can pass straight through a thin wall; with this on, one that would meet something is put there and Sable's own contact stops it. Off, the speed limit follows Sable's steps a tick instead.")
                 .define("sweepFastShips", true);
+        SHIP_CLICK_REWIND_TICKS = BUILDER.comment("How many ticks back a click on a block aboard a moving vessel may have been aimed. The server checks a click's reach against where the vessel is when the click arrives; at speed the vessel has moved on since the player saw it (10 blocks a tick at 200 blocks a second), so a click it refuses is checked again against the vessel's place in each of these last ticks. 0: only where it is now, as vanilla.")
+                .defineInRange("clickRewindTicks", 10, 0, com.voidreclaimer.ship.motion.ShipHistory.KEPT - 1);
         BUILDER.pop();
 
         BUILDER.comment("Vessel and station blocks. Placeholder numbers.").push("shipBlocks");

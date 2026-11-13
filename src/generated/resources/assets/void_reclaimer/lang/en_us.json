@@ -2120,6 +2120,8 @@
   "void_reclaimer.configuration.chemicalThruster.tooltip": "The Chemical Thruster pushes vessels.\nRecipes read this when they load: restart or /reload after changing it.",
   "void_reclaimer.configuration.clearance": "Clearance",
   "void_reclaimer.configuration.clearance.tooltip": "No wreck lies this near spawn, in blocks.\nDefault: 400.0",
+  "void_reclaimer.configuration.clickRewindTicks": "Click rewind ticks",
+  "void_reclaimer.configuration.clickRewindTicks.tooltip": "How many ticks back a click on a block aboard a moving vessel may have been aimed. The server checks a click's reach against where the vessel is when the click arrives; at speed the vessel has moved on since the player saw it (10 blocks a tick at 200 blocks a second), so a click it refuses is checked again against the vessel's place in each of these last ticks. 0: only where it is now, as vanilla.\nDefault: 10",
   "void_reclaimer.configuration.cloudDrag": "Cloud drag",
   "void_reclaimer.configuration.cloudDrag.tooltip": "How much dust clouds slow vessels and asteroid fragments, as a share of how they slow a body (dust.drag): 1 the same, 0 not at all. A vessel is slowed by the density at its centre of mass.\nDefault: 1.0",
   "void_reclaimer.configuration.cloudScanner": "Cloud scanner view",
