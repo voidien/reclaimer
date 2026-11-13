@@ -359,6 +359,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.LightStripBlock> LIGHT_STRIP = BLOCKS.registerBlock("light_strip",
             com.voidreclaimer.hull.LightStripBlock::new, light().noOcclusion());
 
+    /** A hull plate with a wire in it: carries Forge Energy through a ship's hull to what touches it (i007). */
+    public static final DeferredBlock<com.voidreclaimer.hull.WiredPlateBlock> WIRED_HULL_PLATE = BLOCKS.registerBlock("wired_hull_plate",
+            com.voidreclaimer.hull.WiredPlateBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
+
     private static BlockBehaviour.Properties light() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f).sound(SoundType.GLASS)
                 .lightLevel(state -> state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? 15 : 0);

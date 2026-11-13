@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:wired_hull_plate",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.7
+  }
+}

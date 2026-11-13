@@ -835,6 +835,25 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A wired hull plate reads its power. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theWiredHullPlateIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_300, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.WiredPlatePeripheral();
+            var plate = place(level, pos, ModBlocks.WIRED_HULL_PLATE.get(), com.voidreclaimer.hull.WiredPlateBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Wired hull plate", "getEnergy", "getEnergyCapacity", "getEnergyPerStep");
+            helper.assertTrue(lua.getEnergy(plate) == 0, "a new plate reads empty");
+            plate.energy().receiveEnergy(300, false);
+            helper.assertTrue(lua.getEnergy(plate) == 300, "its energy reads " + lua.getEnergy(plate));
+            helper.assertTrue(lua.getEnergyCapacity(plate) == com.voidreclaimer.Config.WIRED_PLATE_FE_BUFFER.get()
+                    && lua.getEnergyPerStep(plate) == com.voidreclaimer.Config.WIRED_PLATE_FE_PER_STEP.get(), "buffer and step: " + lua.getEnergyCapacity(plate) + ", " + lua.getEnergyPerStep(plate));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** The Fabricator reads its queue and its output; a job queued by a player shows with its recipe and progress. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theFabricatorIsAPeripheral(GameTestHelper helper) {

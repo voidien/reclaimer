@@ -85,6 +85,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.WiredPlateBlockEntity>> WIRED_PLATE = BLOCK_ENTITIES.register("wired_plate",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.WiredPlateBlockEntity::new, ModBlocks.WIRED_HULL_PLATE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.asteroid.DenseCoreBlockEntity>> DENSE_CORE = BLOCK_ENTITIES.register("dense_core",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.asteroid.DenseCoreBlockEntity::new, ModBlocks.DENSE_CORE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.GravityGeneratorBlockEntity>> GRAVITY_GENERATOR = BLOCK_ENTITIES.register("gravity_generator",
