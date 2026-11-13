@@ -5177,6 +5177,36 @@ The five classes pass: 60 of 60.
 - `applyTo` not keeping the unread;
 - the wreck, the crate and the flight each read leniently.
 
+## Docs clean-up after the audit of 2026-11-13
+The audit of 2026-11-13 (its calls and the owner's 13 answers: https://claude.ai/artifact/STtBuAoXGUd5GqvSmh1bFf) found lines that still said "not built" for built things, a `HANDOFF.md` state five days old, and approved ideas that were done or answered.
+
+- **Design docs:** hover flight is built (`earth.md`); the Bodies line, the old Mass Driver blocks (the probe launcher, the railgun and the relics are built; the asteroid tug comes after black holes Phase 1) and the Climate Shield (`plans.md`); the integration, step 7b, the airship kit and walking on walls through held bodies (`ships-and-stations.md`); the Monolith log gate, which never existed, and steps 1, 2 and 4 of its list (`progression.md`).
+- **`HANDOFF.md`, "Where things stand",** rewritten for 2026-11-13 and cut from about 9,800 characters to 3,400: next in the owner's order (G-force, click rewind, black holes Phase 1, the asteroid tug), what is built since 2026-11-08, the review, the owner's two pages and the full CI. Its old text, history now, is in `git show 17ac0bc0:HANDOFF.md`; every fact it held is also in a design doc, `PROGRESS.md` or the list below.
+- **`docs/approved-ideas.md`:** i011 closed (the owner: no change, thrust stays along where the body looks); i059 removed (built: 6e8298da and dc8fee9c, both 2026-11-01); i034 cut to its event (its sector hold is built); i144 marked partly done by `SavedStacks`; the owner's audit answers beside i007, i040 and i088; i042 likely fixed by `ShipKeeper`; i010 moved to a new section, "Waiting on the owner", with the owner's answer ("leave it as it is until I say more"). i112 stays in Build it, as the owner answered.
+- **`tools/progress_fold.py`** leaves out "None." without its dash too, and a fold drops the bare "None." lines already in "Ideas for the owner" and "Decisions pending" (about 20 in `PROGRESS.md` from older folds), so the next fold cleans them through the tool. Two new tests, each seen to fail with the change taken out.
+
+## Known issues
+- `HANDOFF.md`'s "The owner's standing rules" and the rest were not reread line by line in this pass.
+
+## Held bodies: a body deeper in a world block than one push is pushed once by its claim (2026-11-13)
+Known issue since the parked big body (2026-11-11): a held body deeper in a world block than one tick's push (`BodyBoxes.MOST_PUSH`, 0.25) was pushed twice on the server for a move claim, once in `Holds.acceptMove` (before it measures the claim, as the client pushed before it moved) and again inside the claim's own sweep (`worldSweep`, and `bigSweep` for a parked big body). The server's feet then ended a push further out than the client's claim, so the move was sent back every tick until the overlap was worked off. A sweep that is a claim (`claim` true, set only by `acceptMove`) now skips its own push; the client's own sweeps and the server's walk of a test player (claim false) still push once.
+
+- Test: `HeldPlayerGameTests.aHeldPlayerDeeperInAWorldBlockThanOnePushIsPushedOneTicksPushByItsClaim` (0.4 deep in a world block; a claim one push, 0.25, out is taken as it came, nothing sent back). The class passes whole (30 tests).
+- **Seen to fail (`tools/fault.py`):** with the claim's own push put back in `worldSweep`, the test fails ("a body deeper than one push was pushed more than its client pushed it").
+- The parked big body's path (`bigSweep`) has the same change with no test of its own: the shared GameTest covers the single box only. A Shuttle on a moving ship meeting an asteroid would be the test.
+- Third of the three `space/hold` known issues the Omen listed: the login case (`PendingHold`) and the resume inside a block (`ResumeLift`) landed earlier today.
+
+## Two fixes from the parked client check (2026-11-13)
+The two fixes on `forge/parked/client-check` (2026-11-01), parked "before moving machines" with no reason given; the audit of 2026-11-13 found them never landed.
+
+- **Helper drones flew tail first** (5462fb12): the mining probe model's nose is its +Z, so `HelperDroneRenderer` turns it half round, as the Drone's rig spec already does (`body_rigs/drone.json`, `"yaw": 180`).
+- **The launch muzzle was the tower top, not the gun's mouth** (from e279eff3): `LaunchPad.muzzle` is now where the model's barrel ends at full wind-up, 10.95 blocks up and 7.39 past the pad's centre (`MUZZLE_HEIGHT`, the new `MUZZLE_FORWARD`), so the launch smoke, sound and sky streak leave from the barrel (payloads leave as events, not as flying entities). `LaunchPadTest.theMuzzleIsTheMouthOfTheModelsGunAtFullWindUp` works the mouth out of `mass_driver.geo.json` and the wind-up angle (`LaunchAnimation.WINDUP_DEGREES`). The parked commit's other change, the test scene's motor speed, is on `main` another way (`Config.MASS_DRIVER_MIN_RPM`).
+
+**Tests:** `LaunchPadTest` (the new model test, and the muzzle's place updated); the launch GameTests.
+
+## Known issues
+- Neither has been looked at in a client since 2026-11-01: the drone's nose and the smoke at the barrel's mouth want a look with `tools/client-test/quick.sh`.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
