@@ -272,8 +272,9 @@ public final class ModCommands {
         source.sendSuccess(() -> Component.literal(flights.size() + " probes in this level"), false);
         for (var flight : flights) {
             long left = (flight.spot().isPresent() ? flight.until() : flight.landsAt()) - level.getGameTime();
-            String state = flight.delivered() ? "holding its chunk" : flight.spot().isPresent() ? "opening at " + flight.spot().get().toShortString() : "on its way";
-            source.sendSuccess(() -> Component.literal(flight.target().toShortString() + ": " + state + ", " + Math.max(0L, left) + " ticks left, " + flight.payload().getHoverName().getString()), false);
+            String state = flight.waitsUnread() ? "waiting: what it carries can't be read" : flight.delivered() ? "holding its chunk" : flight.spot().isPresent() ? "opening at " + flight.spot().get().toShortString() : "on its way";
+            source.sendSuccess(() -> Component.literal(flight.target().toShortString() + ": " + state + ", " + Math.max(0L, left) + " ticks left, "
+                    + flight.unread().map(saved -> saved.getString("id")).orElse(flight.payload().getHoverName().getString())), false);
         }
         return flights.size();
     }
