@@ -20,10 +20,8 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i019) **A "lookup trap" debug tool:** a test-only mixin that logs who makes the chunk lookup remember Sable's empty chunk, with the caller. In one passing run it found `HelmSeat.follow` and Create Propulsion's raycast, with no failure needed.
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
 - (i111) **Debug readouts:** `core list` (each Backup Core row against what is really there), `debug clamp` (docked positions and whether they are in the station's plot), outboxes in `link status`, a speed-check counter (`/vr flight stats`).
-- (i143) **`link census` counting kept entries** (the reviewer's idea): `ItemCensus.add(BodyData)` could count a body's kept-unread entries by id, so the census shows a gone mod's parts instead of quietly leaving them out.
-- (i147) **`link census` counting the Replicator's kept entries** (`debug/ItemCensus.java`), as suggested for bodies.
 - (i169) **A docking debug tool:** `debug dock` (power or unpower the nearest clamp, and print `getApproach()` for the ship the player sits in), or a docking-approach scene. In the headless client the clamp's lever can't be reached from the Helm's seat, so 5.3b's "docked: the block goes" was never seen.
-- (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting Fabricators' unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
+- (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting what a Fabricator holds (it counts no block's contents yet, readable or not) and its unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
 
 ### Drones and machines
 
