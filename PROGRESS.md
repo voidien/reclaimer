@@ -662,6 +662,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Which types the tag holds.** Default taken, the three the owner named and nothing wider: melee (`mob_attack`, `mob_attack_no_aggro`, `player_attack`), drowning and suffocation. Arrows and other projectiles, thorns, stings, entity cramming and the rest are not in it; adding them is one line of the tag.
 - **How far a stuck body is moved.** Default taken: the nearest free spot within 3 blocks each second and within 8 every fifth; a body deeper in rock than that stays where it is, unharmed.
 - None: the owner chose First Green on the Running Decisions page. The wording of its hint is mine.
+- **Who gets it.** Default taken: every player on the server when a Monolith rises, since the log is about the world and not about a person; a player who joins afterwards does not get it (nothing grants it again). Giving it to the player who placed the Monolith would need the event to say who.
+- **The milestone's title and hint.** Default taken: "Standing" for the title (the log's own name) and "Raise a Data Monolith on healed ground" for the hint (the Objectives panel does not list it). Both are mine.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4862,6 +4864,17 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 
 ## Known issues
 - The Bio Engine's other uses (a body part, the ship tests that place one) read the block, not the recipe, so only making it in the Replicator is gated.
+
+## A log when the first Monolith rises: "Standing" (2026-11-12, i068, the owner's answer)
+- Nothing marked the first Monolith, though it is the first thing built on healed ground. The owner chose "Use my words and add the milestone": a new milestone, Standing (`Milestones.MONOLITH_RISEN`, order 66, after First Green), with a log in the words I proposed: "Log: Standing. Printed stone on ground that was ash. Nothing I carried up from the void; it stands because the ground allowed it. It will keep what I read, and whoever comes may read it too."
+- How it is reached: by code, not by looking. A new criterion type, `never` (`MilestoneCriteria.Never`: never reached by looking, so a milestone that code grants with `Replicator.grant`), and `monolith/MonolithMilestone` listening to `MonolithRaisedEvent`: when a Data Monolith rises, every player on the server gets the milestone, with its toast and log. This avoids a new field on the public `MilestoneContext` (a criterion that reads "a Monolith has risen" would have needed one, and every older constructor kept). `never` is an extension point for addons too (`docs/design/extension-points.md`); the Objectives panel treats it as a discovery, as it does a schematic or a relic log, so it is not listed as a goal.
+- Data and text: the milestone's entry in `Milestones`, an advancement under First Green with the Data Monolith as its icon (`ModAdvancementProvider`), a title ("Standing"), a hint and the log in `ModLangProvider`, a row in `docs/progression.md` (7d) and in `tools/progression.py`'s order of play. The (i068) line of `docs/approved-ideas.md` is gone.
+- Tests: `NeverCriterionTest` (3 unit tests: never reached by looking, the milestone sits between First Green and Restoration and is a `never` one, and it is a discovery) and `MonolithGameTests.aMonolithRisingGivesEveryPlayerItsLog` (a check does not reach it, the raised event does, and a later check does not take it away). The existing `aMonolithRisesOnceItsShapeIsFilled` already proves the event fires when a shape is filled.
+- Fault-checked: 8 of 8 faults caught, each by the assertion meant for it: the grant taken out of the handler ("a Monolith rose and the player did not get its log"); the generated milestone's type changed to `always` ("the generated milestone is missing from the registry, or is not a never one", in the data the game reads at runtime); `never` reached by looking ("reached by looking, before any Monolith rose" in the GameTest, and the unit test's own); `never` left out of the discoveries; the milestone ordered before First Green, at Restoration's order, and given another kind of criterion.
+
+## Known issues
+- A player offline when the first Monolith rises never gets the log. A world that already has a raised Monolith before this change does not give it either (nothing looks back).
+- The log's words are the ones the owner approved, and not read in a running game.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
