@@ -42,7 +42,7 @@ public final class ToolModules {
                 player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
                 return print == GhostPrint.Result.PRINTED;
             }
-            HitResult hit = player.pick(player.blockInteractionRange(), 1f, false);
+            HitResult hit = Modules.aim(player);
             Nanites.Result result;
             if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
                 if (!sneak) {

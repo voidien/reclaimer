@@ -11,9 +11,15 @@ import com.voidreclaimer.api.event.ModuleUseEvent;
 import com.voidreclaimer.nanite.NaniteTargeting;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.motion.ClickRewind;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -58,6 +64,14 @@ public final class Modules {
 
     /** As {@link #use(ServerPlayer)}, with the sneak state the client reports (thruster flight hides it from the server). */
     public static void use(ServerPlayer player, boolean sneak) {
+        use(player, sneak, null);
+    }
+
+    /**
+     * As {@link #use(ServerPlayer, boolean)}, with the block face the client aimed at, or null. A tool asks {@link #aim} for what it is
+     * aimed at, which is that face when the server takes it.
+     */
+    public static void use(ServerPlayer player, boolean sneak, @Nullable BlockHitResult clientAim) {
         ItemStack tool = Bodies.activeTool(player);
         ToolModuleType type = player.getMainHandItem().isEmpty() ? Parts.toolType(tool) : null;
         if (type == null || NeoForge.EVENT_BUS.post(new ModuleUseEvent(player, tool, type)).isCanceled()) {
@@ -66,10 +80,45 @@ public final class Modules {
         if (misfires(player, tool)) {
             return;
         }
-        HitResult hit = player.pick(player.blockInteractionRange(), 1f, false);
-        if (type.use(player, tool, hit.getType() == HitResult.Type.BLOCK, sneak)) {
-            Wear.onToolUse(player);
+        aimer = player;
+        aimed = clientAim != null && takesAim(player, clientAim) ? clientAim : null;
+        try {
+            if (type.use(player, tool, aim(player).getType() == HitResult.Type.BLOCK, sneak)) {
+                Wear.onToolUse(player);
+            }
+        } finally {
+            aimer = null;
+            aimed = null;
         }
+    }
+
+    /** The player whose tool use is running, and the client's aim that use took, or null (server thread only). */
+    @Nullable
+    private static ServerPlayer aimer;
+    @Nullable
+    private static BlockHitResult aimed;
+
+    /**
+     * What {@code player}'s tool is aimed at: during a use, the block face its client aimed at if the server took it; otherwise the server's own
+     * look. On a fast ship the server's look misses the block the client saw: the packet arrives ticks after the click, and the ship has moved
+     * on ({@code docs/design/plans.md}, "Click rewind on fast ships").
+     */
+    public static HitResult aim(ServerPlayer player) {
+        if (aimer == player && aimed != null) {
+            return aimed;
+        }
+        return player.pick(player.blockInteractionRange(), 1f, false);
+    }
+
+    /**
+     * Whether the server takes the client's {@code aim}: only a block aboard a ship, which the server's look may miss, that is solid and that the
+     * player reaches now or reached a moment ago ({@link ClickRewind}). A block in the world stays where the server's own look sees it.
+     */
+    static boolean takesAim(ServerPlayer player, BlockHitResult aim) {
+        BlockPos pos = aim.getBlockPos();
+        return aim.getType() == HitResult.Type.BLOCK && player.level() instanceof ServerLevel level && level.isLoaded(pos)
+                && Ships.shipAt(level, pos) != null && !level.getBlockState(pos).isAir()
+                && (player.canInteractWithBlock(pos, 1.0) || ClickRewind.reachedBefore(player, pos, 1.0));
     }
 
     /** Whether {@code tool} fails this once, which an unstable one does now and then. */

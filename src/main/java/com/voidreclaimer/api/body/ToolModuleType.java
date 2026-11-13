@@ -14,7 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public interface ToolModuleType {
     /**
      * Right-click with an empty hand (server side; {@link com.voidreclaimer.api.event.ModuleUseEvent} has already
-     * passed). {@code onBlock} is true when the player is looking at a block within reach.
+     * passed). {@code onBlock} is true when the player is looking at a block within reach: on a fast ship, the block
+     * its client aimed at, which the server's own look can miss (the packet arrives ticks later and the ship has moved on).
      *
      * @return whether the module acted
      */
