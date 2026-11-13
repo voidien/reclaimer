@@ -205,8 +205,9 @@ public final class Replicator {
             return;
         }
         ReplicatorJob job = data.current();
-        if (job.unreadable()) {
-            // Nothing it makes could be read back: it gives back what it took, as a cancel does, once the body that paid can take it.
+        if (job.unreadable() && !job.waitsForMod()) {
+            // It makes nothing at all, so it can never finish: it gives back what it took, as a cancel does, once the body that paid can take it.
+            // One whose results are a gone mod's waits for that mod instead (ReplicatorLogic.tick, i146).
             if (ReplicatorLogic.canCancel(job, currentBody(player), shell -> shellGone(player, shell)) && cancel(player, 0)) {
                 player.displayClientMessage(Component.translatable("message.void_reclaimer.replicator.unreadable", job.recipe().toString())
                         .withStyle(ChatFormatting.GRAY), false);

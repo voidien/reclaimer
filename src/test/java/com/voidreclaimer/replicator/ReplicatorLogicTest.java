@@ -137,6 +137,37 @@ class ReplicatorLogicTest {
         assertEquals(-1, ReplicatorLogic.dragged(List.of(job("b"), job("c")), 1, job("b"), 1), "an old job whose queue moved on");
     }
 
+    @Test
+    void aJobWhoseResultsAreFromAGoneModWaitsBehindTheOthers() {
+        ReplicatorJob waiting = goneJob("gone").withId(1);
+        ReplicatorJob ready = ReplicatorLogic.queue(UNLOCKED, RICH, ID, RECIPE).data().current().withId(2);
+        ReplicatorJob next = ready.withId(3);
+        assertTrue(waiting.waitsForMod() && waiting.unreadable(), "a gone mod's results: it waits");
+        assertFalse(ready.waitsForMod(), "a job that makes something doesn't wait");
+        assertFalse(job("nothing").waitsForMod(), "a job that makes nothing at all doesn't wait: it is given back (Replicator)");
+
+        ReplicatorLogic.Tick tick = ReplicatorLogic.tick(UNLOCKED.withJobs(List.of(waiting, ready, next)), true);
+        assertEquals(List.of(2, 3, 1), ids(tick.data()), "it goes behind the jobs that can be made, which keep their order");
+        assertFalse(tick.worked(), "no work is spent on the tick it moves");
+        assertTrue(tick.finished().isEmpty(), "it makes nothing");
+        assertEquals(List.of(2, 3, 1), ids(ReplicatorLogic.tick(tick.data(), true).data()), "the next tick works the job in front");
+
+        ReplicatorJob also = goneJob("gone2").withId(4);
+        assertEquals(List.of(2, 1, 4), ids(ReplicatorLogic.waitBehind(UNLOCKED.withJobs(List.of(waiting, ready, also)))), "two waiting keep their order");
+        ReplicatorData alone = UNLOCKED.withJobs(List.of(waiting, also));
+        assertSame(alone, ReplicatorLogic.tick(alone, true).data(), "when every job waits, nothing moves");
+        ReplicatorData behind = UNLOCKED.withJobs(List.of(ready, waiting));
+        assertSame(behind, ReplicatorLogic.waitBehind(behind), "already behind: nothing moves");
+    }
+
+    /** A job whose one result is a gone mod's item, kept as saved. */
+    private static ReplicatorJob goneJob(String name) {
+        net.minecraft.nbt.CompoundTag gone = new net.minecraft.nbt.CompoundTag();
+        gone.putString("id", "gone_mod:" + name);
+        gone.putInt("count", 1);
+        return new ReplicatorJob(recipe(name), List.of(), DustCost.NONE, List.of(), Optional.empty(), 0, 1, List.of(gone), List.of());
+    }
+
     private static List<Integer> ids(ReplicatorData data) {
         return data.jobs().stream().map(ReplicatorJob::id).toList();
     }
