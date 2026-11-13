@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Builds a decisions page for the owner from a JSON file of rows (the `decision-page` skill says when and how).
+
+  python3 tools/decision-page/build.py build PAGE.json OUT.html     the page, ready to publish
+  python3 tools/decision-page/build.py extract LIVE.html PAGE.json  the rows of a page saved from an Artifact read
+  python3 tools/decision-page/build.py answer PAGE.json ID 'the boxes ticked' 'what came of it'
+                                                                    moves an answered row to the top of "Answered already"
+
+PAGE.json: {"title", "heading", "lead", "sections": [{"h", "s", "items": [{"id", "t", "have", "take", "opts"}]}],
+"answered": ["a line of HTML", ...]}. `have`, `take` and the answered lines are HTML (<b>, <code>); the rest is plain text.
+"""
+import html
+import json
+import pathlib
+import re
+import sys
+
+TEMPLATE = pathlib.Path(__file__).resolve().parent / "template.html"
+SECTIONS = re.compile(r"const SECTIONS=(\[.*?\]);\nconst answers", re.S)
+ANSWERED = re.compile(r'<section><h2 id="s-answered">.*?<ul class="done">\n?(.*?)</ul></section>', re.S)
+
+
+def problems(page):
+    """What is wrong with a page's rows, as lines; empty when it can be built."""
+    out = []
+    if not 2 <= len(page.get("title", "").split()) <= 4:
+        out.append("title: a name of two to four words")
+    seen = set()
+    for section in page.get("sections", []):
+        if not section.get("h"):
+            out.append("a section has no heading (h)")
+        for item in section.get("items", []):
+            row = item.get("id", "?")
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", item.get("id", "")):
+                out.append(f"{row}: an id is lower-case letters, digits and hyphens (it is the answer's key)")
+            if row in seen:
+                out.append(f"{row}: the id is used twice, so the two rows would share an answer")
+            seen.add(row)
+            for field in ("t", "have", "take"):
+                if not item.get(field):
+                    out.append(f"{row}: no {field}")
+            opts = item.get("opts", [])
+            if len(opts) < 2:
+                out.append(f"{row}: under two options (the owner asked for examples to pick from, not a yes or no)")
+            if len(set(opts)) != len(opts):
+                out.append(f"{row}: two options with the same words (an answer is saved by its words)")
+    return out
+
+
+def build(page):
+    wrong = problems(page)
+    if wrong:
+        raise ValueError("\n".join(wrong))
+    answered = ""
+    if page.get("answered"):
+        answered = ('<section><h2 id="s-answered">Answered already</h2><p class="sub">Everything you have answered, newest first, '
+                    'with what came of it. No boxes; here so nothing looks lost.</p>\n<ul class="done">\n'
+                    + "\n".join(f"<li>{line}</li>" for line in page["answered"]) + "\n</ul></section>")
+    out = TEMPLATE.read_text()
+    for key, value in (("__TITLE__", html.escape(page["title"])), ("__HEADING__", html.escape(page.get("heading", page["title"]))),
+                       ("__LEAD__", html.escape(page.get("lead", ""))), ("__ANSWERED__", answered),
+                       ("__SECTIONS__", json.dumps(page.get("sections", [])).replace("</", "<\\/"))):
+        out = out.replace(key, value)
+    return out
+
+
+def extract(live):
+    """The rows of a published page, from the HTML an Artifact read gives back."""
+    sections = SECTIONS.search(live)
+    if not sections:
+        raise ValueError("no `const SECTIONS=[...]` in that file: not a decisions page")
+    title = re.search(r"<title>(.*?)</title>", live, re.S)
+    heading = re.search(r"<h1>(.*?)</h1>", live, re.S)
+    lead = re.search(r'<p class="lead">(.*?)</p>', live, re.S)
+    answered = ANSWERED.search(live)
+    return {
+        "title": html.unescape(title.group(1)) if title else "",
+        "heading": html.unescape(heading.group(1)) if heading else "",
+        "lead": html.unescape(lead.group(1)) if lead else "",
+        "sections": json.loads(sections.group(1)),
+        "answered": re.findall(r"<li>(.*?)</li>", answered.group(1), re.S) if answered else [],
+    }
+
+
+def answer(page, row, picks, outcome):
+    """Moves the row `row` out of its section to the top of the answered list; an emptied section goes."""
+    for section in page["sections"]:
+        for item in section["items"]:
+            if item["id"] == row:
+                section["items"].remove(item)
+                line = f"{html.escape(item['t'])}: <b>{html.escape(picks or 'no box ticked')}</b>"
+                page.setdefault("answered", []).insert(0, f"{line} {outcome}".strip())
+                page["sections"] = [s for s in page["sections"] if s["items"]]
+                return page
+    raise ValueError(f"no open row {row}")
+
+
+def main(argv):
+    try:
+        if len(argv) == 3 and argv[0] == "build":
+            page = json.loads(pathlib.Path(argv[1]).read_text())
+            text = build(page)
+            pathlib.Path(argv[2]).write_text(text)
+            print(f"{sum(len(s['items']) for s in page.get('sections', []))} open rows; {len(page.get('answered', []))} answered; {len(text)} bytes")
+        elif len(argv) == 3 and argv[0] == "extract":
+            page = extract(pathlib.Path(argv[1]).read_text())
+            pathlib.Path(argv[2]).write_text(json.dumps(page, indent=1, ensure_ascii=False) + "\n")
+            print(f"{sum(len(s['items']) for s in page['sections'])} open rows; {len(page['answered'])} answered")
+        elif len(argv) == 5 and argv[0] == "answer":
+            path = pathlib.Path(argv[1])
+            page = answer(json.loads(path.read_text()), argv[2], argv[3], argv[4])
+            path.write_text(json.dumps(page, indent=1, ensure_ascii=False) + "\n")
+            print(f"moved {argv[2]}; {sum(len(s['items']) for s in page['sections'])} open rows left")
+        else:
+            print(__doc__, file=sys.stderr)
+            return 2
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

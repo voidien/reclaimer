@@ -34,8 +34,42 @@ public final class DebugReadoutGameTests {
                 .forEach(Entity::discard);
     }
 
-    /** {@code debug held} reads a held pig's hold (its ship, face and standing) and says a free one isn't held. */
+    /**
+     * {@code debug use} clicks a block as the player would: with a block in hand a plain use throws the lever, and a sneaking one leaves
+     * the lever alone and places the block against it, on the face toward the player.
+     */
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugUseClicksABlockSneakingOrNot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(199_700, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            BlockPos lever = pos.above();
+            space.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            space.setBlockAndUpdate(lever, Blocks.LEVER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            // East of the lever and level with it, so the face clicked is the east one.
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, lever.getX() + 3.5, lever.getY() - 1.0, lever.getZ() + 0.5);
+            try {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 2));
+                var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+                String at = lever.getX() + " " + lever.getY() + " " + lever.getZ();
+                player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug use " + at);
+                helper.assertTrue(space.getBlockState(lever).getValue(net.minecraft.world.level.block.LeverBlock.POWERED), "a plain debug use did not throw the lever");
+                helper.assertTrue(space.getBlockState(lever.east()).isAir(), "a plain debug use placed the block in hand");
+                player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug use " + at + " sneak");
+                helper.assertTrue(space.getBlockState(lever).getValue(net.minecraft.world.level.block.LeverBlock.POWERED), "a sneaking debug use threw the lever back");
+                helper.assertTrue(space.getBlockState(lever.east()).is(Blocks.COBBLESTONE), "a sneaking debug use did not place the block against the lever's east face: "
+                        + space.getBlockState(lever.east()));
+                helper.assertTrue(!player.isShiftKeyDown(), "debug use left the player sneaking");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** {@code debug held} reads a held pig's hold (its ship, face and standing) and says a free one isn't held. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "hold_bodies_on")
     public static void debugHeldReadsAHold(GameTestHelper helper) {
         BlockPos pos = new BlockPos(324_800, 230, 3_000);
         ServerLevel space = TestPlayers.deepSpace(helper);

@@ -58,6 +58,20 @@ class LinkStateTest {
     }
 
     @Test
+    void aLinkKeepsWhenItsSeatWentThroughASaveAndASaveFromBeforeHasNone() {
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(new UUID(7L, 8L)), 1234L).withSeatEnd(2345L);
+        LinkState state = LinkState.NONE.withLink(link);
+        assertEquals(2345L, throughASave(state).link().orElseThrow().seatEnd());
+        CompoundTag old = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        assertTrue(old.getCompound("link").contains("seat_end"), "the field is written");
+        old.getCompound("link").remove("seat_end");
+        assertEquals(0L, LinkState.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().link().orElseThrow().seatEnd(), "a player file from before: the seat stands");
+        assertEquals(0L, new LinkState.Link(SHELL, 1L, body(1), PLACE).seatEnd(), "a new link has lost nothing");
+        assertEquals(0L, link.carriedTo(new Vec3(1, 2, 3)).withShielded(true).withSeatEnd(0L).seatEnd());
+        assertEquals(2345L, link.carriedTo(new Vec3(1, 2, 3)).withShielded(true).seatEnd(), "a carry or a shield change keeps the loss");
+    }
+
+    @Test
     void anOldCopyOnTheListComesBackFromASave() {
         LinkState state = LinkState.NONE.withKnown(new LinkState.KnownShell(SHELL, 3L, PLACE, false, false, Optional.of(PLACE), true));
         assertEquals(state, throughASave(state));

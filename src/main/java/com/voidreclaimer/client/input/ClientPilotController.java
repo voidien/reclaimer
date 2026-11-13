@@ -40,6 +40,19 @@ public final class ClientPilotController {
     /** Whether the player sat at a Helm last tick, to tell them how to get up when they sit down. */
     private static boolean wasPiloting;
 
+    static {
+        // i102, 2026-11-12: a new world's server has heard no pilot input and sent no readout. Without this, input equal to the last
+        // sent in the old world was not sent in the new one.
+        com.voidreclaimer.client.ClientResets.register("pilot input and readout",
+                () -> (last.equals(PilotInput.NONE) ? 0 : 1) + (readout == com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY ? 0 : 1) + (wasPiloting ? 1 : 0), () -> {
+                    last = PilotInput.NONE;
+                    haveMouse = false;
+                    readout = com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY;
+                    leaving = 0;
+                    wasPiloting = false;
+                });
+    }
+
     private ClientPilotController() {}
 
     public static boolean isPiloting(LocalPlayer player) {

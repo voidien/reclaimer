@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 public final class WayHomeLayer {
     static final double ARRIVED = 16.0;
     /** The accent colour, as the Planetary Grid's Earth marks (the owner's answer of 2026-11-07). */
-    private static final int COLOR = Kit.ACCENT;
+    static final int COLOR = Kit.ACCENT;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     /** The gate and its label, or nothing off the planet, before the gate stands or close to it: worked out once a tick. */

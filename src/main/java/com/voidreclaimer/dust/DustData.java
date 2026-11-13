@@ -2,6 +2,7 @@ package com.voidreclaimer.dust;
 
 import com.mojang.serialization.Codec;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.dust.DustView;
 import io.netty.buffer.ByteBuf;
 import java.util.HashMap;
 import java.util.Map;
@@ -17,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
  * <p>Saved as {@code {"void_reclaimer:metallic": 12.5, ...}}. Older saves wrote bare names ({@code "metallic"}),
  * which {@link DustKinds#ID_CODEC} still reads. Kinds that are no longer registered are kept, not dropped.
  */
-public record DustData(Map<ResourceLocation, Float> amounts) {
+public record DustData(Map<ResourceLocation, Float> amounts) implements DustView {
     public static final DustData EMPTY = new DustData(Map.of());
 
     public static final Codec<DustData> CODEC = amountsCodec().xmap(DustData::new, DustData::amounts);
@@ -46,6 +47,7 @@ public record DustData(Map<ResourceLocation, Float> amounts) {
         return Config.DUST_CAPACITY.get().floatValue() + body;
     }
 
+    @Override
     public float get(ResourceLocation kind) {
         return amounts.getOrDefault(kind, 0f);
     }
@@ -66,11 +68,13 @@ public record DustData(Map<ResourceLocation, Float> amounts) {
     }
 
     /** How many kinds the reserve holds any of. */
+    @Override
     public int kindsHeld() {
         return amounts.size();
     }
 
     /** Whether any one kind is at {@code capacity}. */
+    @Override
     public boolean anyKindFull(float capacity) {
         for (float amount : amounts.values()) {
             if (amount >= capacity - 1.0E-3f) {
@@ -81,6 +85,7 @@ public record DustData(Map<ResourceLocation, Float> amounts) {
     }
 
     /** The largest amount of any one kind, 0 when empty. */
+    @Override
     public float most() {
         float most = 0f;
         for (float amount : amounts.values()) {
@@ -89,6 +94,7 @@ public record DustData(Map<ResourceLocation, Float> amounts) {
         return most;
     }
 
+    @Override
     public float total() {
         float total = 0f;
         for (float amount : amounts.values()) {

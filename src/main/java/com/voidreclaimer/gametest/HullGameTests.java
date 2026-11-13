@@ -442,6 +442,145 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * A dye colours a ship light (i008): it takes the dye's colour and uses one up in survival, the same dye again changes nothing and uses
+     * none, a creative player keeps theirs, what is no dye does nothing, and the Light Strip takes a dye the same way. The light keeps what
+     * it was: its lit state, its power and its block entity.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDyeColoursAShipLight(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_960, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5);
+            BlockPos strip = pos.east(2);
+            level.setBlock(pos, ModBlocks.HULL_LAMP.get().defaultBlockState().setValue(com.voidreclaimer.hull.ShipLightBlock.LIT, true), 3);
+            level.setBlock(strip, ModBlocks.LIGHT_STRIP.get().defaultBlockState(), 3);
+            var light = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(pos);
+            light.energy().receiveEnergy(300, false);
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.WHITE && colour(level, strip) == net.minecraft.world.item.DyeColor.WHITE, "a new light is white");
+
+            net.minecraft.world.item.ItemStack reds = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_DYE, 3);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, reds);
+            helper.assertTrue(dye(player, level, pos).consumesAction(), "a dye used on a light is an action taken");
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.RED && reds.getCount() == 2, "red dye colours it and uses one up: " + colour(level, pos) + ", " + reds.getCount());
+            helper.assertTrue(level.getBlockState(pos).getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) && level.getBlockEntity(pos) == light && light.storedEnergy() == 300,
+                    "dyeing keeps it lit, its block entity and its power: " + light.storedEnergy());
+
+            helper.assertTrue(dye(player, level, pos).consumesAction(), "the same dye falls through to the readout, which takes the click");
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.RED && reds.getCount() == 2, "the same dye again changes nothing and is not used up: " + reds.getCount());
+
+            net.minecraft.world.item.ItemStack blue = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BLUE_DYE);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, blue);
+            dye(player, level, pos);
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.BLUE && blue.isEmpty(), "another dye recolours it, and the last one is used up");
+
+            net.minecraft.world.item.ItemStack stick = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stick);
+            dye(player, level, pos);
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.BLUE && stick.getCount() == 1, "what is no dye does nothing");
+
+            player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
+            net.minecraft.world.item.ItemStack limes = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LIME_DYE, 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, limes);
+            dye(player, level, pos);
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.LIME && limes.getCount() == 2, "a creative player's dye is not used up: " + limes.getCount());
+
+            player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.ADVENTURE);
+            net.minecraft.world.item.ItemStack purples = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PURPLE_DYE, 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, purples);
+            dye(player, level, pos);
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.LIME && purples.getCount() == 2, "a player who may not build cannot dye it: " + colour(level, pos) + ", " + purples.getCount());
+
+            player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            net.minecraft.world.item.ItemStack yellow = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.YELLOW_DYE, 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, yellow);
+            dye(player, level, strip);
+            helper.assertTrue(colour(level, strip) == net.minecraft.world.item.DyeColor.YELLOW && yellow.getCount() == 1 && colour(level, pos) == net.minecraft.world.item.DyeColor.LIME,
+                    "a Light Strip takes a dye too, and only the one it was used on: " + colour(level, strip));
+            TestPlayers.remove(player);
+            level.removeBlock(pos, false);
+            level.removeBlock(strip, false);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A pack makes another item a dye by tagging it {@code c:dyes/green}, which NeoForge's {@code DyeColor.getColor} reads: the GameTest pack tags
+     * flint, and flint dyes a light and is used up as a dye is (the extension point in {@code docs/design/extension-points.md}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anItemTaggedAsADyeDyesAShipLight(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_980, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5);
+            level.setBlock(pos, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            net.minecraft.world.item.ItemStack flints = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FLINT, 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, flints);
+            helper.assertTrue(dye(player, level, pos).consumesAction(), "a click with an item tagged as a dye is an action taken");
+            helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.GREEN && flints.getCount() == 1,
+                    "flint, tagged c:dyes/green by the GameTest pack, dyes the light green and is used up: " + colour(level, pos) + ", " + flints.getCount());
+            TestPlayers.remove(player);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** What the player's main hand does to the block at {@code pos}, through the game mode as a click does. */
+    private static net.minecraft.world.InteractionResult dye(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.NORTH, pos, false);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        return player.gameMode.useItemOn(player, level, player.getItemInHand(hand), hand, hit);
+    }
+
+    private static net.minecraft.world.item.DyeColor colour(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR);
+    }
+
+    /**
+     * A world saved before lights had a colour still loads (the rule of 2026-11-12 for a change to saved data): a lamp or strip written
+     * with only the properties it had then reads back white, with what it had kept, and a coloured one writes and reads its colour.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLightSavedBeforeColoursLoadsWhite(GameTestHelper helper) {
+        var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup();
+        net.minecraft.nbt.CompoundTag lamp = new net.minecraft.nbt.CompoundTag();
+        lamp.putString("Name", "void_reclaimer:hull_lamp");
+        net.minecraft.nbt.CompoundTag lampProperties = new net.minecraft.nbt.CompoundTag();
+        lampProperties.putString("lit", "true");
+        lampProperties.putString("powered", "false");
+        lamp.put("Properties", lampProperties);
+        BlockState oldLamp = net.minecraft.nbt.NbtUtils.readBlockState(blocks, lamp);
+        helper.assertTrue(oldLamp.is(ModBlocks.HULL_LAMP.get()) && oldLamp.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)
+                && !oldLamp.getValue(com.voidreclaimer.hull.ShipLightBlock.POWERED)
+                && oldLamp.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR) == net.minecraft.world.item.DyeColor.WHITE, "an old lamp reads white and as it was: " + oldLamp);
+
+        net.minecraft.nbt.CompoundTag strip = new net.minecraft.nbt.CompoundTag();
+        strip.putString("Name", "void_reclaimer:light_strip");
+        net.minecraft.nbt.CompoundTag stripProperties = new net.minecraft.nbt.CompoundTag();
+        stripProperties.putString("facing", "north");
+        stripProperties.putString("lit", "false");
+        stripProperties.putString("powered", "true");
+        strip.put("Properties", stripProperties);
+        BlockState oldStrip = net.minecraft.nbt.NbtUtils.readBlockState(blocks, strip);
+        helper.assertTrue(oldStrip.is(ModBlocks.LIGHT_STRIP.get()) && oldStrip.getValue(com.voidreclaimer.hull.LightStripBlock.FACING) == net.minecraft.core.Direction.NORTH
+                && oldStrip.getValue(com.voidreclaimer.hull.ShipLightBlock.POWERED)
+                && oldStrip.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR) == net.minecraft.world.item.DyeColor.WHITE, "an old strip reads white and as it was: " + oldStrip);
+
+        BlockState red = ModBlocks.HULL_LAMP.get().defaultBlockState().setValue(com.voidreclaimer.hull.ShipLightBlock.COLOR, net.minecraft.world.item.DyeColor.RED);
+        BlockState back = net.minecraft.nbt.NbtUtils.readBlockState(blocks, net.minecraft.nbt.NbtUtils.writeBlockState(red));
+        helper.assertTrue(back == red, "a red lamp is written and read back red: " + back);
+        net.minecraft.nbt.CompoundTag written = net.minecraft.nbt.NbtUtils.writeBlockState(red);
+        helper.assertTrue("red".equals(written.getCompound("Properties").getString("color")), "the color is saved as the property color, which a rename would turn white in every old world: " + written);
+
+        // A chunk reads its palette through the block state codec and not through NbtUtils, which structure templates use: the same old tags, the same answer.
+        BlockState chunkLamp = BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, lamp).result().orElse(null);
+        BlockState chunkStrip = BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, strip).result().orElse(null);
+        helper.assertTrue(chunkLamp == oldLamp && chunkStrip == oldStrip, "a chunk's palette reads an old lamp and strip the same way: " + chunkLamp + ", " + chunkStrip);
+        helper.succeed();
+    }
+
     /** Fills {@code light} every tick for {@code ticks} ticks, as a cable would. */
     private static void feed(GameTestHelper helper, com.voidreclaimer.hull.ShipLightBlockEntity light, int ticks) {
         light.energy().receiveEnergy(Integer.MAX_VALUE, false);

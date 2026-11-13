@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -51,6 +50,10 @@ public final class BlackHoleLook {
     private static Vec3 centre;
     private static float radius;
 
+    static {
+        com.voidreclaimer.client.ClientResets.register("test black hole", () -> centre == null ? 0 : 1, () -> centre = null);
+    }
+
     private BlackHoleLook() {}
 
     /** The server's test black hole ({@code debug/DebugAttractor}) for this level, or none: drawn here, edge radius as the shadow's. */
@@ -63,11 +66,6 @@ public final class BlackHoleLook {
                 centre = null;
             }
         });
-    }
-
-    @SubscribeEvent
-    static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        centre = null;
     }
 
     @SubscribeEvent

@@ -56,13 +56,13 @@ public final class ShipResumeGameTests {
      * A drifting, spinning ship flies out of the only chunks kept loaded and is unloaded; two seconds later they are loaded where it was
      * last seen, and it must come back with its speed and spin, not Sable's 90%.
      */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_resume_no_drag")
     public static void aShipThatFliesOutOfItsChunksComesBackAtFullSpeed(GameTestHelper helper) {
         flyOut(helper, 340_008, null, 1.0);
     }
 
     /** An addon halves what a returning ship is given ({@code ShipResumeEvent}, the test pack's listener): it comes back at half. */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_resume_no_drag")
     public static void anAddonChangesTheSpeedsAShipComesBackWith(GameTestHelper helper) {
         flyOut(helper, 350_008, TestEventListeners.RESUME_HALF, 0.5);
     }

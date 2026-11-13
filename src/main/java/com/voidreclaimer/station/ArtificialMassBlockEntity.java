@@ -28,9 +28,9 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
     private static final String ENERGY = "energy";
     private static final String MASS = "mass";
     /** In the update tag only: the gravity where it stands, for a client's goggles. Never saved. */
-    private static final String GRAVITY = "gravity";
+    public static final String GRAVITY = "gravity";
     /** In the update tag only: which of the block's faces the gravity pulls toward, for a client's goggles. Never saved. */
-    private static final String PULL_FACE = "pull_face";
+    public static final String PULL_FACE = "pull_face";
 
     private final IEnergyStorage energy = new Energy();
     private int stored;

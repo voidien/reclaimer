@@ -38,4 +38,19 @@ class GuiLayoutTest {
         assertTrue(!a.contains(15, 20), "the right edge is the next pixel over");
         assertTrue(!a.contains(10, 25));
     }
+
+    /** A button keeps its own words; a list row, which has none, goes by what the narrator calls it (i002). */
+    @Test
+    void aWidgetWithNoMessageIsNamedByItsNarration() {
+        assertEquals("Done", GuiLayout.name("Done", "Done button"));
+        assertEquals("Row 3 of 12: Mechanical Drill", GuiLayout.name("", " Row 3 of 12: Mechanical Drill "));
+        assertEquals("", GuiLayout.name("", ""));
+    }
+
+    @Test
+    void aLongNarrationIsCut() {
+        String name = GuiLayout.name("", "Row 3 of 12: Mechanical Drill, new, costs 40 Cosmic Dust and 12 Iron Dust, takes 30 seconds");
+        assertTrue(name.length() <= GuiLayout.NAME_LENGTH && name.length() >= GuiLayout.NAME_LENGTH - 2, name);
+        assertTrue(name.startsWith("Row 3 of 12: Mechanical Drill") && name.endsWith("..."), name);
+    }
 }

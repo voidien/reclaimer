@@ -31,4 +31,25 @@ class TrustTest {
         assertEquals(3, Trust.word(75));
         assertEquals(3, Trust.word(Trust.MOST));
     }
+
+    @Test
+    void theDaysForATrustAreTheFewestThatReachIt() {
+        // Five a sector, one every two days.
+        assertEquals(0L, Trust.daysFor(5, 1, 5.0, 0.5));
+        assertEquals(0L, Trust.daysFor(3, 1, 5.0, 0.5));
+        assertEquals(2L, Trust.daysFor(6, 1, 5.0, 0.5));
+        assertEquals(190L, Trust.daysFor(100, 1, 5.0, 0.5));
+        assertEquals(190L, Trust.daysFor(250, 1, 5.0, 0.5));
+        for (int trust = 0; trust <= Trust.MOST; trust++) {
+            long days = Trust.daysFor(trust, 3, 5.0, 0.3);
+            assertEquals(true, Trust.of(3, days, 5.0, 0.3) >= trust);
+            assertEquals(true, days == 0L || Trust.of(3, days - 1L, 5.0, 0.3) < trust);
+        }
+    }
+
+    @Test
+    void noDaysReachATrustWhenADayGivesNothing() {
+        assertEquals(-1L, Trust.daysFor(50, 2, 5.0, 0.0));
+        assertEquals(0L, Trust.daysFor(10, 2, 5.0, 0.0));
+    }
 }

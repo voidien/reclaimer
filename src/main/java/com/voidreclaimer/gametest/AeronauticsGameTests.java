@@ -2684,6 +2684,49 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1112l, the hold's numbers are the server's: with {@code ship.helmHoldTopSpeed} at half a block a second, the rig's ship sent
+     * to a spot 20 blocks north never goes faster than that (by the code's own numbers it would pass 2), and still goes: 150 ticks
+     * on it is more than two blocks nearer. In a batch of its own, since every Helm reads the number.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helmHoldNumbers")
+    public static void theServersTopSpeedHoldsAScriptsHoldPositionDown(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[3];
+        double[] fastest = {0.0};
+        double before = com.voidreclaimer.Config.HELM_HOLD_TOP_SPEED.get();
+        com.voidreclaimer.Config.HELM_HOLD_TOP_SPEED.set(0.5);
+        autopilotShip(helper, new BlockPos(366_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
+            at[0] = helm.worldSpot();
+            at[1] = at[0].add(0, 0, -20);
+            var ship = com.voidreclaimer.ship.Ships.shipAt((ServerLevel) helm.getLevel(), helm.getBlockPos());
+            eachTick(helper, 148, () -> {
+                var body = ship == null || ship.isRemoved() ? null : dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                if (body != null && body.isValid()) {
+                    fastest[0] = Math.max(fastest[0], body.getLinearVelocity(new org.joml.Vector3d()).length());
+                }
+            });
+            try {
+                peripheral.setDampener(helm, computer, false);
+                return peripheral.holdPosition(helm, computer, java.util.Optional.of(at[1].x), java.util.Optional.of(at[1].y), java.util.Optional.of(at[1].z));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("holdPosition(x, y, z) was refused: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> at[2] = helm.worldSpot(), helm -> {
+            com.voidreclaimer.Config.HELM_HOLD_TOP_SPEED.set(before);
+            if (at[1] == null || at[2] == null) {
+                helper.fail("the Helm was never read");
+            } else if (fastest[0] > 0.6) {
+                helper.fail("with the hold's top speed at 0.5 the ship went " + fastest[0] + " blocks a second on its way");
+            } else if (at[0].distanceTo(at[1]) - at[2].distanceTo(at[1]) < 2.0) {
+                helper.fail("with the hold's top speed at 0.5 the ship went from " + at[0] + " to " + at[2] + " in 150 ticks, toward " + at[1]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR G: {@code holdPosition(x, y, z)} takes a ship to a spot. The rig's ship is told to hold a spot six blocks north
      * and two east of its Helm, its script's dampener off (the command's own hold must do it): 150 ticks on the Helm is within half a
      * block of it and the ship is still, and on the way the Helm was never more than a quarter block past it. Not three numbers, or one that is no number, is an error.
@@ -2773,6 +2816,74 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1112n, the docked vessel's own computer hears of the dock: docking moves the Helm and its computer into the station, where
+     * CC starts the computer again with nothing listening. The end {@code approachDock docked} says where the Helm went
+     * ({@code getMovedTo}), a Helm stands there, and the first computer to call {@code listen()} on it within ten seconds is
+     * handed {@code vr_autopilot_done approachDock docked}; one that listens after it hears nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDockedVesselsComputerHearsOfTheDockWhenItListensAgain(GameTestHelper helper) {
+        aDockedEndWaitsForAListener(helper, new BlockPos(370_000, 200, 3_000), 5);
+    }
+
+    /** The same, with nobody listening for longer than the end is kept ({@code DOCKED_END_HELD_TICKS}): the computer hears nothing. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDockedEndIsNotKeptPastItsTime(GameTestHelper helper) {
+        aDockedEndWaitsForAListener(helper, new BlockPos(371_000, 200, 3_000), com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS + 2);
+    }
+
+    /** A computer listens to the docked Helm {@code after} ticks after the dock, and another a tick later. */
+    private static void aDockedEndWaitsForAListener(GameTestHelper helper, BlockPos pos, int after) {
+        boolean inTime = after <= com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS;
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] since = new int[1];
+        String[] found = new String[1];
+        var first = new CCPeripheralGameTests.TestComputer("back");
+        var second = new CCPeripheralGameTests.TestComputer("left");
+        approachDock(helper, pos, true, 700, said, kept, (rig, clamp) -> {
+            if (clamp == null || !clamp.isDocked() || found[0] != null && found[0].startsWith("no ")) {
+                return;
+            }
+            since[0]++;
+            if (since[0] != after && since[0] != after + 1) {
+                return;
+            }
+            BlockPos to = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> rig.ship().getUniqueId().equals(event.getShip())
+                    && com.voidreclaimer.api.event.HelmAutopilotEndedEvent.DOCKED.equals(event.getReason())).map(event -> event.getMovedTo())
+                    .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+            if (to == null) {
+                found[0] = "no docked end that says where the Helm went";
+            } else if (!(rig.space().getBlockEntity(to) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) || !clamp.holds(to)) {
+                found[0] = "no Helm of the docked vessel at " + to + ", where the end said it went";
+            } else if (since[0] == after) {
+                found[0] = "kept " + com.voidreclaimer.compat.cc.ListeningComputers.held(rig.space(), to) + " before, listening "
+                        + rig.peripheral().listen(helm, first);
+                found[0] += ", " + com.voidreclaimer.compat.cc.ListeningComputers.held(rig.space(), to) + " after";
+            } else {
+                rig.peripheral().listen(helm, second);
+                rig.peripheral().stopListening(helm, first);
+                rig.peripheral().stopListening(helm, second);
+            }
+        }, (docked, ended) -> {
+            String heard = CCPeripheralGameTests.describe(first);
+            if (!docked || !ended.equals(List.of("approachDock docked"))) {
+                helper.fail("the clamp took the ship " + docked + ", the game bus was told " + ended + "; " + said[1]);
+            } else if (!"kept 1 before, listening true, 0 after".equals(found[0])) {
+                helper.fail(after + " ticks after the dock: " + found[0] + " (" + since[0] + " ticks docked)");
+            } else if (inTime && !heard.equals("[[vr_autopilot_done, back, approachDock, docked]]")) {
+                helper.fail("the docked Helm's computer listened " + after + " ticks after the dock and heard " + heard);
+            } else if (!inTime && !first.events.isEmpty()) {
+                helper.fail("a computer that listened " + after + " ticks after the dock, past the time the end is kept, heard " + heard);
+            } else if (!second.events.isEmpty()) {
+                helper.fail("the end is handed over once; a second computer heard " + CCPeripheralGameTests.describe(second));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR I: a clamp with no redstone signal would not take the vessel, so {@code approachDock()} lines it up and waits
      * three blocks out, never touching: the command stands, nothing docks and no end is told.
      */
@@ -2831,6 +2942,47 @@ public final class AeronauticsGameTests {
                 helper.fail("refused, the Helm read " + after[0] + " (no command, the script's still), and the command given again was kept " + again[0]);
             } else if (!docked || !ended.equals(List.of("approachDock refused", "approachDock docked"))) {
                 helper.fail("the cell freed and the command given again: docked " + docked + ", the game bus was told " + ended + "; " + said[1]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * n1112m: a clamp with no redstone signal never takes the vessel, and {@code approachDock} does not wait for ever: 600 ticks
+     * of waiting off the clamp and it ends {@code not_ready}, once, the script keeping the Helm. Not before: a tick counts only
+     * with the hull at its waiting spot, so the end comes no sooner than 600 ticks after the command, and within 650 of the first
+     * tick the rig read the ship as waiting.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockGivesUpOnAClampThatStaysNotReady(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(369_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] tick = new int[1];
+        int[] waitsFrom = {-1};
+        int[] endedAt = {-1};
+        String[] after = new String[1];
+        approachDock(helper, pos, false, 800, said, kept, (rig, clamp) -> {
+            tick[0]++;
+            if (waitsFrom[0] < 0 && said[1] != null && said[1].startsWith("waits")) {
+                waitsFrom[0] = tick[0];
+            }
+            if (endedAt[0] < 0 && !rig.ended().isEmpty()) {
+                endedAt[0] = tick[0];
+                after[0] = rig.reads();
+            }
+        }, (docked, ended) -> {
+            if (!kept[1] || docked) {
+                helper.fail("beside a clamp with no signal approachDock was kept " + kept[1] + ", docked " + docked + "; " + said[1]);
+            } else if (waitsFrom[0] < 0) {
+                helper.fail("the ship never waited off the clamp; " + said[1]);
+            } else if (!ended.equals(List.of("approachDock not_ready"))) {
+                helper.fail("waiting from tick " + waitsFrom[0] + " off a clamp with no signal, the game bus was told " + ended + "; " + said[1]);
+            } else if (endedAt[0] < 600 || endedAt[0] > waitsFrom[0] + 650) {
+                helper.fail("the command ended at tick " + endedAt[0] + ", waiting from " + waitsFrom[0] + ": not after 600 ticks of waiting");
+            } else if (!"null true".equals(after[0])) {
+                helper.fail("ended not_ready, the Helm read " + after[0] + " (no command, the script's still)");
             } else {
                 helper.succeed();
             }
@@ -3001,6 +3153,13 @@ public final class AeronauticsGameTests {
     private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, String[] said, boolean[] kept,
                                      @javax.annotation.Nullable java.util.function.BiConsumer<DockRig, com.voidreclaimer.station.DockingClampBlockEntity> each,
                                      java.util.function.BiConsumer<Boolean, List<String>> check) {
+        approachDock(helper, pos, powered, 480, said, kept, each, check);
+    }
+
+    /** The same, watched for {@code watch} ticks (480 as a rule) and checked 20 ticks after. */
+    private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, int watch, String[] said, boolean[] kept,
+                                     @javax.annotation.Nullable java.util.function.BiConsumer<DockRig, com.voidreclaimer.station.DockingClampBlockEntity> each,
+                                     java.util.function.BiConsumer<Boolean, List<String>> check) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         String station = "vr_test_" + pos.getX() + "_dock";
@@ -3011,7 +3170,7 @@ public final class AeronauticsGameTests {
         boolean[] docked = new boolean[1];
         String[] gone = new String[1];
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        holdShip(helper, pos, false, 8000, 500, (player, ship) -> {
+        holdShip(helper, pos, false, 8000, watch + 20, (player, ship) -> {
             var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
             var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
             id[0] = ship.getUniqueId();
@@ -3040,7 +3199,7 @@ public final class AeronauticsGameTests {
                 // Every tick: the script speaks every 60 for the dead man's switch, until the clamp has the ship and the Helm is no more.
                 int[] tick = new int[1];
                 var rig = new DockRig(server, space, pos, station, peripheral, computer, helm, ship, said);
-                eachTick(helper, 480, () -> {
+                eachTick(helper, watch, () -> {
                     var clamp = StationGameTests.clampOf(space, station);
                     if (each != null) {
                         each.accept(rig, clamp);

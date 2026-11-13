@@ -159,9 +159,11 @@ public final class HelmPeripheral implements GenericPeripheral {
      * The Helm turns the nose to the nearest quarter turn of the station and the up to the station's, takes off the drift across and
      * closes at a speed that falls with the distance. The clamp is the command's until it ends. While the clamp would not take the
      * vessel (no redstone signal, its face blocked, the vessel not yet lined up, or just turned away as misaligned) it waits three
-     * blocks out. It ends by itself {@code "docked"}, {@code "refused"} (a cell it would land in is taken) or {@code "out_of_range"}
+     * blocks out, for 30 seconds. It ends by itself {@code "docked"}, {@code "refused"} (a cell it would land in is taken),
+     * {@code "not_ready"} (it waited there 600 ticks on end and the clamp was never ready) or {@code "out_of_range"}
      * (its clamp is out of range, gone, or took another vessel): {@code HelmAutopilotEndedEvent}, and
-     * {@code vr_autopilot_done} to a listening computer, but a docked vessel's computer was moved with it and does not hear it. False
+     * {@code vr_autopilot_done} to a listening computer; a docked vessel's computer was moved with it and started again, so {@code "docked"}
+     * waits ten seconds at the Helm's new place for a computer to call {@link #listen} there. False
      * with no free clamp in range, on no ship, and when a command is not kept ({@link #faceDirection}).
      */
     @LuaFunction(mainThread = true)

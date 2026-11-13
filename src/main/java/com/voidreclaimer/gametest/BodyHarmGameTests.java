@@ -1,0 +1,163 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.BodyHarm;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What a body takes no harm from (the owner's answer of 2026-11-12, i028): the damage types in {@code #void_reclaimer:harmless_to_bodies}. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class BodyHarmGameTests {
+    /**
+     * Melee, drowning and suffocation do nothing to a body, and the Danger list still hurts it: a crash hurts as {@code fly_into_wall}, and the void still
+     * reaches it. Players' melee still hurts a mob (the rule is about bodies), and a body that is not stuck is not moved by any of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyTakesNoMeleeOrDrowningOrSuffocationButStillTakesACrash(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 268_000.5, 80, 0.5);
+        TestPlayers.endSpawnProtection(player);
+        var server = helper.getLevel().getServer();
+        boolean pvp = server.isPvpAllowed();
+        server.setPvpAllowed(true); // the GameTest server has it off, and a player's blow is then refused before any damage rule is asked
+        try {
+            ServerLevel level = player.serverLevel();
+            DamageSources sources = level.damageSources();
+            Zombie zombie = EntityType.ZOMBIE.create(level);
+            Vec3 at = player.position();
+            float full = player.getHealth();
+            for (DamageSource source : List.of(sources.drown(), sources.inWall(), sources.mobAttack(zombie), sources.playerAttack(player))) {
+                boolean hurt = player.hurt(source, 5.0F);
+                helper.assertTrue(!hurt && player.getHealth() == full, source.type().msgId() + " should do a body no harm: health " + player.getHealth() + " of " + full);
+            }
+            helper.assertTrue(zombie.hurt(sources.playerAttack(player), 4.0F) && zombie.getHealth() < zombie.getMaxHealth(), "a player's blow still hurts a mob: " + zombie.getHealth());
+            player.invulnerableTime = 0;
+            helper.assertTrue(player.hurt(sources.fellOutOfWorld(), 1.0F) && player.getHealth() < full, "the void still reaches a body: health " + player.getHealth() + " of " + full);
+            float afterVoid = player.getHealth();
+            player.invulnerableTime = 0;
+            helper.assertTrue(player.hurt(sources.flyIntoWall(), 4.0F) && player.getHealth() < afterVoid, "a crash still hurts: health " + player.getHealth() + " of " + afterVoid);
+            for (int tick = 0; tick < 2 * BodyHarm.RELIEF_TICKS + 5; tick++) {
+                player.doTick();
+            }
+            helper.assertTrue(player.position().equals(at), "a body that is not stuck is not moved: " + at + " to " + player.position());
+        } finally {
+            server.setPvpAllowed(pvp);
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
+    /** A pack adds a damage type to the tag (the GameTest pack adds the cactus), and a body takes none of that either: the tag is the extension point. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPackCanAddADamageTypeAbodyTakesNoHarmFrom(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 268_050.5, 80, 0.5);
+        TestPlayers.endSpawnProtection(player);
+        try {
+            float full = player.getHealth();
+            boolean hurt = player.hurt(player.serverLevel().damageSources().cactus(), 3.0F);
+            helper.assertTrue(!hurt && player.getHealth() == full, "the cactus, which the GameTest pack adds to the tag, does nothing: health " + player.getHealth() + " of " + full);
+            helper.assertTrue(player.hurt(player.serverLevel().damageSources().lava(), 3.0F) && player.getHealth() < full, "lava, which no tag names, still hurts: health " + player.getHealth());
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
+    /** A body stuck in blocks does not suffocate and is moved to the nearest free spot within a second or two, as the player's own tick comes round. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyStuckInBlocksIsMovedOutInsteadOfSuffocating(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_100, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2));
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                helper.assertTrue(!level.noCollision(player) && player.isInWall(), "the body starts inside stone");
+                float full = player.getHealth();
+                boolean hurt = player.hurt(level.damageSources().inWall(), 1.0F);
+                helper.assertTrue(!hurt && player.getHealth() == full, "suffocating does a body no harm: health " + player.getHealth() + " of " + full);
+                for (int tick = 0; tick < 2 * BodyHarm.RELIEF_TICKS && !level.noCollision(player); tick++) {
+                    player.doTick();
+                }
+                helper.assertTrue(level.noCollision(player), "the body was moved to where it fits: it is at " + player.position());
+                helper.assertTrue(player.getHealth() == full, "and it took no harm on the way: health " + player.getHealth() + " of " + full);
+                helper.assertTrue(player.position().distanceTo(Vec3.atBottomCenterOf(pos)) <= BodyHarm.NEAR_RADIUS * 1.8, "and not far: it is at " + player.position());
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A big body, which has hit boxes of its own, is left to the flight rules: those send a body deep in blocks back to where it was clear, and a second rule moving it would undo that. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBigBodyStuckInBlocksIsLeftWhereItIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 12, 6));
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                helper.assertTrue(player.isInWall() && !level.noCollision(player), "the Ship starts inside stone");
+                Vec3 at = player.position();
+                for (int tick = 0; tick < 2 * BodyHarm.RELIEF_TICKS; tick++) {
+                    BodyHarm.relieve(player);
+                    player.tickCount++;
+                }
+                helper.assertTrue(player.position().distanceToSqr(at) < 1.0E-6, "a big body is not moved by this rule: " + at + " to " + player.position());
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A body that is seated is left where it is, stuck or not: something else is moving it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aSeatedBodyIsNotMovedOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_150, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2));
+            var seat = EntityType.ARMOR_STAND.create(level);
+            try {
+                seat.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                level.addFreshEntity(seat);
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                helper.assertTrue(player.startRiding(seat, true), "the body should sit on the stand");
+                Vec3 at = player.position();
+                for (int tick = 0; tick < 2 * BodyHarm.RELIEF_TICKS; tick++) {
+                    BodyHarm.relieve(player);
+                    player.tickCount++;
+                }
+                helper.assertTrue(player.isPassenger() && player.position().distanceToSqr(at) < 1.0E-6, "a seated body is not moved: " + at + " to " + player.position());
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                seat.discard();
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+}

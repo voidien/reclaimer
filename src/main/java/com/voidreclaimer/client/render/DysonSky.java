@@ -52,6 +52,10 @@ final class DysonSky {
         }
     }
 
+    static {
+        com.voidreclaimer.client.ClientResets.register("launch streaks", STREAKS::size, STREAKS::clear);
+    }
+
     private DysonSky() {}
 
     /** Starts a streak from the direction the launch point hashes to. Client thread only. */

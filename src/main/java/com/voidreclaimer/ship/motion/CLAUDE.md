@@ -10,4 +10,4 @@ Read `docs/design/ships-and-stations.md`, "The ship layer", before changing anyt
 - **Read speeds from Sable's handle on the server**, never from a client's poses: `logicalPose` minus `lastPose` is smoothed noise. `applyTorqueImpulse` and `applyImpulseAtPoint` take the ship's own frame, while `getLinearVelocity` and `getAngularVelocity` report the world's. A queued force group does nothing outside a physics tick.
 - **Tests that fly ships fast** call `ShipSpeedLimitGameTests.sweepSetup()`, because config defaults don't reach an existing toml. They restore it in an `@AfterBatch`.
 - **Measure motion from `ShipHistory`, not a test's own per-tick tasks.** Several tasks that reschedule themselves skip ticks, and at 200 b/s the history, sampled once a tick, can miss a mid-tick bounce by a step.
-- **See what the sweep did** with `debug sweep [ship]`, `debug sweep passes <count>` and the ship overlay (O in photo mode) before guessing.
+- **See what the sweep did** with `debug sweep [ship]`, `debug sweep passes <count>` and the ship overlay (O in photo mode) before guessing; **what a crash did** with `debug crash [ship]`.

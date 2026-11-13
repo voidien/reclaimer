@@ -24,7 +24,7 @@ public final class ShellPickerScreen extends Screen {
     private static final int BOTTOM_MARGIN = 28;
     private static final double SEAT_DISTANCE_SQR = 64.0;
     /** One button of a row's orders. */
-    private static final int ORDER_WIDTH = 20;
+    private static final int ORDER_WIDTH = 18;
 
     private final java.util.Optional<BlockPos> seat;
     private final List<ShellRow> rows;
@@ -74,7 +74,7 @@ public final class ShellPickerScreen extends Screen {
     private Component label(ShellRow row) {
         Component where = row.sameDimension()
                 ? Component.translatable("screen.void_reclaimer.uplink.here", row.number(), Math.round(row.distance()))
-                : Component.translatable("screen.void_reclaimer.uplink.elsewhere", row.number(), row.dimension());
+                : Component.translatable("screen.void_reclaimer.uplink.elsewhere", row.number(), dimensionName(row.dimension()));
         if (row.shell().equals(confirming)) {
             return Component.translatable("screen.void_reclaimer.uplink.confirm_recover");
         }
@@ -82,6 +82,13 @@ public final class ShellPickerScreen extends Screen {
                 ? Component.translatable("screen.void_reclaimer.uplink.signal", Math.round(row.strength() * 100f))
                 : Component.translatable("screen.void_reclaimer.uplink." + row.status());
         return Component.empty().append(where).append(": ").append(how);
+    }
+
+    /** The dimension's own name, as the objectives list says it; a dimension no pack names stays as its id. */
+    private static Component dimensionName(String dimension) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(dimension);
+        String key = id == null ? "" : "dimension." + id.getNamespace() + "." + id.getPath();
+        return net.minecraft.locale.Language.getInstance().has(key) ? Component.translatable(key) : Component.literal(dimension);
     }
 
     private void pick(ShellRow row) {

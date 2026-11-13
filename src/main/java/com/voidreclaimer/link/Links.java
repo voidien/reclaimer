@@ -584,7 +584,8 @@ public final class Links {
             return home;
         }
         double perSecond = Config.LINK_SEAT_CHARGE.get() * StationMath.scaled(Config.LINK_STATION_CHARGE.get(), stationShare(player.server, link.from()));
-        return home.withEnergy(SeatCharge.after(home.energy(), player.server.overworld().getGameTime() - link.since(), perSecond));
+        long ticks = SeatCharge.ticks(link.since(), link.seatEnd(), player.server.overworld().getGameTime());
+        return home.withEnergy(SeatCharge.after(home.energy(), ticks, perSecond));
     }
 
     /** How much of a station's seat perks a seat at {@code place} has, 0 to 1: all at a Station Core, a share at an Anchor, none away from one. */
@@ -657,6 +658,25 @@ public final class Links {
         if (host != null) {
             ((MinecraftServerStorageAccessor) server).void_reclaimer$storageSource().saveDataTag(server.registryAccess(), server.getWorldData(), host);
         }
+    }
+
+    /**
+     * The seat {@code player} is linked from has gone from its place (broken, or taken by a ship, which a seat that is found again
+     * undoes within a second): the main body stops charging as of now. A body uplink has no seat to lose. Time 0 means the seat stands,
+     * so a loss at the very first tick is put at 1.
+     */
+    static void seatLost(ServerPlayer player) {
+        LinkState state = state(player);
+        long now = SeatCharge.lostAt(player.server.overworld().getGameTime());
+        state.link().filter(link -> link.seat().isPresent())
+                .ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.withSeatEnd(now))));
+    }
+
+    /** The seat {@code player} is linked from stands: if it was thought lost it was only moved, and its charge goes on as if it never left. */
+    static void seatFound(ServerPlayer player) {
+        LinkState state = state(player);
+        state.link().filter(link -> link.seatEnd() != 0L)
+                .ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.withSeatEnd(0L))));
     }
 
     /** What the seat {@code player} is linked from says of its Ion Shield Upgrade. A seat that has unloaded stays as it last said. */

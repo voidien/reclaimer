@@ -157,6 +157,23 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
                 Config.MONOLITH_TRUST_PER_SECTOR.get(), Config.MONOLITH_TRUST_PER_DAY.get());
     }
 
+    /**
+     * Debug only (`debug village trust`): this Monolith has stood as many days as reach {@code trust} with the sectors healed now. It can
+     * only add days, so trust the sectors already give stays. False when it isn't raised or days can't reach it.
+     */
+    public boolean debugStandFor(int trust) {
+        if (level == null || !raised) {
+            return false;
+        }
+        long days = Trust.daysFor(trust, Integer.bitCount(SectorMap.of(level).restored()), Config.MONOLITH_TRUST_PER_SECTOR.get(), Config.MONOLITH_TRUST_PER_DAY.get());
+        if (days < 0L) {
+            return false;
+        }
+        raisedAt = level.getGameTime() - days * DAY_TICKS;
+        setChanged();
+        return true;
+    }
+
     /** Houses the village here may hold at this trust. */
     public int housesAllowed() {
         return Trust.scale(trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());

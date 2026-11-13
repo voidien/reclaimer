@@ -52,7 +52,9 @@ class GameTestSpotsTest {
         }
     }
 
-    private static final Pattern CALL = Pattern.compile("\\bin(?:LoadedArea|EntityTickingArea)\\s*\\(");
+    private static final Pattern CALL = Pattern.compile("\\b(inLoadedArea|inEntityTickingArea|clearArea)\\s*\\(");
+    /** What {@code AeronauticsGameTests.clearArea(server, level, pos)} empties: the cube of this many blocks each way round {@code pos}. */
+    private static final long CLEAR_RADIUS = 10;
     private static final Pattern METHOD =
             Pattern.compile("(?m)^    (?:(?:public|private|protected|static|final)\\s+)+[\\w<>\\[\\].,? ]+?\\s+(\\w+)\\s*\\(");
     private static final Pattern TEST = Pattern.compile("@GameTest\\s*\\(([^)]*)\\)([^{};]*)$");
@@ -88,6 +90,9 @@ class GameTestSpotsTest {
         int leftOut = 0;
         Matcher call = CALL.matcher(code);
         while (call.find()) {
+            if (code.substring(Math.max(0, call.start() - 10), call.start()).stripTrailing().endsWith("void")) {
+                continue; // A helper's own declaration, "static void clearArea(...)", is no call.
+            }
             int in = -1;
             for (int i = 0; i < methods.size(); i++) {
                 if (methods.get(i)[1] <= call.start()) {
@@ -101,7 +106,8 @@ class GameTestSpotsTest {
                 continue;
             }
             List<String> arguments = arguments(code, call.end());
-            boolean ownLevel = arguments.size() >= 5;
+            boolean clear = call.group(1).equals("clearArea");
+            boolean ownLevel = !clear && arguments.size() >= 5;
             if (arguments.size() < 3) {
                 leftOut++;
                 continue;
@@ -112,10 +118,11 @@ class GameTestSpotsTest {
                 known.put(local.group(1), local.group(2));
             }
             try {
-                long[] at = new Expression(arguments.get(ownLevel ? 2 : 1), known, 0).wholePosition();
-                long radius = new Expression(arguments.get(ownLevel ? 3 : 2), known, 0).wholeNumber();
-                spots.add(new Spot(name + "." + names.get(in), batches.get(in), ownLevel ? arguments.get(1) : "deep space", at[0], at[1], at[2],
-                        radius));
+                long[] at = new Expression(arguments.get(clear || ownLevel ? 2 : 1), known, 0).wholePosition();
+                long radius = clear ? CLEAR_RADIUS : new Expression(arguments.get(ownLevel ? 3 : 2), known, 0).wholeNumber();
+                // clearArea's level is the one the test calls {@code space}, deep space, as the calls that name none.
+                String level = clear ? (arguments.get(1).equals("space") ? "deep space" : arguments.get(1)) : ownLevel ? arguments.get(1) : "deep space";
+                spots.add(new Spot(name + "." + names.get(in), batches.get(in), level, at[0], at[1], at[2], radius));
             } catch (Unresolved e) {
                 leftOut++;
             }
@@ -408,6 +415,47 @@ class GameTestSpotsTest {
                 clashes(scan("Tests", TWO_TESTS.formatted(12, "")).spots()));
         assertEquals(Set.of(), clashes(scan("Tests", TWO_TESTS.formatted(12, ", batch = \"own\"")).spots()),
                 "batches of different names never run together");
+    }
+
+    private static final String CLEARS = """
+            public final class Tests {
+                @GameTest(template = "empty")
+                public static void clears(GameTestHelper helper) {
+                    BlockPos pos = new BlockPos(2_000, 200, 3_000);
+                    AeronauticsGameTests.clearArea(server, space, pos);
+                    clearArea(server, space, pos.east(30));
+                }
+
+                @GameTest(template = "empty")
+                public static void clearsNear(GameTestHelper helper) {
+                    BlockPos pos = new BlockPos(2_015, 200, 3_000);
+                    clearArea(server, space, pos);
+                }
+
+                @GameTest(template = "empty", batch = "own")
+                public static void clearsNearInItsOwnBatch(GameTestHelper helper) {
+                    BlockPos pos = new BlockPos(2_015, 200, 3_000);
+                    clearArea(server, earth, pos);
+                }
+
+                static void clearArea(MinecraftServer server, ServerLevel space, BlockPos pos) {
+                    removeShipsFromEarlierRuns(server, space, pos);
+                }
+            }
+            """;
+
+    @Test
+    void aClearAreaCallIsACubeOfTenAndItsLevelIsTheTestsOwn() {
+        Scan scan = scan("Tests", CLEARS);
+        assertEquals(List.of(
+                new Spot("Tests.clears", "", "deep space", 2_000, 200, 3_000, 10),
+                new Spot("Tests.clears", "", "deep space", 2_030, 200, 3_000, 10),
+                new Spot("Tests.clearsNear", "", "deep space", 2_015, 200, 3_000, 10),
+                new Spot("Tests.clearsNearInItsOwnBatch", "\"own\"", "earth", 2_015, 200, 3_000, 10)), scan.spots());
+        assertEquals(0, scan.leftOut(), "the helper's own declaration is no call");
+        // 2,015 is 15 from 2,000 and from 2,030, inside the 20 two cubes of 10 reach; the other level and batch never clash.
+        assertEquals(Set.of("Tests.clears (2000, 200, 3000) radius 10 and Tests.clearsNear (2015, 200, 3000) radius 10",
+                "Tests.clears (2030, 200, 3000) radius 10 and Tests.clearsNear (2015, 200, 3000) radius 10"), clashes(scan.spots()));
     }
 
     @Test

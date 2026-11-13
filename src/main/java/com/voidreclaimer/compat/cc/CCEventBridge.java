@@ -89,9 +89,14 @@ public final class CCEventBridge {
 
     /**
      * A command this Helm's script gave its autopilot ended, whatever ended it: the command's name, then how it ended
-     * ({@code "out_of_range"}, {@code "cleared"}, {@code "pilot"} and the rest: {@code HelmAutopilotEndedEvent}'s reasons).
+     * ({@code "out_of_range"}, {@code "not_ready"}, {@code "cleared"}, {@code "pilot"} and the rest: {@code HelmAutopilotEndedEvent}'s reasons).
      */
     public static final String AUTOPILOT_DONE = "vr_autopilot_done";
+    /**
+     * How long a {@code "docked"} end waits at the Helm's new place in the station for a computer to call {@code listen()} there, in
+     * ticks: docking moves the vessel's computer with its Helm, and CC starts a moved computer again. Ten seconds covers a startup.
+     */
+    public static final int DOCKED_END_HELD_TICKS = 200;
 
     /** A Docking Clamp docked a ship: the ship's name, or an empty string for one never named. */
     public static final String DOCKED = "vr_docked";
@@ -274,6 +279,10 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onHelmAutopilotEnded(HelmAutopilotEndedEvent event) {
         ListeningComputers.queue(event.getLevel(), event.getHelm(), AUTOPILOT_DONE, event.getCommand(), event.getReason());
+        // A dock moved the Helm and its computer, which CC starts again there with nothing listening: the end waits for it at the new place.
+        if (event.getMovedTo() != null) {
+            ListeningComputers.hold(event.getLevel(), event.getMovedTo(), DOCKED_END_HELD_TICKS, AUTOPILOT_DONE, event.getCommand(), event.getReason());
+        }
     }
 
     @SubscribeEvent

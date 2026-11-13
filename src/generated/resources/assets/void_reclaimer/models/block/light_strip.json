@@ -20,7 +20,8 @@
           "texture": "#edge"
         },
         "up": {
-          "texture": "#face"
+          "texture": "#face",
+          "tintindex": 0
         },
         "west": {
           "cullface": "west",

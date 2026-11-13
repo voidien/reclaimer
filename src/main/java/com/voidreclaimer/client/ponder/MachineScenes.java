@@ -2,11 +2,16 @@ package com.voidreclaimer.client.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.registry.ModEntities;
+import net.createmod.ponder.api.element.ElementLink;
+import net.createmod.ponder.api.element.EntityElement;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 /** How our machines are used, as Ponder scenes. Amounts and speeds are config values, so the words say what happens and not how much. */
 final class MachineScenes {
@@ -329,6 +334,18 @@ final class MachineScenes {
         scene.idle(80);
     }
 
+    /**
+     * A Helper Drone hovering at {@code at}: the one shared way for a scene to show a drone (i077). A drone's own tick does nothing off the server,
+     * so all a scene shows of it is where it is and its idle animation. It is put there with its old position too, so it doesn't fly in from the origin.
+     */
+    static ElementLink<EntityElement> drone(CreateSceneBuilder scene, Vec3 at) {
+        return scene.world().createEntity(level -> {
+            HelperDrone drone = new HelperDrone(ModEntities.HELPER_DRONE.get(), level);
+            drone.moveTo(at.x, at.y, at.z, 135.0F, 0.0F);
+            return drone;
+        });
+    }
+
     /** Structure {@code ponder/charging_pad.nbt}: one Charging Pad. */
     static void chargingPad(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
@@ -340,8 +357,11 @@ final class MachineScenes {
         BlockPos pad = util.grid().at(2, 1, 2);
         scene.world().showSection(util.select().position(pad), Direction.DOWN);
         scene.idle(15);
+        Vec3 hover = util.vector().topOf(pad).add(-0.3, 0.75, 0.3);
+        drone(scene, hover);
+        scene.idle(10);
         scene.overlay().showText(80).text("A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach").attachKeyFrame()
-                .placeNearTarget().pointAt(util.vector().topOf(pad));
+                .placeNearTarget().pointAt(hover);
         scene.idle(90);
 
         scene.overlay().showText(80).text("It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach").attachKeyFrame()

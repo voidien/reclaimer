@@ -2,6 +2,7 @@ package com.voidreclaimer.body;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.api.body.BodyParts;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ import net.minecraft.world.item.ItemStack;
  * <p>Saves from before body sections (a {@code frame} and {@code parts} per kind) migrate on load
  * ({@link BodyMigration}).
  */
-public final class BodyData {
+public final class BodyData implements BodyParts {
     /** A module position: mount {@code index} of {@code kind} on the section in {@code socket}. */
     public record Mount(String socket, ModuleKind kind, int index) {
         public static final Codec<Mount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -216,22 +217,26 @@ public final class BodyData {
     // ---- reading ------------------------------------------------------------------------------------------
 
     /** Id of the socket holding the core section ("" for an empty body). */
+    @Override
     public String coreSocket() {
         return coreSocket;
     }
 
     /** The core section (copy), or empty. */
+    @Override
     public ItemStack core() {
         return section(coreSocket);
     }
 
     /** The section in {@code socket} (copy), or empty. */
+    @Override
     public ItemStack section(String socket) {
         ItemStack stack = sections.get(socket);
         return stack == null ? ItemStack.EMPTY : stack.copy();
     }
 
     /** Installed sections by socket, without copying (read-only use). */
+    @Override
     public Map<String, ItemStack> sections() {
         return sections;
     }
@@ -247,6 +252,7 @@ public final class BodyData {
         return modules;
     }
 
+    @Override
     public int activeTool() {
         return activeTool;
     }
@@ -261,10 +267,12 @@ public final class BodyData {
     }
 
     /** Every module fitted, of any kind. */
+    @Override
     public java.util.Collection<ItemStack> fittedModules() {
         return modules.values();
     }
 
+    @Override
     public boolean hasInstalled(ModuleKind kind, Predicate<ItemStack> test) {
         for (Map.Entry<Mount, ItemStack> entry : modules.entrySet()) {
             if (entry.getKey().kind() == kind && test.test(entry.getValue())) {

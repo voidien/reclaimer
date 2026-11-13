@@ -84,6 +84,12 @@ public final class ModTags {
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("never_held"));
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_GRAVITY_FIELDS =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_gravity_fields"));
+    /**
+     * Damage types a player's body takes no harm from (the owner's answer of 2026-11-12, i028): melee, drowning and suffocation by default. The Danger list is not in it:
+     * a crash, a flare or a rock hurts as {@code fly_into_wall}. A pack edits it.
+     */
+    public static final TagKey<net.minecraft.world.damagesource.DamageType> HARMLESS_TO_BODIES =
+            TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, VoidReclaimer.id("harmless_to_bodies"));
     /** Fluids a Spire tower takes as its slurry. */
     public static final TagKey<Fluid> SPIRE_SLURRY = FluidTags.create(VoidReclaimer.id("spire/slurry"));
 

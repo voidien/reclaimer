@@ -114,6 +114,21 @@ public final class BackupCores {
         return true;
     }
 
+    /**
+     * Where {@code core} stands in its owner's line for a slot, counting from 1, or 0 when it is not waiting (it is listed, or has no owner yet); -1 while
+     * the owner is offline, when nothing can be said. The core reads it for its goggles and its peripheral.
+     */
+    public static int placeOf(ServerLevel level, BackupCoreBlockEntity core) {
+        ServerPlayer owner = online(level.getServer(), core.owner());
+        return owner == null ? -1 : list(owner).place(entry(level, core));
+    }
+
+    /** Whether the owner's list, the one the death screen offers, has {@code core}; false while the owner is offline. */
+    public static boolean isListed(ServerLevel level, BackupCoreBlockEntity core) {
+        ServerPlayer owner = online(level.getServer(), core.owner());
+        return owner != null && list(owner).has(entry(level, core));
+    }
+
     static void onCoreRemoved(ServerLevel level, BlockPos pos, @Nullable UUID ownerId) {
         ServerPlayer owner = online(level.getServer(), ownerId);
         if (owner != null) {

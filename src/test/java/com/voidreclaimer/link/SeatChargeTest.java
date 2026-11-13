@@ -30,6 +30,35 @@ class SeatChargeTest {
     }
 
     @Test
+    void aStandingSeatChargesUntilNow() {
+        assertEquals(400L, SeatCharge.ticks(100L, 0L, 500L));
+    }
+
+    @Test
+    void aSeatThatWasLostChargesOnlyUntilItWent() {
+        assertEquals(200L, SeatCharge.ticks(100L, 300L, 500L));
+        assertEquals(15f, SeatCharge.after(LOW, SeatCharge.ticks(100L, 300L, 500L), 0.5).energy(), 0.001f);
+        assertEquals(20f, SeatCharge.after(LOW, SeatCharge.ticks(100L, 0L, 500L), 0.5).energy(), 0.001f, "a standing seat goes on");
+    }
+
+    @Test
+    void aLossStillToComeCountsAsStanding() {
+        assertEquals(400L, SeatCharge.ticks(100L, 600L, 500L));
+    }
+
+    @Test
+    void aSeatLostBeforeTheLinkBeganChargesNothing() {
+        assertEquals(LOW, SeatCharge.after(LOW, SeatCharge.ticks(100L, 50L, 500L), 0.5));
+    }
+
+    @Test
+    void aLossIsNeverNotedAsZeroBecauseZeroMeansTheSeatStands() {
+        assertEquals(1L, SeatCharge.lostAt(0L));
+        assertEquals(1L, SeatCharge.lostAt(1L));
+        assertEquals(12_345L, SeatCharge.lostAt(12_345L));
+    }
+
+    @Test
     void lowPowerIsTheTickersToLift() {
         assertEquals(true, SeatCharge.after(new EnergyData(0f, 100f, true), 20L, 0.5).lowPower());
     }

@@ -90,6 +90,14 @@ public record SignalMath(double seatRange, double relayRange, List<Double> dyson
         return left > 0 ? left - 1 : grace;
     }
 
+    /**
+     * Whether a link of {@code strength} is weak enough to warn about: under {@code below} and still held. A lost one (0) counts
+     * down instead, and {@code below} of 0 never warns.
+     */
+    public static boolean weak(double strength, double below) {
+        return strength > 0 && strength < below;
+    }
+
     /** How much static a link of this strength carries, 0 (clean) to 1 (about to drop). */
     public static double staticLevel(double strength) {
         return 1 - Math.max(0, Math.min(1, strength));

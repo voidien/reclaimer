@@ -47,6 +47,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int QUEUE_X = FabricatorMenu.OUTPUT_X;
     private static final int QUEUE_Y = 30;
     private static final int QUEUE_COLUMNS = 3;
+    /** The most jobs the screen draws, whatever the config lets the queue hold: three rows of {@link #QUEUE_COLUMNS}. */
+    public static final int QUEUE_CELLS = 3 * QUEUE_COLUMNS;
     private static final int STATUS_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
     private static final int COLUMN_WIDTH = 3 * FabricatorMenu.STEP;
     private static final int TOGGLE_X = 66;
@@ -78,6 +80,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private List<FabricatorJob> frameJobs = List.of();
     /** Whether the Grid shows in the list's place. Kept while the game runs, so the screen opens as it was left. */
     private static boolean grid;
+    /** Whether this screen shows the Grid: what the last one left ({@link #grid}), unless a picture says otherwise. */
+    private boolean gridOn = grid;
+    /** For {@link #picture}: the pattern and the queue to show in place of the block's. Null on a real screen. */
+    @javax.annotation.Nullable
+    private List<ItemStack> shownPattern;
+    @javax.annotation.Nullable
+    private List<FabricatorJob> shownJobs;
     private KitButton toggle;
     private KitButton make;
     private KitButton clear;
@@ -91,6 +100,19 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         imageWidth = WIDTH;
         imageHeight = HEIGHT;
         inventoryLabelY = FabricatorMenu.INVENTORY_Y - 10;
+    }
+
+    /**
+     * A screen for {@code /vrphoto screen} ({@link com.voidreclaimer.client.debug.DebugScreens}): it shows {@code pattern} and {@code jobs} in place of
+     * the block's, which is not there, and the Grid or the list as asked, without changing which one the next real screen opens as.
+     */
+    public static FabricatorScreen picture(FabricatorMenu menu, Inventory inventory, Component title, List<ItemStack> pattern, List<FabricatorJob> jobs,
+                                           boolean showGrid) {
+        FabricatorScreen screen = new FabricatorScreen(menu, inventory, title);
+        screen.shownPattern = pattern;
+        screen.shownJobs = jobs;
+        screen.gridOn = showGrid;
+        return screen;
     }
 
     @Override
@@ -107,13 +129,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         for (int slot = 0; slot < ROWS; slot++) {
             rows.add(addRenderableWidget(new FabricatorRow(slot, leftPos + LIST_X, topPos + LIST_Y + slot * ROW)));
         }
-        toggle = addRenderableWidget(KitButton.of(Component.empty(), button -> setGrid(!grid), leftPos + TOGGLE_X, topPos + 4, TOGGLE_WIDTH, 12));
+        toggle = addRenderableWidget(KitButton.of(Component.empty(), button -> setGrid(!gridOn), leftPos + TOGGLE_X, topPos + 4, TOGGLE_WIDTH, 12));
         make = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.make"), button -> makePattern(),
                 leftPos + BUTTON_X, topPos + RESULT_Y - 8, BUTTON_WIDTH, 14));
         clear = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.clear"),
                 button -> PacketDistributor.sendToServer(com.voidreclaimer.network.FabricatorPatternPayload.clearAll(menu.pos())),
                 leftPos + BUTTON_X, topPos + RESULT_Y + 10, BUTTON_WIDTH, 14));
-        setGrid(grid);
+        showMode();
         // Crafting recipes, then our own the player has opened (a locked one appears once its milestone is reached).
         List<RecipeHolder<?>> list = new ArrayList<>(Fabricator.recipes(minecraft.level));
         for (var own : Fabricator.ownRecipes(minecraft.level)) {
@@ -129,9 +151,16 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         recount(true);
     }
 
-    /** Shows the Grid or the list, and the widgets that go with each. */
+    /** Shows the Grid or the list, and the widgets that go with each. The next Fabricator screen opens as this one is left. */
     private void setGrid(boolean on) {
         grid = on;
+        gridOn = on;
+        showMode();
+    }
+
+    /** The widgets that go with the Grid or with the list, whichever this screen shows. */
+    private void showMode() {
+        boolean on = gridOn;
         toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.list" : "screen.void_reclaimer.fabricator.grid"));
         search.visible = !on;
         if (on && search.isFocused()) {
@@ -146,14 +175,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The row widgets over the rows the list shows, and none while the Grid is up. */
     private void showRows() {
         for (FabricatorRow row : rows) {
-            row.visible = !grid && scroll + row.slot < shown.size();
+            row.visible = !gridOn && scroll + row.slot < shown.size();
         }
     }
 
     /** The block's pattern, and the recipe it lays out, kept up to date with the block. */
     @javax.annotation.Nullable
     private RecipeHolder<CraftingRecipe> laidRecipe() {
-        List<ItemStack> now = minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pattern() : List.of();
+        List<ItemStack> now = pattern();
         boolean same = now.size() == laid.size();
         for (int i = 0; same && i < now.size(); i++) {
             same = ItemStack.matches(now.get(i), laid.get(i));
@@ -176,7 +205,18 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     /** The jobs the block has, from its last update. */
     private List<FabricatorJob> jobs() {
+        if (shownJobs != null) {
+            return shownJobs;
+        }
         return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.jobs() : List.of();
+    }
+
+    /** The pattern the block has, from its last update. */
+    private List<ItemStack> pattern() {
+        if (shownPattern != null) {
+            return shownPattern;
+        }
+        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pattern() : List.of();
     }
 
     /** Counts again what the body can afford, when what it carries has changed (or {@code force}), and sorts the list again. */
@@ -260,7 +300,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
         }
         boolean working = !frameJobs.isEmpty();
-        for (int cell = 0; cell < Config.FABRICATOR_QUEUE.get() && cell < 9; cell++) {
+        for (int cell = 0; cell < Config.FABRICATOR_QUEUE.get() && cell < QUEUE_CELLS; cell++) {
             Kit.slot(graphics, leftPos + QUEUE_X + (cell % QUEUE_COLUMNS) * FabricatorMenu.STEP - 1, topPos + QUEUE_Y + (cell / QUEUE_COLUMNS) * FabricatorMenu.STEP - 1,
                     cell == 0 && working);
         }
@@ -270,7 +310,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         frameJobs = jobs();
         super.render(graphics, mouseX, mouseY, partialTick);
-        if (grid) {
+        if (gridOn) {
             renderGrid(graphics, mouseX, mouseY);
         } else {
             renderList(graphics, mouseX, mouseY);
@@ -328,7 +368,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     /** The Grid: the ghost cells, what they lay out, and its name or how to begin. */
     private void renderGrid(GuiGraphics graphics, int mouseX, int mouseY) {
-        List<ItemStack> pattern = minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pattern() : List.of();
+        List<ItemStack> pattern = pattern();
         RecipeHolder<CraftingRecipe> recipe = laidRecipe();
         List<Component> hover = null;
         for (int cell = 0; cell < FabricatorBlockEntity.PATTERN_SLOTS; cell++) {
@@ -408,7 +448,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private void renderQueue(GuiGraphics graphics, int mouseX, int mouseY) {
         List<FabricatorJob> jobs = frameJobs;
         Component hover = null;
-        for (int i = 0; i < jobs.size() && i < 9; i++) {
+        for (int i = 0; i < jobs.size() && i < QUEUE_CELLS; i++) {
             int cx = leftPos + QUEUE_X + (i % QUEUE_COLUMNS) * FabricatorMenu.STEP;
             int cy = topPos + QUEUE_Y + (i / QUEUE_COLUMNS) * FabricatorMenu.STEP;
             ItemStack result = jobs.get(i).result();
@@ -472,7 +512,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             search.setFocused(false);
             setFocused(null);
         }
-        if (grid) {
+        if (gridOn) {
             for (int cell = 0; cell < FabricatorBlockEntity.PATTERN_SLOTS; cell++) {
                 if (inside(mouseX, mouseY, leftPos + GRID_X + (cell % 3) * ROW - 1, topPos + GRID_Y + (cell / 3) * ROW - 1, ROW, ROW)) {
                     // What the cursor holds lays its ghost; an empty cursor, or a right-click, empties the cell. Nothing leaves the cursor.
@@ -485,18 +525,18 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int x = leftPos + LIST_X;
         int y = topPos + LIST_Y;
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
-        for (int i = scroll; !grid && i < Math.min(shown.size(), scroll + ROWS); i++) {
+        for (int i = scroll; !gridOn && i < Math.min(shown.size(), scroll + ROWS); i++) {
             if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, rowWidth, ROW)) {
                 queue(shown.get(i));
                 return true;
             }
         }
-        if (!grid && shown.size() > ROWS && inside(mouseX, mouseY, x + LIST_WIDTH - SCROLL_WIDTH, y, SCROLL_WIDTH, ROWS * ROW)) {
+        if (!gridOn && shown.size() > ROWS && inside(mouseX, mouseY, x + LIST_WIDTH - SCROLL_WIDTH, y, SCROLL_WIDTH, ROWS * ROW)) {
             scroll = Mth.clamp((int) Math.round((mouseY - y) / (ROWS * ROW) * (shown.size() - ROWS)), 0, shown.size() - ROWS);
             return true;
         }
         List<FabricatorJob> jobs = jobs();
-        for (int i = 0; i < jobs.size() && i < 9; i++) {
+        for (int i = 0; i < jobs.size() && i < QUEUE_CELLS; i++) {
             int cx = leftPos + QUEUE_X + (i % QUEUE_COLUMNS) * FabricatorMenu.STEP;
             int cy = topPos + QUEUE_Y + (i / QUEUE_COLUMNS) * FabricatorMenu.STEP;
             if (inside(mouseX, mouseY, cx - 1, cy - 1, FabricatorMenu.STEP, FabricatorMenu.STEP)) {
@@ -509,7 +549,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (!grid && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
+        if (!gridOn && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
             scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, shown.size() - ROWS));
             return true;
         }
@@ -611,8 +651,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         if (minecraft == null || minecraft.level == null) {
             return null;
         }
-        if (grid) {
-            List<ItemStack> pattern = minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pattern() : List.of();
+        if (gridOn) {
+            List<ItemStack> pattern = pattern();
             for (int cell = 0; cell < Math.min(pattern.size(), FabricatorBlockEntity.PATTERN_SLOTS); cell++) {
                 int cx = leftPos + GRID_X + (cell % 3) * ROW;
                 int cy = topPos + GRID_Y + (cell / 3) * ROW;
@@ -636,7 +676,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 }
             }
         }
-        for (int i = 0; i < frameJobs.size() && i < 9; i++) {
+        for (int i = 0; i < frameJobs.size() && i < QUEUE_CELLS; i++) {
             int cx = leftPos + QUEUE_X + (i % QUEUE_COLUMNS) * FabricatorMenu.STEP;
             int cy = topPos + QUEUE_Y + (i / QUEUE_COLUMNS) * FabricatorMenu.STEP;
             if (inside(mouseX, mouseY, cx - 1, cy - 1, FabricatorMenu.STEP, FabricatorMenu.STEP)) {
@@ -657,16 +697,16 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     public List<GuiLayout.Rect> debugRegions() {
         List<GuiLayout.Rect> rects = new ArrayList<>();
-        if (grid) {
+        if (gridOn) {
             for (int cell = 0; cell < FabricatorBlockEntity.PATTERN_SLOTS; cell++) {
                 rects.add(new GuiLayout.Rect("ghost " + cell, leftPos + GRID_X + (cell % 3) * ROW - 1, topPos + GRID_Y + (cell / 3) * ROW - 1, ROW, ROW));
             }
             rects.add(new GuiLayout.Rect("result", leftPos + RESULT_X - 1, topPos + RESULT_Y - 1, ROW, ROW));
         }
-        if (!grid) {
+        if (!gridOn) {
             rects.add(new GuiLayout.Rect("scroll", leftPos + LIST_X + LIST_WIDTH - SCROLL_WIDTH, topPos + LIST_Y, SCROLL_WIDTH, ROWS * ROW));
         }
-        for (int cell = 0; cell < Config.FABRICATOR_QUEUE.get() && cell < 9; cell++) {
+        for (int cell = 0; cell < Config.FABRICATOR_QUEUE.get() && cell < QUEUE_CELLS; cell++) {
             rects.add(new GuiLayout.Rect("job " + cell, leftPos + QUEUE_X + (cell % QUEUE_COLUMNS) * FabricatorMenu.STEP - 1,
                     topPos + QUEUE_Y + (cell / QUEUE_COLUMNS) * FabricatorMenu.STEP - 1, FabricatorMenu.STEP, FabricatorMenu.STEP));
         }

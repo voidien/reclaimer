@@ -84,6 +84,8 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         tree.put(Milestones.DYSON_TIER_4, new Node(Milestones.DYSON_TIER_3, ModItems.QUANTUM_RECEIVER, AdvancementType.CHALLENGE, false));
         // Earth.
         tree.put(Milestones.EARTHFALL, new Node(Milestones.DYSON_TIER_2, ModItems.AIRSHIP_ENVELOPE, AdvancementType.GOAL, false));
+        task(tree, Milestones.FIRST_GREEN, Milestones.EARTHFALL, ModItems.BIO_ENGINE);
+        task(tree, Milestones.MONOLITH_RISEN, Milestones.FIRST_GREEN, ModItems.DATA_MONOLITH);
         tree.put(Milestones.RESTORATION, new Node(Milestones.EARTHFALL, ModItems.TERRAFORMING_SPIRE, AdvancementType.GOAL, false));
         task(tree, Milestones.CLIMATE_SHIELD, Milestones.RESTORATION, ModItems.SHIELD_PYLON);
         task(tree, Milestones.SHIELD_THANKS, Milestones.CLIMATE_SHIELD, ModItems.PYLON_STONE);

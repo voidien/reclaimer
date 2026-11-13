@@ -50,18 +50,35 @@ public final class HudCorners {
     public static LayeredDraw.Layer topRight(LayeredDraw.Layer layer) {
         return (graphics, delta) -> {
             HudScale scale = topRightScale();
-            if (scale.none()) {
+            int drop = TOASTS.drop(net.minecraft.Util.getMillis());
+            if (scale.none() && drop == 0) {
                 layer.render(graphics, delta);
                 return;
             }
             graphics.pose().pushPose();
             try {
-                graphics.pose().translate(scale.rightShift(graphics.guiWidth()), 0f, 0f);
-                graphics.pose().scale(scale.factor(), scale.factor(), 1f);
+                // Under our toasts first (in GUI pixels), then the corner's own scale.
+                graphics.pose().translate(scale.none() ? 0f : scale.rightShift(graphics.guiWidth()), drop, 0f);
+                if (!scale.none()) {
+                    graphics.pose().scale(scale.factor(), scale.factor(), 1f);
+                }
                 layer.render(graphics, delta);
             } finally {
                 graphics.pose().popPose();
             }
         };
+    }
+
+    /** Where our toasts reach down to, so the top right corner starts under them ({@link ToastClearance}). */
+    private static final ToastClearance TOASTS = new ToastClearance();
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("toast clearance", () -> TOASTS.drop(net.minecraft.Util.getMillis()) > 0 ? 1 : 0, TOASTS::reset);
+    }
+
+    /** One of our toasts, {@code height} tall, is drawing now with {@code graphics} moved to its top left corner. */
+    public static void noteToast(net.minecraft.client.gui.GuiGraphics graphics, int height) {
+        float bottom = graphics.pose().last().pose().transformPosition(0f, height, 0f, new org.joml.Vector3f()).y;
+        TOASTS.note(net.minecraft.Util.getMillis(), net.minecraft.util.Mth.ceil(bottom));
     }
 }

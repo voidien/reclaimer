@@ -35,7 +35,22 @@ public final class SignalMapperLayer {
     private static DynamicTexture texture;
     private static SignalMapperPayload waiting;
     private static int radius;
-    private static long heardAt;
+    /** A game time no map was heard at: far enough before 0 that a new world's first ticks are not within {@link #STALE_TICKS} of it. */
+    private static final long NEVER = -1_000_000L;
+    private static long heardAt = NEVER;
+
+    static {
+        // i102, 2026-11-12: a world joined within STALE_TICKS of the last map's game time showed the old world's map until its own came.
+        com.voidreclaimer.client.ClientResets.register("signal map", () -> (texture == null ? 0 : 1) + (waiting == null ? 0 : 1), () -> {
+            waiting = null;
+            heardAt = NEVER;
+            radius = 0;
+            if (texture != null) {
+                Minecraft.getInstance().getTextureManager().release(MAP);
+                texture = null;
+            }
+        });
+    }
 
     private SignalMapperLayer() {}
 
@@ -43,7 +58,7 @@ public final class SignalMapperLayer {
     public static void onMap(SignalMapperPayload payload) {
         waiting = payload;
         Minecraft mc = Minecraft.getInstance();
-        heardAt = mc.level == null ? 0 : mc.level.getGameTime();
+        heardAt = mc.level == null ? NEVER : mc.level.getGameTime();
     }
 
     /** How far the map reaches in from the screen's right edge, in the corner's frame ({@link HudScale#topRight}); 0 while it doesn't show. */

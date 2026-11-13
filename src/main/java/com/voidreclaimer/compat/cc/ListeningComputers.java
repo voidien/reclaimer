@@ -2,9 +2,11 @@ package com.voidreclaimer.compat.cc;
 
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.NotAttachedException;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -18,14 +20,41 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * tells of an attach or a detach, so a script asks: the block's {@code listen()} puts its computer here and {@code stopListening()}
  * takes it off. A computer that was shut down, moved or cut off is found when the next event is queued to it (CC throws
  * {@link NotAttachedException}) and dropped then. Lua functions run on CC's threads and events on the server's, so the map and its sets
- * are concurrent ones. Emptied when the server stops; never saved, so a script calls {@code listen()} again each time it starts.
+ * are concurrent ones. An event may also wait a short while for a listener to come ({@link #hold}). Emptied when the server stops; never saved, so a script calls {@code listen()} again each time it starts.
  */
 public final class ListeningComputers {
     private static final Map<GlobalPos, Set<IComputerAccess>> LISTENERS = new ConcurrentHashMap<>();
 
+    /** An event kept for a place nobody listens to yet, until the game time {@code until}. */
+    private record Held(String event, Object[] values, long until) {}
+
+    private static final Map<GlobalPos, List<Held>> HELD = new ConcurrentHashMap<>();
+
     private ListeningComputers() {}
 
-    /** Puts {@code computer} on the block's list; false if it was on it already. */
+    /**
+     * Queues {@code event} on the computers listening to the block at {@code pos} as {@link #queue} does; with none there, keeps it
+     * for {@code ticks} ticks and gives it to the first computer that calls {@code listen()} for that place in time. For an event
+     * about a block that has just moved, whose computer moved with it and has to start again: a docked vessel's Helm. Returns how
+     * many computers it went to at once.
+     */
+    public static int hold(Level level, BlockPos pos, int ticks, String event, Object... values) {
+        long now = level.getGameTime();
+        HELD.values().removeIf(list -> list.stream().allMatch(held -> held.until() < now));
+        int sent = queue(level, pos, event, values);
+        if (sent == 0) {
+            HELD.computeIfAbsent(GlobalPos.of(level.dimension(), pos.immutable()), place -> new CopyOnWriteArrayList<>()).add(new Held(event, values.clone(), now + ticks));
+        }
+        return sent;
+    }
+
+    /** How many events are kept for the block at {@code pos}, counting any whose time is up and not yet thrown out. */
+    public static int held(Level level, BlockPos pos) {
+        List<Held> list = HELD.get(GlobalPos.of(level.dimension(), pos.immutable()));
+        return list == null ? 0 : list.size();
+    }
+
+    /** Puts {@code computer} on the block's list; false if it was on it already. It is handed what was kept for the place ({@link #hold}). */
     public static boolean listen(Level level, BlockPos pos, IComputerAccess computer) {
         boolean[] added = {false};
         LISTENERS.compute(GlobalPos.of(level.dimension(), pos.immutable()), (place, set) -> {
@@ -33,6 +62,15 @@ public final class ListeningComputers {
             added[0] = into.add(computer);
             return into;
         });
+        List<Held> kept = HELD.remove(GlobalPos.of(level.dimension(), pos.immutable()));
+        if (kept != null) {
+            long now = level.getGameTime();
+            for (Held held : kept) {
+                if (held.until() >= now) {
+                    queue(level, pos, held.event(), held.values());
+                }
+            }
+        }
         return added[0];
     }
 
@@ -104,5 +142,6 @@ public final class ListeningComputers {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         LISTENERS.clear();
+        HELD.clear();
     }
 }

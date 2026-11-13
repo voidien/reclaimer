@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests that tools/ship.sh stops a branch that undoes main, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
+# Tests that tools/ship.sh stops a branch that undoes main or carries another author's address, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
 # with stand-ins for Gradle, tools/verify.sh and tools/land.sh.
 set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
@@ -37,6 +37,36 @@ out=$(bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "a ship with a fault s
 grep -q "fault.py --restore" <<< "$out" || fail "a fault still in says how to put it back: $out"
 [ "$(git log -1 --format=%s)" = "c" ] && fail "a fault still in was committed"
 rm .fault-backup.json c.txt
+
+# A commit made under any address but the owner's noreply one stops the ship (owner, 2026-11-13), and the printed rewrite lets it land.
+git checkout -q -b stranger origin/main
+echo s > s.txt
+g add -A && g commit -q -m "by another address"
+out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) && fail "a branch with another author went on: $out"
+grep -q "other than 99926166+voidien@users.noreply.github.com" <<< "$out" || fail "the author check says why: $out"
+grep -q "t@t" <<< "$out" || fail "the author check names the address: $out"
+grep -q "landed stranger" <<< "$out" && fail "a branch with another author landed"
+git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com rebase -q --exec 'git commit -q --amend --no-edit --reset-author' "$(git merge-base origin/main HEAD)"
+out=$(bash tools/ship.sh "s" "S" ../body.md 2>&1) || fail "the rewritten branch: $out"
+grep -q "landed stranger" <<< "$out" || fail "the rewritten branch lands: $out"
+
+# The full CI's counter moves once for a game-code branch, even when the ship is run again, and the landing says whether it is due.
+git checkout -q main && git merge -q --ff-only origin/main
+cp "$here/ci_due.py" tools/ci_due.py
+echo "Code merges since: 3." > HANDOFF.md
+g add -A && g commit -qm "the counter and its tool" && git push -q origin HEAD:main
+git checkout -q -b counted origin/main
+mkdir -p src/main/java/x && echo "class A {}" > src/main/java/x/A.java
+out=$(bash tools/ship.sh "g" "G" ../body.md 2>&1) || fail "a game-code ship: $out"
+grep -q "Full CI: not due: 4 of 10" <<< "$out" || fail "the landing says the count: $out"
+grep -q "Code merges since: 4." HANDOFF.md || fail "the counter moved: $(cat HANDOFF.md)"
+out=$(bash tools/ship.sh "g" "G" ../body.md 2>&1) || fail "the same ship again: $out"
+grep -q "Code merges since: 4." HANDOFF.md || fail "a ship run again counted twice: $(cat HANDOFF.md)"
+git checkout -q -b uncounted origin/main
+echo doc > notes.md
+out=$(bash tools/ship.sh "h" "H" ../body.md 2>&1) || fail "a docs ship: $out"
+grep -q "not due: no game code changed (3 of 10" <<< "$out" || fail "a docs ship says it does not count: $out"
+grep -q "Code merges since: 3." HANDOFF.md || fail "a docs ship moved the counter: $(cat HANDOFF.md)"
 
 # SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay.
 printf 'import pathlib\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py

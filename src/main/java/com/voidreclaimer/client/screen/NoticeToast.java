@@ -53,6 +53,7 @@ public final class NoticeToast implements Toast {
     public Visibility render(GuiGraphics graphics, ToastComponent toasts, long timeSinceLastVisible) {
         Font font = toasts.getMinecraft().font;
         Kit.card(graphics, 0, 0, width(), height());
+        com.voidreclaimer.client.hud.HudCorners.noteToast(graphics, height());
         int y = TOP;
         for (FormattedCharSequence line : title) {
             graphics.drawString(font, line, TEXT_X, y, warning ? Kit.CAUTION : Kit.ACCENT, false);

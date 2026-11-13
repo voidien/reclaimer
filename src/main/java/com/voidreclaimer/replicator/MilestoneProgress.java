@@ -147,6 +147,6 @@ public final class MilestoneProgress {
             return all.criteria().stream().anyMatch(MilestoneProgress::discovery);
         }
         return criterion instanceof MilestoneCriteria.Taught || criterion instanceof MilestoneCriteria.LogDecoded
-                || criterion instanceof MilestoneCriteria.ArchiveComplete || criterion instanceof MilestoneCriteria.Always;
+                || criterion instanceof MilestoneCriteria.ArchiveComplete || criterion instanceof MilestoneCriteria.Always || criterion instanceof MilestoneCriteria.Never;
     }
 }

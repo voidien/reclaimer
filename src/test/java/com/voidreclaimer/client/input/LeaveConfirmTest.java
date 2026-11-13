@@ -28,4 +28,24 @@ class LeaveConfirmTest {
         confirm.press(101);
         assertFalse(confirm.press(102), "a third press is a new first press");
     }
+
+    /** i102: a player's tick count starts again in a new world, so an old first press sits at a later tick than the new one. */
+    @Test
+    void aFirstPressFromALaterTickCountsForNothing() {
+        LeaveConfirm confirm = new LeaveConfirm();
+        confirm.press(5000);
+        assertFalse(confirm.press(40), "a press at an earlier tick than the armed one must not leave");
+        assertTrue(confirm.press(41), "it was a first press, and this is its second");
+    }
+
+    @Test
+    void aResetForgetsTheFirstPress() {
+        LeaveConfirm confirm = new LeaveConfirm();
+        assertFalse(confirm.armed());
+        confirm.press(100);
+        assertTrue(confirm.armed());
+        confirm.reset();
+        assertFalse(confirm.armed());
+        assertFalse(confirm.press(101), "after a reset the next press is a first press");
+    }
 }

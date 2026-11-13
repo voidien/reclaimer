@@ -212,6 +212,12 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lines(player.getScoreboardName(), player.level().getGameTime())
+                .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int sit(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         if (com.voidreclaimer.ship.HelmSeats.sitNearest(player, SIT_REACH)) {
             source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " is at a Helm"), false);
@@ -307,7 +313,12 @@ public final class ModCommands {
             case "raise" -> com.voidreclaimer.debug.VillageReadout.raise(level, monolith);
             case "power" -> com.voidreclaimer.debug.VillageReadout.power(monolith);
             case "hurry" -> com.voidreclaimer.debug.VillageReadout.hurry(level, monolith);
-            default -> { }
+            default -> {
+                if (action.startsWith("trust ") && !monolith.debugStandFor(Integer.parseInt(action.substring(6)))) {
+                    source.sendFailure(Component.literal("It isn't raised yet, or trust per day is 0 in the config"));
+                    return 0;
+                }
+            }
         }
         com.voidreclaimer.debug.VillageReadout.lines(level, monolith).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
@@ -333,8 +344,11 @@ public final class ModCommands {
         return 1;
     }
 
-    /** The sweep of fast ships' last steps for the ship named {@code name} in this level, or the nearest ship when it is null. */
-    private static int sweep(CommandSourceStack source, @javax.annotation.Nullable String name) {
+    /**
+     * The ship named {@code name} in this level (as {@code debug sweep} names them, by its own name or by the start of its id), or the nearest
+     * ship when it is null. Says so when there is none.
+     */
+    private static java.util.Optional<dev.ryanhcode.sable.sublevel.ServerSubLevel> debugShip(CommandSourceStack source, @javax.annotation.Nullable String name) {
         var level = source.getLevel();
         java.util.Optional<dev.ryanhcode.sable.sublevel.ServerSubLevel> ship = name == null
                 ? com.voidreclaimer.debug.ShipSpeed.nearest(level, source.getPosition())
@@ -342,6 +356,33 @@ public final class ModCommands {
                         || each.getUniqueId().toString().startsWith(name)).findFirst();
         if (ship.isEmpty()) {
             source.sendFailure(Component.literal(name == null ? "No ship in this level" : "No ship called " + name + " in this level"));
+        }
+        return ship;
+    }
+
+    /** The crash check's last ticks for the ship named {@code name} in this level, or the nearest ship when it is null. */
+    private static int crash(CommandSourceStack source, @javax.annotation.Nullable String name) {
+        var ship = debugShip(source, name);
+        if (ship.isEmpty()) {
+            return 0;
+        }
+        var trace = com.voidreclaimer.ship.ShipCrash.trace(ship.get());
+        String called = com.voidreclaimer.ship.motion.ShipSweeper.name(ship.get());
+        java.util.List<String> lines = trace == null ? java.util.List.of("Crash of " + called + ": the crash check has kept nothing of it"
+                + (com.voidreclaimer.Config.CRASH_BREAKS_BLOCKS.get() ? "" : " (crash.breaksBlocks is off, and then the check does not run)"))
+                : trace.lines(called);
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+            VoidReclaimer.LOGGER.info(line);
+        }
+        return 1;
+    }
+
+    /** The sweep of fast ships' last steps for the ship named {@code name} in this level, or the nearest ship when it is null. */
+    private static int sweep(CommandSourceStack source, @javax.annotation.Nullable String name) {
+        var level = source.getLevel();
+        var ship = debugShip(source, name);
+        if (ship.isEmpty()) {
             return 0;
         }
         var trace = com.voidreclaimer.ship.motion.ShipSweeper.trace(ship.get());
@@ -496,6 +537,10 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("speedcheck")
+                                .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> speedCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shield")
                                 .executes(ctx -> shield(ctx.getSource(), null))
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
@@ -530,7 +575,9 @@ public final class ModCommands {
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
                                 .then(Commands.literal("power").executes(ctx -> village(ctx.getSource(), "power")))
-                                .then(Commands.literal("hurry").executes(ctx -> village(ctx.getSource(), "hurry"))))
+                                .then(Commands.literal("hurry").executes(ctx -> village(ctx.getSource(), "hurry")))
+                                .then(Commands.literal("trust").then(Commands.argument("trust", IntegerArgumentType.integer(0, com.voidreclaimer.monolith.Trust.MOST))
+                                        .executes(ctx -> village(ctx.getSource(), "trust " + IntegerArgumentType.getInteger(ctx, "trust"))))))
                         .then(Commands.literal("prospect")
                                 .executes(ctx -> prospect(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -635,6 +682,13 @@ public final class ModCommands {
                                 .executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), null))
                                 .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), true)))
                                 .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), false))))
+                        .then(Commands.literal("use")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), false))
+                                        .then(Commands.literal("sneak")
+                                                .executes(ctx -> com.voidreclaimer.debug.DebugUse.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true)))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
                         .then(Commands.literal("attractor")
@@ -648,6 +702,15 @@ public final class ModCommands {
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;
                         }))
+                        .then(Commands.literal("clamp").executes(ctx -> {
+                            com.voidreclaimer.debug.ClampsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
+                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
+                        .then(Commands.literal("dock")
+                                .executes(ctx -> com.voidreclaimer.debug.DockDebug.approach(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.DockDebug.take(ctx.getSource(), true)))
+                                .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.DockDebug.take(ctx.getSource(), false))))
                         .then(Commands.literal("orbit").executes(ctx -> {
                             com.voidreclaimer.debug.OrbitReadout.lines(ctx.getSource().getLevel()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                             return 1;
@@ -668,6 +731,13 @@ public final class ModCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
                                         .executes(ctx -> sweep(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
+                        // The crash check's last ticks: what changed, what the hull blocks met, what broke.
+                        .then(Commands.literal("crash")
+                                .executes(ctx -> crash(ctx.getSource(), null))
+                                .then(Commands.argument("ship", StringArgumentType.greedyString())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
+                                        .executes(ctx -> crash(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
@@ -1084,7 +1154,7 @@ public final class ModCommands {
         for (var entry : com.voidreclaimer.hint.Hints.ordered(hints)) {
             ResourceLocation id = entry.getKey().location();
             com.voidreclaimer.api.hint.Hint hint = entry.getValue();
-            String line = (data.has(id) ? "seen  " : "unseen  ") + id + ", order " + hint.order() + ", when " + hint.when()
+            String line = (data.has(id) ? "seen  " : "unseen  ") + id + (data.time(id) > 0 ? ", at game time " + data.time(id) : "") + ", order " + hint.order() + ", when " + hint.when()
                     + hint.until().map(until -> ", until " + until).orElse("")
                     + hint.after().map(after -> ", after " + after.location()).orElse("");
             source.sendSuccess(() -> Component.literal(line), false);

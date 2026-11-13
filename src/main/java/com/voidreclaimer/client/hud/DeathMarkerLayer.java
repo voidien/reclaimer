@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Screen-edge marker pointing to where the AI last died, and to the wreck it left there. */
 public final class DeathMarkerLayer {
-    private static final int COLOR = 0xFFFF8A80;
+    static final int COLOR = 0xFFFF8A80;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     /** Where the body was lost and the label, or nothing while it is in another level or close: worked out once a tick. */

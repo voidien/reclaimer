@@ -291,6 +291,16 @@ public final class ExtensionGameTests {
                     "install failed");
             helper.assertTrue(TestEventListeners.BODY_CHANGES.getOrDefault(player.getUUID(), 0) == before + 1, "BodyChangedEvent count");
             helper.assertTrue(player.getMaxHealth() == 22f, "BodyStatsEvent ignored: " + player.getMaxHealth());
+            // Both events hand over the body as the api's BodyParts (i189): what an addon's listener reads, against the real body.
+            TestEventListeners.BodySeen seen = TestEventListeners.BODY_SEEN.get(player.getUUID());
+            BodyData now = Bodies.data(player);
+            helper.assertTrue(seen != null && seen.modulesAfter() == seen.modulesBefore() + 1 && seen.storageAfter(),
+                    "BodyChangedEvent's BodyParts did not show the new module: " + seen);
+            // The core socket does not change on an install: it shows only that BodyParts reads the player's body. The module counts show it is the new one.
+            helper.assertTrue(seen.modulesAfter() == now.fittedModules().size() && seen.coreSocket().equals(now.coreSocket()),
+                    "BodyChangedEvent's BodyParts is not the body now: " + seen);
+            helper.assertTrue(Integer.valueOf(seen.modulesAfter()).equals(TestEventListeners.STATS_MODULES.get(player.getUUID())),
+                    "BodyStatsEvent's BodyParts is not the body now: " + TestEventListeners.STATS_MODULES.get(player.getUUID()));
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
@@ -340,5 +350,42 @@ public final class ExtensionGameTests {
             helper.fail("the ids that name nothing: " + String.join("; ", problems));
         }
         helper.succeed();
+    }
+
+    /**
+     * A crash asks addons about each block through {@code ShipCrashEvent}. A handler that throws costs only itself: the block
+     * breaks as if no addon had answered, and nothing reaches the tick that worked out the crash. One that cancels still keeps
+     * its block.
+     */
+    @GameTest(template = "empty")
+    public static void aThrowingCrashListenerCostsOnlyItself(GameTestHelper helper) {
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(405_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            net.minecraft.server.level.ServerLevel space = TestPlayers.deepSpace(helper);
+            net.minecraft.core.BlockPos keptAt = pos.east(2);
+            space.setBlock(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            space.setBlock(keptAt, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            java.util.function.Consumer<com.voidreclaimer.api.event.ShipCrashEvent> keeper = event -> {
+                if (event.getPos().equals(keptAt)) {
+                    event.setCanceled(true);
+                }
+            };
+            TestEventListeners.CRASH_THROWS.add(pos);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(keeper);
+            try {
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, pos, 12.0);
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, keptAt, 12.0);
+                helper.assertTrue(space.getBlockState(pos).isAir(), "a throwing listener kept the block from breaking");
+                helper.assertTrue(!space.getBlockState(keptAt).isAir(), "a cancelled crash broke its block");
+            } finally {
+                TestEventListeners.CRASH_THROWS.remove(pos);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(keeper);
+                space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(keptAt, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4))
+                        .forEach(net.minecraft.world.entity.Entity::discard);
+            }
+            helper.succeed();
+        });
     }
 }

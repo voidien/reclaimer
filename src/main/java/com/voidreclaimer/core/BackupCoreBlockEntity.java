@@ -33,6 +33,8 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
     /** Whether this block entity, in its place, has made sure its owner's list has it; a core that moved is a new one, so this starts false. */
     private boolean listed;
     private int relistIn;
+    /** Its place in the line for a slot of its owner's list, counting from 1, or 0 when it is not waiting. Kept current on the server once a second, and sent. */
+    private int place;
 
     public BackupCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BACKUP_CORE.get(), pos, state);
@@ -59,6 +61,11 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         return charges;
     }
 
+    /** Its place in the line for a slot, counting from 1, as of the last second: 0 when it is not waiting. */
+    public int waitingPlace() {
+        return place;
+    }
+
     /** Fraction 0..1 toward the next sunlight charge. */
     /** Create's goggles: its name, charges and sunlight, which the client already has for its screen. */
     @Override
@@ -76,14 +83,19 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         lines.addAll(name().isEmpty() ? all.subList(1, all.size()) : all);
     }
 
-    /** The goggle lines: its name (or the block's), charges and the sunlight gathered towards the next one. */
+    /** The goggle lines: its name (or the block's), why it is not on the list when it waits for a slot, charges and the sunlight gathered towards the next one. */
     public java.util.List<net.minecraft.network.chat.Component> goggleLines() {
-        return java.util.List.of(
-                name().isEmpty() ? net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core") : net.minecraft.network.chat.Component.literal(name()),
-                net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.charges", charges(), com.voidreclaimer.core.CoreCharging.MAX_CHARGES)
-                        .withStyle(net.minecraft.ChatFormatting.AQUA),
-                net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.sun", Math.round(sunFraction() * 100))
-                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+        java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        lines.add(name().isEmpty() ? net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core") : net.minecraft.network.chat.Component.literal(name()));
+        if (place > 0) {
+            lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.waiting", place)
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
+        lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.charges", charges(), com.voidreclaimer.core.CoreCharging.MAX_CHARGES)
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
+        lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.sun", Math.round(sunFraction() * 100))
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        return lines;
     }
 
     public float sunFraction() {
@@ -122,6 +134,15 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
             core.relistIn = SUN_UPDATE_TICKS;
             core.listed = BackupCores.relist(serverLevel, core);
         }
+        if (level.getGameTime() % SUN_UPDATE_TICKS == 0 && level instanceof ServerLevel serverLevel && core.owner != null) {
+            // Once a second: where it stands in the line for a slot, for its goggles. Nothing is said while the owner is offline.
+            int now = BackupCores.placeOf(serverLevel, core);
+            if (now >= 0 && now != core.place) {
+                core.place = now;
+                core.setChanged();
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
+        }
         if (level.getGameTime() % SUN_UPDATE_TICKS != 0 || core.charges >= CoreCharging.MAX_CHARGES) {
             return;
         }
@@ -157,6 +178,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         tag.putString("name", name);
         tag.putInt("charges", charges);
         tag.putInt("sun_progress", sunProgress);
+        tag.putInt("place", place);
     }
 
     @Override
@@ -169,6 +191,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         name = tag.getString("name");
         charges = Math.max(0, Math.min(CoreCharging.MAX_CHARGES, tag.getInt("charges")));
         sunProgress = Math.max(0, tag.getInt("sun_progress"));
+        place = Math.max(0, tag.getInt("place"));
     }
 
     /** The client screen shows name, charges and sunlight progress. */

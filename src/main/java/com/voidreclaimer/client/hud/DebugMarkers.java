@@ -1,0 +1,135 @@
+package com.voidreclaimer.client.hud;
+
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+/**
+ * {@code /vrphoto markers true|false} (i160, 2026-11-12): one fake mark of every kind on the HUD, some in view and some pinned to the
+ * screen's edge, each with the colour and the label its own layer gives it, so the shapes and where the labels land can be checked in
+ * one shot (the HUD sweep's {@code markers} state) with no storm, scan, sensor or named station. The marks are placed from the camera,
+ * not the world, and go through the same projection and label placer as the real ones, so they stack with them. Nothing is sent to the
+ * server and nothing is kept.
+ */
+public final class DebugMarkers {
+    public static final net.minecraft.resources.ResourceLocation ID = com.voidreclaimer.VoidReclaimer.id("debug_markers");
+    private static final int MARGIN = 24;
+    private static final int BOTTOM_MARGIN = 72;
+
+    /**
+     * One fake mark: its shape, which variant of the kind it is (the size of a relic, the kind of a wreck, the strength of an echo),
+     * where it is from the camera's look in degrees (yaw to the right, pitch up), whether that puts it at the screen's edge, and
+     * how many blocks off its label says.
+     */
+    record Spot(MarkerShape shape, String variant, double yaw, double pitch, boolean edge, long blocks) {}
+
+    /** At the default field of view and a wide window, in view is within 40 degrees across and 25 up; an edge mark is 70 across or 50 up at least. */
+    static final List<Spot> SPOTS = List.of(
+            new Spot(MarkerShape.ROCK, "", -14, 8, false, 0),
+            new Spot(MarkerShape.ROCK, "", 105, 30, true, 0),
+            new Spot(MarkerShape.ORE, "", 24, 10, false, 31),
+            new Spot(MarkerShape.DUST_CLOUD, "strong", -4, -14, false, 0),
+            new Spot(MarkerShape.DUST_CLOUD, "faint", 0, 70, true, 0),
+            new Spot(MarkerShape.STATION, "", -30, -4, false, 212),
+            new Spot(MarkerShape.DEATH, "", 82, 0, true, 640),
+            new Spot(MarkerShape.RELIC, "small", 10, -12, false, 1450),
+            new Spot(MarkerShape.RELIC, "huge", -85, 12, true, 5200),
+            new Spot(MarkerShape.WRECK, "wreck", 34, 4, false, 380),
+            new Spot(MarkerShape.WRECK, "shell", 160, 0, true, 90),
+            new Spot(MarkerShape.WRECK, "home", -150, -20, true, 12000),
+            new Spot(MarkerShape.GATE, "", 0, -62, true, 700));
+
+    private static volatile boolean on;
+
+    private DebugMarkers() {}
+
+    public static void set(boolean value) {
+        on = value;
+    }
+
+    public static boolean on() {
+        return on;
+    }
+
+    /** The colour and label a spot has, the same as the layer of its kind gives a real mark. */
+    private record Look(int colour, @Nullable Component label) {}
+
+    private static Look look(Spot spot) {
+        MarkerShape shape = spot.shape();
+        long blocks = spot.blocks();
+        if (shape == MarkerShape.ROCK) {
+            return new Look(RockMarkerLayer.COLOR, null);
+        }
+        if (shape == MarkerShape.ORE) {
+            return new Look(OreProspectorLayer.colour(Blocks.IRON_ORE), Component.translatable("hud.void_reclaimer.ore_prospector", Blocks.IRON_ORE.getName(), blocks));
+        }
+        if (shape == MarkerShape.DUST_CLOUD) {
+            return new Look(0xFF000000 | DustSensorLayer.ECHO_COLOUR, Component.translatable("hud.void_reclaimer.sensor.echo." + spot.variant()));
+        }
+        if (shape == MarkerShape.STATION) {
+            return new Look(StationMarkerLayer.COLOR, Component.translatable("hud.void_reclaimer.station_marker", "Test Station", blocks));
+        }
+        if (shape == MarkerShape.DEATH) {
+            return new Look(DeathMarkerLayer.COLOR, Component.translatable("hud.void_reclaimer.death_marker", blocks));
+        }
+        if (shape == MarkerShape.RELIC) {
+            return new Look(RelicScannerLayer.COLOUR, Component.translatable("hud.void_reclaimer.relic_scanner",
+                    Component.translatable("hud.void_reclaimer.relic_scanner." + spot.variant()), blocks));
+        }
+        if (shape == MarkerShape.WRECK) {
+            int colour = switch (spot.variant()) {
+                case "home" -> WreckFinderLayer.HOME;
+                case "shell" -> WreckFinderLayer.SHELL;
+                default -> WreckFinderLayer.WRECK;
+            };
+            return new Look(colour, Component.translatable("hud.void_reclaimer.wreck_finder." + spot.variant(), blocks));
+        }
+        return new Look(WayHomeLayer.COLOR, Component.translatable("hud.void_reclaimer.way_home", blocks));
+    }
+
+    /** The world direction {@code yaw} degrees to the right of the camera's look and {@code pitch} up. */
+    private static Vec3 direction(Camera camera, double yaw, double pitch) {
+        Vector3f forward = camera.getLookVector();
+        Vector3f left = camera.getLeftVector();
+        Vector3f up = camera.getUpVector();
+        double y = Math.toRadians(yaw);
+        double p = Math.toRadians(pitch);
+        double ahead = Math.cos(y) * Math.cos(p);
+        double right = Math.sin(y) * Math.cos(p);
+        double high = Math.sin(p);
+        return new Vec3(forward.x * ahead - left.x * right + up.x * high,
+                forward.y * ahead - left.y * right + up.y * high,
+                forward.z * ahead - left.z * right + up.z * high);
+    }
+
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!on || mc.options.hideGui || mc.level == null) {
+            return;
+        }
+        Camera camera = mc.gameRenderer.getMainCamera();
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        for (Spot spot : SPOTS) {
+            Look look = look(spot);
+            ScreenProjection.Point point = ScreenProjection.project(camera, direction(camera, spot.yaw(), spot.pitch()), mc.options.fov().get(),
+                    width, height, MARGIN, BOTTOM_MARGIN);
+            point = HudKeepOut.clear(point);
+            spot.shape().draw(graphics, point.x(), point.y(), look.colour());
+            if (look.label() != null) {
+                int textWidth = mc.font.width(look.label());
+                int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
+                boolean up = point.y() > height / 2;
+                graphics.drawString(mc.font, look.label(), x, HudKeepOut.label(x, point.y() + (up ? -12 : 5), textWidth, up), look.colour());
+            }
+        }
+    }
+}

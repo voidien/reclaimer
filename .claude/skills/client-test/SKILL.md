@@ -8,7 +8,8 @@ Read `docs/debug-commands.md` first: the tool you want may already exist. Tests 
 ## In-game client checks (headless)
 **Use `tools/client-test/quick.sh`: start the client once and swap code into it.** Measured: 40 to 50 s from nothing to a settled world, 3 s from a saved edit to seeing it in the running game.
 ```
-tools/client-test/quick.sh start        # Xvfb, client, world vrtest; returns when the world is on screen
+tools/client-test/quick.sh start        # Xvfb, client, world vrtest; returns when the world is on screen; refuses while a heavy job (a verify, GameTests, the CI) holds the lock, which `quick.sh idle` says
+tools/client-test/quick.sh safe         # creative, at the arena: when the world's state must not decide the check
 tools/client-test/quick.sh window       # your own game in a real window: a method-body edit reaches it with `swap`, no restart
 tools/client-test/quick.sh swap         # compile and replace the changed classes in the running game
 tools/client-test/quick.sh reload       # copy changed assets and lang in and reload them; GeckoLib models included
@@ -31,7 +32,7 @@ Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). With a re
 2. **First load:** `quick.sh start` copies the `vrtest` world from another checkout; with none anywhere, quick play fails: run `tools/client-test/bootstrap_world.sh` once to create it through the menus (creative, commands on). An "Experimental Settings" screen may show: click "I know what I'm doing" at (878, 464).
 3. **Set up the player** with `run "/command"`: `/void_reclaimer dust set @s void_reclaimer:metallic 200`, `/void_reclaimer milestone grant @s void_reclaimer:expansion`, `/void_reclaimer body reset @s`, `/gamemode survival`.
 4. **Screen coordinates** (1280 x 720, GUI scale 3): read them from the open screen, never from memory: `quick.sh gui` (or F6) prints every button and click region with its place. Screens move as they change: the Replicator's old numbers (panel (160, 61) to (1120, 661), tabs at y 137, rows 66 px apart) date from before its tab strip (Inventory, Replicator, Body, Logs) and its registry categories. Scroll with `xt scroll -N` while hovering the list.
-5. **JEI:** open the inventory (E), hover an item with `xt hover X Y`, then press R for its recipes.
+5. **JEI:** open the inventory (E), hover an item with `xt hover X Y`, then press R for its recipes. Close a Ponder scene with `quick.sh key Escape`, never `key e`: E is Ponder's close key and also the inventory key, so one press closes the scene and opens the inventory (`quick.sh ponder` closes its own scene with Escape).
 6. **Screenshots:** `shot file.png`, then view the PNG. **Stopping:** `kill $(clientpid)`. There is no sound in the headless client.
 - **Seeing a body:** `/void_reclaimer scene arena`, then `/void_reclaimer body preset @s mech full` (or `drone`, `ship`, `shuttle`, `titan`) and `quick.sh photo NAME`. Wait about 45 s after "joined the game" before typing commands. Zoom screenshots with ImageMagick `convert shot.png -crop WxH+X+Y -filter point -resize 300% out.png`.
 

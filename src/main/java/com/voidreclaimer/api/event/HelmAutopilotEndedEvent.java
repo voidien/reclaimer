@@ -9,7 +9,7 @@ import net.neoforged.bus.api.Event;
 /**
  * A command a script gave a Helm's autopilot has ended, on the game bus and the server side, whatever ended it: {@link #getReason}
  * says what. The Helm has dropped the command by the time this is told. After the command's own end ({@link #OUT_OF_RANGE},
- * {@link #REFUSED}), {@link #CLEARED} by {@code clearAutopilot} and {@link #PILOT} its script still has the Helm, with its axes and
+ * {@link #REFUSED}, {@link #NOT_READY}), {@link #CLEARED} by {@code clearAutopilot} and {@link #PILOT} its script still has the Helm, with its axes and
  * its holds; after {@link #SCRIPT_LOST} the Helm has no script, and after {@link #REPLACED} it has the script that took the
  * command's place, with its new command if it gave one and that was kept (none while a pilot sits).
  *
@@ -36,6 +36,11 @@ public class HelmAutopilotEndedEvent extends Event {
     /** A reason: the Docking Clamp {@code approachDock} flew in to turned the vessel away for good: a cell it would land in is taken. Not lined up is not this: the command lines up again. */
     public static final String REFUSED = "refused";
     /**
+     * A reason: {@code approachDock} waited off its Docking Clamp for 30 seconds on end and the clamp would not take the vessel
+     * all that time: it has no redstone signal, its face is blocked, or the vessel cannot line up. The script still has the Helm.
+     */
+    public static final String NOT_READY = "not_ready";
+    /**
      * A reason: the script ended the command itself, with {@code clearAutopilot}, by letting go of the Helm ({@code clearInput}), or,
      * for {@code matchVelocity}, by ending the match it kept pace with ({@code clearMatchedVessel}, a {@code matchNearestVessel} that
      * found none; any computer at the Helm can end the match).
@@ -57,8 +62,16 @@ public class HelmAutopilotEndedEvent extends Event {
     private final UUID ship;
     private final String command;
     private final String reason;
+    @Nullable
+    private final BlockPos movedTo;
 
     public HelmAutopilotEndedEvent(ServerLevel level, BlockPos helm, @Nullable UUID ship, String command, String reason) {
+        this(level, helm, ship, command, reason, null);
+    }
+
+    /** An end that moved the Helm: {@code movedTo} is its block now ({@link #getMovedTo}). */
+    public HelmAutopilotEndedEvent(ServerLevel level, BlockPos helm, @Nullable UUID ship, String command, String reason, @Nullable BlockPos movedTo) {
+        this.movedTo = movedTo == null ? null : movedTo.immutable();
         this.level = level;
         this.helm = helm.immutable();
         this.ship = ship;
@@ -75,6 +88,16 @@ public class HelmAutopilotEndedEvent extends Event {
         return helm;
     }
 
+    /**
+     * Where the Helm is now, when the end moved it: after {@link #DOCKED}, its block in the station's plot, where the vessel's
+     * blocks went ({@link #getHelm} is then where it was, in the vessel's plot, which is empty by now). Null for every other end,
+     * and for a dock that did not say where the blocks went.
+     */
+    @Nullable
+    public BlockPos getMovedTo() {
+        return movedTo;
+    }
+
     /** The ship the Helm is built into, by Sable's id for it; null for a Helm on no ship, which keeps a command and flies nothing. */
     @Nullable
     public UUID getShip() {
@@ -87,7 +110,7 @@ public class HelmAutopilotEndedEvent extends Event {
     }
 
     /**
-     * How it ended, a word: {@link #OUT_OF_RANGE}, {@link #DOCKED}, {@link #REFUSED}, {@link #CLEARED}, {@link #REPLACED},
+     * How it ended, a word: {@link #OUT_OF_RANGE}, {@link #DOCKED}, {@link #REFUSED}, {@link #NOT_READY}, {@link #CLEARED}, {@link #REPLACED},
      * {@link #PILOT} or {@link #SCRIPT_LOST}. More may come: a listener treats a word it does not know as an end like any other.
      */
     public String getReason() {
