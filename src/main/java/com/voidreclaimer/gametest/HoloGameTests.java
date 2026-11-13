@@ -7,6 +7,7 @@ import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
 import com.simibubi.create.content.redstone.nixieTube.NixieTubeBlockEntity;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.act.HoloScript;
 import com.voidreclaimer.compat.create.HoloDisplaySetup;
@@ -35,6 +36,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -243,6 +245,55 @@ public final class HoloGameTests {
             Dyson.set(level.getServer(), saved);
             helper.assertTrue(lines.get(2).equals("Satellites 123"), "lines " + lines);
             helper.assertTrue(lines.get(3).startsWith("Trusses 4 / "), "lines " + lines);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPinnedReadoutReadsOnlyItsBlockAndKeepsThePin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(132_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HoloProjectorBlockEntity projector = place(level, pos);
+            BlockPos nearer = pos.west(2);
+            BlockPos pinned = pos.east(3);
+            level.setBlock(nearer, ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+            level.setBlock(pinned, ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+            ((BackupCoreBlockEntity) level.getBlockEntity(nearer)).setName("nearer");
+            ((BackupCoreBlockEntity) level.getBlockEntity(pinned)).setName("pinned");
+            projector.setSource(VoidReclaimer.id("backup_core"));
+            helper.assertTrue(projector.display().text(1).equals("nearer"), "unpinned read " + projector.display().texts());
+            helper.assertFalse(projector.pinTo(Vec3i.ZERO), "pinned to itself");
+            helper.assertFalse(projector.pinTo(new Vec3i(0, 0, Config.HOLO_SOURCE_RANGE.get() + 1)), "pinned out of reach");
+            helper.assertTrue(projector.pin() == null, "a refused pin was kept: " + projector.pin());
+            helper.assertTrue(projector.pinTo(new Vec3i(3, 0, 0)), "a pin in reach was refused");
+            helper.assertTrue(projector.display().text(1).equals("pinned"), "pinning did not read the pinned core at once: " + projector.display().texts());
+
+            // Saved and loaded, the pin holds.
+            HolderLookup.Provider registries = level.registryAccess();
+            CompoundTag saved = projector.saveWithFullMetadata(registries);
+            HoloProjectorBlockEntity restored = place(level, pos);
+            helper.assertTrue(restored.pin() == null, "the new block started pinned");
+            restored.loadWithComponents(saved, registries);
+            helper.assertTrue(new Vec3i(3, 0, 0).equals(restored.pin()), "pin after loading " + restored.pin());
+            restored.refresh();
+            helper.assertTrue(restored.display().text(1).equals("pinned"), "after loading read " + restored.display().texts());
+
+            // The pinned core gone, nothing shows: not the nearer one.
+            level.setBlock(pinned, Blocks.AIR.defaultBlockState(), 3);
+            restored.refresh();
+            helper.assertTrue(restored.display().lines().isEmpty(), "with its block gone it read " + restored.display().texts());
+
+            // The pin holds through a change of readout: the device kind reads the pinned block, not the projector's neighbours.
+            level.setBlock(pinned, ModBlocks.ION_THRUSTER.get().defaultBlockState(), 3);
+            restored.setSource(VoidReclaimer.id("device"));
+            helper.assertTrue(new Vec3i(3, 0, 0).equals(restored.pin()), "a new readout dropped the pin");
+            helper.assertTrue(restored.display().text(1).startsWith("Energy 0 / "), "pinned device read " + restored.display().texts());
+
+            // Unpinned, the nearest again.
+            restored.setSource(VoidReclaimer.id("backup_core"));
+            restored.unpin();
+            helper.assertTrue(restored.display().text(1).equals("nearer"), "unpinning did not go back to the nearest: " + restored.display().texts());
             helper.succeed();
         });
     }

@@ -2,6 +2,8 @@ package com.voidreclaimer.display;
 
 import com.voidreclaimer.machine.MachineGoggles;
 import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.Vec3i;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -13,7 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 public final class HoloGoggles {
     private HoloGoggles() {}
 
-    public static void lines(HoloDisplay display, List<Component> lines) {
+    /** @param pin the offset its readout is pinned to, or null */
+    public static void lines(HoloDisplay display, @Nullable Vec3i pin, List<Component> lines) {
         ResourceLocation mode = display.mode();
         if (mode.equals(HoloDisplay.Mode.TEXT)) {
             if (display.lines().isEmpty()) {
@@ -25,6 +28,9 @@ public final class HoloGoggles {
             }
         } else if (mode.equals(HoloDisplay.Mode.READOUT)) {
             MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.readout", sourceName(display.source()));
+            if (pin != null) {
+                MachineGoggles.say(lines, ChatFormatting.GRAY, "holo.pinned", pin.getX(), pin.getY(), pin.getZ());
+            }
         } else if (mode.equals(HoloDisplay.Mode.MODEL)) {
             MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.model", display.subject());
         } else if (mode.equals(HoloDisplay.Mode.BODY)) {

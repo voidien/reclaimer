@@ -22,8 +22,9 @@ public final class HoloModes {
 
     public static final Supplier<HoloMode> TEXT = MODES.register(HoloDisplay.Mode.TEXT.getPath(), () -> HoloMode.still(true));
     public static final Supplier<HoloMode> READOUT = MODES.register(HoloDisplay.Mode.READOUT.getPath(),
-            () -> new HoloMode(projector -> projector.showLines(Readouts.lines(ModRegistries.HOLO_READOUTS.get(projector.source()),
-                    projector.getLevel(), projector.getBlockPos())), Config.HOLO_REFRESH_TICKS::get, false));
+            () -> new HoloMode(projector -> projector.showLines(projector instanceof HoloProjectorBlockEntity ours ? ours.readoutLines()
+                    : Readouts.lines(ModRegistries.HOLO_READOUTS.get(projector.source()), projector.getLevel(), projector.getBlockPos())),
+                    Config.HOLO_REFRESH_TICKS::get, false));
     public static final Supplier<HoloMode> MODEL = MODES.register(HoloDisplay.Mode.MODEL.getPath(), () -> HoloMode.still(false));
     public static final Supplier<HoloMode> BODY = MODES.register(HoloDisplay.Mode.BODY.getPath(), () -> HoloMode.still(false));
     public static final Supplier<HoloMode> GLOBE = MODES.register(HoloDisplay.Mode.GLOBE.getPath(),

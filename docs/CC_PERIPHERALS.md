@@ -623,6 +623,9 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `getSource()` | the chosen readout kind's id |
 | `setSource(id)` | shows a readout from now on (a bare id means ours); `true`, or `false, "unknown_source"` |
 | `getSources()` | every readout kind's id, sorted |
+| `pin(x, y, z)` | pins the readout to the block at that offset from the projector: a kind that reads the nearest such block (`helm`, `thruster`, `backup_core` and the other machines) reads that one only and shows nothing while it is not there, and `device` reads it in place of the projector's neighbours; kept through every change of readout until `unpin()`. `true`, or `false, "out_of_reach"` for the projector itself or a block further than `holo.sourceRange` (8) |
+| `unpin()` | back to the nearest block of the kind |
+| `getPin()` | `x, y, z`: the offset the readout is pinned to, or nil |
 | `getSize()` | `8, 48`: how many lines and characters fit |
 
 ## Coming next

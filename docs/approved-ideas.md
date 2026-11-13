@@ -13,7 +13,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Debug tools
 
-- (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
+- (i036) Art for the globes (from the holo-displays work). The pin half was built on 2026-11-13: CC `pin(x, y, z)`.
 - (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. Built (`debug screen NAME [pos]`, `debug/DebugMenus`): the Fabricator, both Gravity Generator pictures, the Artificial Mass, the Probe Launcher, the Station Core and the Station Anchor, each on a real block. Left: the Monolith (a village round it) and the Shell Picker (a seat with shells), which need that scene built; the Backup Core's screen has no menu.
 
 ### Drones and machines
@@ -55,7 +55,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i005) **Boot only when the synced log grows (2026-11-07, from the review):** today the boot plays at a new frame or sensor in this session, the row at the first time ever, so two sensors fitted at once boot once and log twice, and one fitted and removed within a second boots with no row. Playing the boot only when the synced `online_systems` grows would make boot and row match one for one.
 - (i078) **Jade sits top-centre by default, where our HUD markers can be** (a WRECK marker sat under it in tonight's checks). A player can move Jade; we could say so in a README line, or leave it.
 - (i079) **Jade Sable Compat (MIT, client only)** makes Jade see blocks on Sable ships. Not a dependency; worth a line in any modpack list we publish.
-- (i161) **One label placer for every marker layer**, so labels of different kinds never overlap (the known issue above): each layer would hand its marks to a shared list drawn last, the way the stacks place their pieces. It fits 2.5b, which moves the markers' labels to once a tick.
 
 ### Workflow and tools
 

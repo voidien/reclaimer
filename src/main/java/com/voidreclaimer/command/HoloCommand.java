@@ -18,12 +18,15 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 
-/** {@code /void_reclaimer holo <pos> line|scale|source|billboard|model|mode|body|globe|ship|map|clear}: writes to a Holo Projector without a computer, for checks. */
+/** {@code /void_reclaimer holo <pos> line|scale|source|billboard|model|mode|body|globe|ship|map|pin|unpin|clear}: writes to a Holo Projector without a computer, for checks. */
 final class HoloCommand {
     private static final SimpleCommandExceptionType NOT_A_PROJECTOR =
             new SimpleCommandExceptionType(Component.translatable("commands.void_reclaimer.holo.not_a_projector"));
+    private static final SimpleCommandExceptionType PIN_OUT_OF_REACH =
+            new SimpleCommandExceptionType(Component.translatable("commands.void_reclaimer.holo.pin_out_of_reach"));
 
     private HoloCommand() {}
 
@@ -80,6 +83,19 @@ final class HoloCommand {
                 }))
                 .then(Commands.literal("network").executes(ctx -> {
                     projector(ctx).setNetworkMap();
+                    return Command.SINGLE_SUCCESS;
+                }))
+                .then(Commands.literal("pin").then(Commands.argument("dx", IntegerArgumentType.integer())
+                        .then(Commands.argument("dy", IntegerArgumentType.integer()).then(Commands.argument("dz", IntegerArgumentType.integer()).executes(ctx -> {
+                            Vec3i offset = new Vec3i(IntegerArgumentType.getInteger(ctx, "dx"), IntegerArgumentType.getInteger(ctx, "dy"),
+                                    IntegerArgumentType.getInteger(ctx, "dz"));
+                            if (!projector(ctx).pinTo(offset)) {
+                                throw PIN_OUT_OF_REACH.create();
+                            }
+                            return Command.SINGLE_SUCCESS;
+                        })))))
+                .then(Commands.literal("unpin").executes(ctx -> {
+                    projector(ctx).unpin();
                     return Command.SINGLE_SUCCESS;
                 }))
                 .then(Commands.literal("clear").executes(ctx -> {

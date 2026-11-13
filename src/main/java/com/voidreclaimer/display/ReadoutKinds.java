@@ -20,6 +20,7 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.ThrusterLike;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import java.util.Comparator;
+import java.util.List;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -42,7 +43,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * The built-in readout kinds: each one's sampler (reads the world on the server) with its {@link Readouts} formatter. A kind
  * about a machine reads the nearest one within {@code holo.sourceRange} blocks of the projector; with none in reach it shows
- * nothing. A projector on a ship finds what is aboard, because both stand in the ship's plot.
+ * nothing. A projector on a ship finds what is aboard, because both stand in the ship's plot. A projector pinned to a block
+ * ({@link #lines(HoloReadout, Level, BlockPos, BlockPos)}) reads that block only: such a kind shows nothing when the block
+ * there is not one it reads, and {@code device} reads the pinned block in place of the projector's neighbours.
  */
 public final class ReadoutKinds {
     public static final DeferredRegister<HoloReadout<?>> KINDS = DeferredRegister.create(VoidReclaimerRegistries.HOLO_READOUT, VoidReclaimer.MOD_ID);
@@ -149,7 +152,26 @@ public final class ReadoutKinds {
     public static final Supplier<HoloReadout<Readouts.Device>> DEVICE = KINDS.register("device",
             () -> new HoloReadout<>(ReadoutKinds::device, Readouts::device));
 
+    /** The block the readout being composed is pinned to, or null for the nearest; set only around one composing. */
+    private static final ThreadLocal<BlockPos> PINNED = new ThreadLocal<>();
+
     private ReadoutKinds() {}
+
+    /**
+     * The lines a kind shows for the projector at {@code pos}, read from {@code pinned} when that is not null. The pin reaches
+     * our own kinds' search for a block; an addon's kind reads as it always does.
+     */
+    public static List<String> lines(@Nullable HoloReadout<?> kind, Level level, BlockPos pos, @Nullable BlockPos pinned) {
+        if (pinned == null) {
+            return Readouts.lines(kind, level, pos);
+        }
+        PINNED.set(pinned.immutable());
+        try {
+            return Readouts.lines(kind, level, pos);
+        } finally {
+            PINNED.remove();
+        }
+    }
 
     /** The nearest block entity of a type in reach of a projector, or null. */
     @Nullable
@@ -159,6 +181,12 @@ public final class ReadoutKinds {
 
     @Nullable
     static <T> T nearest(Level level, BlockPos pos, Class<T> type, java.util.function.Predicate<? super T> test) {
+        BlockPos pinned = PINNED.get();
+        if (pinned != null) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(pinned.getX() >> 4, pinned.getZ() >> 4);
+            BlockEntity entity = chunk == null ? null : chunk.getBlockEntities().get(pinned);
+            return type.isInstance(entity) && test.test(type.cast(entity)) ? type.cast(entity) : null;
+        }
         int range = Config.HOLO_SOURCE_RANGE.get();
         long rangeSqr = (long) range * range;
         T best = null;
@@ -189,26 +217,48 @@ public final class ReadoutKinds {
         return best;
     }
 
-    /** The first block next to the projector, the one below it first, that stores energy or fluid. Works for any mod's block. */
+    /**
+     * The first block next to the projector, the one below it first, that stores energy or fluid. Works for any mod's block.
+     * Pinned, the pinned block, asked with no side first and then from each side.
+     */
     @Nullable
     private static Readouts.Device device(Level level, BlockPos pos) {
-        for (Direction side : SIDES) {
-            BlockPos at = pos.relative(side);
-            IEnergyStorage energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side.getOpposite());
-            IFluidHandler fluid = level.getCapability(Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
-            boolean tank = fluid != null && fluid.getTanks() > 0;
-            if (energy == null && !tank) {
-                continue;
+        BlockPos pinned = PINNED.get();
+        if (pinned != null) {
+            if (!level.isLoaded(pinned)) {
+                return null;
             }
-            BlockState state = level.getBlockState(at);
-            return new Readouts.Device(state.getBlock().getName().getString(),
-                    energy == null ? 0 : energy.getEnergyStored(),
-                    energy == null ? -1 : energy.getMaxEnergyStored(),
-                    tank ? fluidName(fluid) : "",
-                    tank ? fluid.getFluidInTank(0).getAmount() : 0,
-                    tank ? fluid.getTankCapacity(0) : -1);
+            Readouts.Device any = deviceAt(level, pinned, null);
+            for (int i = 0; any == null && i < SIDES.length; i++) {
+                any = deviceAt(level, pinned, SIDES[i]);
+            }
+            return any;
+        }
+        for (Direction side : SIDES) {
+            Readouts.Device found = deviceAt(level, pos.relative(side), side.getOpposite());
+            if (found != null) {
+                return found;
+            }
         }
         return null;
+    }
+
+    /** What the block at {@code at} stores, asked from {@code side} (null for no side), or null when it stores neither. */
+    @Nullable
+    private static Readouts.Device deviceAt(Level level, BlockPos at, @Nullable Direction side) {
+        IEnergyStorage energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side);
+        IFluidHandler fluid = level.getCapability(Capabilities.FluidHandler.BLOCK, at, side);
+        boolean tank = fluid != null && fluid.getTanks() > 0;
+        if (energy == null && !tank) {
+            return null;
+        }
+        BlockState state = level.getBlockState(at);
+        return new Readouts.Device(state.getBlock().getName().getString(),
+                energy == null ? 0 : energy.getEnergyStored(),
+                energy == null ? -1 : energy.getMaxEnergyStored(),
+                tank ? fluidName(fluid) : "",
+                tank ? fluid.getFluidInTank(0).getAmount() : 0,
+                tank ? fluid.getTankCapacity(0) : -1);
     }
 
     private static String fluidName(IFluidHandler handler) {
