@@ -24,6 +24,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.link.weak", "SIGNAL WEAK: %s%%");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.gravity", "GRAV %s g");
+        add("hud.void_reclaimer.g_force", "G-FORCE %s g");
+        add("hud.void_reclaimer.g_force.short", "G %s g");
         add("hud.void_reclaimer.orbit", "ORBIT: %s to stop");
         add("hud.void_reclaimer.orbit.short", "ORBIT");
         add("hud.void_reclaimer.falling_fast", "FALLING");

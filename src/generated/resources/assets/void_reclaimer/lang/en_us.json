@@ -642,6 +642,8 @@
   "hud.void_reclaimer.falling.short": "FALLING: DMP OFF",
   "hud.void_reclaimer.falling_engage": "FALLING: %s FOR THRUSTERS",
   "hud.void_reclaimer.falling_fast": "FALLING",
+  "hud.void_reclaimer.g_force": "G-FORCE %s g",
+  "hud.void_reclaimer.g_force.short": "G %s g",
   "hud.void_reclaimer.gravity": "GRAV %s g",
   "hud.void_reclaimer.held_boots": "BOOTS",
   "hud.void_reclaimer.held_down": "DOWN",

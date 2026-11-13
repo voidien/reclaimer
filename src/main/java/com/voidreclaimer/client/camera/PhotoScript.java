@@ -105,6 +105,16 @@ public final class PhotoScript {
                     com.voidreclaimer.client.hud.DebugMarkers.set(BoolArgumentType.getBool(c, "on"));
                     return 1;
                 })))
+                // A made-up G-force on the HUD's meter (G-force, step 4), as the server would tell it, with the config's limits: it holds until
+                // the server tells a change, which a body at rest never does. "gforce 0 0" puts it back to nothing.
+                .then(Commands.literal("gforce").then(Commands.argument("reading", FloatArgumentType.floatArg(0f, 1000f))
+                        .then(Commands.argument("load", FloatArgumentType.floatArg(0f, 1000f)).executes(c -> {
+                            com.voidreclaimer.client.hud.ClientGForceState.onState(new com.voidreclaimer.network.GForceStatePayload(
+                                    FloatArgumentType.getFloat(c, "reading"), FloatArgumentType.getFloat(c, "load"),
+                                    com.voidreclaimer.Config.GFORCE_HELD_LIMIT.get().floatValue(),
+                                    com.voidreclaimer.Config.GFORCE_INSTANT_LIMIT.get().floatValue()));
+                            return 1;
+                        }))))
                 // One of our screens with made-up numbers, or the list of them (client/debug/DebugScreens): no raised Monolith or seat to build first.
                 .then(Commands.literal("screen").executes(c -> {
                     com.voidreclaimer.client.debug.DebugScreens.list();

@@ -107,7 +107,7 @@ public final class PilotHudLayer {
     /**
      * The pilot's rows for the stack right of the hotbar, lowest first, each against the screen's right edge: which ways the thrusters
      * can turn, which ways they can push, how many there are, the ship's supplies, the two holds, the steering mode, the speed or why
-     * there is none, on Earth the vertical speed, then the key that gets up from the seat.
+     * there is none, on Earth the vertical speed, then the key that gets up from the seat (not while the G-force meter shows, which takes its place).
      * An axis row wider than {@code room} breaks between its groups.
      */
     static void pieces(Minecraft mc, int room, List<HudPiece> out) {
@@ -162,10 +162,13 @@ public final class PilotHudLayer {
                         Component.translatable(key + ".short")));
             }
         }
-        // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it.
-        String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-        out.add(HudPiece.fitted(room, COLOR_DIM, true, Component.translatable("hud.void_reclaimer.pilot.leave", leave),
-                Component.translatable("hud.void_reclaimer.pilot.leave.short", leave)));
+        // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it. While the G-force
+        // meter shows, it takes this line's place: the smallest screen has no room for both (HudSlotsTest), and the reminder can wait.
+        if (!GForceHudLine.shows()) {
+            String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+            out.add(HudPiece.fitted(room, COLOR_DIM, true, Component.translatable("hud.void_reclaimer.pilot.leave", leave),
+                    Component.translatable("hud.void_reclaimer.pilot.leave.short", leave)));
+        }
     }
 
     /**
