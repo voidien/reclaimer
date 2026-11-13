@@ -1367,17 +1367,25 @@ public final class ModCommands {
             boolean selected = list.selected().filter(entry.pos()::equals).isPresent();
             source.sendSuccess(() -> Component.translatable(selected ? "commands.void_reclaimer.core.list.selected"
                     : "commands.void_reclaimer.core.list.entry", number, coreLine(entry)), false);
+            really(source, player, entry);
         }
         index = 0;
         for (com.voidreclaimer.core.BackupCoreList.Entry entry : list.waiting()) {
             int place = ++index;
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.core.list.waiting", place, coreLine(entry)), false);
+            really(source, player, entry);
         }
         int ticks = BackupCores.ticksToAdmit(player);
         if (ticks >= 0) {
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.core.list.admit", ticks), false);
         }
         return list.cores().size();
+    }
+
+    /** Under a row of {@code core list}: what is really at its place (idea i111). Plain words, as the other debug readouts are. */
+    private static void really(CommandSourceStack source, ServerPlayer player, com.voidreclaimer.core.BackupCoreList.Entry entry) {
+        String line = "     " + com.voidreclaimer.debug.CoreRows.really(source.getServer(), player.getUUID(), entry);
+        source.sendSuccess(() -> Component.literal(line), false);
     }
 
     private static Component coreLine(com.voidreclaimer.core.BackupCoreList.Entry entry) {
