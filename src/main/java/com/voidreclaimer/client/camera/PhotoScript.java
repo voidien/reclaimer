@@ -105,7 +105,7 @@ public final class PhotoScript {
                     com.voidreclaimer.client.hud.DebugMarkers.set(BoolArgumentType.getBool(c, "on"));
                     return 1;
                 })))
-                // A made-up G-force on the HUD's meter (G-force, step 4), as the server would tell it, with the config's limits: it holds until
+                // A made-up G-force on the HUD's meter (G-force, step 4) and its warning near a limit, as the server would tell it, with the config's limits: it holds until
                 // the server tells a change, which a body at rest never does. "gforce 0 0" puts it back to nothing.
                 .then(Commands.literal("gforce").then(Commands.argument("reading", FloatArgumentType.floatArg(0f, 1000f))
                         .then(Commands.argument("load", FloatArgumentType.floatArg(0f, 1000f)).executes(c -> {

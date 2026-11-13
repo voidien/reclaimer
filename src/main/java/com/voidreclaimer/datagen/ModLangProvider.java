@@ -821,6 +821,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.acid_drizzle", "Acid Drizzle falls");
         add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
         add("subtitles.void_reclaimer.low_power", "Low power warning");
+        add("subtitles.void_reclaimer.g_force_warning", "G-force warning");
 
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
         add("key.void_reclaimer.recall", "Tether Recall (hold)");
