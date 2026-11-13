@@ -299,6 +299,32 @@ public final class HoloGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aContraptionThatTurnsAPinnedProjectorTurnsItsPin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(132_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HoloProjectorBlockEntity projector = place(level, pos);
+            Vec3i offset = new Vec3i(3, 1, -2);
+            // A contraption turning about its up turns the pin as it turns the blocks: as vanilla turns a position.
+            for (net.minecraft.world.level.block.Rotation rotation : net.minecraft.world.level.block.Rotation.values()) {
+                projector.unpin();
+                helper.assertTrue(projector.pinTo(offset), "a pin in reach was refused");
+                projector.transform(projector, new com.simibubi.create.content.contraptions.StructureTransform(BlockPos.ZERO,
+                        net.minecraft.core.Direction.Axis.Y, rotation, net.minecraft.world.level.block.Mirror.NONE));
+                BlockPos expected = new BlockPos(offset).rotate(rotation);
+                helper.assertTrue(projector.pin() != null && expected.equals(new BlockPos(projector.pin())),
+                        rotation + " turned the pin to " + projector.pin() + ", not " + expected);
+            }
+            // Unpinned, a turn leaves it unpinned.
+            projector.unpin();
+            projector.transform(projector, new com.simibubi.create.content.contraptions.StructureTransform(BlockPos.ZERO,
+                    net.minecraft.core.Direction.Axis.Y, net.minecraft.world.level.block.Rotation.CLOCKWISE_90, net.minecraft.world.level.block.Mirror.NONE));
+            helper.assertTrue(projector.pin() == null, "a turn pinned an unpinned projector to " + projector.pin());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theDeviceReadoutReadsAnyTankBesideIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(130_900, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
