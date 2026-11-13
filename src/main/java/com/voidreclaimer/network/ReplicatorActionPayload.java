@@ -2,6 +2,7 @@ package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.replicator.ReplicatorJob;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.IntFunction;
@@ -17,10 +18,13 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Client to server: a Replicator screen action. The server validates everything (unlock, queue size, dust).
  *
  * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL} and {@link Action#MOVE}, what the job at {@code index}
- *               makes as the screen saw it, so a click on a queue that has moved on since (a double-click, a job that just finished)
- *               does nothing rather than act on the job behind it; a cancel or move without one does nothing
+ *               makes as the screen saw it; a cancel or move without one does nothing
+ * @param job    for {@link Action#CANCEL} and {@link Action#MOVE}, the id of the job the screen showed at {@code index} ({@link ReplicatorJob#id}):
+ *               the server acts on that job wherever it is now, so a click on a queue that has moved on since (a double-click, a job that
+ *               just finished) never acts on the job behind it, even one of the same recipe. A job saved before ids is named by
+ *               {@code index} and {@code recipe} ({@link com.voidreclaimer.replicator.ReplicatorLogic#named})
  */
-public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> recipe, int index, int to) implements CustomPacketPayload {
+public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> recipe, int index, int to, int job) implements CustomPacketPayload {
     public static final Type<ReplicatorActionPayload> TYPE = new Type<>(VoidReclaimer.id("replicator_action"));
 
     public enum Action {
@@ -35,23 +39,25 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
             ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs::optional), ReplicatorActionPayload::recipe,
             ByteBufCodecs.VAR_INT, ReplicatorActionPayload::index,
             ByteBufCodecs.VAR_INT, ReplicatorActionPayload::to,
+            ByteBufCodecs.INT, ReplicatorActionPayload::job,
             ReplicatorActionPayload::new);
 
     public static ReplicatorActionPayload queue(ResourceLocation recipe) {
-        return new ReplicatorActionPayload(Action.QUEUE, Optional.of(recipe), 0, 0);
+        return new ReplicatorActionPayload(Action.QUEUE, Optional.of(recipe), 0, 0, ReplicatorJob.NO_ID);
     }
 
-    public static ReplicatorActionPayload cancel(int index, ResourceLocation recipe) {
-        return new ReplicatorActionPayload(Action.CANCEL, Optional.of(recipe), index, 0);
+    /** Cancels {@code job}, which the screen showed at {@code index}. */
+    public static ReplicatorActionPayload cancel(int index, ReplicatorJob job) {
+        return new ReplicatorActionPayload(Action.CANCEL, Optional.of(job.recipe()), index, 0, job.id());
     }
 
-    /** Moves queued job {@code from}, which makes {@code recipe}, to position {@code to}; the job being worked on (index 0) never moves. */
-    public static ReplicatorActionPayload move(int from, int to, ResourceLocation recipe) {
-        return new ReplicatorActionPayload(Action.MOVE, Optional.of(recipe), from, to);
+    /** Moves queued {@code job}, which the screen showed at {@code from}, to position {@code to}; the job being worked on (index 0) never moves. */
+    public static ReplicatorActionPayload move(int from, int to, ReplicatorJob job) {
+        return new ReplicatorActionPayload(Action.MOVE, Optional.of(job.recipe()), from, to, job.id());
     }
 
     public static ReplicatorActionPayload collect() {
-        return new ReplicatorActionPayload(Action.COLLECT, Optional.empty(), 0, 0);
+        return new ReplicatorActionPayload(Action.COLLECT, Optional.empty(), 0, 0, ReplicatorJob.NO_ID);
     }
 
     @Override
@@ -71,11 +77,11 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
         switch (action) {
             case QUEUE -> recipe.ifPresent(id -> Replicator.queue(player, id));
             case CANCEL -> {
-                return recipe.map(id -> Replicator.cancel(player, index, id)).orElse(false);
+                return recipe.map(id -> Replicator.cancel(player, index, id, job)).orElse(false);
             }
             case COLLECT -> Replicator.collect(player);
             case MOVE -> {
-                return recipe.map(id -> Replicator.move(player, index, to, id)).orElse(false);
+                return recipe.map(id -> Replicator.move(player, index, to, id, job)).orElse(false);
             }
         }
         return false;

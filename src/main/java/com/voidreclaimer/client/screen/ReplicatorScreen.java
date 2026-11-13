@@ -92,21 +92,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private Start start = Start.RECIPES;
     /** Queue position being dragged (never 0, the running job), or -1. */
     private int dragFrom = -1;
-    /** What the dragged job makes, noted as the drag starts, so a queue that moves on during the drag moves nothing on release. */
+    /** The dragged job, noted as the drag starts, so a queue that moves on during the drag still moves that job, or nothing. */
     @Nullable
-    private ResourceLocation dragRecipe;
+    private ReplicatorJob dragJob;
     /** When this screen last sent a cancel ({@link RecipeRows#cancelTooSoon}), in {@code Util.getMillis()}. */
     private long cancelledAt = RecipeRows.NO_CANCEL;
     /**
      * The last keyboard move, until the server's queue comes back: the queue it was made on ({@code movedOn}, replaced by each sync),
-     * where the job went and what it makes. The focus follows the job at once, so a second Shift with an arrow before the sync names the
+     * where the job went and which job it is. The focus follows the job at once, so a second Shift with an arrow before the sync names the
      * job it carries, not the one the old queue has there.
      */
     @Nullable
     private ReplicatorData movedOn;
     private int movedTo = -1;
     @Nullable
-    private ResourceLocation movedRecipe;
+    private ReplicatorJob movedJob;
     private int left;
     private int top;
     /** How far the kit's frame reaches out round the panel on this screen ({@link Kit#margin}). */
@@ -956,7 +956,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int rowY = top + 54;
         for (int i = 0; i < data.jobs().size(); i++) {
             if (inside(mouseX, mouseY, queueX + width - 10, rowY + 2, 10, 12)) {
-                sendCancel(i, data.jobs().get(i).recipe());
+                sendCancel(i, data.jobs().get(i));
                 return true;
             }
             rowY += 18;
@@ -966,7 +966,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (int i = 0; i < data.jobs().size(); i++) {
             if (i >= 1 && inside(mouseX, mouseY, queueX, rowY, width - 12, 16)) {
                 dragFrom = i;
-                dragRecipe = data.jobs().get(i).recipe();
+                dragJob = data.jobs().get(i);
                 return true;
             }
             rowY += 18;
@@ -1040,8 +1040,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         LocalPlayer player = Minecraft.getInstance().player;
         if (dragFrom >= 0 && player != null) {
             int target = dropIndex(mouseY, player.getData(ModAttachments.REPLICATOR).jobs().size());
-            if (target != dragFrom && dragRecipe != null) {
-                PacketDistributor.sendToServer(ReplicatorActionPayload.move(dragFrom, target, dragRecipe));
+            if (target != dragFrom && dragJob != null) {
+                PacketDistributor.sendToServer(ReplicatorActionPayload.move(dragFrom, target, dragJob));
             }
             dragFrom = -1;
             return true;
@@ -1304,12 +1304,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
     }
 
-    /** Sends a cancel of job {@code index}, which makes {@code recipe}, unless this screen sent one too lately (a double-click). */
-    private void sendCancel(int index, ResourceLocation recipe) {
+    /**
+     * Sends a cancel of {@code job}, shown at {@code index}, unless this screen sent one too lately (a double-click: the second click, after
+     * the sync, would land on the job that moved up under the "x", and name it rightly).
+     */
+    private void sendCancel(int index, ReplicatorJob job) {
         long now = net.minecraft.Util.getMillis();
         if (!RecipeRows.cancelTooSoon(cancelledAt, now)) {
             cancelledAt = now;
-            PacketDistributor.sendToServer(ReplicatorActionPayload.cancel(index, recipe));
+            PacketDistributor.sendToServer(ReplicatorActionPayload.cancel(index, job));
         }
     }
 
@@ -1341,9 +1344,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
 
         /** What the job at {@code index} makes as the player sees it: the job a keyboard move just carried here, until the sync. */
-        private ResourceLocation recipeAt(int index) {
+        private ReplicatorJob jobAt(int index) {
             ReplicatorData queue = queue();
-            return queue == movedOn && index == movedTo && movedRecipe != null ? movedRecipe : queue.jobs().get(index).recipe();
+            return queue == movedOn && index == movedTo && movedJob != null ? movedJob : queue.jobs().get(index);
         }
 
         @Override
@@ -1363,18 +1366,18 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         public boolean keyPressed(int key, int scan, int modifiers) {
             if (visible && RecipeRows.cancels(key)) {
                 if (index < jobs().size()) {
-                    sendCancel(index, recipeAt(index));
+                    sendCancel(index, jobAt(index));
                 }
                 return true;
             }
             if (visible && Screen.hasShiftDown() && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP)) {
                 int target = RecipeRows.moveTo(index, jobs().size(), key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
                 if (target >= 0) {
-                    ResourceLocation recipe = recipeAt(index);
-                    PacketDistributor.sendToServer(ReplicatorActionPayload.move(index, target, recipe));
+                    ReplicatorJob job = jobAt(index);
+                    PacketDistributor.sendToServer(ReplicatorActionPayload.move(index, target, job));
                     movedOn = queue();
                     movedTo = target;
-                    movedRecipe = recipe;
+                    movedJob = job;
                     ReplicatorScreen.this.setFocused(jobRows.get(target));
                 }
                 // Taken either way: Shift with an arrow moves a job or nothing, never only the focus.

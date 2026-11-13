@@ -173,11 +173,12 @@ public final class ReplicatorGameTests {
     }
 
     /**
-     * The screen names the job it cancels or moves (review 2026-11-06, "Replicator cancel can hit the wrong job"): a click on a queue that
-     * has moved on since, such as a double-click or the job ahead finishing, does nothing rather than act on the job behind it.
+     * The screen names the job it cancels or moves (review 2026-11-06, "Replicator cancel can hit the wrong job"; i186, a per-job id): a
+     * click on a queue that has moved on since, such as a double-click or the job ahead finishing, acts on the job the screen showed,
+     * wherever it is now, or does nothing; never on the job behind it, even one of the same recipe.
      */
     @GameTest(template = "empty")
-    public static void aCancelOrMoveOnAQueueThatMovedOnDoesNothing(GameTestHelper helper) {
+    public static void aCancelOrMoveNamesItsOwnJobWhereverTheQueueMovedIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 99_500.5, 80, 0.5);
         try {
             Replicator.checkMilestones(player);
@@ -187,31 +188,57 @@ public final class ReplicatorGameTests {
             helper.assertTrue(Replicator.queue(player, SCAFFOLD) == ReplicatorLogic.QueueResult.QUEUED, "queue 1");
             helper.assertTrue(Replicator.queue(player, thruster) == ReplicatorLogic.QueueResult.QUEUED, "queue 2");
             helper.assertTrue(Replicator.queue(player, rotor) == ReplicatorLogic.QueueResult.QUEUED, "queue 3");
-            // A double-click on the scaffold's "x": the first cancels it, the second now points at the thruster and must leave it.
+            List<ReplicatorJob> seen = Replicator.data(player).jobs();
+            helper.assertTrue(seen.stream().mapToInt(ReplicatorJob::id).distinct().count() == 3
+                    && seen.stream().noneMatch(job -> job.id() == ReplicatorJob.NO_ID), "the jobs' ids: " + ids(seen));
+            // A double-click on the scaffold's "x": the first cancels it, the second must leave the thruster now in its place.
             // Through the payload the screen sends, so the handler's wiring is tested too.
-            helper.assertTrue(ReplicatorActionPayload.cancel(0, SCAFFOLD).apply(player), "the scaffold job was not cancelled");
-            helper.assertFalse(ReplicatorActionPayload.cancel(0, SCAFFOLD).apply(player), "a second click cancelled the job behind the scaffold");
-            helper.assertFalse(ReplicatorActionPayload.cancel(5, SCAFFOLD).apply(player), "a cancel past the end did something");
-            helper.assertFalse(new ReplicatorActionPayload(ReplicatorActionPayload.Action.CANCEL, Optional.empty(), 0, 0).apply(player),
-                    "a cancel naming no job did something");
-            // A move of the rotor arm from where it was before the cancel (2) now names the wrong job.
-            helper.assertFalse(ReplicatorActionPayload.move(2, 1, rotor).apply(player), "a move from a place the job left changed the queue");
-            helper.assertFalse(new ReplicatorActionPayload(ReplicatorActionPayload.Action.MOVE, Optional.empty(), 1, 0).apply(player),
-                    "a move naming no job did something");
-            var jobs = Replicator.data(player).jobs();
-            helper.assertTrue(jobs.size() == 2 && jobs.get(0).recipe().equals(thruster) && jobs.get(1).recipe().equals(rotor),
-                    "queue after the stale clicks: " + jobs.stream().map(j -> j.recipe().getPath()).toList());
-            // Named right, both still work.
+            helper.assertTrue(ReplicatorActionPayload.cancel(0, seen.get(0)).apply(player), "the scaffold job was not cancelled");
+            helper.assertFalse(ReplicatorActionPayload.cancel(0, seen.get(0)).apply(player), "a second click cancelled the job behind the scaffold");
+            helper.assertFalse(new ReplicatorActionPayload(ReplicatorActionPayload.Action.CANCEL, Optional.empty(), 0, 0, seen.get(1).id()).apply(player),
+                    "a cancel naming no recipe did something");
+            helper.assertFalse(new ReplicatorActionPayload(ReplicatorActionPayload.Action.CANCEL, Optional.of(thruster), 0, 0, ReplicatorJob.NO_ID)
+                    .apply(player), "a cancel with no id took a job that has one");
+            helper.assertFalse(new ReplicatorActionPayload(ReplicatorActionPayload.Action.MOVE, Optional.empty(), 1, 0, seen.get(2).id()).apply(player),
+                    "a move naming no recipe did something");
+            helper.assertTrue(ids(Replicator.data(player).jobs()).equals(List.of(seen.get(1).id(), seen.get(2).id())),
+                    "queue after the stale clicks: " + ids(Replicator.data(player).jobs()));
+
+            // Two jobs of the same recipe side by side, and the job ahead finishes between what the screen showed and the click.
             helper.assertTrue(Replicator.queue(player, SCAFFOLD) == ReplicatorLogic.QueueResult.QUEUED, "queue 4");
-            helper.assertTrue(ReplicatorActionPayload.move(2, 1, SCAFFOLD).apply(player), "a move naming its job did nothing");
-            helper.assertTrue(ReplicatorActionPayload.cancel(2, rotor).apply(player), "a cancel naming its job did nothing");
-            jobs = Replicator.data(player).jobs();
-            helper.assertTrue(jobs.size() == 2 && jobs.get(0).recipe().equals(thruster) && jobs.get(1).recipe().equals(SCAFFOLD),
-                    "queue after the moves: " + jobs.stream().map(j -> j.recipe().getPath()).toList());
+            helper.assertTrue(Replicator.queue(player, SCAFFOLD) == ReplicatorLogic.QueueResult.QUEUED, "queue 5");
+            seen = Replicator.data(player).jobs();
+            helper.assertTrue(Replicator.cancel(player, 0), "the thruster did not end");
+            helper.assertTrue(ReplicatorActionPayload.cancel(2, seen.get(2)).apply(player), "a cancel of the first scaffold, sent before the queue moved up, did nothing");
+            helper.assertTrue(ids(Replicator.data(player).jobs()).equals(List.of(seen.get(1).id(), seen.get(3).id())),
+                    "the cancel took the other scaffold, or another job: " + ids(Replicator.data(player).jobs()) + " of " + ids(seen));
+
+            // A move sent before the queue moved up still puts the job where the player put it among the others.
+            helper.assertTrue(Replicator.queue(player, thruster) == ReplicatorLogic.QueueResult.QUEUED, "queue 6");
+            helper.assertTrue(Replicator.queue(player, rotor) == ReplicatorLogic.QueueResult.QUEUED, "queue 7");
+            seen = Replicator.data(player).jobs();
+            helper.assertTrue(Replicator.cancel(player, 0), "the rotor arm did not end");
+            helper.assertTrue(ReplicatorActionPayload.move(3, 2, seen.get(3)).apply(player), "a move sent before the queue moved up did nothing");
+            helper.assertTrue(ids(Replicator.data(player).jobs()).equals(List.of(seen.get(1).id(), seen.get(3).id(), seen.get(2).id())),
+                    "the move put the job elsewhere: " + ids(Replicator.data(player).jobs()) + " of " + ids(seen));
+
+            // A job saved before jobs had ids is named by its place and recipe, as before.
+            ReplicatorJob old = new ReplicatorJob(rotor, List.of(new ItemStack(Items.STICK)), DustCost.NONE, List.of(), Optional.empty(), 0, 100);
+            Replicator.store(player, Replicator.data(player).withJobs(List.of(old, old, old)));
+            helper.assertFalse(ReplicatorActionPayload.cancel(1, old.withId(12345)).apply(player), "a cancel naming an id no job has did something");
+            helper.assertFalse(ReplicatorActionPayload.cancel(1, new ReplicatorJob(thruster, List.of(), DustCost.NONE, List.of(), Optional.empty(), 0, 1))
+                    .apply(player), "a cancel of an old job named another recipe and did something");
+            helper.assertTrue(ReplicatorActionPayload.cancel(2, old).apply(player), "an old job could not be cancelled by its place and recipe");
+            helper.assertFalse(ReplicatorActionPayload.cancel(2, old).apply(player), "a cancel past the end did something");
+            helper.assertTrue(Replicator.data(player).jobs().size() == 2, "old jobs left: " + Replicator.data(player).jobs().size());
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    private static List<Integer> ids(List<ReplicatorJob> jobs) {
+        return jobs.stream().map(ReplicatorJob::id).toList();
     }
 
     @GameTest(template = "empty")

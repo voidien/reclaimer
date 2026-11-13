@@ -59,8 +59,8 @@ public final class Replicator {
         ReplicatorRecipe recipe = recipe(player, id);
         List<ItemStack> inventory = RecipeInputs.slots(player.getInventory());
         RecipeInputs.Plan plan = recipe == null ? RecipeInputs.NOTHING : RecipeInputs.plan(inventory, recipe.inputs());
-        ReplicatorLogic.Queued queued = ReplicatorLogic.queue(
-                data(player), player.getData(ModAttachments.DUST), id, recipe, plan == null ? null : plan.items(), currentBody(player));
+        ReplicatorLogic.Queued queued = ReplicatorLogic.queue(data(player), player.getData(ModAttachments.DUST), id, recipe,
+                plan == null ? null : plan.items(), currentBody(player), player.getRandom().nextInt());
         if (queued.result() == ReplicatorLogic.QueueResult.QUEUED) {
             plan.take(inventory);
             store(player, queued.data());
@@ -143,21 +143,23 @@ public final class Replicator {
     }
 
     /**
-     * Cancels job {@code index} only if it still makes {@code recipe}, the job the screen showed there: a click on a queue that has moved on
-     * since (a double-click, the job ahead finishing) cancels nothing rather than the job behind it, as the Fabricator's cancel does.
+     * Cancels the job the screen named: the one with {@code id} wherever it is now, so a click on a queue that has moved on since (a
+     * double-click, the job ahead finishing) cancels that job or nothing, never the one behind it; a job saved before ids by its place
+     * {@code index} and {@code recipe} ({@link ReplicatorLogic#named}).
      */
-    public static boolean cancel(ServerPlayer player, int index, ResourceLocation recipe) {
-        return makes(player, index, recipe) && cancel(player, index);
+    public static boolean cancel(ServerPlayer player, int index, ResourceLocation recipe, int id) {
+        int at = ReplicatorLogic.named(data(player).jobs(), index, recipe, id);
+        return at >= 0 && cancel(player, at);
     }
 
-    /** Moves queued job {@code from} to {@code to} only if it still makes {@code recipe}, the job the screen showed there (as {@link #cancel(ServerPlayer, int, ResourceLocation)}). */
-    public static boolean move(ServerPlayer player, int from, int to, ResourceLocation recipe) {
-        return makes(player, from, recipe) && move(player, from, to);
-    }
-
-    private static boolean makes(ServerPlayer player, int index, ResourceLocation recipe) {
-        List<ReplicatorJob> jobs = data(player).jobs();
-        return index >= 0 && index < jobs.size() && jobs.get(index).recipe().equals(recipe);
+    /**
+     * Moves the job the screen named (as {@link #cancel(ServerPlayer, int, ResourceLocation, int)}) from {@code from}, where the screen saw it,
+     * to {@code to}. When the queue has moved on, the target moves with it: a job that went up one place because the one ahead finished
+     * still goes where the player put it among the others.
+     */
+    public static boolean move(ServerPlayer player, int from, int to, ResourceLocation recipe, int id) {
+        int at = ReplicatorLogic.named(data(player).jobs(), from, recipe, id);
+        return at >= 0 && move(player, at, to + (at - from));
     }
 
     /** Moves queued job {@code from} to {@code to} (see {@link ReplicatorLogic#reorder}). Returns whether the queue changed. */
