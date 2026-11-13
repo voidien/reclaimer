@@ -32,6 +32,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III |
 | 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
 | 7b | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |
+| 7c | First Green (locked) | The first sector of ruined Earth healed | Bio Engine |
 | 8 | Restoration (locked) | 16 sectors healed | Shield Pylon, Pylon Stone, Shield Cell |
 | 9 | Climate Shield (locked) | Four charged pylons | The next act |
 
