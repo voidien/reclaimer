@@ -34,6 +34,11 @@ public final class TitanSplitGameTests {
         helper.assertTrue(saucer.stats().flight().maxSpeed() > 0.0 && saucer.stats().flight().acceleration() > 0.0, "the saucer can't fly");
         helper.assertTrue(half.stats().flight().maxSpeed() > 0.0 && half.stats().flight().acceleration() > 0.0, "the drive half can't fly");
         helper.assertTrue(half.stats().mass() < Bodies.preview(whole, access).stats().mass(), "the half is as heavy as the whole");
+        // The neck's own core goes with it, so the half holds a charge of its own (the owner's answer, 2026-11-12).
+        helper.assertTrue(parts.half().module(new BodyData.Mount("neck", com.voidreclaimer.api.body.ModuleKind.CORE, 0)).is(com.voidreclaimer.registry.ModItems.CORE_MK4.get()),
+                "the drive half has no core: " + parts.half().modules().keySet());
+        helper.assertTrue(half.stats().coreTier() == 4 && Math.abs(half.stats().energyCapacity() - saucer.stats().energyCapacity()) < 0.01f,
+                "the drive half holds " + half.stats().energyCapacity() + " at tier " + half.stats().coreTier() + ", the saucer " + saucer.stats().energyCapacity());
         helper.assertTrue(!saucer.stats().overloaded(), "the saucer is overloaded: " + saucer.stats().mass() + " on " + saucer.stats().massBudget());
         helper.assertTrue(!half.stats().overloaded(), "the drive half is overloaded: " + half.stats().mass() + " on " + half.stats().massBudget());
         helper.assertTrue(half.stats().flight().maxSpeed() >= Bodies.preview(whole, access).stats().flight().maxSpeed(), "the drive half is slower than the whole Titan: " + half.stats().flight().maxSpeed());
@@ -78,6 +83,10 @@ public final class TitanSplitGameTests {
             helper.assertTrue(close(player.getHealth() + half.getHealth(), health), "health went from " + health + " to " + player.getHealth() + " and " + half.getHealth());
             float apart = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() + half.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy();
             helper.assertTrue(close(apart, power), "energy went from " + power + " to " + apart);
+            var kept = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            var given = half.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            helper.assertTrue(close(kept.energy() / kept.capacity(), 0.5f) && close(given.energy() / given.capacity(), 0.5f),
+                    "each half should keep half a charge: the saucer has " + kept.energy() + " of " + kept.capacity() + ", the drive half " + given.energy() + " of " + given.capacity());
 
             var up = new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0);
             helper.assertTrue(com.voidreclaimer.body.BoxCollision.move(player, up).move().equals(up), "the saucer is stuck in the drive half");
@@ -102,6 +111,39 @@ public final class TitanSplitGameTests {
             helper.assertTrue(half.isRemoved(), "the shell stayed");
             helper.assertTrue(com.voidreclaimer.link.Links.state(player).known(half.getUUID()).filter(com.voidreclaimer.link.LinkState.KnownShell::gone).isPresent(), "an old copy could come back");
             helper.assertTrue(com.voidreclaimer.link.Links.state(player).outbox(half.getUUID()).isEmpty(), "the outbox could bring it back");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A half whose neck has no core still separates, on the fallback store, and the charge is shared by the stores: each half keeps the
+     * same share of what it can hold, and nothing is made or lost.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTitanWithAnEmptyNeckSeparatesOnTheFallbackStore(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(179_200, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyData.Mount neck = new BodyData.Mount("neck", com.voidreclaimer.api.body.ModuleKind.CORE, 0);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN).withModule(neck, net.minecraft.world.item.ItemStack.EMPTY));
+            com.voidreclaimer.energy.EnergyData energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            com.voidreclaimer.energy.Energy.update(player, new com.voidreclaimer.energy.EnergyData(energy.capacity() * 0.5f, energy.capacity(), false), true);
+            float power = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy();
+
+            var result = com.voidreclaimer.link.Links.separate(player);
+            helper.assertTrue(result == com.voidreclaimer.link.Links.Result.SEPARATED, "a half with an empty neck did not separate: " + result);
+            var half = halfOf(player);
+            helper.assertTrue(half != null && Bodies.data(half).module(neck).isEmpty(), "the half is not the one with the empty neck");
+            var kept = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            var given = half.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            helper.assertTrue(close(given.capacity(), Bodies.preview(Bodies.data(half), player.registryAccess()).stats().energyCapacity()) && given.capacity() > 0f
+                    && given.capacity() < kept.capacity(), "the drive half's store is not the fallback: " + given.capacity() + " against the saucer's " + kept.capacity());
+            helper.assertTrue(close(kept.energy() + given.energy(), power), "energy went from " + power + " to " + kept.energy() + " and " + given.energy());
+            helper.assertTrue(close(given.energy() / given.capacity(), kept.energy() / kept.capacity()),
+                    "the halves keep different shares: the saucer " + kept.energy() + " of " + kept.capacity() + ", the drive half " + given.energy() + " of " + given.capacity());
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.REJOINED, "it did not join");
+            helper.assertTrue(close(player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy(), power), "energy came back as "
+                    + player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy());
             helper.succeed();
         });
     }

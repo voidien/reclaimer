@@ -82,7 +82,9 @@ public final class BodyData implements BodyParts {
             // Pre-section saves. Never written (defaults are omitted).
             ItemStack.OPTIONAL_CODEC.lenientOptionalFieldOf("frame", ItemStack.EMPTY).forGetter(data -> ItemStack.EMPTY),
             Codec.unboundedMap(ModuleKind.CODEC, ItemStack.OPTIONAL_CODEC.listOf()).lenientOptionalFieldOf("parts", Map.of())
-                    .forGetter(data -> Map.of())
+                    .forGetter(data -> Map.of()),
+            // Always written, so a save without it is from before FORMAT.
+            Codec.INT.optionalFieldOf("format", 0).forGetter(data -> BodyData.FORMAT)
     ).apply(instance, BodyData::decode));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BodyData> STREAM_CODEC = StreamCodec.composite(
@@ -95,6 +97,12 @@ public final class BodyData implements BodyParts {
             (core, sections, modules, tool, looks, pending) -> new BodyData(core, toSectionMap(sections), toModuleMap(modules), tool, looks, pending));
 
     public static final BodyData EMPTY = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of());
+
+    /**
+     * The save format. 1 since a Titan's neck took a second core mount (the owner's answer, 2026-11-12): a body saved before it has that
+     * mount empty, which a core mount never is, so {@link #withCoresFilled} puts a Core Mk I there once, as it loads.
+     */
+    static final int FORMAT = 1;
 
     /**
      * Saved entries that couldn't be read, such as parts from a mod that has gone, each as it was saved: kept and written back, so they
@@ -162,7 +170,14 @@ public final class BodyData implements BodyParts {
 
     private static BodyData decode(String coreSocket, ModCodecs.Kept<SectionEntry> sections, ModCodecs.Kept<ModuleEntry> modules,
                                    int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ItemStack legacyFrame,
-                                   Map<ModuleKind, List<ItemStack>> legacyParts) {
+                                   Map<ModuleKind, List<ItemStack>> legacyParts, int format) {
+        BodyData body = read(coreSocket, sections, modules, activeTool, cosmetics, pending, legacyFrame, legacyParts);
+        return format < 1 ? withCoresFilled(body) : body;
+    }
+
+    private static BodyData read(String coreSocket, ModCodecs.Kept<SectionEntry> sections, ModCodecs.Kept<ModuleEntry> modules,
+                                 int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ItemStack legacyFrame,
+                                 Map<ModuleKind, List<ItemStack>> legacyParts) {
         if (sections.read().isEmpty() && sections.unread().isEmpty() && !legacyFrame.isEmpty()) {
             return BodyMigration.fromFrame(legacyFrame, legacyParts, activeTool, cosmetics);
         }
@@ -187,6 +202,37 @@ public final class BodyData implements BodyParts {
         });
         return new BodyData(coreSocket, sectionMap, moduleMap, activeTool, cosmetics, handBack,
                 new Unread(sections.unread(), modules.unread(), pending.unread()));
+    }
+
+    /**
+     * {@code body} with a Core Mk I on each empty core mount of a Titan neck (socket type {@code titan_neck}), the one section that gained a
+     * core mount with format 1: an old Titan's neck, or an old drive half's, whose core socket is the neck. A mount that a part kept as saved
+     * names (its mod gone) is left for that part, which takes it back when its mod does. Every other section is left alone: an empty core
+     * mount elsewhere (a datapack section with two) held nothing before cores added up and must not gain a Mk I now, since the weakest core
+     * sets the tier.
+     */
+    static BodyData withCoresFilled(BodyData body) {
+        java.util.Set<Mount> waiting = new java.util.HashSet<>();
+        body.unread.modules().forEach(tag -> {
+            if (tag instanceof net.minecraft.nbt.CompoundTag entry && entry.contains("mount")) {
+                Mount.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, entry.get("mount")).result().ifPresent(waiting::add);
+            }
+        });
+        Map<Mount, ItemStack> modules = new LinkedHashMap<>(body.modules);
+        body.sections.forEach((socket, stack) -> {
+            com.voidreclaimer.api.body.SectionStats section = Parts.section(stack);
+            if (section == null || !section.socketType().equals(BuiltinBodies.TITAN_NECK)) {
+                return;
+            }
+            for (int i = 0; i < section.mounts(ModuleKind.CORE); i++) {
+                Mount mount = new Mount(socket, ModuleKind.CORE, i);
+                if (!modules.containsKey(mount) && !waiting.contains(mount)) {
+                    modules.put(mount, new ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK1.get()));
+                }
+            }
+        });
+        return modules.size() == body.modules.size() ? body
+                : new BodyData(body.coreSocket, body.sections, modules, body.activeTool, body.cosmetics, body.pending, body.unread);
     }
 
     private static Map<String, ItemStack> toSectionMap(List<SectionEntry> entries) {

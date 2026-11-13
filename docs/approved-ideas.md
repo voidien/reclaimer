@@ -11,7 +11,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Balance, design and lore
 
-- (i044) **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core". **The owner chose it (2026-11-12): a second core mount on the neck, and answered how two cores add up (row `n1112z-titan-two-cores`, "As proposed"):** energy capacity and sunlight rate add up over the cores, the tier a part may have is that of the weakest core, a Titan saved before this gets a Mk I core put in its neck when it next loads (a core mount is never left empty), and the Core Kit's price rises by the second core; each half keeps its own core once apart. The rules are in `docs/design/body.md`, "Two cores in a Titan". Not built yet: a body and saved-data change (the mount, `BodyStats` adding the cores, the load-time core, the Core Kit's price, how a Titan separates round it), which wants a reviewer pass and a full CI straight after.
 
 ### Debug tools
 

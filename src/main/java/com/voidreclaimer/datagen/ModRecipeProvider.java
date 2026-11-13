@@ -334,13 +334,14 @@ public final class ModRecipeProvider extends RecipeProvider {
     /** A multi-output recipe, titled {@code recipe.void_reclaimer.<name>}. */
     /**
      * The Titan shell at one setting of {@code link.shellPrices}. Its parts cost 4,172 metallic and no body holds more than 1,400, so it
-     * takes the Core Kit's three sections as items, and the rest as a fee a body can hold.
+     * takes the Core Kit's three sections as items, and the rest as a fee a body can hold. It unfolds with a core on each of its two core
+     * mounts, the saucer's and the neck's (the owner's answer, 2026-11-12), so it takes the second core as an item too: a Core Mk IV.
      */
     private static void titanShell(RecipeOutput output, ShellPrices prices, DustCost fee, int seconds) {
         String setting = prices.name().toLowerCase(java.util.Locale.ROOT);
         ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(ModItems.TITAN_SHELL.get())), fee, seconds * 20, ReplicatorCategories.TOOLS, TITAN_UNLOCK,
                 Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModItems.TITAN_SAUCER.get(), 1), SizedIngredient.of(ModItems.TITAN_NECK.get(), 1),
-                SizedIngredient.of(ModItems.TITAN_BRIDGE.get(), 1)));
+                SizedIngredient.of(ModItems.TITAN_BRIDGE.get(), 1), SizedIngredient.of(ModItems.CORE_MK4.get(), 1)));
         output.withConditions(new ConfigChoiceCondition("shellPrices", setting)).accept(VoidReclaimer.id("replicator/titan_shell_" + setting), recipe, null);
     }
 

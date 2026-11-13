@@ -286,6 +286,62 @@ public final class BodyGameTests {
         helper.succeed();
     }
 
+    /**
+     * A Titan saved before its neck took a core (a save with no {@code format}) gets a Core Mk I on that empty mount as it loads, and is
+     * written with the format, so only once; one saved since keeps an empty neck mount empty, and a mount a gone mod's core still holds is
+     * left for that core. Two cores add up, and the weakest sets the tier.
+     */
+    @GameTest(template = "empty")
+    public static void anOldTitanGetsACoreInItsNeckOnce(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, access);
+        BodyData.Mount neck = new BodyData.Mount("neck", ModuleKind.CORE, 0);
+        BodyData.Mount saucer = new BodyData.Mount("saucer", ModuleKind.CORE, 0);
+        BodyData whole = Bodies.preset(BuiltinBodies.TITAN);
+        helper.assertTrue(whole.module(neck).is(ModItems.CORE_MK4.get()) && whole.module(saucer).is(ModItems.CORE_MK4.get()),
+                "a Titan has not a Mk IV core on the saucer and the neck: " + whole.modules().keySet());
+        BodyData emptyNeck = whole.withModule(neck, ItemStack.EMPTY);
+        CompoundTag saved = (CompoundTag) BodyData.CODEC.encodeStart(ops, emptyNeck).getOrThrow();
+        helper.assertTrue(saved.getInt("format") == 1, "the format is not written: " + saved.get("format"));
+        helper.assertTrue(BodyData.CODEC.parse(ops, saved).getOrThrow().module(neck).isEmpty(), "a body saved since got a core on its neck");
+
+        CompoundTag old = saved.copy();
+        old.remove("format");
+        BodyData migrated = BodyData.CODEC.parse(ops, old).getOrThrow();
+        helper.assertTrue(migrated.module(neck).is(ModItems.CORE_MK1.get()) && migrated.module(neck).getCount() == 1, "the old neck has " + migrated.module(neck));
+        helper.assertTrue(migrated.module(saucer).is(ModItems.CORE_MK4.get()) && migrated.modules().size() == whole.modules().size(),
+                "other modules changed: " + migrated.modules().keySet());
+        CompoundTag again = (CompoundTag) BodyData.CODEC.encodeStart(ops, migrated).getOrThrow();
+        helper.assertTrue(again.getInt("format") == 1, "the migrated body is not written with the format");
+
+        CompoundTag gone = old.copy();
+        CompoundTag goneCore = new CompoundTag();
+        goneCore.put("mount", BodyData.Mount.CODEC.encodeStart(ops, neck).getOrThrow());
+        goneCore.put("item", item("gone_mod:core"));
+        gone.getList("modules", Tag.TAG_COMPOUND).add(goneCore);
+        BodyData waiting = BodyData.CODEC.parse(ops, gone).getOrThrow();
+        helper.assertTrue(waiting.module(neck).isEmpty() && waiting.unread().modules().size() == 1,
+                "a gone mod's core lost its mount: " + waiting.module(neck) + ", " + waiting.unread().modules().size() + " kept");
+
+        CompoundTag noSaucerCore = (CompoundTag) BodyData.CODEC.encodeStart(ops, whole.withModule(saucer, ItemStack.EMPTY)).getOrThrow();
+        noSaucerCore.remove("format");
+        BodyData coreSocketLeft = BodyData.CODEC.parse(ops, noSaucerCore).getOrThrow();
+        helper.assertTrue(coreSocketLeft.module(saucer).isEmpty() && coreSocketLeft.module(neck).is(ModItems.CORE_MK4.get()),
+                "an empty core mount off a Titan neck (as a datapack section's extra one) was filled: " + coreSocketLeft.module(saucer));
+        BodyData driveHalf = com.voidreclaimer.body.BodySplit.split(emptyNeck,
+                com.voidreclaimer.body.BuiltinBodies.CHASSIS.get(com.voidreclaimer.body.BuiltinBodies.TITAN_DRIVE)).half();
+        CompoundTag oldHalf = (CompoundTag) BodyData.CODEC.encodeStart(ops, driveHalf).getOrThrow();
+        oldHalf.remove("format");
+        helper.assertTrue(BodyData.CODEC.parse(ops, oldHalf).getOrThrow().module(neck).is(ModItems.CORE_MK1.get()),
+                "an old drive half, whose core socket is the neck, got no core: " + driveHalf.coreSocket());
+
+        float one = Bodies.preview(emptyNeck, access).stats().energyCapacity();
+        float two = Bodies.preview(whole, access).stats().energyCapacity();
+        helper.assertTrue(Math.abs(two - 2f * one) < 0.01f, "two Mk IV cores hold " + two + ", one holds " + one);
+        helper.assertTrue(Bodies.preview(migrated, access).stats().coreTier() == 1, "the old Titan's weakest core does not set its tier");
+        helper.succeed();
+    }
+
     private static CompoundTag item(String id) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", id);
