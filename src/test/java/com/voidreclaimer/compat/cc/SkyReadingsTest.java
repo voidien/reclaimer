@@ -1,0 +1,86 @@
+package com.voidreclaimer.compat.cc;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.dust.DustCloud;
+import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.weather.WeatherState;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+class SkyReadingsTest {
+    private static final DustCloud CLOUD = new DustCloud(new Vec3(0, 0, 0), 200, VoidReclaimer.id("silicate"), 0.8, Vec3.ZERO);
+
+    @Test
+    void aCloudReadsItsKindAndDensity() {
+        Map<String, Object> out = SkyReadings.cloud(new DustField.Sample(CLOUD, 0.42));
+        assertEquals(true, out.get("inside"));
+        assertEquals("void_reclaimer:silicate", out.get("kind"));
+        assertEquals(0.42, (Double) out.get("density"), 1e-9);
+    }
+
+    @Test
+    void outsideEveryCloudThereIsNoKindAndNoDensity() {
+        Map<String, Object> out = SkyReadings.cloud(DustField.Sample.NONE);
+        assertEquals(false, out.get("inside"));
+        assertFalse(out.containsKey("kind"));
+        assertEquals(0.0, (Double) out.get("density"), 1e-9);
+        // A cloud at zero density (its very edge) is not inside it either.
+        assertEquals(false, SkyReadings.cloud(new DustField.Sample(CLOUD, 0.0)).get("inside"));
+    }
+
+    @Test
+    void aCalmSkyHasNoWeather() {
+        for (WeatherState calm : new WeatherState[] {WeatherState.NONE, new WeatherState(Optional.empty(), 0, 0, 0f, 600)}) {
+            Map<String, Object> out = SkyReadings.weather(calm);
+            assertEquals(SkyReadings.CALM, out.get("state"));
+            assertEquals(0, out.get("secondsLeft"));
+            assertEquals(0.0, (Double) out.get("strength"), 1e-9);
+            assertFalse(out.containsKey("id"));
+            assertFalse(out.containsKey("nextIn"), "when the next weather is picked is not told");
+        }
+    }
+
+    @Test
+    void aWarningCountsDownToTheStart() {
+        Map<String, Object> out = SkyReadings.weather(new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 45, 120, 0.5f, -1));
+        assertEquals(SkyReadings.WARNING, out.get("state"));
+        assertEquals("void_reclaimer:ion_storm", out.get("id"));
+        assertEquals(45, out.get("secondsLeft"));
+        assertEquals(0.5, (Double) out.get("strength"), 1e-9);
+    }
+
+    @Test
+    void anActiveWeatherCountsDownToItsEnd() {
+        Map<String, Object> out = SkyReadings.weather(new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 120, 0.75f, -1));
+        assertEquals(SkyReadings.ACTIVE, out.get("state"));
+        assertEquals("void_reclaimer:ion_storm", out.get("id"));
+        assertEquals(120, out.get("secondsLeft"));
+    }
+
+    @Test
+    void aWeatherWhoseTimeIsUpIsCalm() {
+        // The ticker clears it a second later; until then neither warning nor active holds.
+        Map<String, Object> out = SkyReadings.weather(new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 0, 0.75f, -1));
+        assertEquals(SkyReadings.CALM, out.get("state"));
+    }
+
+    @Test
+    void theDysonTableIsTheSpheresCountersAndTier() {
+        DysonSphereData data = DysonSphereData.createDefault().withSatellites(60).withTrusses(3);
+        Map<String, Object> out = SkyReadings.dyson(data);
+        assertEquals(60L, out.get("satellites"));
+        assertEquals(3L, out.get("trusses"));
+        assertEquals(data.shellTotal(), out.get("shellTotal"));
+        assertEquals(data.tier(), out.get("tier"));
+        assertEquals(data.sunlight(), ((Double) out.get("sunlight")).floatValue(), 1e-6f);
+        assertEquals(data.shellProgress(), ((Double) out.get("shellProgress")).floatValue(), 1e-6f);
+        assertTrue(data.tier() >= 2, "60 satellites is past tier 2's 51");
+    }
+}

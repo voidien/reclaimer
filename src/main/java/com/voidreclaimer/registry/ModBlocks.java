@@ -221,6 +221,10 @@ public final class ModBlocks {
     public static final DeferredBlock<TetherAnchorBlock> TETHER_ANCHOR = BLOCKS.registerBlock("tether_anchor", TetherAnchorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(1.5f).sound(SoundType.COPPER).lightLevel(state -> 4));
 
+    /** Reads the sky for a CC: Tweaked computer: the dust cloud here, space weather on the way, the Dyson Sphere's tier. Plain block, no power. */
+    public static final DeferredBlock<Block> SKY_SENSOR = BLOCKS.registerSimpleBlock("sky_sensor",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+
     /** Respawn point picked on the death screen. */
     public static final DeferredBlock<BackupCoreBlock> BACKUP_CORE = BLOCKS.registerBlock("backup_core", BackupCoreBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(2.0f).sound(SoundType.COPPER).lightLevel(state -> 7));

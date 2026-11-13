@@ -266,6 +266,8 @@ block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowi
       tile='no', notes='All six faces use this one texture now (cube_all).')
 block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
       tile='no', notes='All six faces use this one texture now.')
+block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a cyan glass lens ring in the middle',
+      tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it.')
 block('station_anchor_side', 'block/station_anchor_side.png', 'small brass station core casing, a warmer cousin of the Station Core', tile='no',
       notes='Placeholder: the Station Core side with its colours swapped toward brass.')
 block('station_anchor_top', 'block/station_anchor_top.png', 'top of the small brass station core', tile='no',
