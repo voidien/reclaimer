@@ -285,7 +285,7 @@ public final class BackupCoreGameTests {
                     })
                     .thenExecute(() -> {
                         String goggles = extra.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
-                        helper.assertTrue(goggles.contains("Not on your list: waiting for a slot (place 1 in line), as 3 cores are listed"), "the waiting core's goggle lines: " + goggles);
+                        helper.assertTrue(goggles.contains("Not on your list: place 1 in line for a slot"), "the waiting core's goggle lines: " + goggles);
                         helper.assertTrue(extra.getUpdateTag(space.registryAccess()).getInt("place") == 1, "the place does not reach a client: " + extra.getUpdateTag(space.registryAccess()));
                         var lua = new com.voidreclaimer.compat.cc.SpawnTravelPeripherals.BackupCore();
                         helper.assertTrue(lua.isWaiting(extra) && !lua.isListed(extra) && lua.getWaitingPlace(extra) == 1, "the waiting core's peripheral");
