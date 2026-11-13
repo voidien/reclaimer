@@ -115,6 +115,11 @@ class DebugScreensTest {
     }
 
     @Test
+    void theMadeUpBackupCoreStandsAtTheOriginWhateverThePlayerDoes() {
+        assertEquals(net.minecraft.core.BlockPos.ZERO, DebugScreens.BACKUP_CORE_AT, "a fixed place, as the Artificial Mass picture's block has: the picture is the same wherever the player is");
+    }
+
+    @Test
     void theMadeUpBackupCoreIsThreeFifthsOfTheWayToItsNextCharge() {
         for (int ticks : new int[] {20, 12_000, 1_000_000}) {
             assertEquals(0.6f, CoreCharging.fraction(DebugScreens.backupCoreSunProgress(ticks), ticks), 0.001f,

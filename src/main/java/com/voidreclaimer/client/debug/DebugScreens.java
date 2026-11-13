@@ -266,9 +266,15 @@ public final class DebugScreens {
         return GravityGeneratorScreen.picture(menu, mc.player.getInventory(), ModBlocks.GRAVITY_GENERATOR.get().getName(), generator);
     }
 
-    /** A core that stands where the player does, as the server would send it: the sky light the screen explains is the light of this place. */
+    /**
+     * Where the made-up core stands: the origin, a fixed place (the owner's answer of 2026-11-12), as the Artificial Mass picture's block does, so the picture
+     * is the same wherever the player is. The sky light its "dark" line explains is that place's, which may not be loaded and so reads dark whatever the light is.
+     */
+    static final BlockPos BACKUP_CORE_AT = BlockPos.ZERO;
+
+    /** A core as the server would send it, standing at {@link #BACKUP_CORE_AT}. */
     private static Screen backupCore(Minecraft mc) {
-        BackupCoreBlockEntity core = new BackupCoreBlockEntity(mc.player.blockPosition(), ModBlocks.BACKUP_CORE.get().defaultBlockState());
+        BackupCoreBlockEntity core = new BackupCoreBlockEntity(BACKUP_CORE_AT, ModBlocks.BACKUP_CORE.get().defaultBlockState());
         core.setName(BACKUP_CORE_NAME);
         core.setCharges(2);
         // The sunlight progress has no setter: it reaches a client in the update tag, as the server sends it.
