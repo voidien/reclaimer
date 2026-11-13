@@ -82,6 +82,8 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.SIZE_CLASS, SizeClass.CODEC, SizeClass.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CHASSIS, Chassis.CODEC, Chassis.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.SPACE_WEATHER, com.voidreclaimer.api.weather.SpaceWeather.CODEC, com.voidreclaimer.api.weather.SpaceWeather.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.BLACK_HOLE_KIND, com.voidreclaimer.api.blackhole.BlackHoleKind.CODEC,
+                com.voidreclaimer.api.blackhole.BlackHoleKind.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.HINT, com.voidreclaimer.api.hint.Hint.CODEC, com.voidreclaimer.api.hint.Hint.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CODEX, com.voidreclaimer.api.codex.CodexEntry.CODEC,
                 com.voidreclaimer.api.codex.CodexEntry.CODEC);
