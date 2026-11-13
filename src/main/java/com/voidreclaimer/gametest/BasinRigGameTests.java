@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -113,6 +114,57 @@ public final class BasinRigGameTests {
                         level.setBlock(at, basin, 3);
                     });
         });
+    }
+
+    /**
+     * The Levitite Blend fed one item at a time, {@code gap} ticks apart (i095): a Basin starts the first recipe that matches, so the order
+     * decides what comes out. The JEI note on the fluid ({@code jei.void_reclaimer.levitite_blend}) says what the two tests below pin. A
+     * wrong pair fails: the blend where slurry is wanted, or the other way round.
+     */
+    private static void levititeFed(GameTestHelper helper, int x, Item first, Item second, int gap, boolean makesBlend) {
+        Rig rig = heated(x, new ItemStack(Items.COAL_BLOCK));
+        NaniteGameTests.inLoadedArea(helper, rig.area(), 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Rigs.place(level, rig.area(), rig.name());
+            Rigs.turn(level, rig.area().offset(rig.motor()), 256);
+            BlockPos burner = rig.area().offset(rig.burner());
+            BlazeBurnerBlock.tryInsert(level.getBlockState(burner), level, burner, rig.fuel().copy(), false, true, false);
+            BlockPos at = rig.area().offset(rig.basin());
+            IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, at, null);
+            IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, at, null);
+            List<FluidStack> blends = Rigs.recipes(level, AllRecipeTypes.MIXING.getType()).stream()
+                    .filter(holder -> holder.id().getPath().endsWith("levitite_blend"))
+                    .flatMap(holder -> ((BasinRecipe) holder.value()).getFluidResults().stream()).toList();
+            helper.assertTrue(blends.size() == 1, "the Levitite Blend recipe's fluid results: " + blends);
+            FluidStack blend = blends.get(0);
+            ItemStack slurry = new ItemStack(com.voidreclaimer.registry.ModMaterials.SILICON_CARBIDE_SLURRY.get());
+            helper.startSequence()
+                    .thenIdle(60)
+                    .thenExecute(() -> helper.assertTrue(ItemHandlerHelper.insertItem(items, new ItemStack(first), false).isEmpty(), "the basin refused the first item"))
+                    .thenIdle(gap)
+                    .thenExecute(() -> helper.assertTrue(ItemHandlerHelper.insertItem(items, new ItemStack(second), false).isEmpty(), "the basin refused the second item"))
+                    .thenWaitUntil(() -> helper.assertTrue(makesBlend ? holds(fluids, blend) : holds(items, slurry),
+                            makesBlend ? "no Levitite Blend after the powder and the dust" : "no Silicon-Carbide Slurry after the dust and the powder"))
+                    // Whatever the other order would make has had time to show up by now.
+                    .thenIdle(100)
+                    .thenExecute(() -> helper.assertTrue(makesBlend ? !holds(items, slurry) : !holds(fluids, blend),
+                            makesBlend ? "slurry came out beside the blend" : "the blend came out beside the slurry"))
+                    .thenSucceed();
+        });
+    }
+
+    /** The powder first, the dust a hopper's 8 ticks later: the powder waits in the Basin, and the dust joins it. */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void aHeatedBasinFedThePowderFirstMakesLevititeBlend(GameTestHelper helper) {
+        levititeFed(helper, 217_500, com.voidreclaimer.registry.ModMaterials.FINE_CARBON_POWDER.get(),
+                com.voidreclaimer.registry.ModMaterials.PURE_SILICON_DUST.get(), 8, true);
+    }
+
+    /** The dust first, the powder 40 ticks later: the dust alone has melted into Liquid Silicon by then, and the powder makes slurry of that. */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void aHeatedBasinFedTheDustFirstMakesSlurryInstead(GameTestHelper helper) {
+        levititeFed(helper, 217_700, com.voidreclaimer.registry.ModMaterials.PURE_SILICON_DUST.get(),
+                com.voidreclaimer.registry.ModMaterials.FINE_CARBON_POWDER.get(), 40, false);
     }
 
     private static Rig plain(int x) {
