@@ -3,7 +3,9 @@
 # with stand-ins for Gradle, tools/verify.sh and tools/land.sh.
 set -eu
 # A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
-unset SHIP_FOLD SHIP_DELETIONS_MEANT
+# Nor did it export an author: GIT_AUTHOR_* and GIT_COMMITTER_* beat the `git -c user.email=t@t` of `g` below, so a shipper that sets them
+# (as the T14's wrapper does) would make the test's "another author" commit the owner's, and the check that refuses it would seem broken.
+unset SHIP_FOLD SHIP_DELETIONS_MEANT GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL CLAUDE_SESSION_URL
 here="$(cd "$(dirname "$0")" && pwd)"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT

@@ -91,6 +91,24 @@ class Due(unittest.TestCase):
         self.assertIn("due now: this merge may touch saved data (Body.java: CompoundTag)", line)
         self.assertIn("Code merges since: 4.", handoff)
 
+    def test_a_codec_field_is_saved_data(self):
+        self.write(JAVA + "replicator/Job.java", "class Job { Codec<Job> C = r.group(Codec.INT.optionalFieldOf(\"id\", 0).forGetter(Job::id)); }\n")
+        self.commit("a field")
+        line, handoff = self.run_tool("--bump")
+        self.assertIn("due now: this merge may touch saved data (Job.java: optionalFieldOf)", line)
+        self.assertIn("Code merges since: 4.", handoff)
+        self.git("branch", "-f", "base")
+        self.write(JAVA + "replicator/Order.java", "class Order { Codec<Order> C = r.group(Codec.INT.fieldOf(\"id\").forGetter(Order::id)); }\n")
+        self.commit("a required field")
+        line, _ = self.run_tool()
+        self.assertIn("may touch saved data (Order.java: fieldOf)", line)
+
+    def test_a_codec_field_in_a_gametest_is_not_saved_data(self):
+        self.write(JAVA + "gametest/JobGameTests.java", "class JobGameTests { Object c = Codec.INT.fieldOf(\"id\"); }\n")
+        self.commit("test")
+        line, _ = self.run_tool()
+        self.assertIn("not due", line)
+
     def test_chunk_handling_is_due_now(self):
         self.write(JAVA + "space/Tickets.java", "class Tickets { TicketType<?> t; }\n")
         self.commit("chunks")
