@@ -20,7 +20,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 - (i019) **A "lookup trap" debug tool:** a test-only mixin that logs who makes the chunk lookup remember Sable's empty chunk, with the caller. In one passing run it found `HelmSeat.follow` and Create Propulsion's raycast, with no failure needed.
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
-- (i048) **Steering feel on screen:** a debug readout of the wanted turn, the real spin and the thrusters' authority per axis would make tuning `maxRate`, `stopSeconds` and `settle` quick once the Helm uses this.
 - (i111) **Debug readouts:** `core list` (each Backup Core row against what is really there), `debug clamp` (docked positions and whether they are in the station's plot), outboxes in `link status`, a speed-check counter (`/vr flight stats`).
 - (i143) **`link census` counting kept entries** (the reviewer's idea): `ItemCensus.add(BodyData)` could count a body's kept-unread entries by id, so the census shows a gone mod's parts instead of quietly leaving them out.
 - (i147) **`link census` counting the Replicator's kept entries** (`debug/ItemCensus.java`), as suggested for bodies.

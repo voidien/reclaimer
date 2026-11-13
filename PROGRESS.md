@@ -652,6 +652,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Any of the sixteen dyes, tinted, in place of red, amber and green drawn by hand.** Default taken: any dye (red, amber as orange or yellow, and green are among them) on the existing textures, with a lit light's tint brightened by 40% white. A hand-drawn set would be 32 textures for the lamp and 32 for the strip, and the sixteen dyes are what a player expects of a dye.
 - **A dyed light drops as a plain Hull Lamp.** Default taken: the color is the placed block's, and the item has none. The other way is an item data component that carries the dye, so a colored lamp can be carried and placed, and a recipe for it.
 - **Only the face is colored.** Default taken: Minecraft's light has no color, so a red lamp still lights its surroundings white. A colored glow would need a lighting mod's support.
+- None.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4791,6 +4792,11 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - The color is not registered as a coloring property, which a client-only color change with no update flag (a Ponder scene, a client-side copy of a ship) would need to draw again: vanilla's `BlockColors.addColoringState` is private in 1.21.1. The server's update re-meshes as usual, so nothing shows in the game.
 - A dye in the off hand never applies: the main hand's click is taken first and reads the light (the same as it was). A dyed light in a showcase that is built again turns white, since the builders place the default state.
 - Not seen: a dyed light on a Sable ship or on a Create contraption (the tint handler asks only the block state, so it should draw the same). A dyed lamp in the inventory and in the hand is the plain one: the item has no tint.
+
+## The full CI on 846e8833 is green in 841 s, and a built idea leaves the backlog (2026-11-12)
+- The coloured lights PR (i008) added a block-state property to two existing blocks, which is a change to saved data: the owner's rule of 2026-11-12 runs the full CI straight after such a merge. It ran on `846e8833` on the Omen: the build and unit tests, the tool tests, datagen up to date, both GameTest suites with real chunk saves, and the restart tests in two lanes: green in 841 s. `HANDOFF.md` says so, and its merge counter is 0 again.
+- The CI only makes fresh worlds, so no world saved before the change was loaded. What stands in for that is the lights GameTest that reads an old lamp's and strip's tags through `NbtUtils` and through the chunk codec (`BlockState.CODEC`). Not checked: how Sable stores a ship's blocks (the reviewer could not read it, nor may we).
+- (i048), a readout of the Helm's steering, was already built as `debug helm` (`debug/HelmTrace`, commit `fff7e9af`): its line is gone from `docs/approved-ideas.md`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
