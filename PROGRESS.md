@@ -273,6 +273,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Say why a pinned readout is blank** (i036, 2026-11-13): while the pinned block is gone or is not the readout's kind, the hologram shows nothing and the goggles still say "Reads the block at x, y, z from it". A dim "nothing there to read" under it, in the goggles or on the hologram, would tell a player the pin is why.
 - **Turn a pin with its contraption** (i036, 2026-11-13): implementing Create's `TransformableBlockEntity` on the Holo Projector would turn the pin's offset with a contraption's rotation (and mirror), so a pinned readout on a bearing or a gantry keeps its block. Small, but it needs a contraption GameTest.
 - **"Turn a pin with its contraption" is done** (i036, 2026-11-13): the Holo Projector implements Create's `TransformableBlockEntity` (06410250), and a GameTest turns a pinned projector on a real Create bearing (ac9c3559), so the earlier idea of that name can go on the next prune.
+- **`debug use` does not assemble a Create bearing** (2026-11-13): it goes through `ServerPlayerGameMode.useItemOn` as a click does and reports success, yet a motor-driven Mechanical Bearing stays unassembled (above). Worth a look before relying on `debug use` for Create blocks; a real right-click was not tried, since in zero-G a `/tp ... facing` did not hold the view on the block.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -5046,6 +5047,9 @@ Read while a key is held, the Helm's trace says two different things by the ship
 
 ## The gametest skill: a real Create contraption in a test (2026-11-13)
 - `.claude/skills/gametest/SKILL.md` gains how to take blocks up on a `BearingContraption` and put them back turned without an entity or a motor, and the one step Create 6 needs in between (`getStorage().initialize()`), as `HoloGameTests.aBearingThatStopsAQuarterTurnOnTurnsThePin` (ac9c3559) does.
+
+## i036's turned pin, tried on a real bearing in the client (2026-11-13)
+- At the arena (`quick.sh safe`, at a5ea76dc): a Creative Motor under a Mechanical Bearing facing up, a Holo Projector on it pinned with `/void_reclaimer holo 20003 206 20000 pin 2 0 0` (saved as `[I; 2, 0, 0]`). `debug use` on the bearing said "Used Mechanical Bearing ... on its west face: success" twice, but the bearing never assembled: `Running` stayed 0b and `Angle` 0.0 at `Speed` 16 from the motor, with no error saved or logged. So the turned pin is not yet seen in the game; the GameTest `aBearingThatStopsAQuarterTurnOnTurnsThePin` (ac9c3559) goes through Create's own assemble and disassemble instead.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
