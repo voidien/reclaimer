@@ -6,5 +6,7 @@
 
 **Seen to fail:** with the two words taken out of `SAVED`, `test_a_codec_field_is_saved_data` fails; put back, 11 of 11 pass.
 
+Rode along: `tools/test_ship.sh` now unsets `GIT_AUTHOR_*`, `GIT_COMMITTER_*` and `CLAUDE_SESSION_URL`, as it already did `SHIP_FOLD`. A shipper that exports the owner's author (the T14's wrapper does) made the test's "another author" commit the owner's, so `tools/verify.sh` failed with "a branch with another author went on" whenever `tools/` changed. Seen to fail: with those variables set and the line taken out, the test fails with exactly that; with it in, `ok ship.sh`.
+
 ## Known issues
 - A datapack content codec (a recipe or registry element codec that gains a field) also matches, though it is not saved data: the line is "may touch", a person decides, and the cost of a wrong "due" is one CI run that the owner's rule (2026-11-12) wanted after a save change anyway.
