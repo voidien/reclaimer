@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fast in-game checks: start the headless client once, then push code changes into the running game instead of restarting it.
 #
-#   tools/client-test/quick.sh start [world]   start Xvfb and the client (default world vrtest), return when the world has loaded
+#   tools/client-test/quick.sh start [world]   start Xvfb and the client (default world vrtest), return when the world has loaded; refuses while a heavy job runs
+#   tools/client-test/quick.sh idle            exit status 0 when no heavy job (tools/heavy.sh) holds the machine's lock, 1 when one does: what `start` and `window` ask first
 #   tools/client-test/quick.sh window [world]  your own game in a real window, in this terminal; `swap` works on it from anywhere
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
@@ -55,6 +56,17 @@ pid() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" 
 # Any checkout's test client: they share the display :99 and the debug port, so only one runs at a time.
 other() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -E "clientRunVmArgs" | grep -v grep | grep -vF "$ROOT/build/" | sed -E 's/^ *([0-9]+) .*@(.*)\/build\/moddev\/clientRunVmArgs.*/\1 in \2/' | head -1; }
 
+# Whether no heavy job holds the machine's lock (tools/heavy.sh). A client started beside a verify, a GameTest run or the full CI ran the machine
+# out of memory (docs/machine.md), so `start` and `window` refuse while one runs. A start inside tools/heavy.sh (VR_HEAVY_HELD) holds the lock
+# itself and goes ahead; VR_CLIENT_ANYWAY=1 goes ahead beside a job (the owner's call). VR_HEAVY_LOCK moves the lock, for the tool's own test.
+idle() {
+    if [ -n "${VR_HEAVY_HELD:-}" ] || [ -n "${VR_CLIENT_ANYWAY:-}" ]; then return 0; fi
+    flock -n "${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}" true 2>/dev/null || {
+        echo "a heavy job (tools/heavy.sh: a verify, GameTests, the full CI or a build) is running: start the client when it ends, or set VR_CLIENT_ANYWAY=1 to start it beside the job" >&2
+        return 1
+    }
+}
+
 # A worktree that never ran the client has no test world and no options (GUI scale 3, which gclick counts on): take them from a
 # checkout that has, so a branch's visuals can be checked in its own worktree before it merges.
 seed() {
@@ -103,10 +115,14 @@ wait_world() {
 }
 
 case "${1:-}" in
+idle)
+    idle
+    ;;
 start)
     world=${2:-vrtest}
     [ -z "$(pid)" ] || { echo "already running: $(pid)"; exit 0; }
     [ -z "$(other)" ] || { echo "another checkout's test client is running (pid $(other)): stop it there first" >&2; exit 1; }
+    idle || exit 1
     seed "$world" || exit 1
     pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
@@ -120,6 +136,7 @@ start)
 window)
     world=${2:-vrtest}
     [ -z "$(pid)" ] || { echo "already running: $(pid)"; exit 0; }
+    idle || exit 1
     mkdir -p build
     ./gradlew classes -q || exit 1
     hashes > "$STAMP"
