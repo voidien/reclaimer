@@ -1384,8 +1384,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.diversified", "Diversified");
         add("milestone.void_reclaimer.diversified.hint", "Gather two kinds of dust");
         add("log.void_reclaimer.diversified.title", "Log 0004: Redundancy");
-        add("log.void_reclaimer.diversified.text", "Two kinds of dust, and what they make together: enough variety to copy myself. "
-                + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
+        add("log.void_reclaimer.diversified.text", "Two kinds of dust, and what they make together: variety enough to work with. "
+                + "A cell for the sun, a flask for the ice, a wheel to spin, a siphon for the cloud itself. "
+                + "The backup core can wait for something to protect.");
 
         add("void_reclaimer.ponder.heater.header", "Heating a Basin with the Heater");
         add("void_reclaimer.ponder.heater.text_1", "A Heater warms the Basin above it, as a Blaze Burner does, with no Blaze");
