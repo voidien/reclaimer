@@ -37,6 +37,16 @@ class Fold(unittest.TestCase):
         self.assertIn("- Old idea.\n- New idea.\n\n## Decisions", out)
         self.assertIn("- Old decision.\n- New decision.\n\n## Old work", out)
 
+    def test_a_bare_none_is_left_out(self):
+        out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- None.\n\n## Ideas for the owner\n- None\n- New idea.\n"])
+        self.assertIn("- Old decision.\n\n## Old work", out)
+        self.assertIn("- Old idea.\n- New idea.\n\n## Decisions", out)
+        self.assertNotIn("- None", out)
+
+    def test_a_none_with_words_stays(self):
+        out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- None: the owner chose 512.\n"])
+        self.assertIn("- Old decision.\n- None: the owner chose 512.\n", out)
+
     def test_fragments_keep_their_order(self):
         out = fold(PROGRESS, ["## A\n- a\n", "## B\n- b\n"])
         self.assertLess(out.index("## A"), out.index("## B"))
