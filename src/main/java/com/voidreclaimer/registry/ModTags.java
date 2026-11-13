@@ -51,6 +51,8 @@ public final class ModTags {
     public static final TagKey<Item> PROBE_PAYLOADS = ItemTags.create(VoidReclaimer.id("probe_payloads"));
     public static final TagKey<Item> PROBE_CASINGS = ItemTags.create(VoidReclaimer.id("probe_casings"));
     public static final TagKey<Item> LAUNCHER_COILS = ItemTags.create(VoidReclaimer.id("launcher_coils"));
+    /** The cores that pay a Titan shell's second core: Core Mk IV. A pack or addon with a tier-4 core of its own adds it here. */
+    public static final TagKey<Item> TIER4_CORES = ItemTags.create(VoidReclaimer.id("tier4_cores"));
     /** What a Monolith's archive takes. */
     public static final TagKey<Item> ARCHIVE_ITEMS = ItemTags.create(VoidReclaimer.id("archive_items"));
     /** Pieces of a memory: several make one log. */
