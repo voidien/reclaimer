@@ -35,7 +35,8 @@ public class HudShortFormsTest {
             Map.entry("hud.void_reclaimer.pilot.too_far_out.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.steer_mouse.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.steer_aim.short", new Object[0]),
-            Map.entry("hud.void_reclaimer.pilot.vertical.short", new Object[] {"-999.9"}));
+            Map.entry("hud.void_reclaimer.pilot.vertical.short", new Object[] {"-999.9"}),
+            Map.entry("hud.void_reclaimer.g_force.short", new Object[] {"999.9"}));
     /** The smallest GUI the HUD is laid out for. */
     private static final int SMALLEST_GUI = 320;
 

@@ -1,0 +1,6 @@
+[Unit]
+Description=Void Reclaimer ship-cost bench, once a week (tools/bench-weekly.sh)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/reclaimer-bench-weekly

@@ -58,20 +58,25 @@ public class HelperDroneItem extends Item {
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             if (!level.isClientSide) {
+                // Links made in another dimension name other blocks here: a new link starts the job over, and says so.
                 HelperLinks links = links(stack);
+                boolean stale = !links.fitDimension(level.dimension());
                 String key;
                 if (rock) {
                     links = new HelperLinks(java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(pos.immutable()));
                     key = "message.void_reclaimer.helper.mine_set";
-                } else if ((links.source().isPresent() || links.mining()) && links.destination().isEmpty()) {
+                } else if (!stale && (links.source().isPresent() || links.mining()) && links.destination().isEmpty()) {
                     links = links.withDestination(pos);
                     key = "message.void_reclaimer.helper.destination_set";
                 } else {
                     links = new HelperLinks(java.util.Optional.of(pos.immutable()), java.util.Optional.empty());
                     key = "message.void_reclaimer.helper.source_set";
                 }
-                stack.set(ModDataComponents.HELPER_LINKS.get(), links);
+                stack.set(ModDataComponents.HELPER_LINKS.get(), links.madeIn(level.dimension()));
                 player.displayClientMessage(Component.translatable(key, pos.getX(), pos.getY(), pos.getZ()), true);
+                if (stale) {
+                    player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.links_dropped"), false);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -87,7 +92,9 @@ public class HelperDroneItem extends Item {
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide) {
                 BlockPos here = player.blockPosition();
-                stack.set(ModDataComponents.HELPER_LINKS.get(), links(stack).withCollect(here));
+                HelperLinks links = links(stack);
+                // A collector has no destination, so links from another dimension are simply replaced.
+                stack.set(ModDataComponents.HELPER_LINKS.get(), (links.fitDimension(level.dimension()) ? links : HelperLinks.EMPTY).withCollect(here).madeIn(level.dimension()));
                 player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.collect_set", here.getX(), here.getY(), here.getZ()), true);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -99,6 +106,13 @@ public class HelperDroneItem extends Item {
     }
 
     private static void release(ServerLevel level, Vec3 where, ItemStack stack, Player player) {
+        if (!links(stack).fitDimension(level.dimension())) {
+            // Its links are positions in another dimension: here they name other blocks, so it stays an item until it is linked again here.
+            if (player != null) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.other_dimension"), true);
+            }
+            return;
+        }
         HelperDrone drone = HelperDrone.spawn(level, where, links(stack), player == null ? null : player.getUUID());
         drone.setBattery(battery(stack));
         net.minecraft.world.item.component.CustomData cargo = stack.get(ModDataComponents.HELPER_CARGO.get());

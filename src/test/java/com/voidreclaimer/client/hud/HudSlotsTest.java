@@ -22,14 +22,15 @@ class HudSlotsTest {
     private static final int[][] SCREENS = {{320, 240}, {480, 270}, {960, 540}};
     /**
      * Right of the hotbar at its tallest: a flight warning wrapped onto two rows, the speed to a ship with a long name wrapped as far as a
-     * line wraps, the afterburner, the tether, then the tool module (an item icon and its name).
+     * line wraps, the afterburner, the gravity felt, the G-force meter, the tether, the tool module (an item icon and its name), then the
+     * orbit camera's line.
      */
     private static final int[] RIGHT_OF_HOTBAR = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
-            ModuleHudLayer.HEIGHT};
+            GForceHudLine.HEIGHT, HudPiece.ROW, ModuleHudLayer.HEIGHT, HudPiece.ROW};
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
      * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
-     * place) and the Leave Seat line wrapped into two,
+     * place) and the Leave Seat line wrapped into two (or the G-force meter in its place, which is shorter: no room for both at 320 x 240),
      * then the tether and the tool module.
      */
     private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
@@ -119,6 +120,11 @@ class HudSlotsTest {
         assertTrue(tight.left() + tight.room() <= 240 - HudSlots.BESIDE_METER && tight.room() >= 240 - 2 * HudSlots.BESIDE_METER - meter - 1,
                 "to the map and no further: " + tight);
         assertEquals(0, HudSlots.topCentreBand(200, 100, 150, 120).room(), "no room between the two: nothing, never a negative width");
+    }
+
+    @Test
+    void theGForceMeterFitsTheLeaveSeatLinesPlace() {
+        assertTrue(GForceHudLine.HEIGHT <= 2 * HudPiece.ROW, "at a Helm the meter takes the Leave Seat line's place, so it must be no taller");
     }
 
     @Test

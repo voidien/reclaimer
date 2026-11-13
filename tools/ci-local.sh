@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # What CI ran on every code push to main, run here while the forge has no runner. It covers the build and unit tests, the tool
-# tests, both GameTest suites with real chunk saves, every restart test CI ran and a check that datagen output is up to date. The
+# tests, both GameTest suites with real chunk saves, the ship-cost bench beside its baseline (tools/bench.sh), every restart test CI ran
+# and a check that datagen output is up to date. The
 # tool tests and the restart tests are read from .github/workflows/build.yml, so the two can't drift. It runs in the reclaimer-ci worktree, on a fresh checkout
 # of the commit with no worlds and no run folders, so to the tests it looks like a clean machine.
 #
@@ -106,6 +107,8 @@ step build ./gradlew build --stacktrace
 step gametests tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 step datagen datagen
 step aeronautics tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestAeronautics -PgametestHeap=10G -PgametestChunkSaves --stacktrace
+# The ship-cost bench (i088, the owner's yes of 2026-11-13): the six cases beside their baseline. A slow number is marked "look", not red.
+step bench tools/bench.sh && grep -a '^bench' build/ci-bench.log | sed 's/^/      /'
 # The restart tests: every Aeronautics one from the workflow's steps and every one in the main job's matrix, read and split between
 # the lanes by tools/ci-lanes.sh, so a test added to the workflow runs here too.
 workflow=$ci/.github/workflows/build.yml

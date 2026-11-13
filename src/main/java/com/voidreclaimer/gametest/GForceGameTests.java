@@ -1,15 +1,21 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.GForce;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
+import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.network.GForceStatePayload;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -112,6 +118,115 @@ public final class GForceGameTests {
                 helper.assertTrue(!itemFeels, "an item, neither alive nor in the tag, felt G-force");
                 helper.succeed();
             });
+        });
+    }
+
+    /**
+     * What a flying body's own client read (G-force, step 2b) is the server's reading for it, held to what its flight can do in a tick:
+     * a word over that reads as the bound, one under it as itself, and one that is no number as nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aClientsWordIsHeldToWhatItsFlightCanDo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(483_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            try {
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                TestPlayers.endSpawnProtection(player);
+                GForceMeter.tick(player);
+                GForceTrack track = GForceMeter.track(player);
+                double most = GForce.mostReported(FlightStats.of(player), GForceMeter.pull(player).length(), ThrusterFlight.weight(player),
+                        Config.CLOUD_DRAG.get());
+                helper.assertTrue(most > GForce.REPORT_ROOM && most < 500.0, "the bound for a Ship body was " + most + " g");
+                double half = most / 2.0;
+                GForceMeter.heard(player, 500.0);
+                GForceMeter.tick(player);
+                double capped = track.reading();
+                GForceMeter.heard(player, half);
+                GForceMeter.tick(player);
+                double believed = track.reading();
+                GForceMeter.tick(player);
+                double kept = track.reading();
+                GForceMeter.heard(player, Double.NaN);
+                GForceMeter.tick(player);
+                double garbled = track.reading();
+                helper.assertTrue(Math.abs(capped - most) < 1e-6, "a client's 500 g read " + capped + " g, not the bound " + most);
+                helper.assertTrue(believed == half, "a client's " + half + " g read " + believed + " g");
+                helper.assertTrue(kept == half, "the client's last word was lost the tick after: " + kept + " g");
+                helper.assertTrue(garbled == 0.0, "a word that is no number read " + garbled + " g");
+                helper.assertTrue(!track.measured(), "a body its client flies was measured on the server");
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A seated body is moved by the server and measured there: what its client says is not heard. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSeatedBodyIsNotTakenAtItsClientsWord(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(484_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            ArmorStand seat = new ArmorStand(EntityType.ARMOR_STAND, level);
+            try {
+                TestPlayers.endSpawnProtection(player);
+                seat.setNoGravity(true);
+                seat.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                level.addFreshEntity(seat);
+                helper.assertTrue(player.startRiding(seat, true), "the body should sit on the stand");
+                for (int tick = 0; tick < 4; tick++) {
+                    GForceMeter.heard(player, 8.0);
+                    GForceMeter.tick(player);
+                }
+                GForceTrack track = GForceMeter.track(player);
+                helper.assertTrue(track.measured(), "a seated body was not measured on the server");
+                helper.assertTrue(track.reading() < 0.5, "a seated body still in zero-G read " + track.reading() + " g: its client's 8 g was heard");
+            } finally {
+                seat.discard();
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A player's HUD is told what its body feels when that changes, rounded as it shows it and with the config's limits, and not again
+     * while nothing does (G-force, step 4).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlayersHudIsToldOnlyOfAChange(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(485_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            List<CustomPacketPayload> told = TestPlayers.record(player, GForceStatePayload.TYPE);
+            GForceMeter.tick(player);
+            int first = told.size();
+            GForceMeter.tick(player);
+            int still = told.size();
+            GForceMeter.heard(player, 2.0);
+            GForceMeter.tick(player);
+            int pulled = told.size();
+            // The load climbs about 0.05 g a tick toward 2 g, so it shows on the HUD's 0.1 g steps within a few ticks.
+            for (int i = 0; i < 5; i++) {
+                GForceMeter.tick(player);
+            }
+            List<CustomPacketPayload> all = List.copyOf(told);
+            TestPlayers.stopRecording(player);
+            TestPlayers.remove(player);
+            helper.assertTrue(first <= 1, "one tick told the HUD " + first + " times");
+            helper.assertTrue(still == first, "a tick that changed nothing told the HUD again");
+            helper.assertTrue(pulled == still + 1, "a reading of 2 g was not told once: " + all);
+            GForceStatePayload pull = (GForceStatePayload) all.get(pulled - 1);
+            helper.assertTrue(pull.reading() == 2.0f, "the HUD was told " + pull.reading() + " g, not 2");
+            helper.assertTrue(pull.heldLimit() == Config.GFORCE_HELD_LIMIT.get().floatValue()
+                    && pull.instantLimit() == Config.GFORCE_INSTANT_LIMIT.get().floatValue(), "the HUD was told other limits: " + pull);
+            helper.assertTrue(all.size() > pulled, "a climbing load was not told");
+            GForceStatePayload last = (GForceStatePayload) all.get(all.size() - 1);
+            helper.assertTrue(last.load() > 0f && last.load() < 2.0f, "the HUD was told a load of " + last.load() + " g after six ticks at 2");
+            helper.succeed();
         });
     }
 }
