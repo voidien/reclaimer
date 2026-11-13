@@ -12,6 +12,7 @@ import com.voidreclaimer.space.hold.Holds;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -26,8 +27,9 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * The G-force meter (G-force, step 2; docs/design/plans.md, "G-force"): what each living thing and each entity in
  * {@code #void_reclaimer:feels_g_force} feels, read like an accelerometer from where the server has it each tick, less what gravity pulled
  * it by ({@link GForce#reading}), and from its crashes ({@link #impact}). It only measures: nothing is hurt by it yet. A body its own client
- * flies or walks is not measured here, since the server hears its moves in uneven bunches and that alone would read several g: only its
- * crashes count until its client measures it. One seated or held in a ship's frame is moved by the server and is measured.
+ * flies or walks is not measured here, since the server hears its moves in uneven bunches and that alone would read several g: its client
+ * measures it the same way and says what it read ({@link #heard}, G-force step 2b), held to what its flight can do. One seated or held in a
+ * ship's frame is moved by the server and is measured here.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class GForceMeter {
@@ -52,6 +54,20 @@ public final class GForceMeter {
         }
     }
 
+    /**
+     * What {@code player}'s own client read this tick, in g (GForcePayload): heard only while the server does not move the player
+     * ({@link #movedHere}), and held to {@link GForce#mostReported} for its body, so a client that reads a wall stop, a landing or
+     * a garbled number is not believed past what its flight can do. A crash still comes whole, through BodyCrashPayload.
+     */
+    public static void heard(ServerPlayer player, double g) {
+        GForceTrack track = track(player);
+        if (track == null || movedHere(player)) {
+            return;
+        }
+        double most = GForce.mostReported(FlightStats.of(player), pull(player).length(), ThrusterFlight.weight(player), Config.CLOUD_DRAG.get());
+        track.hear(Math.min(g, most));
+    }
+
     /** After everything else has moved the entity this tick. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void afterEntityTick(EntityTickEvent.Post event) {
@@ -65,9 +81,7 @@ public final class GForceMeter {
         }
         GForceTrack track = entity.getData(ModAttachments.G_FORCE);
         boolean here = movedHere(entity);
-        Hold hold = Holds.of(entity);
-        track.within(new Frame(entity.level().dimension(), entity.getVehicle() == null ? null : entity.getVehicle().getUUID(),
-                hold == null ? null : hold.ship, here));
+        track.within(frame(entity));
         track.step(here ? entity.position() : null, pull(entity), GForce.share(Config.GFORCE_RISE_SECONDS.get()),
                 GForce.share(Config.GFORCE_FALL_SECONDS.get()));
     }
@@ -94,6 +108,13 @@ public final class GForceMeter {
         return new Vec3(0.0, -entity.getGravity(), 0.0);
     }
 
+    /** What {@code entity} moves in now, on either side: the client's own track uses it too. */
+    public static Frame frame(Entity entity) {
+        Hold hold = Holds.of(entity);
+        return new Frame(entity.level().dimension(), entity.getVehicle() == null ? null : entity.getVehicle().getUUID(),
+                hold == null ? null : hold.ship, movedHere(entity));
+    }
+
     /** What an entity moves in: a change of any of these starts its track again, as it is moved there at once. */
-    private record Frame(ResourceKey<Level> level, @Nullable UUID vehicle, @Nullable UUID heldBy, boolean here) {}
+    public record Frame(ResourceKey<Level> level, @Nullable UUID vehicle, @Nullable UUID heldBy, boolean here) {}
 }

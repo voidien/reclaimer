@@ -28,6 +28,9 @@ public final class GForceTrack {
     @Nullable
     private Object frame;
     private double pending;
+    private double heard;
+    private double heardPeak;
+    private boolean heardSince;
     private double reading;
     private double load;
     private double peak;
@@ -43,6 +46,9 @@ public final class GForceTrack {
             frame = now;
             last = null;
             velocity = null;
+            heard = 0.0;
+            heardPeak = 0.0;
+            heardSince = false;
         }
     }
 
@@ -54,8 +60,20 @@ public final class GForceTrack {
     }
 
     /**
+     * What the body's own client read, in g, for a body this side does not move (G-force, step 2b). Each tick it is not measured here
+     * reads the highest heard since the tick before, so a spike that came with a later word in one tick still counts once, or the last
+     * word when none came since: a client speaks only on a change. A value that is not a number, or is below 0, is heard as 0. Forgotten
+     * when its frame changes ({@link #within}) and when it is measured here.
+     */
+    public void hear(double g) {
+        heard = Double.isFinite(g) && g > 0.0 ? g : 0.0;
+        heardPeak = heardSince ? Math.max(heardPeak, heard) : heard;
+        heardSince = true;
+    }
+
+    /**
      * One tick. {@code position} is where the body is now, or null when this side does not move it (a body its own client flies), which
-     * then reads only its crashes. {@code pull} is what gravity pulled it by this tick ({@link GForce#reading}); {@code rise} and
+     * then reads what its client said ({@link #hear}) and its crashes. {@code pull} is what gravity pulled it by this tick ({@link GForce#reading}); {@code rise} and
      * {@code fall} are the load's shares ({@link GForce#share}). The first two ticks of a track have no change of speed to read yet.
      */
     public void step(@Nullable Vec3 position, Vec3 pull, double rise, double fall) {
@@ -64,7 +82,12 @@ public final class GForceTrack {
         if (position == null) {
             last = null;
             velocity = null;
+            now = heardSince ? heardPeak : heard;
+            heardSince = false;
         } else {
+            heard = 0.0;
+            heardPeak = 0.0;
+            heardSince = false;
             Vec3 moved = last == null ? null : position.subtract(last);
             if (moved != null && velocity != null && !(moved.distanceToSqr(velocity) <= JUMP * JUMP)) {
                 moved = null;
@@ -109,7 +132,7 @@ public final class GForceTrack {
         return peakAge;
     }
 
-    /** Whether the last tick was measured from where the body was, rather than from its crashes alone. */
+    /** Whether the last tick was measured here, from where the body was, rather than from what its client said and its crashes. */
     public boolean measured() {
         return measured;
     }
@@ -122,6 +145,6 @@ public final class GForceTrack {
                 String.format(Locale.ROOT, "G-force of %s: %.2f g now, load %.2f g (held limit %.1f g, at once %.1f g)", name, reading, load, heldLimit,
                         instantLimit),
                 String.format(Locale.ROOT, "Peak %.2f g, %d ticks ago; this reading reaches the held limit %s", peak, peakAge, reach),
-                measured ? "Measured here, from where it is each tick" : "Its own client flies it: crashes only, until its client measures it");
+                measured ? "Measured here, from where it is each tick" : "Its own client flies it and measures it; its crashes are added here");
     }
 }

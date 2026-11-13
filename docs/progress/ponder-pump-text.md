@@ -1,5 +1,0 @@
-## Ponder: the Electrolyzer and Chemical Thruster scenes say the pipes are pumped (2026-11-13)
-The `electrolyzer` scene said "Pipes fill it with Water" and "Pipes draw the gases off", and the `chemical_thruster` scene "Pipes fill it with fuel". Create's pipes move nothing from a tank without a Mechanical Pump, so a player who copied the scene got a machine that never filled (ideas i094 and i098). The three texts now say "Pumped pipes". Lang only (`ModLangProvider` and the generated `en_us.json`, the scene's `text(...)` strings): no scene, structure or rig changed.
-
-- Not done: the scenes still don't *show* a pump. A pump's shaft runs along the pipe, so adding one means a new rig layout (`tools/ponder_structures.py`) and a Ponder kinetic step; the Electrolyzer's pumps and a bucket-fill on the Chemical Thruster (i098's second half, a design choice) are still open.
-- Checked by the unit tests and the lang datagen check only; the wording was not looked at in the client (three strings, no layout).

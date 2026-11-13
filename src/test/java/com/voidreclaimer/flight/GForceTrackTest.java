@@ -194,4 +194,66 @@ class GForceTrackTest {
         track.step(Vec3.ZERO, ONE_G_DOWN, RISE, FALL);
         assertTrue(track.lines("Steve", 10.0, 30.0, RISE).get(1).contains("in "), track.lines("Steve", 10.0, 30.0, RISE).get(1));
     }
+
+    @Test
+    void aBodyNotMeasuredHereReadsWhatItsClientSaidUntilItSaysAgain() {
+        GForceTrack track = new GForceTrack();
+        track.hear(3.0);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(3.0, track.reading(), 1e-9);
+        assertFalse(track.measured());
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(3.0, track.reading(), 1e-9, "a client sends only on a change: the last word stands");
+        track.hear(0.5);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(0.5, track.reading(), 1e-9);
+    }
+
+    @Test
+    void aSpikeHeardBetweenTwoTicksCountsOnce() {
+        GForceTrack track = new GForceTrack();
+        track.hear(9.0);
+        track.hear(2.0);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(9.0, track.reading(), 1e-9, "two reports in one server tick lost the spike");
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(2.0, track.reading(), 1e-9, "the spike read again, or the last word was lost");
+    }
+
+    @Test
+    void aCrashOnTopOfWhatTheClientSaidReadsTheHigher() {
+        GForceTrack track = new GForceTrack();
+        track.hear(4.0);
+        track.impact(50.0);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(50.0, track.reading(), 1e-9);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(4.0, track.reading(), 1e-9);
+    }
+
+    @Test
+    void whatTheClientSaidIsForgottenOnANewFrameAndWhenMeasuredHere() {
+        GForceTrack track = new GForceTrack();
+        track.within("deep space");
+        track.hear(6.0);
+        track.within("seat");
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(0.0, track.reading(), 1e-9, "a new frame kept the client's old word");
+        track.hear(6.0);
+        track.step(Vec3.ZERO, ONE_G_DOWN, RISE, FALL);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(0.0, track.reading(), 1e-9, "a tick measured here kept the client's old word");
+    }
+
+    @Test
+    void aClientWordThatIsNoNumberIsHeardAsNothing() {
+        GForceTrack track = new GForceTrack();
+        track.hear(Double.NaN);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(0.0, track.reading(), 1e-9);
+        track.hear(-5.0);
+        track.step(null, ONE_G_DOWN, RISE, FALL);
+        assertEquals(0.0, track.reading(), 1e-9);
+        assertEquals(0.0, track.load(), 1e-9);
+    }
 }
