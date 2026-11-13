@@ -25,6 +25,7 @@
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
 #   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt
 #   tools/client-test/quick.sh stop            close the game
+#   tools/client-test/quick.sh crash           kill the game at once (kill -9), nothing saved: `start` on the same world loads what reached the disk
 #
 # `swap` can change what a method does. Adding, removing or renaming a method or field, or changing a mixin, needs
 # `stop` and `start`: it says so. Classes the game has not loaded yet need nothing, they load from build/classes.
@@ -352,6 +353,23 @@ hud)
         -tile 4x -geometry '640x360>+4+4' "$SHOTS/hud-$2.png"
     echo "$ROOT/$SHOTS/hud-$2.png"
     ;;
+crash)
+    # A crash, as the world sees it (i029): the game dies at once, with nothing saved since its last save, and `start` with the same world
+    # loads only what reached the disk (tools/client-test/crash_link.sh). It waits for Gradle's runClient to end too, so its "BUILD FAILED"
+    # can't land in the next start's log.
+    p=$(pid)
+    [ -n "$p" ] || { echo "the game is not running" >&2; exit 1; }
+    kill -9 "$p"
+    for _ in $(seq 1 80); do
+        if ! kill -0 "$p" 2>/dev/null && ! ps -eo args | grep -F -- "-jar $ROOT/gradle/wrapper/gradle-wrapper.jar runClient" | grep -qv grep; then
+            echo "killed (pid $p) with nothing saved since the last save"
+            exit 0
+        fi
+        sleep 0.25
+    done
+    echo "the game or its Gradle run was still there 20 s after kill -9 (pid $p)" >&2
+    exit 1
+    ;;
 stop)
     p=$(pid)
     [ -n "$p" ] || exit 0
@@ -363,7 +381,7 @@ stop)
     kill -9 "$p"
     ;;
 *)
-    sed -n '2,25p' "$0" | sed 's/^# \?//'
+    sed -n '2,/^set -u$/p' "$0" | sed '$d' | sed 's/^# \?//'
     exit 2
     ;;
 esac
