@@ -78,12 +78,15 @@ public final class ModTags {
     public static final TagKey<Item> SPIRE_CATALYSTS = ItemTags.create(VoidReclaimer.id("spire/catalysts"));
     /** Fluids a Spire tower takes as its water. */
     public static final TagKey<Fluid> SPIRE_WATER = FluidTags.create(VoidReclaimer.id("spire/water"));
-    /** Entities that aren't alive which a Gravity Generator's field pulls (items, XP, falling blocks); living things always feel it. */
     /** Entities a Gravity Generator's field on a ship never holds in the ship's frame: they stay with vanilla and Sable. Empty by default. */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> NEVER_HELD =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("never_held"));
+    /** Entities that aren't alive which a Gravity Generator's field pulls (items, XP, falling blocks); living things always feel it. */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_GRAVITY_FIELDS =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_gravity_fields"));
+    /** Entities that aren't alive which feel G-force (helper drones); living things always do (flight/GForceMeter). */
+    public static final TagKey<net.minecraft.world.entity.EntityType<?>> FEELS_G_FORCE =
+            TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("feels_g_force"));
     /**
      * Damage types a player's body takes no harm from (the owner's answer of 2026-11-12, i028): melee, drowning and suffocation by default. The Danger list is not in it:
      * a crash, a flare or a rock hurts as {@code fly_into_wall}. A pack edits it.
