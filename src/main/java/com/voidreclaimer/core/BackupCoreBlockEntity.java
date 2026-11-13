@@ -88,7 +88,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
         lines.add(name().isEmpty() ? net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core") : net.minecraft.network.chat.Component.literal(name()));
         if (place > 0) {
-            lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.waiting", place, BackupCoreList.MAX_CORES)
+            lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.waiting", place)
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
         }
         lines.add(net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.charges", charges(), com.voidreclaimer.core.CoreCharging.MAX_CHARGES)
