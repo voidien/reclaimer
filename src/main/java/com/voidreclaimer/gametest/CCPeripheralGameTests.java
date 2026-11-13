@@ -154,6 +154,25 @@ public final class CCPeripheralGameTests {
         helper.succeed();
     }
 
+    /**
+     * The {@code dock} program (i168) is in the ROM every computer mounts at {@code /rom}: CC: Tweaked builds it from
+     * {@code data/computercraft/lua/rom} in every data pack, ours among them, so a player types {@code dock} and {@code help dock}.
+     * CC's own {@code edit} is looked for too, to show the mount is the real ROM. {@code DockProgramTest} reads the program itself.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theDockProgramIsInEveryComputersRom(GameTestHelper helper) {
+        var rom = dan200.computercraft.api.ComputerCraftAPI.createResourceMount(helper.getLevel().getServer(), "computercraft", "lua/rom");
+        helper.assertTrue(rom != null, "CC gave no ROM mount");
+        try {
+            helper.assertTrue(rom.exists("programs/edit.lua"), "the mount is not CC's ROM: no programs/edit.lua");
+            helper.assertTrue(rom.exists("programs/dock.lua") && rom.getSize("programs/dock.lua") > 0, "no dock program in the ROM");
+            helper.assertTrue(rom.exists("help/dock.txt"), "no help page for dock in the ROM");
+        } catch (java.io.IOException e) {
+            helper.fail("reading the ROM: " + e);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theFactoryMachinesArePeripherals(GameTestHelper helper) {
         BlockPos base = new BlockPos(60_000, 80, 0);
