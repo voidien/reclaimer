@@ -61,6 +61,11 @@ public enum HelperStatus {
         return this == GOING_HOME || this == CHARGING;
     }
 
+    /** Whether the drone is holding still for a ship (its next stop is a chest on one it cannot fly to): not flying, whatever its phase says. */
+    public boolean holdsForShip() {
+        return this == SHIP_GONE || this == SHIP_FAST;
+    }
+
     /** The status a synced byte names; an unknown one is {@link #IDLE}. */
     public static HelperStatus byId(int id) {
         return id >= 0 && id < VALUES.length ? VALUES[id] : IDLE;

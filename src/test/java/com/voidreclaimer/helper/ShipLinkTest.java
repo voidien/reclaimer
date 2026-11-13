@@ -34,6 +34,17 @@ class ShipLinkTest {
     }
 
     @Test
+    void aDroneNeverFollowsAShipItCannotCatch() {
+        // 0.35 blocks a tick is 7 a second: at full battery four a second is configured, and a limit of 100 is cut to 5.6.
+        assertEquals(4.0, ShipLink.limit(4.0, 0.35, 1.0), 1.0e-9);
+        assertEquals(5.6, ShipLink.limit(100.0, 0.35, 1.0), 1.0e-9);
+        // A flat battery gives a quarter of the speed: 1.75 a second, and a ship at three a second is waited for, not chased.
+        double flat = ShipLink.limit(4.0, 0.35, 0.25);
+        assertEquals(1.4, flat, 1.0e-9);
+        assertEquals(ShipLink.Reach.TOO_FAST, ShipLink.reach(true, true, 3.0, flat));
+    }
+
+    @Test
     void onlyAWorldBlockOrAFollowedShipCanBeFlownTo() {
         assertTrue(ShipLink.Reach.WORLD.flyable());
         assertTrue(ShipLink.Reach.FOLLOW.flyable());
@@ -52,6 +63,8 @@ class ShipLinkTest {
         // The synced bytes keep their meaning: the new words sit after the seven older ones.
         assertEquals(7, HelperStatus.SHIP_GONE.ordinal());
         assertEquals(8, HelperStatus.SHIP_FAST.ordinal());
+        assertTrue(HelperStatus.SHIP_GONE.holdsForShip() && HelperStatus.SHIP_FAST.holdsForShip());
+        assertFalse(HelperStatus.WORKING.holdsForShip() || HelperStatus.WAITING.holdsForShip() || HelperStatus.BLOCKED.holdsForShip());
         assertFalse(HelperStatus.SHIP_GONE.onTripToCharge());
         assertFalse(HelperStatus.SHIP_FAST.onTripToCharge());
     }

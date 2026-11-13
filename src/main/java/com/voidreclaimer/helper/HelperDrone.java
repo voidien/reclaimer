@@ -317,7 +317,7 @@ public class HelperDrone extends Entity implements GeoEntity {
      * synced mark, so it reads the trip from the mark; the job's links and phases are synced to both sides.
      */
     public boolean moving() {
-        if (entityData.get(HOLDING)) {
+        if (entityData.get(HOLDING) || mark().holdsForShip()) {
             return false;
         }
         if (home != null) {
@@ -371,7 +371,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         }
         var ship = Ships.shipAt(level, pos);
         // The speed is the server's: a client has the ship's pose but only draws, so it takes a loaded ship as followable.
-        double limit = ship instanceof ServerSubLevel ? Config.HELPER_SHIP_SPEED.get() : Double.MAX_VALUE;
+        double limit = ship instanceof ServerSubLevel ? ShipLink.limit(Config.HELPER_SHIP_SPEED.get(), Config.HELPER_SPEED.get(), power()) : Double.MAX_VALUE;
         double speed = ship instanceof ServerSubLevel server ? ShipLink.speed(server) : 0.0;
         return ShipLink.reach(true, ship != null, speed, limit);
     }

@@ -40,6 +40,18 @@ public final class ShipLink {
         return speed > limit ? Reach.TOO_FAST : Reach.FOLLOW;
     }
 
+    /** A ship is followed only while the drone is clearly faster than it: at this share of the drone's own speed. */
+    private static final double CATCHABLE = 0.8;
+
+    /**
+     * The fastest ship a drone follows, in blocks a second: the config's {@code helper.shipSpeed}, but never more than {@link #CATCHABLE} of what the
+     * drone itself can fly now ({@code droneSpeed} blocks a tick at full battery, times its {@code power}). A drone that cannot catch a ship would
+     * chase it for ever, flat and draining its battery, so it waits instead.
+     */
+    public static double limit(double configured, double droneSpeed, double power) {
+        return Math.min(configured, CATCHABLE * droneSpeed * power * 20.0);
+    }
+
     /** How fast {@code ship} is going, in blocks a second; a ship Sable has no body for yet is not going anywhere. */
     public static double speed(ServerSubLevel ship) {
         RigidBodyHandle body = RigidBodyHandle.of(ship);
