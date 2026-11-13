@@ -181,8 +181,8 @@ public final class GForceTrack {
     }
 
     /**
-     * This tick's reading from how the body moved, in g, leaving out its crashes: the harm reads it against the instant limit while a crash
-     * still hurts through BodyCrash's own rule (G-force, step 3a), so a hit is not charged twice.
+     * This tick's reading from how the body moved, in g, leaving out its crashes: the harm reads it against the instant limit, and a crash
+     * is harmed through BodyCrash's own rule (G-force, step 3c), so a hit is not charged twice.
      */
     public double motion() {
         return motion;

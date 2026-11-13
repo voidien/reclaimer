@@ -52,7 +52,8 @@ public final class GForceEvent extends Event implements ICancellableEvent {
 
     /**
      * The share of the harm the rules gave for how the body moved this tick over the instant limit, whatever {@link #setHarm} has made of
-     * the total. A crash is not in it: it hurts by its own rule ({@code BodyCrashEvent}); nor is a mob's landing, vanilla's fall to charge.
+     * the total. A body's crash is not in it: it is harmed once, through {@code BodyCrashEvent}, which wears the body the same way; nor is
+     * a mob's landing, vanilla's fall to charge.
      */
     public double getInstantHarm() {
         return instantHarm;

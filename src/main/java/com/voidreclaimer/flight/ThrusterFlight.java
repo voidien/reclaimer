@@ -212,7 +212,8 @@ public final class ThrusterFlight {
         if (push.lengthSqr() > 0.0) {
             player.move(MoverType.SELF, push);
         }
-        Vec3 wanted = step(player, player.getDeltaMovement(), player.getData(ModAttachments.FLIGHT_INPUT));
+        Vec3 carried = player.getDeltaMovement();
+        Vec3 wanted = step(player, carried, player.getData(ModAttachments.FLIGHT_INPUT));
         ASKED.put(player, new Asked(wanted, player.tickCount));
         com.voidreclaimer.body.BodyBoxes.Moved moved = com.voidreclaimer.body.BoxCollision.move(player, wanted);
         player.setDeltaMovement(moved.speed());
@@ -222,8 +223,11 @@ public final class ThrusterFlight {
         // A client's idea of a hull's speed is a guess from poses it is smoothing out, so against a ship it says how fast the body was going
         // that way, and the server takes off what the hull was really doing.
         Vec3 hit = shipNear ? along(wanted, lost) : lost;
-        if (hit.length() * FlightStats.TICKS_PER_SECOND > Config.CRASH_SAFE_SPEED.get() && !Tether.isRecalling(player)) {
-            crashed.accept(hit);
+        // A crash is the speed the body brought into the contact. This tick's thrust only pushes: held into a wall it would be a hit every
+        // tick, a G-force load that builds and kills. A push on a ship still takes the thrust, which is what moves the ship.
+        Vec3 crash = FlightPhysics.broughtIn(carried, hit);
+        if (crash.length() * FlightStats.TICKS_PER_SECOND > com.voidreclaimer.body.BodyCrash.reportedFrom() && !Tether.isRecalling(player)) {
+            crashed.accept(crash);
         }
         double smallest = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting() ? SMALLEST_PUSH : SMALLEST_DRIFT;
         if (shipNear && lost.lengthSqr() > smallest * smallest && hit.lengthSqr() > 0.0 && !Tether.isRecalling(player)) {
