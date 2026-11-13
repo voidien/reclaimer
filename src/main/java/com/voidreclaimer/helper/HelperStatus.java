@@ -20,7 +20,11 @@ public enum HelperStatus {
     /** At a place that charges it, until it can work again. */
     CHARGING,
     /** At work, but low enough to go and charge, with nowhere in reach to do it (i165, 2026-11-12). */
-    WORKING_LOW;
+    WORKING_LOW,
+    /** Its next stop is a chest on a ship that is not loaded or has gone: it holds still until the ship is back. */
+    SHIP_GONE,
+    /** Its next stop is a chest on a ship going faster than {@code helper.shipSpeed}: it holds still until the ship slows. */
+    SHIP_FAST;
 
     private static final HelperStatus[] VALUES = values();
 
@@ -29,6 +33,11 @@ public enum HelperStatus {
      * under the level it leaves to charge at; it shows only on a drone at work, which has found nowhere to go.
      */
     public static HelperStatus of(boolean complete, boolean waiting, boolean blocked, boolean goingHome, boolean atHome, boolean low) {
+        return of(complete, waiting, blocked, goingHome, atHome, low, ShipLink.Reach.WORLD);
+    }
+
+    /** As above, with how its next stop can be reached: a chest on a ship it cannot fly to comes after the trip to charge, before the job. */
+    public static HelperStatus of(boolean complete, boolean waiting, boolean blocked, boolean goingHome, boolean atHome, boolean low, ShipLink.Reach next) {
         if (blocked) {
             return BLOCKED;
         }
@@ -37,6 +46,12 @@ public enum HelperStatus {
         }
         if (!complete) {
             return IDLE;
+        }
+        if (next == ShipLink.Reach.GONE) {
+            return SHIP_GONE;
+        }
+        if (next == ShipLink.Reach.TOO_FAST) {
+            return SHIP_FAST;
         }
         return waiting ? WAITING : low ? WORKING_LOW : WORKING;
     }

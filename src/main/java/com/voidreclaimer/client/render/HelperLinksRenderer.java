@@ -159,9 +159,9 @@ public final class HelperLinksRenderer {
     static int colour(HelperStatus status) {
         return switch (status) {
             case WORKING -> OK;
-            case BLOCKED, GOING_HOME, WORKING_LOW -> CAUTION;
+            case BLOCKED, GOING_HOME, WORKING_LOW, SHIP_GONE -> CAUTION;
             case CHARGING -> ACCENT;
-            case WAITING, IDLE -> DIM_TEXT;
+            case WAITING, IDLE, SHIP_FAST -> DIM_TEXT;
         };
     }
 
@@ -169,9 +169,9 @@ public final class HelperLinksRenderer {
     static String glyph(HelperStatus status) {
         return switch (status) {
             case WORKING, WORKING_LOW -> "✓";
-            case BLOCKED, GOING_HOME -> "▲";
+            case BLOCKED, GOING_HOME, SHIP_GONE -> "▲";
             case CHARGING -> "+";
-            case WAITING -> "…";
+            case WAITING, SHIP_FAST -> "…";
             case IDLE -> "-";
         };
     }

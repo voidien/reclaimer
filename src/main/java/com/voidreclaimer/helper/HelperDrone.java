@@ -12,8 +12,10 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModEntities;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.ship.Ships;
 import java.util.List;
 import com.voidreclaimer.station.Stations;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -197,7 +199,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         boolean waiting = links.collecting() ? collectPhase() == Collecting.Phase.WAITING
                 : links.mining() ? minePhase() == Mining.Phase.WAITING : phase() == Ferry.Phase.WAITING;
         boolean low = battery < Config.HELPER_HOME_BELOW.get().floatValue();
-        return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()), low);
+        return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()), low, nextReach());
     }
 
     public Collecting.Phase collectPhase() {
@@ -330,23 +332,58 @@ public class HelperDrone extends Entity implements GeoEntity {
         return links.mining() ? Mining.moving(minePhase()) : Ferry.moving(phase());
     }
 
-    /** Where the drone is heading in its current phase, or empty when it is idle, waiting or digging. */
+    /**
+     * Where the drone is heading in its current phase, or empty when it is idle, waiting or digging, or when its next stop is a chest on a ship it
+     * cannot fly to (not loaded, or too fast): it holds still then, and its mark says why.
+     */
     public Optional<Vec3> target() {
         if (home != null) {
             return Optional.of(home.at());
         }
+        return targetLink().flatMap(this::spotFor);
+    }
+
+    /** The block the drone is flying to in its current phase, if it is flying to one. */
+    private Optional<BlockPos> targetLink() {
         if (links.mining()) {
             return switch (minePhase()) {
-                case TO_ROCK -> Optional.ofNullable(rock).map(this::spot);
-                case TO_DESTINATION -> links.destination().map(this::spot);
+                case TO_ROCK -> Optional.ofNullable(rock);
+                case TO_DESTINATION -> links.destination();
                 default -> Optional.empty();
             };
         }
         return switch (phase()) {
-            case TO_SOURCE -> links.source().map(this::spot);
-            case TO_DESTINATION -> links.destination().map(this::spot);
+            case TO_SOURCE -> links.source();
+            case TO_DESTINATION -> links.destination();
             default -> Optional.empty();
         };
+    }
+
+    /** How the next stop can be reached: a chest on a ship is, while the ship is loaded and no faster than {@code helper.shipSpeed}. */
+    private ShipLink.Reach nextReach() {
+        return targetLink().map(this::reachOf).orElse(ShipLink.Reach.WORLD);
+    }
+
+    private ShipLink.Reach reachOf(BlockPos pos) {
+        Level level = level();
+        if (!Ships.inPlots(level, pos)) {
+            return ShipLink.Reach.WORLD;
+        }
+        var ship = Ships.shipAt(level, pos);
+        // The speed is the server's: a client has the ship's pose but only draws, so it takes a loaded ship as followable.
+        double limit = ship instanceof ServerSubLevel ? Config.HELPER_SHIP_SPEED.get() : Double.MAX_VALUE;
+        double speed = ship instanceof ServerSubLevel server ? ShipLink.speed(server) : 0.0;
+        return ShipLink.reach(true, ship != null, speed, limit);
+    }
+
+    /** Where to hover to work on {@code pos}: beside the block, or beside where a ship has it, which moves with the ship. */
+    private Optional<Vec3> spotFor(BlockPos pos) {
+        ShipLink.Reach reach = reachOf(pos);
+        if (!reach.flyable()) {
+            return Optional.empty();
+        }
+        Vec3 spot = spot(pos);
+        return reach == ShipLink.Reach.FOLLOW ? Optional.ofNullable(Ships.inWorld(level(), pos, spot)) : Optional.of(spot);
     }
 
     private Vec3 spot(BlockPos pos) {
@@ -715,8 +752,11 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     /** One line about the job: the phase, what is carried, and the links. */
     public Component status() {
+        ShipLink.Reach next = home == null ? nextReach() : ShipLink.Reach.WORLD;
         String phase = route.blocked() ? "blocked"
                 : home != null ? (home.reachedFrom(position()) ? "charging" : "going_home")
+                : next == ShipLink.Reach.GONE ? "ship_gone"
+                : next == ShipLink.Reach.TOO_FAST ? "ship_fast"
                 : (links.collecting() ? collectPhase().name() : links.mining() ? minePhase().name() : phase().name()).toLowerCase(java.util.Locale.ROOT);
         return Component.translatable("message.void_reclaimer.helper.status." + phase, load())
                 .append(" ").append(Component.translatable("message.void_reclaimer.helper.battery", Math.round(battery * 100f)));
