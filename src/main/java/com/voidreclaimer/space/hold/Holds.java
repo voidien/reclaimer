@@ -254,6 +254,17 @@ public final class Holds {
         }
     }
 
+    /** The server's word on the local player's hold that was heard before its ship was here ({@link PendingHold}); the client thread's own. */
+    private static final PendingHold PENDING = new PendingHold();
+
+    /** Each client tick: takes up the local player's hold again once the ship the server holds it on has arrived. */
+    private static void retryPending(Level level) {
+        var word = PENDING.tick(ship -> pose(level, ship) != null);
+        if (word != null && level.getEntity(word.entity()) instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer()) {
+            applySync(level, word);
+        }
+    }
+
     /**
      * On a client: the server's word on a held body. Its copy of the hold is set or cleared. The client's own player hears only of its
      * frame starting, changing or ending, and of a move the server took short, and moves itself in between. Let go, it is lifted clear of
@@ -267,6 +278,10 @@ public final class Holds {
         }
         Hold hold = of(entity);
         boolean own = entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer();
+        if (own && !payload.markOnly()) {
+            // Word of a hold whose ship isn't here yet is kept below; a newer whole word, or the hold's end, replaces it.
+            PENDING.clear();
+        }
         if (!payload.held()) {
             if (hold != null && own) {
                 release(entity, payload.lift());
@@ -281,6 +296,11 @@ public final class Holds {
         }
         Pose3dc pose = pose(level, payload.ship());
         boolean sameFrame = hold != null && hold.ship.equals(payload.ship()) && hold.up == payload.up();
+        if (own && pose == null && !payload.markOnly()) {
+            // Its ship hasn't reached this client (a login): the client's own tick drops the hold for want of a pose, and the server won't say
+            // again, so the word waits here for the ship ({@link #retryPending}).
+            PENDING.offer(payload);
+        }
         if (payload.markOnly()) {
             // What holds it changed, its frame didn't: a word about a frame this client doesn't have it in came late, and the next whole one says.
             if (sameFrame) {
@@ -327,6 +347,7 @@ public final class Holds {
      * ticks.
      */
     public static void placeOnClient(Level level) {
+        retryPending(level);
         for (Entity entity : held(level)) {
             Hold hold = of(entity);
             if (hold == null || entity.isRemoved() || entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer()) {
