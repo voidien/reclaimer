@@ -106,6 +106,16 @@ public record BackupCoreList(List<Entry> cores, Optional<GlobalPos> selected, Li
         return waiting.stream().anyMatch(entry::sameCore);
     }
 
+    /** Where {@code entry}'s core stands in the line for a slot, counting from 1, or 0 when it is not waiting. */
+    public int place(Entry entry) {
+        for (int i = 0; i < waiting.size(); i++) {
+            if (entry.sameCore(waiting.get(i))) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
     public BackupCoreList without(GlobalPos pos) {
         List<Entry> list = new ArrayList<>(cores);
         list.removeIf(e -> e.pos().equals(pos));

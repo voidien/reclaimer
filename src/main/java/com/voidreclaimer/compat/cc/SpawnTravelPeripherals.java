@@ -69,6 +69,25 @@ public final class SpawnTravelPeripherals {
         public final double getSunProgress(BackupCoreBlockEntity core) {
             return core.sunFraction();
         }
+
+        /** Whether the core is on its owner's list, the cores the death screen offers: false while it waits for a slot, before anyone placed it and while its owner is offline. */
+        @LuaFunction(mainThread = true)
+        public final boolean isListed(BackupCoreBlockEntity core) {
+            return core.getLevel() instanceof net.minecraft.server.level.ServerLevel level && com.voidreclaimer.core.BackupCores.isListed(level, core);
+        }
+
+        /** Where the core stands in the line for a slot of its owner's list, counting from 1; 0 when it is not waiting. */
+        @LuaFunction(mainThread = true)
+        public final int getWaitingPlace(BackupCoreBlockEntity core) {
+            int live = core.getLevel() instanceof net.minecraft.server.level.ServerLevel level ? com.voidreclaimer.core.BackupCores.placeOf(level, core) : -1;
+            return live >= 0 ? live : core.waitingPlace();
+        }
+
+        /** Whether the core waits for a slot: the owner has three cores on the list already, and this one joins when one is gone. */
+        @LuaFunction(mainThread = true)
+        public final boolean isWaiting(BackupCoreBlockEntity core) {
+            return getWaitingPlace(core) > 0;
+        }
     }
 
     /** A peripheral fixed to one block, for blocks without a block entity. */
