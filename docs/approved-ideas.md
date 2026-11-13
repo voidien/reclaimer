@@ -12,7 +12,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Balance, design and lore
 
-- (i028) **Decide what can destroy a shell before PR 10:** today a shell takes melee, drowning and suffocation, while the vision says there are no hazards but time. "Only deliberate actions" or "invulnerable while parked" would be simpler.
 - (i044) **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core".
 - (i140) **The Diversified log still introduces the Backup Core** (`ModLangProvider`, its log text), which now opens at First Dust. A lore rewrite is yours to word; until then it reads out of order.
 
