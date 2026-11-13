@@ -341,6 +341,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **Spikes from speed set in one tick (the maths PR's pending row):** counted, as that row's default says. The readout shows the peak and how many ticks ago it was, not its cause; naming the causes (a launch, a winch recall, a field switched on) waits for the harm step, if the owner wants any left out.
 - G-force 2b: how far a client's reading is believed. Default: what one tick of its own flight can do, plus 1 g of room (`GForce.REPORT_ROOM`); a crash still comes whole. A wall stop, landing, winch pull or ship push on a body its client flies reads as no more than that bound. Change: a larger room, or a config option.
 - G-force 2b: a client reports to the nearest 0.05 g, on each change and once a second while it is not 0 (`GForce.REPORT_STEP`, `REPORT_AGAIN_TICKS`). Change: a coarser step for fewer packets, or every tick.
+- **The HUD before the harm.** The plan's order was the harm (step 3) and then the HUD (step 4). I took the HUD first, since the plan says the body warns before it hurts, and the harm step wants a reviewer and a full CI that a stretch's end can't give. Nothing hurts yet either way. Default: the HUD's three PRs, then the harm.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5285,6 +5286,20 @@ A menu's data slot reaches the client as a 16-bit short, and the Probe Launcher 
 
 - Test: `ProbeMathTest.aRangeFitsTheMenusSixteenBitSlot`.
 - Found by the Omen's review list (item 3); the other slots are fine (`FLIGHT_SECONDS` was already clamped, the rest are small).
+
+## 2026-11-13: G-force, step 4a: the HUD is told what the body feels (`GForceStatePayload`)
+The first of the HUD's PRs (step 4 of the plan in `docs/progress/gforce-maths.md`, folded into `PROGRESS.md`): the data the meter will draw, with nothing drawn yet. The next PR draws the meter above 5 g; the one after adds the red edge and the sound near a limit.
+- `network/GForceStatePayload` (server to client, `g_force_state`): the reading and the held load, in g, rounded to 0.1 g (`GForce.shown`, `SHOWN_STEP`), and the two limits from the server's config (`gforce.heldLimit`, `gforce.instantLimit`). The server's meter is the one truth for the HUD whoever measured the body: in a seat or a hold the server measures it, in free flight its own client does (step 2b) and the server holds that to what its flight can do.
+- `GForceMeter.tick` sends it to a player (not a `FakePlayer`) only when one of the four changes (`GForceTrack.tell`), so a body at rest or holding a steady reading sends nothing; a load still climbing or cooling changes it about every other tick. A new body (a respawn, a login) starts with nothing told, so its first tick tells.
+- `client/hud/ClientGForceState` keeps the last word for the HUD; leaving the world forgets it (`ClientResets`, listed by `/vrclient statics` as "g-force state").
+- Tests: `GForceTest.theHudIsToldToATenthOfAG`, `GForceTrackTest.aStateIsToldOnceUntilItChanges`, `GForceStatePayloadTest` (the four floats come back in their places) and the GameTest `aPlayersHudIsToldOnlyOfAChange` (X 485_000).
+- Fault checks (`tools/fault.py`), 7 of 7 caught: telling every tick, never sending, the two limits swapped, no rounding, reading and load swapped in `of`, the codec's fields swapped, and a new frame forgetting what was told.
+
+## The Titan shell's second core is any item of `#void_reclaimer:tier4_cores` (2026-11-13)
+The Titan shell recipe (`ModRecipeProvider.titanShell`) named the Core Mk IV item for the second core the shell unfolds with. Project rule 3 asks for a tag where an addon could reasonably want its own: a new tag `void_reclaimer:tier4_cores` (`ModTags.TIER4_CORES`, filled by `ModItemTagsProvider` with the Core Mk IV only) is now the ingredient. The shell still unfolds into the preset Titan, a Core Mk IV on each mount (`Bodies.presetCore`), whatever paid.
+
+- **Default taken alone:** the Solar Core Mk IV is *not* in the tag, so the price is unchanged (the owner's answer of 2026-11-12 said a Core Mk IV). Adding it is one line in `ModItemTagsProvider`, or a pack's tag file, and a balance call for the owner: it costs 3 Void Alloy to the Mk IV's 2.
+- Extension point listed in `docs/design/extension-points.md`. Test: `RemoteShellGameTests.theTitanShellsSecondCoreIsAnyItemOfTheTier4CoresTag` (the GameTest pack puts a clock in the tag: a clock pays the second core, a Core Mk III does not). The existing `theTitanShellTakesTheCoreSectionsAndAFeeABodyCanHold` still passes with a Core Mk IV.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

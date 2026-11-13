@@ -2,6 +2,7 @@ package com.voidreclaimer.flight;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.GForceStatePayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.space.GravityFields;
@@ -21,7 +22,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The G-force meter (G-force, step 2; docs/design/plans.md, "G-force"): what each living thing and each entity in
@@ -74,7 +77,10 @@ public final class GForceMeter {
         tick(event.getEntity());
     }
 
-    /** One tick of the meter for {@code entity}, on the server: where it is now, and any crash since the last. */
+    /**
+     * One tick of the meter for {@code entity}, on the server: where it is now, and any crash since the last. A player's HUD is then told
+     * what it feels when that changed (GForceStatePayload, G-force step 4).
+     */
     public static void tick(Entity entity) {
         if (entity.level().isClientSide() || !feels(entity) || entity.isRemoved()) {
             return;
@@ -84,6 +90,12 @@ public final class GForceMeter {
         track.within(frame(entity));
         track.step(here ? entity.position() : null, pull(entity), GForce.share(Config.GFORCE_RISE_SECONDS.get()),
                 GForce.share(Config.GFORCE_FALL_SECONDS.get()));
+        if (entity instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
+            GForceStatePayload state = GForceStatePayload.of(track, Config.GFORCE_HELD_LIMIT.get(), Config.GFORCE_INSTANT_LIMIT.get());
+            if (track.tell(state)) {
+                PacketDistributor.sendToPlayer(player, state);
+            }
+        }
     }
 
     /** Whether the server moves {@code entity}: everything but a player, and a player in a seat or held in a frame. */

@@ -36,6 +36,8 @@ public final class GForceTrack {
     private double peak;
     private int peakAge;
     private boolean measured;
+    @Nullable
+    private Object told;
 
     /**
      * Starts the track again, keeping the load, when what the body moves in has changed since the last tick: its level, the seat it rides or
@@ -110,6 +112,18 @@ public final class GForceTrack {
             peak = reading;
             peakAge = 0;
         }
+    }
+
+    /**
+     * Whether {@code state} is news to the body's HUD (G-force, step 4), noting it as told when it is: the server tells a player's HUD only of
+     * a change. Kept through a new frame, since the client still shows the last word; a new body starts with a new track, so nothing told.
+     */
+    public boolean tell(Object state) {
+        if (state.equals(told)) {
+            return false;
+        }
+        told = state;
+        return true;
     }
 
     /** This tick's reading, in g. */

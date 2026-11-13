@@ -201,4 +201,15 @@ class GForceTest {
         assertFalse(GForce.reportDue(0.0, 0.0, GForce.REPORT_AGAIN_TICKS * 10), "nothing to say is never said again");
         assertTrue(GForce.reportDue(0.0, 2.0, 1), "a drop to 0 is sent");
     }
+
+    @Test
+    void theHudIsToldToATenthOfAG() {
+        assertEquals(6.2, GForce.shown(6.23), 1e-9);
+        assertEquals(6.3, GForce.shown(6.26), 1e-9);
+        assertEquals(31.0, GForce.shown(30.97), 1e-9);
+        assertEquals(0.0, GForce.shown(0.04), 1e-9, "under half a step shows as nothing");
+        assertEquals(0.0, GForce.shown(-3.0));
+        assertEquals(0.0, GForce.shown(Double.NaN));
+        assertEquals(0.0, GForce.shown(Double.POSITIVE_INFINITY));
+    }
 }

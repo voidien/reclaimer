@@ -103,6 +103,14 @@ public final class GForce {
         return Double.isFinite(most) ? most : REPORT_ROOM;
     }
 
+    /** The HUD is told a body's reading and load to this step, in g (G-force, step 4): a change it would not show is not sent. */
+    public static final double SHOWN_STEP = 0.1;
+
+    /** {@code g} as the HUD is told it: to the nearest {@link #SHOWN_STEP}; 0 for a value that is not a number or is below 0. */
+    public static double shown(double g) {
+        return Double.isFinite(g) && g > 0.0 ? Math.round(g / SHOWN_STEP) * SHOWN_STEP : 0.0;
+    }
+
     /** {@code g} as a client reports it: to the nearest {@link #REPORT_STEP}; 0 for a reading that is not a number or is below 0. */
     public static double reported(double g) {
         return Double.isFinite(g) && g > 0.0 ? Math.round(g / REPORT_STEP) * REPORT_STEP : 0.0;
