@@ -325,6 +325,41 @@ public final class HoloGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBearingThatStopsAQuarterTurnOnTurnsThePin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(133_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            // Create's own path, not transform() alone: a bearing takes the projector up with its saved data, and puts it back turned.
+            BlockPos bearing = pos.below();
+            level.setBlock(bearing, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(bearing, AllBlocks.MECHANICAL_BEARING.getDefaultState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.UP), 3);
+            HoloProjectorBlockEntity projector = place(level, pos);
+            Vec3i offset = new Vec3i(3, 1, -2);
+            helper.assertTrue(projector.pinTo(offset), "a pin in reach was refused");
+            var contraption = new com.simibubi.create.content.contraptions.bearing.BearingContraption(false, net.minecraft.core.Direction.UP);
+            try {
+                helper.assertTrue(contraption.assemble(level, bearing), "the bearing took nothing up");
+            } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+                helper.fail("the bearing could not take the projector up: " + e.getMessage());
+            }
+            contraption.removeBlocksFromWorld(level, BlockPos.ZERO);
+            contraption.getStorage().initialize(); // what the bearing's contraption entity does as it is made (Contraption.onEntityCreated)
+            helper.assertTrue(!(level.getBlockEntity(pos) instanceof HoloProjectorBlockEntity), "the projector stayed in the world");
+            net.minecraft.world.level.block.Rotation turn = net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
+            contraption.addBlocksToWorld(level, new com.simibubi.create.content.contraptions.StructureTransform(contraption.anchor,
+                    net.minecraft.core.Direction.Axis.Y, turn, net.minecraft.world.level.block.Mirror.NONE));
+            helper.assertTrue(level.getBlockEntity(pos) instanceof HoloProjectorBlockEntity, "the projector did not come back");
+            Vec3i pin = ((HoloProjectorBlockEntity) level.getBlockEntity(pos)).pin();
+            BlockPos expected = new BlockPos(offset).rotate(turn);
+            helper.assertTrue(pin != null && expected.equals(new BlockPos(pin)), "the bearing put the pin back at " + pin + ", not " + expected);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(bearing, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theDeviceReadoutReadsAnyTankBesideIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(130_900, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {

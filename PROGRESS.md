@@ -5026,6 +5026,18 @@ A script for the test client that does what the idea asked, in one command: buil
 - The projector implements Create's `TransformableBlockEntity`: when a contraption turns or mirrors it, the pin's offset becomes where the contraption puts the pinned block, seen from where it puts the projector (`applyWithoutOffset(pin) - applyWithoutOffset(0)`), so the readout keeps its block. Fixes the known limit written in 6fb949ea; `docs/design/plans.md` says so now.
 - GameTest `aContraptionThatTurnsAPinnedProjectorTurnsItsPin` (X 132,500): each of the four turns about the up axis gives the offset vanilla's `BlockPos.rotate` gives; an unpinned projector stays unpinned.
 
+## Tools: `helm_controls.sh` reads the Helm's trace while the key is held (i120 fix, 2026-11-13)
+The script that landed as 6658a719 read `debug helm` straight after each key came up, and its sign check held only where the ship keeps spinning: on a ship whose RCS lock is on, the lock is already braking the spin the other way, so "Wanted turn now" says the opposite (the Omen's run: roll 1.00 with a spin of -76 after Q) and both roll checks failed. The T14's own test world has the lock off (the HUD says "RCS lock OFF"), which hid it, and which also explains the T14's earlier "keeps spinning" finding (the idea in this file's earlier note is corrected in "Ideas for the owner": not a bug).
+
+Now each key is held for 3 s in the background and the trace is read in the middle of it, so what is read is what the key asks for (-1.00 for Q, +1.00 for E), lock on or off. All six lines are `ok` on the T14's lock-off world; the Omen's lock-on world was the one that failed before.
+
+**Seen to fail:** the old script on a lock-on ship (the Omen's run, read from it); the fixed one with Q swapped for W fails its Q line, as the first version did.
+
+## i036: a real Create bearing turns a pinned projector's pin (2026-11-13)
+- GameTest `aBearingThatStopsAQuarterTurnOnTurnsThePin` (X 133,500) goes Create's own way rather than calling `transform` alone: a `BearingContraption` takes a pinned projector up with its saved data (`assemble`, `removeBlocksFromWorld`), and `addBlocksToWorld` puts it back a quarter turn on, as a bearing does when it stops. The pin comes back turned, as `BlockPos.rotate` turns it. It sets up the contraption's storage itself (`getStorage().initialize()`), which Create 6 does when the contraption's entity is made; without it, disassembly fails with "MountedStorageManager is uninitialized".
+- `tools/fault.py` caught it: with the turn left out of `HoloProjectorBlockEntity.transform`, the bearing put the pin back at 3, 1, -2.
+- Create 6.0.10's `Contraption.addBlocksToWorld` loads a block entity's data and then calls `StructureTransform.apply(BlockEntity)`, which calls `TransformableBlockEntity.transform`; checked in the jar, so the turned pin is the one kept.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
