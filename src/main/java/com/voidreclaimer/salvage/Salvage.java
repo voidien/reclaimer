@@ -51,8 +51,7 @@ public final class Salvage {
         ItemStack whole = state.getBlock() instanceof SalvagedWhole salvaged ? salvaged.salvaged(level.getBlockEntity(pos)) : ItemStack.EMPTY;
         level.destroyBlock(pos, false, player);
         com.voidreclaimer.body.Wear.onToolUse(player);
-        // Inventory.add, not NeoForge's giveItemToPlayer: that inserts slot by slot, past InventoryLockMixin, so it filled the empty
-        // hand holding this very tool while other slots were free, and would ignore locked slots.
+        // Inventory.add, which keeps out of the empty hand holding this very tool while another slot is free, and out of locked slots.
         if (!whole.isEmpty() && !player.getInventory().add(whole)) {
             player.drop(whole, false);
         }
