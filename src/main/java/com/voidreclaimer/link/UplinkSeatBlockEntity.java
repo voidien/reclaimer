@@ -37,10 +37,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable {
     private static final String ID = "seat_id";
     private static final String ION_SHIELD = "ion_shield";
+    private static final String KEPT_ION_SHIELDS = "kept_ion_shields";
     private static final int CHECK_TICKS = 20;
 
     private UUID id = UUID.randomUUID();
     private ItemStack ionShield = ItemStack.EMPTY;
+    /** Saved ion shields that can't be read whole (a mod gone), or had no room, as saved: written back, never dropped (extensibility rule 9). */
+    private java.util.List<CompoundTag> keptShields = java.util.List.of();
     @Nullable
     private BodyHost mirror;
 
@@ -190,6 +193,11 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
         if (!ionShield.isEmpty()) {
             tag.put(ION_SHIELD, ionShield.save(registries));
         }
+        if (!keptShields.isEmpty()) {
+            net.minecraft.nbt.ListTag kept = new net.minecraft.nbt.ListTag();
+            keptShields.forEach(entry -> kept.add(entry.copy()));
+            tag.put(KEPT_ION_SHIELDS, kept);
+        }
     }
 
     @Override
@@ -198,6 +206,14 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
         if (tag.hasUUID(ID)) {
             id = tag.getUUID(ID);
         }
-        ionShield = ItemStack.parseOptional(registries, tag.getCompound(ION_SHIELD));
+        // Read strictly: a shield that can't be read whole waits as saved, and one put in meanwhile keeps the slot.
+        java.util.List<CompoundTag> saved = new java.util.ArrayList<>();
+        if (tag.contains(ION_SHIELD, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            saved.add(tag.getCompound(ION_SHIELD));
+        }
+        saved.addAll(com.voidreclaimer.registry.SavedStacks.entries(tag.getList(KEPT_ION_SHIELDS, net.minecraft.nbt.Tag.TAG_COMPOUND)));
+        net.minecraft.core.NonNullList<ItemStack> slot = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+        keptShields = com.voidreclaimer.registry.SavedStacks.fill(saved, slot, entry -> 0, entry -> entry, registries, "An Uplink Seat's ion shield");
+        ionShield = slot.get(0);
     }
 }

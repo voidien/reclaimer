@@ -31,6 +31,7 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     private static final String ID = "relay_id";
     private static final String ENERGY = "energy";
     private static final String ION_SHIELD = "ion_shield";
+    private static final String KEPT_ION_SHIELDS = "kept_ion_shields";
     private static final int NOTE_TICKS = 20;
 
     private final IEnergyStorage energy = new Energy();
@@ -43,6 +44,8 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     /** On a client, the relays in this dimension as the server said: the list is the server's. */
     private int sentRelays;
     private ItemStack ionShield = ItemStack.EMPTY;
+    /** Saved ion shields that can't be read whole (a mod gone), or had no room, as saved: written back, never dropped (extensibility rule 9). */
+    private java.util.List<CompoundTag> keptShields = java.util.List.of();
 
     public RelayBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RELAY.get(), pos, state);
@@ -205,6 +208,11 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         if (!ionShield.isEmpty()) {
             tag.put(ION_SHIELD, ionShield.save(registries));
         }
+        if (!keptShields.isEmpty()) {
+            net.minecraft.nbt.ListTag kept = new net.minecraft.nbt.ListTag();
+            keptShields.forEach(entry -> kept.add(entry.copy()));
+            tag.put(KEPT_ION_SHIELDS, kept);
+        }
     }
 
     @Override
@@ -217,7 +225,15 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         // Only the client is sent this (getUpdateTag); a save has none.
         sentRange = tag.getDouble("range");
         sentRelays = tag.getInt("relays");
-        ionShield = ItemStack.parseOptional(registries, tag.getCompound(ION_SHIELD));
+        // Read strictly: a shield that can't be read whole waits as saved, and one put in meanwhile keeps the slot.
+        java.util.List<CompoundTag> saved = new java.util.ArrayList<>();
+        if (tag.contains(ION_SHIELD, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            saved.add(tag.getCompound(ION_SHIELD));
+        }
+        saved.addAll(com.voidreclaimer.registry.SavedStacks.entries(tag.getList(KEPT_ION_SHIELDS, net.minecraft.nbt.Tag.TAG_COMPOUND)));
+        net.minecraft.core.NonNullList<ItemStack> slot = net.minecraft.core.NonNullList.withSize(1, ItemStack.EMPTY);
+        keptShields = com.voidreclaimer.registry.SavedStacks.fill(saved, slot, entry -> 0, entry -> entry, registries, "A Link Relay's ion shield");
+        ionShield = slot.get(0);
     }
 
     /** Takes energy up to the configured buffer; gives none back. */

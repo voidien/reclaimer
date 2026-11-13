@@ -1,6 +1,7 @@
 package com.voidreclaimer.station;
 
 import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.registry.SavedStacks;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -8,7 +9,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +41,9 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.station";
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+    /** Saved slots that can't be read whole (a mod gone), as saved, plain slots' and later slots' apart: written back where they came from. */
+    private java.util.List<CompoundTag> keptPlain = java.util.List.of();
+    private java.util.List<CompoundTag> keptMore = java.util.List.of();
     private UUID id = UUID.randomUUID();
     @Nullable
     private UUID owner;
@@ -254,15 +257,11 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag, items, registries);
-        net.minecraft.nbt.ListTag more = tag.getList(MORE_ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND);
-        for (int index = 0; index < more.size(); index++) {
-            CompoundTag entry = more.getCompound(index);
-            int slot = entry.getInt("slot");
-            if (slot >= PLAIN_SLOTS && slot < SLOTS) {
-                items.set(slot, ItemStack.parse(registries, entry.getCompound("item")).orElse(ItemStack.EMPTY));
-            }
-        }
+        // Read strictly: a stack that can't be read whole is kept as saved and written back, never dropped (extensibility rule 9).
+        keptPlain = SavedStacks.loadItems(tag, items.subList(0, PLAIN_SLOTS), registries, "A Station Core");
+        keptMore = SavedStacks.fill(SavedStacks.entries(tag.getList(MORE_ITEMS, net.minecraft.nbt.Tag.TAG_COMPOUND)),
+                items.subList(PLAIN_SLOTS, SLOTS), entry -> entry.getInt("slot") - PLAIN_SLOTS, entry -> entry.getCompound("item"), registries,
+                "A Station Core");
         // Saved under "id" before, which a chunk's save overwrites with the block entity's type: read it only where it survived.
         if (tag.hasUUID("station_id")) {
             id = tag.getUUID("station_id");
@@ -277,7 +276,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, plainSlots(), registries);
+        SavedStacks.saveItems(tag, plainSlots(), keptPlain, registries);
         net.minecraft.nbt.ListTag more = new net.minecraft.nbt.ListTag();
         for (int slot = PLAIN_SLOTS; slot < SLOTS; slot++) {
             ItemStack stack = items.get(slot);
@@ -288,6 +287,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
                 more.add(entry);
             }
         }
+        keptMore.forEach(entry -> more.add(entry.copy()));
         if (!more.isEmpty()) {
             tag.put(MORE_ITEMS, more);
         }

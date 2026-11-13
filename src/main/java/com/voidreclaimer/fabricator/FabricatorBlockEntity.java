@@ -6,6 +6,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.registry.SavedStacks;
 import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +88,11 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * auto-crafting.
      */
     private final net.minecraft.core.NonNullList<ItemStack> pattern = net.minecraft.core.NonNullList.withSize(PATTERN_SLOTS, ItemStack.EMPTY);
+    /**
+     * The pattern's saved ghosts that can't be read whole (a mod gone), as saved, each with its {@code Slot}: written back until that cell is
+     * laid again or emptied. While any is kept the pattern runs no recipe, which would be another one with that cell empty.
+     */
+    private final List<CompoundTag> keptPattern = new ArrayList<>();
     private final IItemHandler takeOnly = new TakeOnly();
     /** What the client was last sent for the goggles, so an unchanged Fabricator sends nothing. */
     private int sent = -1;
@@ -139,8 +145,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     public void setPattern(int slot, ItemStack stack) {
         if (slot == -1) {
             java.util.Collections.fill(pattern, ItemStack.EMPTY);
+            keptPattern.clear();
         } else if (slot >= 0 && slot < PATTERN_SLOTS) {
             pattern.set(slot, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+            keptPattern.removeIf(kept -> (kept.getByte("Slot") & 255) == slot);
         } else {
             return;
         }
@@ -151,7 +159,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** The crafting recipe the pattern lays out, if the Fabricator runs it, or null. */
     @javax.annotation.Nullable
     public net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> patternRecipe() {
-        return patternRecipe(level, pattern);
+        return keptPattern.isEmpty() ? patternRecipe(level, pattern) : null;
     }
 
     /** The crafting recipe a 3 x 3 {@code pattern} lays out in {@code level}, if the Fabricator runs it, or null. */
@@ -443,7 +451,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         tag.put(OUTPUT, output.serializeNBT(registries));
         tag.putInt(ENERGY, stored);
         CompoundTag laid = new CompoundTag();
-        net.minecraft.world.ContainerHelper.saveAllItems(laid, pattern, registries);
+        SavedStacks.saveItems(laid, pattern, keptPattern, registries);
         tag.put(PATTERN, laid);
         tag.put(JOBS, savedJobs(registries, false));
         if (!unreadOutput.isEmpty()) {
@@ -484,7 +492,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         unreadSeen = Math.max(0, tag.getInt(UNREAD_HELD));
         stored = Math.max(0, tag.getInt(ENERGY));
         java.util.Collections.fill(pattern, ItemStack.EMPTY);
-        net.minecraft.world.ContainerHelper.loadAllItems(tag.getCompound(PATTERN), pattern, registries);
+        keptPattern.clear();
+        keptPattern.addAll(SavedStacks.loadItems(tag.getCompound(PATTERN), pattern, registries, "A Fabricator's pattern"));
         jobs.clear();
         unreadJobs.clear();
         roomChanged = true;
@@ -539,7 +548,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * of it, which would lose that part for good; it is kept as saved instead, the one rule {@link ModCodecs#keepingUnread} follows too.
      */
     private static java.util.Optional<ItemStack> readWhole(HolderLookup.Provider registries, Tag item) {
-        return ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), item).result();
+        return SavedStacks.readWhole(registries, item);
     }
 
     private final class Energy implements net.neoforged.neoforge.energy.IEnergyStorage {

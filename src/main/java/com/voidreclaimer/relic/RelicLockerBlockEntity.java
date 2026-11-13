@@ -1,6 +1,7 @@
 package com.voidreclaimer.relic;
 
 import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.registry.SavedStacks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -8,7 +9,6 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
     private static final int SLOTS = 18;
     private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+    /** Saved stacks that can't be read whole (a mod gone), as saved: written back, never dropped (extensibility rule 9). */
+    private java.util.List<CompoundTag> kept = java.util.List.of();
 
     public RelicLockerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RELIC_LOCKER.get(), pos, state);
@@ -75,7 +77,7 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (!trySaveLootTable(tag)) {
-            ContainerHelper.saveAllItems(tag, items, registries);
+            SavedStacks.saveItems(tag, items, kept, registries);
         }
     }
 
@@ -83,8 +85,9 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+        kept = java.util.List.of();
         if (!tryLoadLootTable(tag)) {
-            ContainerHelper.loadAllItems(tag, items, registries);
+            kept = SavedStacks.loadItems(tag, items, registries, "A Relic Locker");
         }
     }
 }

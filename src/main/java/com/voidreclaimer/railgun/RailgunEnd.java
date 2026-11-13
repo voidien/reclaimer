@@ -13,7 +13,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -47,6 +46,8 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
     };
     private final IEnergyStorage energy = new Energy();
     private int stored;
+    /** Saved stacks that can't be read whole (a mod gone), as saved: written back, never launched or dropped (extensibility rule 9). */
+    private java.util.List<CompoundTag> kept = java.util.List.of();
     /** On a client, what the goggles show as the server said: the client has neither the crate nor the link. */
     private String stateSeen = "";
     private int loadSeen;
@@ -151,7 +152,7 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt(ENERGY, stored);
-        ContainerHelper.saveAllItems(tag, crate.getItems(), registries);
+        com.voidreclaimer.registry.SavedStacks.saveItems(tag, crate.getItems(), kept, registries);
     }
 
     @Override
@@ -159,7 +160,7 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt(ENERGY));
         crate.clearContent();
-        ContainerHelper.loadAllItems(tag, crate.getItems(), registries);
+        kept = com.voidreclaimer.registry.SavedStacks.loadItems(tag, crate.getItems(), registries, "A Cargo Railgun's crate");
     }
 
     /** The goggles' word for what it is doing, the end of a {@code goggles.void_reclaimer} key: ready, or why not. Server side. */
