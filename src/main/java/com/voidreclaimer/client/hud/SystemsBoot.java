@@ -1,6 +1,6 @@
 package com.voidreclaimer.client.hud;
 
-import com.voidreclaimer.body.OnlineSystems;
+import com.voidreclaimer.api.body.SystemKind;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -74,8 +74,8 @@ public final class SystemsBoot {
      * the frame line; null for a sensor with none, such as an addon's, which gets no row.
      */
     @Nullable
-    public static String rowKey(OnlineSystems.Kind kind, String descriptionId, Predicate<String> exists) {
-        return logKey(onlineKey(descriptionId), kind == OnlineSystems.Kind.FRAME ? FRAME_LOG : null, exists);
+    public static String rowKey(SystemKind kind, String descriptionId, Predicate<String> exists) {
+        return logKey(onlineKey(descriptionId), kind == SystemKind.FRAME ? FRAME_LOG : null, exists);
     }
 
     /**
