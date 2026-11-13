@@ -854,6 +854,22 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A wired conduit is the plate's block entity, so it is the same peripheral: it reads its power as a plate does. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theWiredConduitIsAPeripheralToo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_340, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.WiredPlatePeripheral();
+            var conduit = place(level, pos, ModBlocks.WIRED_CONDUIT.get(), com.voidreclaimer.hull.WiredPlateBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Wired conduit", "getEnergy", "getEnergyCapacity", "getEnergyPerStep");
+            conduit.energy().receiveEnergy(120, false);
+            helper.assertTrue(lua.getEnergy(conduit) == 120, "its energy reads " + lua.getEnergy(conduit));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** The Fabricator reads its queue and its output; a job queued by a player shows with its recipe and progress. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theFabricatorIsAPeripheral(GameTestHelper helper) {

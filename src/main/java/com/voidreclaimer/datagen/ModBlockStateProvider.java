@@ -35,6 +35,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.AIRSHIP_ENVELOPE.get(), cubeAll(ModBlocks.AIRSHIP_ENVELOPE.get()));
         simpleBlockWithItem(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()));
         simpleBlockWithItem(ModBlocks.WIRED_HULL_PLATE.get(), cubeAll(ModBlocks.WIRED_HULL_PLATE.get()));
+        wiredConduit();
         var bioEngine = models().cubeBottomTop("bio_engine", modLoc("block/bio_engine_side"), modLoc("block/bio_engine_back"), modLoc("block/bio_engine_nozzle"));
         directionalBlock(ModBlocks.BIO_ENGINE.get(), bioEngine);
         simpleBlockItem(ModBlocks.BIO_ENGINE.get(), bioEngine);
@@ -313,6 +314,40 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     }
                 })
                 .end();
+    }
+
+    /**
+     * The wired conduit: a post in the middle and an arm toward each side the block says it joins (the north arm turned to every side).
+     * The item is the post with an arm either side.
+     */
+    private void wiredConduit() {
+        var texture = modLoc("block/wired_conduit");
+        var core = conduitModel("wired_conduit_core", texture, new int[] {5, 5, 5, 11, 11, 11});
+        var arm = conduitModel("wired_conduit_arm", texture, new int[] {5, 5, 0, 11, 11, 5});
+        var builder = getMultipartBuilder(ModBlocks.WIRED_CONDUIT.get());
+        builder.part().modelFile(core).addModel().end();
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            // A model that points north, turned as the dispenser's blockstate turns it.
+            int x = side == net.minecraft.core.Direction.UP ? 270 : side == net.minecraft.core.Direction.DOWN ? 90 : 0;
+            int y = switch (side) {
+                case EAST -> 90;
+                case SOUTH -> 180;
+                case WEST -> 270;
+                default -> 0;
+            };
+            builder.part().modelFile(arm).rotationX(x).rotationY(y).addModel().condition(com.voidreclaimer.hull.WiredConduitBlock.side(side), true).end();
+        }
+        simpleBlockItem(ModBlocks.WIRED_CONDUIT.get(), conduitModel("wired_conduit_item", texture,
+                new int[] {5, 5, 5, 11, 11, 11}, new int[] {5, 5, 0, 11, 11, 5}, new int[] {5, 5, 11, 11, 11, 16}));
+    }
+
+    /** A model of boxes ({@code from x, y, z, to x, y, z}) all in one texture. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder conduitModel(String name, net.minecraft.resources.ResourceLocation texture, int[]... boxes) {
+        var model = models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", texture).texture("all", texture);
+        for (int[] box : boxes) {
+            model.element().from(box[0], box[1], box[2]).to(box[3], box[4], box[5]).allFaces((direction, face) -> face.texture("#all")).end();
+        }
+        return model;
     }
 
     /** The portal pane: a thin translucent plate, one model per width axis. */

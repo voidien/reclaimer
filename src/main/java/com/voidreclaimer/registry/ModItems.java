@@ -332,6 +332,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> IRIS_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.IRIS_HATCH);
     public static final DeferredItem<BlockItem> HULL_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_LAMP);
     public static final DeferredItem<BlockItem> WIRED_HULL_PLATE = ITEMS.registerSimpleBlockItem(ModBlocks.WIRED_HULL_PLATE);
+    public static final DeferredItem<BlockItem> WIRED_CONDUIT = ITEMS.registerSimpleBlockItem(ModBlocks.WIRED_CONDUIT);
     public static final DeferredItem<BlockItem> LIGHT_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_STRIP);
 
     /** Every hull plating block's item, by block id: each grade's block, slab and stairs. */

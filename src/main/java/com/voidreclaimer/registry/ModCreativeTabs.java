@@ -167,6 +167,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.IRIS_HATCH.get());
                 output.accept(ModItems.HULL_LAMP.get());
                 output.accept(ModItems.WIRED_HULL_PLATE.get());
+                output.accept(ModItems.WIRED_CONDUIT.get());
                 output.accept(ModItems.LIGHT_STRIP.get());
                 output.accept(ModItems.RICH_ASTEROID_SILICATE.get());
                 output.accept(ModItems.RICH_ASTEROID_ICE.get());
