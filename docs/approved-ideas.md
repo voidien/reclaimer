@@ -14,7 +14,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Debug tools
 
-- (i019) **A "lookup trap" debug tool:** a test-only mixin that logs who makes the chunk lookup remember Sable's empty chunk, with the caller. In one passing run it found `HelmSeat.follow` and Create Propulsion's raycast, with no failure needed.
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
 - (i192) (The `fabricator unreadable` command is built, 2026-11-12.) Still open: `link census` counting what a Fabricator holds (it counts no block's contents yet, readable or not) and its unread entries; the strict rule for "can't be read" stated beside extensibility rule 9 in `CLAUDE.md`.
 - (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. Not built.
