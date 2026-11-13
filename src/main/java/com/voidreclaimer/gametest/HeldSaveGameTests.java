@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -128,6 +129,45 @@ public final class HeldSaveGameTests {
                             helper.assertTrue(!Holds.isHeld(copy) && !copy.hasData(ModAttachments.SAVED_HOLD),
                                     "the pig still waits for a removed ship: held " + Holds.isHeld(copy) + ", saved hold " + copy.hasData(ModAttachments.SAVED_HOLD));
                             copy.discard();
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A pig saved while held on a deck, and a block built on the deck where its feet were before it is loaded again: it is held again
+     * lifted out of the block, on top of it, not inside it where it would stay until it walked or was let go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_save_block")
+    public static void aSavedHeldPigIsLiftedOutOfABlockBuiltWhereItStood(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(317_000, 230, 21_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                Entity pig = spawnPig(space, deck, deck.local(1.5, 1.0, 1.5));
+                helper.runAfterDelay(60, () -> {
+                    Hold before = Holds.of(pig);
+                    helper.assertTrue(before != null && before.grounded, "the pig was not standing held on the deck before it saved");
+                    Vec3 feet = before.feet;
+                    Entity copy = reload(space, pig);
+                    BlockPos built = BlockPos.containing(feet.x, feet.y + 0.01, feet.z);
+                    space.setBlock(built, Blocks.STONE.defaultBlockState(), 3);
+                    helper.runAfterDelay(3, () -> {
+                        space.addFreshEntity(copy);
+                        helper.runAfterDelay(10, () -> {
+                            Hold hold = Holds.of(copy);
+                            String facts = String.format(Locale.ROOT, "held %s, feet %s (saved %s), the block built at %s",
+                                    hold != null, hold == null ? null : hold.feet, feet, built);
+                            helper.assertTrue(hold != null, "the loaded pig was not held again: " + facts);
+                            helper.assertTrue(hold.feet.y >= built.getY() + 1.0 - 0.02, "the loaded pig was left inside the block built where it stood: " + facts);
+                            Holds.release(copy);
+                            copy.discard();
+                            deck.remove(space);
                             helper.succeed();
                         });
                     });
