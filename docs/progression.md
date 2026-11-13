@@ -73,7 +73,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Done |
 | The Mech | Make Expansion a requirement of Starship | Done |
 | Launch Controller | Move it to Starship | Done |
-| Monolith log gate | Remove it | Open (2026-11-04): which gate? Nothing in the code or the docs names one, so it waits for the owner |
+| Monolith log gate | Remove it | Done: no such gate exists in the code or the docs (checked 2026-11-04 and again 2026-11-13), so there is nothing to remove |
 | Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Done |
 | Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Open: tier 1 has no unlock yet, and tier 4's part |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Done: `#void_reclaimer:pylon_drivers` |
@@ -92,7 +92,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 - **Place 10 blocks:** why are players building? Scaffold is the only block so far, and there's no reason to build yet. Answered above: a first base.
 
 ## Proposed build order
-Proposed to the owner on 2026-11-02, and not started: it waits for their go.
+Proposed to the owner on 2026-11-02 and approved; steps 1, 2 and 4 are built (the table above says what of each). Step 3, the Fabricator as a storage system, is step 5 of the build order (`docs/design/plans.md`, "Build order").
 
 1. **Rule changes, no new blocks:** Diversified at two kinds, Expansion at 200 gathered of one kind, Starship requiring Expansion, the Launch Controller at Starship, no Monolith log gate, the two press routes as Basin compacting, the Packed Ice recipe, the portal at Dyson tier 2, the Cargo Railgun and Solar Core Mk III at tier 2, pylons checking for a Receiver, and the Pylon Stone route.
 2. **The blocks that open survival:** the Fabricator, starting with a crafting grid on body energy, then the heater, the sunlight block, new asteroid rock and ores, and Planks and logs in the Replicator.
