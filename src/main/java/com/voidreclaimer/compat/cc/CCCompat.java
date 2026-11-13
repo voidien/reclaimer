@@ -5,6 +5,7 @@ import java.util.List;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
  * CC: Tweaked integration (optional, like JEI). Every block of ours with state worth reading or an action worth taking
@@ -25,6 +26,13 @@ public final class CCCompat {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         if (isLoaded()) {
             Sources.registerCapabilities(event);
+        }
+    }
+
+    /** Our turtle upgrade types, in CC's own registry of them ({@code computercraft/turtle_upgrade/*.json} in our data names them). */
+    public static void registerUpgradeTypes(RegisterEvent event) {
+        if (isLoaded()) {
+            Sources.registerUpgradeTypes(event);
         }
     }
 
@@ -58,6 +66,10 @@ public final class CCCompat {
             // A data core and a log shard are disks to a disk drive (CC track, item 5): the logs the world has decoded of their kind, as files.
             event.registerItem(dan200.computercraft.api.media.MediaCapability.get(), (stack, context) -> ArchiveMedia.INSTANCE,
                     com.voidreclaimer.registry.ModItems.DATA_CORE.get(), com.voidreclaimer.registry.ModItems.DATA_SHARD.get());
+        }
+
+        static void registerUpgradeTypes(RegisterEvent event) {
+            event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("ore_prospector"), () -> ProspectorTurtleUpgrade.TYPE);
         }
 
         static void register() {
