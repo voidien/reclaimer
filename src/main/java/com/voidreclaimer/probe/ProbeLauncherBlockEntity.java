@@ -113,7 +113,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
             return switch (index) {
                 case ProbeMenu.ENERGY_PERCENT -> stored * 100 / Math.max(1, energyCapacity());
                 case ProbeMenu.SPEED -> Math.round(Math.abs(getSpeed()));
-                case ProbeMenu.RANGE -> (int) range();
+                case ProbeMenu.RANGE -> ProbeMath.slotRange(range());
                 case ProbeMenu.STATUS -> status();
                 case ProbeMenu.BLIND -> blind ? 1 : 0;
                 case ProbeMenu.COMPASS -> ProbeMath.compass(heading().x, heading().z);

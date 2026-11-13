@@ -59,7 +59,10 @@ public final class ConfigNames {
             Map.entry("shipBlocks", "Vessel blocks"),
             Map.entry("shipBlockRecipes", "Vessel block recipes"),
             Map.entry("shipFrameRange", "Vessel frame range"),
-            Map.entry("sweepFastShips", "Sweep fast vessels"));
+            Map.entry("sweepFastShips", "Sweep fast vessels"),
+            Map.entry("gforce", "G-force"),
+            Map.entry("heldLimit", "G-force held limit"),
+            Map.entry("instantLimit", "G-force limit at once"));
     /** Words a made name writes another way than in lower case. */
     private static final Map<String, String> WORDS = Map.of("fe", "FE", "rpm", "RPM", "hud", "HUD", "rcs", "RCS", "x", "X", "y", "Y", "z", "Z");
 

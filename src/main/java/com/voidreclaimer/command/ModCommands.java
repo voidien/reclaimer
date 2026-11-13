@@ -218,6 +218,20 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug gforce [entity]}: the G-force meter's reading, load and peak for one entity (G-force, step 2). */
+    private static int gforce(CommandSourceStack source, net.minecraft.world.entity.Entity entity) {
+        com.voidreclaimer.flight.GForceTrack track = com.voidreclaimer.flight.GForceMeter.track(entity);
+        String name = entity.getName().getString();
+        if (track == null) {
+            source.sendFailure(Component.literal(name + " feels no G-force: it is not alive and not in #void_reclaimer:feels_g_force"));
+            return 0;
+        }
+        track.lines(name, com.voidreclaimer.Config.GFORCE_HELD_LIMIT.get(), com.voidreclaimer.Config.GFORCE_INSTANT_LIMIT.get(),
+                        com.voidreclaimer.flight.GForce.share(com.voidreclaimer.Config.GFORCE_RISE_SECONDS.get()))
+                .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int sit(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         if (com.voidreclaimer.ship.HelmSeats.sitNearest(player, SIT_REACH)) {
             source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " is at a Helm"), false);
@@ -542,6 +556,10 @@ public final class ModCommands {
                                 .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> speedCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("gforce")
+                                .executes(ctx -> gforce(ctx.getSource(), ctx.getSource().getEntityOrException()))
+                                .then(Commands.argument("entity", EntityArgument.entity())
+                                        .executes(ctx -> gforce(ctx.getSource(), EntityArgument.getEntity(ctx, "entity")))))
                         .then(Commands.literal("shield")
                                 .executes(ctx -> shield(ctx.getSource(), null))
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
