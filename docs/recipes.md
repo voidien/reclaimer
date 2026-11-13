@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-186 rows, with the 16 envelope colours as one and shells at the default price. 93 open in survival today.
+187 rows, with the 16 envelope colours as one and shells at the default price. 94 open in survival today.
 
 ## Replicator
 
@@ -95,6 +95,7 @@ Gather 200 dust of one kind
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `iris_hatch` | Iris Hatch x4 | blocks | 6 / 2 / 0 / 2 | 30 s |  |  |  |
+| `survey_scanner` | Survey Scanner | blocks | 40 / 30 / 20 / 30 | 60 s |  |  |  |
 | `uplink_seat` | Uplink Seat | blocks | 40 / 30 / 20 / 40 | 60 s |  |  |  |
 | `mining_laser` | Mining Laser | modules | 50 / 40 / 30 / 40 | 120 s |  | 2 | Mech up |
 | `ore_prospector` | Ore Prospector | modules | 40 / 30 / 20 / 30 | 90 s |  | 1 |  |
