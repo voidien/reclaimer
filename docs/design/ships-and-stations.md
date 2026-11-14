@@ -209,7 +209,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
 15. **The railgun cargo network:** `fire()` exists; add the Catchers a gun can reach, choosing a target by name, and arrival events (with item 1), so scripts route cargo between stations.
 16. **Shells that run scripts (bigger, later):** a parked Remote Shell runs a script while the AI is elsewhere: fly to a point, use its tool, come back. A turtle that is a whole body, and the AI running copies of itself. It builds on the cortex spike (9).
 17. **A CC exhibit in the showcase world:** a computer, monitor, turtle and the sample programs running, a showcase of what scripting can do and a live test.
-18. **Create Display Link sources** for our blocks (not CC, the owner approved it with the list): readouts on Create's display boards for players without CC.
+18. **Create Display Link sources** for our blocks (not CC, the owner approved it with the list): readouts on Create's display boards for players without CC. **First part done, 2026-11-13:** the Device readout (`compat/create/DeviceDisplaySource`, tag `#void_reclaimer:display_readable`), name, energy and tank of any block that stores them; more sources (the Sky Sensor's cloud and weather, a machine's progress, the Helm's state) are separate steps, `docs/progress/cc-display-device.md`.
 
 Free already: CC speakers play our mod's sounds by id (`speaker.playSound("void_reclaimer:…")`).
 

@@ -1,11 +1,16 @@
 package com.voidreclaimer.datagen;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
@@ -113,5 +118,21 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.SCAFFOLD.get(), ModBlocks.TETHER_ANCHOR.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.BACKUP_CORE.get(),
                 ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get());
+        // What a Display Link can read as a device: each block of ours whose block entity registers a Forge Energy or a fluid capability
+        // (MachineSetup.registerCapabilities), and the Monolith's stone, which carries the Monolith's own.
+        List<Supplier<? extends BlockEntityType<?>>> stores = List.of(ModBlockEntities.STATION_ANCHOR, ModBlockEntities.PROBE_LAUNCHER,
+                ModBlockEntities.DATA_MONOLITH, ModBlockEntities.SHIELD_PYLON, ModBlockEntities.SPIRE, ModBlockEntities.ELECTROLYZER,
+                ModBlockEntities.CLOUD_SIPHON, ModBlockEntities.CHEMICAL_THRUSTER, ModBlockEntities.BIO_ENGINE, ModBlockEntities.ION_THRUSTER,
+                ModBlockEntities.RCS_THRUSTER, ModBlockEntities.GYROSCOPE, ModBlockEntities.RELAY, ModBlockEntities.GRAVITY_GENERATOR,
+                ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.CARGO_RAILGUN,
+                ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL,
+                ModBlockEntities.FABRICATOR);
+        ModBlocks.BLOCKS.getEntries().forEach(entry -> {
+            BlockState state = entry.get().defaultBlockState();
+            if (stores.stream().anyMatch(type -> type.get().isValid(state))) {
+                tag(ModBlocks.DISPLAY_READABLE).add(entry.get());
+            }
+        });
+        tag(ModBlocks.DISPLAY_READABLE).add(ModBlocks.MONOLITH_STONE.get());
     }
 }
