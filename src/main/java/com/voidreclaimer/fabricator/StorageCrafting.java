@@ -73,7 +73,7 @@ public final class StorageCrafting {
             ticks = recipe.ticks();
         } else {
             RecipeHolder<CraftingRecipe> holder = Fabricator.recipe(level, id);
-            boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING);
+            boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || ownerKnows(level, fabricator, id);
             fe = FabricatorRules.feCost(Config.FABRICATOR_ENERGY.get().floatValue(), Config.FABRICATOR_FE_PER_ENERGY.get());
             result = FabricatorRules.check(holder != null, known, queued, most, false, false, held(fabricator, fe), fe);
             Fabricator.Payment payment = result == FabricatorRules.Result.QUEUED ? Fabricator.plan(pool.stacks(), holder.value(), level) : null;
@@ -137,12 +137,25 @@ public final class StorageCrafting {
      * Whether a computer may use the pattern for recipe {@code id}: it has reached no milestone and learned no recipe, so one of ours
      * behind a milestone, and any crafting recipe in a world that limits crafting to known recipes, is out of its reach.
      */
-    private static boolean computerMay(ServerLevel level, ResourceLocation id) {
+    private static boolean computerMay(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
         RecipeHolder<FabricatingRecipe> own = Fabricator.fabricating(level, id);
         if (own != null) {
             return own.value().milestone().isEmpty();
         }
-        return !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING);
+        return !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || ownerKnows(level, fabricator, id);
+    }
+
+    /**
+     * Whether the player who placed the Fabricator is in the game and has learned crafting recipe {@code id}: what a computer's job may use
+     * in a world that limits crafting to known recipes (the owner's answer of 2026-11-14). Nobody placed it, or they are away: no.
+     */
+    private static boolean ownerKnows(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
+        java.util.Optional<java.util.UUID> owner = fabricator.owner();
+        if (owner.isEmpty() || level.getServer() == null) {
+            return false;
+        }
+        net.minecraft.server.level.ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner.get());
+        return player != null && player.getRecipeBook().contains(id);
     }
 
     private static List<ResourceLocation> savedRecipes(FabricatorBlockEntity fabricator) {
@@ -155,7 +168,7 @@ public final class StorageCrafting {
      * or the dust sources, which {@link #queueTree} asks.
      */
     public static TreeRecipes.Quote quoteTree(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation item, long count) {
-        return TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, id), pool(level, fabricator).stacks(), item, count);
+        return TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, fabricator, id), pool(level, fabricator).stacks(), item, count);
     }
 
     /**
@@ -166,7 +179,7 @@ public final class StorageCrafting {
      */
     public static Fabricator.TreeOutcome queueTree(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation item, long count) {
         PayPool pool = pool(level, fabricator);
-        TreeRecipes.Quote quote = TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, id), pool.stacks(), item, count);
+        TreeRecipes.Quote quote = TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, fabricator, id), pool.stacks(), item, count);
         if (quote instanceof TreeRecipes.Quote.Cannot cannot) {
             return new Fabricator.TreeOutcome.Cannot(cannot.why());
         }

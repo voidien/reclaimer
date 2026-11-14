@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The Fabricator: crafting in space, where there is no crafting table (the owner's answers of 2026-11-04). It runs vanilla crafting
@@ -58,6 +59,18 @@ public class FabricatorBlock extends BaseEntityBlock {
             player.openMenu(fabricator);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    /**
+     * Placed by a player, it remembers them: a computer's job uses the recipes they have learned when the world limits crafting. A fake
+     * player (a deployer's, a machine's) is no one's recipe book, so what it places has no owner.
+     */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && placer instanceof Player player && !(player instanceof FakePlayer) && level.getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator) {
+            fabricator.setOwner(player.getUUID());
+        }
     }
 
     /** Broken, it drops what it made and gives back what its jobs took: the work is lost, never the items. */
