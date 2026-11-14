@@ -34,5 +34,7 @@ class BlackHoleKindCodecTest {
         BlackHoleKind large = BuiltinBlackHoles.ALL.get(BuiltinBlackHoles.LARGE);
         assertTrue(small.radius() < medium.radius() && medium.radius() < large.radius());
         assertTrue(small.weight() > medium.weight() && medium.weight() > large.weight() && large.weight() > 0);
+        // The owner's weights of 2026-11-13 (Running page row n1113z-bh-weights): more medium ones.
+        assertEquals(java.util.List.of(55, 35, 10), java.util.List.of(small.weight(), medium.weight(), large.weight()));
     }
 }
