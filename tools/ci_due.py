@@ -2,6 +2,7 @@
 """Says whether this merge makes the full CI due, and moves HANDOFF.md's merge counter (owner, 2026-11-12).
 
     python3 tools/ci_due.py [--bump] [BASE]     BASE defaults to origin/main; the branch is HEAD
+    python3 tools/ci_due.py --land TREE HEAD [MAIN]     for tools/land.sh: the merge tree with the count made right
 
 The full set (tools/ci-local.sh) runs on main after every tenth merge that changes game code, and straight after one that
 touches saved data, chunk handling or a restart test. Tests, tools and docs alone do not count. Game code is src/main and
@@ -10,11 +11,19 @@ the merge changes game code (so running it twice counts once). It prints one lin
 match on the changed lines, so it names the file and the word: a person decides whether it is real. A codec field counts as saved data
 (`fieldOf`, `optionalFieldOf`): a codec-only change to a saved record (i186's job id, i004's hint times) has none of the NBT words,
 and on the last 100 merges these two words fired on 4, each a real save change.
+
+--land counts again at the landing. tools/ship.sh counts against main as it was when it merged main in, minutes before
+tools/land.sh lands. A branch that landed between the two from the same main wrote the same "N+1" line, and git merges two
+identical changes cleanly, so the second landing came out one short (824ce6dc and 7a4cd620 both wrote 9 on 2026-11-14, when
+the true count was 10). So the count in the merge is main's at the landing plus this branch's own step (its counter less
+its merge base's). It prints the tree to merge on the first line and, when the count changed, the line to say on the second.
 """
+import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 EVERY = 10
 COUNTER = re.compile(r"Code merges since: (\d+)\.")
@@ -29,14 +38,14 @@ STORED = re.compile(r"\b(SavedData|saveAdditional|loadAdditional|AttachmentType)
 CHUNKS = re.compile(r"\b(TicketType|ForcedChunk|setChunkForced|addRegionTicket|removeRegionTicket|LevelChunk|ChunkAccess|ChunkMap)\b")
 
 
-def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+def git(*args, env=None, given=None):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True, env=env, input=given).stdout
 
 
-def hits(base):
+def hits(base, head="HEAD"):
     """(file, word) for the first saved-data or chunk word in each changed game-code file."""
     out, file, seen = [], None, set()
-    for line in git("diff", "--no-renames", "-U0", base, "HEAD", "--", "src/main").splitlines():
+    for line in git("diff", "--no-renames", "-U0", base, head, "--", "src/main").splitlines():
         if line.startswith("+++ ") or line.startswith("--- "):
             name = line[6:] if line[4:6] in ("a/", "b/") else None
             if name:
@@ -70,7 +79,50 @@ def decide(files, found, count):
     return f"Full CI: not due: {after} of {EVERY} game-code merges, no saved-data, chunk or restart-test change.", True, after
 
 
+def count_in(rev):
+    """The counter in HANDOFF.md at rev (a commit or a tree), or None."""
+    try:
+        found = COUNTER.search(git("show", f"{rev}:HANDOFF.md"))
+    except subprocess.CalledProcessError:
+        return None
+    return int(found.group(1)) if found else None
+
+
+def land(tree, head, main):
+    """The tree to merge and the line to say (None when the merge already had the right count)."""
+    base = git("merge-base", main, head).strip()
+    before, mine, now, merged = (count_in(rev) for rev in (base, head, main, tree))
+    # A branch that did not move the count (or set it back to 0 after a full CI) is merged as git merged it.
+    if None in (before, mine, now, merged) or mine <= before:
+        return tree, None
+    want = now + (mine - before)
+    if merged == want:
+        return tree, None
+    text = git("show", f"{tree}:HANDOFF.md")
+    found = COUNTER.search(text)
+    blob = git("hash-object", "-w", "--stdin", given=text[:found.start()] + f"Code merges since: {want}." + text[found.end():]).strip()
+    mode = git("ls-tree", tree, "HANDOFF.md").split()[0]
+    # A throwaway index, so no worktree or real index is touched.
+    with tempfile.TemporaryDirectory() as scratch:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(scratch, "index"))
+        git("read-tree", tree, env=env)
+        git("update-index", "--cacheinfo", f"{mode},{blob},HANDOFF.md", env=env)
+        tree = git("write-tree", env=env).strip()
+    files = [f for f in git("diff", "--name-only", "--no-renames", base, head).splitlines() if f]
+    line = decide(files, hits(base, head), now)[0]
+    return tree, f"{line} Counted again at the landing: main moved to {now} during the checks, so {merged} became {want}."
+
+
 def main(argv):
+    if argv[:1] == ["--land"]:
+        if len(argv) not in (3, 4):
+            print("usage: tools/ci_due.py --land TREE HEAD [MAIN]", file=sys.stderr)
+            return 2
+        tree, line = land(argv[1], argv[2], argv[3] if len(argv) == 4 else "origin/main")
+        print(tree)
+        if line:
+            print(line)
+        return 0
     bump = "--bump" in argv
     rest = [a for a in argv if a != "--bump"]
     base = rest[0] if rest else "origin/main"

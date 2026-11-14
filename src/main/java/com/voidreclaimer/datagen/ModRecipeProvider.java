@@ -195,6 +195,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "heater", ModItems.HEATER.get(), 1, DustCost.of(20, 15, 5, 20), 45, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         // Crafting in space, where there is no crafting table: First Dust for a small price (the owner's answers of 2026-11-04). Placeholder price.
         replicator(output, "fabricator", ModItems.FABRICATOR.get(), 1, DustCost.of(30, 20, 0, 0), 30, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
+        replicator(output, "dust_tank", ModItems.DUST_TANK.get(), 1, DustCost.of(25, 15, 0, 0), 30, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), Take.none().circuits(1), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
         // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.

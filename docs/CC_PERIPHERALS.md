@@ -620,7 +620,7 @@ Read-only: ice and fuel go in through funnels and hoppers.
 | `getBurnTicks()` | ticks left on the piece of fuel burning now |
 
 ## Fabricator (`FabricatorPeripheral`)
-A computer reads the queue and the output, can cancel a job, and queues one itself, paid from the containers touching the Fabricator (its storage links: a chest, a barrel, a Create vault, another Fabricator's output). It has no body, so a job it queues takes no dust, needs no milestone and costs no body energy (Forge Energy only makes it faster, as for any job); a recipe that needs one of those is refused. A world that limits crafting to known recipes (`doLimitedCrafting`) locks it out of crafting recipes, since a computer has learned none. Addons are asked about a computer's job as about a player's (`FabricatorJobQueuedEvent`, with NeoForge's fake player), and a job it queues has no owner. What a job makes leaves through pipes and funnels. Standing orders (`setStock`) make the Fabricator queue such jobs itself, to keep a stock in the storage: its auto-crafting.
+A computer reads the queue and the output, can cancel a job, and queues one itself, paid from the containers touching the Fabricator (its storage links: a chest, a barrel, a Create vault, another Fabricator's output). It has no body, so a job it queues needs no milestone and costs no body energy (Forge Energy only makes it faster, as for any job); a recipe that needs a milestone is refused. A recipe that takes dust is paid from the dust sources touching the Fabricator, or aboard its ship (a Dust Tank): `missing_dust` when they hold too little, and a cancel puts the dust back into the first with room for all of it. A world that limits crafting to known recipes (`doLimitedCrafting`) locks it out of crafting recipes, since a computer has learned none. Addons are asked about a computer's job as about a player's (`FabricatorJobQueuedEvent`, with NeoForge's fake player), and a job it queues has no owner. What a job makes leaves through pipes and funnels. Standing orders (`setStock`) make the Fabricator queue such jobs itself, to keep a stock in the storage: its auto-crafting.
 
 A recipe is named by its id: `minecraft:stick`, or just `stick` for a vanilla one; our own are `void_reclaimer:...`. A reason is one of `not_a_recipe`, `locked`, `queue_full`, `missing_dust`, `missing_items` or `refused` (an addon stopped it).
 
@@ -633,7 +633,7 @@ Standing orders have two limits to know. Two orders for recipes that undo each o
 | `getPayMode()`, `setPayMode(mode)` | where a job's items are paid from: `both` (the storage first, then a body: the default), `storage` or `body`. A computer's own jobs are paid from the storage alone, so `body` leaves it nothing to pay from |
 | `getOutputMode()`, `setOutputMode(mode)` | where what a job makes goes: `slots` (its nine output slots: the default) or `storage` (every few ticks the slots are emptied into the storage touching it, or aboard its ship; they fill only when that has no room) |
 | `getOutput()` | its nine output slots: slot number to `{name, count}`, empty slots left out |
-| `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them) and puts what it took into the output, as a computer has no body to give it back to; `false`, with nothing changed, when that wouldn't fit or the job took dust (only its owner cancels that one). An index with no job raises an error |
+| `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them) and puts what it took into the output, as a computer has no body to give it back to; `false`, with nothing changed, when that wouldn't fit or the job took dust from a body (only its owner cancels that one); a job paid from dust sources has its dust put back into the first with room for all of it, and is refused when none has. An index with no job raises an error |
 | `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
 | `craft(recipe, count)` | queues `count` jobs (1 when left out, at least 1) of the recipe, paying from the storage touching it. Returns how many it queued, and, when that is fewer than asked, why it stopped (a reason above). Nothing is paid for a job it did not queue |
 | `canCraft(recipe)` | `true` when `craft` would queue it now, else `false` and the reason; nothing is paid and addons are not asked |
@@ -654,6 +654,15 @@ Events, after `listen()`:
 | Event | Values after the block's name | When |
 |---|---|---|
 | `vr_fabricator_done` | the recipe's id; what went into the output, a list of `{name, count}` | a job finishes and its items are in the output |
+
+## Dust Tank (`DustTankPeripheral`)
+Read-only: dust goes in and out by hand, or to a Fabricator.
+
+| Function | Returns |
+|---|---|
+| `getDust()` | what it holds: dust kind id to amount (`void_reclaimer:metallic = 12.5`), kinds it holds none of left out |
+| `getTotal()` | all it holds, every kind together |
+| `getCapacity()` | the most it holds of each kind (`dust.tankCapacity`) |
 
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.

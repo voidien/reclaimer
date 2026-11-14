@@ -46,6 +46,8 @@ public final class MachineSetup {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(com.voidreclaimer.api.dust.DustSources.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DUST_TANK.get(),
+                (entity, side) -> entity.dustSource());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.PROBE_LAUNCHER.get(),

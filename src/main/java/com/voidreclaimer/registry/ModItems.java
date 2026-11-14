@@ -263,6 +263,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CHARGING_PAD = ITEMS.registerSimpleBlockItem(ModBlocks.CHARGING_PAD);
     public static final DeferredItem<BlockItem> HEATER = ITEMS.registerSimpleBlockItem(ModBlocks.HEATER);
     public static final DeferredItem<BlockItem> FABRICATOR = ITEMS.registerSimpleBlockItem(ModBlocks.FABRICATOR);
+    public static final DeferredItem<BlockItem> DUST_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.DUST_TANK);
     public static final DeferredItem<BlockItem> CARGO_RAILGUN = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_RAILGUN);
     public static final DeferredItem<BlockItem> RAILGUN_CATCHER = ITEMS.registerSimpleBlockItem(ModBlocks.RAILGUN_CATCHER);
     public static final DeferredItem<com.voidreclaimer.railgun.SensorCardItem> SENSOR_CARD = ITEMS.registerItem("sensor_card",

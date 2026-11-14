@@ -67,6 +67,23 @@ expect "a refused push" 1 tools/land.sh refused
 [ "$(main)" = "$before" ] || fail "a refused push changed main"
 rm "$dir/forge.git/hooks/pre-receive"
 
+# Two branches that counted the full CI's merges from the same main both say 4: the second to land is counted again, as 5.
+cp "$here/ci_due.py" tools/ci_due.py
+g add -A && g commit -q -m "the counter tool" && git push -q origin HEAD:main
+git checkout -q -b count-base origin/main; echo "Code merges since: 3." > HANDOFF.md; g add -A; g commit -qm three
+git rev-parse HEAD >> "$list"
+expect "the counter's base" 0 tools/land.sh count-base
+git checkout -q -b count-one origin/main; mkdir -p src/main; echo a > src/main/A.java; echo "Code merges since: 4." > HANDOFF.md
+g add -A; g commit -qm one; git rev-parse HEAD >> "$list"
+git checkout -q -b count-two origin/main; mkdir -p src/main; echo b > src/main/B.java; echo "Code merges since: 4." > HANDOFF.md
+g add -A; g commit -qm two; git rev-parse HEAD >> "$list"
+expect "the first counted branch" 0 tools/land.sh count-one
+out=$(tools/land.sh count-two 2>&1) || fail "the second counted branch: $out"
+[ "$(git --git-dir="$dir/forge.git" show main:HANDOFF.md)" = "Code merges since: 5." ] || fail "the second landing is counted again"
+git --git-dir="$dir/forge.git" show main:src/main/A.java >/dev/null 2>&1 || fail "the recounted merge lost the first branch"
+git --git-dir="$dir/forge.git" show main:src/main/B.java >/dev/null 2>&1 || fail "the recounted merge lost its own branch"
+grep -q "so 4 became 5" <<< "$out" || fail "the landing says the count again: $out"
+
 git remote set-url origin "$dir/missing.git"
 expect "no origin" 4 tools/land.sh refused
 echo "ok land.sh"

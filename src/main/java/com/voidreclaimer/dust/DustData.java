@@ -107,7 +107,7 @@ public record DustData(Map<ResourceLocation, Float> amounts) implements DustView
     static Map<ResourceLocation, Float> normalize(Map<ResourceLocation, Float> amounts) {
         Map<ResourceLocation, Float> sorted = new TreeMap<>();
         amounts.forEach((kind, amount) -> {
-            if (amount != null && amount > 0f) {
+            if (amount != null && amount > 0f && Float.isFinite(amount)) {
                 sorted.put(kind, amount);
             }
         });
