@@ -60,6 +60,14 @@ public class FabricatorMenu extends AbstractContainerMenu {
     private List<ItemStack> sent;
     /** On the client: what the server last said the storage holds. */
     private List<ItemStack> storage = List.of();
+    /** On the server: whether the player has the screen's Storage tab open, so the storage's contents are sent to them and a shift-click puts into it. */
+    private boolean viewing;
+    /** On the server: ticks until the Storage tab's view is looked at again, and what the player was last sent. */
+    private int viewIn;
+    @javax.annotation.Nullable
+    private StorageView.View sentView;
+    /** On the client: what the server last said the storage holds, merged by item and data, for the Storage tab. */
+    private StorageView.View view = StorageView.View.EMPTY;
 
     /** On the client: the slots and numbers arrive from the server. */
     public FabricatorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
@@ -128,6 +136,53 @@ public class FabricatorMenu extends AbstractContainerMenu {
         this.storage = List.copyOf(stacks);
     }
 
+    /** On the client: every item the storage holds with its count, for the Storage tab. */
+    public StorageView.View view() {
+        return view;
+    }
+
+    /** Takes what the server said the storage holds, for the Storage tab. */
+    public void setView(StorageView.View view) {
+        this.view = view;
+    }
+
+    /** On the server: whether the player has the Storage tab open. */
+    public boolean viewing() {
+        return viewing;
+    }
+
+    /** On the server: the player opened or closed the Storage tab. Opening has the view sent at once. */
+    public void setViewing(boolean on) {
+        viewing = on;
+        refreshView();
+        if (!on) {
+            sentView = null;
+        }
+    }
+
+    /** On the server: send the view again at the next chance, as something has just been taken from the storage or put into it. */
+    public void refreshView() {
+        viewIn = 0;
+    }
+
+    /**
+     * On the server: the view of the storage to tell the player of now, or null when the tab is closed, it is not time (every
+     * {@link #STORAGE_TICKS} ticks, the first time at once) or it has not changed since they were last told.
+     */
+    @javax.annotation.Nullable
+    public StorageView.View viewUpdate() {
+        if (fabricator == null || fabricator.getLevel() == null || !viewing || viewIn-- > 0) {
+            return null;
+        }
+        viewIn = STORAGE_TICKS - 1;
+        StorageView.View now = StorageLinks.view(fabricator.getLevel(), pos);
+        if (sentView != null && sentView.sameAs(now)) {
+            return null;
+        }
+        sentView = now;
+        return now;
+    }
+
     /**
      * On the server: the storage to tell the player of now, or null when it is not time (it is looked at every {@link #STORAGE_TICKS}
      * ticks, the first time at once) or it has not changed since they were last told.
@@ -154,6 +209,10 @@ public class FabricatorMenu extends AbstractContainerMenu {
             if (update != null) {
                 PacketDistributor.sendToPlayer(viewer, new com.voidreclaimer.network.FabricatorStoragePayload(pos, update));
             }
+            StorageView.View shown = viewUpdate();
+            if (shown != null) {
+                PacketDistributor.sendToPlayer(viewer, new com.voidreclaimer.network.FabricatorStorageViewPayload(pos, shown));
+            }
         }
     }
 
@@ -161,12 +220,19 @@ public class FabricatorMenu extends AbstractContainerMenu {
         return data.get(index);
     }
 
-    /** A click with shift sends what was made to the inventory; nothing goes the other way. */
+    /**
+     * A click with shift sends what was made to the inventory; and from the inventory, while the Storage tab is open, a stack goes into
+     * the storage touching the Fabricator, as far as it has room (the owner's answer of 2026-11-14: put in by shift-click). Otherwise
+     * nothing goes the other way.
+     */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (index >= INVENTORY_START || !slot.hasItem()) {
+        if (!slot.hasItem()) {
             return ItemStack.EMPTY;
+        }
+        if (index >= INVENTORY_START) {
+            return viewing && fabricator != null && fabricator.getLevel() != null ? putIntoStorage(slot) : ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
@@ -179,6 +245,19 @@ public class FabricatorMenu extends AbstractContainerMenu {
             slot.setChanged();
         }
         slot.onTake(player, stack);
+        return original;
+    }
+
+    /** The slot's stack into the storage, as far as it has room: what it was when it moved, or nothing when none did. */
+    private ItemStack putIntoStorage(Slot slot) {
+        ItemStack original = slot.getItem().copy();
+        ItemStack left = StorageLinks.put(fabricator.getLevel(), pos, slot.getItem());
+        if (left.getCount() == original.getCount()) {
+            return ItemStack.EMPTY;
+        }
+        slot.setByPlayer(left.isEmpty() ? ItemStack.EMPTY : left);
+        slot.setChanged();
+        refreshView();
         return original;
     }
 
