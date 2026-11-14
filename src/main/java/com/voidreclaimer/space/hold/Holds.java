@@ -901,6 +901,19 @@ public final class Holds {
     }
 
     /**
+     * Lets {@code entity} go because its ship is removed for good this tick (a black hole's edge took it), before Sable removes it: as
+     * {@link #release}, and a hold of the rule's own posts its leaving, as one whose ship is gone does ({@link #lost}).
+     */
+    public static void shipGone(Entity entity) {
+        Hold hold = of(entity);
+        if (hold != null && hold.byRule) {
+            letGo(entity, hold);
+        } else {
+            release(entity);
+        }
+    }
+
+    /**
      * The middle of {@code entity} where it really is: for a held body, the middle of its box standing along its frame's up, not of the
      * world-upright box vanilla keeps, which on a ceiling sits in the ceiling.
      */

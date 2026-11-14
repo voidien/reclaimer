@@ -129,7 +129,8 @@ public final class BackupCores {
         return owner != null && list(owner).has(entry(level, core));
     }
 
-    static void onCoreRemoved(ServerLevel level, BlockPos pos, @Nullable UUID ownerId) {
+    /** Takes the core at {@code pos} off its owner's list, as its block goes: broken, or removed with its ship. */
+    public static void onCoreRemoved(ServerLevel level, BlockPos pos, @Nullable UUID ownerId) {
         ServerPlayer owner = online(level.getServer(), ownerId);
         if (owner != null) {
             store(owner, list(owner).without(at(level, pos)));

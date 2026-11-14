@@ -10,7 +10,10 @@ import net.neoforged.bus.api.ICancellableEvent;
  * Something crossed a black hole's edge, on the game bus and the server side, before the edge takes it: a body (the main one or a shell
  * being flown) is then killed by {@code void_reclaimer:black_hole}, which leaves no wreck ({@code #void_reclaimer:leaves_no_wreck}).
  * Fired each tick the entity is inside the edge, as well as the tick its path crosses it. Cancel it and the edge leaves it alone this
- * tick (an addon's shield, a scripted rescue); nothing else changes, so it is asked again the next tick while it is still inside.
+ * tick (an addon's shield, a scripted rescue); nothing else changes, so it is asked again the next tick while it is still inside. Also
+ * fired for each player aboard a vessel the edge takes ({@link ShipCrossedBlackHoleEvent}), wherever they are: cancelled, they are left
+ * where they were, with no ship. A body aboard a vessel (seated, standing or held in its frame) fires none for its own crossing: the
+ * vessel's decides.
  */
 public final class BlackHoleCrossedEvent extends Event implements ICancellableEvent {
     private final Entity entity;

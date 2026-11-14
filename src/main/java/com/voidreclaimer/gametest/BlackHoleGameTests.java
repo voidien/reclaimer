@@ -104,7 +104,7 @@ public final class BlackHoleGameTests {
 
     /**
      * A black hole pulls a vessel in its reach toward its middle, by GM over the distance squared (black holes Phase 2); one beyond its
-     * reach, and one inside its edge (what crosses the edge is the edge's), it leaves be. Three still decks by the black hole nearest spawn.
+     * reach it leaves be, and one inside its edge is the edge's: gone ({@code BlackHoleShips}). Three still decks by the black hole nearest spawn.
      * A batch of its own, so the mass test above never changes the black hole under it.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
@@ -124,6 +124,7 @@ public final class BlackHoleGameTests {
             ServerSubLevel pulled = deck(helper, space, near);
             ServerSubLevel beyond = deck(helper, space, far);
             ServerSubLevel within = deck(helper, space, inside);
+            within.setName("vr_test_edge_within");
             Vec3 from = centre(pulled);
             helper.runAfterDelay(20, () -> {
                 try {
@@ -138,7 +139,8 @@ public final class BlackHoleGameTests {
                     helper.assertTrue(Math.abs(speed.dot(toward) - expected) < 0.15 * expected && speed.subtract(toward.scale(speed.dot(toward))).length() < 0.05 * expected,
                             "a vessel in reach wasn't pulled as it should be: " + seen);
                     helper.assertTrue(speed(beyond).length() < 0.01, "a vessel beyond the reach was pulled: " + speed(beyond));
-                    helper.assertTrue(speed(within).length() < 0.01, "a vessel inside the edge was pulled: " + speed(within));
+                    // Removed on an unload too: the edge's own event says it was the edge.
+                    helper.assertTrue(within.isRemoved() && TestEventListeners.SHIPS_AT_EDGE.remove("vr_test_edge_within"), "a vessel inside the edge was left there");
                     helper.assertTrue(BlackHolePull.change(hole, hole.centre().add(out, 0, 0), 1.0).length() > 0, "the pull reads nothing in reach");
                     helper.succeed();
                 } finally {
