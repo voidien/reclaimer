@@ -1,5 +1,6 @@
 package com.voidreclaimer.compat.cc;
 
+import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.api.event.FabricatorJobFinishedEvent;
 import com.voidreclaimer.api.event.HelmAutopilotEndedEvent;
 import com.voidreclaimer.api.event.HelmPilotEvent;
@@ -106,6 +107,12 @@ public final class CCEventBridge {
      * ticks: docking moves the vessel's computer with its Helm, and CC starts a moved computer again. Ten seconds covers a startup.
      */
     public static final int DOCKED_END_HELD_TICKS = 200;
+
+    /**
+     * A black hole was found for the first time, told to every Helm of its level that a computer listens to, on a vessel or not: its
+     * middle's x, y and z, its kind's id, then how it was found ({@code BlackHoleFoundEvent}'s ways, such as {@code "void_reclaimer:reached"}).
+     */
+    public static final String BLACK_HOLE_FOUND = "vr_black_hole_found";
 
     /** A Docking Clamp docked a ship: the ship's name, or an empty string for one never named. */
     public static final String DOCKED = "vr_docked";
@@ -321,6 +328,15 @@ public final class CCEventBridge {
         if (event.getMovedTo() != null) {
             ListeningComputers.hold(event.getLevel(), event.getMovedTo(), DOCKED_END_HELD_TICKS, AUTOPILOT_DONE, event.getCommand(), event.getReason());
         }
+    }
+
+    /** To every listening Helm of the level, as a sector restored is to every Spire: a found black hole is the level's, not one Helm's. */
+    @SubscribeEvent
+    static void onBlackHoleFound(BlackHoleFoundEvent event) {
+        ServerLevel level = event.getLevel();
+        var centre = event.getCentre();
+        ListeningComputers.queueWhere(level, pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof HelmBlockEntity, BLACK_HOLE_FOUND,
+                centre.x, centre.y, centre.z, event.getKind().toString(), event.getHow().toString());
     }
 
     @SubscribeEvent

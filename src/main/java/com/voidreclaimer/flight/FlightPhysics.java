@@ -88,13 +88,26 @@ public final class FlightPhysics {
      * hold against (the owner's answer of 2026-11-13). The dampener brakes everything but the body's speed toward where the pull pulls
      * ({@link #fall}), so an idle body falls in faster and faster and only thrust gets it out: where the pull beats the thrust there is
      * no way back. Speed off that line, and speed away from the hole, it brakes as anywhere. The top speed caps the fall too, as it does
-     * a fall on Earth.
+     * a fall on Earth. No pull is weak enough to be held: see the next.
      */
     public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
                             double weight, Vec3 down, Vec3 wind, double side, Vec3 pull) {
+        return step(velocity, thrust, powered, dampener, stats, drag, weight, down, wind, side, pull, 0.0);
+    }
+
+    /**
+     * The same, with a weak pull held ({@link #holdsAgainst}, the owner's answer of 2026-11-14): a powered body whose dampener is on, under
+     * a pull weaker than {@code holdShare} of its thrust, is held against it as against a planet's weight. The thrusters spend the pull's
+     * worth of their thrust cancelling it and the dampener brakes every way, so an idle body stays where it is. A stronger pull, the
+     * dampener off or no power, and the body falls as in the step above.
+     */
+    public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
+                            double weight, Vec3 down, Vec3 wind, double side, Vec3 pull, double holdShare) {
         double startSpeed = velocity.length();
         double support = weightSupport(stats, weight, dampener, powered);
-        Vec3 fall = fall(velocity, pull);
+        boolean held = holdsAgainst(pull, stats, powered, dampener, holdShare);
+        double holding = held ? pull.length() : 0.0;
+        Vec3 fall = held ? Vec3.ZERO : fall(velocity, pull);
         velocity = velocity.subtract(fall);
         if (powered) {
             if (thrust.lengthSqr() > 1.0E-6) {
@@ -102,7 +115,7 @@ public final class FlightPhysics {
                 if (dampener) {
                     velocity = trimDrift(velocity, heading, stats.sideBrakeDeceleration());
                 }
-                double steering = stats.acceleration() + stats.sideAcceleration() * side - support;
+                double steering = stats.acceleration() + stats.sideAcceleration() * side - support - holding;
                 if (steering > 0.0) {
                     velocity = velocity.add(heading.scale(steering));
                 }
@@ -110,7 +123,7 @@ public final class FlightPhysics {
                 velocity = brake(velocity, stats.brakeDeceleration());
             }
         }
-        velocity = velocity.add(fall).add(pull);
+        velocity = velocity.add(fall).add(held ? Vec3.ZERO : pull);
         if (weight > 0.0) {
             velocity = velocity.add(down.scale(weight - support));
         }
@@ -128,6 +141,23 @@ public final class FlightPhysics {
             }
         }
         return capSpeed(velocity, stats.maxSpeed());
+    }
+
+    /**
+     * Whether the dampener holds a body against {@code pull} (blocks a tick, a tick): it is on and powered, and the pull is weaker than
+     * {@code holdShare} of the body's thrust ({@link FlightStats#acceleration}). A share of 0 holds against none.
+     */
+    public static boolean holdsAgainst(Vec3 pull, FlightStats stats, boolean powered, boolean dampener, double holdShare) {
+        double size = pull.length();
+        return powered && dampener && size > 0.0 && size < holdShare * stats.acceleration();
+    }
+
+    /**
+     * The share of the body's thrust spent holding it against a weak pull ({@link #holdsAgainst}), 0 to 1: what the hold costs in energy,
+     * as {@link #hoverShare} is for a weight. None when the pull is not held.
+     */
+    public static double heldShare(Vec3 pull, FlightStats stats, boolean powered, boolean dampener, double holdShare) {
+        return holdsAgainst(pull, stats, powered, dampener, holdShare) ? pull.length() / stats.acceleration() : 0.0;
     }
 
     /** The part of {@code velocity} along {@code pull}'s way, toward where it pulls: none for a body going away, or with no pull. */

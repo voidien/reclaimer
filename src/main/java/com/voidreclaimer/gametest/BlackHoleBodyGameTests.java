@@ -33,8 +33,10 @@ public final class BlackHoleBodyGameTests {
     private static final FlightInput FORWARD = FlightInput.of(true, false, false, false, false, false);
 
     /**
-     * Through a real body by the black hole nearest spawn: idle, it is pulled GM over the distance squared toward the middle each tick,
-     * and ten ticks pull it ten times as fast, with the dampener on; thrusting away it gets out where the pull is a quarter of its thrust
+     * Through a real body by the black hole nearest spawn: idle at ten edge radii, where the pull is under a quarter of its thrust, the
+     * dampener holds it still (the owner's answer of 2026-11-14, {@code FlightPhysics.holdsAgainst}); idle where the pull is half its
+     * thrust, it is pulled GM over the distance squared toward the middle each tick, and ten ticks pull it ten times as fast, with the
+     * dampener on; thrusting away it gets out where the pull is a quarter of its thrust
      * and is pulled in where the pull is twice; and its G-force meter counts the pull as gravity, so a body falling in feels none of it.
      * The pull test's batch, so the mass test never changes the black hole under it. A way out free of dust, whose drag would slow it.
      */
@@ -53,23 +55,35 @@ public final class BlackHoleBodyGameTests {
             double gm = hole.strength() / (FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
             double out = 10 * hole.edge();
             double escapes = Math.sqrt(gm / (accel / 4));
+            double pulled = Math.sqrt(gm / (accel / 2));
             double trapped = Math.sqrt(gm / (accel * 2));
             helper.assertTrue(trapped > hole.edge() && escapes < hole.reach(), "the body's thrust puts the test's places off the pull: "
                     + trapped + " and " + escapes + " blocks for an edge of " + hole.edge());
-            Vec3 away = clearWay(space, centre, out, escapes, trapped);
+            Vec3 away = clearWay(space, centre, out, pulled, escapes, trapped);
             helper.assertTrue(away != null, "no way out of the black hole free of dust");
             player.setYRot((float) Math.toDegrees(Math.atan2(-away.x, away.z)));
             player.setXRot(0f);
 
             place(player, centre.add(away.scale(out)));
-            double expected = gm / (out * out);
+            double weak = gm / (out * out);
+            helper.assertTrue(weak < accel / 4 && out < hole.reach(), "the pull at " + out + " blocks is " + weak + " a tick, not under a quarter"
+                    + " of the body's thrust " + accel);
+            Vec3 held = Vec3.ZERO;
+            for (int i = 0; i < 10; i++) {
+                held = ThrusterFlight.step(player, held, FlightInput.NONE);
+            }
+            helper.assertTrue(held.length() < 1.0e-9, "the dampener didn't hold an idle body against a pull under a quarter of its thrust: "
+                    + held + " after ten ticks at " + out + " blocks");
+
+            place(player, centre.add(away.scale(pulled)));
+            double expected = gm / (pulled * pulled);
             Vec3 one = ThrusterFlight.step(player, Vec3.ZERO, FlightInput.NONE);
             Vec3 ten = Vec3.ZERO;
             for (int i = 0; i < 10; i++) {
                 ten = ThrusterFlight.step(player, ten, FlightInput.NONE);
             }
             String seen = String.format(Locale.ROOT, "%.1f blocks out from a %s of edge %.1f: one tick %.5f in, %.5f across; ten ticks %.5f in;"
-                    + " expected %.5f a tick", out, hole.kindId(), hole.edge(), -one.dot(away), across(one, away), -ten.dot(away), expected);
+                    + " expected %.5f a tick", pulled, hole.kindId(), hole.edge(), -one.dot(away), across(one, away), -ten.dot(away), expected);
             VoidReclaimer.LOGGER.info("BLACK HOLE body: {}", seen);
             helper.assertTrue(Math.abs(-one.dot(away) - expected) < 0.01 * expected && across(one, away) < 0.01 * expected,
                     "an idle body wasn't pulled toward the middle: " + seen);
