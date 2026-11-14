@@ -66,7 +66,7 @@ public class FabricatorStorageViewGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theStorageViewMergesEverythingTheContainersHold(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(290_000, 80, 0);
+        BlockPos pos = new BlockPos(320_000, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
@@ -94,7 +94,7 @@ public class FabricatorStorageViewGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void takingAndPuttingMoveWholeStacksBetweenTheStorageAndTheHands(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(290_200, 80, 0);
+        BlockPos pos = new BlockPos(320_200, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
@@ -129,7 +129,7 @@ public class FabricatorStorageViewGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theTabsActionsActOnlyForTheOpenMenuAndTheOpenTab(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(290_400, 80, 0);
+        BlockPos pos = new BlockPos(320_400, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
@@ -175,7 +175,7 @@ public class FabricatorStorageViewGameTests {
     /** With the tab open a shift-click on an inventory slot puts the stack into the storage; with it closed nothing moves. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aShiftClickPutsIntoTheStorageOnlyWhileTheTabIsOpen(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(290_600, 80, 0);
+        BlockPos pos = new BlockPos(320_600, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
