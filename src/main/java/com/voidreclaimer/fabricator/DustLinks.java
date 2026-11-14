@@ -33,8 +33,21 @@ public final class DustLinks {
 
     private DustLinks() {}
 
-    /** The dust sources touching {@code pos}, and, on a ship or station, every one aboard it. Reads nothing in an unloaded chunk. */
+    /**
+     * Every dust source a job at {@code pos} is paid from: the blocks ({@link #blocksAround}), then the players standing near it, who pay
+     * last, from their own reserve ({@link BodyDust}): a tank is always drawn on first. A refund goes to {@link #blocksAround} and to the
+     * players who paid ({@link JobDust}), never to whoever happens to stand near.
+     */
     public static List<DustSource> around(Level level, BlockPos pos) {
+        List<DustSource> found = blocksAround(level, pos);
+        if (Config.FABRICATOR_STORAGE.get() && level instanceof ServerLevel server) {
+            BodyDust.addNear(server, pos, found);
+        }
+        return found;
+    }
+
+    /** The dust sources touching {@code pos} that are blocks, and, on a ship or station, every one aboard it. Reads nothing in an unloaded chunk. */
+    public static List<DustSource> blocksAround(Level level, BlockPos pos) {
         List<DustSource> found = new ArrayList<>();
         if (!Config.FABRICATOR_STORAGE.get()) {
             return found;
@@ -57,10 +70,6 @@ public final class DustLinks {
                     found.add(source);
                 }
             }
-        }
-        // The players standing near pay last, from their own reserve ({@link BodyDust}): a tank is always drawn on first.
-        if (level instanceof ServerLevel server) {
-            BodyDust.addNear(server, pos, found);
         }
         return found;
     }
