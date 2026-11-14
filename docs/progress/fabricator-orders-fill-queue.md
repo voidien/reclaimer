@@ -4,6 +4,8 @@ The owner's answer of 2026-11-14 on the Running page (`n1114c-fab-orders-pace`: 
 
 Tests: `FabricatorGameTests.aStandingOrderQueuesJobsUntilTheStorageHoldsEnough` now has six orders fill the queue and a computer's `craft` find it full (it required the last place to be free), and `CCPeripheralGameTests.aComputerGivesAFabricatorStandingOrders` asks `getStock` about a short order with two jobs in a queue of three places (`ready`) and of two places (`queue_full`).
 
+Faults (`tools/fault.py`, 2 of 2 caught): the orders' check keeping the queue's last place free again, and what `getStock` says keeping it free again.
+
 ## Decisions pending (for the owner)
 - None. The answer is taken as it was given.
 
