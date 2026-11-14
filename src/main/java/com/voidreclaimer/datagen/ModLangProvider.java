@@ -649,6 +649,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.far_out.short", "FAR OUT");
         add("hud.void_reclaimer.pilot.too_far_out", "TOO FAR OUT: MOTION IN STEPS");
         add("hud.void_reclaimer.pilot.too_far_out.short", "TOO FAR");
+        add("hud.void_reclaimer.pilot.black_hole", "BLACK HOLE: EDGE %s b");
+        add("hud.void_reclaimer.pilot.black_hole.short", "HOLE %s b");
+        add("hud.void_reclaimer.pilot.black_hole_close", "BLACK HOLE CLOSE: EDGE %s b");
+        add("hud.void_reclaimer.pilot.black_hole_close.short", "HOLE %s b");
         // The axis rows: the ways the thrusters push, then each turning axis and its two ways (PilotHudLayer.MOVE and TURN).
         add("hud.void_reclaimer.pilot.forward", "FWD");
         add("hud.void_reclaimer.pilot.back", "BACK");

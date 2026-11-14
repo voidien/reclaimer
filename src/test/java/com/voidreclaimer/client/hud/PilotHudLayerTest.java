@@ -27,6 +27,16 @@ class PilotHudLayerTest {
     }
 
     @Test
+    void aBlackHoleRowShowsInItsReachAndTurnsRedPastNoReturn() {
+        assertEquals(0, PilotHudLayer.blackHole(500.0, 0.0, 0.0), "no black hole near: no row");
+        assertEquals(0, PilotHudLayer.blackHole(481.0, 24.0, 480.0), "past its reach: no row");
+        assertEquals(1, PilotHudLayer.blackHole(480.0, 24.0, 480.0), "at its reach: the row");
+        assertEquals(1, PilotHudLayer.blackHole(72.1, 24.0, 480.0), "just outside three edge radii: amber");
+        assertEquals(2, PilotHudLayer.blackHole(72.0, 24.0, 480.0), "three edge radii, where a starter Drone no longer gets away: red");
+        assertEquals(2, PilotHudLayer.blackHole(10.0, 24.0, 480.0), "inside the edge: red");
+    }
+
+    @Test
     void aSupplyRunsLowUnderItsShare() {
         assertTrue(PilotHudLayer.runningLow(3000, 16000, 0.25));
         assertFalse(PilotHudLayer.runningLow(4000, 16000, 0.25), "a quarter is not under a quarter");
