@@ -64,6 +64,10 @@ class GameTestSpotsTest {
     private static final Pattern LOCAL =
             Pattern.compile("\\b(?:int|long|var|(?:net\\.minecraft\\.core\\.)?BlockPos)\\s+(\\w+)\\s*=\\s*([^;]+);");
     private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|//[^\\n]*");
+    private static final Pattern LEVEL_LOCAL =
+            Pattern.compile("\\b(?:(?:net\\.minecraft\\.server\\.level\\.)?ServerLevel|var)\\s+(\\w+)\\s*=\\s*([^;]+);");
+    private static final Pattern DEEP_SPACE = Pattern.compile("deepSpace\\s*\\(|DEEP_SPACE|^(?:\\w+\\.)?space\\s*\\(");
+    private static final Pattern EARTH = Pattern.compile("RuinedEarth\\.DIMENSION|^(?:\\w+\\.)?earth\\s*\\(");
 
     /** The cleared cubes of one class's source. {@code name} is put before each test's name. */
     static Scan scan(String name, String source) {
@@ -117,17 +121,37 @@ class GameTestSpotsTest {
             while (local.find()) {
                 known.put(local.group(1), local.group(2));
             }
+            Map<String, String> levels = new HashMap<>();
+            Matcher levelLocal = LEVEL_LOCAL.matcher(code).region(methods.get(in)[1], call.start());
+            while (levelLocal.find()) {
+                levels.put(levelLocal.group(1), levelLocal.group(2));
+            }
             try {
                 long[] at = new Expression(arguments.get(clear || ownLevel ? 2 : 1), known, 0).wholePosition();
                 long radius = clear ? CLEAR_RADIUS : new Expression(arguments.get(ownLevel ? 3 : 2), known, 0).wholeNumber();
-                // clearArea's level is the one the test calls {@code space}, deep space, as the calls that name none.
-                String level = clear ? (arguments.get(1).equals("space") ? "deep space" : arguments.get(1)) : ownLevel ? arguments.get(1) : "deep space";
+                // A call that names no level is in deep space (TestPlayers.deepSpace), and so is one naming it.
+                String level = clear || ownLevel ? level(arguments.get(1), levels) : "deep space";
                 spots.add(new Spot(name + "." + names.get(in), batches.get(in), level, at[0], at[1], at[2], radius));
             } catch (Unresolved e) {
                 leftOut++;
             }
         }
         return new Scan(spots, leftOut);
+    }
+
+    /**
+     * The place a call's level argument names: deep space or Ruined Earth when the local it names holds one of them (or it is that call
+     * itself), and also for the names {@code space} and {@code earth} the tests give them; else the name as written.
+     */
+    static String level(String argument, Map<String, String> levels) {
+        String value = levels.getOrDefault(argument, argument).strip();
+        if (DEEP_SPACE.matcher(value).find() || argument.equals("space")) {
+            return "deep space";
+        }
+        if (EARTH.matcher(value).find() || argument.equals("earth")) {
+            return "earth";
+        }
+        return argument;
     }
 
     /** The call's arguments from {@code from}, just after its opening bracket, up to the body (a lambda) or the closing bracket. */
@@ -456,6 +480,43 @@ class GameTestSpotsTest {
         // 2,015 is 15 from 2,000 and from 2,030, inside the 20 two cubes of 10 reach; the other level and batch never clash.
         assertEquals(Set.of("Tests.clears (2000, 200, 3000) radius 10 and Tests.clearsNear (2015, 200, 3000) radius 10",
                 "Tests.clears (2030, 200, 3000) radius 10 and Tests.clearsNear (2015, 200, 3000) radius 10"), clashes(scan.spots()));
+    }
+
+    private static final String LEVELS = """
+            public final class Tests {
+                @GameTest(template = "empty")
+                public static void plain(GameTestHelper helper) {
+                    NaniteGameTests.inEntityTickingArea(helper, new BlockPos(5_000, 80, 0), 2, () -> {});
+                }
+
+                @GameTest(template = "empty")
+                public static void namesItsLevel(GameTestHelper helper) {
+                    ServerLevel level = TestPlayers.deepSpace(helper);
+                    NaniteGameTests.inEntityTickingArea(helper, level, new BlockPos(5_003, 80, 0), 2, () -> {});
+                    NaniteGameTests.inEntityTickingArea(helper, TestPlayers.deepSpace(helper), new BlockPos(5_000, 82, 0), 1, () -> {});
+                }
+
+                @GameTest(template = "empty")
+                public static void onEarth(GameTestHelper helper) {
+                    var ground = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+                    NaniteGameTests.inEntityTickingArea(helper, ground, new BlockPos(5_000, 80, 0), 2, () -> {});
+                    NaniteGameTests.inEntityTickingArea(helper, other, new BlockPos(5_000, 80, 0), 2, () -> {});
+                }
+            }
+            """;
+
+    @Test
+    void aLevelNamedByItsValueIsThatPlace() {
+        // The GhostPrint clash of 2026-11-13 went unseen this way: a local holding deep space was filed as another level.
+        Scan scan = scan("Tests", LEVELS);
+        assertEquals(List.of(
+                new Spot("Tests.plain", "", "deep space", 5_000, 80, 0, 2),
+                new Spot("Tests.namesItsLevel", "", "deep space", 5_003, 80, 0, 2),
+                new Spot("Tests.namesItsLevel", "", "deep space", 5_000, 82, 0, 1),
+                new Spot("Tests.onEarth", "", "earth", 5_000, 80, 0, 2),
+                new Spot("Tests.onEarth", "", "other", 5_000, 80, 0, 2)), scan.spots());
+        assertEquals(Set.of("Tests.namesItsLevel (5003, 80, 0) radius 2 and Tests.plain (5000, 80, 0) radius 2",
+                "Tests.namesItsLevel (5000, 82, 0) radius 1 and Tests.plain (5000, 80, 0) radius 2"), clashes(scan.spots()));
     }
 
     @Test
