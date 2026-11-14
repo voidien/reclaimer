@@ -1,0 +1,47 @@
+package com.voidreclaimer.api.event;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
+
+/**
+ * Something crossed a black hole's edge, on the game bus and the server side, before the edge takes it: a body (the main one or a shell
+ * being flown) is then killed by {@code void_reclaimer:black_hole}, which leaves no wreck ({@code #void_reclaimer:leaves_no_wreck}).
+ * Fired each tick the entity is inside the edge, as well as the tick its path crosses it. Cancel it and the edge leaves it alone this
+ * tick (an addon's shield, a scripted rescue); nothing else changes, so it is asked again the next tick while it is still inside.
+ */
+public final class BlackHoleCrossedEvent extends Event implements ICancellableEvent {
+    private final Entity entity;
+    private final ResourceLocation kind;
+    private final Vec3 centre;
+    private final double edge;
+
+    public BlackHoleCrossedEvent(Entity entity, ResourceLocation kind, Vec3 centre, double edge) {
+        this.entity = entity;
+        this.kind = kind;
+        this.centre = centre;
+        this.edge = edge;
+    }
+
+    /** What crossed: for now a player's body, the main one or a shell they fly. */
+    public Entity getEntity() {
+        return entity;
+    }
+
+    /** The black hole's kind, an id of the {@code void_reclaimer:black_hole_kind} registry. */
+    public ResourceLocation getKind() {
+        return kind;
+    }
+
+    /** The black hole's middle, in world coordinates. */
+    public Vec3 getCentre() {
+        return centre;
+    }
+
+    /** The edge's radius in blocks, which grows and shrinks with the black hole's mass. */
+    public double getEdge() {
+        return edge;
+    }
+}
