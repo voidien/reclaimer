@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -77,16 +78,24 @@ public final class TowedRocks {
      */
     @SubscribeEvent
     static void onDocked(ShipDockedEvent event) {
-        Set<Long> tugs = HELD.get(event.getVessel());
+        anchored(event.getLevel(), event.getVessel());
+    }
+
+    /**
+     * The rock with ship id {@code rock} is anchored at a base, by a Docking Clamp docking it as blocks or keeping it a ship: every tug
+     * holding it lets go and reads "anchored".
+     */
+    public static void anchored(Level level, UUID rock) {
+        Set<Long> tugs = HELD.get(rock);
         if (tugs == null) {
             return;
         }
         for (long at : List.copyOf(tugs)) {
             BlockPos tug = BlockPos.of(at);
-            if (event.getLevel().getBlockEntity(tug) instanceof AsteroidTugBlockEntity holder) {
+            if (level.getBlockEntity(tug) instanceof AsteroidTugBlockEntity holder) {
                 holder.anchored();
             } else {
-                letGo(event.getVessel(), tug);
+                letGo(rock, tug);
             }
         }
     }

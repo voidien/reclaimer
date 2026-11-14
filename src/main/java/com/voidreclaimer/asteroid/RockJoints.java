@@ -1,0 +1,73 @@
+package com.voidreclaimer.asteroid;
+
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.physics.constraint.FixedConstraintConfiguration;
+import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/**
+ * A loose rock held to a ship by a Sable fixed joint, as the two lie: the Asteroid Tug holding the rock it tows, and a Docking Clamp
+ * set to keep rocks holding one at its base. The joint is never saved; each holder makes it again after a load.
+ */
+public final class RockJoints {
+    private RockJoints() {}
+
+    /** Whether {@code ship} is a loose rock: one a tug made or let go ({@link AsteroidTugBlockEntity#ROCK_NAME}), or a piece that broke off. */
+    public static boolean isRock(ServerSubLevel ship) {
+        return AsteroidTugBlockEntity.ROCK_NAME.equals(ship.getName()) || Fracture.PIECE_NAME.equals(ship.getName());
+    }
+
+    /** The loose rock with a block of rock at {@code point} (in the world), other than {@code holder}; null if none. */
+    @Nullable
+    public static ServerSubLevel rockAt(ServerLevel server, ServerSubLevel holder, Vec3 point) {
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(server).getAllSubLevels()) {
+            if (ship == holder || ship.isRemoved() || !isRock(ship)) {
+                continue;
+            }
+            BlockPos local = BlockPos.containing(ship.logicalPose().transformPositionInverse(point));
+            // From far away a ship's coordinates run on past its plot, and a block found there is another ship's.
+            if (Ships.shipAt(server, local) == ship && server.getBlockState(local).is(ModBlocks.ASTEROID_BLOCKS)) {
+                return ship;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Joins {@code rock} to {@code holder} as the two lie now: at the middle of {@code cell} (in the holder's plot), turned as they are,
+     * with contacts between them off, since the rock sits against the holder's face. Null if Sable made no joint.
+     */
+    @Nullable
+    public static PhysicsConstraintHandle join(ServerLevel server, ServerSubLevel holder, BlockPos cell, ServerSubLevel rock) {
+        Vec3 anchor = Vec3.atCenterOf(cell);
+        Vec3 onRock = rock.logicalPose().transformPositionInverse(holder.logicalPose().transformPosition(anchor));
+        Quaterniond turn = new Quaterniond(holder.logicalPose().orientation()).conjugate().mul(new Quaterniond(rock.logicalPose().orientation()));
+        PhysicsConstraintHandle joint = SubLevelPhysicsSystem.require(server).getPipeline().addConstraint(holder, rock,
+                new FixedConstraintConfiguration(new Vector3d(anchor.x, anchor.y, anchor.z), new Vector3d(onRock.x, onRock.y, onRock.z), turn));
+        if (joint != null) {
+            joint.setContactsEnabled(false);
+        }
+        return joint;
+    }
+
+    /** Whether {@code joint} holds now: false once removed, or while either side is not loaded. */
+    public static boolean holds(@Nullable PhysicsConstraintHandle joint) {
+        return joint != null && joint.isValid();
+    }
+
+    /** Removes {@code joint} if it still holds. */
+    public static void drop(@Nullable PhysicsConstraintHandle joint) {
+        if (holds(joint)) {
+            joint.remove();
+        }
+    }
+}

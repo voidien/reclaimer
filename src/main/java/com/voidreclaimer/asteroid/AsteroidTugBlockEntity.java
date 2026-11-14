@@ -7,12 +7,10 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
-import dev.ryanhcode.sable.api.physics.constraint.FixedConstraintConfiguration;
 import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -24,8 +22,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import org.joml.Quaterniond;
-import org.joml.Vector3d;
 
 /**
  * Grabs a rock and holds it to the ship the tug is built into (`docs/design/plans.md`, the owner's answers on the tug). A rock of the
@@ -73,7 +69,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
 
     /** Whether the joint holds the rock now: false while either is not loaded. */
     public boolean jointHolds() {
-        return joint != null && joint.isValid();
+        return RockJoints.holds(joint);
     }
 
     public Status status() {
@@ -116,7 +112,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         }
         Vec3 point = tug.logicalPose().transformPosition(Vec3.atCenterOf(front()));
         int most = Config.TUG_MOST_BLOCKS.get();
-        ServerSubLevel held = loose(server, tug, point);
+        ServerSubLevel held = RockJoints.rockAt(server, tug, point);
         int blocks;
         if (held != null) {
             blocks = StationAssembly.blocksOf(server, held).size();
@@ -166,22 +162,6 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         return set(Status.RELEASED);
     }
 
-    /** A rock that is a ship of its own, touching the tug's face at {@code point}: one that broke off, or one a tug let go. */
-    @Nullable
-    private static ServerSubLevel loose(ServerLevel server, ServerSubLevel tug, Vec3 point) {
-        for (ServerSubLevel ship : SubLevelContainer.getContainer(server).getAllSubLevels()) {
-            if (ship == tug || ship.isRemoved() || !(ROCK_NAME.equals(ship.getName()) || Fracture.PIECE_NAME.equals(ship.getName()))) {
-                continue;
-            }
-            BlockPos local = BlockPos.containing(ship.logicalPose().transformPositionInverse(point));
-            // From far away a ship's coordinates run on past its plot, and a block found there is another ship's.
-            if (Ships.shipAt(server, local) == ship && server.getBlockState(local).is(ModBlocks.ASTEROID_BLOCKS)) {
-                return ship;
-            }
-        }
-        return null;
-    }
-
     @Nullable
     private static ServerSubLevel assemble(ServerLevel server, RockFill fill) {
         BlockPos min = fill.blocks().get(0);
@@ -200,15 +180,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     /** Joins the rock to the tug's ship as the two lie now: at the middle of the tug's front cell, turned as they are. */
     private void hold(ServerLevel server, ServerSubLevel tug, ServerSubLevel held) {
         dropJoint();
-        Vec3 anchor = Vec3.atCenterOf(front());
-        Vec3 onRock = held.logicalPose().transformPositionInverse(tug.logicalPose().transformPosition(anchor));
-        Quaterniond turn = new Quaterniond(tug.logicalPose().orientation()).conjugate().mul(new Quaterniond(held.logicalPose().orientation()));
-        joint = SubLevelPhysicsSystem.require(server).getPipeline().addConstraint(tug, held,
-                new FixedConstraintConfiguration(new Vector3d(anchor.x, anchor.y, anchor.z), new Vector3d(onRock.x, onRock.y, onRock.z), turn));
-        if (joint != null) {
-            // The rock sits against the tug's face: held, the two must not push each other apart.
-            joint.setContactsEnabled(false);
-        }
+        joint = RockJoints.join(server, tug, front(), held);
     }
 
     /**
@@ -225,7 +197,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             return;
         }
         Vec3 point = tug.logicalPose().transformPosition(Vec3.atCenterOf(front()));
-        if (loose(server, tug, point) != held) {
+        if (RockJoints.rockAt(server, tug, point) != held) {
             letGo(true);
             set(Status.LOST);
             return;
@@ -257,9 +229,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     }
 
     private void dropJoint() {
-        if (joint != null && joint.isValid()) {
-            joint.remove();
-        }
+        RockJoints.drop(joint);
         joint = null;
     }
 

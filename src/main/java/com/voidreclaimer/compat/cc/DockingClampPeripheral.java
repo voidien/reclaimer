@@ -41,19 +41,40 @@ public final class DockingClampPeripheral implements GenericPeripheral {
         return clamp.dockedName();
     }
 
-    /** What the clamp last did or found: idle, not_on_ship, no_visitor, misaligned, blocked, docked, released, empty or failed. */
+    /**
+     * What the clamp last did or found: idle, not_on_ship, no_visitor, misaligned, blocked, docked, kept (a rock kept a ship), released,
+     * empty, lost (a kept rock drifted off while not loaded) or failed.
+     */
     @LuaFunction(mainThread = true)
     public final String getStatus(DockingClampBlockEntity clamp) {
         return clamp.status().name().toLowerCase(Locale.ROOT);
     }
 
-    /** Docks the ship touching the clamp's face; returns the status. */
+    /** Docks the ship touching the clamp's face, or keeps a rock there a ship ({@link #getKeepRocks}); returns the status. */
     @LuaFunction(mainThread = true)
     public final String dock(DockingClampBlockEntity clamp) {
         return clamp.dock().name().toLowerCase(Locale.ROOT);
     }
 
-    /** Lets the docked ship go; returns the status. */
+    /** Whether the clamp keeps a loose rock at its face a ship, held by a joint at any angle, rather than docking it as blocks. */
+    @LuaFunction(mainThread = true)
+    public final boolean getKeepRocks(DockingClampBlockEntity clamp) {
+        return clamp.keepsRocks();
+    }
+
+    /** Sets {@link #getKeepRocks}, for the next rock: one kept now stays kept until let go. */
+    @LuaFunction(mainThread = true)
+    public final void setKeepRocks(DockingClampBlockEntity clamp, boolean keep) {
+        clamp.setKeepRocks(keep);
+    }
+
+    /** How many blocks the rock the clamp keeps a ship has; 0 when it keeps none. */
+    @LuaFunction(mainThread = true)
+    public final int getKeptBlocks(DockingClampBlockEntity clamp) {
+        return clamp.keptBlocks();
+    }
+
+    /** Lets the docked ship, or the kept rock, go; returns the status. */
     @LuaFunction(mainThread = true)
     public final String release(DockingClampBlockEntity clamp) {
         return clamp.release().name().toLowerCase(Locale.ROOT);
