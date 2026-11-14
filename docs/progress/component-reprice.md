@@ -1,4 +1,4 @@
-# Components, step 4a: the Expansion recipes take components
+## Components, step 4a: the Expansion recipes take components
 
 The fourth of the components PRs (`docs/design/plans.md`, build order step 5; the owner's answers of 2026-11-05: "used by everything", "dust stays the raw stuff"). A Replicator recipe now names the components it takes, and its dust is the old price less what they stand for: `ComponentPrices.EQUIVALENT` holds one of each kind in dust all the way down (plate 2 Metallic; motor 10 and 2 Silicate; circuit 4 and 8; power cell 18, 8 and 10 Carbon; superconductor 46, 44, 20 and 30), `ComponentPricesTest` holds it to the Fabricator's own recipes, and a take bigger than the recipe's dust fails datagen. The recipe's inputs are the kinds' tags, so a stand-in pays (an iron sheet for a plate, Crafts & Additions' motor). Nothing saved changes: old worlds read the new recipes at once, as the owner asked.
 

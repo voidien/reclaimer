@@ -20,4 +20,5 @@ All 27 black hole GameTests pass. Faults, 6 of 6 caught: depth always 0 (the uni
 - A pilot's HUD row, "HULL BREAKING", red while the vessel is in the band, and a CC event `vr_hull_torn` (vessel, block, depth) for a station's computer.
 - A tides-only tag (see (e)) if packs ask for it.
 - `tools/fault.py` could prove each fault was compiled in: after the run, check that the faulted class file is newer than the moment the fault went in (or grep the class for a marker), and say "proved nothing" otherwise. That would have caught the chain's stale last fault at once.
+- A unit test that every `docs/progress/*.md` opens with a `## ` heading, so a note the fold would refuse fails at its own PR and not at the next fold: five of the T14's component notes opened with `# ` and stopped this PR's fold, so their first lines are now `## ` here.
 - No reviewer read this PR (rule 9: no saves, links or networking touched; no review session was online).

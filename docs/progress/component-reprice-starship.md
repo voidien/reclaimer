@@ -1,4 +1,4 @@
-# Components, step 4b: the Starship's parts and modules take components
+## Components, step 4b: the Starship's parts and modules take components
 
 The fifth of the components PRs (`docs/design/plans.md`, build order step 5), after step 4a. The same rule (`ComponentPrices.swap`: a component replaces dust at the dust it costs to make), now on ten Replicator recipes that open at the Starship: Core Mk III (a superconductor, a circuit, 2 plates), the Ion Drive (a motor, a superconductor), the Gyro Stabiliser (2 motors, a circuit), Dust Compressor Mk II (a power cell, a motor, a circuit, 2 plates), the Uplink Module (2 circuits, a power cell), the Signal Mapper and the railgun's Sensor Card (a circuit), the Toxic Air Filter (a circuit, 2 plates), the Landing Module (a motor, 2 plates) and Hull Plating Mk II (8 plates). The Starship's blocks, the Ship and Shuttle sections and kits, and the machines come in later PRs. Nothing saved changes: old worlds read the new recipes at once.
 

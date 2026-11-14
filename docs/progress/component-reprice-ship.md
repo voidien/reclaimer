@@ -1,4 +1,4 @@
-# Components, step 4d: the Ship's sections and Core Kit take components
+## Components, step 4d: the Ship's sections and Core Kit take components
 
 The seventh of the components PRs (`docs/design/plans.md`, build order step 5), after steps 4a to 4c. The same rule (`ComponentPrices.swap`: a component replaces dust at the dust it costs to make), now on the Ship's fourteen sections and its Core Kit, all of which open at the Starship. The Shuttle's sections and kit follow in the next PR, then the machines. Nothing saved changes: old worlds read the new recipes at once.
 

@@ -1,4 +1,4 @@
-# Components, step 4c: the Starship's blocks take components
+## Components, step 4c: the Starship's blocks take components
 
 The sixth of the components PRs (`docs/design/plans.md`, build order step 5), after steps 4a and 4b. The same rule (`ComponentPrices.swap`: a component replaces dust at the dust it costs to make), now on ten Replicator recipes for blocks that open at the Starship: the Terraforming Spire (2 power cells), the Chemical Thruster (2 motors, 2 plates), the Ion Thruster (a power cell, a circuit), the Helm (2 circuits), the Station Core (a power cell, 2 circuits), the Docking Clamp (a motor, 2 plates), the Asteroid Tug (2 motors, a circuit), the Relay (2 circuits, a power cell), the Probe Launcher (a power cell, 2 motors, 4 plates) and the Probe Casing (4 plates). The Ship and Shuttle sections and kits, and the machines, come in later PRs. Nothing saved changes: old worlds read the new recipes at once.
 
