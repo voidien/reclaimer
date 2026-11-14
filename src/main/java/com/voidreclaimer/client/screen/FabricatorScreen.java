@@ -7,6 +7,7 @@ import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.fabricator.StorageView;
+import com.voidreclaimer.fabricator.TreeRecipes;
 import com.voidreclaimer.network.FabricatorActionPayload;
 import com.voidreclaimer.network.FabricatorStorageActionPayload;
 import java.util.ArrayList;
@@ -97,6 +98,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int STORAGE_COLUMNS = 9;
     /** Whether the Storage tab shows in the list's place. Never together with the Grid. */
     private boolean storageOn;
+    /** Whether the Patterns tab shows: the list, with only the recipes this Fabricator has saved a pattern for. Never with the Grid or the Storage tab. */
+    private boolean patternsOn;
+    /** The width of the star at a list row's right end, which saves the recipe as a pattern or forgets it: a click on it, not on the rest of the row. */
+    private static final int STAR_WIDTH = 12;
+    /** The patterns the menu last said the block holds, and the ids of them: made again when the server sends another list. */
+    private List<net.minecraft.resources.ResourceLocation> patternsSeen = List.of();
+    private java.util.Set<net.minecraft.resources.ResourceLocation> savedIds = java.util.Set.of();
     /** The storage's kinds the search lets through, with the count each is drawn with, made again when the server sends another view or the search changes. */
     private List<StorageView.Entry> storageShown = List.of();
     private String[] storageCounts = new String[0];
@@ -108,6 +116,27 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private KitButton clear;
     private KitButton paySwitch;
     private KitButton outputSwitch;
+    // The tree panel, in the list's place: what asking for an item would take and make, planned from the saved patterns, before it is queued.
+    /** Whether the tree panel shows: opened by a right-click on a row, closed by its Back button or by the toggle. Never with the Grid or the Storage tab. */
+    private boolean treeOn;
+    @javax.annotation.Nullable
+    private net.minecraft.resources.ResourceLocation treeItem;
+    private ItemStack treeIcon = ItemStack.EMPTY;
+    private int treeCount = 1;
+    /** The most of an item the panel asks for; the planner refuses what is past what one job could be. */
+    private static final int TREE_MOST = 100_000;
+    /** Where the count's two buttons stand in the panel, and so where its number is drawn between them. */
+    private static final int TREE_LESS_X = 108;
+    private static final int TREE_MORE_X = 148;
+    /** The tree the panel shows, made again when the count, the patterns or what is held changes. */
+    @javax.annotation.Nullable
+    private TreeRecipes.Quote treeQuote;
+    /** The ids of the recipes the list has, so the panel plans only from patterns the player could queue. */
+    private java.util.Set<net.minecraft.resources.ResourceLocation> allIds = java.util.Set.of();
+    private KitButton treeLess;
+    private KitButton treeMore;
+    private KitButton treeQueue;
+    private KitButton treeBack;
     /** What the two switches' words and tooltips were last made for: they are made again only when the block says another. */
     @javax.annotation.Nullable
     private com.voidreclaimer.fabricator.PayFrom shownPay;
@@ -164,6 +193,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         outputSwitch = addRenderableWidget(KitButton.of(Component.empty(),
                 button -> PacketDistributor.sendToServer(FabricatorActionPayload.output(menu.pos(), outputTo().next())),
                 leftPos + LIST_X + SWITCH_WIDTH + 4, topPos + SWITCH_Y, SWITCH_WIDTH, SWITCH_HEIGHT));
+        // The tree panel's buttons: the count (Shift for ten), the queue, and the way back to the list.
+        treeLess = addRenderableWidget(KitButton.of(Component.literal("-"), button -> changeTreeCount(-1), leftPos + LIST_X + TREE_LESS_X, topPos + LIST_Y + 4, 14, 12));
+        treeMore = addRenderableWidget(KitButton.of(Component.literal("+"), button -> changeTreeCount(1), leftPos + LIST_X + TREE_MORE_X, topPos + LIST_Y + 4, 14, 12));
+        treeQueue = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.tree.queue"), button -> queueTree(),
+                leftPos + LIST_X + 4, topPos + LIST_Y + ROWS * ROW - 18, 76, 14));
+        treeBack = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.tree.back"), button -> closeTree(),
+                leftPos + LIST_X + 84, topPos + LIST_Y + ROWS * ROW - 18, 76, 14));
         shownPay = null;
         shownOutput = null;
         showSwitches();
@@ -176,6 +212,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             }
         }
         all = list;
+        allIds = all.stream().map(RecipeHolder::id).collect(java.util.stream.Collectors.toUnmodifiableSet());
         names.clear();
         for (RecipeHolder<?> holder : all) {
             names.put(holder, holder.value().getResultItem(minecraft.level.registryAccess()).getHoverName().getString().toLowerCase(Locale.ROOT));
@@ -183,25 +220,33 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         recount(true);
     }
 
-    /** The list, then the Grid, then the Storage tab, then the list again. */
+    /** The list, then the Grid, then the Storage tab, then the Patterns tab, then the list again. */
     private void cycleView() {
         if (gridOn) {
-            setView(false, true);
+            setView(false, true, false);
+        } else if (storageOn) {
+            setView(false, false, true);
         } else {
-            setView(!storageOn, false);
+            setView(!patternsOn, false, false);
         }
     }
 
     /**
-     * Shows the Grid, the Storage tab or the list, and the widgets that go with each. The next Fabricator screen opens on the list or the
-     * Grid as this one is left. The server sends the storage's contents only while the tab is open.
+     * Shows the Grid, the Storage tab, the Patterns tab or the list, and the widgets that go with each. The next Fabricator screen opens
+     * on the list or the Grid as this one is left. The server sends the storage's contents only while its tab is open.
      */
-    private void setView(boolean showGrid, boolean showStorage) {
+    private void setView(boolean showGrid, boolean showStorage, boolean showPatterns) {
+        treeOn = false;
         grid = showGrid;
         gridOn = showGrid;
         if (storageOn != showStorage) {
             storageOn = showStorage;
             PacketDistributor.sendToServer(showStorage ? FabricatorStorageActionPayload.open(menu.pos()) : FabricatorStorageActionPayload.close(menu.pos()));
+        }
+        if (patternsOn != showPatterns) {
+            patternsOn = showPatterns;
+            scroll = 0;
+            sort();
         }
         showMode();
     }
@@ -209,23 +254,72 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The widgets that go with the list, the Grid or the Storage tab, whichever this screen shows. */
     private void showMode() {
         boolean on = gridOn;
-        toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.storage" : storageOn ? "screen.void_reclaimer.fabricator.list"
-                : "screen.void_reclaimer.fabricator.grid"));
-        search.visible = !on;
-        if (on && search.isFocused()) {
+        // The button says where it goes next: the list goes to the Grid, the Grid to Storage, Storage to Patterns, Patterns to the list.
+        toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.storage" : storageOn ? "screen.void_reclaimer.fabricator.patterns"
+                : patternsOn ? "screen.void_reclaimer.fabricator.list" : "screen.void_reclaimer.fabricator.grid"));
+        search.visible = !on && !treeOn;
+        if ((on || treeOn) && search.isFocused()) {
             search.setFocused(false);
             setFocused(null);
         }
         make.visible = on;
         clear.visible = on;
+        treeLess.visible = treeOn;
+        treeMore.visible = treeOn;
+        treeQueue.visible = treeOn;
+        treeBack.visible = treeOn;
         showRows();
     }
 
-    /** The row widgets over the rows the list shows, and none while the Grid is up. */
+    /** The row widgets over the rows the list shows, and none while the Grid or the tree panel is up. */
     private void showRows() {
         for (FabricatorRow row : rows) {
-            row.visible = !gridOn && !storageOn && scroll + row.slot < shown.size();
+            row.visible = !gridOn && !storageOn && !treeOn && scroll + row.slot < shown.size();
         }
+    }
+
+    /** Opens the tree panel for what {@code holder} makes: one of it to begin with, planned from the saved patterns. */
+    private void openTree(RecipeHolder<?> holder) {
+        ItemStack result = holder.value().getResultItem(minecraft.level.registryAccess());
+        if (result.isEmpty()) {
+            return;
+        }
+        treeItem = net.minecraft.resources.ResourceLocation.parse(TreeRecipes.idOf(result));
+        treeIcon = result.copyWithCount(1);
+        treeCount = 1;
+        treeOn = true;
+        requote();
+        showMode();
+    }
+
+    private void closeTree() {
+        treeOn = false;
+        treeQuote = null;
+        showMode();
+    }
+
+    /** One more or one fewer of what the panel asks for, ten with Shift held; never below one. */
+    private void changeTreeCount(int direction) {
+        treeCount = Mth.clamp(treeCount + direction * (Screen.hasShiftDown() ? 10 : 1), 1, TREE_MOST);
+        requote();
+    }
+
+    /** Asks the server for the tree as one job; it checks it all again, and tells the player what came of it. */
+    private void queueTree() {
+        if (treeItem != null && treeQuote instanceof TreeRecipes.Quote.Ready) {
+            PacketDistributor.sendToServer(FabricatorActionPayload.queueTree(menu.pos(), treeItem, treeCount));
+        }
+    }
+
+    /** Plans the tree the panel asks for again, over what the body and the storage hold now. */
+    private void requote() {
+        if (!treeOn || treeItem == null || minecraft == null || minecraft.level == null) {
+            treeQuote = null;
+            return;
+        }
+        treeQuote = TreeRecipes.quote(minecraft.level, menu.patterns(), allIds::contains,
+                Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay()), treeItem, treeCount);
+        treeQueue.active = treeQuote instanceof TreeRecipes.Quote.Ready;
     }
 
     /** The block's pattern, and the recipe it lays out, kept up to date with the block. */
@@ -342,6 +436,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         String typed = search == null ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
         List<RecipeHolder<?>> list = new ArrayList<>();
         for (RecipeHolder<?> holder : all) {
+            // The Patterns tab is the list with only the recipes this Fabricator has a pattern for.
+            if (patternsOn && !savedIds.contains(holder.id())) {
+                continue;
+            }
             if (typed.isEmpty() || names.get(holder).contains(typed)) {
                 list.add(holder);
             }
@@ -365,8 +463,16 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (menu.patterns() != patternsSeen) {
+            // The server sent another list of saved patterns: the stars, and the Patterns tab's rows, follow it.
+            patternsSeen = menu.patterns();
+            savedIds = java.util.Set.copyOf(patternsSeen);
+            sort();
+            requote();
+        }
         if (minecraft.player.tickCount % RECOUNT_TICKS == 0) {
             recount(false);
+            requote();
         }
     }
 
@@ -402,6 +508,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             renderGrid(graphics, mouseX, mouseY);
         } else if (storageOn) {
             renderStorage(graphics, mouseX, mouseY);
+        } else if (treeOn) {
+            renderTree(graphics);
         } else {
             renderList(graphics, mouseX, mouseY);
         }
@@ -409,11 +517,71 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         renderTooltip(graphics, mouseX, mouseY);
     }
 
+    /** What the tree takes from the shelf: each item with how many, as one line of words. */
+    private static String words(java.util.Map<String, Long> counts) {
+        List<String> parts = new ArrayList<>();
+        counts.forEach((item, count) -> parts.add(count + " " + Fabricator.itemName(item).getString()));
+        return String.join(", ", parts);
+    }
+
+    /**
+     * The tree panel: the item and how many are asked for, then what asking would do, as the server will do it: the runs of each pattern,
+     * what it takes, what it makes (the surplus with it), and what it costs; or why it can't be done.
+     */
+    private void renderTree(GuiGraphics graphics) {
+        int x = leftPos + LIST_X + 4;
+        int y = topPos + LIST_Y + 4;
+        graphics.renderItem(treeIcon, x, y);
+        graphics.drawString(font, font.plainSubstrByWidth(treeIcon.getHoverName().getString(), TREE_LESS_X - 28), x + 20, y + 4, Kit.TEXT, false);
+        graphics.drawCenteredString(font, Integer.toString(treeCount), leftPos + LIST_X + (TREE_LESS_X + 14 + TREE_MORE_X) / 2, y + 4, Kit.TEXT);
+        int textWidth = LIST_WIDTH - 12;
+        List<Component> lines = new ArrayList<>();
+        int colour = Kit.DIM;
+        if (treeQuote instanceof TreeRecipes.Quote.Ready ready) {
+            List<String> steps = new ArrayList<>();
+            for (TreeRecipes.Used used : ready.steps()) {
+                steps.add(used.runs() + " x " + Fabricator.itemName(used.known().pattern().item()).getString());
+            }
+            List<String> makes = new ArrayList<>();
+            for (ItemStack made : ready.results()) {
+                makes.add(made.getCount() + " " + made.getHoverName().getString());
+            }
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.tree.runs", String.join(", ", steps)));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.tree.takes", ready.plan().take().isEmpty() ? "-" : words(ready.plan().take())));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.tree.makes", String.join(", ", makes)));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.tree.cost", formatEnergy(ready.energy()), Mth.ceil(ready.dust().total()),
+                    formatSeconds(ready.ticks() / 20.0)));
+            colour = Kit.TEXT;
+        } else if (treeQuote instanceof TreeRecipes.Quote.Cannot cannot) {
+            lines.add(Fabricator.cannotText(cannot.why()));
+            colour = Kit.CAUTION;
+        } else if (treeQuote instanceof TreeRecipes.Quote.NoRoom) {
+            lines.add(Component.translatable("message.void_reclaimer.fabricator.tree.no_room"));
+            colour = Kit.CAUTION;
+        } else if (treeQuote instanceof TreeRecipes.Quote.Short) {
+            lines.add(Component.translatable("message.void_reclaimer.fabricator.missing_items"));
+            colour = Kit.CAUTION;
+        }
+        int lineY = y + 22;
+        int bottom = topPos + LIST_Y + ROWS * ROW - 20;
+        for (Component line : lines) {
+            for (net.minecraft.util.FormattedCharSequence part : font.split(line, textWidth)) {
+                if (lineY + 9 <= bottom) {
+                    graphics.drawString(font, part, x, lineY, colour, false);
+                }
+                lineY += 10;
+            }
+        }
+    }
+
     private void renderList(GuiGraphics graphics, int mouseX, int mouseY) {
         int x = leftPos + LIST_X;
         int y = topPos + LIST_Y;
         if (shown.isEmpty()) {
-            graphics.drawString(font, Component.translatable(all.isEmpty() ? "screen.void_reclaimer.fabricator.no_recipes" : "screen.void_reclaimer.fabricator.no_match"),
+            // The Patterns tab with nothing typed says how to save one; otherwise nothing is there, or nothing matches the search.
+            boolean nothingSaved = patternsOn && savedIds.isEmpty() && (search == null || search.getValue().isBlank());
+            graphics.drawString(font, Component.translatable(nothingSaved ? "screen.void_reclaimer.fabricator.patterns.empty"
+                            : all.isEmpty() ? "screen.void_reclaimer.fabricator.no_recipes" : "screen.void_reclaimer.fabricator.no_match"),
                     x + 6, y + 6, Kit.DIM, false);
         }
         List<Component> hover = null;
@@ -423,6 +591,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             int rowY = y + (i - scroll) * ROW;
             boolean can = affordable.contains(holder);
             boolean over = inside(mouseX, mouseY, x, rowY, rowWidth, ROW);
+            boolean saved = savedIds.contains(holder.id());
+            boolean overStar = over && mouseX >= x + rowWidth - STAR_WIDTH;
             if (over) {
                 graphics.fill(x, rowY, x + rowWidth, rowY + ROW, Kit.ROW);
             }
@@ -437,10 +607,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 // Greyed: a dark veil over the icon, and the name dimmed.
                 graphics.fill(x + 1, rowY + 1, x + 17, rowY + 17, 0x9A1E182F);
             }
-            String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24);
+            String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24 - STAR_WIDTH);
             graphics.drawString(font, name, x + 21, rowY + 5, can ? Kit.TEXT : Kit.DIM, false);
+            if (saved || over) {
+                // The star saves the recipe as a pattern, or forgets it: filled when it is saved, hollow when the mouse is on the row.
+                graphics.drawString(font, saved ? "★" : "☆", x + rowWidth - STAR_WIDTH + 3, rowY + 5, saved ? Kit.ACCENT : overStar ? Kit.TEXT : Kit.DIM, false);
+            }
             if (over) {
-                hover = tooltip(holder, can);
+                hover = overStar ? starTooltip(saved) : tooltip(holder, can);
             }
         }
         if (shown.size() > ROWS) {
@@ -630,8 +804,39 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         lines.add(Component.translatable("screen.void_reclaimer.fabricator.job",
                 formatEnergy(own != null ? own.energy() : Config.FABRICATOR_ENERGY.get()),
                 formatSeconds((own != null ? own.ticks() : Config.FABRICATOR_CRAFT_TICKS.get()) / 20.0)).withColor(Kit.DIM));
+        lines.add(Component.translatable("screen.void_reclaimer.fabricator.tree.hint").withColor(Kit.DIM));
         lines.add(Component.translatable(can ? "screen.void_reclaimer.fabricator.click" : "screen.void_reclaimer.fabricator.missing").withColor(can ? Kit.ACCENT : Kit.CAUTION));
         return lines;
+    }
+
+    /**
+     * What a click on a row's star does: forgets the pattern, or saves one; or why it can't, which the server would refuse (patterns off,
+     * or as many as the most, those that can't be read counted too).
+     */
+    private List<Component> starTooltip(boolean saved) {
+        if (saved) {
+            return List.of(Component.translatable("screen.void_reclaimer.fabricator.pattern.forget").withColor(Kit.ACCENT));
+        }
+        int most = Config.FABRICATOR_PATTERNS.get();
+        int held = menu.patterns().size() + menu.unreadPatterns();
+        if (most == 0) {
+            return List.of(Component.translatable("screen.void_reclaimer.fabricator.pattern.off").withColor(Kit.CAUTION));
+        }
+        if (held >= most) {
+            List<Component> lines = new ArrayList<>();
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.pattern.full", held, most).withColor(Kit.CAUTION));
+            if (menu.unreadPatterns() > 0) {
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.pattern.unread", menu.unreadPatterns()).withColor(Kit.DIM));
+            }
+            return lines;
+        }
+        return List.of(Component.translatable("screen.void_reclaimer.fabricator.pattern.save").withColor(Kit.ACCENT));
+    }
+
+    /** Saves the recipe as a pattern, or forgets its pattern: the server checks it again and the star follows what it says. */
+    private void togglePattern(RecipeHolder<?> holder) {
+        PacketDistributor.sendToServer(savedIds.contains(holder.id()) ? FabricatorActionPayload.forgetPattern(menu.pos(), holder.id())
+                : FabricatorActionPayload.savePattern(menu.pos(), holder.id()));
     }
 
     private void renderQueue(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -729,13 +934,20 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int x = leftPos + LIST_X;
         int y = topPos + LIST_Y;
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
-        for (int i = scroll; !gridOn && !storageOn && i < Math.min(shown.size(), scroll + ROWS); i++) {
+        for (int i = scroll; !gridOn && !storageOn && !treeOn && i < Math.min(shown.size(), scroll + ROWS); i++) {
             if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, rowWidth, ROW)) {
-                queue(shown.get(i));
+                if (mouseX >= x + rowWidth - STAR_WIDTH) {
+                    togglePattern(shown.get(i));
+                } else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                    // A right-click asks for a whole tree of what the row makes, shown before it is queued.
+                    openTree(shown.get(i));
+                } else {
+                    queue(shown.get(i));
+                }
                 return true;
             }
         }
-        if (!gridOn && !storageOn && shown.size() > ROWS && inside(mouseX, mouseY, x + LIST_WIDTH - SCROLL_WIDTH, y, SCROLL_WIDTH, ROWS * ROW)) {
+        if (!gridOn && !storageOn && !treeOn && shown.size() > ROWS && inside(mouseX, mouseY, x + LIST_WIDTH - SCROLL_WIDTH, y, SCROLL_WIDTH, ROWS * ROW)) {
             scroll = Mth.clamp((int) Math.round((mouseY - y) / (ROWS * ROW) * (shown.size() - ROWS)), 0, shown.size() - ROWS);
             return true;
         }
@@ -757,7 +969,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             storageScroll = Mth.clamp(storageScroll - (int) Math.signum(scrollY), 0, storageMaxScroll());
             return true;
         }
-        if (!gridOn && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
+        if (!gridOn && !treeOn && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
             scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, shown.size() - ROWS));
             return true;
         }

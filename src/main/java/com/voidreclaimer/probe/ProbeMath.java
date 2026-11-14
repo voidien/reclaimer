@@ -1,5 +1,7 @@
 package com.voidreclaimer.probe;
 
+import net.minecraft.world.phys.Vec3;
+
 /**
  * The numbers of a Probe Launcher, pure. The owner wants travel to stay the main way around, so a launcher is short and slow as built and only comes
  * good after many coils. All of it is given the config's numbers, so it can be tested without them.
@@ -67,5 +69,30 @@ public final class ProbeMath {
     /** Whether a target is within reach. */
     public static boolean inRange(double distance, double range) {
         return distance <= range;
+    }
+
+    /**
+     * How far along the straight line from {@code from} to {@code to} it first meets a ball of {@code radius} round {@code centre}, as a share of
+     * the line from 0 to 1: 0 when it starts inside, and -1 when it never meets it (black holes Phase 3, a shot lost to a black hole's edge).
+     */
+    public static double crossing(Vec3 from, Vec3 to, Vec3 centre, double radius) {
+        Vec3 off = from.subtract(centre);
+        double outside = off.lengthSqr() - radius * radius;
+        if (outside <= 0.0) {
+            return 0.0;
+        }
+        Vec3 line = to.subtract(from);
+        double length = line.lengthSqr();
+        if (length == 0.0) {
+            return -1.0;
+        }
+        // |off + t line| = radius: length t^2 + 2 half t + outside = 0. From outside, the nearer root is where it first meets the ball.
+        double half = off.dot(line);
+        double square = half * half - length * outside;
+        if (square < 0.0) {
+            return -1.0;
+        }
+        double share = (-half - Math.sqrt(square)) / length;
+        return share >= 0.0 && share <= 1.0 ? share : -1.0;
     }
 }

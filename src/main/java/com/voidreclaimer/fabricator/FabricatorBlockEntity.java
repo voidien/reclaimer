@@ -88,6 +88,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private final List<SavedPattern> savedPatterns = new ArrayList<>();
     /** Saved patterns that couldn't be read, as saved: never sent to a client. */
     private final List<Tag> unreadSavedPatterns = new ArrayList<>();
+    /** Counts every change to the saved patterns, readable or not (and every load): a screen's menu sends them again when this moves. Never saved. */
+    private int patternsRevision;
     /** Jobs that couldn't be read, as saved: written back after the rest, untouched. */
     private final List<Tag> unreadJobs = new ArrayList<>();
     /**
@@ -249,6 +251,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             return false;
         }
         savedPatterns.add(new SavedPattern(recipe));
+        patternsRevision++;
         setChanged();
         return true;
     }
@@ -257,9 +260,15 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     public boolean forgetPattern(ResourceLocation recipe) {
         boolean removed = savedPatterns.removeIf(pattern -> pattern.recipe().equals(recipe));
         if (removed) {
+            patternsRevision++;
             setChanged();
         }
         return removed;
+    }
+
+    /** Moves whenever the saved patterns or their unread count change, so a menu can tell cheaply that it should send them again. */
+    public int patternsRevision() {
+        return patternsRevision;
     }
 
     /** How many saved patterns can't be read and are kept as saved: they count against the most patterns there may be. */
@@ -272,6 +281,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         int removed = unreadSavedPatterns.size();
         if (removed > 0) {
             unreadSavedPatterns.clear();
+            patternsRevision++;
             setChanged();
         }
         return removed;
@@ -848,6 +858,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
         savedPatterns.clear();
         unreadSavedPatterns.clear();
+        patternsRevision++;
         if (tag.contains(SAVED_PATTERNS)) {
             Tag raw = tag.get(SAVED_PATTERNS);
             DataResult<ModCodecs.Kept<SavedPattern>> read = SAVED_CODEC.parse(NbtOps.INSTANCE, raw);

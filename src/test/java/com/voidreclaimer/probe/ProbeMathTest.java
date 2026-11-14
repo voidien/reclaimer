@@ -3,6 +3,7 @@ package com.voidreclaimer.probe;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class ProbeMathTest {
@@ -95,5 +96,18 @@ class ProbeMathTest {
     void theEdgeOfTheRangeIsInRange() {
         assertTrue(ProbeMath.inRange(250.0, 250.0));
         assertTrue(!ProbeMath.inRange(250.5, 250.0));
+    }
+
+    @Test
+    void aLineMeetsABallWhereItFirstCrossesItsEdge() {
+        Vec3 centre = new Vec3(1_000, 64, 0);
+        assertEquals(0.45, ProbeMath.crossing(Vec3.ZERO.add(0, 64, 0), new Vec3(2_000, 64, 0), centre, 100), 1e-9, "straight through: 900 of 2,000 blocks out");
+        assertEquals(-1.0, ProbeMath.crossing(new Vec3(0, 64, 0), new Vec3(800, 64, 0), centre, 100), "one that stops short is not lost");
+        assertEquals(-1.0, ProbeMath.crossing(new Vec3(0, 64, 101), new Vec3(2_000, 64, 101), centre, 100), "one that passes a block outside misses");
+        assertTrue(ProbeMath.crossing(new Vec3(0, 64, 99), new Vec3(2_000, 64, 99), centre, 100) > 0.49, "one that grazes the edge is lost");
+        assertEquals(-1.0, ProbeMath.crossing(new Vec3(2_000, 64, 0), new Vec3(3_000, 64, 0), centre, 100), "one fired away from it is not");
+        assertEquals(0.0, ProbeMath.crossing(new Vec3(1_050, 64, 0), new Vec3(3_000, 64, 0), centre, 100), "one fired from inside is lost at once");
+        assertEquals(-1.0, ProbeMath.crossing(new Vec3(5, 5, 5), new Vec3(5, 5, 5), centre, 100), "a line of no length outside meets nothing");
+        assertEquals(0.5, ProbeMath.crossing(new Vec3(1_000, -1_000, 0), new Vec3(1_000, 1_000, 0), centre, 64), 1e-9, "straight up into it");
     }
 }

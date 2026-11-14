@@ -17,6 +17,7 @@ public final class ModPayloads {
         registrar.playToClient(HintPayload.TYPE, HintPayload.STREAM_CODEC, HintPayload::handle);
         registrar.playToClient(FabricatorStoragePayload.TYPE, FabricatorStoragePayload.STREAM_CODEC, FabricatorStoragePayload::handle);
         registrar.playToClient(FabricatorStorageViewPayload.TYPE, FabricatorStorageViewPayload.STREAM_CODEC, FabricatorStorageViewPayload::handle);
+        registrar.playToClient(FabricatorPatternsPayload.TYPE, FabricatorPatternsPayload.STREAM_CODEC, FabricatorPatternsPayload::handle);
         registrar.playToServer(ProbeAimPayload.TYPE, ProbeAimPayload.STREAM_CODEC, ProbeAimPayload::handle);
         registrar.playToServer(FabricatorActionPayload.TYPE, FabricatorActionPayload.STREAM_CODEC, FabricatorActionPayload::handle);
         registrar.playToServer(FabricatorStorageActionPayload.TYPE, FabricatorStorageActionPayload.STREAM_CODEC, FabricatorStorageActionPayload::handle);
@@ -51,6 +52,7 @@ public final class ModPayloads {
         registrar.playToClient(BlackHoleNearPayload.TYPE, BlackHoleNearPayload.STREAM_CODEC, BlackHoleNearPayload::handle);
         registrar.playToClient(KnownBlackHolesPayload.TYPE, KnownBlackHolesPayload.STREAM_CODEC, KnownBlackHolesPayload::handle);
         registrar.playToClient(BlackHoleSightPayload.TYPE, BlackHoleSightPayload.STREAM_CODEC, BlackHoleSightPayload::handle);
+        registrar.playToClient(GravimeterPayload.TYPE, GravimeterPayload.STREAM_CODEC, GravimeterPayload::handle);
         registrar.playToClient(DebugStillPayload.TYPE, DebugStillPayload.STREAM_CODEC, DebugStillPayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);
         registrar.playToClient(SensorEchoPayload.TYPE, SensorEchoPayload.STREAM_CODEC, SensorEchoPayload::handle);
