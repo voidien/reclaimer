@@ -30,16 +30,8 @@ public final class BlackHolePull {
 
     /** A step of the ship layer: the pull of the black hole nearest {@code ship}, if it is in reach, over the step's {@code seconds}. */
     public static void pull(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
-        BlackHoleField field = fieldOf(level);
-        if (field == null) {
-            return;
-        }
         Vector3d at = ship.logicalPose().position();
-        BlackHoleField.Spot spot = field.nearest(at.x, at.z, RINGS);
-        if (spot == null) {
-            return;
-        }
-        BlackHoles.Hole hole = BlackHoles.of(level, spot);
+        BlackHoles.Hole hole = nearest(level, at.x, at.z);
         if (hole == null) {
             return;
         }
@@ -55,6 +47,14 @@ public final class BlackHolePull {
             return Vec3.ZERO;
         }
         return OrbitMath.pull(hole.centre(), at, hole.strength(), hole.reach(), seconds);
+    }
+
+    /** The black hole nearest {@code x}, {@code z} in {@code level}, or null: from this tick's field, so cheap enough for every vessel and body. */
+    @Nullable
+    static BlackHoles.Hole nearest(ServerLevel level, double x, double z) {
+        BlackHoleField field = fieldOf(level);
+        BlackHoleField.Spot spot = field == null ? null : field.nearest(x, z, RINGS);
+        return spot == null ? null : BlackHoles.of(level, spot);
     }
 
     @Nullable

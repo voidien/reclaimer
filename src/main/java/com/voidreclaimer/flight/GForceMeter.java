@@ -2,6 +2,7 @@ package com.voidreclaimer.flight;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoleGravity;
 import com.voidreclaimer.body.GForceBodyHarm;
 import com.voidreclaimer.network.GForceStatePayload;
 import com.voidreclaimer.registry.ModAttachments;
@@ -146,12 +147,21 @@ public final class GForceMeter {
         Level level = entity.level();
         if (ModDimensions.isDeepSpace(level)) {
             Vec3 fields = GravityFields.fieldsOnly(level, entity.getBoundingBox().getCenter());
+            Vec3 hole = blackHole(entity);
             if (!Holds.isHeld(entity) && entity instanceof LivingEntity && ZeroGravity.stands(fields)) {
-                return new Vec3(0.0, -entity.getGravity(), 0.0);
+                return new Vec3(0.0, -entity.getGravity(), 0.0).add(hole);
             }
-            return fields;
+            return fields.add(hole);
         }
         return new Vec3(0.0, -entity.getGravity(), 0.0);
+    }
+
+    /**
+     * A black hole's pull on {@code entity}, which is gravity too: a body falling in feels none of it. Only a player for now, as only a
+     * player's flight and the ships are pulled ({@link BlackHoleGravity}): a player riding a ship that falls falls with it.
+     */
+    private static Vec3 blackHole(Entity entity) {
+        return entity instanceof Player ? BlackHoleGravity.perTick(entity) : Vec3.ZERO;
     }
 
     /** What {@code entity} moves in now, on either side: the client's own track uses it too. */
