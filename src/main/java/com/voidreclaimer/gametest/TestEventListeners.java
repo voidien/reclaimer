@@ -737,4 +737,31 @@ public final class TestEventListeners {
             SHIP_DOCKINGS.add(event);
         }
     }
+
+    /** A tug built into a ship of this name is kept from taking any rock ({@code RockTowEvent.Grab} cancelled). */
+    public static final String REFUSE_TOW = "vr_test_refuse_tow";
+    /** Every grab and letting go ({@code RockTowEvent}) of tugs on ships whose names start {@code vr_test_}, in order, for the tests to read. */
+    public static final java.util.List<com.voidreclaimer.api.event.RockTowEvent> ROCK_TOWS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onRockGrab(com.voidreclaimer.api.event.RockTowEvent.Grab event) {
+        if (testShip(event.getLevel(), event.getTug())) {
+            ROCK_TOWS.add(event);
+            if (REFUSE_TOW.equals(com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getTug()).getName())) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onRockLetGo(com.voidreclaimer.api.event.RockTowEvent.LetGo event) {
+        if (testShip(event.getLevel(), event.getTug())) {
+            ROCK_TOWS.add(event);
+        }
+    }
+
+    private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
+        var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
+        return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");
+    }
 }
