@@ -301,10 +301,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /**
      * What a cancel of {@code job} leaves for whoever cancels. What the storage paid goes back into the storage touching the Fabricator
      * or aboard its ship, as far as it has room now ({@link JobReturn}: each item back to where it came from, the owner's answer of
-     * 2026-11-14); with {@code simulate} nothing is put, only asked. What is returned is the body's own items and what the storage
-     * could not take.
+     * 2026-11-14). What is returned is the body's own items and what the storage could not take.
      */
-    List<ItemStack> giveBack(FabricatorJob job, boolean simulate) {
+    List<ItemStack> giveBack(FabricatorJob job) {
         JobReturn.Split split = JobReturn.split(job.paid(), job.fromStorage());
         List<ItemStack> left = new ArrayList<>(split.body());
         if (split.storage().isEmpty()) {
@@ -317,7 +316,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 if (back.isEmpty()) {
                     break;
                 }
-                back = ItemHandlerHelper.insertItemStacked(handler, back, simulate);
+                back = ItemHandlerHelper.insertItemStacked(handler, back, false);
             }
             if (!back.isEmpty()) {
                 left.add(back);
@@ -328,18 +327,19 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /**
      * Cancels job {@code index} for a computer, which has no body to give the items back to: what the storage paid goes back into the
-     * storage, and the rest into the output. Refused, with nothing changed, when that rest would not all fit the output, or when the job
-     * took dust: only a body holds dust.
+     * storage as far as it has room, and the rest into the output. Refused, with nothing changed, unless the output could hold all of
+     * what the job took (whatever the storage then has no room for must go there, and a storage can't be asked in advance how two stacks
+     * will share its last slot), or when the job took dust: only a body holds dust.
      */
     public boolean cancelIntoOutput(int index) {
-        if (index < 0 || index >= jobs.size() || !jobs.get(index).dust().isFree() || !fits(giveBack(jobs.get(index), true))) {
+        if (index < 0 || index >= jobs.size() || !jobs.get(index).dust().isFree() || !fits(jobs.get(index).paid())) {
             return false;
         }
         FabricatorJob job = remove(index);
-        for (ItemStack rest : giveBack(job, false)) {
+        for (ItemStack rest : giveBack(job)) {
             ItemStack over = ItemHandlerHelper.insertItemStacked(output, rest, false);
             if (!over.isEmpty() && level != null) {
-                // Two stacks that each fitted the storage when asked may not both fit it: what the question could not foresee is never lost.
+                // The output could hold everything the job took, so this is only a handler that changed under us: never lost.
                 Fabricator.spillAt(level, this).accept(over);
             }
         }

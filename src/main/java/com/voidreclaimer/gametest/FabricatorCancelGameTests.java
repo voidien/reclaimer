@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -161,7 +162,16 @@ public class FabricatorCancelGameTests {
             helper.assertTrue(StorageCrafting.craft(level, fabricator, STICK, true) == Result.QUEUED && held(chest, Items.OAK_PLANKS) == 1, "the job was not paid from the chest");
             helper.assertTrue(fabricator.cancelIntoOutput(0) && held(chest, Items.OAK_PLANKS) == 3 && fabricator.itemsToTake() == 0,
                     "a computer's cancel should put the planks back into the chest: chest " + held(chest, Items.OAK_PLANKS) + " (want 3), output " + fabricator.itemsToTake());
-            helper.assertTrue(StorageCrafting.craft(level, fabricator, STICK, true) == Result.QUEUED, "the second job was not queued");
+            helper.assertTrue(StorageCrafting.craft(level, fabricator, STICK, true) == Result.QUEUED && held(chest, Items.OAK_PLANKS) == 1, "the second job was not queued");
+            // The output must hold all of what the job took, whether or not the chest has room: what the chest then cannot take must go there.
+            for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                fabricator.output().setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, 64));
+            }
+            helper.assertTrue(!fabricator.cancelIntoOutput(0) && fabricator.jobs().size() == 1 && held(chest, Items.OAK_PLANKS) == 1,
+                    "a cancel with a full output should be refused even though the chest has room: chest " + held(chest, Items.OAK_PLANKS));
+            for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                fabricator.output().setStackInSlot(slot, ItemStack.EMPTY);
+            }
             fillWithCobblestone(chest);
             helper.assertTrue(fabricator.cancelIntoOutput(0) && fabricator.itemsToTake() == 2 && held(chest, Items.OAK_PLANKS) == 0,
                     "with the chest full the planks should go into the output: output " + fabricator.itemsToTake() + " (want 2)");
@@ -176,6 +186,55 @@ public class FabricatorCancelGameTests {
             for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
                 fabricator.output().setStackInSlot(slot, ItemStack.EMPTY);
             }
+            tidy(level, pos, null);
+            helper.succeed();
+        });
+    }
+
+    private static CompoundTag goneItem(String id) {
+        CompoundTag item = new CompoundTag();
+        item.putString("id", id);
+        item.putInt("count", 1);
+        return item;
+    }
+
+    /**
+     * An item from a mod that has gone, in what the job took and in the note of what the storage paid: the job still loads, the item is
+     * kept whole as saved in what it took (extensibility rule 9) and written back, and only the note of who paid it is left out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aGoneItemInTheNoteOfWhoPaidCostsOnlyTheNote(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(288_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            var registries = level.registryAccess();
+            ListTag paid = new ListTag();
+            paid.add(new ItemStack(Items.OAK_PLANKS, 1).save(registries));
+            paid.add(goneItem("gone_mod:plank"));
+            ListTag note = new ListTag();
+            note.add(new ItemStack(Items.OAK_PLANKS, 1).save(registries));
+            note.add(goneItem("gone_mod:plank"));
+            ListTag results = new ListTag();
+            results.add(new ItemStack(Items.STICK, 4).save(registries));
+            CompoundTag job = new CompoundTag();
+            job.putString("recipe", "minecraft:stick");
+            job.put("results", results);
+            job.put("paid", paid);
+            job.put("from_storage", note);
+            job.putInt("progress", 0);
+            job.putInt("total", 40);
+            ListTag jobs = new ListTag();
+            jobs.add(job);
+            CompoundTag tag = new CompoundTag();
+            tag.put("jobs", jobs);
+            fabricator.loadCustomOnly(tag, registries);
+            helper.assertTrue(fabricator.jobs().size() == 1 && fabricator.jobs().get(0).paid().size() == 1 && fabricator.jobs().get(0).unreadPaid().size() == 1
+                            && fabricator.jobs().get(0).fromStorage().size() == 1,
+                    "the job should read with one plank taken, one item kept unread and one plank in the note: " + fabricator.jobs());
+            CompoundTag again = fabricator.saveCustomOnly(registries).getList("jobs", Tag.TAG_COMPOUND).getCompound(0);
+            helper.assertTrue(again.getList("paid", Tag.TAG_COMPOUND).size() == 2 && again.getList("from_storage", Tag.TAG_COMPOUND).size() == 1,
+                    "the gone item should be written back in what the job took, and left out of the note: " + again);
             tidy(level, pos, null);
             helper.succeed();
         });

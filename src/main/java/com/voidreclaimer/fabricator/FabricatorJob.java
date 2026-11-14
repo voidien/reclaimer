@@ -44,11 +44,12 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
             com.voidreclaimer.replicator.DustCost.CODEC.optionalFieldOf("dust", com.voidreclaimer.replicator.DustCost.NONE).forGetter(FabricatorJob::dust),
             Codec.INT.optionalFieldOf("progress", 0).forGetter(FabricatorJob::progress),
             Codec.INT.optionalFieldOf("total", 1).forGetter(FabricatorJob::total),
-            // Only metadata about "paid": an entry that can't be read is left out, since the same item is kept as saved in "paid"'s own unread list.
-            ModCodecs.keepingUnread(ItemStack.CODEC, "an item the storage paid a Fabricator job").optionalFieldOf("from_storage", ModCodecs.Kept.none())
-                    .forGetter(job -> new ModCodecs.Kept<>(job.fromStorage, List.of()))
+            // Only a note of who paid what: an entry that can't be read (its mod gone) is left out, and says so; the item itself is kept as
+            // saved in "paid"'s own unread list, so only which side paid it is lost, and it comes back to the body.
+            ModCodecs.eachOnItsOwn(ItemStack.CODEC, "an item the storage paid a Fabricator job (its note only: the item stays in the job's paid list)")
+                    .optionalFieldOf("from_storage", List.of()).forGetter(FabricatorJob::fromStorage)
     ).apply(instance, (recipe, results, paid, owner, dust, progress, total, fromStorage) -> new FabricatorJob(recipe, results.read(), paid.read(), owner, dust,
-            progress, total, results.unread(), paid.unread(), fromStorage.read())));
+            progress, total, results.unread(), paid.unread(), fromStorage)));
 
     /** A job with nothing kept unread, all of it paid by the body: a computer's debug picture, and a job from before the storage paid. */
     public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
