@@ -47,6 +47,12 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     @Nullable
     private Vec3 rockAnchor;
     /**
+     * The level the held rock is in. A tug carried to another level (its ship through the Atmospheric Portal, which copies its blocks'
+     * data) lets its rock go as lost, rather than wait for a ship that level never has (the review of 2026-11-13).
+     */
+    @Nullable
+    private net.minecraft.resources.ResourceKey<Level> rockLevel;
+    /**
      * Anchored at a base while powered: the tug waits for its power to go before it grabs again, so it doesn't take back the rock a clamp
      * just took (the review of 2026-11-13). Not saved: after a load a kept rock is refused anyway, and a docked one is no longer at the face.
      */
@@ -95,7 +101,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         }
         boolean powered = level.hasNeighborSignal(pos);
         if (tug.isHolding()) {
-            if (TowedRocks.gone(tug.rock)) {
+            if (tug.elsewhere() || TowedRocks.gone(tug.rock)) {
                 // Its ship was removed for good, by a command or an addon: it will never load again.
                 tug.letGo(true);
                 tug.set(Status.LOST);
@@ -199,6 +205,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     private void hold(ServerLevel server, ServerSubLevel tug, ServerSubLevel held) {
         dropJoint();
         rockAnchor = RockJoints.anchorOn(tug, front(), held);
+        rockLevel = server.dimension();
         joint = RockJoints.join(server, tug, front(), held);
         TowedRocks.hold(held.getUniqueId(), worldPosition);
         setChanged();
@@ -242,6 +249,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         dropJoint();
         rock = null;
         rockAnchor = null;
+        rockLevel = null;
         heldBlocks = 0;
         heldByPower = false;
         setChanged();
@@ -263,9 +271,14 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (rock != null && level instanceof ServerLevel) {
+        if (rock != null && level instanceof ServerLevel && !elsewhere()) {
             TowedRocks.hold(rock, worldPosition);
         }
+    }
+
+    /** Whether the held rock is in another level than the tug: the tug was carried off without it. */
+    private boolean elsewhere() {
+        return rock != null && rockLevel != null && level != null && !rockLevel.equals(level.dimension());
     }
 
     /** The tug is going, unloaded or broken: its joint goes with it, and is made again when it loads. */
@@ -290,6 +303,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         heldBlocks = tag.getInt("held_blocks");
         heldByPower = tag.getBoolean("held_by_power");
         rockAnchor = rock == null ? null : RockJoints.loadAnchor(tag, "rock_anchor");
+        rockLevel = rock == null ? null : RockJoints.loadLevel(tag, "rock_level");
     }
 
     @Override
@@ -302,6 +316,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         tag.putBoolean("held_by_power", heldByPower);
         if (rock != null) {
             RockJoints.saveAnchor(tag, "rock_anchor", rockAnchor);
+            RockJoints.saveLevel(tag, "rock_level", rockLevel);
         }
     }
 }

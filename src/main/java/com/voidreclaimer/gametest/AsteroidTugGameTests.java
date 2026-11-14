@@ -377,6 +377,46 @@ public final class AsteroidTugGameTests {
         });
     }
 
+    /**
+     * A tug or clamp carried to another level with its blocks' data (a ship through the Atmospheric Portal) lets its rock go as lost: that
+     * level never has the rock's ship (the review of 2026-11-13). One whose rock is in its own level waits for it, as before. Made-up data in
+     * the overworld, as the portal copies it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aRockHolderCarriedToAnotherLevelLetsItsRockGo(GameTestHelper helper) {
+        BlockPos carried = new BlockPos(1, 2, 1);
+        BlockPos home = new BlockPos(3, 2, 1);
+        BlockPos clampAt = new BlockPos(1, 2, 3);
+        helper.setBlock(carried, ModBlocks.ASTEROID_TUG.get().defaultBlockState().setValue(AsteroidTugBlock.FACING, Direction.EAST));
+        helper.setBlock(home, ModBlocks.ASTEROID_TUG.get().defaultBlockState().setValue(AsteroidTugBlock.FACING, Direction.EAST));
+        helper.setBlock(clampAt, ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.WEST));
+        ServerLevel level = helper.getLevel();
+        UUID rock = UUID.randomUUID();
+        AsteroidTugBlockEntity away = (AsteroidTugBlockEntity) helper.getBlockEntity(carried);
+        AsteroidTugBlockEntity waiting = (AsteroidTugBlockEntity) helper.getBlockEntity(home);
+        DockingClampBlockEntity clamp = (DockingClampBlockEntity) helper.getBlockEntity(clampAt);
+        net.minecraft.nbt.CompoundTag towed = new net.minecraft.nbt.CompoundTag();
+        towed.putUUID("rock_ship", rock);
+        towed.putInt("held_blocks", 27);
+        towed.putString("rock_level", com.voidreclaimer.space.ModDimensions.DEEP_SPACE.location().toString());
+        away.loadWithComponents(towed, level.registryAccess());
+        net.minecraft.nbt.CompoundTag here = towed.copy();
+        here.putString("rock_level", level.dimension().location().toString());
+        waiting.loadWithComponents(here, level.registryAccess());
+        net.minecraft.nbt.CompoundTag kept = new net.minecraft.nbt.CompoundTag();
+        kept.putUUID("kept_rock", rock);
+        kept.putInt("kept_blocks", 27);
+        kept.putString("kept_level", com.voidreclaimer.space.ModDimensions.DEEP_SPACE.location().toString());
+        clamp.loadWithComponents(kept, level.registryAccess());
+        helper.assertTrue(away.isHolding() && waiting.isHolding() && clamp.keptRock() != null, "the made-up data didn't load");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(!away.isHolding() && away.status() == Status.LOST, "a tug in another level than its rock: " + away.status());
+            helper.assertTrue(waiting.isHolding(), "a tug whose rock is in its own level stopped waiting for it: " + waiting.status());
+            helper.assertTrue(clamp.keptRock() == null && clamp.status() == DockingClampBlockEntity.Status.LOST, "a clamp in another level than its kept rock: " + clamp.status());
+            helper.succeed();
+        });
+    }
+
     private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
 
     /**
