@@ -1279,8 +1279,12 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.DockingClampPeripheral();
             var clamp = place(level, pos, ModBlocks.DOCKING_CLAMP.get(), com.voidreclaimer.station.DockingClampBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Docking Clamp", "isDocked", "getDockedName", "getStatus", "dock", "release", "listen", "stopListening");
+            requireMethods(helper, Lookup.of(level, pos), "Docking Clamp", "isDocked", "getDockedName", "getStatus", "dock", "release", "listen", "stopListening",
+                    "getKeepRocks", "setKeepRocks", "getKeptBlocks");
             helper.assertTrue(!lua.isDocked(clamp) && "".equals(lua.getDockedName(clamp)) && "idle".equals(lua.getStatus(clamp)), "a fresh clamp reads wrongly");
+            helper.assertTrue(!lua.getKeepRocks(clamp) && lua.getKeptBlocks(clamp) == 0, "a fresh clamp keeps rocks");
+            lua.setKeepRocks(clamp, true);
+            helper.assertTrue(lua.getKeepRocks(clamp) && clamp.keepsRocks(), "setKeepRocks(true) didn't set it");
             helper.assertTrue("not_on_ship".equals(lua.dock(clamp)), "docking in the world: " + lua.getStatus(clamp));
             helper.assertTrue("empty".equals(lua.release(clamp)), "releasing nothing: " + lua.getStatus(clamp));
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
