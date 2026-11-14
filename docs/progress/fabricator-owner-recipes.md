@@ -6,6 +6,8 @@ The owner's answer of 2026-11-14 on the Running page (`n1114b-fab-cc-limited`: "
 
 Tests: `FabricatorOwnerRecipesGameTests.aComputerUsesTheRecipesTheFabricatorsOwnerHasLearned` (a block placed by a player or by nothing; limited crafting locks a recipe the owner has not learned and opens one they have, the question taking nothing; a tree of a learned recipe is planned and one of another is not; an owner who is not in the game, and nobody, leave a computer no recipe; an unlimited world needs no owner; the owner is saved with the block and read back, and is not in what a client is sent).
 
+Faults (`tools/fault.py`, 8 of 8 caught): every recipe counting as learned once the owner is in the game; a computer's job and a tree not looking at what the owner has learned; no owner looked up; a block placed by a player forgetting who; the owner not saved, not read back, and sent to a client.
+
 ## Decisions pending (for the owner)
 - **Only the player who placed the Fabricator counts, and only while they are in the game.** The mod is a singleplayer one, so that is you; a LAN guest who places one owns it. The other way: any player in the game who has learned the recipe, or the nearest. A Fabricator placed before this (none has an owner) keeps locking a computer out of crafting recipes under limited crafting until it is broken and placed again.
 - **Milestone-gated recipes of the Fabricator's own are still out of a computer's reach, even when the owner has reached the milestone.** The owner's answer was about learned recipes. The other way: a computer may use an own recipe whose milestone the owner has reached.
