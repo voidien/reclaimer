@@ -1,0 +1,9 @@
+{
+  "values": [
+    "void_reclaimer:motor",
+    {
+      "id": "createaddition:electric_motor",
+      "required": false
+    }
+  ]
+}

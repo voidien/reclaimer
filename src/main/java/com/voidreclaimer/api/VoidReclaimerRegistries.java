@@ -22,6 +22,8 @@ import net.minecraft.resources.ResourceKey;
 public final class VoidReclaimerRegistries {
     /** Synced datapack registry: what dust clouds are made of. */
     public static final ResourceKey<Registry<DustKind>> DUST_KIND = key("dust_kind");
+    /** Synced datapack registry: kinds of component (plates, motors, circuits), each with an item tag of what counts as one. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.component.ComponentKind>> COMPONENT_KIND = key("component_kind");
     /** Synced datapack registry: progression milestones that unlock Replicator recipes. */
     public static final ResourceKey<Registry<Milestone>> MILESTONE = key("milestone");
     /** Synced datapack registry: Replicator screen tabs. */

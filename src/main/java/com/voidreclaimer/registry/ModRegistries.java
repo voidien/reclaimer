@@ -75,6 +75,8 @@ public final class ModRegistries {
     private static void onNewDatapackRegistries(DataPackRegistryEvent.NewRegistry event) {
         // Synced: the client needs them for the HUD, cloud generation and screens.
         event.dataPackRegistry(VoidReclaimerRegistries.DUST_KIND, DustKind.CODEC, DustKind.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.COMPONENT_KIND, com.voidreclaimer.api.component.ComponentKind.CODEC,
+                com.voidreclaimer.api.component.ComponentKind.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.MILESTONE, Milestone.CODEC, Milestone.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.REPLICATOR_CATEGORY, ReplicatorCategory.CODEC, ReplicatorCategory.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CASING, Casing.CODEC, Casing.CODEC);

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "void_reclaimer:circuit",
+    {
+      "id": "tfmg:circuit_board",
+      "required": false
+    }
+  ]
+}

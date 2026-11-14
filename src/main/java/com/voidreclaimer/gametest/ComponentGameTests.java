@@ -1,0 +1,91 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.component.ComponentKind;
+import com.voidreclaimer.component.ComponentKinds;
+import com.voidreclaimer.registry.ModMaterials;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Components (the owner's answers of 2026-11-05, `docs/design/plans.md`): the kinds, from data, and the item tags that say what counts. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ComponentGameTests {
+    private static final ResourceLocation WIDGET = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "widget");
+    private static final ResourceLocation GHOST = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "ghost");
+
+    private ComponentGameTests() {}
+
+    /** The shipped kinds load from the mod's data as written, each with the item the Fabricator makes for it. */
+    @GameTest(template = "empty")
+    public static void theShippedComponentKindsLoadWithTheirItems(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var kinds = access.registryOrThrow(VoidReclaimerRegistries.COMPONENT_KIND);
+        ComponentKinds.BUILTIN.forEach((id, kind) -> {
+            ComponentKind loaded = kinds.get(id);
+            helper.assertTrue(kind.equals(loaded), "the shipped kind " + id + " loaded as " + loaded + ", not " + kind);
+            helper.assertTrue(BuiltInRegistries.ITEM.containsKey(kind.item()), "the item of " + id + " is not registered: " + kind.item());
+        });
+        helper.assertTrue(new ItemStack(ModMaterials.PLATE.get()).is(ComponentKinds.tag(ComponentKinds.PLATE)), "our plate is not in its own tag");
+        helper.assertTrue(new ItemStack(ModMaterials.MOTOR.get()).is(ComponentKinds.tag(ComponentKinds.MOTOR)), "our motor is not in its own tag");
+        helper.assertTrue(new ItemStack(ModMaterials.CIRCUIT.get()).is(ComponentKinds.tag(ComponentKinds.CIRCUIT)), "our circuit is not in its own tag");
+        helper.succeed();
+    }
+
+    /** What stands in: an iron sheet is a plate, Crafts & Additions' motor a motor, TFMG's circuit board a circuit, and a block of stone nothing. */
+    @GameTest(template = "empty")
+    public static void itemsThatStandInCountAsTheKind(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        ItemStack ironSheet = new ItemStack(com.simibubi.create.AllItems.IRON_SHEET.get());
+        helper.assertTrue(ComponentKinds.counts(ironSheet, ComponentKinds.PLATE), "an iron sheet is not a plate");
+        helper.assertTrue(ComponentKinds.kindsOf(access, ironSheet).equals(List.of(ComponentKinds.PLATE)), "an iron sheet counts as " + ComponentKinds.kindsOf(access, ironSheet));
+        helper.assertFalse(ComponentKinds.counts(ironSheet, ComponentKinds.MOTOR), "an iron sheet is a motor");
+        for (var sheet : List.of(com.simibubi.create.AllItems.COPPER_SHEET, com.simibubi.create.AllItems.BRASS_SHEET, com.simibubi.create.AllItems.GOLDEN_SHEET)) {
+            helper.assertTrue(ComponentKinds.counts(new ItemStack(sheet.get()), ComponentKinds.PLATE), sheet.getId() + " is not a plate");
+        }
+        helper.assertFalse(ComponentKinds.counts(new ItemStack(com.simibubi.create.AllItems.STURDY_SHEET.get()), ComponentKinds.PLATE), "a Sturdy Sheet is a plate");
+        helper.assertTrue(ComponentKinds.counts(stack("createaddition:electric_motor"), ComponentKinds.MOTOR), "a Crafts & Additions motor is not a motor");
+        helper.assertTrue(ComponentKinds.counts(stack("tfmg:circuit_board"), ComponentKinds.CIRCUIT), "a TFMG circuit board is not a circuit");
+        helper.assertTrue(ComponentKinds.kindsOf(access, new ItemStack(Items.STONE)).isEmpty(), "stone counts as a component");
+        helper.assertTrue(ComponentKinds.kindsOf(access, ItemStack.EMPTY).isEmpty(), "nothing counts as a component");
+        helper.succeed();
+    }
+
+    /** A pack's kind loads beside the shipped ones, sorts by its order, and what its tag holds counts: no code involved. */
+    @GameTest(template = "empty")
+    public static void aDatapackKindWidensWithItsTag(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        ComponentKind widget = ComponentKinds.get(access, WIDGET);
+        helper.assertTrue(widget != null && widget.tier() == 3 && widget.order() == 200 && widget.item().equals(ResourceLocation.withDefaultNamespace("flint")),
+                "the test pack's kind loaded as " + widget);
+        helper.assertTrue(ComponentKinds.counts(new ItemStack(Items.STICK), WIDGET), "a stick is not a widget");
+        helper.assertTrue(ComponentKinds.kindsOf(access, new ItemStack(Items.FLINT)).equals(List.of(WIDGET)), "flint counts as " + ComponentKinds.kindsOf(access, new ItemStack(Items.FLINT)));
+        List<ResourceLocation> order = ComponentKinds.all(access).stream().map(ComponentKinds.Entry::id).toList();
+        helper.assertTrue(order.indexOf(ComponentKinds.CIRCUIT) < order.indexOf(WIDGET), "the kinds are not in their order: " + order);
+        helper.assertTrue(ComponentKinds.name(access, WIDGET).getString().contains("widget"), "a kind with no name is called " + ComponentKinds.name(access, WIDGET).getString());
+        helper.succeed();
+    }
+
+    /** A kind whose item's mod is gone still loads, as every id in the mod's data does (rule 9), and an id that is no kind has a name. */
+    @GameTest(template = "empty")
+    public static void aKindWhoseItemIsGoneStillLoads(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        ComponentKind ghost = ComponentKinds.get(access, GHOST);
+        helper.assertTrue(ghost != null && ghost.item().equals(ResourceLocation.fromNamespaceAndPath("gone_mod", "ghost_part")), "the ghost kind loaded as " + ghost);
+        helper.assertTrue(ComponentKinds.get(access, ResourceLocation.fromNamespaceAndPath("gone_mod", "nothing")) == null, "an unknown kind was found");
+        helper.assertTrue(ComponentKinds.name(access, ResourceLocation.fromNamespaceAndPath("gone_mod", "nothing")).getString().equals("gone_mod:nothing"), "an unknown kind has no plain name");
+        helper.succeed();
+    }
+
+    private static ItemStack stack(String id) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
+    }
+}

@@ -19,6 +19,18 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
+        // What counts as a component (the owner's answers of 2026-11-05): our own item, and what stands in for it. An iron, copper, brass or gold
+        // plate or sheet is a plate; a motor and a circuit board come from Create Crafts & Additions and TFMG.
+        tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.PLATE))
+                .add(com.voidreclaimer.registry.ModMaterials.PLATE.get());
+        for (String metal : new String[] {"iron", "copper", "brass", "gold"}) {
+            tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.PLATE))
+                    .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "plates/" + metal));
+        }
+        tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.MOTOR))
+                .add(com.voidreclaimer.registry.ModMaterials.MOTOR.get()).addOptional(net.minecraft.resources.ResourceLocation.parse("createaddition:electric_motor"));
+        tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.CIRCUIT))
+                .add(com.voidreclaimer.registry.ModMaterials.CIRCUIT.get()).addOptional(net.minecraft.resources.ResourceLocation.parse("tfmg:circuit_board"));
         tag(ModTags.AIR_FILTERS).add(ModItems.FILTER_CARTRIDGE.get());
         tag(ModTags.ION_SHIELD_UPGRADES).add(ModItems.ION_SHIELD_UPGRADE.get());
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());

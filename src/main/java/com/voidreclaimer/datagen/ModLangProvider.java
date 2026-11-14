@@ -72,6 +72,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("dust.void_reclaimer.silicate", "Silicate");
         add("dust.void_reclaimer.ice", "Ice");
         add("dust.void_reclaimer.carbon", "Carbon");
+        add("component.void_reclaimer.plate", "Plate");
+        add("component.void_reclaimer.motor", "Motor");
+        add("component.void_reclaimer.circuit", "Circuit");
 
         add("key.void_reclaimer.sensor_pulse", "Dust Sensor Pulse");
         add("key.void_reclaimer.orbit_camera", "Orbit Camera (toggle, third person)");
