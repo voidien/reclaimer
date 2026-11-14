@@ -25,6 +25,14 @@ if ! tree=$(git merge-tree --write-tree origin/main "$head" 2>/dev/null); then
     echo "$branch does not merge cleanly with main: merge main into it first (tools/ship.sh does)" >&2
     exit 1
 fi
+# The full CI's merge counter in HANDOFF.md, counted again against the main fetched above: main may have moved while the branch
+# was checked, and two branches that counted from the same main merge cleanly at the same number (tools/ci_due.py --land).
+counted=""
+if [ -f tools/ci_due.py ]; then
+    recount=$(python3 tools/ci_due.py --land "$tree" "$head" origin/main) || { echo "tools/ci_due.py --land failed, so nothing was merged" >&2; exit 1; }
+    tree=$(printf '%s\n' "$recount" | sed -n 1p)
+    counted=$(printf '%s\n' "$recount" | sed -n 2p)
+fi
 # Only docs and art can skip the check, but not the files the unit tests read (tools/rule-files.txt).
 rules=$(cat tools/rule-files.txt 2>/dev/null || echo '^$')
 if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(printf '%s\n' "$files" | grep -E "$rules" || true)" ] \
@@ -68,3 +76,4 @@ if git -C "$primary" diff --quiet HEAD; then
 else
     echo "merged $branch as $(git rev-parse --short "$merge"); the primary checkout has local changes, left where it is" >&2
 fi
+[ -z "$counted" ] || echo "$counted"
