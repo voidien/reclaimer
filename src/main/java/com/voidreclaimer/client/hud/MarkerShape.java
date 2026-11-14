@@ -38,9 +38,11 @@ public final class MarkerShape {
     public static final MarkerShape WRECK = TRIANGLE;
     /** The way home on Earth: the return gate's two posts. */
     public static final MarkerShape GATE = BARS;
+    /** A black hole found (black holes Phase 3): a disc in a ring, as it looks from far off. */
+    public static final MarkerShape BLACK_HOLE = of("black_hole", ".###.", "#...#", "#.#.#", "#...#", ".###.");
 
     /** Every kind of mark, each of which must have a shape of its own. */
-    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE);
+    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE);
 
     private final String name;
     private final List<String> rows;

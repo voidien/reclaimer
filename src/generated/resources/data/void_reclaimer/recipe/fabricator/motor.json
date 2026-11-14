@@ -23,6 +23,17 @@
       "ingredient": {
         "item": "minecraft:redstone"
       }
+    },
+    {
+      "count": 1,
+      "ingredient": [
+        {
+          "item": "create:andesite_alloy"
+        },
+        {
+          "item": "create:shaft"
+        }
+      ]
     }
   ],
   "result": {
