@@ -26,6 +26,7 @@ class LuaProgramsTest {
     private static final String ROM = "src/main/resources/data/computercraft/lua/rom/programs/";
     private static final String FOUND = "src/main/resources/data/void_reclaimer/found_scripts/void_reclaimer/";
     private static final String SHELTER_FILE = FOUND + "ship/4/shelter.lua";
+    private static final String LAST_BURN_FILE = FOUND + "ship/6/last-burn.lua";
     private static final String ADVISORY_FILE = FOUND + "mind/1/advisory.lua";
     private static final String ROLL_CALL_FILE = FOUND + "mind/2/roll-call.lua";
 
@@ -437,6 +438,83 @@ class LuaProgramsTest {
         assertNull(result.error());
         assertEquals(List.of("ERR: advisory: no energy storage on this network"), result.out());
     }
+    /**
+     * A turtle in a tunnel: block {@code i} ahead of where it started is rock where {@code __rock[i]} is true (thirty of them), {@code __hard[i]} makes a
+     * block one a drill cannot break, {@code __fuel} is its fuel, and the bag takes {@code __space} mined blocks before its last slot is in use.
+     * {@code __at} is how far in it is.
+     */
+    private static final String TURTLE = """
+            __rock, __hard = {}, {}
+            for i = 1, 30 do __rock[i] = true end
+            __at, __fuel, __mined, __space = 0, 100, 0, 100
+            turtle = {
+              getFuelLevel = function() return __fuel end,
+              getItemCount = function(slot) if slot == 16 and __mined >= __space then return 1 end return 0 end,
+              detect = function() return __rock[__at + 1] == true end,
+              dig = function()
+                if not __rock[__at + 1] then return false, "Nothing to dig here" end
+                if __hard[__at + 1] then return false, "Unbreakable block detected" end
+                __rock[__at + 1] = false
+                __mined = __mined + 1
+                return true
+              end,
+              forward = function()
+                if __rock[__at + 1] or __fuel < 1 then return false end
+                __at = __at + 1
+                __fuel = __fuel - 1
+                return true
+              end,
+              back = function()
+                if __at < 1 or __fuel < 1 then return false end
+                __at = __at - 1
+                __fuel = __fuel - 1
+                return true
+              end,
+            }
+            """;
+
+    private static LuaRun.Result lastBurn(String setup, String... args) throws IOException {
+        return LuaRun.run(TURTLE + setup, "last-burn.lua", Files.readString(ROOT.resolve(LAST_BURN_FILE)), args);
+    }
+
+    @Test
+    void lastBurnDigsInAsFarAsAskedAndComesBackToTheStartWithTheFuelItHasLeft() throws IOException {
+        assertEquals(List.of("Went in 5 blocks, as far as asked.", "Back where it started, with 90 of fuel left."), lastBurn("", "5").out());
+        assertEquals(List.of("Went in 16 blocks, as far as asked.", "Back where it started, with 68 of fuel left."), lastBurn("").out(), "16 blocks is the depth when none is given");
+        assertEquals(List.of("Went in 1 block, as far as asked.", "Back where it started, with 98 of fuel left."), lastBurn("", "0").out(), "a nonsense depth is held to a block");
+        assertEquals(List.of("Went in 16 blocks, as far as asked.", "Back where it started, with 68 of fuel left."), lastBurn("", "abc").out());
+    }
+
+    @Test
+    void lastBurnKeepsTheFuelToGetOutAndTurnsRoundWhenThatIsAllItHas() throws IOException {
+        // fuel 7: three steps in leave 4, and a fourth would leave 3 for four steps out
+        assertEquals(List.of("Went in 3 blocks and turned round: fuel for the way out was all that was left.", "Back where it started, with 1 of fuel left."),
+                lastBurn("__fuel = 7", "20").out());
+        assertEquals(List.of("Went in 0 blocks and turned round: fuel for the way out was all that was left.", "Back where it started, with 1 of fuel left."),
+                lastBurn("__fuel = 1", "20").out(), "with one fuel it does not go in at all");
+        assertEquals(List.of("Went in 3 blocks, as far as asked.", "Back where it started."),
+                lastBurn("turtle.getFuelLevel = function() return \"unlimited\" end", "3").out(), "a turtle that needs no fuel says nothing of it");
+    }
+
+    @Test
+    void lastBurnTurnsRoundWhenTheBagIsFullOrTheRockWillNotBreakAndSpendsNoDigOnAGap() throws IOException {
+        assertEquals(List.of("Went in 3 blocks and turned round: its last slot is taken.", "Back where it started, with 94 of fuel left."),
+                lastBurn("__space = 3").out());
+        assertEquals(List.of("Went in 4 blocks and turned round: its last slot is taken.", "Back where it started, with 92 of fuel left."),
+                lastBurn("__space = 3; __rock[2] = false").out(), "a gap in the rock costs no block of the bag");
+        assertEquals(List.of("Went in 3 blocks and turned round: something it cannot break is in the way.", "Back where it started, with 94 of fuel left."),
+                lastBurn("__hard[4] = true").out());
+    }
+
+    @Test
+    void lastBurnSaysSoWhenItIsNotATurtleOrCannotGetBack() throws IOException {
+        LuaRun.Result notATurtle = lastBurn("turtle = nil");
+        assertNull(notATurtle.error());
+        assertEquals(List.of("ERR: last-burn: this is not a turtle"), notATurtle.out());
+        assertEquals(List.of("Went in 3 blocks, as far as asked.", "ERR: last-burn: stopped 3 blocks from the start"),
+                lastBurn("turtle.back = function() return false end", "3").out());
+    }
+
     /** Two Relays (one lit and shielded, one dark) and a chest, each call that changes something noted in the output. */
     private static final String ROLL_CALL = """
             local function relay(name, id, on, range, shielded, energy)

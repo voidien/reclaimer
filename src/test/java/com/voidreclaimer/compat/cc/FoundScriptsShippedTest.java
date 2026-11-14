@@ -124,6 +124,24 @@ class FoundScriptsShippedTest {
         assertTrue(read(CC + "SkyReadings.java").contains("\"calm\""), "the program's 'calm' state is the one the sensor reports");
     }
     @Test
+    void lastBurnIsOnTheShipKindFromItsSixthLogTheLastBurn() {
+        FoundScripts.Script lastBurn = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/6/last-burn.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), lastBurn.kind());
+        assertEquals(6, lastBurn.order(), "log 6 of the ship kind is Last Burn, which the program's comment names");
+    }
+
+    @Test
+    void lastBurnCallsOnlyTheTurtleFunctionsCcDocuments() throws IOException {
+        // CC's own turtle API is in a jar the unit tests do not load, so these are its documented functions, by name
+        Set<String> turtle = Set.of("getFuelLevel", "getItemCount", "detect", "dig", "forward", "back", "turnLeft", "turnRight", "up", "down", "inspect", "suck", "drop", "select");
+        String program = read(SCRIPTS + "void_reclaimer/ship/6/last-burn.lua");
+        Set<String> called = all(Pattern.compile("\\bturtle\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("getFuelLevel", "getItemCount", "detect", "dig", "forward", "back")), "the pattern still finds the program's turtle calls: " + called);
+        assertSubset(called, turtle, "last-burn.lua calls what a turtle lacks");
+        assertTrue(program.contains("\"unlimited\""), "a turtle with fuel switched off reports 'unlimited', which the program handles");
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
