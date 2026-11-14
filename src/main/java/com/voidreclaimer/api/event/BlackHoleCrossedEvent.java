@@ -14,9 +14,9 @@ import net.neoforged.bus.api.ICancellableEvent;
  * none.
  * Fired each tick the entity is inside the edge, as well as the tick its path crosses it. Cancel it and the edge leaves it alone this
  * tick (an addon's shield, a scripted rescue); nothing else changes, so it is asked again the next tick while it is still inside. Also
- * fired for each player aboard a vessel the edge takes ({@link ShipCrossedBlackHoleEvent}), wherever they are: cancelled, they are left
- * where they were, with no ship. A body aboard a vessel (seated, standing or held in its frame) fires none for its own crossing: the
- * vessel's decides.
+ * fired for each player and each other thing aboard a vessel the edge takes ({@link ShipCrossedBlackHoleEvent}), wherever they are,
+ * once they are off it: cancelled, they are left where they were, with no ship. Nothing aboard a vessel (seated, standing, riding or held
+ * in its frame) fires one for its own crossing: the vessel's decides.
  */
 public final class BlackHoleCrossedEvent extends Event implements ICancellableEvent {
     private final Entity entity;
@@ -31,7 +31,7 @@ public final class BlackHoleCrossedEvent extends Event implements ICancellableEv
         this.edge = edge;
     }
 
-    /** What crossed: a player's body (the main one or a shell they fly), or any loose entity in deep space but a vessel's blocks. */
+    /** What crossed: a player's body (the main one or a shell they fly), or any other entity in deep space, loose or aboard a vessel the edge took. */
     public Entity getEntity() {
         return entity;
     }

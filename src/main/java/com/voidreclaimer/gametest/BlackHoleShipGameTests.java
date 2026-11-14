@@ -1,5 +1,8 @@
 package com.voidreclaimer.gametest;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
+import com.simibubi.create.content.contraptions.actors.seat.SeatEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoleShips;
@@ -32,7 +35,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -128,10 +135,10 @@ public final class BlackHoleShipGameTests {
     }
 
     /**
-     * A pilot seated at the Helm, and a body held in the vessel's frame, go with the vessel though both are outside the edge: the vessel
-     * is a beam whose middle is inside and whose far end, where they are, is not, so only the vessel's crossing can take them. Each is
-     * unseated or let go before it is taken as a body that crossed (so an addon that spares one is told of a body already off the ship),
-     * which leaves nothing.
+     * A pilot seated at the Helm, a body held in the vessel's frame and a cow held there too go with the vessel though all are outside the
+     * edge: the vessel is a beam whose middle is inside and whose far end, where they are, is not, so only the vessel's crossing can take
+     * them. Each is unseated or let go before it is taken as a thing that crossed (so an addon that spares one is told of it already off
+     * the ship), which leaves nothing. So does a cow on a Create seat aboard, whose seat stands in the vessel's plot.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
     public static void theCrewGoWithTheVesselTheEdgeTakes(GameTestHelper helper) {
@@ -145,6 +152,7 @@ public final class BlackHoleShipGameTests {
                 space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 2);
             }
             space.setBlock(far.above(), ModBlocks.HELM.get().defaultBlockState(), 3);
+            space.setBlock(far.above().east(), AllBlocks.SEATS.get(DyeColor.WHITE).get().defaultBlockState(), 3);
             ServerSubLevel ship = assemble(helper, space, at, "vr_test_edge_crewed");
             helper.assertTrue(centre(ship).distanceTo(hole.centre()) < hole.edge(), "the vessel's middle is not inside the edge");
             BlockPos helmPos = null;
@@ -154,6 +162,9 @@ public final class BlackHoleShipGameTests {
                 }
             }
             helper.assertTrue(helmPos != null, "no Helm aboard");
+            // A seat has no block entity to find it by: it stands beside the Helm, in the plot as in the world.
+            BlockPos seatPos = helmPos.east();
+            helper.assertTrue(space.getBlockState(seatPos).getBlock() instanceof SeatBlock, "no seat aboard beside the Helm: " + space.getBlockState(seatPos));
             Vec3 seat = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(helmPos));
             ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z);
             Vec3 standing = Vec3.atBottomCenterOf(far.above().south());
@@ -165,8 +176,25 @@ public final class BlackHoleShipGameTests {
             }
             helper.assertTrue(((HelmBlockEntity) space.getBlockEntity(helmPos)).seat(pilot), "the pilot could not sit at the Helm");
             Holds.hold(held, ship, Direction.UP, HeldDecks.PULL);
-            helper.assertTrue(pilot.position().distanceTo(hole.centre()) > hole.edge() && held.position().distanceTo(hole.centre()) > hole.edge(),
-                    "the crew did not start outside the edge");
+            Vec3 grazing = Vec3.atBottomCenterOf(far.above().south(2));
+            Cow cow = EntityType.COW.create(space);
+            cow.moveTo(grazing.x, grazing.y, grazing.z, 0, 0);
+            cow.addTag(TestEventListeners.CREW_CHECK);
+            space.addFreshEntity(cow);
+            Holds.hold(cow, ship, Direction.UP, HeldDecks.PULL);
+            // A cow on a Create seat aboard: the seat's entity stands in the vessel's plot, and the cow rides it.
+            Cow seated = EntityType.COW.create(space);
+            Vec3 seatAt = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(seatPos));
+            seated.moveTo(seatAt.x, seatAt.y, seatAt.z, 0, 0);
+            seated.addTag(TestEventListeners.CREW_CHECK);
+            space.addFreshEntity(seated);
+            SeatBlock.sitDown(space, seatPos, seated);
+            Entity cushion = seated.getVehicle();
+            String seatOf = "seat " + cushion + " tracked " + dev.ryanhcode.sable.Sable.HELPER.getTrackingOrVehicleSubLevel(seated);
+            helper.assertTrue(cushion instanceof SeatEntity, "the cow did not sit on the seat: " + cushion);
+            helper.assertTrue(pilot.position().distanceTo(hole.centre()) > hole.edge() && held.position().distanceTo(hole.centre()) > hole.edge()
+                    && cow.getBoundingBox().getCenter().distanceTo(hole.centre()) > hole.edge() && seatAt.distanceTo(hole.centre()) > hole.edge() + 1,
+                    "the crew and the cows did not start outside the edge");
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(ship.isRemoved(), "the vessel whose middle is inside the edge is still there"))
                     .thenExecute(() -> {
@@ -174,6 +202,16 @@ public final class BlackHoleShipGameTests {
                             helper.assertTrue(TestEventListeners.SHIPS_AT_EDGE.remove("vr_test_edge_crewed"), "no event told of the vessel at the edge");
                             helper.assertTrue(pilot.getVehicle() == null, "the pilot is still seated: " + pilot.getVehicle());
                             helper.assertTrue(!Holds.isHeld(held), "the body held aboard is still held");
+                            DamageSource cowLast = cow.getLastDamageSource();
+                            helper.assertTrue(cow.isDeadOrDying() && cowLast != null && cowLast.is(ModDamageTypes.BLACK_HOLE),
+                                    "the cow held aboard was not taken with the vessel: " + (cowLast == null ? "no damage" : cowLast.getMsgId()));
+                            helper.assertTrue(!Holds.isHeld(cow) && cow.getTags().contains(TestEventListeners.CREW_FREE), "the cow was still held when the edge took it");
+                            DamageSource seatedLast = seated.getLastDamageSource();
+                            helper.assertTrue(seated.isDeadOrDying() && seatedLast != null && seatedLast.is(ModDamageTypes.BLACK_HOLE),
+                                    "the cow on the seat was not taken with the vessel: " + (seatedLast == null ? "no damage" : seatedLast.getMsgId())
+                                    + ", at " + seated.position() + "; " + seatOf);
+                            helper.assertTrue(seated.getVehicle() == null && seated.getTags().contains(TestEventListeners.CREW_FREE), "the cow was still seated when the edge took it");
+                            helper.assertTrue(cushion.isRemoved(), "the seat's entity outlived the vessel, at " + cushion.position());
                             for (ServerPlayer player : new ServerPlayer[] {pilot, held}) {
                                 String who = player == pilot ? "the pilot" : "the body held aboard";
                                 DamageSource last = player.getLastDamageSource();
@@ -195,8 +233,8 @@ public final class BlackHoleShipGameTests {
 
     /**
      * An addon that cancels the crossing ({@code ShipCrossedBlackHoleEvent}) keeps the vessel inside the edge, and is asked again each
-     * tick; once it no longer cancels, the edge takes the vessel. A body held aboard, inside the edge too, is kept with it (its own
-     * crossing does not count aboard) and goes with it; held by the rule, its hold says it left ({@code BodyHoldEvent.Leave}).
+     * tick; once it no longer cancels, the edge takes the vessel. A body and a cow held aboard, inside the edge too, are kept with it (their
+     * own crossing does not count aboard) and go with it; held by the rule, the body's hold says it left ({@code BodyHoldEvent.Leave}).
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
     public static void anAddonCanKeepAVesselAtTheEdge(GameTestHelper helper) {
@@ -212,7 +250,13 @@ public final class BlackHoleShipGameTests {
             held.hasChangedDimension();
             held.addTag(TestEventListeners.CREW_CHECK);
             Holds.hold(held, ship, Direction.UP, HeldDecks.PULL);
-            helper.assertTrue(held.getBoundingBox().getCenter().distanceTo(hole.centre()) < hole.edge(), "the body aboard is not inside the edge");
+            Vec3 grazing = Vec3.atBottomCenterOf(at.above().north());
+            Cow cow = EntityType.COW.create(space);
+            cow.moveTo(grazing.x, grazing.y, grazing.z, 0, 0);
+            space.addFreshEntity(cow);
+            Holds.hold(cow, ship, Direction.UP, HeldDecks.PULL);
+            helper.assertTrue(held.getBoundingBox().getCenter().distanceTo(hole.centre()) < hole.edge()
+                    && cow.getBoundingBox().getCenter().distanceTo(hole.centre()) < hole.edge(), "the body and the cow aboard are not inside the edge");
             helper.startSequence()
                     .thenIdle(10)
                     .thenExecute(() -> {
@@ -222,6 +266,7 @@ public final class BlackHoleShipGameTests {
                             // A tick of the body's own, inside the edge: aboard, the vessel's crossing decides, and the vessel is kept.
                             held.doTick();
                             helper.assertTrue(!held.isDeadOrDying(), "a body aboard a vessel an addon keeps was taken by its own crossing");
+                            helper.assertTrue(!cow.isRemoved() && !cow.isDeadOrDying(), "a cow aboard a vessel an addon keeps was taken by its own crossing");
                             // Let go now, in the tick the edge takes the vessel, a hold of the rule's own says it left.
                             Holds.of(held).byRule = true;
                             held.addTag(TestEventListeners.COUNT_HOLD);
@@ -240,6 +285,9 @@ public final class BlackHoleShipGameTests {
                             helper.assertTrue(held.isDeadOrDying() && last != null && last.is(ModDamageTypes.BLACK_HOLE),
                                     "the body aboard was not taken with the vessel: " + (last == null ? "no damage" : last.getMsgId()));
                             helper.assertTrue(held.getTags().contains(TestEventListeners.CREW_FREE), "the body aboard was still held when the edge took it");
+                            DamageSource cowLast = cow.getLastDamageSource();
+                            helper.assertTrue(cow.isDeadOrDying() && cowLast != null && cowLast.is(ModDamageTypes.BLACK_HOLE),
+                                    "the cow aboard was not taken with the vessel: " + (cowLast == null ? "no damage" : cowLast.getMsgId()));
                             int leaves = held.getPersistentData().getInt(TestEventListeners.LEAVES);
                             helper.assertTrue(leaves == 1, "the rule's hold said it left " + leaves + " times, not once");
                             helper.assertTrue(TestEventListeners.GONE.remove(held.getUUID()), "no event said the body aboard's main body is gone");
