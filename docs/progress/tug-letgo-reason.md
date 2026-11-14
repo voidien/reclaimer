@@ -1,7 +1,0 @@
-## 2026-11-13: Asteroid tug: the let-go event says why (`RockTowEvent.LetGo.Reason`)
-From the review of the tug stack (2026-11-13): `RockTowEvent.LetGo` said only `isLost()`, so an addon couldn't tell a rock let go by hand from one a clamp anchored or a broken tug dropped, and the docs said "the rock stays a ship", which a rock docked as blocks isn't.
-
-- **`LetGo.getReason()`**, the fixed set `LetGo.Reason` (in `docs/design/extension-points.md`, "Fixed sets"): `RELEASED` (hand, redstone, computer), `ANCHORED` (a clamp took it, as blocks or kept), `BROKEN` (the tug was broken), `LOST` (no longer at the face after a load, removed for good, or the tug carried to another level). `isLost()` stays, true for `LOST` only. The constructor takes the reason in place of the boolean (the event is from today's PR 2; nothing outside the mod uses it yet).
-- **A broken tug** lets go as `BROKEN` (`AsteroidTugBlock.onRemove` calls `broken()`, which used to be `release()`).
-- **Tests:** `AsteroidTugGameTests` checks the reason in each let-go: released (`aTugTellsOfItsGrabsAndAListenerCanRefuseOne`, now also breaking the tug for `BROKEN`), anchored (`aClampTakesATowedRockAndItsTugLetsGo`), lost (`aRockRemovedForGoodIsLostByItsTugAndItsClamp`).
-- **Fault checks (`tools/fault.py`, 2 of 2 caught):** a broken tug telling `RELEASED` ("told of the let-go of a broken tug"); an anchored let-go told as `RELEASED` ("told of the let-go"). The tug and clamp GameTests pass with it.
