@@ -7,6 +7,16 @@ import com.voidreclaimer.api.blackhole.BlackHoleKind;
 import com.voidreclaimer.blackhole.BlackHoleField;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.blackhole.BuiltinBlackHoles;
+import com.voidreclaimer.blackhole.BlackHolePull;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import org.joml.Vector3d;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -90,5 +100,79 @@ public final class BlackHoleGameTests {
             BlackHoles.setMass(space, hole, 1.0);
         }
         helper.succeed();
+    }
+
+    /**
+     * A black hole pulls a vessel in its reach toward its middle, by GM over the distance squared (black holes Phase 2); one beyond its
+     * reach, and one inside its edge (what crosses the edge is the edge's), it leaves be. Three still decks by the black hole nearest spawn.
+     * A batch of its own, so the mass test above never changes the black hole under it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
+    public static void aBlackHolePullsAVesselInItsReach(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        double drag = Config.SHIP_CLOUD_DRAG.get();
+        // A dust cloud's drag would slow the deck: off for the test, put back after.
+        Config.SHIP_CLOUD_DRAG.set(0.0);
+        double out = 10 * hole.edge();
+        BlockPos near = BlockPos.containing(hole.centre().add(out, 0, 0));
+        BlockPos far = BlockPos.containing(hole.centre().add(-(hole.reach() + 24), 0, 0));
+        BlockPos inside = BlockPos.containing(hole.centre().add(0, 0, hole.edge() / 2));
+        NaniteGameTests.inEntityTickingArea(helper, space, near, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, far, 2,
+                () -> NaniteGameTests.inEntityTickingArea(helper, space, inside, 2, () -> {
+            ServerSubLevel pulled = deck(helper, space, near);
+            ServerSubLevel beyond = deck(helper, space, far);
+            ServerSubLevel within = deck(helper, space, inside);
+            Vec3 from = centre(pulled);
+            helper.runAfterDelay(20, () -> {
+                try {
+                    Vec3 toward = hole.centre().subtract(from).normalize();
+                    Vec3 speed = speed(pulled);
+                    // Over a second (20 ticks), at about the distance it started at: GM / d squared, toward the middle.
+                    double d = from.distanceTo(hole.centre());
+                    double expected = hole.strength() / (d * d);
+                    String seen = String.format(Locale.ROOT, "%.1f blocks out from a %s of edge %.1f: %.3f b/s toward it, %.3f across, expected about %.3f",
+                            d, hole.kindId(), hole.edge(), speed.dot(toward), speed.subtract(toward.scale(speed.dot(toward))).length(), expected);
+                    VoidReclaimer.LOGGER.info("BLACK HOLE pull: {}", seen);
+                    helper.assertTrue(Math.abs(speed.dot(toward) - expected) < 0.15 * expected && speed.subtract(toward.scale(speed.dot(toward))).length() < 0.05 * expected,
+                            "a vessel in reach wasn't pulled as it should be: " + seen);
+                    helper.assertTrue(speed(beyond).length() < 0.01, "a vessel beyond the reach was pulled: " + speed(beyond));
+                    helper.assertTrue(speed(within).length() < 0.01, "a vessel inside the edge was pulled: " + speed(within));
+                    helper.assertTrue(BlackHolePull.change(hole, hole.centre().add(out, 0, 0), 1.0).length() > 0, "the pull reads nothing in reach");
+                    helper.succeed();
+                } finally {
+                    Config.SHIP_CLOUD_DRAG.set(drag);
+                    SubLevelContainer ships = SubLevelContainer.getContainer(space);
+                    for (ServerSubLevel ship : new ServerSubLevel[] {pulled, beyond, within}) {
+                        if (!ship.isRemoved()) {
+                            ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                        }
+                    }
+                }
+            });
+        })));
+    }
+
+    /** A still 3 x 3 iron deck at {@code pos}, made a ship. */
+    private static ServerSubLevel deck(GameTestHelper helper, ServerLevel space, BlockPos pos) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
+            space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        }
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 100, null);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+        helper.assertTrue(ship != null, "the deck at " + pos + " was not made");
+        ship.setName("vr_test_black_hole_pull");
+        return ship;
+    }
+
+    private static Vec3 centre(ServerSubLevel ship) {
+        var at = ship.logicalPose().position();
+        return new Vec3(at.x(), at.y(), at.z());
+    }
+
+    private static Vec3 speed(ServerSubLevel ship) {
+        Vector3d v = RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d());
+        return new Vec3(v.x, v.y, v.z);
     }
 }
