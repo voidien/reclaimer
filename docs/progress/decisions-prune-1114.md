@@ -1,0 +1,2 @@
+## Docs: answered defaults leave PROGRESS.md's Decisions pending (2026-11-14)
+The owner answered every row of the Running Decisions page (v115: 424 answered, none open), so by the rule of 2026-11-13 the 158 lines under `PROGRESS.md`'s "Decisions pending" moved word for word to the new `docs/history/decisions-2026-11-13-to-14.md`, done by a script, not by hand. The section keeps its two opening lines, which now name both history files, and fills again from the next fold.
