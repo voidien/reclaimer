@@ -59,6 +59,48 @@ public final class RockJoints {
         return joint;
     }
 
+    /** How far, in blocks, the point a joint held on a rock may be from its holder's cell for the two to be joined again after a load. */
+    public static final double STILL = 0.5;
+
+    /** Where the middle of {@code cell} (in the holder's plot) lies on {@code rock}, in the rock's plot: the rock's side of the joint, to save. */
+    public static Vec3 anchorOn(ServerSubLevel holder, BlockPos cell, ServerSubLevel rock) {
+        return rock.logicalPose().transformPositionInverse(holder.logicalPose().transformPosition(Vec3.atCenterOf(cell)));
+    }
+
+    /**
+     * Whether {@code rock} still lies where its holder held it, to be joined again after a load: the rock's side of the joint ({@code anchor},
+     * saved) within {@link #STILL} of the middle of the holder's {@code cell}. Not whether a block is there: the block the rock touched
+     * may have been mined since (the review of 2026-11-13). With no saved anchor (a save from before), the old test: rock at the cell.
+     */
+    public static boolean stillAt(ServerLevel server, ServerSubLevel holder, BlockPos cell, ServerSubLevel rock, @Nullable Vec3 anchor) {
+        Vec3 point = holder.logicalPose().transformPosition(Vec3.atCenterOf(cell));
+        if (anchor == null) {
+            return rockAt(server, holder, point) == rock;
+        }
+        return rock.logicalPose().transformPosition(anchor).distanceTo(point) <= STILL;
+    }
+
+    /** {@code anchor} saved under {@code key} in {@code tag}. */
+    public static void saveAnchor(net.minecraft.nbt.CompoundTag tag, String key, @Nullable Vec3 anchor) {
+        if (anchor != null) {
+            net.minecraft.nbt.CompoundTag at = new net.minecraft.nbt.CompoundTag();
+            at.putDouble("x", anchor.x);
+            at.putDouble("y", anchor.y);
+            at.putDouble("z", anchor.z);
+            tag.put(key, at);
+        }
+    }
+
+    /** The anchor saved under {@code key}, or null when there is none (a save from before anchors were kept). */
+    @Nullable
+    public static Vec3 loadAnchor(net.minecraft.nbt.CompoundTag tag, String key) {
+        if (!tag.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            return null;
+        }
+        net.minecraft.nbt.CompoundTag at = tag.getCompound(key);
+        return new Vec3(at.getDouble("x"), at.getDouble("y"), at.getDouble("z"));
+    }
+
     /** Whether {@code joint} holds now: false once removed, or while either side is not loaded. */
     public static boolean holds(@Nullable PhysicsConstraintHandle joint) {
         return joint != null && joint.isValid();

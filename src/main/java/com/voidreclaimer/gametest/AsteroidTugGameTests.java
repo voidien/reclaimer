@@ -314,6 +314,69 @@ public final class AsteroidTugGameTests {
         }));
     }
 
+    /**
+     * A tug on redstone holds its rock against a clamp that docks it as blocks: the tug lets go and reads "anchored", and stays so while its
+     * power holds, not grabbing at an empty face (the review of 2026-11-13). Mined away, the rock's cells leave the clamp, which is empty
+     * again rather than docked for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "asteroid_tug")
+    public static void aPoweredTugWaitsAfterItsRockIsDockedAndMinedCellsLeaveTheClamp(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(120, 0, 80);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            DockingClampBlockEntity clamp = clampStation(helper, space, pos).clamp();
+            Rig rig = rig(helper, space, pos, "vr_test_tow_powered");
+            space.setBlock(rig.tug().getBlockPos().above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(rig.tug().isHolding() && rig.tug().status() == Status.HOLDING, "the powered tug didn't grab: " + rig.tug().status());
+                helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.DOCKED, "the clamp didn't dock the rock: " + clamp.status());
+                helper.runAfterDelay(15, () -> {
+                    helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED,
+                            "the powered tug after the dock: " + rig.tug().status() + (rig.tug().isHolding() ? ", holding" : ""));
+                    for (BlockPos cell : clamp.dockedBlocks()) {
+                        space.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    helper.runAfterDelay(25, () -> {
+                        helper.assertTrue(!clamp.isDocked() && clamp.status() == DockingClampBlockEntity.Status.EMPTY,
+                                "a clamp whose docked rock was mined away: " + clamp.status() + ", " + clamp.dockedBlocks().size() + " cells");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A rock a clamp keeps as a ship is anchored: a tug at it doesn't take it back (the review of 2026-11-13). Mining the block it touched
+     * the clamp with doesn't make it lost: it is still where the joint held it, so the clamp would join it again after a load.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "asteroid_tug")
+    public static void aKeptRockIsNotTakenBackAndStaysKeptWithItsFaceMined(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(180, 0, 80);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            Station base = clampStation(helper, space, pos);
+            DockingClampBlockEntity clamp = base.clamp();
+            clamp.setKeepRocks(true);
+            Rig rig = rig(helper, space, pos, "vr_test_tow_kept_again");
+            helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab: " + rig.tug().status());
+            UUID id = rig.tug().rock();
+            helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.KEPT, "the clamp didn't keep the rock: " + clamp.status());
+            Status again = rig.tug().grab();
+            helper.assertTrue(again == Status.ANCHORED && !rig.tug().isHolding() && !TowedRocks.isTowed(id), "a tug took back a kept rock: " + again);
+            ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(id) instanceof ServerSubLevel held ? held : null;
+            helper.assertTrue(rock != null, "the kept rock is no ship");
+            Vec3 face = base.station().logicalPose().transformPosition(Vec3.atCenterOf(clamp.front()));
+            BlockPos touched = BlockPos.containing(rock.logicalPose().transformPositionInverse(face));
+            helper.assertTrue(space.getBlockState(touched).is(ModBlocks.ASTEROID_BLOCKS), "no rock block at the clamp's face: " + space.getBlockState(touched));
+            space.setBlock(touched, Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(clamp.rockStillHere(base.station(), rock), "with the block at its face mined, the kept rock reads as gone from the clamp");
+            helper.succeed();
+        });
+    }
+
     private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
 
     /**

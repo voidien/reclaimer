@@ -43,6 +43,14 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     private UUID rock;
     private int heldBlocks;
     private boolean heldByPower;
+    /** Where the joint held the rock, in the rock's plot ({@link RockJoints#anchorOn}): to know after a load that it still lies there. */
+    @Nullable
+    private Vec3 rockAnchor;
+    /**
+     * Anchored at a base while powered: the tug waits for its power to go before it grabs again, so it doesn't take back the rock a clamp
+     * just took (the review of 2026-11-13). Not saved: after a load a kept rock is refused anyway, and a docked one is no longer at the face.
+     */
+    private boolean waitForPowerOff;
     private Status status = Status.IDLE;
     /** The joint that holds it while both are loaded; made again from where they are after a load. Not saved. */
     @Nullable
@@ -96,7 +104,9 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             } else if (!tug.jointHolds()) {
                 tug.holdAgain(server);
             }
-        } else if (powered && tug.grab() == Status.HOLDING) {
+        } else if (!powered) {
+            tug.waitForPowerOff = false;
+        } else if (!tug.waitForPowerOff && tug.grab() == Status.HOLDING) {
             tug.heldByPower = true;
             tug.setChanged();
         }
@@ -117,6 +127,10 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         Vec3 point = tug.logicalPose().transformPosition(Vec3.atCenterOf(front()));
         int most = Config.TUG_MOST_BLOCKS.get();
         ServerSubLevel held = RockJoints.rockAt(server, tug, point);
+        if (held != null && TowedRocks.isKept(held.getUniqueId())) {
+            // A Docking Clamp keeps it: it is anchored at a base, and no tug takes it back.
+            return set(Status.ANCHORED);
+        }
         int blocks;
         if (held != null) {
             blocks = StationAssembly.blocksOf(server, held).size();
@@ -184,7 +198,10 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     /** Joins the rock to the tug's ship as the two lie now: at the middle of the tug's front cell, turned as they are. */
     private void hold(ServerLevel server, ServerSubLevel tug, ServerSubLevel held) {
         dropJoint();
+        rockAnchor = RockJoints.anchorOn(tug, front(), held);
         joint = RockJoints.join(server, tug, front(), held);
+        TowedRocks.hold(held.getUniqueId(), worldPosition);
+        setChanged();
     }
 
     /**
@@ -200,8 +217,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             // Not loaded yet, or gone; a rock that is gone for good is let go by hand.
             return;
         }
-        Vec3 point = tug.logicalPose().transformPosition(Vec3.atCenterOf(front()));
-        if (RockJoints.rockAt(server, tug, point) != held) {
+        if (!RockJoints.stillAt(server, tug, front(), held, rockAnchor)) {
             letGo(true);
             set(Status.LOST);
             return;
@@ -210,9 +226,14 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     }
 
     /** A Docking Clamp took the held rock into its station ({@link TowedRocks}): it is anchored at a base, and the tug lets it go. */
-    void anchored() {
-        letGo(false);
+    void anchored(UUID anchoredRock) {
+        if (!anchoredRock.equals(rock)) {
+            return;
+        }
+        // The status first, so a listener of the let-go reads the tug as anchored.
         set(Status.ANCHORED);
+        waitForPowerOff = level != null && level.hasNeighborSignal(worldPosition);
+        letGo(false);
     }
 
     /** Drops the joint and forgets the rock, and tells the game bus. */
@@ -220,6 +241,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         UUID was = rock;
         dropJoint();
         rock = null;
+        rockAnchor = null;
         heldBlocks = 0;
         heldByPower = false;
         setChanged();
@@ -267,6 +289,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         rock = tag.hasUUID("rock_ship") ? tag.getUUID("rock_ship") : null;
         heldBlocks = tag.getInt("held_blocks");
         heldByPower = tag.getBoolean("held_by_power");
+        rockAnchor = rock == null ? null : RockJoints.loadAnchor(tag, "rock_anchor");
     }
 
     @Override
@@ -277,5 +300,8 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         }
         tag.putInt("held_blocks", heldBlocks);
         tag.putBoolean("held_by_power", heldByPower);
+        if (rock != null) {
+            RockJoints.saveAnchor(tag, "rock_anchor", rockAnchor);
+        }
     }
 }

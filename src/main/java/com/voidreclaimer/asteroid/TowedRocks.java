@@ -74,6 +74,11 @@ public final class TowedRocks {
         forgetIfFree(rock);
     }
 
+    /** Whether a loaded Docking Clamp keeps the rock with ship id {@code rock} as a ship: it is anchored, and no tug takes it. */
+    public static boolean isKept(UUID rock) {
+        return KEPT.containsKey(rock);
+    }
+
     /** Whether the held or kept rock with ship id {@code rock} was removed for good: its holder lets it go as lost. */
     public static boolean gone(UUID rock) {
         return GONE.contains(rock);
@@ -149,7 +154,7 @@ public final class TowedRocks {
         for (long at : List.copyOf(tugs)) {
             BlockPos tug = BlockPos.of(at);
             if (level.getBlockEntity(tug) instanceof AsteroidTugBlockEntity holder) {
-                holder.anchored();
+                holder.anchored(rock);
             } else {
                 letGo(rock, tug);
             }
