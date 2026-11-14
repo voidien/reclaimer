@@ -52,6 +52,12 @@ public final class ModDataComponents {
     /** What makes a part from a wreck one of a kind. */
     public static final Supplier<DataComponentType<com.voidreclaimer.relic.Artifact>> ARTIFACT = COMPONENTS.registerComponentType("artifact",
             builder -> builder.persistent(com.voidreclaimer.relic.Artifact.CODEC).networkSynchronized(com.voidreclaimer.relic.Artifact.STREAM_CODEC));
+    /**
+     * The dust a Dust Tank's item held when it was broken, copied from the block entity by its loot table and put back when it is placed
+     * ({@code dust/DustTankBlockEntity}). Kinds from a mod that is gone are kept, as in a body's reserve.
+     */
+    public static final Supplier<DataComponentType<com.voidreclaimer.dust.DustData>> HELD_DUST = COMPONENTS.registerComponentType("held_dust",
+            builder -> builder.persistent(com.voidreclaimer.dust.DustData.CODEC).networkSynchronized(com.voidreclaimer.dust.DustData.STREAM_CODEC));
     /** The Railgun Catcher a Sensor Card has read. */
     public static final Supplier<DataComponentType<com.voidreclaimer.railgun.SensorLink>> SENSOR_LINK = COMPONENTS.registerComponentType("sensor_link",
             builder -> builder.persistent(com.voidreclaimer.railgun.SensorLink.CODEC).networkSynchronized(com.voidreclaimer.railgun.SensorLink.STREAM_CODEC));
