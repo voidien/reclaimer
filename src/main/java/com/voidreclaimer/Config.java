@@ -269,6 +269,8 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
     public static final ModConfigSpec.IntValue SHIP_CLICK_REWIND_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
+    public static final ModConfigSpec.BooleanValue FABRICATOR_STORAGE;
+    public static final ModConfigSpec.IntValue FABRICATOR_STORAGE_SLOTS;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -822,6 +824,8 @@ public final class Config {
         FABRICATOR_FE_PER_TICK = BUILDER.comment("Forge Energy a Fabricator uses each tick it works on power (the owner's answer of 2026-11-04). 0: it never uses any.").defineInRange("fePerTick", 50, 0, 1_000_000);
         FABRICATOR_FE_BUFFER = BUILDER.comment("Forge Energy a Fabricator holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
         FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
+        FABRICATOR_STORAGE = BUILDER.comment("Whether a Fabricator pays a job from the containers touching it (chests, barrels, vaults, a vessel's storage) after what the body carries. Off: only the body pays.").define("storageLinks", true);
+        FABRICATOR_STORAGE_SLOTS = BUILDER.comment("Most container slots a Fabricator looks through when it pays a job from the storage touching it.").defineInRange("storageSlots", 2048, 1, 100_000);
         BUILDER.pop();
 
         BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");

@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -33,7 +34,8 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 
 /**
- * Queues and cancels a Fabricator's jobs for a player. A job is paid in full when it's queued, from the body's inventory and its energy,
+ * Queues and cancels a Fabricator's jobs for a player. A job is paid in full when it's queued, from the body's inventory, then the storage
+ * touching the Fabricator ({@link StorageLinks}), and the body's energy,
  * so a job in the queue never waits on its owner: the owner can fly off, link to a shell or log out, and it still finishes.
  */
 public final class Fabricator {
@@ -155,6 +157,20 @@ public final class Fabricator {
     }
 
     /**
+     * The row a job at {@code fabricator} is paid from: the body's slots, then the slots of the storage touching the Fabricator
+     * ({@link StorageLinks}), so what the body carries is spent first.
+     */
+    public static PayPool pool(ServerPlayer player, FabricatorBlockEntity fabricator) {
+        return PayPool.of(slots(player.getInventory()), StorageLinks.around(player.level(), fabricator.getBlockPos()), Config.FABRICATOR_STORAGE_SLOTS.get());
+    }
+
+    /** Where what a payment took from storage and could not put back goes: on the ground by the Fabricator, never lost. */
+    private static java.util.function.Consumer<ItemStack> spillAt(ServerPlayer player, FabricatorBlockEntity fabricator) {
+        BlockPos at = fabricator.getBlockPos();
+        return stack -> net.minecraft.world.Containers.dropItemStack(player.level(), at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, stack);
+    }
+
+    /**
      * Whether a stack can go into a recipe: as vanilla's recipe book counts them, so nothing worn, enchanted or named is spent, and never
      * an artifact, which is one of a kind.
      */
@@ -249,12 +265,20 @@ public final class Fabricator {
      * @param known whether the player may craft a recipe: in a world that limits crafting to known recipes, only one they have learned.
      *              The rule and the recipe book are the server's or the client's player's own, so the caller says.
      * @param queued how many jobs the Fabricator holds now
+     * @see #predict(net.minecraft.world.entity.player.Player, java.util.function.Predicate, int, ResourceLocation, List)
      */
     public static FabricatorRules.Result predict(net.minecraft.world.entity.player.Player player, java.util.function.Predicate<RecipeHolder<?>> known,
                                                  int queued, ResourceLocation id) {
+        return predict(player, known, queued, id, List.of());
+    }
+
+    /** {@link #predict}, the Fabricator's storage counting as well: {@code stored} is what the containers touching it hold ({@link StorageLinks#stacks}). */
+    public static FabricatorRules.Result predict(net.minecraft.world.entity.player.Player player, java.util.function.Predicate<RecipeHolder<?>> known,
+                                                 int queued, ResourceLocation id, List<ItemStack> stored) {
         Level level = player.level();
         EnergyData energy = player.getData(ModAttachments.ENERGY);
-        List<ItemStack> inventory = slots(player.getInventory());
+        List<ItemStack> inventory = new ArrayList<>(slots(player.getInventory()));
+        inventory.addAll(stored);
         RecipeHolder<FabricatingRecipe> own = fabricating(level, id);
         if (own != null) {
             FabricatingRecipe recipe = own.value();
@@ -313,7 +337,8 @@ public final class Fabricator {
         float cost = Config.FABRICATOR_ENERGY.get().floatValue();
         FabricatorRules.Result result = FabricatorRules.check(holder != null, known, fabricator.jobs().size(), Config.FABRICATOR_QUEUE.get(),
                 Energy.isExempt(player), energy.lowPower(), energy.energy(), cost);
-        List<ItemStack> inventory = slots(player.getInventory());
+        PayPool pool = pool(player, fabricator);
+        List<ItemStack> inventory = pool.stacks();
         Payment payment = result == FabricatorRules.Result.QUEUED ? plan(inventory, holder.value(), level) : null;
         if (result == FabricatorRules.Result.QUEUED && payment == null) {
             result = FabricatorRules.Result.MISSING_ITEMS;
@@ -334,7 +359,12 @@ public final class Fabricator {
             return FabricatorRules.Result.REFUSED;
         }
         payment = new Payment(payment.plan(), results);
-        payment.plan().take(inventory);
+        if (!pool.take(payment.plan(), spillAt(player, fabricator))) {
+            if (tell) {
+                tell(player, FabricatorRules.Result.MISSING_ITEMS, ItemStack.EMPTY, 0);
+            }
+            return FabricatorRules.Result.MISSING_ITEMS;
+        }
         Energy.consume(player, cost);
         ItemStack made = payment.results().get(0);
         // The recipe is learned now; the crafting stat and triggers wait for the item itself (credit), so a cancel can't farm them.
@@ -414,7 +444,8 @@ public final class Fabricator {
         if (result == FabricatorRules.Result.QUEUED && !recipe.cost().canAfford(dust)) {
             result = FabricatorRules.Result.MISSING_DUST;
         }
-        List<ItemStack> inventory = slots(player.getInventory());
+        PayPool pool = pool(player, fabricator);
+        List<ItemStack> inventory = pool.stacks();
         RecipeInputs.Plan plan = result == FabricatorRules.Result.QUEUED ? planOwn(inventory, recipe) : null;
         if (result == FabricatorRules.Result.QUEUED && plan == null) {
             result = FabricatorRules.Result.MISSING_ITEMS;
@@ -437,7 +468,12 @@ public final class Fabricator {
             }
             return FabricatorRules.Result.REFUSED;
         }
-        plan.take(inventory);
+        if (!pool.take(plan, spillAt(player, fabricator))) {
+            if (tell) {
+                tell(player, FabricatorRules.Result.MISSING_ITEMS, ItemStack.EMPTY, 0);
+            }
+            return FabricatorRules.Result.MISSING_ITEMS;
+        }
         player.setData(ModAttachments.DUST, recipe.cost().takeFrom(dust));
         player.syncData(ModAttachments.DUST);
         Energy.consume(player, recipe.energy());
