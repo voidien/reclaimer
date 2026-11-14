@@ -1339,10 +1339,10 @@ public class FabricatorGameTests {
             var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 3));
             Result result = queue(helper, player, fabricator, vanilla("stick"));
             helper.assertTrue(result == Result.QUEUED, "the sticks were not queued with a chest of planks beside the Fabricator: " + result);
-            helper.assertTrue(carried(player, Items.OAK_PLANKS) == 0 && held(chest, Items.OAK_PLANKS) == 2,
-                    "the body's plank should go first: the body holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
+            helper.assertTrue(carried(player, Items.OAK_PLANKS) == 1 && held(chest, Items.OAK_PLANKS) == 1,
+                    "the chest's planks should go first, the body keeping its own: the body holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
             helper.assertTrue(fabricator.jobs().get(0).paid().stream().mapToInt(ItemStack::getCount).sum() == 2, "the job holds " + fabricator.jobs().get(0).paid());
-            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 2 && held(chest, Items.OAK_PLANKS) == 2,
+            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 3 && held(chest, Items.OAK_PLANKS) == 1,
                     "a cancel should give both planks to the body: it holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
             player.getInventory().clearContent();
             level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
@@ -1369,7 +1369,7 @@ public class FabricatorGameTests {
             var chest = chestWith(level, pos.west(), new ItemStack(Items.IRON_INGOT, 4));
             Result result = queue(helper, player, fabricator, testRecipe("dusty"));
             helper.assertTrue(result == Result.QUEUED, "the dusty recipe with iron in a chest beside it: " + result);
-            helper.assertTrue(carried(player, Items.IRON_INGOT) == 0 && held(chest, Items.IRON_INGOT) == 3 && Math.abs(metallic(player) - 7f) < 1e-4f,
+            helper.assertTrue(carried(player, Items.IRON_INGOT) == 1 && held(chest, Items.IRON_INGOT) == 2 && Math.abs(metallic(player) - 7f) < 1e-4f,
                     "after queuing: body iron " + carried(player, Items.IRON_INGOT) + ", chest iron " + held(chest, Items.IRON_INGOT) + ", Metallic " + metallic(player));
             level.setBlock(pos.west(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             done(helper, level, pos, player);

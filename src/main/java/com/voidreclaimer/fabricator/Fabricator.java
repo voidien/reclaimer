@@ -156,16 +156,16 @@ public final class Fabricator {
         return slots;
     }
 
-    /** {@link #slots} and then {@code storage} (what the containers touching a Fabricator hold): the row a screen counts a job's items over. */
+    /** {@code storage} (what the containers touching a Fabricator hold) and then {@link #slots}: the row a screen counts a job's items over. */
     public static List<ItemStack> slots(Inventory inventory, List<ItemStack> storage) {
-        List<ItemStack> slots = slots(inventory);
-        slots.addAll(storage);
+        List<ItemStack> slots = new ArrayList<>(storage);
+        slots.addAll(slots(inventory));
         return slots;
     }
 
     /**
-     * The row a job at {@code fabricator} is paid from: the body's slots, then the slots of the storage touching the Fabricator
-     * ({@link StorageLinks}), so what the body carries is spent first.
+     * The row a job at {@code fabricator} is paid from: the slots of the storage touching the Fabricator ({@link StorageLinks}), then the
+     * body's, so what the storage holds is spent first and the body's pockets stay for flying.
      */
     public static PayPool pool(ServerPlayer player, FabricatorBlockEntity fabricator) {
         return PayPool.of(slots(player.getInventory()), StorageLinks.around(player.level(), fabricator.getBlockPos()), Config.FABRICATOR_STORAGE_SLOTS.get());
@@ -288,8 +288,7 @@ public final class Fabricator {
                                                  int queued, ResourceLocation id, List<ItemStack> stored) {
         Level level = player.level();
         EnergyData energy = player.getData(ModAttachments.ENERGY);
-        List<ItemStack> inventory = new ArrayList<>(slots(player.getInventory()));
-        inventory.addAll(stored);
+        List<ItemStack> inventory = slots(player.getInventory(), stored);
         RecipeHolder<FabricatingRecipe> own = fabricating(level, id);
         if (own != null) {
             FabricatingRecipe recipe = own.value();

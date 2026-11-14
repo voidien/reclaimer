@@ -39,16 +39,28 @@ class PayPoolTest {
     }
 
     @Test
-    void theBodyIsSpentBeforeTheStorage() {
+    void theStorageIsSpentBeforeTheBody() {
         List<ItemStack> body = List.of(new ItemStack(Items.OAK_PLANKS, 2));
         ItemStackHandler stored = chest(new ItemStack(Items.OAK_PLANKS, 4));
         PayPool pool = PayPool.of(body, List.of(stored), 100);
+        assertEquals(1, pool.storageSlots());
+        assertEquals(1, pool.bodySlots());
         RecipeInputs.Plan plan = plan(pool, 3);
         assertNotNull(plan);
         assertTrue(pool.take(plan, stack -> {}));
-        assertEquals(0, body.get(0).getCount(), "the body's own planks go first");
-        assertEquals(3, stored.getStackInSlot(0).getCount(), "the chest gives the one more");
+        assertEquals(1, stored.getStackInSlot(0).getCount(), "the chest's planks go first");
+        assertEquals(2, body.get(0).getCount(), "the body keeps its own");
         assertEquals(3, plan.items().stream().mapToInt(ItemStack::getCount).sum());
+    }
+
+    @Test
+    void theBodyPaysWhatTheStorageLacks() {
+        List<ItemStack> body = List.of(new ItemStack(Items.OAK_PLANKS, 2));
+        ItemStackHandler stored = chest(new ItemStack(Items.OAK_PLANKS, 2));
+        PayPool pool = PayPool.of(body, List.of(stored), 100);
+        assertTrue(pool.take(plan(pool, 3), stack -> {}));
+        assertEquals(0, stored.getStackInSlot(0).getCount(), "the chest gives all it has");
+        assertEquals(1, body.get(0).getCount(), "the body gives the one more");
     }
 
     @Test
