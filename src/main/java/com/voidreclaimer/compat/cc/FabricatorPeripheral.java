@@ -6,6 +6,8 @@ import com.voidreclaimer.fabricator.Fabricator;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.fabricator.FabricatorRules;
+import com.voidreclaimer.fabricator.StockOrder;
+import com.voidreclaimer.fabricator.StockOrders;
 import com.voidreclaimer.fabricator.StorageCrafting;
 import com.voidreclaimer.fabricator.StorageLinks;
 import dan200.computercraft.api.lua.LuaException;
@@ -27,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
  * reads the queue and the output, can cancel a job, whose items go into the output, and can ask to be told when a job finishes
  * ({@link #listen}). What it makes leaves through pipes and funnels. A computer queues a job too ({@link #craft}), paid from the storage
  * touching the Fabricator, with no body: so no dust, no milestone and no body energy ({@link com.voidreclaimer.fabricator.StorageCrafting}).
+ * It can also give the Fabricator standing orders, which keep a stock in that storage ({@link #setStock}, {@link com.voidreclaimer.fabricator.StockOrders}).
  */
 public final class FabricatorPeripheral implements GenericPeripheral {
     @Override
@@ -175,6 +178,71 @@ public final class FabricatorPeripheral implements GenericPeripheral {
             }
         }
         return held;
+    }
+
+    /**
+     * Gives the Fabricator a standing order: keep {@code keep} (1 or more) of what {@code recipe} makes in the storage touching it, and
+     * queue a job (paid from that storage, as {@link #craft} is) whenever there are fewer; what its output and its queue hold counts. An
+     * order for the same recipe is replaced. Returns true, or false and {@code disabled} when the config switches auto-crafting off
+     * ({@code fabricator.stockOrders} is 0), or {@code too_many} when it holds as many orders as that allows (orders it can't read count).
+     * Raises an error for a recipe the Fabricator doesn't run, or a {@code keep} out of range.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult setStock(FabricatorBlockEntity fabricator, String recipe, int keep) throws LuaException {
+        ResourceLocation id = recipeId(recipe);
+        if (keep < 1 || keep > StockOrder.MAX_KEEP) {
+            throw new LuaException("The amount to keep must be 1 to " + StockOrder.MAX_KEEP);
+        }
+        if (!(fabricator.getLevel() instanceof ServerLevel level) || StockOrders.made(level, id).isEmpty()) {
+            throw new LuaException("Not a recipe the Fabricator runs: " + id);
+        }
+        int most = Config.FABRICATOR_STOCK_ORDERS.get();
+        if (most == 0) {
+            return MethodResult.of(false, "disabled");
+        }
+        return fabricator.setOrder(new StockOrder(id, keep), most) ? MethodResult.of(true) : MethodResult.of(false, "too_many");
+    }
+
+    /** Takes away the standing order for {@code recipe}: true, or false when it had none. */
+    @LuaFunction(mainThread = true)
+    public final boolean clearStock(FabricatorBlockEntity fabricator, String recipe) throws LuaException {
+        return fabricator.clearOrder(recipeId(recipe));
+    }
+
+    /**
+     * Its standing orders, in the order given, then how many saved orders it can't read (kept as saved, and counted against the most
+     * there may be; {@link #clearUnreadStock} lets them go). The first is a list of {@code {recipe, name, keep, held, status}}. {@code name}
+     * is what the recipe makes and {@code held} how many of it the storage, the output and the queue hold together. {@code status} is
+     * {@code stocked} when that is enough, {@code making} when it is short but its jobs already in the queue are all it may have there,
+     * {@code ready} when it is short and the next check queues a job, else why it can't, as {@link #canCraft} says ({@code missing_items},
+     * {@code queue_full}, {@code not_a_recipe} for a recipe that is gone, ...). Orders keep the queue's last place free for players.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult getStock(FabricatorBlockEntity fabricator) {
+        List<Map<String, Object>> standing = new ArrayList<>();
+        if (fabricator.getLevel() instanceof ServerLevel level) {
+            for (StockOrders.Standing each : StockOrders.standings(level, fabricator)) {
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("recipe", each.order().recipe().toString());
+                net.minecraft.world.item.ItemStack made = StockOrders.made(level, each.order().recipe());
+                entry.put("name", made.isEmpty() ? "minecraft:air" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(made.getItem()).toString());
+                entry.put("keep", each.order().keep());
+                entry.put("held", each.held());
+                entry.put("status", switch (each.state()) {
+                    case STOCKED -> "stocked";
+                    case MAKING -> "making";
+                    case SHORT -> each.result() == FabricatorRules.Result.QUEUED ? "ready" : reason(each.result());
+                });
+                standing.add(entry);
+            }
+        }
+        return MethodResult.of(standing, fabricator.unreadOrderCount());
+    }
+
+    /** Lets go of the standing orders it can't read, for good: how many it was. They are kept as saved until a script says so. */
+    @LuaFunction(mainThread = true)
+    public final int clearUnreadStock(FabricatorBlockEntity fabricator) {
+        return fabricator.clearUnreadOrders();
     }
 
     /** The pattern laid out in its Grid: cell number (1 to 9, row by row) to {name, count}; empty cells left out. */

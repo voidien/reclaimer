@@ -58,7 +58,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 
 | Topic | The owner's answer | Status |
 |---|---|---|
-| The Fabricator | No crafting table. Its screen runs vanilla and Create crafting recipes plus our own, for items, dust and energy. It works like Refined Storage or Applied Energistics: a system that hooks into storage, including storage modules on a ship, and auto-crafts through its screen | Designed 2026-11-04 (`docs/design/replicator-and-tools.md`, "Fabricator"). Building: the block, its queue and payment, its screen, our own recipes (`void_reclaimer:fabricating`) and the grid are in; storage links and auto-crafting are next |
+| The Fabricator | No crafting table. Its screen runs vanilla and Create crafting recipes plus our own, for items, dust and energy. It works like Refined Storage or Applied Energistics: a system that hooks into storage, including storage modules on a ship, and auto-crafts through its screen | Designed 2026-11-04 (`docs/design/replicator-and-tools.md`, "Fabricator"). Building: the block, its queue and payment, its screen, our own recipes (`void_reclaimer:fabricating`) and the grid are in; storage links, a computer's crafting and standing orders (auto-crafting) are in; a screen for the orders is next |
 | Its first power | The body's energy, as the Replicator does. Forge Energy later makes it faster | Decided |
 | What the Replicator makes | Planks and logs. Most other things come from the four dusts and vanilla items, mostly in the Fabricator | Done for wood: oak logs and four oak planks, each for 8 Carbon at First Dust (placeholder prices) |
 | When it opens | First Dust opens everything, with no new milestone | Done for the Fabricator itself (30 Metallic, 20 Silicate) |

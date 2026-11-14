@@ -1035,6 +1035,150 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * A computer gives a Fabricator standing orders (step 3, auto-crafting): {@code setStock}, {@code getStock} and {@code clearStock}.
+     * A bad recipe or amount raises an error, a full list answers {@code too_many}, and {@code getStock} says how each order stands.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputerGivesAFabricatorStandingOrders(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(271_300, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "setStock", "getStock", "clearStock");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(pos.east());
+            chest.clearContent();
+            try {
+                helper.assertTrue(stockOf(lua, fabricator).isEmpty(), "a new Fabricator has orders: " + stockOf(lua, fabricator));
+                var set = lua.setStock(fabricator, "stick", 4).getResult();
+                helper.assertTrue(set.length == 1 && Boolean.TRUE.equals(set[0]) && fabricator.orders().size() == 1
+                        && fabricator.orders().get(0).recipe().toString().equals("minecraft:stick"), "setStock: " + java.util.Arrays.toString(set) + ", orders " + fabricator.orders());
+                var none = stockOf(lua, fabricator);
+                helper.assertTrue(none.size() == 1 && "minecraft:stick".equals(none.get(0).get("recipe")) && "minecraft:stick".equals(none.get(0).get("name"))
+                                && Integer.valueOf(4).equals(none.get(0).get("keep")) && Integer.valueOf(0).equals(none.get(0).get("held")) && "missing_items".equals(none.get(0).get("status")),
+                        "getStock with an empty chest: " + none);
+                chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4));
+                helper.assertTrue("ready".equals(stockOf(lua, fabricator).get(0).get("status")), "getStock with planks: " + stockOf(lua, fabricator));
+                chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 6));
+                var stocked = stockOf(lua, fabricator).get(0);
+                helper.assertTrue("stocked".equals(stocked.get("status")) && Integer.valueOf(6).equals(stocked.get("held")), "getStock with six sticks: " + stocked);
+                helper.assertTrue(lua.craft(fabricator, "stick", java.util.Optional.empty()).getResult().length == 1 && fabricator.jobs().size() == 1 && chest.getItem(0).getCount() == 2,
+                        "getStock or setStock paid something, or craft did not");
+                helper.assertTrue(lua.getStock(fabricator).getResult().length == 2 && Integer.valueOf(0).equals(lua.getStock(fabricator).getResult()[1]),
+                        "getStock should answer the orders and then how many it can't read: " + java.util.Arrays.toString(lua.getStock(fabricator).getResult()));
+                helper.assertTrue(lua.getJobs(fabricator).size() == 1, "jobs: " + lua.getJobs(fabricator));
+                // Two jobs of one order are all it may have waiting, and then it says it is making them.
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(net.minecraft.resources.ResourceLocation.parse("minecraft:stick"), 100), 16);
+                chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 8));
+                helper.assertTrue(Integer.valueOf(1).equals(lua.craft(fabricator, "stick", java.util.Optional.empty()).getResult()[0]) && fabricator.jobs().size() == 2
+                        && "making".equals(stockOf(lua, fabricator).get(0).get("status")), "two jobs for one order: " + stockOf(lua, fabricator));
+                // Replacing, errors, and the most there may be.
+                lua.setStock(fabricator, "minecraft:stick", 9);
+                helper.assertTrue(fabricator.orders().size() == 1 && fabricator.orders().get(0).keep() == 9, "an order for the same recipe should replace: " + fabricator.orders());
+                for (int keep : new int[] {0, -3, com.voidreclaimer.fabricator.StockOrder.MAX_KEEP + 1}) {
+                    boolean threw = false;
+                    try {
+                        lua.setStock(fabricator, "stick", keep);
+                    } catch (LuaException e) {
+                        threw = true;
+                    }
+                    helper.assertTrue(threw, "setStock with an amount of " + keep + " did not raise an error");
+                }
+                boolean threw = false;
+                try {
+                    lua.setStock(fabricator, "minecraft:no_such_recipe", 1);
+                } catch (LuaException e) {
+                    threw = true;
+                }
+                helper.assertTrue(threw && fabricator.orders().size() == 1, "setStock of no recipe did not raise an error");
+                var recipes = com.voidreclaimer.fabricator.Fabricator.recipes(level).stream().map(holder -> holder.id().toString()).filter(id -> !id.equals("minecraft:stick")).limit(20).toList();
+                int most = com.voidreclaimer.Config.FABRICATOR_STOCK_ORDERS.get();
+                helper.assertTrue(recipes.size() >= most, "the test needs " + most + " other recipes, found " + recipes.size());
+                for (int i = 0; i < most - 1; i++) {
+                    helper.assertTrue(Boolean.TRUE.equals(lua.setStock(fabricator, recipes.get(i), 1).getResult()[0]), "order " + (i + 2) + " of " + most + " refused");
+                }
+                var full = lua.setStock(fabricator, recipes.get(most - 1), 1).getResult();
+                helper.assertTrue(full.length == 2 && Boolean.FALSE.equals(full[0]) && "too_many".equals(full[1]) && fabricator.orders().size() == most, "setStock past the most: " + java.util.Arrays.toString(full));
+                helper.assertTrue(Boolean.TRUE.equals(lua.setStock(fabricator, "stick", 2).getResult()[0]), "replacing an order when the list is full");
+                helper.assertTrue(lua.clearStock(fabricator, "minecraft:stick") && !lua.clearStock(fabricator, "stick") && fabricator.orders().size() == most - 1,
+                        "clearStock should say true once, then false");
+                // A recipe that is gone stays in the list and says so.
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(net.minecraft.resources.ResourceLocation.parse("minecraft:no_such_recipe"), 5), most + 1);
+                var gone = stockOf(lua, fabricator).stream().filter(entry -> "minecraft:no_such_recipe".equals(entry.get("recipe"))).findFirst().orElse(null);
+                helper.assertTrue(gone != null && "not_a_recipe".equals(gone.get("status")) && "minecraft:air".equals(gone.get("name")), "an order for a recipe that is gone: " + gone);
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            level.removeBlock(pos.east(), false);
+            level.removeBlock(pos, false);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** What {@code getStock} answers first: the list of how each order stands. */
+    @SuppressWarnings("unchecked")
+    private static List<java.util.Map<String, Object>> stockOf(com.voidreclaimer.compat.cc.FabricatorPeripheral lua, com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator) {
+        return (List<java.util.Map<String, Object>>) lua.getStock(fabricator).getResult()[0];
+    }
+
+    /**
+     * Orders a Fabricator can't read are kept as saved and counted against the most there may be, whatever the tag was, until a computer lets
+     * them go ({@code clearUnreadStock}); {@code stockOrders} 0 answers {@code disabled} and not {@code too_many}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_stock_orders_cc")
+    public static void aComputerCanLetGoOfStandingOrdersAFabricatorCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(271_700, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            int was = com.voidreclaimer.Config.FABRICATOR_STOCK_ORDERS.get();
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lua.setStock(fabricator, "stick", 4).getResult()[0]), "the order was refused");
+                var saved = fabricator.saveWithFullMetadata(level.registryAccess());
+                net.minecraft.nbt.CompoundTag odd = new net.minecraft.nbt.CompoundTag();
+                odd.putString("recipe", "Not An Id!");
+                odd.putInt("keep", 5);
+                saved.getList("stock", 10).add(odd);
+                fabricator.loadCustomOnly(saved, level.registryAccess());
+                var second = lua.getStock(fabricator).getResult();
+                helper.assertTrue(fabricator.orders().size() == 1 && second.length == 2 && Integer.valueOf(1).equals(second[1]) && fabricator.unreadOrderCount() == 1,
+                        "one order read and one not: " + java.util.Arrays.toString(second));
+                // It counts against the most.
+                com.voidreclaimer.Config.FABRICATOR_STOCK_ORDERS.set(2);
+                var full = lua.setStock(fabricator, "chest", 1).getResult();
+                helper.assertTrue(full.length == 2 && Boolean.FALSE.equals(full[0]) && "too_many".equals(full[1]), "an order it can't read should count: " + java.util.Arrays.toString(full));
+                var kept = fabricator.saveWithFullMetadata(level.registryAccess()).getList("stock", 10);
+                helper.assertTrue(kept.size() == 2 && kept.getCompound(1).equals(odd), "the unread order should be kept as saved: " + kept);
+                com.voidreclaimer.Config.FABRICATOR_STOCK_ORDERS.set(0);
+                var off = lua.setStock(fabricator, "chest", 1).getResult();
+                helper.assertTrue(off.length == 2 && Boolean.FALSE.equals(off[0]) && "disabled".equals(off[1]), "with auto-crafting off: " + java.util.Arrays.toString(off));
+                com.voidreclaimer.Config.FABRICATOR_STOCK_ORDERS.set(16);
+                helper.assertTrue(lua.clearUnreadStock(fabricator) == 1 && lua.clearUnreadStock(fabricator) == 0 && fabricator.unreadOrderCount() == 0,
+                        "clearUnreadStock should say how many it let go, then none");
+                helper.assertTrue(fabricator.saveWithFullMetadata(level.registryAccess()).getList("stock", 10).size() == 1, "the cleared order was still saved");
+                // A stock tag that is no list at all is kept whole, and does not stop the orders given afterwards.
+                var odder = fabricator.saveWithFullMetadata(level.registryAccess());
+                odder.putString("stock", "not a list");
+                fabricator.loadCustomOnly(odder, level.registryAccess());
+                helper.assertTrue(fabricator.orders().isEmpty() && fabricator.unreadOrderCount() == 1, "a stock tag that is no list: " + fabricator.unreadOrderCount() + " unread");
+                helper.assertTrue(Boolean.TRUE.equals(lua.setStock(fabricator, "stick", 2).getResult()[0]), "an order after it");
+                var whole = fabricator.saveWithFullMetadata(level.registryAccess()).getList("stock", 10);
+                helper.assertTrue(whole.size() == 2 && whole.getCompound(1).getString("unread_stock").equals("not a list"), "the tag that is no list should be kept whole: " + whole);
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            } finally {
+                com.voidreclaimer.Config.FABRICATOR_STOCK_ORDERS.set(was);
+            }
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A computer in a test: it writes down the events queued on it, and can be cut off as a real one is when its block goes. */
     static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
         final String name;

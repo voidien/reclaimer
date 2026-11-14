@@ -45,6 +45,19 @@ public final class FabricatorRules {
         return Result.QUEUED;
     }
 
+    /**
+     * Whether {@code gameTime} is when the Fabricator at {@code pos} checks its standing orders, which it does every {@code every} ticks:
+     * each at its own offset (its position), so a base of Fabricators doesn't read all its storage in the same tick.
+     */
+    public static boolean stockDue(long gameTime, long pos, int every) {
+        return Math.floorMod(gameTime + pos, Math.max(1, every)) == 0;
+    }
+
+    /** The number of the check that {@code gameTime} is ({@link #stockDue}): one more at each, so each is told apart for the order it starts from. */
+    public static long stockRound(long gameTime, long pos, int every) {
+        return Math.floorDiv(gameTime + pos, (long) Math.max(1, every));
+    }
+
     /** A job's work after one more tick, never past its total. */
     public static int advance(int progress, int total) {
         return advance(progress, total, 1);

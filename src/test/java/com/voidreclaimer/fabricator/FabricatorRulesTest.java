@@ -61,4 +61,31 @@ class FabricatorRulesTest {
         assertEquals(1f, FabricatorRules.share(80, 40));
         assertEquals(1f, FabricatorRules.share(0, 0));
     }
+
+    @Test
+    void standingOrdersAreCheckedEveryStockTicksAtEachFabricatorsOwnOffset() {
+        int hits = 0;
+        for (long time = 0; time < 100; time++) {
+            hits += FabricatorRules.stockDue(time, 7, 20) ? 1 : 0;
+        }
+        assertEquals(5, hits, "once in 20 ticks");
+        assertTrue(FabricatorRules.stockDue(13, 7, 20), "13 + 7 is a whole 20");
+        assertFalse(FabricatorRules.stockDue(14, 7, 20));
+        assertTrue(FabricatorRules.stockDue(1, -1, 20), "a negative position (a long's sign bit) still has an offset");
+        assertTrue(FabricatorRules.stockDue(5, 3, 1), "every tick when set to 1");
+        assertTrue(FabricatorRules.stockDue(5, 3, 0), "a bad interval is read as 1, never divides by zero");
+    }
+
+    @Test
+    void eachStandingOrderCheckHasItsOwnNumberThatGoesUpByOne() {
+        assertEquals(1, FabricatorRules.stockRound(13, 7, 20), "13 + 7 is 20, the first whole interval");
+        long previous = FabricatorRules.stockRound(0, 7, 20);
+        for (long time = 1; time < 200; time++) {
+            long round = FabricatorRules.stockRound(time, 7, 20);
+            assertEquals(round, previous + (FabricatorRules.stockDue(time, 7, 20) ? 1 : 0), "it changes exactly at each check, by one, at " + time);
+            previous = round;
+        }
+        assertEquals(8, FabricatorRules.stockRound(5, 3, 0), "a bad interval is read as 1");
+        assertEquals(-1, FabricatorRules.stockRound(-1, 0, 20), "before the start rounds down, never up");
+    }
 }

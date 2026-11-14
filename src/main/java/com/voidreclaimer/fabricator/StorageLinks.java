@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +43,23 @@ public final class StorageLinks {
     /** Copies of what the storage touching {@code pos} holds, the slots a job could take from: for a screen to count and a computer to read. */
     public static List<ItemStack> stacks(Level level, BlockPos pos) {
         return PayPool.of(List.of(), around(level, pos), Config.FABRICATOR_STORAGE_SLOTS.get()).stacks();
+    }
+
+    /**
+     * How many items the storage touching {@code pos} holds that {@code counts}, in every slot of it, however many there are (a job reads
+     * only the first {@code fabricator.storageSlots}, so a stock must not miss what lies past them), and with no copy made.
+     */
+    public static long count(Level level, BlockPos pos, Predicate<ItemStack> counts) {
+        long total = 0;
+        for (IItemHandler handler : around(level, pos)) {
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                ItemStack stack = handler.getStackInSlot(slot);
+                if (!stack.isEmpty() && counts.test(stack)) {
+                    total += stack.getCount();
+                }
+            }
+        }
+        return total;
     }
 
     /**

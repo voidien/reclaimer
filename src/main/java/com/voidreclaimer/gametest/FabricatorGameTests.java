@@ -1222,6 +1222,16 @@ public class FabricatorGameTests {
         return chest;
     }
 
+    /** Cancels every job (what it paid goes to the output) and then empties the output, so a test starts a step from nothing. */
+    private static void emptyQueueAndOutput(FabricatorBlockEntity fabricator) {
+        for (int guard = 0; guard < 20 && !fabricator.jobs().isEmpty(); guard++) {
+            fabricator.cancelIntoOutput(0);
+        }
+        for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+            fabricator.output().setStackInSlot(slot, ItemStack.EMPTY);
+        }
+    }
+
     private static int held(net.minecraft.world.Container container, Item item) {
         int count = 0;
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
@@ -1361,6 +1371,265 @@ public class FabricatorGameTests {
             helper.assertTrue(read.apply(player) && ItemStack.listMatches(open.storage(), second), "the open menu was not given the storage: " + open.storage());
             player.closeContainer();
             helper.assertTrue(!payload.apply(player), "a payload reached a player with no Fabricator screen open");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * Step 3, auto-crafting: a standing order queues one bodyless job per check while the storage, the output and the queue together hold
+     * fewer than it keeps, and never more than two of its jobs wait in the queue at once. What is on its way counts (a job is never
+     * ordered twice), so does what the chest and the output hold, an order short of items waits without stopping the next, a recipe that
+     * is gone does nothing, and the queue's last place stays free for a player however many orders there are.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStandingOrderQueuesJobsUntilTheStorageHoldsEnough(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_100, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 8));
+            ResourceLocation stick = vanilla("stick");
+            helper.assertTrue(fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 4), 16), "the order was refused");
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+            helper.assertTrue(fabricator.jobs().size() == 1 && fabricator.jobs().get(0).owner().isEmpty() && held(chest, Items.OAK_PLANKS) == 6,
+                    "a short order should queue an ownerless job paid from the chest: jobs " + fabricator.jobs().size() + ", planks " + held(chest, Items.OAK_PLANKS));
+            // Four sticks are on their way: exactly enough is enough.
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 1);
+            helper.assertTrue(fabricator.jobs().size() == 1, "four sticks were on their way, and the order queued again: " + fabricator.jobs().size() + " jobs");
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 100), 16);
+            helper.assertTrue(fabricator.orders().size() == 1 && fabricator.orders().get(0).keep() == 100, "an order for the same recipe should replace it: " + fabricator.orders());
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 2);
+            helper.assertTrue(fabricator.jobs().size() == 2, "far short, a check still queues one job and not more: " + fabricator.jobs().size());
+            // Two of its jobs are all an order may have waiting, however short it is.
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 1000), 16);
+            for (int round = 3; round < 8; round++) {
+                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, round);
+            }
+            helper.assertTrue(fabricator.jobs().size() == com.voidreclaimer.fabricator.StockOrders.MOST_QUEUED_PER_ORDER && held(chest, Items.OAK_PLANKS) == 4,
+                    "an order should keep two jobs in the queue and no more: jobs " + fabricator.jobs().size() + ", planks " + held(chest, Items.OAK_PLANKS));
+            var standing = com.voidreclaimer.fabricator.StockOrders.standings(level, fabricator).get(0);
+            helper.assertTrue(standing.state() == com.voidreclaimer.fabricator.StockOrders.State.MAKING && standing.held() == 8, "an order at its two jobs is making: " + standing);
+            // What the chest and the output hold counts as well. The queue is emptied first: its jobs give the planks back.
+            emptyQueueAndOutput(fabricator);
+            chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
+            chest.setItem(1, new ItemStack(Items.STICK, 20));
+            fabricator.output().setStackInSlot(0, new ItemStack(Items.STICK, 50));
+            var item = new ItemStack(Items.STICK);
+            helper.assertTrue(fabricator.jobs().isEmpty() && com.voidreclaimer.fabricator.StockOrders.held(level, fabricator, item) == 20 + 50,
+                    "held should be 20 in the chest and 50 in the output, with nothing on its way: jobs " + fabricator.jobs().size() + ", held "
+                            + com.voidreclaimer.fabricator.StockOrders.held(level, fabricator, item));
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 70), 16);
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 8);
+            helper.assertTrue(fabricator.jobs().isEmpty(), "70 held and 70 kept, and it queued: " + fabricator.jobs().size());
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 71), 16);
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 9);
+            helper.assertTrue(fabricator.jobs().size() == 1, "71 kept, 70 held: jobs " + fabricator.jobs().size());
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 74), 16);
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 10);
+            helper.assertTrue(fabricator.jobs().size() == 1, "74 kept, 74 held counting the four on their way: " + fabricator.jobs().size());
+            // Out of planks: it waits, and an order behind it still runs.
+            emptyQueueAndOutput(fabricator);
+            chest.clearContent();
+            chest.setItem(2, new ItemStack(Items.IRON_INGOT, 3));
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("no_such_recipe"), 5), 16);
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 1000), 16);
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("bucket"), 1), 16);
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+            helper.assertTrue(fabricator.jobs().size() == 1 && fabricator.jobs().get(0).recipe().equals(vanilla("bucket")) && held(chest, Items.IRON_INGOT) == 0,
+                    "the sticks lack planks and the order for a recipe that is gone does nothing, but the bucket behind them still queues: " + describe(fabricator.jobs()));
+            // Later orders see what the earlier ones took: the bucket takes three of the four ingots, and the order for ingots that follows it
+            // must be told one is left, not four, and so make one from the nuggets.
+            emptyQueueAndOutput(fabricator);
+            chest.clearContent();
+            chest.setItem(0, new ItemStack(Items.IRON_INGOT, 4));
+            chest.setItem(1, new ItemStack(Items.IRON_NUGGET, 9));
+            for (var order : List.copyOf(fabricator.orders())) {
+                fabricator.clearOrder(order.recipe());
+            }
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("bucket"), 1), 16);
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("iron_ingot_from_nuggets"), 2), 16);
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+            helper.assertTrue(fabricator.jobs().size() == 2 && fabricator.jobs().get(1).recipe().equals(vanilla("iron_ingot_from_nuggets")) && held(chest, Items.IRON_NUGGET) == 0,
+                    "after the bucket took three ingots, one ingot is held and two are kept: " + describe(fabricator.jobs()));
+            // However many orders there are, the queue's last place stays free for a player.
+            for (var order : List.copyOf(fabricator.orders())) {
+                fabricator.clearOrder(order.recipe());
+            }
+            emptyQueueAndOutput(fabricator);
+            chest.clearContent();
+            chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
+            for (String name : List.of("stick", "chest", "crafting_table", "oak_slab", "oak_stairs", "oak_button")) {
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla(name), 1000), 16);
+            }
+            for (int round = 0; round < 30; round++) {
+                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, round);
+            }
+            int most = Config.FABRICATOR_QUEUE.get();
+            helper.assertTrue(fabricator.jobs().size() == most - 1, "orders should leave the last place of the queue free: " + fabricator.jobs().size() + " of " + most);
+            helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, stick, true) == Result.QUEUED && fabricator.jobs().size() == most,
+                    "a place should have been left for a computer's job, and for a player's");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * Orders share a short queue fairly: with room for one job, each check starts from a different order, so the first in the list is not
+     * always the one that gets it; and a place stays free for a player when the queue is as short as two.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_stock_queue")
+    public static void standingOrdersTakeTurnsForAShortQueue(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_150, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 64));
+            int was = Config.FABRICATOR_QUEUE.get();
+            try {
+                Config.FABRICATOR_QUEUE.set(2);
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 1000), 16);
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("chest"), 1000), 16);
+                List<ResourceLocation> made = new ArrayList<>();
+                for (int round = 0; round < 4; round++) {
+                    com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, round);
+                    helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of two, orders may fill one place: " + fabricator.jobs().size() + " in round " + round);
+                    made.add(fabricator.jobs().get(0).recipe());
+                    emptyQueueAndOutput(fabricator);
+                }
+                helper.assertTrue(made.equals(List.of(vanilla("stick"), vanilla("chest"), vanilla("stick"), vanilla("chest"))), "each check should start from the next order: " + made);
+                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+                helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, vanilla("stick"), true) == Result.QUEUED && fabricator.jobs().size() == 2,
+                        "the place left free should take a computer's job: " + fabricator.jobs().size());
+                Config.FABRICATOR_QUEUE.set(1);
+                emptyQueueAndOutput(fabricator);
+                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+                helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of one, there is no other place to keep: orders may use it: " + fabricator.jobs().size());
+            } finally {
+                Config.FABRICATOR_QUEUE.set(was);
+            }
+            chest.clearContent();
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * What a storage holds is counted in every slot of it, not only the ones a job can pay from ({@code fabricator.storageSlots}): sticks
+     * past that limit still count as held, so an order is not made twice over for want of seeing them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_stock_slots")
+    public static void standingOrdersCountTheWholeStorage(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_350, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 8));
+            chest.setItem(20, new ItemStack(Items.STICK, 40));
+            int was = Config.FABRICATOR_STORAGE_SLOTS.get();
+            try {
+                Config.FABRICATOR_STORAGE_SLOTS.set(3);
+                helper.assertTrue(com.voidreclaimer.fabricator.StorageLinks.stacks(level, pos).size() == 3, "a job should see only the first three slots");
+                helper.assertTrue(com.voidreclaimer.fabricator.StockOrders.held(level, fabricator, new ItemStack(Items.STICK)) == 40,
+                        "the sticks in slot 20 should count: " + com.voidreclaimer.fabricator.StockOrders.held(level, fabricator, new ItemStack(Items.STICK)));
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 40), 16);
+                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+                helper.assertTrue(fabricator.jobs().isEmpty(), "40 held past the slots a job reads and 40 kept, and it queued: " + fabricator.jobs().size());
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 41), 16);
+                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+                helper.assertTrue(fabricator.jobs().size() == 1, "41 kept, 40 held: " + fabricator.jobs().size());
+            } finally {
+                Config.FABRICATOR_STORAGE_SLOTS.set(was);
+            }
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * An order for a recipe whose result carries data (a named item) counts only items with that same data; an order for one that
+     * carries none counts the item whatever its data.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStandingOrderForANamedResultCountsOnlyTheSameName(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_550, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.IRON_NUGGET, 30));
+            ResourceLocation stamped = testRecipe("stamped");
+            helper.assertTrue(com.voidreclaimer.fabricator.StockOrders.made(level, stamped).has(net.minecraft.core.component.DataComponents.CUSTOM_NAME),
+                    "the test recipe's result should be named: " + com.voidreclaimer.fabricator.StockOrders.made(level, stamped));
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stamped, 3), 16);
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+            helper.assertTrue(fabricator.jobs().size() == 1 && held(chest, Items.IRON_NUGGET) == 30,
+                    "30 plain nuggets are not three stamped ones, so a job should be queued: " + fabricator.jobs().size());
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 1);
+            helper.assertTrue(fabricator.jobs().size() == 1, "the three stamped nuggets on their way count: " + fabricator.jobs().size());
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(testRecipe("free"), 33), 16);
+            fabricator.clearOrder(stamped);
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 2);
+            helper.assertTrue(fabricator.jobs().size() == 1, "an order for plain nuggets counts the 30 and the 3 stamped, whatever their name: " + describe(fabricator.jobs()));
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * On its own, with nobody calling it: the block's tick checks its orders, the jobs run, and when the storage holds what it keeps it
+     * queues no more. The orders are saved with the block, an order that can't be read is kept as saved, and the client is sent none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aStandingOrderRunsOnItsOwnAndIsSaved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_300, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 6));
+            ResourceLocation stick = vanilla("stick");
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(stick, 8), 16);
+            fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("bucket"), 2), 16);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, Items.STICK) == 8, "sticks made: " + inOutput(fabricator, Items.STICK) + ", want 8"))
+                    .thenExecute(() -> helper.assertTrue(fabricator.jobs().isEmpty() && held(chest, Items.OAK_PLANKS) == 2, "two jobs of two planks: jobs " + fabricator.jobs().size()
+                            + ", planks left " + held(chest, Items.OAK_PLANKS)))
+                    .thenIdle(Config.FABRICATOR_STOCK_TICKS.get() * 2 + 2)
+                    .thenExecute(() -> {
+                        helper.assertTrue(fabricator.jobs().isEmpty() && inOutput(fabricator, Items.STICK) == 8 && held(chest, Items.OAK_PLANKS) == 2,
+                                "stocked, it should queue no more: jobs " + fabricator.jobs().size() + ", sticks " + inOutput(fabricator, Items.STICK));
+                        var saved = fabricator.saveWithFullMetadata(level.registryAccess());
+                        ListTag stock = saved.getList("stock", 10);
+                        helper.assertTrue(stock.size() == 2 && stock.getCompound(0).getString("recipe").equals("minecraft:stick") && stock.getCompound(0).getInt("keep") == 8,
+                                "the orders saved as " + stock);
+                        CompoundTag odd = new CompoundTag();
+                        odd.putString("recipe", "Not An Id!");
+                        odd.putInt("keep", 5);
+                        stock.add(odd);
+                        BlockEntity loaded = BlockEntity.loadStatic(pos, fabricator.getBlockState(), saved, level.registryAccess());
+                        helper.assertTrue(loaded instanceof FabricatorBlockEntity copy && copy.orders().equals(fabricator.orders()), "the orders loaded as " + loaded);
+                        ListTag again = ((FabricatorBlockEntity) loaded).saveWithFullMetadata(level.registryAccess()).getList("stock", 10);
+                        helper.assertTrue(again.size() == 3 && again.getCompound(2).equals(odd), "an order that can't be read should be written back as it was: " + again);
+                        helper.assertTrue(!fabricator.getUpdateTag(level.registryAccess()).contains("stock"), "the client was sent the standing orders");
+                        helper.assertTrue(!((FabricatorBlockEntity) loaded).setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("chest"), 1), 3),
+                                "an order that can't be read should count against the most there may be");
+                        level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
+    /** {@code fabricator.stockOrders}: no more orders than it says, an order for a recipe already there replaces it, and 0 turns auto-crafting off. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_stock_orders")
+    public static void theConfigLimitsAndSwitchesOffStandingOrders(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_500, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 8));
+            int was = Config.FABRICATOR_STOCK_ORDERS.get();
+            try {
+                Config.FABRICATOR_STOCK_ORDERS.set(1);
+                helper.assertTrue(fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 4), Config.FABRICATOR_STOCK_ORDERS.get()), "the first of one");
+                helper.assertTrue(!fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("chest"), 1), Config.FABRICATOR_STOCK_ORDERS.get()) && fabricator.orders().size() == 1,
+                        "a second order with room for one");
+                helper.assertTrue(fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 6), Config.FABRICATOR_STOCK_ORDERS.get()) && fabricator.orders().get(0).keep() == 6,
+                        "the order for the same recipe should replace it even when it is full");
+                Config.FABRICATOR_STOCK_ORDERS.set(0);
+                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+                helper.assertTrue(fabricator.jobs().isEmpty() && held(chest, Items.OAK_PLANKS) == 8, "with 0 orders allowed, auto-crafting should be off: jobs " + fabricator.jobs().size());
+            } finally {
+                Config.FABRICATOR_STOCK_ORDERS.set(was);
+            }
+            com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
+            helper.assertTrue(fabricator.jobs().size() == 1, "back on, it should queue: " + fabricator.jobs().size());
             level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             done(helper, level, pos, player);
         });

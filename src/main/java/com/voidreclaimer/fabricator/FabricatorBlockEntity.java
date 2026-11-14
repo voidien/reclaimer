@@ -1,6 +1,7 @@
 package com.voidreclaimer.fabricator;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.machine.MachineGoggles;
@@ -21,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.item.ItemStack;
@@ -48,15 +50,28 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** In an update tag only: how many pattern cells the server keeps unread. */
     private static final String PATTERN_KEPT = "pattern_kept";
     private static final String UNREAD_OUTPUT = "unread_output";
+    /** The standing orders ({@link StockOrder}); never sent to the client. */
+    private static final String STOCK = "stock";
+    /** What wraps a {@code stock} tag that is no list, kept whole beside the orders that were read. */
+    private static final String UNREAD_STOCK = "unread_stock";
     /** Only in what the client is sent: how many saved things the server keeps unread, for the goggles line. Never saved. */
     private static final String UNREAD_HELD = "unread_held";
     public static final int PATTERN_SLOTS = 9;
     /** A job that can't be read (its recipe id broken, say) is kept as saved, after the rest, so nothing it holds is lost (rule 9). */
     private static final Codec<ModCodecs.Kept<FabricatorJob>> JOBS_CODEC = ModCodecs.keepingUnread(FabricatorJob.CODEC, "a Fabricator job");
+    /** Standing orders that can't be read (an id broken, a number out of range), as saved: written back after the rest, untouched. */
+    private static final Codec<ModCodecs.Kept<StockOrder>> STOCK_CODEC = ModCodecs.keepingUnread(StockOrder.CODEC, "a Fabricator stock order");
     /** Ticks between checks of what the goggles show, which go to the client only when they change. */
     private static final int SYNC_TICKS = 20;
 
     private final List<FabricatorJob> jobs = new ArrayList<>();
+    /**
+     * Its standing orders, in the order they were given: each keeps so many of what a recipe makes in the storage touching it, and
+     * {@link StockOrders} queues a job when there are fewer. Saved with the block, like the pattern: never dropped, spent or reached by pipes.
+     */
+    private final List<StockOrder> orders = new ArrayList<>();
+    /** Orders that couldn't be read, as saved. */
+    private final List<Tag> unreadOrders = new ArrayList<>();
     /** Jobs that couldn't be read, as saved: written back after the rest, untouched. */
     private final List<Tag> unreadJobs = new ArrayList<>();
     /**
@@ -110,6 +125,56 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** The queue, the job being worked first. */
     public List<FabricatorJob> jobs() {
         return List.copyOf(jobs);
+    }
+
+    /** Its standing orders, in the order they were given. */
+    public List<StockOrder> orders() {
+        return List.copyOf(orders);
+    }
+
+    /**
+     * Gives an order, replacing the one for the same recipe (in its place) or, when there is none, adding it last. False, and nothing
+     * changed, when it would be more than {@code most} orders; an order already saved but unread counts against that, so a pack
+     * can't be filled past it by saves.
+     */
+    public boolean setOrder(StockOrder order, int most) {
+        for (int i = 0; i < orders.size(); i++) {
+            if (orders.get(i).recipe().equals(order.recipe())) {
+                orders.set(i, order);
+                setChanged();
+                return true;
+            }
+        }
+        if (orders.size() + unreadOrders.size() >= most) {
+            return false;
+        }
+        orders.add(order);
+        setChanged();
+        return true;
+    }
+
+    /** Takes away the order for {@code recipe}; false when there was none. */
+    public boolean clearOrder(ResourceLocation recipe) {
+        boolean removed = orders.removeIf(order -> order.recipe().equals(recipe));
+        if (removed) {
+            setChanged();
+        }
+        return removed;
+    }
+
+    /** How many saved orders can't be read and are kept as saved: they count against the most orders there may be. */
+    public int unreadOrderCount() {
+        return unreadOrders.size();
+    }
+
+    /** Lets go of the orders that can't be read, for good (a script's choice, once it has seen they are no use); how many it was. */
+    public int clearUnreadOrders() {
+        int removed = unreadOrders.size();
+        if (removed > 0) {
+            unreadOrders.clear();
+            setChanged();
+        }
+        return removed;
     }
 
     /** The output slots, for the screen and the block's drops. */
@@ -334,6 +399,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 }
             }
         }
+        if (!fabricator.orders.isEmpty() && level instanceof ServerLevel server
+                && FabricatorRules.stockDue(level.getGameTime(), pos.asLong(), Config.FABRICATOR_STOCK_TICKS.get())) {
+            StockOrders.run(server, fabricator, FabricatorRules.stockRound(level.getGameTime(), pos.asLong(), Config.FABRICATOR_STOCK_TICKS.get()));
+        }
         if (level.getGameTime() % SYNC_TICKS == 0) {
             int shown = MachineGoggles.shown(fabricator::addMachineLines);
             if (shown != fabricator.sent) {
@@ -442,6 +511,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.remove(UNREAD_OUTPUT);
+        tag.remove(STOCK);
         tag.put(JOBS, savedJobs(registries, true));
         CompoundTag laid = new CompoundTag();
         net.minecraft.world.ContainerHelper.saveAllItems(laid, pattern, registries);
@@ -469,11 +539,26 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         SavedStacks.saveItems(laid, pattern, keptPattern, registries);
         tag.put(PATTERN, laid);
         tag.put(JOBS, savedJobs(registries, false));
+        if (!orders.isEmpty() || !unreadOrders.isEmpty()) {
+            tag.put(STOCK, savedOrders());
+        }
         if (!unreadOutput.isEmpty()) {
             ListTag kept = new ListTag();
             unreadOutput.forEach(item -> kept.add(item.copy()));
             tag.put(UNREAD_OUTPUT, kept);
         }
+    }
+
+    /** The standing orders as saved, with what can't be read after the rest. */
+    private ListTag savedOrders() {
+        ListTag saved = new ListTag();
+        for (StockOrder order : orders) {
+            StockOrder.CODEC.encodeStart(NbtOps.INSTANCE, order)
+                    .resultOrPartial(error -> LOGGER.error("A Fabricator stock order at {} can't be saved and is lost: {}", worldPosition, error))
+                    .ifPresent(saved::add);
+        }
+        unreadOrders.forEach(order -> saved.add(order.copy()));
+        return saved;
     }
 
     /** The queue as saved, with what can't be read after the rest; for the client ({@code shown}), the jobs alone, without it. */
@@ -511,6 +596,23 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         // A cell's place is its meaning: a ghost whose cell is taken is kept, not moved to another cell.
         keptPattern.addAll(SavedStacks.loadItems(tag.getCompound(PATTERN), pattern, registries, "A Fabricator's pattern", false));
         patternKeptSeen = Math.max(0, tag.getInt(PATTERN_KEPT));
+        orders.clear();
+        unreadOrders.clear();
+        if (tag.contains(STOCK)) {
+            Tag raw = tag.get(STOCK);
+            DataResult<ModCodecs.Kept<StockOrder>> read = STOCK_CODEC.parse(NbtOps.INSTANCE, raw);
+            if (read.result().isPresent()) {
+                orders.addAll(read.result().get().read());
+                unreadOrders.addAll(read.result().get().unread());
+            } else {
+                // Not a list at all: kept whole, in a compound so it can sit in the list the rest is saved in (rule 9).
+                LOGGER.warn("The standing orders of the Fabricator at {} can't be read and are kept as saved: {}", worldPosition,
+                        read.error().map(error -> error.message()).orElse(""));
+                CompoundTag whole = new CompoundTag();
+                whole.put(UNREAD_STOCK, raw.copy());
+                unreadOrders.add(whole);
+            }
+        }
         jobs.clear();
         unreadJobs.clear();
         roomChanged = true;
