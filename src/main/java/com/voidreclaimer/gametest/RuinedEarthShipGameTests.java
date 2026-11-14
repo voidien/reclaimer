@@ -190,6 +190,117 @@ public final class RuinedEarthShipGameTests {
         });
     }
 
+    /** Ticks a hull of {@link #thinAirHoldsAVesselBackLess} coasts for after its push: five seconds. */
+    private static final int COAST_TICKS = 100;
+
+    /**
+     * Earth's thin air holds a vessel back less (the owner's answer of 2026-11-14, i041): the same stone hull, wind off, given
+     * {@link #COAST_SPEED} blocks a second and its fall taken off each tick as a balloon would, loses speed at Earth's full drag a second
+     * in a healed planet's air and at that drag times the thin air's share in a ruined one's ({@code earth/EarthDrag}). Its own batch,
+     * since the air is the whole planet's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "earthDrag")
+    public static void thinAirHoldsAVesselBackLess(GameTestHelper helper) {
+        ServerLevel earth = earth(helper.getLevel().getServer());
+        SectorMap before = SectorMap.of(earth);
+        SectorMap healed = SectorMap.NONE;
+        for (int sector = 0; sector < Sectors.COUNT; sector++) {
+            healed = healed.with(sector);
+        }
+        SectorMap all = healed;
+        double wind = Config.EARTH_WIND_SPEED.get();
+        Runnable undo = () -> {
+            EarthRestoration.set(earth, before);
+            Config.EARTH_WIND_SPEED.set(wind);
+        };
+        Config.EARTH_WIND_SPEED.set(0.0);
+        EarthRestoration.set(earth, SectorMap.NONE);
+        double thinShare = com.voidreclaimer.earth.EarthAir.share(earth);
+        coastRate(helper, earth, new BlockPos(112_000, 200, 3_000), undo, thin -> {
+            EarthRestoration.set(earth, all);
+            coastRate(helper, earth, new BlockPos(114_000, 200, 3_000), undo, full -> {
+                undo.run();
+                double drag = com.voidreclaimer.earth.EarthDrag.drag();
+                String seen = String.format(Locale.ROOT, "drag %.4f a second in thin air (%.2f of full) and %.4f in full air; Earth's drag %.4f",
+                        thin, thinShare, full, drag);
+                helper.assertTrue(drag > 0.0, "no drag was read from the dimension_physics files; " + seen);
+                helper.assertTrue(thinShare < 0.99, "the test's ruined air is full; " + seen);
+                helper.assertTrue(Math.abs(full - drag) < 0.01, "full air holds a vessel back by Earth's drag; " + seen);
+                helper.assertTrue(Math.abs(thin - drag * thinShare) < 0.01, "thin air holds it back by its share of that; " + seen);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Builds the five-stone cross hull at {@code pos}, pushes it west at {@link #COAST_SPEED} and gives {@code rate} the drag a second it measured. */
+    private static void coastRate(GameTestHelper helper, ServerLevel earth, BlockPos pos, Runnable undo, java.util.function.DoubleConsumer rate) {
+        MinecraftServer server = earth.getServer();
+        for (int chunks = -3; chunks <= 1; chunks++) {
+            earth.setChunkForced((pos.getX() >> 4) + chunks, pos.getZ() >> 4, true);
+        }
+        Runnable unforce = () -> {
+            for (int chunks = -3; chunks <= 1; chunks++) {
+                earth.setChunkForced((pos.getX() >> 4) + chunks, pos.getZ() >> 4, false);
+            }
+        };
+        helper.runAfterDelay(5, () -> {
+            prepare(server, earth, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            List<String> log = new ArrayList<>();
+            cross(server, earth, pos, false, log);
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " minecraft:stone"));
+            helper.runAfterDelay(10, () -> {
+                log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, earth, pos);
+                    whenAboardTicksAsBuilt(helper, earth, pos, SETTLE_TICKS, () -> {
+                        var ship = AeronauticsGameTests.shipNamed(earth, pos);
+                        if (ship == null) {
+                            unforce.run();
+                            undo.run();
+                            helper.fail("no hull at " + pos + "; setup: " + log);
+                            return;
+                        }
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                        body.addLinearAndAngularVelocity(new org.joml.Vector3d(-COAST_SPEED, 0, 0), new org.joml.Vector3d());
+                        double start = -body.getLinearVelocity(new org.joml.Vector3d()).x;
+                        coastTick(helper, ship, 0, () -> {
+                            double end = -body.getLinearVelocity(new org.joml.Vector3d()).x;
+                            removeShip(server, earth, pos);
+                            unforce.run();
+                            if (!(start > 0.0) || !(end > 0.0)) {
+                                undo.run();
+                                helper.fail("the hull at " + pos + " went from " + start + " to " + end + " blocks a second west");
+                                return;
+                            }
+                            rate.accept(Math.log(start / end) / (COAST_TICKS / 20.0));
+                        }, () -> {
+                            unforce.run();
+                            undo.run();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** One tick of a coast: takes off the hull's fall and spin, as a balloon would, for {@link #COAST_TICKS} ticks. */
+    private static void coastTick(GameTestHelper helper, dev.ryanhcode.sable.sublevel.ServerSubLevel ship, int ticks, Runnable then, Runnable undo) {
+        if (ship.isRemoved()) {
+            undo.run();
+            helper.fail("the hull was removed after " + ticks + " ticks of its coast");
+            return;
+        }
+        if (ticks >= COAST_TICKS) {
+            then.run();
+            return;
+        }
+        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+        org.joml.Vector3d velocity = body.getLinearVelocity(new org.joml.Vector3d());
+        body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, -velocity.y, 0), body.getAngularVelocity(new org.joml.Vector3d()).negate());
+        helper.runAfterDelay(1, () -> coastTick(helper, ship, ticks + 1, then, undo));
+    }
+
     /** Ticks each case of {@link #aPropellerSpeedBench} is watched for. */
     private static final int SPEED_BENCH_TICKS = 600;
     /** The speed along x, blocks a second, a coasting case of {@link #aPropellerSpeedBench} starts at. */

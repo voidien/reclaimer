@@ -140,6 +140,53 @@ class Due(unittest.TestCase):
         line, _ = self.run_tool()
         self.assertIn("not due", line)
 
+    # --land: main at 3 is "base". Two branches count 4 from it; "other" lands first, then this one is merged onto it.
+    def two_landings(self, mine="Code merges since: 4.\n", theirs="Code merges since: 4.\n"):
+        self.git("checkout", "-q", "-b", "other")
+        self.write(JAVA + "body/Other.java", "class Other {}\n")
+        self.write("HANDOFF.md", "Full CI ... " + theirs)
+        self.commit("other")
+        self.git("checkout", "-q", "main")
+        self.write(JAVA + "body/Body.java", "class Body { int speed; }\n")
+        self.write("HANDOFF.md", "Full CI ... " + mine)
+        self.commit("mine")
+        tree = subprocess.run(["git", "merge-tree", "--write-tree", "other", "main"], capture_output=True, text=True, check=True).stdout.strip()
+        done = subprocess.run([sys.executable, str(TOOL), "--land", tree, "main", "other"], capture_output=True, text=True, check=True)
+        lines = done.stdout.strip().splitlines()
+        return tree, lines[0], lines[1] if len(lines) > 1 else None
+
+    def show(self, tree, path):
+        return subprocess.run(["git", "show", f"{tree}:{path}"], capture_output=True, text=True, check=True).stdout
+
+    def test_a_landing_after_another_from_the_same_main_counts_both(self):
+        merged, tree, line = self.two_landings()
+        self.assertEqual("Full CI ... Code merges since: 4.\n", self.show(merged, "HANDOFF.md"))
+        self.assertEqual("Full CI ... Code merges since: 5.\n", self.show(tree, "HANDOFF.md"))
+        self.assertIn("not due: 5 of 10", line)
+        self.assertIn("main moved to 4 during the checks, so 4 became 5", line)
+        # The rest of the tree is the merge's: both branches' code is in it.
+        self.assertEqual("class Other {}\n", self.show(tree, JAVA + "body/Other.java"))
+        self.assertEqual("class Body { int speed; }\n", self.show(tree, JAVA + "body/Body.java"))
+
+    def test_the_recount_can_make_the_full_ci_due(self):
+        self.write("HANDOFF.md", "Code merges since: 8.\n")
+        self.commit("eight")
+        self.git("branch", "-f", "base")
+        _, tree, line = self.two_landings(mine="Code merges since: 9.\n", theirs="Code merges since: 9.\n")
+        self.assertIn("Code merges since: 10.", self.show(tree, "HANDOFF.md"))
+        self.assertIn("due now: 10 of 10", line)
+
+    def test_a_landing_onto_a_main_that_did_not_count_is_kept_as_merged(self):
+        merged, tree, line = self.two_landings(theirs="Code merges since: 3.\n")
+        self.assertEqual(merged, tree)
+        self.assertIsNone(line)
+        self.assertIn("Code merges since: 4.", self.show(tree, "HANDOFF.md"))
+
+    def test_a_reset_is_kept_as_merged(self):
+        merged, tree, line = self.two_landings(mine="Code merges since: 0.\n", theirs="Code merges since: 3.\n")
+        self.assertEqual(merged, tree)
+        self.assertIsNone(line)
+
 
 if __name__ == "__main__":
     unittest.main()

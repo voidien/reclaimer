@@ -23,7 +23,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | Step | Milestone | How it's reached | Opens |
 |---|---|---|---|
 | 1 | Awakening | Coming online, with 25 Metallic, 30 Silicate and 5 Carbon | Dust Sensor, Thruster Mk I, Rotor Arm, Scaffold |
-| 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items, Backup Core |
+| 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items, Backup Core, Dust Tank (2026-11-14, in the Replicator, placeholder price) |
 | 3 | Diversified | Gather two kinds of dust | Solar Core, Electrolyzer, Spinner, Cloud Siphon |
 | 4 | First Structure | A first base: make a Backup Core and place 10 blocks for its platform. The core takes all four dusts, so this comes once they are gathered | Tether Anchor, Brass Trim |
 | 5 | Expansion | Gather 200 of one kind of dust | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
