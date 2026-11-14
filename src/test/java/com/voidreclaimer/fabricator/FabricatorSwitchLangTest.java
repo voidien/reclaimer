@@ -32,6 +32,14 @@ class FabricatorSwitchLangTest {
     }
 
     @Test
+    void theStorageTabHasItsWords() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (String key : new String[] {"storage", "storage.empty", "storage.count", "storage.take", "storage.take_one", "storage.take_quick", "storage.put", "storage.more"}) {
+            assertTrue(lang.has("screen.void_reclaimer.fabricator." + key), "no line for " + key);
+        }
+    }
+
+    @Test
     void aTooltipSaysWhatAClickDoes() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         for (PayFrom mode : PayFrom.values()) {

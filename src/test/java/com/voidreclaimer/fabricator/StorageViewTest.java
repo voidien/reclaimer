@@ -74,6 +74,23 @@ class StorageViewTest {
     }
 
     @Test
+    void aCountFitsACellInFiveCharacters() {
+        assertEquals(null, StorageView.countText(0));
+        assertEquals(null, StorageView.countText(1));
+        assertEquals("2", StorageView.countText(2));
+        assertEquals("999", StorageView.countText(999));
+        assertEquals("1k", StorageView.countText(1_000));
+        assertEquals("1.2k", StorageView.countText(1_234));
+        assertEquals("9.9k", StorageView.countText(9_999));
+        assertEquals("10k", StorageView.countText(10_000));
+        assertEquals("999k", StorageView.countText(999_999));
+        assertEquals("1M", StorageView.countText(1_000_000));
+        assertEquals("1.5M", StorageView.countText(1_550_000));
+        assertEquals("12M", StorageView.countText(12_345_678));
+        assertEquals("3000M", StorageView.countText(3_000_000_000L));
+    }
+
+    @Test
     void anEntryHoldsATemplateOfOne() {
         var entry = new StorageView.Entry(of(Items.OAK_PLANKS, 64), 640L);
         assertEquals(1, entry.stack().getCount());

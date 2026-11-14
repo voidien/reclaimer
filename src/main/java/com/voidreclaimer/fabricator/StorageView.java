@@ -69,6 +69,28 @@ public final class StorageView {
 
     private StorageView() {}
 
+    /** A count as it fits on a cell of the tab: nothing for one, then 999, 1.2k, 12k, 1.2M, 12M. */
+    public static String countText(long count) {
+        if (count < 2) {
+            return null;
+        }
+        if (count < 1_000) {
+            return Long.toString(count);
+        }
+        if (count < 10_000) {
+            long tenths = count / 100;
+            return tenths / 10 + (tenths % 10 == 0 ? "" : "." + tenths % 10) + "k";
+        }
+        if (count < 1_000_000) {
+            return count / 1_000 + "k";
+        }
+        if (count < 10_000_000) {
+            long tenths = count / 100_000;
+            return tenths / 10 + (tenths % 10 == 0 ? "" : "." + tenths % 10) + "M";
+        }
+        return count / 1_000_000 + "M";
+    }
+
     /** Every item in {@code slots} (empty slots and the nothing they hold are skipped), merged by item and data, most numerous first. */
     public static View of(List<ItemStack> slots) {
         List<ItemStack> kinds = new ArrayList<>();

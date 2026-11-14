@@ -1072,6 +1072,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.pay.tip.both", "Pays from the storage first, then the body.\nClick to pay from the storage alone.");
         add("screen.void_reclaimer.fabricator.pay.tip.storage", "Pays from the storage alone: what the body carries is never touched.\nClick to pay from the body alone.");
         add("screen.void_reclaimer.fabricator.pay.tip.body", "Pays from the body alone: the storage is left alone.\nClick to pay from the storage first, then the body.");
+        add("screen.void_reclaimer.fabricator.storage", "Storage");
+        add("screen.void_reclaimer.fabricator.storage.empty", "No storage touches this Fabricator, or it is empty");
+        add("screen.void_reclaimer.fabricator.storage.count", "%s in storage");
+        add("screen.void_reclaimer.fabricator.storage.take", "Click: take a stack");
+        add("screen.void_reclaimer.fabricator.storage.take_one", "Right-click: take one");
+        add("screen.void_reclaimer.fabricator.storage.take_quick", "Shift-click: take it to your inventory");
+        add("screen.void_reclaimer.fabricator.storage.put", "Click with an item held: put it in");
+        add("screen.void_reclaimer.fabricator.storage.more", "%s more kinds are not shown");
         add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
         add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
         add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");
