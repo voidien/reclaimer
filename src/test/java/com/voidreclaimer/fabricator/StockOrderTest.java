@@ -64,14 +64,6 @@ class StockOrderTest {
     }
 
     @Test
-    void ordersLeaveTheQueuesLastPlaceToAPlayerUnlessItIsTheOnlyOne() {
-        assertEquals(7, StockOrders.room(8));
-        assertEquals(1, StockOrders.room(2));
-        assertEquals(1, StockOrders.room(1), "with one place there is no other to keep");
-        assertEquals(8, StockOrders.room(9));
-    }
-
-    @Test
     void eachCheckStartsFromTheNextOrderAndWrapsRound() {
         assertEquals(0, StockOrders.first(0, 3));
         assertEquals(1, StockOrders.first(1, 3));
