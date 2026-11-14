@@ -52,6 +52,13 @@ public class FabricatorScreenCountsGameTests {
         // With no storage slots named, nothing counts as the storage's: what the older callers (JEI's red slots, a computer) see.
         var plain = Fabricator.needs(Fabricator.slots(player.getInventory(), stored, PayFrom.BOTH), stick);
         helper.assertTrue(plain.get(0).held() == 4 && plain.get(0).inStorage() == 0, "the plain count was " + plain);
+        // Our own recipes count the same way: two iron ingots in the storage's first stack and one in the body's.
+        var dusty = Fabricator.ownRecipes(level).stream()
+                .filter(holder -> holder.id().equals(ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "fabricator/dusty"))).findFirst().orElse(null);
+        helper.assertTrue(dusty != null, "the test pack's own recipe is missing");
+        List<ItemStack> iron = List.of(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.IRON_INGOT, 1));
+        var own = Fabricator.ownNeeds(iron, 1, dusty.value());
+        helper.assertTrue(own.size() == 1 && own.get(0).held() == 3 && own.get(0).inStorage() == 2 && own.get(0).inBody() == 1, "our own recipe's needs: " + own);
         TestPlayers.remove(player);
         helper.succeed();
     }
