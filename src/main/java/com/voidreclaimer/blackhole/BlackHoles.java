@@ -1,0 +1,140 @@
+package com.voidreclaimer.blackhole;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.blackhole.BlackHoleKind;
+import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
+import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.OrbitMath;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The black holes of a level: where they lie ({@link BlackHoleField}, from the seed), and what the level remembers of each, its mass and
+ * the kind it was when that was first written, so a datapack that changes the kinds' weights later doesn't turn a black hole someone has
+ * found into another. Only deep space has them.
+ */
+public final class BlackHoles {
+    private static final String NAME = VoidReclaimer.MOD_ID + "_black_holes";
+
+    private BlackHoles() {}
+
+    /**
+     * A black hole as it is now.
+     *
+     * @param spot     where it lies and its region
+     * @param kindId   its kind's id
+     * @param kind     its kind
+     * @param mass     its mass against its kind's, 1 when first found: it grows from what falls in and shrinks as it is mined
+     */
+    public record Hole(BlackHoleField.Spot spot, ResourceLocation kindId, BlackHoleKind kind, double mass) {
+        public Vec3 centre() {
+            return spot.centre();
+        }
+
+        /** Its edge's radius in blocks: its kind's, grown or shrunk with its mass. */
+        public double edge() {
+            return kind.radius() * mass;
+        }
+
+        /** How hard it pulls: GM, in blocks cubed per second squared. */
+        public double strength() {
+            return kind.pull() * OrbitMath.strength(edge());
+        }
+
+        /** How far out it pulls, in blocks. */
+        public double reach() {
+            return kind.reach() * edge();
+        }
+    }
+
+    /** A row the level keeps for one black hole. */
+    record Row(int regionX, int regionZ, ResourceLocation kind, double mass) {
+        static final Codec<Row> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("region_x").forGetter(Row::regionX),
+                Codec.INT.fieldOf("region_z").forGetter(Row::regionZ),
+                ModCodecs.ID.fieldOf("kind").forGetter(Row::kind),
+                Codec.DOUBLE.fieldOf("mass").forGetter(Row::mass)
+        ).apply(instance, Row::new));
+    }
+
+    static final class Data extends SavedData {
+        final Map<Long, Row> rows = new HashMap<>();
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            tag.put("holes", Row.CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(rows.values())).getOrThrow());
+            return tag;
+        }
+
+        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+            Data data = new Data();
+            // A row that can't be read is left out with a line in the log; rows of a kind that is gone are kept (CLAUDE.md, rule 9).
+            Row.CODEC.listOf().parse(NbtOps.INSTANCE, tag.getList("holes", Tag.TAG_COMPOUND))
+                    .resultOrPartial(error -> VoidReclaimer.LOGGER.warn("Some saved black holes can't be read: {}", error))
+                    .ifPresent(rows -> rows.forEach(row -> data.rows.put(BlackHoleField.key(row.regionX(), row.regionZ()), row)));
+            return data;
+        }
+    }
+
+    private static final SavedData.Factory<Data> FACTORY = new SavedData.Factory<>(Data::new, Data::load, null);
+
+    private static Data data(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    /** Where the black holes of {@code level} lie, or null if it has none. */
+    @Nullable
+    public static BlackHoleField fieldOf(ServerLevel level) {
+        // Only where the rocks are ours, as natural gravity does: a datapack's own generator for deep space has none.
+        if (!ModDimensions.isDeepSpace(level) || !(level.getChunkSource().getGenerator() instanceof AsteroidChunkGenerator) || !Config.BLACK_HOLES.get()) {
+            return null;
+        }
+        List<BlackHoleField.Weighted> kinds = new ArrayList<>();
+        Registry<BlackHoleKind> registry = level.registryAccess().registryOrThrow(VoidReclaimerRegistries.BLACK_HOLE_KIND);
+        registry.entrySet().forEach(entry -> kinds.add(new BlackHoleField.Weighted(entry.getKey().location(), entry.getValue().weight())));
+        Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
+        return new BlackHoleField(level.getSeed(), spawn, Config.BLACK_HOLE_CLEARANCE.get(), Config.BLACK_HOLE_REGION.get(),
+                Config.BLACK_HOLE_REGION.get() / 10, Config.BLACK_HOLE_HEIGHT_RANGE.get(), kinds);
+    }
+
+    /** The black hole at {@code spot} as the level knows it, or null if its kind is gone. */
+    @Nullable
+    public static Hole of(ServerLevel level, BlackHoleField.Spot spot) {
+        Row row = data(level).rows.get(spot.key());
+        ResourceLocation kindId = row != null ? row.kind() : spot.kind();
+        BlackHoleKind kind = level.registryAccess().registryOrThrow(VoidReclaimerRegistries.BLACK_HOLE_KIND).get(kindId);
+        return kind == null ? null : new Hole(spot, kindId, kind, row != null ? row.mass() : 1.0);
+    }
+
+    /** The nearest black hole to {@code at} across the plane, within {@code rings} regions, or null. */
+    @Nullable
+    public static Hole nearest(ServerLevel level, Vec3 at, int rings) {
+        BlackHoleField field = fieldOf(level);
+        BlackHoleField.Spot spot = field == null ? null : field.nearest(at.x, at.z, rings);
+        return spot == null ? null : of(level, spot);
+    }
+
+    /** Sets a black hole's mass, against its kind's; the row keeps its kind from then on. */
+    public static void setMass(ServerLevel level, Hole hole, double mass) {
+        Data data = data(level);
+        data.rows.put(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), mass));
+        data.setDirty();
+    }
+}
