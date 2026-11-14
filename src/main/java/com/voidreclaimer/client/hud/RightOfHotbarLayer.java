@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * The stack right of the hotbar (docs/design/ui.md, "HUD slots"), lowest first: the pilot's rows while at a Helm, the flight readout
- * (dampener or warning, then speed, then the afterburner while it is warm), the gravity felt, the G-force meter from 5 g, the tether, the active tool module, and "ORBIT" while the orbit camera is on. Each sits on the one
+ * (dampener or warning, then speed, then the afterburner while it is warm), a flying body's black hole row, the gravity felt, the G-force meter from 5 g, the tether, the active tool module, and "ORBIT" while the orbit camera is on. Each sits on the one
  * below whatever shows, so none overlap, and a line longer than the room left on the screen is cut.
  */
 public final class RightOfHotbarLayer {
@@ -34,6 +34,7 @@ public final class RightOfHotbarLayer {
             List<HudPiece> out = new ArrayList<>(16);
             PilotHudLayer.pieces(mc, room, out);
             FlightHudLayer.pieces(player, room, out);
+            BlackHoleHudLine.piece(player, room, out);
             GravityHudLine.piece(player, room, out);
             GForceHudLine.piece(room, out);
             TetherHudLayer.piece(player, out);
