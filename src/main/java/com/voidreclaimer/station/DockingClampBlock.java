@@ -97,8 +97,9 @@ public class DockingClampBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         if (!player.isShiftKeyDown()) {
-            // With an empty hand only: this is also called for a hand holding a block, and placing one against the clamp must still work.
-            if (!player.getMainHandItem().isEmpty()) {
+            // With both hands empty only: this is also called for a main hand holding a block, and when the main hand passes the off hand's
+            // block is placed against the clamp; both must still work.
+            if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) {
                 return InteractionResult.PASS;
             }
             if (level.isClientSide()) {

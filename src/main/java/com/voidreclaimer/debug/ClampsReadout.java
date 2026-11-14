@@ -49,7 +49,7 @@ public final class ClampsReadout {
             }
             String name = ship == null ? null : ship.getName() == null ? "" : ship.getName();
             rows.add(new Row(name, at, clamp.getBlockState().getValue(DockingClampBlock.FACING).getName(), Ships.worldCentre(level, at).distanceTo(from),
-                    level.hasNeighborSignal(at), level.getBlockState(clamp.front()).isAir(), clamp.status(), clamp.isDocked() ? clamp.dockedName() : null,
+                    level.hasNeighborSignal(at), level.getBlockState(clamp.front()).isAir(), clamp.keptRock() != null ? Status.KEPT : clamp.status(), clamp.isDocked() ? clamp.dockedName() : null,
                     held.size(), inPlot, clamp.letsGoWithPower()));
         }
         return format(rows);
