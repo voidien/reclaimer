@@ -275,6 +275,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_STORAGE_SLOTS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_ORDERS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_TICKS;
+    public static final ModConfigSpec.IntValue FABRICATOR_PATTERNS;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -839,6 +840,7 @@ public final class Config {
         FABRICATOR_STORAGE_SLOTS = BUILDER.comment("Most container slots a Fabricator looks through when it pays a job from the storage touching it.").defineInRange("storageSlots", 2048, 1, 100_000);
         FABRICATOR_STOCK_ORDERS = BUILDER.comment("Standing orders one Fabricator can hold: each keeps so many of what a recipe makes in the storage touching it, and queues a job when there are fewer. 0: no Fabricator auto-crafts.").defineInRange("stockOrders", 16, 0, 256);
         FABRICATOR_STOCK_TICKS = BUILDER.comment("Ticks between the checks of a Fabricator's standing orders (20 = once a second).").defineInRange("stockTicks", 20, 1, 1200);
+        FABRICATOR_PATTERNS = BUILDER.comment("Patterns one Fabricator can save: recipes it may plan a whole tree of crafts from. Kept on the block and sent to the screen. 0: none can be saved.").defineInRange("patterns", 64, 0, 512);
         BUILDER.pop();
 
         BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");

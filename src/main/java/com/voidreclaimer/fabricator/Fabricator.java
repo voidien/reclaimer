@@ -458,6 +458,20 @@ public final class Fabricator {
     }
 
     /**
+     * Whether {@code player} may have the Fabricator save a pattern for {@code id}: it is a recipe the Fabricator runs that they could queue
+     * (as {@link #queue} decides), so a pattern is never a way round a milestone or, in a world that limits crafting, a recipe not learned.
+     */
+    public static boolean mayPattern(ServerPlayer player, ResourceLocation id) {
+        Level level = player.level();
+        RecipeHolder<FabricatingRecipe> own = fabricating(level, id);
+        if (own != null) {
+            return unlocked(player, own.value());
+        }
+        RecipeHolder<CraftingRecipe> holder = recipe(level, id);
+        return holder != null && (!level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || player.getRecipeBook().contains(holder));
+    }
+
+    /**
      * Queues one of the Fabricator's own recipes: its milestone, the room, its energy, its dust, then its items, checked in that order and
      * paid in full together. The dust goes with the job, so a cancel gives it back.
      */
