@@ -1303,6 +1303,7 @@
   "message.void_reclaimer.portal.stays_in_orbit": "This body is too big for the portal. Take a Shuttle down.",
   "message.void_reclaimer.power_restored": "Power restored. Systems online.",
   "message.void_reclaimer.probe.landed": "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.",
+  "message.void_reclaimer.probe.lost": "Contact with the probe was lost %s blocks out. Nothing came back.",
   "message.void_reclaimer.pylon.axis.x": "east to west",
   "message.void_reclaimer.pylon.axis.z": "north to south",
   "message.void_reclaimer.pylon.no_receiver": "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM, but no Quantum Receiver drives it: only the Sphere's power charges it",
