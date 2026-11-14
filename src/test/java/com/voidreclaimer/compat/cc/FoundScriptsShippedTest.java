@@ -123,4 +123,31 @@ class FoundScriptsShippedTest {
         assertTrue(program.contains("\"vr_weather_warning\"") && program.contains("\"vr_weather_ended\""), "it shelters on the warning and opens on the end");
         assertTrue(read(CC + "SkyReadings.java").contains("\"calm\""), "the program's 'calm' state is the one the sensor reports");
     }
+    @Test
+    void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
+        FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
+        assertEquals(2, rollCall.order(), "log 2 of the mind kind is Handover, which the program's comment names");
+    }
+
+    @Test
+    void rollCallFindsTheRelaysByTheirRealTypeAndCallsOnlyWhatARelayOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/mind/2/roll-call.lua");
+        assertTrue(program.contains("== \"void_reclaimer:relay\""), "it finds a Relay by type");
+        assertTrue(read(CC + "RelayPeripheral.java").contains("VoidReclaimer.id(\"relay\").toString()"), "the Relay's type is void_reclaimer:relay");
+        Set<String> called = all(Pattern.compile("\\brelay\\.(\\w+)\\("), program);
+        called.addAll(all(Pattern.compile("peripheral\\.wrap\\(name\\)\\.(\\w+)\\("), program));
+        assertTrue(called.size() >= 6, "the patterns still find the program's relay calls: " + called);
+        assertSubset(called, offered(CC + "RelayPeripheral.java"), "roll-call.lua calls what a Relay lacks");
+    }
+
+    @Test
+    void rollCallListensForTheEventsTheRelayBridgeSends() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/mind/2/roll-call.lua");
+        String events = read(CC + "CCEventBridge.java");
+        for (String event : all(Pattern.compile("\"(vr_relay_\\w+)\""), program)) {
+            assertTrue(events.contains("\"" + event + "\""), "the bridge sends no event " + event);
+        }
+        assertTrue(program.contains("\"vr_relay_offline\"") && program.contains("\"vr_relay_online\""), "it follows a relay going dark and coming back");
+    }
 }

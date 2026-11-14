@@ -1,0 +1,74 @@
+-- roll-call
+--
+-- Saved with the log called "Handover". The mind that kept it left no name. Its relays were the last thing it kept running.
+--
+-- I told you not to spend your first years asking what happened to me. Here is what to ask instead: who is still
+-- answering? This calls the roll of every relay it can reach, says which are lit and which are dark, and then waits. Each
+-- time one goes dark or comes back it says so, and how many are left. Whether anyone is left to give another order is
+-- something this can tell you. What the order should be is not.
+--
+-- You need: a computer; a wired modem on it, and a wired modem on each Relay, joined by cable and each switched on by a
+-- right-click. (A Relay beside the computer needs no modem.)
+--
+-- Use:   roll-call
+--
+-- Hold Ctrl+T to stop. I never could.
+
+local relays = {}
+for _, name in ipairs(peripheral.getNames()) do
+  if peripheral.getType(name) == "void_reclaimer:relay" then relays[#relays + 1] = name end
+end
+table.sort(relays)
+
+if #relays == 0 then
+  printError("roll-call: no Relay on this network")
+  return
+end
+
+local function plural(n, word)
+  return n .. " " .. word .. (n == 1 and "" or "s")
+end
+
+local lit = {}
+local function answering()
+  local count = 0
+  for _, name in ipairs(relays) do
+    if lit[name] then count = count + 1 end
+  end
+  return count
+end
+
+print(("Roll call: %s."):format(plural(#relays, "relay")))
+for _, name in ipairs(relays) do
+  local relay = peripheral.wrap(name)
+  lit[name] = relay.isOnline()
+  local id = relay.getRelayId():sub(1, 8)
+  if lit[name] then
+    print(("%s (%s): lit, reaches %.0f blocks%s, %d of %d FE"):format(
+      name, id, relay.getRange(), relay.isShielded() and ", shielded" or "", relay.getEnergy(), relay.getEnergyCapacity()))
+  else
+    print(("%s (%s): dark, %d of %d FE"):format(name, id, relay.getEnergy(), relay.getEnergyCapacity()))
+  end
+end
+print(("%d of %d answer."):format(answering(), #relays))
+
+local function watch()
+  while true do
+    local event, name, reason = os.pullEvent()
+    if lit[name] ~= nil then
+      if event == "vr_relay_offline" and lit[name] then
+        lit[name] = false
+        print(("%s went dark (%s). %d of %d answer."):format(name, tostring(reason), answering(), #relays))
+      elseif event == "vr_relay_online" and not lit[name] then
+        lit[name] = true
+        print(("%s answers again. %d of %d answer."):format(name, answering(), #relays))
+      end
+    end
+  end
+end
+
+for _, name in ipairs(relays) do peripheral.wrap(name).listen() end
+print("Listening. Hold Ctrl+T to stop.")
+local ok, err = pcall(watch)
+for _, name in ipairs(relays) do pcall(function() peripheral.wrap(name).stopListening() end) end
+if not ok and err ~= "Terminated" then error(err, 0) end
