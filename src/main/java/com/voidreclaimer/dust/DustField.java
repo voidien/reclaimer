@@ -1,5 +1,6 @@
 package com.voidreclaimer.dust;
 
+import com.voidreclaimer.blackhole.BlackHoleGravity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
@@ -24,6 +25,11 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Generation constants are deliberately not configurable: client (drag prediction, sensor HUD) and server (dust
  * gain, drag) must agree exactly. The client gets the seed through the synced {@link DustFieldSeed} level attachment.
+ *
+ * <p>Near a black hole the field bends toward it ({@link DustBend}): {@link #sample} reads the clouds at {@link #read}'s point, and
+ * {@link #shown} maps a cloud's own point back to where it is seen. {@link #density(DustCloud, Vec3)}, {@link #cloudsAround},
+ * {@link #nearest} and a cloud's own sphere are the field's own, unbent space. The field {@link #of(Level)} gives bends by the black hole
+ * that side knows of ({@link BlackHoleGravity#bendSource}); a field made directly bends by none.
  */
 public final class DustField {
     public static final int CELL = 1024;
@@ -42,6 +48,10 @@ public final class DustField {
     private final Vec3 nebulaCenter;
     private final List<DustCloud> nebula;
     private final List<DustKinds.Entry> kinds;
+    private final DustBend.Source bend;
+    /** The same field bending by the server's and the client's black holes, made once per field ({@link #of(Level)}). */
+    @Nullable
+    private volatile DustField serverView, clientView;
 
     /** A field with the built-in dust kinds and no nebula (tests, tools). */
     public DustField(long seed) {
@@ -58,6 +68,21 @@ public final class DustField {
         this.nebulaCenter = nebulaCenter;
         this.nebula = nebulaCenter == null ? List.of() : StarterNebula.pockets(nebulaCenter);
         this.kinds = List.copyOf(kinds);
+        this.bend = DustBend.Source.NONE;
+    }
+
+    private DustField(DustField of, DustBend.Source bend) {
+        this.seed = of.seed;
+        this.noise = of.noise;
+        this.nebulaCenter = of.nebulaCenter;
+        this.nebula = of.nebula;
+        this.kinds = of.kinds;
+        this.bend = bend;
+    }
+
+    /** This field, bent by the black holes {@code bend} gives. */
+    public DustField withBend(DustBend.Source bend) {
+        return new DustField(this, bend);
     }
 
     /** The field of a deep space level, or null anywhere else (or before the seed has been synced). */
@@ -78,7 +103,41 @@ public final class DustField {
             field = new DustField(fieldSeed.seed(), nebula, kinds);
             cached = field;
         }
-        return field;
+        return field.view(level);
+    }
+
+    /**
+     * This field bent by the black holes {@code level}'s side knows of. The server and the client of one game share {@link #cached}, so
+     * each side keeps its own view of it.
+     */
+    private DustField view(Level level) {
+        boolean client = level.isClientSide();
+        DustField view = client ? clientView : serverView;
+        if (view == null) {
+            view = withBend(BlackHoleGravity.bendSource(client));
+            if (client) {
+                clientView = view;
+            } else {
+                serverView = view;
+            }
+        }
+        return view;
+    }
+
+    /** The black hole that bends the dust at {@code at}, or null. */
+    @Nullable
+    public DustBend.Hole bendAt(Vec3 at) {
+        return bend.at(at);
+    }
+
+    /** The point of the field's own space the dust at {@code at} is read at: {@code at} itself away from black holes. */
+    public Vec3 read(Vec3 at) {
+        return DustBend.read(bend.at(at), at);
+    }
+
+    /** Where the field's own point {@code fieldPoint} (a cloud's centre, a scanner mark's vertex) is seen. */
+    public Vec3 shown(Vec3 fieldPoint) {
+        return DustBend.shown(bend.at(fieldPoint), fieldPoint);
     }
 
     public long seed() {
@@ -138,18 +197,23 @@ public final class DustField {
         return Mth.clamp(cloud.intensity() * falloff * detail, 0.0, 1.0);
     }
 
-    /** The densest cloud at a position. Clouds rarely touch; when they do the denser one wins. */
+    /**
+     * The densest cloud at a position, bent toward a black hole near it ({@link DustBend}). Clouds rarely touch; when they do the denser
+     * one wins.
+     */
     public Sample sample(Vec3 pos) {
+        DustBend.Hole hole = bend.at(pos);
+        Vec3 at = DustBend.read(hole, pos);
         DustCloud best = null;
         double bestDensity = 0.0;
-        for (DustCloud cloud : cloudsAround(pos, 0)) {
-            double density = density(cloud, pos);
+        for (DustCloud cloud : cloudsAround(at, 0)) {
+            double density = density(cloud, at);
             if (density > bestDensity) {
                 best = cloud;
                 bestDensity = density;
             }
         }
-        return best == null ? Sample.NONE : new Sample(best, bestDensity);
+        return best == null ? Sample.NONE : new Sample(best, Mth.clamp(bestDensity * DustBend.thicken(hole, pos), 0.0, 1.0));
     }
 
     /**

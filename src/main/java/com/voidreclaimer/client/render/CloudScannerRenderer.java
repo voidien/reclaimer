@@ -13,6 +13,7 @@ import com.voidreclaimer.dust.DustSensor;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.UnaryOperator;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -70,8 +71,11 @@ public final class CloudScannerRenderer {
         Matrix4f pose = poseStack.last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         boolean drewAny = false;
-        for (DustCloud cloud : field.cloudsAround(cam, RANGE)) {
-            if (cloud.surfaceDistance(cam) > RANGE) {
+        // A shape is the cloud's own, in the field's unbent space; near a black hole each vertex is drawn where it is seen (DustBend).
+        Vec3 read = field.read(cam);
+        UnaryOperator<Vec3> shown = field::shown;
+        for (DustCloud cloud : field.cloudsAround(read, RANGE)) {
+            if (cloud.surfaceDistance(read) > RANGE) {
                 continue;
             }
             CloudShape shape = shape(field, cloud);
@@ -79,8 +83,8 @@ public final class CloudScannerRenderer {
                 continue;
             }
             int rgb = DustKinds.color(mc.level.registryAccess(), cloud.kind());
-            drawShell(buffers.getBuffer(RenderType.debugQuads()), pose, shape, cam, rgb);
-            drawWires(buffers.getBuffer(RenderType.lines()), poseStack.last(), shape, cam, rgb);
+            drawShell(buffers.getBuffer(RenderType.debugQuads()), pose, shape, shown, cam, rgb);
+            drawWires(buffers.getBuffer(RenderType.lines()), poseStack.last(), shape, shown, cam, rgb);
             drewAny = true;
         }
         if (drewAny) {
@@ -107,15 +111,15 @@ public final class CloudScannerRenderer {
         return future.getNow(null);
     }
 
-    private static void drawWires(VertexConsumer lines, PoseStack.Pose pose, CloudShape shape, Vec3 cam, int rgb) {
+    private static void drawWires(VertexConsumer lines, PoseStack.Pose pose, CloudShape shape, UnaryOperator<Vec3> shown, Vec3 cam, int rgb) {
         float r = (rgb >> 16 & 0xFF) / 255f, g = (rgb >> 8 & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
         for (int lat = 0; lat <= CloudShape.LAT_BANDS; lat++) {
             for (int lon = 0; lon < CloudShape.LON_SEGMENTS; lon++) {
                 if (lat > 0 && lat < CloudShape.LAT_BANDS) {
-                    line(lines, pose, shape.vertex(lat, lon), shape.vertex(lat, lon + 1), cam, r, g, b);
+                    line(lines, pose, shown.apply(shape.vertex(lat, lon)), shown.apply(shape.vertex(lat, lon + 1)), cam, r, g, b);
                 }
                 if (lat < CloudShape.LAT_BANDS && lon % 2 == 0) {
-                    line(lines, pose, shape.vertex(lat, lon), shape.vertex(lat + 1, lon), cam, r, g, b);
+                    line(lines, pose, shown.apply(shape.vertex(lat, lon)), shown.apply(shape.vertex(lat + 1, lon)), cam, r, g, b);
                 }
             }
         }
@@ -129,14 +133,14 @@ public final class CloudScannerRenderer {
                 .setColor(r, g, b, LINE_ALPHA).setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
     }
 
-    private static void drawShell(VertexConsumer quads, Matrix4f pose, CloudShape shape, Vec3 cam, int rgb) {
+    private static void drawShell(VertexConsumer quads, Matrix4f pose, CloudShape shape, UnaryOperator<Vec3> shown, Vec3 cam, int rgb) {
         float r = (rgb >> 16 & 0xFF) / 255f, g = (rgb >> 8 & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
         for (int lat = 0; lat < CloudShape.LAT_BANDS; lat++) {
             for (int lon = 0; lon < CloudShape.LON_SEGMENTS; lon++) {
-                quadVertex(quads, pose, shape.vertex(lat, lon), cam, r, g, b);
-                quadVertex(quads, pose, shape.vertex(lat + 1, lon), cam, r, g, b);
-                quadVertex(quads, pose, shape.vertex(lat + 1, lon + 1), cam, r, g, b);
-                quadVertex(quads, pose, shape.vertex(lat, lon + 1), cam, r, g, b);
+                quadVertex(quads, pose, shown.apply(shape.vertex(lat, lon)), cam, r, g, b);
+                quadVertex(quads, pose, shown.apply(shape.vertex(lat + 1, lon)), cam, r, g, b);
+                quadVertex(quads, pose, shown.apply(shape.vertex(lat + 1, lon + 1)), cam, r, g, b);
+                quadVertex(quads, pose, shown.apply(shape.vertex(lat, lon + 1)), cam, r, g, b);
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.voidreclaimer.blackhole;
 
 import com.voidreclaimer.api.CarriedEntities;
+import com.voidreclaimer.dust.DustBend;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
@@ -11,12 +12,15 @@ import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * What a black hole pulls a body by each tick, on either side (black holes Phase 2): the change in speed, in blocks a tick, GM over the
@@ -34,6 +38,31 @@ public final class BlackHoleGravity {
     public static volatile BooleanSupplier clientHoleMadeUp = () -> false;
 
     private BlackHoleGravity() {}
+
+    /**
+     * Where a side finds the black hole that bends the dust at a point ({@code DustField.of}): the server, the nearest black hole of deep
+     * space, found as for the pull; the client, the one it was last told of, but not the made-up one, which the server knows nothing of.
+     * Either only within the hole's reach. The server's level is looked up at each call, so a field kept across worlds holds no level.
+     */
+    public static DustBend.Source bendSource(boolean client) {
+        if (client) {
+            return at -> {
+                BlackHoleNearPayload hole = clientHole.get();
+                return hole.near() && !clientHoleMadeUp.getAsBoolean() ? bend(new Vec3(hole.x(), hole.y(), hole.z()), hole.reach(), at) : null;
+            };
+        }
+        return at -> {
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            ServerLevel level = server == null ? null : server.getLevel(ModDimensions.DEEP_SPACE);
+            BlackHoles.Hole hole = level == null ? null : BlackHolePull.nearest(level, at.x, at.z);
+            return hole == null ? null : bend(hole.centre(), hole.reach(), at);
+        };
+    }
+
+    @Nullable
+    private static DustBend.Hole bend(Vec3 centre, double reach, Vec3 at) {
+        return reach > 0.0 && at.distanceTo(centre) < reach ? new DustBend.Hole(centre, reach) : null;
+    }
 
     /** The change in speed a black hole gives {@code entity} this tick, in blocks a tick, at the middle of its box; none outside deep space. */
     public static Vec3 perTick(Entity entity) {
