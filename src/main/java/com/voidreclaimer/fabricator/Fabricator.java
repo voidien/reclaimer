@@ -158,17 +158,27 @@ public final class Fabricator {
 
     /** {@code storage} (what the containers touching a Fabricator hold) and then {@link #slots}: the row a screen counts a job's items over. */
     public static List<ItemStack> slots(Inventory inventory, List<ItemStack> storage) {
-        List<ItemStack> slots = new ArrayList<>(storage);
-        slots.addAll(slots(inventory));
+        return slots(inventory, storage, PayFrom.BOTH);
+    }
+
+    /** The same, of what {@code pay} lets a Fabricator pay from: the storage and then the body, or only one of them. */
+    public static List<ItemStack> slots(Inventory inventory, List<ItemStack> storage, PayFrom pay) {
+        List<ItemStack> slots = new ArrayList<>(pay.usesStorage() ? storage : List.of());
+        if (pay.usesBody()) {
+            slots.addAll(slots(inventory));
+        }
         return slots;
     }
 
     /**
      * The row a job at {@code fabricator} is paid from: the slots of the storage touching the Fabricator ({@link StorageLinks}), then the
-     * body's, so what the storage holds is spent first and the body's pockets stay for flying.
+     * body's, so what the storage holds is spent first and the body's pockets stay for flying; one of the two alone when the Fabricator's
+     * {@link PayFrom} says so.
      */
     public static PayPool pool(ServerPlayer player, FabricatorBlockEntity fabricator) {
-        return PayPool.of(slots(player.getInventory()), StorageLinks.around(player.level(), fabricator.getBlockPos()), Config.FABRICATOR_STORAGE_SLOTS.get());
+        PayFrom pay = fabricator.pay();
+        return PayPool.of(pay.usesBody() ? slots(player.getInventory()) : List.of(),
+                pay.usesStorage() ? StorageLinks.around(player.level(), fabricator.getBlockPos()) : List.of(), Config.FABRICATOR_STORAGE_SLOTS.get());
     }
 
     /** Where what a payment took from storage and could not put back goes: on the ground by the Fabricator, never lost. */
@@ -286,9 +296,15 @@ public final class Fabricator {
     /** {@link #predict}, the Fabricator's storage counting as well: {@code stored} is what the containers touching it hold ({@link StorageLinks#stacks}). */
     public static FabricatorRules.Result predict(net.minecraft.world.entity.player.Player player, java.util.function.Predicate<RecipeHolder<?>> known,
                                                  int queued, ResourceLocation id, List<ItemStack> stored) {
+        return predict(player, known, queued, id, stored, PayFrom.BOTH);
+    }
+
+    /** {@link #predict}, over what a Fabricator set to {@code pay} would pay from (the storage, the body, or both). */
+    public static FabricatorRules.Result predict(net.minecraft.world.entity.player.Player player, java.util.function.Predicate<RecipeHolder<?>> known,
+                                                 int queued, ResourceLocation id, List<ItemStack> stored, PayFrom pay) {
         Level level = player.level();
         EnergyData energy = player.getData(ModAttachments.ENERGY);
-        List<ItemStack> inventory = slots(player.getInventory(), stored);
+        List<ItemStack> inventory = slots(player.getInventory(), stored, pay);
         RecipeHolder<FabricatingRecipe> own = fabricating(level, id);
         if (own != null) {
             FabricatingRecipe recipe = own.value();

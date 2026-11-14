@@ -47,6 +47,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String OUTPUT = "output";
     private static final String ENERGY = "energy";
     private static final String PATTERN = "pattern";
+    /** Where a job's items are paid from ({@link PayFrom}) and where what it makes goes ({@link OutputTo}), by name; both absent in an old save. */
+    private static final String PAY = "pay";
+    private static final String OUTPUT_TO = "output_to";
     /** In an update tag only: how many pattern cells the server keeps unread. */
     private static final String PATTERN_KEPT = "pattern_kept";
     private static final String UNREAD_OUTPUT = "unread_output";
@@ -89,6 +92,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     };
     /** Whether the output has changed since a done job last found no room, so a waiting job looks again only then. */
     private boolean roomChanged = true;
+    private PayFrom pay = PayFrom.BOTH;
+    private OutputTo outputTo = OutputTo.SLOTS;
     /**
      * Whether {@link #unreadOutput} should be looked at again on the server's next tick, for items that can be read again and now fit:
      * after a load, and whenever the output changes. Never in the load itself, which the client runs too.
@@ -128,6 +133,33 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     }
 
     /** Its standing orders, in the order they were given. */
+    /** Where a job's items are paid from. */
+    public PayFrom pay() {
+        return pay;
+    }
+
+    public void setPay(PayFrom mode) {
+        if (mode != pay) {
+            pay = mode;
+            setChanged();
+            tellClients();
+        }
+    }
+
+    /** Where what a job makes goes. */
+    public OutputTo outputTo() {
+        return outputTo;
+    }
+
+    public void setOutputTo(OutputTo mode) {
+        if (mode != outputTo) {
+            outputTo = mode;
+            roomChanged = true;
+            setChanged();
+            tellClients();
+        }
+    }
+
     public List<StockOrder> orders() {
         return List.copyOf(orders);
     }
@@ -399,6 +431,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 }
             }
         }
+        if (fabricator.outputTo == OutputTo.STORAGE && level instanceof ServerLevel && level.getGameTime() % PUSH_TICKS == 0
+                && fabricator.itemsToTake() > 0) {
+            fabricator.pushOutput(level);
+        }
         if (!fabricator.orders.isEmpty() && level instanceof ServerLevel server
                 && FabricatorRules.stockDue(level.getGameTime(), pos.asLong(), Config.FABRICATOR_STOCK_TICKS.get())) {
             StockOrders.run(server, fabricator, FabricatorRules.stockRound(level.getGameTime(), pos.asLong(), Config.FABRICATOR_STOCK_TICKS.get()));
@@ -409,6 +445,44 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 fabricator.sent = shown;
                 fabricator.tellClients();
             }
+        }
+    }
+
+    /** How often, in ticks, a Fabricator whose output goes to storage empties its output slots into it. */
+    static final int PUSH_TICKS = 5;
+
+    /**
+     * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has room: what does
+     * not fit stays in the slots. Each slot is taken from first and any rest put back, so nothing is made or lost if a container takes less
+     * than it said.
+     */
+    void pushOutput(Level level) {
+        List<net.neoforged.neoforge.items.IItemHandler> storage = StorageLinks.around(level, worldPosition);
+        boolean moved = false;
+        for (int slot = 0; slot < OUTPUT_SLOTS && !storage.isEmpty(); slot++) {
+            int before = output.getStackInSlot(slot).getCount();
+            if (before == 0) {
+                continue;
+            }
+            ItemStack taken = output.extractItem(slot, before, false);
+            for (net.neoforged.neoforge.items.IItemHandler handler : storage) {
+                if (taken.isEmpty()) {
+                    break;
+                }
+                taken = ItemHandlerHelper.insertItemStacked(handler, taken, false);
+            }
+            moved |= taken.getCount() < before;
+            if (!taken.isEmpty()) {
+                ItemStack back = output.insertItem(slot, taken, false);
+                if (!back.isEmpty()) {
+                    // The slot just gave up this item, so it has room for it; this is only a stack the slot cannot take back.
+                    ItemHandlerHelper.insertItemStacked(output, back, false);
+                }
+            }
+        }
+        if (moved) {
+            roomChanged = true;
+            setChanged();
         }
     }
 
@@ -535,6 +609,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         super.saveAdditional(tag, registries);
         tag.put(OUTPUT, output.serializeNBT(registries));
         tag.putInt(ENERGY, stored);
+        tag.putString(PAY, pay.getSerializedName());
+        tag.putString(OUTPUT_TO, outputTo.getSerializedName());
         CompoundTag laid = new CompoundTag();
         SavedStacks.saveItems(laid, pattern, keptPattern, registries);
         tag.put(PATTERN, laid);
@@ -591,6 +667,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         unreadRoom = true;
         unreadSeen = Math.max(0, tag.getInt(UNREAD_HELD));
         stored = Math.max(0, tag.getInt(ENERGY));
+        pay = PayFrom.byName(tag.getString(PAY));
+        outputTo = OutputTo.byName(tag.getString(OUTPUT_TO));
         java.util.Collections.fill(pattern, ItemStack.EMPTY);
         keptPattern.clear();
         // A cell's place is its meaning: a ghost whose cell is taken is kept, not moved to another cell.

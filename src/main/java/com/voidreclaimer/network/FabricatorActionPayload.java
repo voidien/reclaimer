@@ -6,6 +6,8 @@ import com.voidreclaimer.fabricator.Fabricator;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.fabricator.FabricatorRules;
+import com.voidreclaimer.fabricator.OutputTo;
+import com.voidreclaimer.fabricator.PayFrom;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.IntFunction;
@@ -25,13 +27,17 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL}, what the job to cancel makes, so a click on a queue
  *               that has moved on since (a double-click, a job that just finished) cancels nothing rather than the job behind it
  * @param number for {@link Action#QUEUE}, how many jobs to queue (a shift-click asks for as many as the queue holds); for
- *               {@link Action#CANCEL}, which job, from 0
+ *               {@link Action#CANCEL}, which job, from 0; for {@link Action#PAY} and {@link Action#OUTPUT}, the mode's index
  */
 public record FabricatorActionPayload(BlockPos pos, Action action, Optional<ResourceLocation> recipe, int number) implements CustomPacketPayload {
     public static final Type<FabricatorActionPayload> TYPE = new Type<>(VoidReclaimer.id("fabricator_action"));
 
     public enum Action {
-        QUEUE, CANCEL;
+        QUEUE, CANCEL,
+        /** Sets where the Fabricator pays from ({@link PayFrom}, by index). */
+        PAY,
+        /** Sets where what it makes goes ({@link OutputTo}, by index). */
+        OUTPUT;
 
         private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -50,6 +56,14 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
 
     public static FabricatorActionPayload cancel(BlockPos pos, int index, ResourceLocation recipe) {
         return new FabricatorActionPayload(pos, Action.CANCEL, Optional.of(recipe), index);
+    }
+
+    public static FabricatorActionPayload pay(BlockPos pos, PayFrom mode) {
+        return new FabricatorActionPayload(pos, Action.PAY, Optional.empty(), mode.ordinal());
+    }
+
+    public static FabricatorActionPayload output(BlockPos pos, OutputTo mode) {
+        return new FabricatorActionPayload(pos, Action.OUTPUT, Optional.empty(), mode.ordinal());
     }
 
     @Override
@@ -85,6 +99,18 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                 var jobs = fabricator.jobs();
                 boolean same = number >= 0 && number < jobs.size() && recipe.map(id -> id.equals(jobs.get(number).recipe())).orElse(false);
                 yield same && Fabricator.cancel(player, fabricator, number);
+            }
+            case PAY -> {
+                PayFrom mode = PayFrom.byIndex(number);
+                boolean changed = mode != fabricator.pay();
+                fabricator.setPay(mode);
+                yield changed;
+            }
+            case OUTPUT -> {
+                OutputTo mode = OutputTo.byIndex(number);
+                boolean changed = mode != fabricator.outputTo();
+                fabricator.setOutputTo(mode);
+                yield changed;
             }
         };
     }

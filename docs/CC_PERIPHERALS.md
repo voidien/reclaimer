@@ -630,6 +630,8 @@ Standing orders have two limits to know. Two orders for recipes that undo each o
 |---|---|
 | `getJobs()` | the queue, the job being worked first: one `{recipe, name, count, progress}` each, `progress` from 0 to 1 |
 | `getQueueLimit()` | how many jobs its queue holds at most |
+| `getPayMode()`, `setPayMode(mode)` | where a job's items are paid from: `both` (the storage first, then a body: the default), `storage` or `body`. A computer's own jobs are paid from the storage alone, so `body` leaves it nothing to pay from |
+| `getOutputMode()`, `setOutputMode(mode)` | where what a job makes goes: `slots` (its nine output slots: the default) or `storage` (every few ticks the slots are emptied into the storage touching it, or aboard its ship; they fill only when that has no room) |
 | `getOutput()` | its nine output slots: slot number to `{name, count}`, empty slots left out |
 | `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them) and puts what it took into the output, as a computer has no body to give it back to; `false`, with nothing changed, when that wouldn't fit or the job took dust (only its owner cancels that one). An index with no job raises an error |
 | `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
