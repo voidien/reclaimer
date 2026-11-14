@@ -24,7 +24,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Saves, code and extension points
 
-- (i034) **An event just before a pulse is paid,** so addons can change or cancel its cost. **Built 2026-11-13:** `SpirePulseCostEvent`. (Its other half, a sector held by one tower from the start of its charge, is built: `Spires.heldByOther`, the "one tower at work per sector" rule in `terraform/SpireBlockEntity`.)
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea). Partly done (2026-11-13): `registry/SavedStacks` reads strictly and keeps, writes back and drops kept stacks for the six blocks and the link and railgun reads (`keep-unread-items`, `keep-unread-reads`). The body's own kept list (`BodyData`) and `ModCodecs.keepingUnread` still keep theirs their own way.
 - (i189) **Put an api type in front of the last game type still leaked (2026-11-07; three done 2026-11-12 and 2026-11-13).** `api.body.BodyParts` and `api.dust.DustView` now stand in front of `BodyData` and `DustData` (`API_VERSION` 2), and `OnlineSystems.Kind` moved into the api as `api.body.SystemKind` (`API_VERSION` 3). Left: `BodyStats`, which `BodyStatsEvent` hands out and takes (a record an addon builds to replace the stats, so it moves into the api rather than get an interface; 21 files). Then an addon can handle every api event against the api jar alone.
 - (i112) **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps. Not built for now (2026-11-13): the T14 checked every static per-player map (Wear, CCEventBridge, BackupCores, Collectors, Outboxes, ObjectivesSync, Links, BodyUplink, ShipCrash, Fracture, Speedway, DebugAttractor, DebugStill), and each is cleared on logout or server stop except `Wear.GATHERED`, which is documented as harmless to lose. So the helper would tidy the code, not fix a leak. The owner kept it here, unbuilt, with this finding beside it (Running page, 2026-11-13).
@@ -47,9 +46,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### UI and HUD
 
-- (i005) **Boot only when the synced log grows (2026-11-07, from the review; built 2026-11-13):** today the boot plays at a new frame or sensor in this session, the row at the first time ever, so two sensors fitted at once boot once and log twice, and one fitted and removed within a second boots with no row. Playing the boot only when the synced `online_systems` grows would make boot and row match one for one.
-- (i078) **Jade sits top-centre by default, where our HUD markers can be** (a WRECK marker sat under it in tonight's checks). A player can move Jade; we could say so in a README line, or leave it.
-- (i079) **Jade Sable Compat (MIT, client only)** makes Jade see blocks on Sable ships. Not a dependency; worth a line in any modpack list we publish.
 
 ### Workflow and tools
 
