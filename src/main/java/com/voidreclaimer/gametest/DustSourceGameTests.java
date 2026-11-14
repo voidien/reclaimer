@@ -6,6 +6,7 @@ import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.dust.DustKinds;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,8 @@ public class DustSourceGameTests {
             helper.assertTrue(level.getCapability(DustSources.BLOCK, pos.east(), null) == null, "a stone block offers dust");
             DustSource source = level.getCapability(DustSources.BLOCK, pos, null);
             helper.assertTrue(source != null, "the stand-in addon's block offers no dust source");
+            helper.assertTrue(level.getCapability(DustSources.BLOCK, pos, Direction.UP) != null
+                    && level.getCapability(DustSources.BLOCK, pos.east(), Direction.WEST) == null, "a face touching the Fabricator is asked a different question");
             Map<net.minecraft.resources.ResourceLocation, Float> ten = Map.of(DustKinds.METALLIC, 10f);
             helper.assertTrue(source.held().total() == 0f && !source.take(ten, false), "an empty source gave dust");
             helper.assertTrue(source.give(ten, false) && source.held().get(DustKinds.METALLIC) == 10f, "the source took no dust: " + source.held().amounts());
