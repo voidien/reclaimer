@@ -98,6 +98,7 @@ public class FabricatorComputerEnergyGameTests {
                 chest.setItem(1, new ItemStack(Items.IRON_INGOT, 2));
                 helper.assertTrue(StorageCrafting.craft(level, fabricator, FREE, true) == Result.LOW_POWER && chest.getItem(1).getCount() == 2,
                         "an own recipe of 5 units paid with 50");
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, FREE, false) == Result.LOW_POWER, "the question about an own recipe should say low power too");
                 fabricator.energy().receiveEnergy(500, false);
                 helper.assertTrue(StorageCrafting.craft(level, fabricator, FREE, true) == Result.QUEUED && fabricator.storedEnergy() == 50 && chest.getItem(1).getCount() == 1,
                         "an own recipe of 5 units: stored " + fabricator.storedEnergy() + " (want 50), iron " + chest.getItem(1).getCount());
@@ -210,6 +211,16 @@ public class FabricatorComputerEnergyGameTests {
                 helper.assertTrue(poor instanceof Fabricator.TreeOutcome.Refused refused && refused.reason() == Result.LOW_POWER && fabricator.jobs().isEmpty()
                                 && chest.getItem(0).getCount() == 2 && fabricator.storedEnergy() == cost - 1,
                         "a tree one point short: " + poor + ", stored " + fabricator.storedEnergy() + ", logs " + chest.getItem(0).getCount());
+                // An addon that would refuse the tree is not asked while there is too little energy: the energy is checked first, as a player's is.
+                var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+                fake.addTag(TestEventListeners.NO_FABRICATING);
+                Fabricator.TreeOutcome vetoed;
+                try {
+                    vetoed = StorageCrafting.queueTree(level, fabricator, ResourceLocation.withDefaultNamespace("chest"), 1);
+                } finally {
+                    fake.removeTag(TestEventListeners.NO_FABRICATING);
+                }
+                helper.assertTrue(vetoed instanceof Fabricator.TreeOutcome.Refused tooPoor && tooPoor.reason() == Result.LOW_POWER, "low power should come before the addons: " + vetoed);
                 fabricator.energy().receiveEnergy(51, false);
                 var paid = StorageCrafting.queueTree(level, fabricator, ResourceLocation.withDefaultNamespace("chest"), 1);
                 helper.assertTrue(paid instanceof Fabricator.TreeOutcome.Queued && fabricator.jobs().size() == 1 && fabricator.storedEnergy() == 50 && chest.getItem(0).isEmpty(),

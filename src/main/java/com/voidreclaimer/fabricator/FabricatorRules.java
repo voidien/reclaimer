@@ -54,7 +54,8 @@ public final class FabricatorRules {
         if (!(energy > 0f) || fePerEnergy <= 0) {
             return 0;
         }
-        return (int) Math.min(Integer.MAX_VALUE, Math.ceil((double) energy * fePerEnergy));
+        // A double past an int's range casts to the most an int holds, so a huge job stops there.
+        return (int) Math.ceil((double) energy * fePerEnergy);
     }
 
     /**
