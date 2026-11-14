@@ -1191,10 +1191,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private DockingApproach approach(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
         long now = server.getGameTime();
         if (script != null && script.autopilot() instanceof Autopilot.ApproachDock) {
-            if (approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
+            if (approachClamp != null && (approachClamp.isRemoved() || approachClamp.isHolding())) {
                 approachClamp = null;
             }
-        } else if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
+        } else if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isHolding())) {
             approachClamp = DockingApproach.nearestClamp(server, ship, Config.DOCKING_RANGE.get());
             approachPicked = now;
         }
