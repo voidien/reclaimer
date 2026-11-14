@@ -67,10 +67,12 @@ public record DeathMarker(Optional<GlobalPos> pos, Optional<UUID> wreck) {
         player.syncData(ModAttachments.DEATH_MARKER);
     }
 
+    /** A body gone for good ({@code #void_reclaimer:leaves_no_wreck}) left nothing to come back for: no new marker, and one from before stays. */
     @SubscribeEvent
     static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()
-                && !player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+                && !player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)
+                && !event.getSource().is(com.voidreclaimer.registry.ModTags.LEAVES_NO_WRECK)) {
             store(player, new DeathMarker(Optional.of(GlobalPos.of(player.level().dimension(), player.blockPosition())), Optional.empty()));
         }
     }

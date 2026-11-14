@@ -22,6 +22,7 @@ import com.voidreclaimer.network.DeathShellsPayload;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.station.StationMath;
 import com.voidreclaimer.tether.TetherData;
 import com.voidreclaimer.energy.EnergyData;
@@ -118,7 +119,8 @@ public final class Links {
     }
 
     /** A waiting move. No shell means a wake, and {@code end} says why. */
-    private record Move(UUID player, @Nullable ResourceKey<Level> shellLevel, @Nullable UUID shell, @Nullable UUID seat, ShellLinkEvent.Reason end, Consumer<Result> then) {}
+    /** A link or a wake to make at the end of the tick; {@code gone} for a shell lost for good, which leaves no wreck. */
+    private record Move(UUID player, @Nullable ResourceKey<Level> shellLevel, @Nullable UUID shell, @Nullable UUID seat, ShellLinkEvent.Reason end, boolean gone, Consumer<Result> then) {}
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Queue<Move> MOVES = new ArrayDeque<>();
@@ -140,7 +142,7 @@ public final class Links {
 
     /** {@link #requestLink(ServerPlayer, BodyHost, Consumer)} from the Uplink Seat with id {@code seat}, if any. */
     static void requestLink(ServerPlayer player, BodyHost shell, @Nullable UUID seat, Consumer<Result> then) {
-        MOVES.add(new Move(player.getUUID(), shell.level().dimension(), shell.getUUID(), seat, ShellLinkEvent.Reason.LEFT, then));
+        MOVES.add(new Move(player.getUUID(), shell.level().dimension(), shell.getUUID(), seat, ShellLinkEvent.Reason.LEFT, false, then));
     }
 
     /** Asks for {@link #link} to a shell anywhere, by the player's list of shells: see {@link ShellReach}. */
@@ -160,7 +162,7 @@ public final class Links {
 
     /** {@link #requestWake(ServerPlayer, Consumer)} for {@code why}, which {@link ShellLinkEvent.Ended} reports. */
     static void requestWake(ServerPlayer player, ShellLinkEvent.Reason why, Consumer<Result> then) {
-        MOVES.add(new Move(player.getUUID(), null, null, null, why, then));
+        MOVES.add(new Move(player.getUUID(), null, null, null, why, false, then));
     }
 
     @SubscribeEvent
@@ -187,18 +189,20 @@ public final class Links {
     }
 
     /**
-     * A body dying around the player is not the player dying: the mind goes home, and the shell becomes a wreck. Cancelled before
-     * anything else hears of it, so no items fall, no death marker is set and no Backup Core charge is spent. The move waits for the
-     * end of the tick, as every move does, and the health keeps the body standing until then.
+     * A body dying around the player is not the player dying: the mind goes home, and the shell becomes a wreck, or is gone for good
+     * when what killed it leaves none ({@code #void_reclaimer:leaves_no_wreck}, a black hole's edge). Cancelled before anything else
+     * hears of it, so no items fall, no death marker is set and no Backup Core charge is spent. The move waits for the end of the tick,
+     * as every move does, and the health keeps the body standing until then.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && state(player).linked()) {
             event.setCanceled(true);
             player.setHealth(1f);
-            MOVES.add(new Move(player.getUUID(), null, null, null, ShellLinkEvent.Reason.BODY_LOST, result -> {
+            boolean gone = event.getSource().is(ModTags.LEAVES_NO_WRECK);
+            MOVES.add(new Move(player.getUUID(), null, null, null, ShellLinkEvent.Reason.BODY_LOST, gone, result -> {
                 if (result == Result.WOKEN) {
-                    player.displayClientMessage(Component.translatable("message.void_reclaimer.link.lost"), false);
+                    player.displayClientMessage(Component.translatable(gone ? "message.void_reclaimer.link.gone" : "message.void_reclaimer.link.lost"), false);
                 } else if (result != Result.NOT_LINKED) {
                     LOGGER.warn("{} lost a shell and could not wake: {}", player.getScoreboardName(), result);
                 }
@@ -206,12 +210,19 @@ public final class Links {
         }
     }
 
-    /** Last in line, so a mod that cancels the death loses nothing. With the game rule that keeps inventories, the body is kept too. */
+    /**
+     * Last in line, so a mod that cancels the death loses nothing. With the game rule that keeps inventories, the body is kept too.
+     * What kills it the way a black hole's edge does ({@code #void_reclaimer:leaves_no_wreck}) leaves no wreck.
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onMainBodyDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isSpectator()) {
             if (!player.serverLevel().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
-                leaveWreck(player);
+                if (event.getSource().is(ModTags.LEAVES_NO_WRECK)) {
+                    loseForGood(player);
+                } else {
+                    leaveWreck(player);
+                }
             }
             WAKE_CHOICES.remove(player.getUUID());
             PacketDistributor.sendToPlayer(player, new DeathShellsPayload(Signal.rows(player).stream().filter(row -> !ShellRow.WRECK.equals(row.status()) && !row.recoverable()).toList()));
@@ -275,6 +286,35 @@ public final class Links {
         });
         DeathMarker.point(player, id, GlobalPos.of(at.dimension(), BlockPos.containing(at.position())));
         Replicator.settle(player, queued);
+        startOver(player);
+        saveNow(player.server);
+        tell(new MainBodyWreckedEvent(player, id));
+    }
+
+    /**
+     * The main body is gone for good, with everything it carried and was built from: no wreck, no outbox, no new death marker. What it
+     * paid into the Replicator queue goes with it, and the dust comes back as at any death. Nothing goes anywhere, so there is no save
+     * order to keep: a crash before the save below is a death that did not happen yet, as in vanilla.
+     */
+    private static void loseForGood(ServerPlayer player) {
+        // A dead player's open menu throws its crafting grid on the floor, and a living one's puts it back in the inventory, to go with the
+        // rest. A full inventory would still drop what doesn't fit, so vanilla's grids are emptied first; another mod's grid comes back.
+        player.setHealth(1f);
+        player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        player.inventoryMenu.clearCraftingContent();
+        if (player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu crafting) {
+            crafting.clearCraftingContent();
+        }
+        player.closeContainer();
+        player.setHealth(0f);
+        Replicator.settle(player, Replicator.leftBy(player, Optional.empty()));
+        startOver(player);
+        saveNow(player.server);
+        tell(new com.voidreclaimer.api.event.MainBodyGoneEvent(player));
+    }
+
+    /** The player goes on in a new starter body, with an empty inventory, no tether and a full charge. */
+    private static void startOver(ServerPlayer player) {
         player.getInventory().clearContent();
         player.setData(ModAttachments.TETHER, TetherData.NONE);
         player.syncData(ModAttachments.TETHER);
@@ -282,8 +322,6 @@ public final class Links {
         com.voidreclaimer.body.IssuedParts.issueStarter(player);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
-        saveNow(player.server);
-        tell(new MainBodyWreckedEvent(player, id));
     }
 
     /**
@@ -425,7 +463,7 @@ public final class Links {
             return Result.PLAYER_GONE;
         }
         if (move.shell() == null) {
-            return wake(player, move.end());
+            return wake(player, move.end(), move.gone());
         }
         ServerLevel level = server.getLevel(move.shellLevel());
         return level != null && level.getEntity(move.shell()) instanceof BodyHost shell ? link(player, shell, move.seat()) : Result.NOT_A_SHELL;
@@ -495,11 +533,15 @@ public final class Links {
 
     /** Brings {@code player} back to the main body, and puts the shell back in the world where they were. */
     public static Result wake(ServerPlayer player) {
-        return wake(player, ShellLinkEvent.Reason.LEFT);
+        return wake(player, ShellLinkEvent.Reason.LEFT, false);
     }
 
-    private static Result wake(ServerPlayer player, ShellLinkEvent.Reason why) {
-        boolean lost = why == ShellLinkEvent.Reason.BODY_LOST;
+    /**
+     * Wakes the main body. A shell lost ({@code BODY_LOST}) becomes a wreck where it was, with what it carried; one lost for good
+     * ({@code gone}) is not put back at all, and the list marks it gone, so an old copy of it on the disk is left over too.
+     */
+    private static Result wake(ServerPlayer player, ShellLinkEvent.Reason why, boolean gone) {
+        boolean lost = why == ShellLinkEvent.Reason.BODY_LOST || gone;
         LinkState state = state(player);
         if (!present(player)) {
             return Result.PLAYER_GONE;
@@ -525,18 +567,22 @@ public final class Links {
         // ends: a crash at any point leaves them in one place or the other. The job ends with the wake, below.
         ReplicatorLogic.Lost queued = lost ? Replicator.leftBy(player, Optional.of(link.shell())) : ReplicatorLogic.Lost.nothing(Replicator.data(player), player.getData(ModAttachments.DUST));
         BodySnapshot body = taken.withPending(queued.items());
-        CompoundTag bodyTag = saved(body, player);
-        if (bodyTag == null) {
+        // A shell gone for good has no copy to keep: nothing is put back, so nothing needs saving.
+        CompoundTag bodyTag = gone ? null : saved(body, player);
+        if (bodyTag == null && !gone) {
             return Result.FAILED;
         }
         if (!arrive(player, target, point.position(), point.yaw(), point.pitch())) {
             return Result.CANNOT_REACH;
         }
-        LinkState.Outbox outbox = new LinkState.Outbox(link.shell(), link.epoch(), bodyTag, at, false);
-        player.setData(ModAttachments.LINK, state.withOutbox(outbox));
-        Optional<BodyHost> shell = putBack(shellLevel, at, link, body, player);
-        if (shell.isEmpty()) {
-            LOGGER.warn("Shell {} could not be put back in the world yet: it stays in the outbox", link.shell());
+        LinkState.Outbox outbox = gone ? null : new LinkState.Outbox(link.shell(), link.epoch(), bodyTag, at, false);
+        Optional<BodyHost> shell = Optional.empty();
+        if (outbox != null) {
+            player.setData(ModAttachments.LINK, state.withOutbox(outbox));
+            shell = putBack(shellLevel, at, link, body, player);
+            if (shell.isEmpty()) {
+                LOGGER.warn("Shell {} could not be put back in the world yet: it stays in the outbox", link.shell());
+            }
         }
         if (!wear(player, charged(player, home.get(), link))) {
             shell.ifPresent(BodyHost::discard);
@@ -552,14 +598,20 @@ public final class Links {
             }
         });
         Replicator.settle(player, queued);
-        // A lost shell that the level would not take comes back from the outbox as a shell, not a wreck.
-        boolean wrecked = lost && shell.isPresent();
-        player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutLink()
-                .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, wrecked, false)));
+        if (outbox == null) {
+            DeathMarker.clear(player, link.shell());
+            player.setData(ModAttachments.LINK, state.withoutOutbox(link.shell()).withoutLink()
+                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, false, true)));
+        } else {
+            // A lost shell that the level would not take comes back from the outbox as a shell, not a wreck.
+            boolean wrecked = lost && shell.isPresent();
+            player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutLink()
+                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, wrecked, false)));
+        }
         setHomeDust(player, DustData.NOT_LINKED);
         settle(player);
         saveNow(player.server);
-        tell(new ShellLinkEvent.Ended(player, link.shell(), why));
+        tell(new ShellLinkEvent.Ended(player, link.shell(), why, gone));
         return Result.WOKEN;
     }
 

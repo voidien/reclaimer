@@ -42,7 +42,9 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
                 context.register(com.voidreclaimer.shield.Pylons.SHAPE, com.voidreclaimer.shield.Pylons.BUILT_IN);
             })
             .add(VoidReclaimerRegistries.TERRAFORM_PROFILE, context -> context.register(
-                    com.voidreclaimer.terraform.TerraformProfiles.RESTORED, com.voidreclaimer.terraform.TerraformProfiles.restored()));
+                    com.voidreclaimer.terraform.TerraformProfiles.RESTORED, com.voidreclaimer.terraform.TerraformProfiles.restored()))
+            .add(net.minecraft.core.registries.Registries.DAMAGE_TYPE, context -> context.register(
+                    com.voidreclaimer.registry.ModDamageTypes.BLACK_HOLE, com.voidreclaimer.registry.ModDamageTypes.blackHole()));
 
     public ModDatapackProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries, BUILDER, Set.of(VoidReclaimer.MOD_ID));

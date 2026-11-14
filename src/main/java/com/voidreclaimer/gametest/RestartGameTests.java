@@ -462,6 +462,63 @@ public final class RestartGameTests {
         stillAWreck(helper, KILLED_SPOT, KILLED_PLAYER);
     }
 
+    private static final BlockPos GONE_SPOT = new BlockPos(80_200, 80, 0);
+    private static final UUID GONE_PLAYER = UUID.nameUUIDFromBytes("vr_gone_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /**
+     * A parked shell old enough that its chunk holds it whole is taken by a black hole's edge, and the server dies while its death plays
+     * out, before the chunk is saved again. The list was saved as it died and says gone, so the chunk's shell must not come back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellTheEdgeTookStaysGoneAfterACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, GONE_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, GONE_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, GONE_SPOT.getX() + 0.5, GONE_SPOT.getY(), GONE_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.hasChangedDimension();
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            space.save(null, true, false);
+            space.save(null, true, false);
+            // An autosave since it was parked: the disk's list knows the shell, as it would.
+            player.server.getPlayerList().saveAll();
+            helper.assertTrue(Links.state(player).known(shell.getUUID()).isPresent(), "the list does not know the shell");
+            shell.hurt(space.damageSources().source(com.voidreclaimer.registry.ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);
+            helper.assertTrue(shell.isDeadOrDying() && !shell.isRemoved(), "the shell is not dying");
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellTheEdgeTookStaysGoneAfterACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer[] owner = new ServerPlayer[1];
+        force(space, GONE_SPOT, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertFalse(space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(GONE_SPOT).inflate(12.0)).isEmpty(), "the shell's chunk did not load"))
+                .thenExecute(() -> {
+                    var copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(GONE_SPOT).inflate(12.0));
+                    helper.assertTrue(copies.size() == 1 && copies.get(0).role() == HostRole.SHELL && !copies.get(0).isDeadOrDying(),
+                            "the chunk did not hold the one whole shell: " + copies.size());
+                    UUID id = copies.get(0).getUUID();
+                    ServerPlayer player = TestPlayers.joinAs(helper, GONE_PLAYER);
+                    owner[0] = player;
+                    LinkState state = Links.state(player);
+                    helper.assertTrue(state.known(id).filter(LinkState.KnownShell::gone).isPresent(), "the list on disk does not say the shell is gone: " + state.known(id));
+                    helper.assertTrue(state.outbox(id).isEmpty(), "an outbox would bring the shell back");
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    var copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(GONE_SPOT).inflate(48.0));
+                    helper.assertTrue(copies.isEmpty(), "the shell the edge took came back: " + copies.size());
+                    force(space, GONE_SPOT, false);
+                    owner[0].setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(owner[0]);
+                })
+                .thenSucceed();
+    }
+
     private static final UUID JOIN_PLAYER = UUID.nameUUIDFromBytes("vr_join_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final BlockPos WRECK_SPOT = new BlockPos(76_500, 80, 0);
     private static final UUID WRECK_PLAYER = UUID.nameUUIDFromBytes("vr_wreck_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
