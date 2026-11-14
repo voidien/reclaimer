@@ -27,6 +27,7 @@ class LuaProgramsTest {
     private static final String FOUND = "src/main/resources/data/void_reclaimer/found_scripts/void_reclaimer/";
     private static final String SHELTER_FILE = FOUND + "ship/4/shelter.lua";
     private static final String ADVISORY_FILE = FOUND + "mind/1/advisory.lua";
+    private static final String ROLL_CALL_FILE = FOUND + "mind/2/roll-call.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -435,5 +436,66 @@ class LuaProgramsTest {
         LuaRun.Result result = advisory("__noStores()");
         assertNull(result.error());
         assertEquals(List.of("ERR: advisory: no energy storage on this network"), result.out());
+    }
+    /** Two Relays (one lit and shielded, one dark) and a chest, each call that changes something noted in the output. */
+    private static final String ROLL_CALL = """
+            local function relay(name, id, on, range, shielded, energy)
+              local r = {}
+              function r.isOnline() return on end
+              function r.getRelayId() return id end
+              function r.getRange() return range end
+              function r.isShielded() return shielded end
+              function r.getEnergy() return energy end
+              function r.getEnergyCapacity() return 10000 end
+              function r.listen() __out[#__out + 1] = "listen " .. name end
+              function r.stopListening() __out[#__out + 1] = "stop " .. name end
+              return r
+            end
+            local devices = {
+              relay_b = relay("relay_b", "bbbbbbbb-1111", false, 0, false, 0),
+              relay_a = relay("relay_a", "aaaaaaaa-2222", true, 512.4, true, 4000),
+              chest_1 = {},
+            }
+            local types = { relay_a = "void_reclaimer:relay", relay_b = "void_reclaimer:relay", chest_1 = "minecraft:chest" }
+            peripheral.getNames = function() return { "relay_b", "chest_1", "relay_a" } end
+            peripheral.getType = function(name) return types[name] end
+            peripheral.wrap = function(name) return devices[name] end
+            """;
+
+    private static LuaRun.Result rollCall(String setup) throws IOException {
+        return LuaRun.run(PERIPHERALS + EVENTS + ROLL_CALL + setup, "roll-call.lua", Files.readString(ROOT.resolve(ROLL_CALL_FILE)));
+    }
+
+    @Test
+    void rollCallCallsTheRollThenFollowsEachRelayGoingDarkAndComingBack() throws IOException {
+        LuaRun.Result result = rollCall("""
+                __events = {
+                  { "vr_relay_online", "relay_b" },
+                  { "vr_relay_offline", "relay_a", "unpowered" },
+                  { "vr_relay_offline", "relay_a", "unpowered" },
+                  { "key", "x" },
+                  { "vr_relay_online", "chest_1" },
+                }
+                """);
+        assertNull(result.error(), "Ctrl+T ends it quietly");
+        assertEquals(List.of(
+                "Roll call: 2 relays.",
+                "relay_a (aaaaaaaa): lit, reaches 512 blocks, shielded, 4000 of 10000 FE",
+                "relay_b (bbbbbbbb): dark, 0 of 10000 FE",
+                "1 of 2 answer.",
+                "listen relay_a", "listen relay_b",
+                "Listening. Hold Ctrl+T to stop.",
+                "relay_b answers again. 2 of 2 answer.",
+                "relay_a went dark (unpowered). 1 of 2 answer.",
+                "stop relay_a", "stop relay_b"), result.out(), "a second offline event for a dark relay, another event and a chest are all ignored");
+    }
+
+    @Test
+    void rollCallSaysSoWhenThereIsNoRelay() throws IOException {
+        LuaRun.Result result = rollCall("""
+                peripheral.getNames = function() return { "chest_1" } end
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("ERR: roll-call: no Relay on this network"), result.out());
     }
 }
