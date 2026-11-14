@@ -241,6 +241,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), Take.none().cells(1).motors(2).plates(4), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), Take.none().plates(4), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // A Survey Probe is used up by each shot, so it costs little more than a casing: a placeholder price.
+        replicator(output, "survey_probe", ModItems.SURVEY_PROBE.get(), 1, DustCost.of(40, 60, 10, 30), Take.none().circuits(1).plates(2), 45, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         output.accept(VoidReclaimer.id("replicator/launcher_coil"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.LAUNCHER_COIL.get())), DustCost.of(120, 80, 20, 60), 120 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(), voidAlloy(1)), null);
         output.accept(VoidReclaimer.id("replicator/relic_scanner"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.RELIC_SCANNER.get())), DustCost.of(120, 120, 60, 120), 180 * 20,

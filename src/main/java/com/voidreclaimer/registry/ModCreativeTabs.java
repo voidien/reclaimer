@@ -123,6 +123,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SENSOR_CARD.get());
                 output.accept(ModItems.PROBE_LAUNCHER.get());
                 output.accept(ModItems.PROBE_CASING.get());
+                output.accept(ModItems.SURVEY_PROBE.get());
                 output.accept(ModItems.LAUNCHER_COIL.get());
                 output.accept(ModItems.RELIC_HULL.get());
                 output.accept(ModItems.RELIC_SEAT.get());
