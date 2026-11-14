@@ -1039,7 +1039,7 @@ public final class CCPeripheralGameTests {
      * A computer gives a Fabricator standing orders (step 3, auto-crafting): {@code setStock}, {@code getStock} and {@code clearStock}.
      * A bad recipe or amount raises an error, a full list answers {@code too_many}, and {@code getStock} says how each order stands.
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_orders_queue_size")
     public static void aComputerGivesAFabricatorStandingOrders(GameTestHelper helper) {
         BlockPos pos = new BlockPos(271_300, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
