@@ -155,7 +155,6 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         return List.copyOf(jobs);
     }
 
-    /** Its standing orders, in the order they were given. */
     /** Where a job's items are paid from. */
     public PayFrom pay() {
         return pay;
@@ -184,6 +183,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
     }
 
+    /** Its standing orders, in the order they were given. */
     public List<StockOrder> orders() {
         return List.copyOf(orders);
     }
