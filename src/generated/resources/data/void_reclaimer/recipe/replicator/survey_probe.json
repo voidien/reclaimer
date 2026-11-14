@@ -1,0 +1,30 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 30.0,
+    "void_reclaimer:ice": 10.0,
+    "void_reclaimer:metallic": 32.0,
+    "void_reclaimer:silicate": 52.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:survey_probe"
+  },
+  "ticks": 900
+}
