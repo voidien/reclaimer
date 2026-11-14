@@ -39,7 +39,7 @@ import org.joml.Vector3dc;
  * ({@code #void_reclaimer:crash_proof}, such as a constraint's blocks) or nothing can break stays, and an addon can keep any block
  * ({@link ShipTornByBlackHoleEvent}). Looked at every {@link #EVERY} server ticks at the end of the tick, outside any physics step
  * ({@code ship/motion/CLAUDE.md}), after the edge has taken what crossed it ({@link BlackHoleShips}, which runs first). Only vessels
- * here: the world's own blocks are left alone, and the bodies in the band wear instead ({@link BlackHoleBodyTides}).
+ * here: the world's rock breaks by chance ({@link BlackHoleRock}), and the bodies in the band wear ({@link BlackHoleBodyTides}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BlackHoleTides {

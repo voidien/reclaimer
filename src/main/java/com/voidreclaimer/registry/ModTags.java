@@ -113,6 +113,12 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> BLACK_HOLE_IGNORES =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("black_hole_ignores"));
+    /**
+     * The world's own blocks a black hole's inner band breaks (the owner's answer of 2026-11-14, {@code blackhole/BlackHoleRock}): asteroid
+     * rock ({@code #void_reclaimer:asteroid_blocks}) by default, so what a player builds in the world stays. A pack adds its own.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> TORN_BY_BLACK_HOLES =
+            net.minecraft.tags.BlockTags.create(VoidReclaimer.id("torn_by_black_holes"));
     /** Entities that aren't alive which feel G-force (helper drones); living things always do (flight/GForceMeter). */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> FEELS_G_FORCE =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("feels_g_force"));
