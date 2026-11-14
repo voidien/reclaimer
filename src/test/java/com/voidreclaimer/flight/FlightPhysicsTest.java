@@ -343,6 +343,15 @@ class FlightPhysicsTest {
     }
 
     @Test
+    void aLightVesselFeelsAllTheWindAndAHeavyOneLessByItsMass() {
+        assertEquals(1.0, FlightPhysics.windShare(10.0, 20.0), EPS);
+        assertEquals(1.0, FlightPhysics.windShare(20.0, 20.0), EPS);
+        assertEquals(0.5, FlightPhysics.windShare(40.0, 20.0), EPS);
+        assertEquals(20.0 / 138.0, FlightPhysics.windShare(138.0, 20.0), EPS);
+        assertEquals(1.0, FlightPhysics.windShare(0.0, 20.0), EPS, "a vessel not weighed yet");
+    }
+
+    @Test
     void sideBrakeTrimsDriftOffTheNoseAndLeavesTheNoseAlone() {
         FlightStats jets = new FlightStats(1.0, 0.03, 0.04, 0.5, 0.06, 0.0);
         Vec3 drift = new Vec3(0.3, 0, 0.2);

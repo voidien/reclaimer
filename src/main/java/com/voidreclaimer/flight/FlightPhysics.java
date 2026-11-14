@@ -141,6 +141,15 @@ public final class FlightPhysics {
         return along > 0.0 ? way.scale(along) : Vec3.ZERO;
     }
 
+    /**
+     * The share of {@link #WIND_COUPLING} a vessel of {@code mass} feels (i041, the owner's answer of 2026-11-14): all of it up to
+     * {@code fullMass}, and above that {@code fullMass / mass}, so the wind's push is a force, the same for every heavier vessel, and
+     * twice the mass drifts half as fast to begin with. A mass of nothing or less (Sable has not weighed it yet) feels all of it.
+     */
+    public static double windShare(double mass, double fullMass) {
+        return mass <= fullMass || mass <= 0.0 ? 1.0 : fullMass / mass;
+    }
+
     /** The change of velocity the wind makes this tick: a fraction of the horizontal difference between the air and the body. */
     public static Vec3 windDrift(Vec3 velocity, Vec3 wind) {
         return new Vec3((wind.x - velocity.x) * WIND_COUPLING, 0.0, (wind.z - velocity.z) * WIND_COUPLING);
