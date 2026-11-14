@@ -180,7 +180,7 @@ public final class AsteroidTugGameTests {
             helper.assertTrue(rig.tug().release() == Status.RELEASED, "letting go: " + rig.tug().status());
             told = tows(rig.ship());
             helper.assertTrue(told.size() == 3 && told.get(1) instanceof RockTowEvent.Grab && told.get(2) instanceof RockTowEvent.LetGo letGo
-                    && letGo.getRock().equals(rock) && !letGo.isLost() && letGo.getTugShip().equals(rig.ship().getUniqueId()), "told of the tow: " + told);
+                    && letGo.getRock().equals(rock) && !letGo.isLost() && letGo.getReason() == RockTowEvent.LetGo.Reason.RELEASED && letGo.getTugShip().equals(rig.ship().getUniqueId()), "told of the tow: " + told);
             // The rock let go is a ship now, still against the face: taken again as it is, all of its blocks counted.
             Status again = rig.tug().grab();
             helper.assertTrue(again == Status.HOLDING && rock.equals(rig.tug().rock()) && rig.tug().heldBlocks() == 27,
@@ -188,7 +188,11 @@ public final class AsteroidTugGameTests {
             told = tows(rig.ship());
             helper.assertTrue(told.size() == 4 && told.get(3) instanceof RockTowEvent.Grab grab && rock.equals(grab.getRock()) && grab.getBlocks() == 27,
                     "told of the second grab: " + told);
-            rig.tug().release();
+            // Broken while it holds, the tug lets go and says why.
+            space.setBlock(rig.tug().getBlockPos(), Blocks.AIR.defaultBlockState(), 3);
+            told = tows(rig.ship());
+            helper.assertTrue(told.size() == 5 && told.get(4) instanceof RockTowEvent.LetGo letGo && letGo.getReason() == RockTowEvent.LetGo.Reason.BROKEN
+                    && rock.equals(letGo.getRock()) && !TowedRocks.isTowed(rock), "told of the let-go of a broken tug: " + told);
             helper.succeed();
         });
     }
@@ -214,7 +218,7 @@ public final class AsteroidTugGameTests {
                     "the tug once the rock was anchored: " + rig.tug().status() + (rig.tug().isHolding() ? ", still holding" : ""));
             helper.assertTrue(clamp.dockedBlocks().stream().noneMatch(at -> TowedRocks.isTowed(space, at)), "a block of the anchored rock is still towed");
             List<RockTowEvent> told = tows(rig.ship());
-            helper.assertTrue(told.size() == 2 && told.get(1) instanceof RockTowEvent.LetGo letGo && letGo.getRock().equals(rock) && !letGo.isLost(),
+            helper.assertTrue(told.size() == 2 && told.get(1) instanceof RockTowEvent.LetGo letGo && letGo.getRock().equals(rock) && !letGo.isLost() && letGo.getReason() == RockTowEvent.LetGo.Reason.ANCHORED,
                     "told of the let-go: " + told);
             helper.succeed();
         });
@@ -304,7 +308,7 @@ public final class AsteroidTugGameTests {
                 helper.assertTrue(!towing.tug().isHolding() && towing.tug().status() == Status.LOST && !TowedRocks.isTowed(towed),
                         "the tug of a rock removed for good: " + towing.tug().status() + (towing.tug().isHolding() ? ", still holding" : ""));
                 List<RockTowEvent> told = tows(towing.ship());
-                helper.assertTrue(!told.isEmpty() && told.get(told.size() - 1) instanceof RockTowEvent.LetGo letGo && letGo.isLost() && towed.equals(letGo.getRock()),
+                helper.assertTrue(!told.isEmpty() && told.get(told.size() - 1) instanceof RockTowEvent.LetGo letGo && letGo.isLost() && letGo.getReason() == RockTowEvent.LetGo.Reason.LOST && towed.equals(letGo.getRock()),
                         "told of the loss: " + told);
                 helper.assertTrue(!clamp.isHolding() && clamp.status() == DockingClampBlockEntity.Status.LOST && clamp.keptRock() == null,
                         "the clamp keeping a rock removed for good: " + clamp.status() + (clamp.isHolding() ? ", still holding" : ""));

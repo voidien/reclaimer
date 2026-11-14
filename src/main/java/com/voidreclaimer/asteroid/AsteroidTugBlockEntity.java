@@ -103,7 +103,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         if (tug.isHolding()) {
             if (tug.elsewhere() || TowedRocks.gone(tug.rock)) {
                 // Its ship was removed for good, by a command or an addon: it will never load again.
-                tug.letGo(true);
+                tug.letGo(RockTowEvent.LetGo.Reason.LOST);
                 tug.set(Status.LOST);
             } else if (!powered && tug.heldByPower) {
                 tug.release();
@@ -182,7 +182,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         if (!isHolding()) {
             return set(Status.EMPTY);
         }
-        letGo(false);
+        letGo(RockTowEvent.LetGo.Reason.RELEASED);
         return set(Status.RELEASED);
     }
 
@@ -225,7 +225,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             return;
         }
         if (!RockJoints.stillAt(server, tug, front(), held, rockAnchor)) {
-            letGo(true);
+            letGo(RockTowEvent.LetGo.Reason.LOST);
             set(Status.LOST);
             return;
         }
@@ -240,11 +240,19 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         // The status first, so a listener of the let-go reads the tug as anchored.
         set(Status.ANCHORED);
         waitForPowerOff = level != null && level.hasNeighborSignal(worldPosition);
-        letGo(false);
+        letGo(RockTowEvent.LetGo.Reason.ANCHORED);
     }
 
     /** Drops the joint and forgets the rock, and tells the game bus. */
-    private void letGo(boolean lost) {
+    /** The tug is being broken: it lets its rock go, and says so. */
+    void broken() {
+        if (isHolding()) {
+            letGo(RockTowEvent.LetGo.Reason.BROKEN);
+            set(Status.RELEASED);
+        }
+    }
+
+    private void letGo(RockTowEvent.LetGo.Reason reason) {
         UUID was = rock;
         dropJoint();
         rock = null;
@@ -257,7 +265,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             TowedRocks.letGo(was, worldPosition);
             if (level instanceof ServerLevel server) {
                 ServerSubLevel tug = Ships.shipAt(server, worldPosition);
-                NeoForge.EVENT_BUS.post(new RockTowEvent.LetGo(server, worldPosition, tug == null ? RockTowEvent.NO_SHIP : tug.getUniqueId(), was, lost));
+                NeoForge.EVENT_BUS.post(new RockTowEvent.LetGo(server, worldPosition, tug == null ? RockTowEvent.NO_SHIP : tug.getUniqueId(), was, reason));
             }
         }
     }

@@ -6066,6 +6066,49 @@ From the review of the tug stack (2026-11-13): a ship crossing the Atmospheric P
 - **Tests:** GameTest `AsteroidTugGameTests.aRockHolderCarriedToAnotherLevelLetsItsRockGo` (in the overworld, a tug and a clamp given data saying their rock is in deep space read `lost` and let it go; a tug whose rock is in its own level keeps waiting).
 - **Fault checks (`tools/fault.py`, 3 of 3 caught):** the tug not asking ("a tug in another level than its rock: IDLE"); the clamp not asking ("...: IDLE"); every tug with a saved level counted as elsewhere ("a tug whose rock is in its own level stopped waiting for it: LOST"). The tug and clamp GameTests (13) pass with it.
 
+## CC item 11, third program: `roll-call` (2026-11-13)
+The list's relay-network monitor, as the third old program on the data cores and the second on the mind kind.
+
+- **`data/void_reclaimer/found_scripts/void_reclaimer/mind/2/roll-call.lua`** (new): the "Handover" log, log 2 of the mind kind ("Ask what the last order was, and whether anyone is left to give another."). It finds every `void_reclaimer:relay` on the computer's network (`peripheral.getNames` and `getType`, so a wired modem or one beside the computer), prints one line each (name, the first eight characters of its id, lit or dark, range, shielded, energy), `N of M answer.`, then `listen()`s to each and prints a line when a Relay goes dark (`vr_relay_offline`, with its reason) or answers again (`vr_relay_online`), with how many answer. Ctrl+T stops it and the Relays' events with it. With no Relay it says so. The comments are a first draft of the old mind's voice.
+- **Tests:** `LuaProgramsTest` runs it on CC's VM with a scripted event queue (two Relays, one lit and shielded, one dark, and a chest it must ignore; an offline event for a Relay that is already dark, an unrelated event and an event from a chest are all ignored; no Relay). `FoundScriptsShippedTest` checks it is placed at log 2 of the mind kind, that it finds the Relay by its real type, calls only functions the Relay peripheral offers, and listens for events the bridge sends. The `CCDataDiskGameTests` mind shard is unchanged (one log decoded shows `advisory.lua` only).
+- Docs: `docs/CC_PERIPHERALS.md` (the table of programs found), item 11 in `docs/design/ships-and-stations.md`.
+
+- **Fault checks (`tools/fault.py`, all 5 caught):** the event guard `if lit[name] ~= nil` made `if true` (a chest's event is then taken for a Relay's); the offline test `and lit[name]` removed (a second offline event for a dark Relay is then said twice); `table.sort(relays)` removed (the roll is then in the order CC lists the names); the id prefix `:sub(1, 8)` made `:sub(1, 7)` (all `LuaProgramsTest`); and `relay.isShielded()` misspelt `relay.isShielding()` (`FoundScriptsShippedTest`: a Relay offers no such function). `fastTest` 2,059 tests, 0 failures.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **On the mind kind's second log**, because "Handover" ends on "whether anyone is left to give another" and the program answers that for the relays. The other way: any other log, or a Remote Shell and relay program for the villagers' kind.
+- **Names, not ids, in the events.** A Relay's events carry the name the computer knows it by, as every event of ours does; the id's first eight characters are shown beside the name so a Relay can be told apart across two computers.
+
+## Real computers run the found scripts `advisory` and `roll-call` (2026-11-13)
+The real-computer GameTest (`CCRealComputerGameTests`, `docs/progress/cc-real-computer.md`) now also runs two of the old scripts found on data cores, as shipped, with real peripherals.
+
+- **`aRealComputerRunsRollCallBesideARealRelay`:** the shipped `roll-call.lua` is copied from the data packs into a real computer's folder and run beside a real Relay (no power). The roll names the Relay (the name the computer knows it by, the first eight characters of its id), says it is dark with `0 of N FE`, counts `0 of 1 answer.` and starts listening; the computer stops it after four seconds. It covers `peripheral.getNames`/`getType`/`wrap`, `getRelayId`, `isOnline`, `getRange`, `isShielded`, `getEnergy`, `getEnergyCapacity` and `listen` as CC itself runs them.
+- **`aRealComputerRunsAdvisoryBesideARealEnergyStore`:** the shipped `advisory.lua` with an interval of one second beside the same Relay, which CC offers as `energy_storage` through its Forge Energy capability: it counts one store, prints the reading and then says it is steady, twice. This also shows CC's `energy_storage` type reaches our block through a real `peripheral.find`.
+- The harness learned two things: `startComputer` can copy a found script (a path under `found_scripts/` of ours, read from the data packs as the archive reads it) into the computer's folder, and `startup` can stop a program after a few seconds with `parallel.waitForAny`.
+- Not done: `shelter` (it needs a Sky Sensor, doors and a weather to start, each its own set-up) and the disk path with a real drive (that is `CCDataDiskGameTests`).
+- **Fault checks:** 5 of 5 caught with `tools/fault.py`, each in the shipped script text the real computer runs: `roll-call.lua` `dark` to `dim`, `:sub(1, 8)` to `:sub(1, 7)` and `relay.isOnline()` to `not relay.isOnline()`; `advisory.lua` `steady` to `unchanged` and `energy_storage` to `energy_store`.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **The script is copied, not read from a disk.** The path from a data core through a real disk drive to a computer's `disk/` folder is a second set-up (a drive, a core, the archive's state); `CCDataDiskGameTests` already checks the disk's files, and these tests check the programs. The other way: one test that does both.
+
+## 2026-11-13: Docs: the state at the end of the fifth stretch, and the full CI on a4994c72
+- **`HANDOFF.md`, "Where things stand":** the owner's order of the audit (G-force, click rewind, black holes Phase 1, the asteroid tug) is built; next is the build order's step 5 (Fabricator step 3, components and a reprice). Black holes Phase 2 was begun out of that order (vessels pulled, the pilot warned); bodies' pull waits on the owner's call on the dampener. The day's work is a line under "Built".
+- **The full CI:** #9 green on ba31f45d (881 s, after the tug's review fixes) and #10 green on a4994c72 (851 s, after the portal fix), both for saved-data changes; the counter is 0 (aa6cbbb2, after it, changed tests only).
+
+## 2026-11-13: Asteroid tug: the let-go event says why (`RockTowEvent.LetGo.Reason`)
+From the review of the tug stack (2026-11-13): `RockTowEvent.LetGo` said only `isLost()`, so an addon couldn't tell a rock let go by hand from one a clamp anchored or a broken tug dropped, and the docs said "the rock stays a ship", which a rock docked as blocks isn't.
+
+- **`LetGo.getReason()`**, the fixed set `LetGo.Reason` (in `docs/design/extension-points.md`, "Fixed sets"): `RELEASED` (hand, redstone, computer), `ANCHORED` (a clamp took it, as blocks or kept), `BROKEN` (the tug was broken), `LOST` (no longer at the face after a load, removed for good, or the tug carried to another level). `isLost()` stays, true for `LOST` only. The constructor takes the reason in place of the boolean (the event is from today's PR 2; nothing outside the mod uses it yet).
+- **A broken tug** lets go as `BROKEN` (`AsteroidTugBlock.onRemove` calls `broken()`, which used to be `release()`).
+- **Tests:** `AsteroidTugGameTests` checks the reason in each let-go: released (`aTugTellsOfItsGrabsAndAListenerCanRefuseOne`, now also breaking the tug for `BROKEN`), anchored (`aClampTakesATowedRockAndItsTugLetsGo`), lost (`aRockRemovedForGoodIsLostByItsTugAndItsClamp`).
+- **Fault checks (`tools/fault.py`, 2 of 2 caught):** a broken tug telling `RELEASED` ("told of the let-go of a broken tug"); an anchored let-go told as `RELEASED` ("told of the let-go"). The tug and clamp GameTests pass with it.
+
+## 2026-11-13: The Nanite Swarm's outline shows aboard a ship (`ClientNaniteController`)
+A known issue from click rewind PR 2 (2026-11-13): the white outline of the block the Swarm will place was drawn at the target's position as the client has it, which aboard a ship is a place in the ship's plot, far off, so it was never seen there.
+
+- Aboard a ship the outline is drawn where the ship is drawn this frame (Sable's render pose, `ClientSubLevel.renderPose`), turned with it: the target's middle carried into the world, the box turned by the ship's orientation. In the world it is drawn as before.
+- **Seen in the test client** (`quick.sh`): a 3 x 3 iron deck made a ship, the Swarm fitted with stone in the off hand, thrusters off, Shift held while aiming at the deck: the outline sits on the deck's edge where the block would go. Client only; nothing to test on the server.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
