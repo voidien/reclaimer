@@ -41,14 +41,28 @@ public abstract class ShellLinkEvent extends Event {
     /** After the player is back in the main body and that is saved. It cannot be cancelled: a player must always be able to come home. */
     public static class Ended extends ShellLinkEvent {
         private final Reason reason;
+        private final boolean gone;
 
         public Ended(ServerPlayer player, UUID shell, Reason reason) {
+            this(player, shell, reason, false);
+        }
+
+        public Ended(ServerPlayer player, UUID shell, Reason reason, boolean gone) {
             super(player, shell);
             this.reason = reason;
+            this.gone = gone;
         }
 
         public Reason getReason() {
             return reason;
+        }
+
+        /**
+         * Whether the shell is gone for good, with no wreck and nothing it carried left ({@link Reason#BODY_LOST} by what is in
+         * {@code #void_reclaimer:leaves_no_wreck}, a black hole's edge); false when it is a wreck, or was left whole.
+         */
+        public boolean isGone() {
+            return gone;
         }
     }
 
@@ -58,7 +72,10 @@ public abstract class ShellLinkEvent extends Event {
         LEFT,
         /** The seat's signal stopped reaching the shell. */
         SIGNAL_LOST,
-        /** The shell was destroyed around the player, and is a wreck now. */
+        /**
+         * The shell was destroyed around the player, and is a wreck now; or gone for good, with no wreck, when what destroyed it is in
+         * {@code #void_reclaimer:leaves_no_wreck} (a black hole's edge): its owner's list then marks it gone.
+         */
         BODY_LOST
     }
 }

@@ -95,6 +95,12 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.damagesource.DamageType> HARMLESS_TO_BODIES =
             TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, VoidReclaimer.id("harmless_to_bodies"));
+    /**
+     * Damage types that leave nothing of a body they kill: no wreck, no outbox, no death marker, its items gone with it (a black hole's edge,
+     * {@link ModDamageTypes#BLACK_HOLE}). A shell lost this way is gone from its owner's list. A pack edits it.
+     */
+    public static final TagKey<net.minecraft.world.damagesource.DamageType> LEAVES_NO_WRECK =
+            TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, VoidReclaimer.id("leaves_no_wreck"));
     /** Fluids a Spire tower takes as its slurry. */
     public static final TagKey<Fluid> SPIRE_SLURRY = FluidTags.create(VoidReclaimer.id("spire/slurry"));
 

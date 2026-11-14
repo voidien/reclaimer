@@ -1000,6 +1000,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.link.census.same", "Nothing changed since the last count.");
         add("commands.void_reclaimer.link.spawned", "Spawned a %s shell");
         add("message.void_reclaimer.link.lost", "Shell lost. Its contents stay in the wreck. [Placeholder, lore text pending.]");
+        add("message.void_reclaimer.link.gone", "Shell gone for good, and all it carried. Nothing is left to salvage. [Placeholder, lore text pending.]");
+        add("death.attack.void_reclaimer.black_hole", "%1$s crossed a black hole's edge");
+        add("death.attack.void_reclaimer.black_hole.player", "%1$s crossed a black hole's edge while trying to escape %2$s");
         add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is. [Placeholder, lore text pending.]");
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
         add("message.void_reclaimer.uplink.aboard", "Not aboard a vessel: the body would be left behind");

@@ -223,11 +223,18 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
     /** Only a command can reach a host, by a damage that nothing resists: a shell then leaves a wreck, not items on the floor. */
     @Override
     public void die(DamageSource source) {
-        if (!level().isClientSide && role() == HostRole.SHELL) {
+        // What leaves no wreck (a black hole's edge) ends a shell as a wreck's death does: removed as killed, so the list marks it gone.
+        if (!level().isClientSide && role() == HostRole.SHELL && !source.is(com.voidreclaimer.registry.ModTags.LEAVES_NO_WRECK)) {
             Wrecks.make(this);
             // A new generation, as after a scrap: the list now says wreck, and the next thing to save it must not leave a chunk's shell under it.
             Links.salvaged(this);
         } else {
+            if (!level().isClientSide && role() != HostRole.MIRROR) {
+                // Gone now, and saved now: the chunk may be written without the body before the next autosave, and a crash between the two
+                // would bring it back from an outbox, or leave a list entry for nothing. Marked gone, it is also stale while its death plays out.
+                Links.destroyed(this);
+                Links.saveNow(getServer());
+            }
             super.die(source);
         }
     }
@@ -249,7 +256,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         if (hand != InteractionHand.MAIN_HAND || !usedByHand(player)) {
             return InteractionResult.PASS;
         }
-        if (player instanceof ServerPlayer server && !Links.stale(this)) {
+        if (player instanceof ServerPlayer server && !isDeadOrDying() && !Links.stale(this)) {
             if (scrap) {
                 Wrecks.scrap(server, this);
             } else {

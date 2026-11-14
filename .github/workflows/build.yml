@@ -115,6 +115,7 @@ jobs:
           - aSalvagedOldWreckIsNotDoubled
           - aScrappedShellStaysAWreckAfterACrash
           - aKilledShellStaysAWreckAfterACrash
+          - aShellTheEdgeTookStaysGoneAfterACrash
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered

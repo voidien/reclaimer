@@ -468,6 +468,14 @@ public final class TestEventListeners {
         WRECKS.put(event.getPlayer().getUUID(), event.getWreck());
     }
 
+    /** The players whose main body was gone for good. */
+    static final java.util.Set<java.util.UUID> GONE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onMainBodyGone(com.voidreclaimer.api.event.MainBodyGoneEvent event) {
+        GONE.add(event.getPlayer().getUUID());
+    }
+
     static final java.util.Map<java.util.UUID, Double> COLLISIONS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @SubscribeEvent
@@ -495,7 +503,7 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onLinkEnded(com.voidreclaimer.api.event.ShellLinkEvent.Ended event) {
-        LINK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("ended " + event.getReason());
+        LINK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("ended " + event.getReason() + (event.isGone() ? " gone" : ""));
         if (event.getPlayer().getTags().contains(THROW_AFTER_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
         }
