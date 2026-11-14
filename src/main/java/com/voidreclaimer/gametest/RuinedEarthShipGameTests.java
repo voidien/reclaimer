@@ -9,6 +9,8 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.removeShip;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.shipPosition;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.shipSelector;
 
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.EarthWind;
 import com.voidreclaimer.earth.RuinedEarth;
@@ -16,6 +18,7 @@ import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import net.minecraft.core.BlockPos;
@@ -185,6 +188,126 @@ public final class RuinedEarthShipGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** Ticks each case of {@link #aPropellerSpeedBench} is watched for. */
+    private static final int SPEED_BENCH_TICKS = 600;
+
+    /**
+     * Measures only (i041: thrust 96 at 64 rpm moved a 120.8 mass balloon ship 0.7 blocks a second): the cross hull with Aeronautics'
+     * wooden propeller on a creative motor, its fall and spin taken off every tick as a balloon would, its speed along the axis logged
+     * each second for {@link #SPEED_BENCH_TICKS} ticks, as {@code PROPBENCH} lines. The cases, one after another at one place, with Earth's
+     * wind off: the motor still (nothing should move it), 64, 128 and 256 rpm, then at 64 rpm three heavier ships: a tail of five more stone
+     * blocks behind the motor (in the propeller's intake), a column of five on top (out of it), the cross's arms of iron blocks, and those
+     * arms with a block of 5 x 3 x 2 iron on top (about the mass of the T14's balloon ship). Last, the light hull, the iron one and the
+     * heavy one again at 64 rpm with the wind on (its own drift is up to half a block a second either way, and turns over the minute). Run it with {@code tools/gametest.sh aero aPropellerSpeedBench}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 9000, batch = "propeller_bench")
+    public static void aPropellerSpeedBench(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(104_000, 200, 9_000);
+        ServerLevel earth = earth(helper.getLevel().getServer());
+        // The propeller faces east and pushes the ship west, up to about 600 blocks in a case.
+        for (int chunks = -48; chunks <= 2; chunks++) {
+            earth.setChunkForced((pos.getX() >> 4) + chunks, pos.getZ() >> 4, true);
+        }
+        // rpm, blocks behind the motor, blocks on top, stone arms (0), iron arms (1) or iron arms and an iron block on top (2), wind on (1) or off (0)
+        int[][] cases = {{0, 0, 0, 0, 0}, {64, 0, 0, 0, 0}, {128, 0, 0, 0, 0}, {256, 0, 0, 0, 0}, {64, 5, 0, 0, 0}, {64, 0, 5, 0, 0},
+                {64, 0, 0, 1, 0}, {64, 0, 0, 2, 0}, {64, 0, 0, 0, 1}, {64, 0, 0, 1, 1}, {64, 0, 0, 2, 1}};
+        double wind = Config.EARTH_WIND_SPEED.get();
+        Runnable undo = () -> {
+            Config.EARTH_WIND_SPEED.set(wind);
+            for (int chunks = -48; chunks <= 2; chunks++) {
+                earth.setChunkForced((pos.getX() >> 4) + chunks, pos.getZ() >> 4, false);
+            }
+        };
+        helper.runAfterDelay(5, () -> speedCase(helper, earth, pos, cases, 0, wind, undo));
+    }
+
+    private static void speedCase(GameTestHelper helper, ServerLevel earth, BlockPos pos, int[][] cases, int index, double wind, Runnable undo) {
+        if (index >= cases.length) {
+            undo.run();
+            helper.succeed();
+            return;
+        }
+        MinecraftServer server = earth.getServer();
+        int rpm = cases[index][0];
+        int behind = cases[index][1];
+        int top = cases[index][2];
+        boolean iron = cases[index][3] >= 1;
+        boolean heavy = cases[index][3] == 2;
+        boolean windy = cases[index][4] == 1;
+        Config.EARTH_WIND_SPEED.set(windy ? wind : 0.0);
+        String tail = behind + " behind, " + top + " on top" + (heavy ? ", iron arms and block" : iron ? ", iron arms" : "") + (windy ? ", wind " + wind : ", no wind");
+        prepare(server, earth, pos);
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        List<String> log = new ArrayList<>();
+        BlockPos motor = pos.west();
+        cross(server, earth, motor, false, log);
+        if (iron) {
+            for (BlockPos arm : List.of(motor.north(), motor.south(), motor.below(), motor.above())) {
+                log.addAll(command(server, earth, pos, "setblock " + arm.getX() + " " + arm.getY() + " " + arm.getZ() + " minecraft:iron_block"));
+            }
+        }
+        if (heavy) {
+            log.addAll(command(server, earth, pos, "fill " + (x - 2) + " " + (y + 2) + " " + (z - 2) + " " + (x - 1) + " " + (y + 4) + " " + (z + 2) + " minecraft:iron_block"));
+        }
+        for (int i = 1; i <= behind; i++) {
+            log.addAll(command(server, earth, pos, "setblock " + (x - 1 - i) + " " + y + " " + z + " minecraft:stone"));
+        }
+        for (int i = 2; i <= top + 1; i++) {
+            log.addAll(command(server, earth, pos, "setblock " + (x - 1) + " " + (y + i) + " " + z + " minecraft:stone"));
+        }
+        log.addAll(command(server, earth, pos, "setblock " + (x - 1) + " " + y + " " + z + " create:creative_motor[facing=east]"));
+        log.addAll(command(server, earth, pos, "data merge block " + (x - 1) + " " + y + " " + z + " {ScrollValue:" + rpm + "}"));
+        log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " aeronautics:wooden_propeller[facing=east]"));
+        helper.runAfterDelay(10, () -> {
+            log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
+            helper.runAfterDelay(1, () -> {
+                nameShip(server, earth, pos);
+                whenAboardTicksAsBuilt(helper, earth, pos, SETTLE_TICKS, () -> {
+                    var ship = AeronauticsGameTests.shipNamed(earth, pos);
+                    if (ship == null) {
+                        undo.run();
+                        helper.fail("PROPBENCH rpm " + rpm + ", " + tail + ": no ship; setup: " + log);
+                        return;
+                    }
+                    double mass = ship.getMassTracker() == null ? -1.0 : ship.getMassTracker().getMass();
+                    double startX = ship.logicalPose().position().x();
+                    double startY = ship.logicalPose().position().y();
+                    StringBuilder speeds = new StringBuilder();
+                    speedTick(helper, earth, pos, ship, 0, speeds, undo, () -> {
+                        double went = ship.logicalPose().position().x() - startX;
+                        double sank = startY - ship.logicalPose().position().y();
+                        VoidReclaimer.LOGGER.info("PROPBENCH rpm {}, {}: mass {}, went {} blocks along x in {} ticks, sank {}; speed along x each second: {}; kinetics {}",
+                                rpm, tail, String.format(Locale.ROOT, "%.1f", mass), String.format(Locale.ROOT, "%.2f", went), SPEED_BENCH_TICKS,
+                                String.format(Locale.ROOT, "%.2f", sank), speeds.toString().trim(), shipKinetics(earth, pos));
+                        removeShip(server, earth, pos);
+                        helper.runAfterDelay(5, () -> speedCase(helper, earth, pos, cases, index + 1, wind, undo));
+                    });
+                });
+            });
+        });
+    }
+
+    /** One tick of a case: takes off the ship's fall and spin, and notes its speed along x every 20 ticks. */
+    private static void speedTick(GameTestHelper helper, ServerLevel earth, BlockPos pos, dev.ryanhcode.sable.sublevel.ServerSubLevel ship,
+                                  int ticks, StringBuilder speeds, Runnable undo, Runnable then) {
+        if (ship.isRemoved()) {
+            undo.run();
+            helper.fail("PROPBENCH: the ship was removed after " + ticks + " ticks");
+            return;
+        }
+        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+        org.joml.Vector3d velocity = body.getLinearVelocity(new org.joml.Vector3d());
+        if (ticks % 20 == 0) {
+            speeds.append(String.format(Locale.ROOT, "%.2f ", velocity.x));
+        }
+        body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, -velocity.y, 0), body.getAngularVelocity(new org.joml.Vector3d()).negate());
+        if (ticks >= SPEED_BENCH_TICKS) {
+            then.run();
+            return;
+        }
+        helper.runAfterDelay(1, () -> speedTick(helper, earth, pos, ship, ticks + 1, speeds, undo, then));
     }
 
     private static void propellerPush(GameTestHelper helper, BlockPos pos, String propeller) {
