@@ -6,3 +6,9 @@ Tests: `DustSourceGameTests.anAddonsBlockOffersDustThroughTheCapability`, with a
 
 ## Decisions pending (for the owner)
 - **The interface carries `give` as well as `take`.** A cancelled job's dust has to go back somewhere, and a computer has no body to give it to. The other way: a job paid from a tank cannot be cancelled by a computer, as today's rule for dust jobs.
+
+A reviewer read the first version (2026-11-14) and the interface's javadoc now says what an implementation must do: the logical server's thread only, mark its holder changed on a real take or give, never keep or change the caller's map, refuse a negative, NaN or infinite amount; a source is told apart by the position of its block (a provider may build a new object on each lookup); a null side means the whole store aboard a ship, so a provider that offers nothing for a null side is never found there; and a block with no block entity is found only while it touches the Fabricator, as the aboard search lists block entities. The test also asks a sided lookup.
+
+## Ideas for the owner
+- **`DustView.of(Map)` and a `room(kind)` default for the dust API** (a reviewer's, 2026-11-14): an addon that holds dust today writes all six `DustView` methods itself (one, `anyKindFull`, means nothing for a tank), and a helper drone or pipe that tops a tank up has to guess its free room with repeated simulated gives. Both are additions, so neither moves `API_VERSION`. Not built without a yes.
+- **A debug command listing the dust sources a Fabricator can reach**, each with its position and the side it was found on, to see why a tank is not counted (`docs/debug-commands.md`). Not built without a yes.
