@@ -54,7 +54,7 @@ public class FabricatorScreenCountsGameTests {
         helper.assertTrue(plain.get(0).held() == 4 && plain.get(0).inStorage() == 0, "the plain count was " + plain);
         // Our own recipes count the same way: two iron ingots in the storage's first stack and one in the body's.
         var dusty = Fabricator.ownRecipes(level).stream()
-                .filter(holder -> holder.id().equals(ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "fabricator/dusty"))).findFirst().orElse(null);
+                .filter(candidate -> candidate.id().equals(ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "fabricator/dusty"))).findFirst().orElse(null);
         helper.assertTrue(dusty != null, "the test pack's own recipe is missing");
         List<ItemStack> iron = List.of(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.IRON_INGOT, 1));
         var own = Fabricator.ownNeeds(iron, 1, dusty.value());
