@@ -295,6 +295,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - A HUD mark on the rock a tug's face would grab, the way the Docking layer marks a clamp.
 - A Ponder scene for the clamp's two ways with a rock, once the tug has one.
 - `debug blackhole` could say the pull where you stand and whether your body could escape it, once bodies are pulled.
+- From the reviewer: `debug tow`, listing the towed and kept rocks with each holder's place, status, joint and how far the rock is from the face; `debug joints drop`, dropping every rock joint as an unload does, to test the reload path without a restart; a redstone-powered version of every tug and clamp test, since calling the block by hand skips the tick players use; marking loose rocks through data (ship user data or a tag rule) rather than by name.
+- From the reviewer, unchecked: a tug ship docked as blocks probably holds its rock again from the station, so the rock is towed and can't be mined at the base. Should docking a tug ship anchor its rock?
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -394,6 +396,8 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **The tug's limit stays 500 blocks.** Default kept; the numbers above say 8,000 is cheap. Row `n1113z-tug-cap` on the Running page.
 - **What the pilot's row says and when.** Default: amber with the distance to the edge from the pull's reach in, red within three edge radii, in the far-out row's place. Row `n1113z-hole-row` on the Running page.
 - **A refused pulse ends the charge** (the shaft's turning is spent), rather than holding the full charge until the addon allows it. Default: end it, so the tower can be started again and nothing waits on an addon. Row `n1113z-spire-refused` on the Running page.
+- **Is "locked as blocks" for good?** Default: a clamp forgets a docked rock's cells as they are mined, and can still let the rest go as a ship. The other way: a docked rock becomes the station's at once and the clamp forgets it. Row `n1113z-locked-for-good`.
+- **A tug at a kept rock refuses it** (it reads `anchored`) rather than taking it back from the clamp. Row `n1113z-tug-kept-refused`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -6009,6 +6013,23 @@ From the approved list (i005, the review of 2026-11-07): the boot played at a ne
 - **Tests:** unit `SystemsBootTest` (nothing at the first look; nothing when the log didn't grow, or lost an entry; each new entry boots once; a frame wins; of two sensors the newest).
 - **Fault checks (`tools/fault.py`, 2 of 2 caught):** booting at the first look (`nothingBootsAtTheFirstLook` fails); the newest entry always winning ("a new frame brings its parts"). Not seen in the test client: the boot's look is unchanged, only when it plays.
 - Docs: `docs/design/ui.md` ("Systems online"), `docs/approved-ideas.md`.
+
+## 2026-11-13: Asteroid tug: fixes from the review of the tug stack (`AsteroidTugBlockEntity`, `DockingClampBlockEntity`, `RockJoints`)
+An independent review (the reviewer agent, rule 9: saved data, an extension point and a mixin) read the four tug PRs once merged. The fixes for what it found:
+
+- **A powered tug took back the rock a clamp had just kept** (high): within 5 ticks of being anchored a tug on redstone grabbed again, and found the same rock still at its face (the clamp's joint holds it there), joining it a second time: the rock unminable again and the tug's ship welded to the station through it. Now a tug refuses a rock a clamp keeps (`TowedRocks.isKept`; it reads `anchored`), and one anchored while powered waits for its power to go before it grabs again, so it reads `anchored` rather than `no_rock` at an empty face.
+- **A kept or towed rock was lost at the next load once the block at the face was mined** (the reason to anchor it): making the joint again asked for a block of the rock in the face's cell. Now the tug and the clamp save where the joint held the rock, in the rock's own coordinates (`rock_anchor`, `kept_anchor`; `RockJoints.anchorOn`), and join it again if that point is still within half a block of the face (`RockJoints.stillAt`). A save from before has no anchor and keeps the old test.
+- **A rock docked as blocks and mined away left the clamp docked for good:** taking nothing else, passed by the Helm, refusing the portal and setting the station down, and on release making a ship of whatever was built there since. Now a docked clamp forgets cells that hold nothing, once a second (`forgetMinedCells`), and is empty again when none are left. Only cells in the clamp's own ship's plot, where docked blocks land: the portal test's made-up record names a world cell, and a cell anywhere else is left as it was (found by `ShipPortalGameTests.aShipWithSomethingDockedStaysBehind` in the first verify).
+- **Smaller:** the tug lists its rock as towed again whenever it makes the joint (not only as it loads); a tug is told "anchored" only for the rock it holds; it reads `anchored` before the let-go is told, so a listener sees why; the clamp's empty-hand toggle needs both hands empty, so a block in the off hand still places against it; `debug clamp` reads a clamp keeping a rock from what it keeps, not its last answer (lost on a load).
+- **Tests:** GameTests `AsteroidTugGameTests.aPoweredTugWaitsAfterItsRockIsDockedAndMinedCellsLeaveTheClamp` (a tug on a redstone block in its ship grabs by power, a clamp docks the rock, the tug reads `anchored` 15 ticks on; the docked cells mined, the clamp is empty) and `aKeptRockIsNotTakenBackAndStaysKeptWithItsFaceMined` (a tug's grab at a kept rock reads `anchored` and takes nothing; with the face block mined the rock still counts as where the clamp held it).
+- **Fault checks (`tools/fault.py`, 4 of 4 caught):** no refusal of a kept rock ("a tug took back a kept rock: HOLDING"); no wait for the power to go ("the powered tug after the dock: NO_ROCK"); the old face test after a load ("with the block at its face mined, the kept rock reads as gone"); no forgetting of mined cells ("DOCKED, 27 cells"). The tug, clamp and docking GameTests (main) pass with it.
+
+**Known issues (from the review, not fixed here).**
+- Through the Atmospheric Portal a tug or clamp keeps its rock's id, and on the far side waits for a rock that is not in that level, listing it as towed while it stays loaded.
+- A tug whose ship is set down into the world keeps waiting for its rock.
+- Two things that depend on how Sable treats a joint while one side is unloaded, which can't be checked: an old joint coming back beside a new one, and a rock read as lost on the first tick after a load. No sign of either in the tests.
+- A ship built onto a let-go or kept rock keeps the rock's name, so a tug could take the build and a clamp could keep it at any angle; rocks are known by the ship's name only.
+- `RockTowEvent.LetGo` can't say why (released, anchored, broken, lost); `isLost` only.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
