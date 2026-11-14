@@ -7245,6 +7245,12 @@ The owner's answer on the Running page (row `n1114m-i041-wind-mass`), the wind h
 - No reviewer read this PR (rule 9: no saves, networking or extension point; one number in the wind's nudge).
 - **Answered Keep (the owner, 2026-11-14, Running page v118):** **How heavy a vessel feels the whole wind.** Default: up to mass 20, about a 3 x 3 stone deck or the bench's light propeller hulls (10 to 20), so they drift as before and anything bigger less. 50 would give a 5 x 5 stone deck the whole wind too. A very large number puts back the old wind for every vessel. Running page row `n1114d-wind-vessel-mass`.
 
+## Test listeners never clear a cancel (2026-11-14)
+A defect from the stretch's ideas list, so it went straight to a PR.
+- `gametest/TestEventListeners.java`: seven test listeners (railgun fired, probe fired, log decoded, body apart and together, hint shown, vessel pushed) set the event's cancel from a condition, so for every event they did not mean to refuse they wrote `false`, clearing a cancel the mod's own listener or an addon's had set before them. Each now cancels only when its condition holds, as the rest of the class already did, and the class doc says so.
+- Nothing in the mod cancels these events before the test listener today, so no test changes its result: the fix stops a later listener, or one of a pack's, from being undone in a GameTest run.
+- No new test: the listeners are test code, and the GameTests that use them (the railgun, probe, log, separation, hint and vessel-push refusals) run in `tools/verify.sh` as before.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
