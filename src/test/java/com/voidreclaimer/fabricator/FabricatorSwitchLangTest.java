@@ -14,7 +14,16 @@ import org.junit.jupiter.api.Test;
  * and {@link OutputTo} has both lines, so a mode added later cannot show a raw key on the screen.
  */
 class FabricatorSwitchLangTest {
-    private static final Path LANG = Path.of("src/generated/resources/assets/void_reclaimer/lang/en_us.json");
+    private static final Path LANG = root().resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json");
+
+    /** The repository's root, whatever folder the test task runs in: the build's `test` task does not run in it, `fastTest` does. */
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
+    }
 
     @Test
     void everyModeOfTheTwoSwitchesHasItsWordsAndItsTooltip() throws IOException {
