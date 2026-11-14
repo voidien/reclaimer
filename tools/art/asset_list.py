@@ -195,6 +195,9 @@ for k, v in whole.items():
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'
 mats = {
+    'plate': 'flat square grey metal plate with four rivets in the corners',
+    'motor': 'small cylindrical electric motor with copper windings and a short shaft',
+    'circuit': 'small green circuit board with gold traces and a black chip',
     'raw_ice_shards': 'pile of pale cyan ice shards, sharp crystal edges',
     'carbon_flakes': 'handful of dark grey-violet carbon flakes',
     'silicon_grit': 'pile of sandy tan silicon grit granules',

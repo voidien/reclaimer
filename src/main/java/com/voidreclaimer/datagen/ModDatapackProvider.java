@@ -20,6 +20,8 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
     static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
             .add(VoidReclaimerRegistries.DUST_KIND, context -> DustKinds.BUILTIN.forEach((id, kind) ->
                     context.register(ResourceKey.create(VoidReclaimerRegistries.DUST_KIND, id), kind)))
+            .add(VoidReclaimerRegistries.COMPONENT_KIND, context -> com.voidreclaimer.component.ComponentKinds.BUILTIN.forEach((id, kind) ->
+                    context.register(ResourceKey.create(VoidReclaimerRegistries.COMPONENT_KIND, id), kind)))
             .add(VoidReclaimerRegistries.MILESTONE, context -> Milestones.BUILTIN.forEach(context::register))
             .add(VoidReclaimerRegistries.REPLICATOR_CATEGORY, context -> ReplicatorCategories.BUILTIN.forEach(context::register))
             .add(VoidReclaimerRegistries.CASING, context -> Cosmetics.BUILTIN_CASINGS.forEach(context::register))

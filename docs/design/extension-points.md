@@ -9,6 +9,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | Extension point | Kind | Notes |
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
+| `void_reclaimer:component_kind` | Synced datapack registry (`api.component.ComponentKind`) | `item` (what the Fabricator makes for it), `tier` (1 up: plates, motors and circuits are 1), `name`, `order` (built-ins 0-2). What counts as a kind is the item tag `<namespace>:components/<name>` (`component.ComponentKinds.tag`): our item, `#c:plates/iron` (and copper, brass, gold) for plates, Crafts & Additions' Electric Motor, TFMG's Circuit Board. A pack widens a kind with that tag alone |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text`. As a server starts it warns once in the log for each `milestone_reached` that names a milestone that does not exist, itself, or one ordered after the milestone asking (`replicator.MilestoneChecks`) |
 | `#void_reclaimer:shield_cells` | Item tag | What a Shield Pylon takes |
 | `#void_reclaimer:not_fabricated` | Item tag | Items the Fabricator never makes: a crafting recipe whose result is in it is neither listed in its screen nor run. Empty by default (the owner's answer of 2026-11-04) |

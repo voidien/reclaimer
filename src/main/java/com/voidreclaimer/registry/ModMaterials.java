@@ -20,6 +20,11 @@ public final class ModMaterials {
     public static final List<Material> ALL = new ArrayList<>();
     public static final List<Incomplete> INCOMPLETE = new ArrayList<>();
 
+    // Components (the owner's answers of 2026-11-05): what machines and parts are built from. Each is a kind in the datapack registry
+    // void_reclaimer:component_kind, and an item tag (#void_reclaimer:components/<name>) says what else counts as one.
+    public static final DeferredItem<Item> PLATE = add("plate", "Plate");
+    public static final DeferredItem<Item> MOTOR = add("motor", "Motor");
+    public static final DeferredItem<Item> CIRCUIT = add("circuit", "Circuit");
     // Ice nebula
     public static final DeferredItem<Item> RAW_ICE_SHARDS = add("raw_ice_shards", "Raw Ice Shards");
     public static final DeferredItem<Item> CRUSHED_CRYO_ICE = add("crushed_cryo_ice", "Crushed Cryo-Ice");
