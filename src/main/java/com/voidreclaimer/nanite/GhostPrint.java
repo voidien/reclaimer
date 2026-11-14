@@ -7,6 +7,7 @@ import com.voidreclaimer.body.BoxCollision;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Raised;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.ship.Ships;
@@ -83,12 +84,19 @@ public final class GhostPrint {
     }
 
     /**
-     * Whether a right-click on {@code state} at {@code pos}, near {@code ghost}, uses the block rather than printing (i016): a block entity (a
+     * Whether a right-click on {@code state} at {@code pos}, near {@code ghost}, uses the block rather than printing (i016): a block in
+     * {@code #void_reclaimer:used_near_ghosts} always, one in {@code #void_reclaimer:printed_near_ghosts} never; otherwise a block entity (a
      * chest, the Monolith itself), or a block with a use of its own (a lever, a door, a button, the top of a Helm) unless it stands in one of
      * the ghost's own cells, as a stone already printed does, which a click prints on. A block that only takes certain items counts too: a click
-     * elsewhere still prints. A menu with neither is the client's own check ({@code ClientNaniteController}).
+     * elsewhere still prints. A menu with neither is {@link #clickPrints}'s.
      */
     public static boolean usedByHand(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, @Nullable BlockEntity ghost) {
+        if (state.is(ModBlocks.USED_NEAR_GHOSTS)) {
+            return true;
+        }
+        if (state.is(ModBlocks.PRINTED_NEAR_GHOSTS)) {
+            return false;
+        }
         if (state.hasBlockEntity()) {
             return true;
         }
@@ -96,6 +104,18 @@ public final class GhostPrint {
             return false;
         }
         return HAS_USE.get(state.getBlock().getClass());
+    }
+
+    /**
+     * Whether an empty-handed right-click on {@code state} at {@code pos}, near {@code ghost}, prints rather than using the block: when
+     * {@link #usedByHand} says it isn't used and it opens no menu, or when it is in {@code #void_reclaimer:printed_near_ghosts}, menu or not.
+     * The client asks this as it decides where a click goes ({@code ClientNaniteController}).
+     */
+    public static boolean clickPrints(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, @Nullable BlockEntity ghost) {
+        if (usedByHand(level, pos, state, ghost)) {
+            return false;
+        }
+        return state.is(ModBlocks.PRINTED_NEAR_GHOSTS) || state.getMenuProvider(level, pos) == null;
     }
 
     /**

@@ -91,6 +91,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 "refined_radiance_casing", "industrial_iron_block", "weathered_iron_block")) {
             magnetic.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", casing));
         }
+        // Empty: a pack fills them to fix a block the ghost click rule gets wrong (i016).
+        tag(ModBlocks.USED_NEAR_GHOSTS);
+        tag(ModBlocks.PRINTED_NEAR_GHOSTS);
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.

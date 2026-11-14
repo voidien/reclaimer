@@ -60,7 +60,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### UI and HUD
 
-- (n1113g-i016-click-rule) **Block tags for clicks near a ghost (your answer, 2026-11-14):** one tag marks blocks that are always used, one blocks that always print, so a datapack can fix any block the rule (2c83fc9e) gets wrong; in `docs/design/extension-points.md` with a GameTest.
 
 ### Workflow and tools
 
