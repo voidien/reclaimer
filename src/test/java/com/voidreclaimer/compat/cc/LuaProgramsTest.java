@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * The Lua programs the mod ships, run on CC: Tweaked's own Lua VM ({@link LuaRun}) with stand-in peripherals (the owner's answer of 2026-11-11).
  * {@link ShippedProgramsTest} and {@link DockProgramTest} read the same programs as text, which cannot see a syntax error or a wrong
  * {@code string.format}; this does, for the programs in CC's ROM and the old scripts found on data cores (item 11). A real computer with the real
- * peripheral runs them in {@code CCProgramGameTests} and {@code CCDataDiskGameTests}.
+ * peripheral runs the ROM programs in {@code CCRealComputerGameTests}.
  */
 class LuaProgramsTest {
     private static final Path ROOT = root();
