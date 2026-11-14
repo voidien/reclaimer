@@ -71,6 +71,54 @@ public final class GameTestPack {
         }
     }
 
+    /** A stand-in addon's dust source: a lapis block holding the dust a test put in {@link #HELD_DUST} at its position. */
+    static final Map<net.minecraft.core.BlockPos, Map<ResourceLocation, Float>> HELD_DUST = new ConcurrentHashMap<>();
+    /** The most of each dust kind the stand-in source holds. */
+    static final float DUST_ROOM = 100f;
+
+    @SubscribeEvent
+    static void onCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        if (GameTestHooks.isGametestServer()) {
+            event.registerBlock(com.voidreclaimer.api.dust.DustSources.BLOCK, (level, pos, state, entity, side) -> {
+                net.minecraft.core.BlockPos at = pos.immutable();
+                return new com.voidreclaimer.api.dust.DustSource() {
+                    @Override
+                    public com.voidreclaimer.api.dust.DustView held() {
+                        return new com.voidreclaimer.dust.DustData(new java.util.HashMap<>(HELD_DUST.getOrDefault(at, Map.of())));
+                    }
+
+                    @Override
+                    public boolean take(Map<ResourceLocation, Float> amounts, boolean simulate) {
+                        Map<ResourceLocation, Float> held = HELD_DUST.computeIfAbsent(at, key -> new ConcurrentHashMap<>());
+                        for (var want : amounts.entrySet()) {
+                            if (held.getOrDefault(want.getKey(), 0f) < want.getValue()) {
+                                return false;
+                            }
+                        }
+                        if (!simulate) {
+                            amounts.forEach((kind, amount) -> held.merge(kind, -amount, Float::sum));
+                        }
+                        return true;
+                    }
+
+                    @Override
+                    public boolean give(Map<ResourceLocation, Float> amounts, boolean simulate) {
+                        Map<ResourceLocation, Float> held = HELD_DUST.computeIfAbsent(at, key -> new ConcurrentHashMap<>());
+                        for (var put : amounts.entrySet()) {
+                            if (held.getOrDefault(put.getKey(), 0f) + put.getValue() > DUST_ROOM) {
+                                return false;
+                            }
+                        }
+                        if (!simulate) {
+                            amounts.forEach((kind, amount) -> held.merge(kind, amount, Float::sum));
+                        }
+                        return true;
+                    }
+                };
+            }, net.minecraft.world.level.block.Blocks.LAPIS_BLOCK);
+        }
+    }
+
     /** The stand-in addon's listeners ({@link TestEventListeners}) go on the game bus on the GameTest server only. */
     @SubscribeEvent
     static void onCommonSetup(FMLCommonSetupEvent event) {
