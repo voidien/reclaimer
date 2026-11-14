@@ -273,6 +273,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> PROBE_LAUNCHER = ITEMS.registerSimpleBlockItem(ModBlocks.PROBE_LAUNCHER);
     /** What a Probe Launcher's payload rides in: one a shot. */
     public static final DeferredItem<net.minecraft.world.item.Item> PROBE_CASING = ITEMS.registerSimpleItem("probe_casing");
+    /** A probe payload that finds every black hole near where it lands, and is used up (black holes Phase 3 PR 4). */
+    public static final DeferredItem<net.minecraft.world.item.Item> SURVEY_PROBE = ITEMS.registerSimpleItem("survey_probe");
     /** One more step of range and speed for a Probe Launcher, which starts weak and takes many. */
     public static final DeferredItem<net.minecraft.world.item.Item> LAUNCHER_COIL = ITEMS.registerSimpleItem("launcher_coil", new net.minecraft.world.item.Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> RELIC_HULL = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_HULL);

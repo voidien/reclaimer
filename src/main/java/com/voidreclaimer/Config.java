@@ -271,11 +271,13 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
     public static final ModConfigSpec.IntValue SHIP_CLICK_REWIND_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
+    public static final ModConfigSpec.IntValue FABRICATOR_FE_PER_ENERGY;
     public static final ModConfigSpec.BooleanValue FABRICATOR_STORAGE;
     public static final ModConfigSpec.IntValue FABRICATOR_STORAGE_SLOTS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_ORDERS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_PATTERNS;
+    public static final ModConfigSpec.IntValue FABRICATOR_BODY_DUST_RANGE;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -303,6 +305,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVIMETER_RANGE;
     public static final ModConfigSpec.IntValue GRAVIMETER_MARK_RANGE;
     public static final ModConfigSpec.DoubleValue GRAVIMETER_ENERGY;
+    public static final ModConfigSpec.IntValue SURVEY_PROBE_RANGE;
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
@@ -839,11 +842,13 @@ public final class Config {
         FABRICATOR_FE_PER_TICK = BUILDER.comment("Forge Energy a Fabricator uses each tick it works on power (the owner's answer of 2026-11-04). 0: it never uses any.").defineInRange("fePerTick", 50, 0, 1_000_000);
         FABRICATOR_FE_BUFFER = BUILDER.comment("Forge Energy a Fabricator holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
         FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
+        FABRICATOR_FE_PER_ENERGY = BUILDER.comment("Forge Energy a computer's job, or a standing order's, costs for each unit of energy its recipe costs a body (a plain crafting recipe costs one unit; the Fabricator's own recipes say). Taken from the Fabricator's buffer when the job is queued, and what the buffer lacks is drawn from the batteries touching it. 0: such jobs cost no Forge Energy.").defineInRange("fePerEnergy", 100, 0, 1_000_000);
         FABRICATOR_STORAGE = BUILDER.comment("Whether a Fabricator pays a job from the containers touching it (chests, barrels, vaults, a vessel's storage) after what the body carries. Off: only the body pays.").define("storageLinks", true);
         FABRICATOR_STORAGE_SLOTS = BUILDER.comment("Most container slots a Fabricator looks through when it pays a job from the storage touching it.").defineInRange("storageSlots", 2048, 1, 100_000);
         FABRICATOR_STOCK_ORDERS = BUILDER.comment("Standing orders one Fabricator can hold: each keeps so many of what a recipe makes in the storage touching it, and queues a job when there are fewer. 0: no Fabricator auto-crafts.").defineInRange("stockOrders", 16, 0, 256);
         FABRICATOR_STOCK_TICKS = BUILDER.comment("Ticks between the checks of a Fabricator's standing orders (20 = once a second).").defineInRange("stockTicks", 20, 1, 1200);
         FABRICATOR_PATTERNS = BUILDER.comment("Patterns one Fabricator can save: recipes it may plan a whole tree of crafts from. Kept on the block and sent to the screen. 0: none can be saved.").defineInRange("patterns", 64, 0, 512);
+        FABRICATOR_BODY_DUST_RANGE = BUILDER.comment("How close a player has to stand to a Fabricator for a job nobody queued by hand (a computer's, or a standing order's) to take its dust from the player's reserve: the body they wear, or the shell they are in (the owner's answer of 2026-11-14: \"If I am near it, it can pull from a body or shell\"). Dust tanks pay first. In blocks; 0: a Fabricator never takes dust from a player.").defineInRange("bodyDustRange", 8, 0, 64);
         BUILDER.pop();
 
         BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");
@@ -968,6 +973,7 @@ public final class Config {
         GRAVIMETER_RANGE = BUILDER.comment("How far off a Gravimeter feels the nearest black hole, its bearing shown at the HUD's edge, in blocks.").defineInRange("gravimeterRange", 30_000, 0, 1_000_000);
         GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
         GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);
+        SURVEY_PROBE_RANGE = BUILDER.comment("How far from where it lands a Survey Probe finds every black hole, in blocks.").defineInRange("surveyProbeRange", 10_000, 0, 1_000_000);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");

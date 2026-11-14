@@ -76,9 +76,51 @@ public final class GameTestPack {
     /** The most of each dust kind the stand-in source holds. */
     static final float DUST_ROOM = 100f;
 
+    /** A stand-in addon's battery: a lodestone holding the Forge Energy a test put in {@link #HELD_ENERGY} at its position; energy only comes out. */
+    static final Map<net.minecraft.core.BlockPos, Integer> HELD_ENERGY = new ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         if (GameTestHooks.isGametestServer()) {
+            event.registerBlock(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, (level, pos, state, entity, side) -> {
+                net.minecraft.core.BlockPos at = pos.immutable();
+                return new net.neoforged.neoforge.energy.IEnergyStorage() {
+                    @Override
+                    public int receiveEnergy(int maxReceive, boolean simulate) {
+                        return 0;
+                    }
+
+                    @Override
+                    public int extractEnergy(int maxExtract, boolean simulate) {
+                        int held = HELD_ENERGY.getOrDefault(at, 0);
+                        int given = Math.max(0, Math.min(maxExtract, held));
+                        if (!simulate && given > 0) {
+                            HELD_ENERGY.put(at, held - given);
+                        }
+                        return given;
+                    }
+
+                    @Override
+                    public int getEnergyStored() {
+                        return HELD_ENERGY.getOrDefault(at, 0);
+                    }
+
+                    @Override
+                    public int getMaxEnergyStored() {
+                        return 1_000_000;
+                    }
+
+                    @Override
+                    public boolean canExtract() {
+                        return true;
+                    }
+
+                    @Override
+                    public boolean canReceive() {
+                        return false;
+                    }
+                };
+            }, net.minecraft.world.level.block.Blocks.LODESTONE);
             event.registerBlock(com.voidreclaimer.api.dust.DustSources.BLOCK, (level, pos, state, entity, side) -> {
                 net.minecraft.core.BlockPos at = pos.immutable();
                 return new com.voidreclaimer.api.dust.DustSource() {

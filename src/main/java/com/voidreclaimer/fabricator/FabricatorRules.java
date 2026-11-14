@@ -46,6 +46,19 @@ public final class FabricatorRules {
     }
 
     /**
+     * The Forge Energy a job queued with no body costs (a computer's, or a standing order's): {@code fePerEnergy} for each unit of
+     * {@code energy} its recipe would cost a body, rounded up, so a job that costs any energy costs at least a point. Nothing when either
+     * is nought, negative or not a number; never past what an int holds.
+     */
+    public static int feCost(float energy, int fePerEnergy) {
+        if (!(energy > 0f) || fePerEnergy <= 0) {
+            return 0;
+        }
+        // A double past an int's range casts to the most an int holds, so a huge job stops there.
+        return (int) Math.ceil((double) energy * fePerEnergy);
+    }
+
+    /**
      * Whether {@code gameTime} is when the Fabricator at {@code pos} checks its standing orders, which it does every {@code every} ticks:
      * each at its own offset (its position), so a base of Fabricators doesn't read all its storage in the same tick.
      */

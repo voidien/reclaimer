@@ -1,6 +1,6 @@
 # Archive logs: drafts
 
-Ten short entries for the Data Monolith's archive, drafted on the owner's word on 2026-11-02 for them to change as they like, and all now in the game (`docs/design/relics.md`), with their text in `ModLangProvider`. Relics are wrecks of ships that fled Earth and of earlier AIs, and you learn which is which. A last log, "Still Calling", comes once they are all decoded and points to the next act.
+Ten short entries for the Data Monolith's archive, drafted on the owner's word on 2026-11-02 (and "Watch", added 2026-11-14) for them to change as they like, and all now in the game (`docs/design/relics.md`), with their text in `ModLangProvider`. Relics are wrecks of ships that fled Earth and of earlier AIs, and you learn which is which. A last log, "Still Calling", comes once they are all decoded and points to the next act.
 
 The owner's note on the story wins over anything here. What these assume, and the owner hasn't said: the villagers burned their way into the disaster over generations with nobody choosing it, an earlier AI warned them and was shut off, and the player's AI is what came after.
 
@@ -28,6 +28,12 @@ The owner's note on the story wins over anything here. What these assume, and th
 
 **Handover.** If you are reading this, you are the next one. Do not spend your first years asking what happened to me. Ask what the last order was, and whether anyone is left to give another.
 
+**Watch.** Before the end they set me to watch one dark place, where the stars bend round nothing. They meant to mine it once the furnaces had nothing left to burn, and they never came for it. I have marked it for you. Go near it as I learned to go near them: slowly, and ready to leave. *(Black holes Phase 3, my own words on the owner's word of 2026-11-14: decoding it finds the black hole of deep space nearest the Monolith's x and z.)*
+
 ## From the villagers, after
 
 **What We Tell the Children.** A machine came down out of the dark and the rain stopped. Some say thank it. Some say watch it. The old ones say both, and leave out bread, in case it ever learns to want something.
+
+## Not from the archive
+
+**Event Horizon.** Near enough that every part of me leaned one way. Past its edge nothing comes back, not light, not me. I did not go further. Some things are worth knowing only from outside. *(The milestone given on coming within a black hole's pull, black holes Phase 3; my own words, 2026-11-14.)*

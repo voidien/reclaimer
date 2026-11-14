@@ -58,6 +58,10 @@ public final class ModTags {
     /** What a Probe Launcher fires. */
     public static final TagKey<Item> PROBE_PAYLOADS = ItemTags.create(VoidReclaimer.id("probe_payloads"));
     public static final TagKey<Item> PROBE_CASINGS = ItemTags.create(VoidReclaimer.id("probe_casings"));
+    /** A probe payload that is used up where it lands: the probe puts nothing out (the Survey Probe). */
+    public static final TagKey<Item> USED_UP_ON_LANDING = ItemTags.create(VoidReclaimer.id("used_up_on_landing"));
+    /** A probe payload that, landed, finds every black hole within {@code blackHoles.surveyProbeRange} ({@code blackhole/SurveyProbes}). */
+    public static final TagKey<Item> BLACK_HOLE_SURVEYS = ItemTags.create(VoidReclaimer.id("black_hole_surveys"));
     public static final TagKey<Item> LAUNCHER_COILS = ItemTags.create(VoidReclaimer.id("launcher_coils"));
     /** The cores that pay a Titan shell's second core: Core Mk IV. A pack or addon with a tier-4 core of its own adds it here. */
     public static final TagKey<Item> TIER4_CORES = ItemTags.create(VoidReclaimer.id("tier4_cores"));
@@ -124,6 +128,13 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.damagesource.DamageType> LEAVES_NO_WRECK =
             TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, VoidReclaimer.id("leaves_no_wreck"));
+    /**
+     * Milestones whose log, decoded at a Data Monolith, finds the black hole of deep space nearest the Monolith's x and z for good
+     * ({@code blackhole/BlackHoleLogs}, {@code BlackHoleFoundEvent.DECODED}): the third earlier mind's log, "Watch", by default. A pack
+     * adds its own logs.
+     */
+    public static final TagKey<com.voidreclaimer.api.milestone.Milestone> FINDS_BLACK_HOLE =
+            TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("finds_black_hole"));
     /** Fluids a Spire tower takes as its slurry. */
     public static final TagKey<Fluid> SPIRE_SLURRY = FluidTags.create(VoidReclaimer.id("spire/slurry"));
 

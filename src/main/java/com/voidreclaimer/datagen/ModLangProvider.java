@@ -295,10 +295,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate, and %s are left.");
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");
+        add(ModItems.SURVEY_PROBE.get(), "Survey Probe");
         add(ModItems.LAUNCHER_COIL.get(), "Launcher Coil");
         add(ModBlocks.PROBE_CAPSULE.get(), "Probe Capsule");
         add("message.void_reclaimer.probe.landed", "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.");
         add("message.void_reclaimer.probe.lost", "Contact with the probe was lost %s blocks out. Nothing came back.");
+        add("message.void_reclaimer.survey_probe.none", "The Survey Probe felt no black hole within %s blocks.");
+        add("message.void_reclaimer.survey_probe.some", "The Survey Probe felt %s black holes within %s blocks. They are marked.");
         add("screen.void_reclaimer.probe.aim", "Aim");
         add("screen.void_reclaimer.probe.map", "Map");
         add("screen.void_reclaimer.probe.map.north", "N");
@@ -324,6 +327,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.drive", "%s RPM, %s%% power");
         add("replicator.void_reclaimer.description.probe_launcher", "Fires a Remote Shell or a Relay to a far place. It is short and slow as built and only comes good with many Launcher Coils.");
         add("replicator.void_reclaimer.description.probe_casing", "What a Probe Launcher's payload rides in. One a shot.");
+        add("replicator.void_reclaimer.description.survey_probe", "A probe payload that feels for mass where it lands: every black hole within 10,000 blocks is marked for good. It is used up.");
         add("replicator.void_reclaimer.description.launcher_coil", "Takes a Probe Launcher another 500 blocks, and a little faster. It holds twelve.");
         add(ModItems.RELIC_HULL.get(), "Old Hull Plate");
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
@@ -392,6 +396,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.relic_log_handover.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_handover.title", "Log: Handover");
         add("log.void_reclaimer.relic_log_handover.text", "If you are reading this, you are the next one. Do not spend your first years asking what happened to me. Ask what the last order was, and whether anyone is left to give another.");
+        add("milestone.void_reclaimer.relic_log_the_watch", "Watch");
+        add("milestone.void_reclaimer.relic_log_the_watch.hint", "Decode it at a Data Monolith");
+        add("log.void_reclaimer.relic_log_the_watch.title", "Log: Watch");
+        add("log.void_reclaimer.relic_log_the_watch.text", "Before the end they set me to watch one dark place, where the stars bend round nothing. They meant to mine it "
+                + "once the furnaces had nothing left to burn, and they never came for it. I have marked it for you. Go near it as I learned to go near them: "
+                + "slowly, and ready to leave.");
         add("milestone.void_reclaimer.relic_log_what_we_tell_the_children", "What We Tell the Children");
         add("milestone.void_reclaimer.relic_log_what_we_tell_the_children.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_what_we_tell_the_children.title", "Log: What We Tell the Children");
@@ -1654,6 +1664,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.monolith_risen.title", "Log: Standing");
         add("log.void_reclaimer.monolith_risen.text", "Printed stone on ground that was ash. Nothing I carried up from the void; it stands because the ground allowed it. "
                 + "It will keep what I read, and whoever comes may read it too.");
+        add("milestone.void_reclaimer.event_horizon", "Event Horizon");
+        add("milestone.void_reclaimer.event_horizon.hint", "Come within a black hole's pull");
+        add("log.void_reclaimer.event_horizon.title", "Log: Event Horizon");
+        add("log.void_reclaimer.event_horizon.text", "Near enough that every part of me leaned one way. Past its edge nothing comes back, not light, not me. "
+                + "I did not go further. Some things are worth knowing only from outside.");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
         add("log.void_reclaimer.earthfall.text", "[Placeholder, lore text pending.] Air. Weight. A horizon. The old world is under the ash, "
                 + "and the air itself can carry a hull: propellers, envelopes and burners are in the drafts now.");
@@ -1748,6 +1763,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.wreck_finder.home", "Home %s b");
         add("hud.void_reclaimer.black_hole_mark", "Black hole %s b");
         add("message.void_reclaimer.black_hole_marks_hidden", "Black hole marks hidden");
+        add("message.void_reclaimer.black_hole_log", "The log marks a black hole in deep space at %s, %s.");
         add("message.void_reclaimer.black_hole_marks_shown", "Black hole marks shown");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");

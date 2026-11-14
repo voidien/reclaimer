@@ -88,4 +88,28 @@ class FabricatorRulesTest {
         assertEquals(8, FabricatorRules.stockRound(5, 3, 0), "a bad interval is read as 1");
         assertEquals(-1, FabricatorRules.stockRound(-1, 0, 20), "before the start rounds down, never up");
     }
+
+    @Test
+    void aJobWithNoBodyCostsTheRateForEachUnitOfEnergyRoundedUp() {
+        assertEquals(100, FabricatorRules.feCost(1f, 100), "a plain crafting job: one unit");
+        assertEquals(800, FabricatorRules.feCost(8f, 100), "an own recipe says its units");
+        assertEquals(25, FabricatorRules.feCost(0.25f, 100));
+        assertEquals(1, FabricatorRules.feCost(0.001f, 100), "any energy at all costs a point at least");
+        assertEquals(300, FabricatorRules.feCost(3f, 100), "a tree of three runs");
+    }
+
+    @Test
+    void aJobWithNoBodyIsFreeWhenItsEnergyOrTheRateIsNothing() {
+        assertEquals(0, FabricatorRules.feCost(0f, 100));
+        assertEquals(0, FabricatorRules.feCost(5f, 0), "a rate of 0 turns the charge off");
+        assertEquals(0, FabricatorRules.feCost(-3f, 100), "no negative cost");
+        assertEquals(0, FabricatorRules.feCost(5f, -1));
+        assertEquals(0, FabricatorRules.feCost(Float.NaN, 100));
+    }
+
+    @Test
+    void theCostOfAHugeJobStopsAtWhatAnIntHolds() {
+        assertEquals(Integer.MAX_VALUE, FabricatorRules.feCost(Float.MAX_VALUE, 1_000_000));
+        assertEquals(Integer.MAX_VALUE, FabricatorRules.feCost(Float.POSITIVE_INFINITY, 100));
+    }
 }
