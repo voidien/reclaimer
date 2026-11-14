@@ -20,7 +20,7 @@ Last updated 2026-11-13.
 
 **Playable?** On paper, yes, since the Solar Tracker (2026-11-08; `docs/reachability.md`). Nobody has played a survival run to Starship, and the four power sources have not been looked at in a client.
 
-**Full CI** last ran on 424949e0, green in 847 s (2026-11-13 16:55, on the Omen, after gforce-crash); the run before, on d438c04b, was green in 848 s on the Omen. It runs after every tenth merge that changes game code, and straight after one touching saved data, chunk handling or a restart test (owner, 2026-11-12; a merge of tests, tools or docs alone does not count, owner 2026-11-12), on whichever machine is idle (owner, 2026-11-11). `tools/ship.sh` moves the count below itself (`tools/ci_due.py`, 2026-11-13; never by hand) and ends with a line saying whether the full CI is due and why; whoever runs it sets the count back to 0. Code merges since: 8.
+**Full CI** last ran on 424949e0, green in 847 s (2026-11-13 16:55, on the Omen, after gforce-crash); the run before, on d438c04b, was green in 848 s on the Omen. It runs after every tenth merge that changes game code, and straight after one touching saved data, chunk handling or a restart test (owner, 2026-11-12; a merge of tests, tools or docs alone does not count, owner 2026-11-12), on whichever machine is idle (owner, 2026-11-11). `tools/ship.sh` moves the count below itself (`tools/ci_due.py`, 2026-11-13; never by hand) and ends with a line saying whether the full CI is due and why; whoever runs it sets the count back to 0. Code merges since: 9.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
