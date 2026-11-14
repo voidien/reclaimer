@@ -228,6 +228,9 @@ end
 ### The `dock` program
 Every computer has `dock` in its ROM (`/rom/programs/dock.lua`; `help dock` explains it). Run on a computer aboard a vessel, beside the Helm or on a wired modem, with nobody at the Helm, it gives `approachDock()`, shows once a second how far out the vessel is and what the clamp waits for, and says in words how the command ended. Ctrl+T stops it with `clearAutopilot()`: the Helm stops the drift, then does what `getOnScriptLoss()` says once `getScriptTimeout()` passes. It speaks for the Helm with `setDampener(true)`, and only while `hasControl()`, so it never takes the Helm back from a pilot or another computer. Docking starts the computer again, so the program ends there; `dock` again says where the vessel is docked. To make your own from it, `copy /rom/programs/dock.lua mydock.lua`: the ROM is read-only.
 
+### The `survey` and `vessels` programs
+Every computer has these in its ROM too (`/rom/programs/survey.lua` and `vessels.lua`; `help survey` and `help vessels`). **`survey [word]`** runs beside a Survey Scanner (or on a turtle that carries an Ore Prospector) and lists what `scan()` returns, nearest first, as `block x y z away` (offsets are blocks east, up and south of the scanner; a word keeps only the blocks with it in their name: `survey iron`). **`vessels`** runs beside a Vessel Sensor and lists each contact: its name (or id), how far away, where it lies, its speed in blocks a second and its mass. Both page their output with `textutils.pagedPrint`, find their peripheral by type (so a wired modem works), and print what is missing instead of failing. `ShippedProgramsTest` reads them against the peripherals' sources, so a renamed function or table key breaks the build; `CCProgramGameTests.theSurveyAndVesselsProgramsAreInTheRom` checks CC mounts them.
+
 ## Station Core (`StationPeripheral`)
 What a player can do at the core by hand.
 
