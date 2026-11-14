@@ -376,6 +376,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **Click rewind's four PRs go in the plan's order** (drill and hand first, then nanites, ghost prints aboard ships, fragments). Change: ghost prints first, since they are a bug today. Running page row `n1113y-rewind-order`.
 - **The server takes the client's aim only for a block aboard a ship** (the default; Running page row `n1113z-aim-ships-only`). A block in the world goes by the server's own look, as before: there it is right, and taking the client's word for it would let a client build against a face its server can't see. The other way: take it for any block in reach, which would also cover a laggy click on the world's blocks.
 - **Only broken-off pieces split again** (Running row `n1113z-fragments-only`): asteroid rock aboard any other ship (a ship a player built of it) never splits. Small asteroids drifting as ships, on the list, would be a later call.
+- **How often each kind comes: 70 small, 25 medium, 5 large in 100** (Running row `n1113z-bh-weights`). The plan says "most of them", "some" and "very rare"; the weights are data, so a pack or a later change moves them.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5689,6 +5690,37 @@ The last PR of click rewind on fast ships (`docs/design/plans.md`, "Click rewind
 ## Known issues
 - **A slab can wedge in the pit of a piece that spins across the pit's way out.** The slab goes straight while the pit turns with its rock, so it presses on a wall, and the slab fits its pit with no room to spare: in the first version of the test (20 degrees a second about up, the pit facing south) the slab stopped 0.4 blocks out and stayed there. Drilled again, it breaks off further. A spin about the pit's own axis, or none, leaves cleanly (the test). A fix, if wanted: cut the slab one block narrower than its pit, so it has room to slide out at a slant.
 - The first run's "Body has been removed" was the test's own doing: the rock drifted 8 blocks a second for nine seconds, out of the area the test keeps loaded. The check now runs a second after the split.
+
+## 2026-11-13: Black holes, Phase 1, PR 1: the kinds registry (`api.blackhole.BlackHoleKind`)
+The first PR of black holes (`docs/design/plans.md`, "Black holes and the Matter Extractor"; the owner's order of 2026-11-13: after click rewind). Data and registry only: nothing places a black hole yet.
+
+- **`void_reclaimer:black_hole_kind`**, a synced datapack registry (synced, so the look in Phase 4 can read a kind's size on the client): `radius` (the edge, in blocks), `weight` (how often a placed one is this kind; 0 never places it), `pull` (a share of the usual pull for the size: at 1 a starter Drone just escapes at three radii, the owner's starting numbers), and in edge radii `inner_band` (2), `working_band` (10) and `reach` (20). Bands out of order are refused when the pack loads.
+- **Built in** (`blackhole/BuiltinBlackHoles`, through datagen): `small` (radius 8, weight 70), `medium` (24, 25), `large` (64, 5).
+- Yield (a loot table per kind) comes with the Matter Extractor in Phase 6, as an optional field, so packs written now stay valid.
+- Tests: GameTest `BlackHoleGameTests.blackHoleKindsLoadFromData` (the shipped kinds, and the test pack's `void_reclaimer_test:test_hole` with every field set); unit test `BlackHoleKindCodecTest` (a bare kind's defaults, bands out of order refused, the shipped kinds grow in size and rarity).
+- **Fault checks (3 of 3 caught, `tools/fault.py`):** the generated `small.json` given radius 9 ("the shipped kind void_reclaimer:small loaded as ... radius=9.0"); the codec's `working_band` key renamed ("the test pack's kind loaded as ... workingBand=10.0", the default in place of the pack's 6); the band check dropped (`BlackHoleKindCodecTest.bandsOutOfOrderAreRefused`).
+- Docs: `docs/design/extension-points.md` (the registry's row), `docs/design/structure.md` (`blackhole/`), `docs/design/plans.md` (Phase 1's first part built).
+
+## Known issues
+- None.
+
+## CC item 12, the Survey Scanner: a block that lists the ore in reach to a computer (2026-11-13)
+The CC track's Survey Scanner: a plain block (the `new-block` skill) whose peripheral is the Ore Prospector's reading as a list, so a scanner plus Drilling Turtles and Prospecting Turtles make a full mining loop.
+
+- **`SURVEY_SCANNER`** (new block and item, no block entity, no power, like the Sky Sensor): registered, in the creative tab, a cube with a placeholder texture (the Tether Anchor hue-shifted to a lime ring), loot `dropSelf`, mineable with a pickaxe, `#void_reclaimer:salvageable`, a Replicator recipe (placeholder price 40/30/20/30 dust, milestone Expansion, as the Ore Prospector module), lang name and description (datagen).
+- **`compat/cc/SurveyScannerPeripheral`** (new, type `void_reclaimer:survey_scanner`): `scan()` (main thread: `{ x, y, z, block, distance }` tables built by `ProspectorReadings`, offsets in world axes from the scanner, a scanner on a vessel scanning from the vessel's place in the world), `getRange()` and `getLimit()`. Attached through the block capability in `CCCompat`.
+- **`OreProspector.survey(level, from, range, limit)`** (new): every `#void_reclaimer:prospected` block in reach nearest first, up to `limit`. A bounded max-heap keeps the nearest `limit`; sections are visited nearest first and the visit stops at the first section lying no nearer than the farthest kept, so a long list in a small cluster opens few sections. The module's own `scan` is untouched.
+- **Config:** `surveyLimit` (64, 1 to 512) in the asteroid group beside `prospectorRange`.
+- Tests: `CCSurveyScannerGameTests.aSurveyScannerListsEveryOreInReachNearestFirst` (the peripheral through CC's capability, four ore blocks of three kinds, two of the same kind both listed, plain rock not listed, the order and offsets and distances, the limit keeping the nearest, the range cutting, and a mined ore gone).
+- Fault checks (`tools/fault.py`, 4 of 4 caught by `CCSurveyScannerGameTests`): the survey keeping the farthest ore instead of the nearest, the range cut loosened, the capability registering the Sky Sensor's peripheral in the scanner's place, and `getLimit` returning 1.
+- Docs: `docs/CC_PERIPHERALS.md` ("Survey Scanner"), the item's line in `docs/design/ships-and-stations.md`, `docs/art/ASSETS.md` and `assets.csv` (the placeholder texture).
+
+### Decisions pending (for the owner; defaults taken alone)
+- **The scanner lists every ore block, not the nearest of each kind** (the module and the Prospecting Turtle mark one a kind). A mining loop needs the next block to dig, and a list of 64 from the nearest outward gives it. The other way: the same marks as the module, or a scan for one named ore.
+- **No power and no cooldown**, like the Sky Sensor and the turtle's prospector. A script scanning in a loop reads the real blocks each time (one call a tick at most, as every CC call). The other way: an energy cost per scan, or a cooldown of a few seconds.
+- **Reach is the body prospector's** (`prospectorRange`, 128, no Mind's Eye doubling) and the list is capped by the new config `surveyLimit` (64). The other way: its own range.
+- **Price and milestone are placeholders** (40/30/20/30 dust, Expansion): the Ore Prospector module's price and milestone. The other way: a milestone of its own, or dearer, so the module comes first.
+- **The texture is a placeholder** (the Tether Anchor hue-shifted).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
