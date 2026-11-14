@@ -383,6 +383,18 @@ public final class TestEventListeners {
         }
     }
 
+    /** A black hole's edge leaves a tagged test player alone (BlackHoleCrossedEvent cancelled), and each crossing it is told of tags it with {@link #BLACK_HOLE_TOLD}. */
+    public static final String NO_BLACK_HOLE = "vr_test_no_black_hole";
+    public static final String BLACK_HOLE_TOLD = "vr_test_black_hole_told";
+
+    @SubscribeEvent
+    static void onBlackHoleCrossed(com.voidreclaimer.api.event.BlackHoleCrossedEvent event) {
+        if (event.getEntity().getTags().contains(NO_BLACK_HOLE)) {
+            event.getEntity().addTag(BLACK_HOLE_TOLD);
+            event.setCanceled(true);
+        }
+    }
+
     /** G-force harms nothing. */
     public static final String NO_G_FORCE = "vr_test_no_g_force";
     /** A tagged test player's G-force harm is set to a tenth of its health each tick it is harmed (GForceEvent.setHarm). */
