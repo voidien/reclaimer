@@ -1,8 +1,12 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.body.BodyHarm;
+import com.voidreclaimer.flight.FlightTracker;
+import com.voidreclaimer.registry.ModAttachments;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -12,6 +16,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -159,5 +164,74 @@ public class BodyHarmGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** A body another mod carries is left where it is, stuck or not: the carrier is moving it ({@link CarriedEntities}). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCarriedBodyIsNotMovedOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_250, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> leftWhereItIs(helper, pos, "a carried body",
+                player -> player.getPersistentData().putBoolean(CarriedEntities.FLAG, true)));
+    }
+
+    /** A creative body is left where it is, stuck or not: it goes through blocks as it likes. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCreativeBodyIsNotMovedOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_300, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> leftWhereItIs(helper, pos, "a creative body", player -> player.setGameMode(GameType.CREATIVE)));
+    }
+
+    /**
+     * A body moved out of blocks starts its flight record again: kept, the speed check would read the move as flight, too fast, and pull the body back to
+     * where it was stuck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyMovedOutStartsItsFlightRecordAgain(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_350, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2));
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                helper.assertTrue(player.isInWall() && !level.noCollision(player), "the body starts inside stone");
+                FlightTracker tracker = player.getData(ModAttachments.FLIGHT_TRACKER);
+                tracker.record(player.position(), 20);
+                tracker.record(player.position(), 20);
+                Vec3 at = player.position();
+                BodyHarm.relieve(player);
+                helper.assertTrue(level.noCollision(player) && player.position().distanceToSqr(at) > 0.25, "the body was moved out: it is at "
+                        + player.position());
+                helper.assertTrue(tracker.size() == 0, "and its flight record starts again: " + tracker.size() + " positions kept from inside the stone");
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A body set up by {@code setUp} and stuck in stone at {@code pos} stays where it is for two seconds of looks. */
+    private static void leftWhereItIs(GameTestHelper helper, BlockPos pos, String what, Consumer<ServerPlayer> setUp) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        TestPlayers.endSpawnProtection(player);
+        Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2));
+        try {
+            cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+            setUp.accept(player);
+            helper.assertTrue(player.isInWall() && !level.noCollision(player), what + " starts inside stone");
+            Vec3 at = player.position();
+            for (int tick = 0; tick < 2 * BodyHarm.RELIEF_TICKS; tick++) {
+                BodyHarm.relieve(player);
+                player.tickCount++;
+            }
+            helper.assertTrue(player.position().distanceToSqr(at) < 1.0E-6, what + " is not moved: " + at + " to " + player.position());
+        } finally {
+            cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
     }
 }
