@@ -1,5 +1,7 @@
 package com.voidreclaimer.datagen;
 
+import com.voidreclaimer.component.ComponentKinds;
+import com.voidreclaimer.component.ComponentLoot;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.ArtifactRolls;
@@ -9,6 +11,7 @@ import com.voidreclaimer.relic.RollArtifact;
 import com.voidreclaimer.relic.RollSchematic;
 import java.util.function.BiConsumer;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -39,10 +42,10 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
 
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
-        output.accept(BuiltinRelics.SMALL_LOOT, stores(2f, 3f, 2f, 5f));
-        output.accept(BuiltinRelics.MEDIUM_LOOT, stores(3f, 5f, 3f, 8f));
-        output.accept(BuiltinRelics.LARGE_LOOT, stores(4f, 6f, 4f, 12f));
-        output.accept(BuiltinRelics.HUGE_LOOT, stores(6f, 9f, 6f, 16f));
+        output.accept(BuiltinRelics.SMALL_LOOT, stores(ComponentLoot.SMALL, 2f, 3f, 2f, 5f));
+        output.accept(BuiltinRelics.MEDIUM_LOOT, stores(ComponentLoot.MEDIUM, 3f, 5f, 3f, 8f));
+        output.accept(BuiltinRelics.LARGE_LOOT, stores(ComponentLoot.LARGE, 4f, 6f, 4f, 12f));
+        output.accept(BuiltinRelics.HUGE_LOOT, stores(ComponentLoot.HUGE, 6f, 9f, 6f, 16f));
         output.accept(BuiltinRelics.SHIP_SHARDS, shards(Relics.SHIP));
         output.accept(BuiltinRelics.MIND_SHARDS, shards(Relics.MIND));
         output.accept(BuiltinRelics.SHIP_MEDIUM_PRIZE, prize(1f, 3f, Relics.SHIP, MEDIUM, SCHEMATIC_IN_MEDIUM, ArtifactRolls.MEDIUM, ARTIFACT_IN_MEDIUM));
@@ -80,11 +83,18 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
                 .add(LootItem.lootTableItem(ModItems.RELIC_SCRAP.get()).apply(RollArtifact.of(wreck)));
     }
 
-    private static LootTable.Builder stores(float fewest, float most, float leastEach, float mostEach) {
-        return LootTable.lootTable().withPool(LootPool.lootPool().setRolls(UniformGenerator.between(fewest, most))
+    /** A locker's stores: scrap and ingots, and the components a wreck of this rank holds ({@link ComponentLoot}). */
+    private static LootTable.Builder stores(int rank, float fewest, float most, float leastEach, float mostEach) {
+        LootPool.Builder pool = LootPool.lootPool().setRolls(UniformGenerator.between(fewest, most))
                 .add(goods(ModItems.RELIC_SCRAP.get(), 6, leastEach, mostEach))
                 .add(goods(Items.IRON_INGOT, 3, 1f, 4f))
-                .add(goods(Items.COPPER_INGOT, 3, 1f, 5f)));
+                .add(goods(Items.COPPER_INGOT, 3, 1f, 5f));
+        ComponentKinds.BUILTIN.forEach((id, kind) -> {
+            if (ComponentLoot.appears(kind.tier(), rank)) {
+                pool.add(goods(BuiltInRegistries.ITEM.get(kind.item()), ComponentLoot.weight(kind.tier(), rank), 1f, ComponentLoot.most(kind.tier())));
+            }
+        });
+        return LootTable.lootTable().withPool(pool);
     }
 
     private static LootPoolEntryContainer.Builder<?> goods(Item item, int weight, float least, float most) {

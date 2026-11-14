@@ -200,6 +200,51 @@ public final class ComponentGameTests {
         helper.succeed();
     }
 
+    /** What {@code rolls} rolls of a locker table give, by item, with fixed seeds so a run never differs from the last. */
+    private static java.util.Map<net.minecraft.world.item.Item, Integer> roll(net.minecraft.server.level.ServerLevel level,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> table, int rolls) {
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        var loot = level.getServer().reloadableRegistries().getLootTable(table);
+        java.util.Map<net.minecraft.world.item.Item, Integer> given = new java.util.HashMap<>();
+        for (int seed = 0; seed < rolls; seed++) {
+            for (ItemStack stack : loot.getRandomItems(params, seed)) {
+                given.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+        }
+        return given;
+    }
+
+    /**
+     * Wrecks hold components by their size (step 5): rolled 300 times with fixed seeds, a small wreck's lockers give plates, motors and
+     * circuits and nothing later, a medium one adds power cells, and a large or huge one superconductors. The scrap and ingots are still there.
+     */
+    @GameTest(template = "empty")
+    public static void wrecksHoldComponentsByTheirSize(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var small = roll(level, com.voidreclaimer.relic.BuiltinRelics.SMALL_LOOT, 300);
+        var medium = roll(level, com.voidreclaimer.relic.BuiltinRelics.MEDIUM_LOOT, 300);
+        var large = roll(level, com.voidreclaimer.relic.BuiltinRelics.LARGE_LOOT, 300);
+        var huge = roll(level, com.voidreclaimer.relic.BuiltinRelics.HUGE_LOOT, 300);
+        var plate = ModMaterials.PLATE.get();
+        var motor = ModMaterials.MOTOR.get();
+        var circuit = ModMaterials.CIRCUIT.get();
+        var cell = ModMaterials.POWER_CELL.get();
+        var superconductor = ModMaterials.SUPERCONDUCTOR.get();
+        helper.assertTrue(small.getOrDefault(plate, 0) > 0 && small.getOrDefault(motor, 0) > 0 && small.getOrDefault(circuit, 0) > 0,
+                "a small wreck gave no plate, motor or circuit: " + small);
+        helper.assertTrue(small.getOrDefault(cell, 0) == 0 && small.getOrDefault(superconductor, 0) == 0, "a small wreck gave a late component: " + small);
+        helper.assertTrue(small.getOrDefault(com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get(), 0) > 0 && small.getOrDefault(Items.IRON_INGOT, 0) > 0,
+                "a small wreck lost its scrap and ingots: " + small);
+        helper.assertTrue(medium.getOrDefault(cell, 0) > 0, "a medium wreck gave no power cell: " + medium);
+        helper.assertTrue(medium.getOrDefault(superconductor, 0) == 0, "a medium wreck gave a superconductor: " + medium);
+        helper.assertTrue(large.getOrDefault(superconductor, 0) > 0, "a large wreck gave no superconductor: " + large);
+        helper.assertTrue(huge.getOrDefault(superconductor, 0) > 0 && huge.getOrDefault(cell, 0) > 0 && huge.getOrDefault(plate, 0) > medium.getOrDefault(plate, 0),
+                "a huge wreck gave too little: " + huge);
+        helper.succeed();
+    }
+
     /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
     private static void removeAll(ServerPlayer player, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
