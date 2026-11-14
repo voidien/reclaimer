@@ -28,7 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * A computer's job, and a standing order's, pays the dust of one of the Fabricator's own recipes from the dust sources touching the
  * Fabricator or aboard its ship (the owner's answer of 2026-11-14), and gives it back to them on a cancel or a break. The stand-in
- * source is a lapis block holding what {@code GameTestPack.HELD_DUST} says.
+ * source is a enchanting table holding what {@code GameTestPack.HELD_DUST} says.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -64,7 +64,7 @@ public class FabricatorDustSourcesGameTests {
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
             FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
             BlockPos source = pos.west();
-            level.setBlock(source, Blocks.LAPIS_BLOCK.defaultBlockState(), 2);
+            level.setBlock(source, Blocks.ENCHANTING_TABLE.defaultBlockState(), 2);
             ChestBlockEntity chest = chestWithIron(level, pos.east(), 2);
             fill(source, 3f);
             Result poor = StorageCrafting.craft(level, fabricator, DUSTY, true);
@@ -108,7 +108,7 @@ public class FabricatorDustSourcesGameTests {
                 space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
             }
             space.setBlock(pos.above(), ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
-            space.setBlock(pos.offset(2, 1, 2), Blocks.LAPIS_BLOCK.defaultBlockState(), 2);
+            space.setBlock(pos.offset(2, 1, 2), Blocks.ENCHANTING_TABLE.defaultBlockState(), 2);
             chestWithIron(space, pos.offset(-2, 1, -2), 2);
             var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 100, null);
             ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
@@ -120,16 +120,8 @@ public class FabricatorDustSourcesGameTests {
                     if (space.getBlockEntity(at) instanceof FabricatorBlockEntity found) {
                         fabricator = found;
                     }
-                    if (space.getBlockState(at).is(Blocks.LAPIS_BLOCK)) {
+                    if (space.getBlockState(at).is(Blocks.ENCHANTING_TABLE)) {
                         source = at.immutable();
-                    }
-                }
-                // A lapis block has no block entity, so Ships.blocksOf does not list it: find it by its place in the plot.
-                if (source == null) {
-                    for (BlockPos at : BlockPos.betweenClosed(fabricator.getBlockPos().offset(-6, -3, -6), fabricator.getBlockPos().offset(6, 3, 6))) {
-                        if (space.getBlockState(at).is(Blocks.LAPIS_BLOCK)) {
-                            source = at.immutable();
-                        }
                     }
                 }
                 helper.assertTrue(fabricator != null && source != null, "the Fabricator or the source is not aboard the ship");

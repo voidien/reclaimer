@@ -15,7 +15,8 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 /**
  * A job queued with no body, which is how a computer queues one ({@code FabricatorPeripheral}): paid from the storage touching the
  * Fabricator alone ({@link StorageLinks}). What it can do is what a player can, less what only a body has: a computer holds no dust, so a
- * recipe that takes dust is refused ({@code MISSING_DUST}); it has reached no milestone and learned no recipe, so a recipe behind one,
+ * recipe that takes dust is paid from the dust sources touching the Fabricator or aboard its ship (a Dust Tank: {@link DustLinks}) and refused
+ * ({@code MISSING_DUST}) when they hold too little; it has reached no milestone and learned no recipe, so a recipe behind one,
  * or any crafting recipe in a world that limits crafting to known recipes, is {@code LOCKED}; and it has no body energy, so a job costs
  * none (Forge Energy only makes it faster, as for any job). A job has no owner, so no one is credited with the crafting stat. The same
  * checks run in the same order as for a player's queue, and addons are asked ({@link com.voidreclaimer.api.event.FabricatorJobQueuedEvent})
@@ -96,7 +97,7 @@ public final class StorageCrafting {
 
     /**
      * What the storage is short of for recipe {@code id}: one {@link Fabricator.Need} for each ingredient it hasn't enough of, each with
-     * what is missing. Empty when it has it all, or the id is no recipe the Fabricator runs. Dust is not counted: a computer has none.
+     * what is missing. Empty when it has it all, or the id is no recipe the Fabricator runs. Dust is not counted: the dust sources are asked at the queue.
      */
     public static List<Fabricator.Need> missing(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
         List<ItemStack> stored = pool(level, fabricator).stacks();
