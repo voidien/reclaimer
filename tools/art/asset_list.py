@@ -198,6 +198,8 @@ mats = {
     'plate': 'flat square grey metal plate with four rivets in the corners',
     'motor': 'small cylindrical electric motor with copper windings and a short shaft',
     'circuit': 'small green circuit board with gold traces and a black chip',
+    'power_cell': 'small steel battery can with a terminal cap and a glowing cyan charge band',
+    'superconductor': 'short frosted pale-blue bar wound with cyan coils, a few sparkles round it',
     'raw_ice_shards': 'pile of pale cyan ice shards, sharp crystal edges',
     'carbon_flakes': 'handful of dark grey-violet carbon flakes',
     'silicon_grit': 'pile of sandy tan silicon grit granules',

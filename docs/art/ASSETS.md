@@ -87,7 +87,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | Tools & modules | 66 | 52 | 0 | 12 | 2 | 0 |
 | Body sections | 46 | 16 | 0 | 30 | 0 | 0 |
-| Materials | 32 | 7 | 0 | 0 | 25 | 0 |
+| Materials | 34 | 9 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
 | Blocks | 144 | 133 | 0 | 3 | 8 | 0 |
@@ -223,13 +223,15 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | titan_bay_door | `item/titan_bay_door.png` | 16x16 | no | placeholder | large hangar bay door with horizontal panels (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 | titan_sensor_array | `item/titan_sensor_array.png` | 16x16 | no | placeholder | sensor array panel with small lit lenses (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 
-### Materials (32)
+### Materials (34)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
 | plate | `item/plate.png` | 16x16 | no | placeholder | flat square grey metal plate with four rivets in the corners |  |
 | motor | `item/motor.png` | 16x16 | no | placeholder | small cylindrical electric motor with copper windings and a short shaft |  |
 | circuit | `item/circuit.png` | 16x16 | no | placeholder | small green circuit board with gold traces and a black chip |  |
+| power_cell | `item/power_cell.png` | 16x16 | no | placeholder | small steel battery can with a terminal cap and a glowing cyan charge band |  |
+| superconductor | `item/superconductor.png` | 16x16 | no | placeholder | short frosted pale-blue bar wound with cyan coils, a few sparkles round it |  |
 | raw_ice_shards | `item/raw_ice_shards.png` | 16x16 | no | RD art (promoted) | pile of pale cyan ice shards, sharp crystal edges |  |
 | carbon_flakes | `item/carbon_flakes.png` | 16x16 | no | RD art (promoted) | handful of dark grey-violet carbon flakes |  |
 | silicon_grit | `item/silicon_grit.png` | 16x16 | no | RD art (promoted) | pile of sandy tan silicon grit granules |  |

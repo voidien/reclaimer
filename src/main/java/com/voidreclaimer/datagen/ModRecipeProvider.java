@@ -553,7 +553,7 @@ public final class ModRecipeProvider extends RecipeProvider {
      * The Fabricator's recipes for the three tier-1 components (the owner's answers of 2026-11-05: made from dust and items, used by
      * everything, from the start). A recipe that takes a component takes the kind's tag ({@link ComponentKinds#tag}), so an iron sheet
      * or Crafts & Additions' motor serves where ours would. A plate is made from Metallic dust alone, so the first machine of the
-     * game can be built before any ore. No milestone: they are tier 1, open with the Fabricator. Every price is a placeholder.
+     * game can be built before any ore. No milestone for the tier-1 kinds: they open with the Fabricator. Every price is a placeholder.
      */
     private static void components(RecipeOutput output) {
         fabricating(output, "plate", new ItemStack(ModMaterials.PLATE.get(), 2), List.of(), DustCost.of(4, 0, 0, 0), 2f, 40);
@@ -567,6 +567,19 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.QUARTZ, 1)),
                 DustCost.of(2, 8, 0, 0), 8f, 100);
+        // The later tiers (the owner's answers of 2026-11-05: late ones open by tier). A power cell is built from the tier before it, from
+        // Expansion, when the Mech and the Mk II parts open; a superconductor from power cells and circuits, at Starship, the Ship's tier.
+        // Placeholder prices and gates: each recipe keeps its own milestone, whatever its kind's tier.
+        fabricating(output, "power_cell", new ItemStack(ModMaterials.POWER_CELL.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.CIRCUIT), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 4)),
+                DustCost.of(10, 0, 0, 10), 20f, 200, Milestones.EXPANSION);
+        fabricating(output, "superconductor", new ItemStack(ModMaterials.SUPERCONDUCTOR.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.POWER_CELL), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.CIRCUIT), 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.GOLD_INGOT, 2)),
+                DustCost.of(20, 20, 20, 20), 60f, 400, Milestones.STARSHIP);
     }
 
     /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */
@@ -574,6 +587,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                                     DustCost cost, float energy, int ticks) {
         output.accept(VoidReclaimer.id("fabricator/" + name),
                 new com.voidreclaimer.fabricator.FabricatingRecipe(List.of(result), inputs, cost, energy, ticks, java.util.Optional.empty()), null);
+    }
+
+    /** One of the Fabricator's own recipes that opens only with a milestone. */
+    private static void fabricating(RecipeOutput output, String name, ItemStack result, List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs,
+                                    DustCost cost, float energy, int ticks, ResourceKey<Milestone> milestone) {
+        output.accept(VoidReclaimer.id("fabricator/" + name),
+                new com.voidreclaimer.fabricator.FabricatingRecipe(List.of(result), inputs, cost, energy, ticks, Optional.of(milestone)), null);
     }
 
     private static void replicator(RecipeOutput output, String name, ItemLike result, int count, DustCost cost, int seconds,
