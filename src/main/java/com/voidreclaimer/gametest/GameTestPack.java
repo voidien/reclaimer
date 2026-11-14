@@ -71,7 +71,7 @@ public final class GameTestPack {
         }
     }
 
-    /** A stand-in addon's dust source: a lapis block holding the dust a test put in {@link #HELD_DUST} at its position. */
+    /** A stand-in addon's dust source: an enchanting table holding the dust a test put in {@link #HELD_DUST} at its position. */
     static final Map<net.minecraft.core.BlockPos, Map<ResourceLocation, Float>> HELD_DUST = new ConcurrentHashMap<>();
     /** The most of each dust kind the stand-in source holds. */
     static final float DUST_ROOM = 100f;
@@ -115,7 +115,7 @@ public final class GameTestPack {
                         return true;
                     }
                 };
-            }, net.minecraft.world.level.block.Blocks.LAPIS_BLOCK);
+            }, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE);
         }
     }
 
