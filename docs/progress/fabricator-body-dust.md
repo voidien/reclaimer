@@ -9,7 +9,7 @@ Tests: `FabricatorBodyDustGameTests.aPlayerStandingNearPaysTheDustOfAComputersJo
 Faults (`tools/fault.py`, 6 of 6 caught): no player ever a source; the reach not looked at; a spectator a source; the players paying before the tanks; what is taken not taken from the player; what is put back not put back into the player.
 
 ## Decisions pending (for the owner)
-- **Any player standing near pays, not only the one who placed the Fabricator.** The mod is a singleplayer one, so there is one player in practice, and a Fabricator does not record who placed it. The other way: only the owner (it would need an owner saved on the block, which the learned-recipes step needs too).
+- **Any player standing near pays, not only the one who placed the Fabricator.** The mod is a singleplayer one, so there is one player in practice, and the player who placed a Fabricator is not special here. The other way: only the player who placed it (PR 18 saves who placed a Fabricator on the block, so it would be one condition more).
 - **The reach is 8 blocks.** The owner said "near" and gave no number; 8 is about the screen's reach. The other way: a Fabricator's own number, or the range of its Station's hold.
 - **A standing order drains the reserve of a player who walks by.** An order for a dust recipe keeps queueing jobs, each taking dust from any player in reach once no tank can pay. That is what "pull from a body" asks for; a base that does not want it sets the range to 0, or keeps a tank full.
 
