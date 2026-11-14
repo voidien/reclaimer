@@ -1,3 +1,0 @@
-## 2026-11-13: Docs: the state at the end of the fifth stretch, and the full CI on a4994c72
-- **`HANDOFF.md`, "Where things stand":** the owner's order of the audit (G-force, click rewind, black holes Phase 1, the asteroid tug) is built; next is the build order's step 5 (Fabricator step 3, components and a reprice). Black holes Phase 2 was begun out of that order (vessels pulled, the pilot warned); bodies' pull waits on the owner's call on the dampener. The day's work is a line under "Built".
-- **The full CI:** #9 green on ba31f45d (881 s, after the tug's review fixes) and #10 green on a4994c72 (851 s, after the portal fix), both for saved-data changes; the counter is 0 (aa6cbbb2, after it, changed tests only).
