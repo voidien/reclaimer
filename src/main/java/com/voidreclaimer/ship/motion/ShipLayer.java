@@ -129,6 +129,7 @@ public final class ShipLayer {
             ShipKeeper.keep(level, ship, handle, seconds);
             ShipDustDrag.drag(level, ship, handle, seconds);
             com.voidreclaimer.debug.DebugAttractor.pull(level, ship, handle, seconds);
+            com.voidreclaimer.blackhole.BlackHolePull.pull(level, ship, handle, seconds);
             com.voidreclaimer.station.MassPull.push(level, ship, handle, seconds);
             com.voidreclaimer.station.AnchorHold.hold(level, ship, handle);
             ShipSpeedLimit.limit(level, ship, handle);
