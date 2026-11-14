@@ -80,6 +80,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     /** Where the joint holds the kept rock, in the rock's plot ({@link RockJoints#anchorOn}): to know after a load that it still lies there. */
     @Nullable
     private Vec3 keptAnchor;
+    /** The level the kept rock is in: a clamp carried to another level (through the portal) lets it go as lost (the review of 2026-11-13). */
+    @Nullable
+    private net.minecraft.resources.ResourceKey<Level> keptLevel;
     private Status status = Status.IDLE;
     /** The ship this clamp last turned away, when and why; not saved, as it only lasts {@link #REFUSAL_TICKS}. */
     @Nullable
@@ -202,6 +205,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
     }
 
+    /** Whether the kept rock is in another level than the clamp: the clamp was carried off without it. */
+    private boolean keptElsewhere() {
+        return keptRock != null && keptLevel != null && level != null && !keptLevel.equals(level.dimension());
+    }
+
     /** The rock kept a ship, or null. */
     @Nullable
     public UUID keptRock() {
@@ -223,7 +231,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         super.onLoad();
         if (level instanceof ServerLevel) {
             LOADED.add(this);
-            if (keptRock != null) {
+            if (keptRock != null && !keptElsewhere()) {
                 TowedRocks.keep(keptRock, worldPosition);
             }
         }
@@ -235,7 +243,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         super.clearRemoved();
         if (level instanceof ServerLevel) {
             LOADED.add(this);
-            if (keptRock != null) {
+            if (keptRock != null && !keptElsewhere()) {
                 TowedRocks.keep(keptRock, worldPosition);
             }
         }
@@ -292,7 +300,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         boolean powered = level.hasNeighborSignal(pos);
         if (clamp.isHolding()) {
-            if (clamp.keptRock != null && TowedRocks.gone(clamp.keptRock)) {
+            if (clamp.keptRock != null && (clamp.keptElsewhere() || TowedRocks.gone(clamp.keptRock))) {
                 // The kept rock's ship was removed for good, by a command or an addon: it will never load again.
                 clamp.forgetRock();
                 clamp.set(Status.LOST);
@@ -407,6 +415,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         rockJoint = joint;
         keptAnchor = RockJoints.anchorOn(station, front(), rock);
+        keptLevel = server.dimension();
         keptRock = rock.getUniqueId();
         keptBlocks = StationAssembly.blocksOf(server, rock).size();
         dockedByPower = false;
@@ -478,6 +487,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         keptRock = null;
         keptBlocks = 0;
         keptAnchor = null;
+        keptLevel = null;
         dockedByPower = false;
         setChanged();
     }
@@ -611,6 +621,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         keptRock = tag.hasUUID("kept_rock") ? tag.getUUID("kept_rock") : null;
         keptBlocks = keptRock == null ? 0 : tag.getInt("kept_blocks");
         keptAnchor = keptRock == null ? null : RockJoints.loadAnchor(tag, "kept_anchor");
+        keptLevel = keptRock == null ? null : RockJoints.loadLevel(tag, "kept_level");
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
         }
@@ -632,6 +643,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             tag.putUUID("kept_rock", keptRock);
             tag.putInt("kept_blocks", keptBlocks);
             RockJoints.saveAnchor(tag, "kept_anchor", keptAnchor);
+            RockJoints.saveLevel(tag, "kept_level", keptLevel);
         }
     }
 
