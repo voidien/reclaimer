@@ -298,6 +298,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LAUNCHER_COIL.get(), "Launcher Coil");
         add(ModBlocks.PROBE_CAPSULE.get(), "Probe Capsule");
         add("message.void_reclaimer.probe.landed", "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.");
+        add("message.void_reclaimer.probe.lost", "Contact with the probe was lost %s blocks out. Nothing came back.");
         add("screen.void_reclaimer.probe.aim", "Aim");
         add("screen.void_reclaimer.probe.map", "Map");
         add("screen.void_reclaimer.probe.map.north", "N");

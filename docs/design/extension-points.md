@@ -49,6 +49,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `RailgunArrivedEvent` | Event (`api.event`) | A crate has been caught, or has come down beside its Catcher or adrift on the way. `catcher()` is the block it was sent to (a ship's own blocks when the Catcher is on one), `place()` where in the world it ended |
 | `ProbeFiredEvent` | Event (`api.event`, cancellable) | A Probe Launcher is about to fire. Cancelled, nothing is spent and it reports `refused` |
 | `ProbeLandedEvent` | Event (`api.event`) | A probe has put its payload out |
+| `ProbeLostEvent` | Event (`api.event`) | A probe was lost to a black hole: its straight line crossed an edge, so the shot was paid for and no flight started. Told after `ProbeFiredEvent`, with where its line met the edge and the black hole's middle |
 | `RelicLogDecodedEvent` | Event (`api.event`, cancellable) | A Monolith has finished decoding a log. Cancelled, the core or shards stay |
 | `void_reclaimer:archive_items`, `void_reclaimer:data_shards` | Item tags | What a Monolith's archive takes, and which of those need several to make a log |
 | Cargo Railgun | data component `void_reclaimer:sensor_link`; config section `railgun` | The Catcher a Sensor Card has read, and how far a railgun reaches. |
