@@ -129,6 +129,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** Where the count's two buttons stand in the panel, and so where its number is drawn between them. */
     private static final int TREE_LESS_X = 108;
     private static final int TREE_MORE_X = 148;
+    /** How wide, in GUI pixels, the tooltip of a cut line of the panel wraps. */
+    private static final int TREE_TIP_WIDTH = 200;
     /** The tree the panel shows, made again when the count, the patterns or what is held changes. */
     @javax.annotation.Nullable
     private TreeRecipes.Quote treeQuote;
@@ -510,7 +512,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         } else if (storageOn) {
             renderStorage(graphics, mouseX, mouseY);
         } else if (treeOn) {
-            renderTree(graphics);
+            renderTree(graphics, mouseX, mouseY);
         } else {
             renderList(graphics, mouseX, mouseY);
         }
@@ -532,9 +534,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     /**
      * The tree panel: the item and how many are asked for, then what asking would do, as the server will do it: the runs of each pattern,
-     * what it takes, what it makes (the surplus with it), and what it costs; or why it can't be done.
+     * what it takes, what it makes (the surplus with it), and what it costs; or why it can't be done. A tree that can be made is four
+     * lines, one each: the room above the buttons is four lines, and a wrapped "Runs" line pushed "Makes" and "Costs" out of it, which are
+     * what a player reads before queueing. A line that is longer is cut with an ellipsis and shown whole in a tooltip under the mouse.
      */
-    private void renderTree(GuiGraphics graphics) {
+    private void renderTree(GuiGraphics graphics, int mouseX, int mouseY) {
         int x = leftPos + LIST_X + 4;
         int y = topPos + LIST_Y + 4;
         graphics.renderItem(treeIcon, x, y);
@@ -570,13 +574,29 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         int lineY = y + 22;
         int bottom = topPos + LIST_Y + ROWS * ROW - 20;
+        boolean ready = treeQuote instanceof TreeRecipes.Quote.Ready;
+        List<net.minecraft.util.FormattedCharSequence> whole = null;
         for (Component line : lines) {
+            if (ready) {
+                String text = line.getString();
+                if (lineY + 9 <= bottom) {
+                    graphics.drawString(font, cut(text, textWidth), x, lineY, colour, false);
+                    if (font.width(text) > textWidth && inside(mouseX, mouseY, x, lineY, textWidth, 9)) {
+                        whole = font.split(line, TREE_TIP_WIDTH);
+                    }
+                }
+                lineY += 10;
+                continue;
+            }
             for (net.minecraft.util.FormattedCharSequence part : font.split(line, textWidth)) {
                 if (lineY + 9 <= bottom) {
                     graphics.drawString(font, part, x, lineY, colour, false);
                 }
                 lineY += 10;
             }
+        }
+        if (whole != null) {
+            graphics.renderTooltip(font, whole, mouseX, mouseY);
         }
     }
 
