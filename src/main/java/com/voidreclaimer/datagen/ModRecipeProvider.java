@@ -45,25 +45,25 @@ public final class ModRecipeProvider extends RecipeProvider {
         // The portal waits for Dyson tier 2, 51 satellites (the owner's answer of 2026-11-02): Earth comes after the Sphere is started.
         replicator(output, "portal_frame", ModItems.PORTAL_FRAME.get(), 8, DustCost.of(40, 32, 24, 16), 20,
                 ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
-        replicator(output, "terraforming_spire", ModItems.TERRAFORMING_SPIRE.get(), 1, DustCost.of(60, 50, 40, 50), 60,
+        replicator(output, "terraforming_spire", ModItems.TERRAFORMING_SPIRE.get(), 1, DustCost.of(60, 50, 40, 50), Take.none().cells(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "chemical_thruster", ModItems.CHEMICAL_THRUSTER.get(), 1, DustCost.of(60, 40, 30, 40), 40,
+        replicator(output, "chemical_thruster", ModItems.CHEMICAL_THRUSTER.get(), 1, DustCost.of(60, 40, 30, 40), Take.none().motors(2).plates(2), 40,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "ion_thruster", ModItems.ION_THRUSTER.get(), 1, DustCost.of(50, 50, 40, 30), 40,
+        replicator(output, "ion_thruster", ModItems.ION_THRUSTER.get(), 1, DustCost.of(50, 50, 40, 30), Take.none().cells(1).circuits(1), 40,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicatorNamingKeys(output, "helm", ModItems.HELM.get(), DustCost.of(40, 30, 20, 50), 60,
+        replicatorNamingKeys(output, "helm", ModItems.HELM.get(), DustCost.of(40, 30, 20, 50), Take.none().circuits(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, "key.forward", "key.left", "key.back", "key.right", "key.jump",
                 "key.sneak", "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.pitch_up",
                 "key.void_reclaimer.pitch_down", "key.void_reclaimer.yaw_left", "key.void_reclaimer.yaw_right", "key.void_reclaimer.free_look");
-        replicator(output, "station_core", ModItems.STATION_CORE.get(), 1, DustCost.of(80, 60, 40, 100), 120,
+        replicator(output, "station_core", ModItems.STATION_CORE.get(), 1, DustCost.of(80, 60, 40, 100), Take.none().cells(1).circuits(2), 120,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), 60,
+        replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "asteroid_tug", ModItems.ASTEROID_TUG.get(), 1, DustCost.of(50, 40, 10, 60), 60,
+        replicator(output, "asteroid_tug", ModItems.ASTEROID_TUG.get(), 1, DustCost.of(50, 40, 10, 60), Take.none().motors(2).circuits(1), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "uplink_seat", ModItems.UPLINK_SEAT.get(), 1, DustCost.of(40, 30, 20, 40), Take.none().circuits(1), 60,
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
-        replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), 90,
+        replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), Take.none().circuits(2).cells(1), 90,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         // The owner's answer of 2026-11-10: a Gravity Generator is built round one Dense Core, the heart of a big asteroid.
         output.accept(VoidReclaimer.id("replicator/gravity_generator"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.GRAVITY_GENERATOR.get())), DustCost.of(90, 60, 30, 60), 120 * 20,
@@ -238,8 +238,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), 150, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), Take.none().cells(1).motors(2).plates(4), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), Take.none().plates(4), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         output.accept(VoidReclaimer.id("replicator/launcher_coil"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.LAUNCHER_COIL.get())), DustCost.of(120, 80, 20, 60), 120 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(), voidAlloy(1)), null);
         output.accept(VoidReclaimer.id("replicator/relic_scanner"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.RELIC_SCANNER.get())), DustCost.of(120, 120, 60, 120), 180 * 20,
@@ -636,10 +636,16 @@ public final class ModRecipeProvider extends RecipeProvider {
      */
     private static void replicatorNamingKeys(RecipeOutput output, String name, ItemLike result, DustCost cost, int seconds,
                                              ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone, String... keys) {
+        replicatorNamingKeys(output, name, result, cost, Take.none(), seconds, category, milestone, keys);
+    }
+
+    /** As above, repriced in components: {@code base} is the price in dust alone and {@code take} the components it takes now. */
+    private static void replicatorNamingKeys(RecipeOutput output, String name, ItemLike result, DustCost base, Take take, int seconds,
+                                             ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone, String... keys) {
         net.minecraft.resources.ResourceLocation id = VoidReclaimer.id("replicator/" + name);
         Component description = Component.translatable(ReplicatorRecipe.descriptionKey(id), (Object[]) java.util.Arrays.stream(keys)
                 .map(Component::keybind).toArray(Component[]::new));
-        output.accept(id, new ReplicatorRecipe(List.of(new ItemStack(result)), cost, seconds * 20, category, milestone,
-                Optional.empty(), Optional.of(description), List.of()), null);
+        output.accept(id, new ReplicatorRecipe(List.of(new ItemStack(result)), ComponentPrices.swap(base, take), seconds * 20, category, milestone,
+                Optional.empty(), Optional.of(description), componentInputs(take)), null);
     }
 }
