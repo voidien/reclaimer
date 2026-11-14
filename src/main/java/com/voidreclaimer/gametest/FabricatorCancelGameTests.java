@@ -82,7 +82,7 @@ public class FabricatorCancelGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCancelGivesEachItemBackToWhereItCameFrom(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(287_000, 80, 0);
+        BlockPos pos = new BlockPos(600_000, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
@@ -204,7 +204,7 @@ public class FabricatorCancelGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aGoneItemInTheNoteOfWhoPaidCostsOnlyTheNote(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(288_000, 80, 0);
+        BlockPos pos = new BlockPos(600_200, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
