@@ -1,0 +1,100 @@
+package com.voidreclaimer.blackhole;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** Where black holes lie: from the seed alone, one a region well inside it, none near spawn, kinds by weight ({@link BlackHoleField}). */
+class BlackHoleFieldTest {
+    private static final ResourceLocation SMALL = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "small");
+    private static final ResourceLocation MEDIUM = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "medium");
+    private static final ResourceLocation LARGE = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "large");
+    private static final ResourceLocation NEVER = ResourceLocation.fromNamespaceAndPath("a_pack", "never");
+    private static final List<BlackHoleField.Weighted> KINDS = List.of(new BlackHoleField.Weighted(SMALL, 70),
+            new BlackHoleField.Weighted(MEDIUM, 25), new BlackHoleField.Weighted(LARGE, 5), new BlackHoleField.Weighted(NEVER, 0));
+    private static final Vec3 SPAWN = new Vec3(0.5, 0, 0.5);
+
+    private static BlackHoleField field(long seed, List<BlackHoleField.Weighted> kinds) {
+        return new BlackHoleField(seed, SPAWN, 5_000, 20_000, 2_000, 200, kinds);
+    }
+
+    @Test
+    void theSameSeedPutsThemInTheSamePlacesWhateverOrderTheKindsCameIn() {
+        BlackHoleField one = field(42L, KINDS);
+        BlackHoleField two = field(42L, List.of(KINDS.get(3), KINDS.get(2), KINDS.get(0), KINDS.get(1)));
+        BlackHoleField other = field(43L, KINDS);
+        int differ = 0;
+        for (int rx = -5; rx <= 5; rx++) {
+            for (int rz = -5; rz <= 5; rz++) {
+                assertEquals(one.in(rx, rz), two.in(rx, rz));
+                differ += java.util.Objects.equals(one.in(rx, rz), other.in(rx, rz)) ? 0 : 1;
+            }
+        }
+        assertTrue(differ > 100, "another seed moved only " + differ + " of 121");
+    }
+
+    @Test
+    void eachLiesWellInsideItsRegionAndNoneNearSpawn() {
+        BlackHoleField field = field(7L, KINDS);
+        for (int rx = -20; rx <= 20; rx++) {
+            for (int rz = -20; rz <= 20; rz++) {
+                BlackHoleField.Spot spot = field.in(rx, rz);
+                if (spot == null) {
+                    continue;
+                }
+                double inX = spot.centre().x - rx * 20_000.0;
+                double inZ = spot.centre().z - rz * 20_000.0;
+                assertTrue(inX >= 2_000 && inX <= 18_000 && inZ >= 2_000 && inZ <= 18_000, spot + " is near its region's edge");
+                assertTrue(Math.abs(spot.centre().y - SPAWN.y) <= 201, spot + " is too high or low");
+                assertTrue(Math.hypot(spot.centre().x - SPAWN.x, spot.centre().z - SPAWN.z) >= 5_000, spot + " is near spawn");
+                assertEquals(rx, field.regionOf(spot.centre().x));
+                assertEquals(rz, field.regionOf(spot.centre().z));
+            }
+        }
+        // Spawn's own region keeps its hole only when it lies far enough off: a field with a clearance past the region has none there.
+        assertNull(new BlackHoleField(7L, SPAWN, 40_000, 20_000, 2_000, 200, KINDS).in(0, 0));
+    }
+
+    @Test
+    void kindsComeByWeightAndAWeightOfNothingIsNeverPlaced() {
+        BlackHoleField field = field(99L, KINDS);
+        Map<ResourceLocation, Integer> counts = new HashMap<>();
+        for (int rx = -40; rx < 40; rx++) {
+            for (int rz = -40; rz < 40; rz++) {
+                BlackHoleField.Spot spot = field.in(rx, rz);
+                if (spot != null) {
+                    counts.merge(spot.kind(), 1, Integer::sum);
+                }
+            }
+        }
+        int all = counts.values().stream().mapToInt(Integer::intValue).sum();
+        assertNull(counts.get(NEVER));
+        double small = counts.getOrDefault(SMALL, 0) / (double) all;
+        double large = counts.getOrDefault(LARGE, 0) / (double) all;
+        assertTrue(small > 0.65 && small < 0.75, "small came " + small);
+        assertTrue(large > 0.03 && large < 0.07, "large came " + large);
+        assertNull(field(99L, List.of(new BlackHoleField.Weighted(NEVER, 0))).in(3, 3), "a field with nothing to place placed something");
+    }
+
+    @Test
+    void theNearestIsTheNearestOfAll() {
+        BlackHoleField field = field(5L, KINDS);
+        // A grid across many regions, so points near a region's edge or corner, where the nearest lies in the next ring, are among them.
+        for (double x = -61_000; x <= 61_000; x += 3_917) {
+            for (double z = -61_000; z <= 61_000; z += 4_211) {
+                BlackHoleField.Spot nearest = field.nearest(x, z, 6);
+                assertNotNull(nearest);
+                BlackHoleField.Spot best = field.near(x, z, 120_000).get(0);
+                assertEquals(best, nearest, "from " + x + ", " + z);
+            }
+        }
+    }
+}
