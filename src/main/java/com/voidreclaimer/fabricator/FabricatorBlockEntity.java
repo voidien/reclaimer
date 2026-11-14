@@ -85,9 +85,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * The patterns it has saved, in the order they were saved: the recipes a tree of crafts may be planned from ({@link SavedPattern}).
      * Saved with the block like its orders, and sent to a client, which shows them in the screen's Patterns tab.
      */
-    private final List<SavedPattern> saved = new ArrayList<>();
+    private final List<SavedPattern> savedPatterns = new ArrayList<>();
     /** Saved patterns that couldn't be read, as saved: never sent to a client. */
-    private final List<Tag> unreadSaved = new ArrayList<>();
+    private final List<Tag> unreadSavedPatterns = new ArrayList<>();
     /** Jobs that couldn't be read, as saved: written back after the rest, untouched. */
     private final List<Tag> unreadJobs = new ArrayList<>();
     /**
@@ -228,12 +228,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /** The patterns it has saved, in the order they were saved. */
     public List<SavedPattern> savedPatterns() {
-        return List.copyOf(saved);
+        return List.copyOf(savedPatterns);
     }
 
     /** Whether it has saved a pattern for {@code recipe}. */
     public boolean hasSavedPattern(ResourceLocation recipe) {
-        return saved.stream().anyMatch(pattern -> pattern.recipe().equals(recipe));
+        return savedPatterns.stream().anyMatch(pattern -> pattern.recipe().equals(recipe));
     }
 
     /**
@@ -245,10 +245,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (hasSavedPattern(recipe)) {
             return true;
         }
-        if (saved.size() + unreadSaved.size() >= most) {
+        if (savedPatterns.size() + unreadSavedPatterns.size() >= most) {
             return false;
         }
-        saved.add(new SavedPattern(recipe));
+        savedPatterns.add(new SavedPattern(recipe));
         setChanged();
         tellClients();
         return true;
@@ -256,7 +256,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /** Forgets the pattern for {@code recipe}; false when there was none. */
     public boolean forgetPattern(ResourceLocation recipe) {
-        boolean removed = saved.removeIf(pattern -> pattern.recipe().equals(recipe));
+        boolean removed = savedPatterns.removeIf(pattern -> pattern.recipe().equals(recipe));
         if (removed) {
             setChanged();
             tellClients();
@@ -266,14 +266,14 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /** How many saved patterns can't be read and are kept as saved: they count against the most patterns there may be. */
     public int unreadSavedPatternCount() {
-        return unreadSaved.size();
+        return unreadSavedPatterns.size();
     }
 
     /** Lets go of the saved patterns that can't be read, for good (a script's choice, once it has seen they are no use); how many it was. */
     public int clearUnreadSavedPatterns() {
-        int removed = unreadSaved.size();
+        int removed = unreadSavedPatterns.size();
         if (removed > 0) {
-            unreadSaved.clear();
+            unreadSavedPatterns.clear();
             setChanged();
         }
         return removed;
@@ -688,7 +688,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         tag.remove(UNREAD_OUTPUT);
         tag.remove(STOCK);
         tag.remove(SAVED_PATTERNS);
-        if (!saved.isEmpty()) {
+        if (!savedPatterns.isEmpty()) {
             tag.put(SAVED_PATTERNS, savedPatternList(false));
         }
         tag.put(JOBS, savedJobs(registries, true));
@@ -723,7 +723,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (!orders.isEmpty() || !unreadOrders.isEmpty()) {
             tag.put(STOCK, savedOrders());
         }
-        if (!saved.isEmpty() || !unreadSaved.isEmpty()) {
+        if (!savedPatterns.isEmpty() || !unreadSavedPatterns.isEmpty()) {
             tag.put(SAVED_PATTERNS, savedPatternList(true));
         }
         if (!unreadOutput.isEmpty()) {
@@ -748,13 +748,13 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** The saved patterns as saved; for the disk ({@code withUnread}), with what can't be read after the rest, which a client never gets. */
     private ListTag savedPatternList(boolean withUnread) {
         ListTag list = new ListTag();
-        for (SavedPattern pattern : saved) {
+        for (SavedPattern pattern : savedPatterns) {
             SavedPattern.CODEC.encodeStart(NbtOps.INSTANCE, pattern)
                     .resultOrPartial(error -> LOGGER.error("A Fabricator pattern at {} can't be saved and is lost: {}", worldPosition, error))
                     .ifPresent(list::add);
         }
         if (withUnread) {
-            unreadSaved.forEach(pattern -> list.add(pattern.copy()));
+            unreadSavedPatterns.forEach(pattern -> list.add(pattern.copy()));
         }
         return list;
     }
@@ -813,21 +813,21 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 unreadOrders.add(whole);
             }
         }
-        saved.clear();
-        unreadSaved.clear();
+        savedPatterns.clear();
+        unreadSavedPatterns.clear();
         if (tag.contains(SAVED_PATTERNS)) {
             Tag raw = tag.get(SAVED_PATTERNS);
             DataResult<ModCodecs.Kept<SavedPattern>> read = SAVED_CODEC.parse(NbtOps.INSTANCE, raw);
             if (read.result().isPresent()) {
-                saved.addAll(read.result().get().read());
-                unreadSaved.addAll(read.result().get().unread());
+                savedPatterns.addAll(read.result().get().read());
+                unreadSavedPatterns.addAll(read.result().get().unread());
             } else {
                 // Not a list at all: kept whole, in a compound so it can sit in the list the rest is saved in (rule 9).
                 LOGGER.warn("The saved patterns of the Fabricator at {} can't be read and are kept as saved: {}", worldPosition,
                         read.error().map(error -> error.message()).orElse(""));
                 CompoundTag whole = new CompoundTag();
                 whole.put(UNREAD_SAVED_PATTERNS, raw.copy());
-                unreadSaved.add(whole);
+                unreadSavedPatterns.add(whole);
             }
         }
         jobs.clear();
