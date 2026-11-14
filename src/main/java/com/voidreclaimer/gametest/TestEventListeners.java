@@ -28,6 +28,8 @@ import net.neoforged.bus.api.SubscribeEvent;
  * name rather than a tag, so in a real world they would refuse a crate arriving at one height, a shell joining at another or a
  * railgun shot of 13 stacks, throw at a probe landing at y 313, and keep every crate, probe, collision and weather event in their
  * lists for as long as the game runs.
+ *
+ * <p>A listener here only ever cancels: it never clears a cancel that the mod's own listener, or an addon's, set before it.
  */
 public final class TestEventListeners {
     /** A probe aimed straight up by this much is refused. */
@@ -254,7 +256,9 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onRailgunFired(com.voidreclaimer.api.event.RailgunFiredEvent event) {
-        event.setCanceled(event.stacks() == REFUSED_CRATE_STACKS);
+        if (event.stacks() == REFUSED_CRATE_STACKS) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
@@ -266,7 +270,9 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onProbeFired(com.voidreclaimer.api.event.ProbeFiredEvent event) {
-        event.setCanceled(event.target().equals(event.launcher().offset(0, REFUSED_PROBE_RISE, 0)));
+        if (event.target().equals(event.launcher().offset(0, REFUSED_PROBE_RISE, 0))) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
@@ -282,17 +288,23 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onLogDecoded(com.voidreclaimer.api.event.RelicLogDecodedEvent event) {
-        event.setCanceled(REFUSED_LOG_KIND.equals(event.kind()));
+        if (REFUSED_LOG_KIND.equals(event.kind())) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
     static void onBodyApart(com.voidreclaimer.api.event.BodySeparationEvent.Apart event) {
-        event.setCanceled(event.getPlayer().getTags().contains(REFUSE_SEPARATION));
+        if (event.getPlayer().getTags().contains(REFUSE_SEPARATION)) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
     static void onBodyTogether(com.voidreclaimer.api.event.BodySeparationEvent.Together event) {
-        event.setCanceled(event.getPlayer().getTags().contains(REFUSE_SEPARATION));
+        if (event.getPlayer().getTags().contains(REFUSE_SEPARATION)) {
+            event.setCanceled(true);
+        }
     }
 
     /** Hints are refused for this player: the extension test of {@code HintShownEvent}. */
@@ -300,7 +312,9 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onHintShown(com.voidreclaimer.api.event.HintShownEvent event) {
-        event.setCanceled(event.getPlayer().getTags().contains(REFUSE_HINTS));
+        if (event.getPlayer().getTags().contains(REFUSE_HINTS)) {
+            event.setCanceled(true);
+        }
     }
 
     /** This player's body can't push a ship. */
@@ -315,7 +329,9 @@ public final class TestEventListeners {
         if (event.getEntity().getTags().contains(LOG_SHIP_PUSH)) {
             SHIP_PUSH_LOG.add(new double[] {event.getSpeed().length(), event.getLandingSpeed().length(), event.isLanding() ? 1.0 : 0.0});
         }
-        event.setCanceled(event.getEntity().getTags().contains(NO_SHIP_PUSH));
+        if (event.getEntity().getTags().contains(NO_SHIP_PUSH)) {
+            event.setCanceled(true);
+        }
         if (event.getEntity().getTags().contains(SHIP_PUSH_THROWS)) {
             throw new IllegalStateException("a broken addon's push listener (test)");
         }
