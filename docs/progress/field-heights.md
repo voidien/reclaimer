@@ -1,8 +1,0 @@
-## Black holes and wrecks lie anywhere in deep space's height (2026-11-13)
-The owner's answer on the Running page (`n1113z-bh-height`, "Anywhere in deep space's height", with the note "Wrecks should also be anywhere within the height"): `blackHoles.heightRange` and `relics.heightRange` now default to 4,064 (were 200 and 160, at most 1,500), and both fields keep 64 blocks from the level's floor and ceiling (`space/FieldHeight`, taking the level's own build height, so a datapack's taller or shorter deep space is followed). A range that never meets those limits draws exactly what it drew before, so a world with the old settings places every wreck and black hole where it did (`FieldHeightTest.aRangeThatFitsDrawsExactlyAsBefore`). Planet wrecks are unchanged.
-
-Tests: `FieldHeightTest` (the old draws kept; inside the limits; a spawn past them; the defaults reach all of deep space's height). Faults, 3 of 3 caught: no draw when spawn is past the limits; the wreck default back to 160; no ceiling.
-
-## Decisions pending (for the owner)
-- **Which worlds get it.** The setting is in the mod's common config file, one per game install, not per world. An install that already has the file keeps 160 and 200 for every world, new ones too, until someone edits it; a new install gets the whole height. You chose "new worlds only" for wrecks; this is close to it but follows the install, not the world. Default taken: leave existing files alone. Other way: a per-world (server) setting, which moves both options to the world's own config. Running page row `n1114a-heights-per-install`.
-- **The 64-block margin** from the floor and ceiling is a constant (`FieldHeight.MARGIN`), so the tallest wreck fits and a large black hole's edge stays inside. Other way: config. Same row.
