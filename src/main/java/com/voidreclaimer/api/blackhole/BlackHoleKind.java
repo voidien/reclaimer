@@ -16,11 +16,17 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * @param innerBand  hull blocks break inside this many edge radii
  * @param workingBand a Matter Extractor works inside this many edge radii, more the closer it is
  * @param reach      nothing is pulled beyond this many edge radii
+ * @param sight      how far off, in blocks, it is seen as a black disc in a glowing ring (black holes Phase 3), past the render distance;
+ *                   0 is never from afar
  */
-public record BlackHoleKind(double radius, int weight, double pull, double innerBand, double workingBand, double reach) {
+public record BlackHoleKind(double radius, int weight, double pull, double innerBand, double workingBand, double reach, double sight) {
     public static final double DEFAULT_INNER_BAND = 2.0;
     public static final double DEFAULT_WORKING_BAND = 10.0;
     public static final double DEFAULT_REACH = 20.0;
+    /** A medium one's: a kind's file that names none is seen from this far. */
+    public static final double DEFAULT_SIGHT = 8_000.0;
+    /** The farthest a kind can be seen from, so the server's once-a-second look stays a few regions wide. */
+    public static final double MAX_SIGHT = 50_000.0;
 
     public static final Codec<BlackHoleKind> CODEC = RecordCodecBuilder.<BlackHoleKind>create(instance -> instance.group(
             Codec.doubleRange(1.0, 512.0).fieldOf("radius").forGetter(BlackHoleKind::radius),
@@ -28,12 +34,23 @@ public record BlackHoleKind(double radius, int weight, double pull, double inner
             Codec.doubleRange(0.01, 100.0).optionalFieldOf("pull", 1.0).forGetter(BlackHoleKind::pull),
             Codec.doubleRange(1.0, 1000.0).optionalFieldOf("inner_band", DEFAULT_INNER_BAND).forGetter(BlackHoleKind::innerBand),
             Codec.doubleRange(1.0, 1000.0).optionalFieldOf("working_band", DEFAULT_WORKING_BAND).forGetter(BlackHoleKind::workingBand),
-            Codec.doubleRange(1.0, 1000.0).optionalFieldOf("reach", DEFAULT_REACH).forGetter(BlackHoleKind::reach)
+            Codec.doubleRange(1.0, 1000.0).optionalFieldOf("reach", DEFAULT_REACH).forGetter(BlackHoleKind::reach),
+            Codec.doubleRange(0.0, MAX_SIGHT).optionalFieldOf("sight", DEFAULT_SIGHT).forGetter(BlackHoleKind::sight)
     ).apply(instance, BlackHoleKind::new)).validate(BlackHoleKind::check);
 
-    /** A kind of this size with the usual pull and bands. */
+    /** A kind seen from the usual {@link #DEFAULT_SIGHT}: the shape every kind had before {@code sight} came. */
+    public BlackHoleKind(double radius, int weight, double pull, double innerBand, double workingBand, double reach) {
+        this(radius, weight, pull, innerBand, workingBand, reach, DEFAULT_SIGHT);
+    }
+
+    /** A kind of this size with the usual pull, bands and sight. */
     public static BlackHoleKind of(double radius, int weight) {
-        return new BlackHoleKind(radius, weight, 1.0, DEFAULT_INNER_BAND, DEFAULT_WORKING_BAND, DEFAULT_REACH);
+        return of(radius, weight, DEFAULT_SIGHT);
+    }
+
+    /** A kind of this size with the usual pull and bands, seen from {@code sight} blocks off. */
+    public static BlackHoleKind of(double radius, int weight, double sight) {
+        return new BlackHoleKind(radius, weight, 1.0, DEFAULT_INNER_BAND, DEFAULT_WORKING_BAND, DEFAULT_REACH, sight);
     }
 
     private static DataResult<BlackHoleKind> check(BlackHoleKind kind) {

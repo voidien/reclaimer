@@ -385,6 +385,7 @@ public final class Fabricator {
             return FabricatorRules.Result.REFUSED;
         }
         payment = new Payment(payment.plan(), results);
+        List<ItemStack> fromStorage = pool.storagePart(payment.plan());
         if (!pool.take(payment.plan(), spillAt(player, fabricator))) {
             if (tell) {
                 tell(player, FabricatorRules.Result.MISSING_ITEMS, ItemStack.EMPTY, 0);
@@ -396,7 +397,7 @@ public final class Fabricator {
         // The recipe is learned now; the crafting stat and triggers wait for the item itself (credit), so a cancel can't farm them.
         player.awardRecipes(List.<RecipeHolder<?>>of(holder));
         fabricator.add(new FabricatorJob(id, payment.results(), payment.plan().items(), java.util.Optional.of(player.getUUID()),
-                com.voidreclaimer.replicator.DustCost.NONE, 0, Config.FABRICATOR_CRAFT_TICKS.get()));
+                com.voidreclaimer.replicator.DustCost.NONE, 0, Config.FABRICATOR_CRAFT_TICKS.get(), fromStorage));
         if (tell) {
             tell(player, result, made, 1);
         }
@@ -508,6 +509,7 @@ public final class Fabricator {
             }
             return FabricatorRules.Result.REFUSED;
         }
+        List<ItemStack> fromStorage = pool.storagePart(plan);
         if (!pool.take(plan, spillAt(player, fabricator))) {
             if (tell) {
                 tell(player, FabricatorRules.Result.MISSING_ITEMS, ItemStack.EMPTY, 0);
@@ -517,7 +519,7 @@ public final class Fabricator {
         player.setData(ModAttachments.DUST, recipe.cost().takeFrom(dust));
         player.syncData(ModAttachments.DUST);
         Energy.consume(player, recipe.energy());
-        fabricator.add(new FabricatorJob(holder.id(), results, plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks()));
+        fabricator.add(new FabricatorJob(holder.id(), results, plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks(), fromStorage));
         if (tell) {
             tell(player, result, results.get(0), 1);
         }
@@ -562,7 +564,10 @@ public final class Fabricator {
                 owner, made, new net.minecraft.world.SimpleContainer(job.paid().stream().map(ItemStack::copy).toArray(ItemStack[]::new))));
     }
 
-    /** Cancels job {@code index} and gives what it took back to {@code player}; what doesn't fit drops at their feet. */
+    /**
+     * Cancels job {@code index} and gives what it took back to where it came from: what the storage paid goes back into the storage,
+     * and the rest, with whatever the storage has no room for now, to {@code player}; what doesn't fit drops at their feet.
+     */
     public static boolean cancel(ServerPlayer player, FabricatorBlockEntity fabricator, int index) {
         if (index < 0 || index >= fabricator.jobs().size()) {
             return false;
@@ -574,8 +579,8 @@ public final class Fabricator {
             return false;
         }
         FabricatorJob job = fabricator.remove(index);
-        for (ItemStack paid : job.paid()) {
-            player.getInventory().placeItemBackInInventory(paid.copy());
+        for (ItemStack back : fabricator.giveBack(job)) {
+            player.getInventory().placeItemBackInInventory(back);
         }
         // What it took that can't be read (its mod gone) can't go into a body: it waits with the output, as saved, for its mod.
         fabricator.keepUnread(job.unreadPaid());
