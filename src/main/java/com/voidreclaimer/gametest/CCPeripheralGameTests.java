@@ -147,6 +147,13 @@ public final class CCPeripheralGameTests {
         }
     }
 
+    /** The reverse of {@link #requireMethods}: the peripheral CC offers for the block must not list any of {@code names}. */
+    private static void forbidMethods(GameTestHelper helper, Lookup lookup, String block, String... names) {
+        for (String name : names) {
+            helper.assertTrue(!lookup.methods.contains(name), "the " + block + " peripheral offers " + name + ", a function for the other end: " + lookup.methods);
+        }
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void ccIsLoadedAndOurSourcesAreRegistered(GameTestHelper helper) {
         helper.assertTrue(CCCompat.isLoaded(), "CC: Tweaked is not on the GameTest runtime");
@@ -1092,6 +1099,9 @@ public final class CCPeripheralGameTests {
             Lookup atCatcher = Lookup.whole(level, far);
             requireMethods(helper, atGun, "Cargo Railgun", "listen", "stopListening", "fire");
             requireMethods(helper, atCatcher, "Railgun Catcher", "listen", "stopListening", "getLoad");
+            // A Catcher is not a gun: only the Cargo Railgun is offered what needs a gun, as the dispatch program tells them apart by it.
+            forbidMethods(helper, atCatcher, "Railgun Catcher", "fire", "canFire", "getRange", "getTarget");
+            requireMethods(helper, atGun, "Cargo Railgun", "canFire", "getRange", "getTarget");
             TestComputer byGun = new TestComputer("left");
             TestComputer byCatcher = new TestComputer("void_reclaimer:railgun_1");
             TestComputer silent = new TestComputer("right");
