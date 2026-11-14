@@ -56,6 +56,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "asteroid_tug", ModItems.ASTEROID_TUG.get(), 1, DustCost.of(50, 40, 10, 60), 60,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "uplink_seat", ModItems.UPLINK_SEAT.get(), 1, DustCost.of(40, 30, 20, 40), 60,
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), 90,
@@ -106,6 +108,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.TOOLS, Milestones.FIRST_DUST);
         // Placeholder price: the small starter station core, a fraction of the Station Core's.
         replicator(output, "station_anchor", ModItems.STATION_ANCHOR.get(), 1, DustCost.of(30, 20, 10, 20), 60,
+                ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        // Placeholder price and milestone: a small station block like the Sky Sensor, opened a step later with the first station.
+        replicator(output, "vessel_sensor", ModItems.VESSEL_SENSOR.get(), 1, DustCost.of(30, 20, 10, 20), 50,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicatorNamingKeys(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), DustCost.of(15, 5, 0, 0), 20,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE, "key.void_reclaimer.recall");

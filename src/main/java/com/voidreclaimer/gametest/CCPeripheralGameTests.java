@@ -1289,6 +1289,22 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theAsteroidTugIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(60_968, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.AsteroidTugPeripheral();
+            var tug = place(level, pos, ModBlocks.ASTEROID_TUG.get(), com.voidreclaimer.asteroid.AsteroidTugBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Asteroid Tug", "isHolding", "isHeldFast", "getHeldBlocks", "getStatus", "grab", "release");
+            helper.assertTrue(!lua.isHolding(tug) && !lua.isHeldFast(tug) && lua.getHeldBlocks(tug) == 0 && "idle".equals(lua.getStatus(tug)), "a fresh tug reads wrongly");
+            helper.assertTrue("not_on_ship".equals(lua.grab(tug)), "grabbing in the world: " + lua.getStatus(tug));
+            helper.assertTrue("empty".equals(lua.release(tug)), "letting go of nothing: " + lua.getStatus(tug));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theStationCoreIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_700, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {

@@ -30,6 +30,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.STATION_CORE.get());
         dropSelf(ModBlocks.STATION_ANCHOR.get());
         dropSelf(ModBlocks.DOCKING_CLAMP.get());
+        dropSelf(ModBlocks.ASTEROID_TUG.get());
         dropSelf(ModBlocks.GRAVITY_GENERATOR.get());
         dropSelf(ModBlocks.ARTIFICIAL_MASS.get());
         dropSelf(ModBlocks.UPLINK_SEAT.get());
@@ -70,6 +71,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELIC_LOCKER.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
         dropSelf(ModBlocks.TERRAFORMING_SPIRE.get());
+        dropSelf(ModBlocks.VESSEL_SENSOR.get());
         dropSelf(ModBlocks.TETHER_ANCHOR.get());
         dropSelf(ModBlocks.SKY_SENSOR.get());
         dropSelf(ModBlocks.SURVEY_SCANNER.get());

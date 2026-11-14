@@ -122,6 +122,11 @@ public final class ModBlocks {
             com.voidreclaimer.station.DockingClampBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
 
+    /** Built into a ship, grabs the rock its face touches while powered, and tows it. */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidTugBlock> ASTEROID_TUG = BLOCKS.registerBlock("asteroid_tug",
+            com.voidreclaimer.asteroid.AsteroidTugBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
+
     /** Where a player leaves the main body to run a shell. */
     public static final DeferredBlock<com.voidreclaimer.link.UplinkSeatBlock> UPLINK_SEAT = BLOCKS.registerBlock("uplink_seat",
             com.voidreclaimer.link.UplinkSeatBlock::new,
@@ -221,6 +226,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.display.HoloProjectorBlock> HOLO_PROJECTOR = BLOCKS.registerBlock("holo_projector",
             com.voidreclaimer.display.HoloProjectorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 5));
+
+    /** Lists the vessels in reach, nearest first, for a CC: Tweaked computer: name, place, speed, size. Plain block, no power. */
+    public static final DeferredBlock<Block> VESSEL_SENSOR = BLOCKS.registerSimpleBlock("vessel_sensor",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
 
     /** Leash point and recall target for the AI. */
     public static final DeferredBlock<TetherAnchorBlock> TETHER_ANCHOR = BLOCKS.registerBlock("tether_anchor", TetherAnchorBlock::new,

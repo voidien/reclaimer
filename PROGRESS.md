@@ -291,6 +291,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - Should a ship's own helper drones ride with the ship, so a drone working on one ship needs no chase and no speed limit? (the reviewer's idea; a design call.)
 - **An entity type tag to spare a mob from G-force harm** (`#void_reclaimer:spared_g_force`: a boss, a pack's mob), data-first beside the event that can already cancel it.
 - **A drone's dampener:** a helper drone upgrade (or a station's) that softens its G-force, once ships fling drones in the game.
+- Goggles lines for the tug (holding, blocks, held fast), as the clamp has.
+- A HUD mark on the rock a tug's face would grab, the way the Docking layer marks a clamp.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -376,6 +378,14 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **Click rewind's four PRs go in the plan's order** (drill and hand first, then nanites, ghost prints aboard ships, fragments). Change: ghost prints first, since they are a bug today. Running page row `n1113y-rewind-order`.
 - **The server takes the client's aim only for a block aboard a ship** (the default; Running page row `n1113z-aim-ships-only`). A block in the world goes by the server's own look, as before: there it is right, and taking the client's word for it would let a client build against a face its server can't see. The other way: take it for any block in reach, which would also cover a laggy click on the world's blocks.
 - **Only broken-off pieces split again** (Running row `n1113z-fragments-only`): asteroid rock aboard any other ship (a ship a player built of it) never splits. Small asteroids drifting as ships, on the list, would be a later call.
+- **How often each kind comes: 70 small, 25 medium, 5 large in 100** (Running row `n1113z-bh-weights`). The plan says "most of them", "some" and "very rare"; the weights are data, so a pack or a later change moves them.
+- **Height: within 200 blocks above or below spawn's** (Running row `n1113z-bh-height`), so one is met flying level; config `blackHoles.heightRange`.
+- **At least a tenth of a region in from its edges** (Running row `n1113z-bh-margin`): 2,000 blocks, so two pulls never overlap.
+- **A level's row keeps the kind a black hole was when the row was written** (Running row `n1113z-bh-kind-kept`): a pack or update that changes the weights moves only black holes nobody has changed yet. Today only `debug blackhole mass` writes a row; Phase 2's growth and Phase 6's mining will, and Phase 2 could also write one when a body first comes within reach, so the black holes players have met never change.
+- **A Sable fixed joint, not a merge into the ship's plot.** The Docking Clamp moves a visitor's blocks into the station, which needs the two level and square; a tug grabbing a rock of the world (never turned) would need the ship square to the world. Default: a joint, any angle. Row `n1113z-tug-joint` on the Running page.
+- **A rock already a ship is taken only if it is a broken-off piece or a towed rock.** Default: yes, so a tug can't tow a station built onto a rock. Row `n1113z-tug-loose-rocks`.
+- **Recipe price and milestone** (Starship, 50 / 40 / 10 / 60). Row `n1113z-tug-price`.
+- **A player in creative can't mine a held rock either.** Default: the rule holds for every player, the same as for the drill. Row `n1113z-tug-creative` on the Running page.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5689,6 +5699,124 @@ The last PR of click rewind on fast ships (`docs/design/plans.md`, "Click rewind
 ## Known issues
 - **A slab can wedge in the pit of a piece that spins across the pit's way out.** The slab goes straight while the pit turns with its rock, so it presses on a wall, and the slab fits its pit with no room to spare: in the first version of the test (20 degrees a second about up, the pit facing south) the slab stopped 0.4 blocks out and stayed there. Drilled again, it breaks off further. A spin about the pit's own axis, or none, leaves cleanly (the test). A fix, if wanted: cut the slab one block narrower than its pit, so it has room to slide out at a slant.
 - The first run's "Body has been removed" was the test's own doing: the rock drifted 8 blocks a second for nine seconds, out of the area the test keeps loaded. The check now runs a second after the split.
+
+## 2026-11-13: Black holes, Phase 1, PR 1: the kinds registry (`api.blackhole.BlackHoleKind`)
+The first PR of black holes (`docs/design/plans.md`, "Black holes and the Matter Extractor"; the owner's order of 2026-11-13: after click rewind). Data and registry only: nothing places a black hole yet.
+
+- **`void_reclaimer:black_hole_kind`**, a synced datapack registry (synced, so the look in Phase 4 can read a kind's size on the client): `radius` (the edge, in blocks), `weight` (how often a placed one is this kind; 0 never places it), `pull` (a share of the usual pull for the size: at 1 a starter Drone just escapes at three radii, the owner's starting numbers), and in edge radii `inner_band` (2), `working_band` (10) and `reach` (20). Bands out of order are refused when the pack loads.
+- **Built in** (`blackhole/BuiltinBlackHoles`, through datagen): `small` (radius 8, weight 70), `medium` (24, 25), `large` (64, 5).
+- Yield (a loot table per kind) comes with the Matter Extractor in Phase 6, as an optional field, so packs written now stay valid.
+- Tests: GameTest `BlackHoleGameTests.blackHoleKindsLoadFromData` (the shipped kinds, and the test pack's `void_reclaimer_test:test_hole` with every field set); unit test `BlackHoleKindCodecTest` (a bare kind's defaults, bands out of order refused, the shipped kinds grow in size and rarity).
+- **Fault checks (3 of 3 caught, `tools/fault.py`):** the generated `small.json` given radius 9 ("the shipped kind void_reclaimer:small loaded as ... radius=9.0"); the codec's `working_band` key renamed ("the test pack's kind loaded as ... workingBand=10.0", the default in place of the pack's 6); the band check dropped (`BlackHoleKindCodecTest.bandsOutOfOrderAreRefused`).
+- Docs: `docs/design/extension-points.md` (the registry's row), `docs/design/structure.md` (`blackhole/`), `docs/design/plans.md` (Phase 1's first part built).
+
+## Known issues
+- None.
+
+## CC item 12, the Survey Scanner: a block that lists the ore in reach to a computer (2026-11-13)
+The CC track's Survey Scanner: a plain block (the `new-block` skill) whose peripheral is the Ore Prospector's reading as a list, so a scanner plus Drilling Turtles and Prospecting Turtles make a full mining loop.
+
+- **`SURVEY_SCANNER`** (new block and item, no block entity, no power, like the Sky Sensor): registered, in the creative tab, a cube with a placeholder texture (the Tether Anchor hue-shifted to a lime ring), loot `dropSelf`, mineable with a pickaxe, `#void_reclaimer:salvageable`, a Replicator recipe (placeholder price 40/30/20/30 dust, milestone Expansion, as the Ore Prospector module), lang name and description (datagen).
+- **`compat/cc/SurveyScannerPeripheral`** (new, type `void_reclaimer:survey_scanner`): `scan()` (main thread: `{ x, y, z, block, distance }` tables built by `ProspectorReadings`, offsets in world axes from the scanner, a scanner on a vessel scanning from the vessel's place in the world), `getRange()` and `getLimit()`. Attached through the block capability in `CCCompat`.
+- **`OreProspector.survey(level, from, range, limit)`** (new): every `#void_reclaimer:prospected` block in reach nearest first, up to `limit`. A bounded max-heap keeps the nearest `limit`; sections are visited nearest first and the visit stops at the first section lying no nearer than the farthest kept, so a long list in a small cluster opens few sections. The module's own `scan` is untouched.
+- **Config:** `surveyLimit` (64, 1 to 512) in the asteroid group beside `prospectorRange`.
+- Tests: `CCSurveyScannerGameTests.aSurveyScannerListsEveryOreInReachNearestFirst` (the peripheral through CC's capability, four ore blocks of three kinds, two of the same kind both listed, plain rock not listed, the order and offsets and distances, the limit keeping the nearest, the range cutting, and a mined ore gone).
+- Fault checks (`tools/fault.py`, 4 of 4 caught by `CCSurveyScannerGameTests`): the survey keeping the farthest ore instead of the nearest, the range cut loosened, the capability registering the Sky Sensor's peripheral in the scanner's place, and `getLimit` returning 1.
+- Docs: `docs/CC_PERIPHERALS.md` ("Survey Scanner"), the item's line in `docs/design/ships-and-stations.md`, `docs/art/ASSETS.md` and `assets.csv` (the placeholder texture).
+
+### Decisions pending (for the owner; defaults taken alone)
+- **The scanner lists every ore block, not the nearest of each kind** (the module and the Prospecting Turtle mark one a kind). A mining loop needs the next block to dig, and a list of 64 from the nearest outward gives it. The other way: the same marks as the module, or a scan for one named ore.
+- **No power and no cooldown**, like the Sky Sensor and the turtle's prospector. A script scanning in a loop reads the real blocks each time (one call a tick at most, as every CC call). The other way: an energy cost per scan, or a cooldown of a few seconds.
+- **Reach is the body prospector's** (`prospectorRange`, 128, no Mind's Eye doubling) and the list is capped by the new config `surveyLimit` (64). The other way: its own range.
+- **Price and milestone are placeholders** (40/30/20/30 dust, Expansion): the Ore Prospector module's price and milestone. The other way: a milestone of its own, or dearer, so the module comes first.
+- **The texture is a placeholder** (the Tether Anchor hue-shifted).
+
+## 2026-11-13: Black holes, Phase 1, PR 2: where they lie, their saved mass and `debug blackhole` (`BlackHoleField`, `BlackHoles`)
+The rest of black holes Phase 1 (`docs/design/plans.md`, "Black holes and the Matter Extractor"). Nothing pulls, draws or ends a body yet: that is Phase 2 on.
+
+- **Where they lie** (`blackhole/BlackHoleField`, pure, like `relic/RelicField`): deep space is cut into regions of `blackHoles.region` (20,000) blocks, each holding one black hole, from the world seed alone: at least a tenth of a region in from its edges, so two pulls never meet (the largest reaches 1,280 blocks), within `blackHoles.heightRange` (200) of spawn's height, and none within `blackHoles.clearance` (5,000) of spawn across the plane. Its kind is picked by the kinds' weights, in id order, so the order a pack lists them changes nothing, and a kind of weight 0 is never placed. Only deep space with our generator has them (`blackHoles.enabled`).
+- **What a level keeps** (`blackhole/BlackHoles`, saved data `void_reclaimer_black_holes`): a row per black hole that has changed, with its mass against its kind's (1 when found; it will grow from what falls in and shrink as it is mined) and the kind it was when the row was written. The mass sizes its edge, and from that its pull (the owner's GM = 12 x (3 r) squared, times the kind's `pull`) and reach. A row keeps its kind, so a pack that changes the weights later doesn't turn a black hole someone has found into another; a row of a kind that is gone is kept and shows no black hole.
+- **`debug blackhole`** (`debug/BlackHoleDebug`): the nearest, with its kind, place, region, distance, edge, mass, pull and reach; `list <range>`; `goto` (24 edge radii out, past its reach); `mass <mass>`.
+- Tests: GameTests `BlackHoleGameTests.blackHolesLieWhereTheSeedSays` and `aBlackHoleKeepsItsMassAndItsKind`; unit tests `BlackHoleFieldTest` (same seed same places whatever order the kinds come in, well inside the region and off spawn, kinds by weight and weight 0 never, the nearest search against a full list) and `BlackHoleRowsTest` (rows round-trip, a gone mod's kind included; a bare kind is ours).
+- **Fault checks (5 of 5 caught, `tools/fault.py`):** the weighted pick taking 1 off per kind in place of its weight ("small came 0.98"); the clearance check gone (a field with a clearance past its region placed a black hole in spawn's region); the nearest search stopping at the first ring with a black hole ("from -61000.0, -61000.0": a nearer one in the next ring; the test looks from a grid of points so one near a region's corner is among them); the rows not saved (`BlackHoleRowsTest`); `of()` taking the seed's kind over the row's ("the saved kind didn't win"). Leaving kinds of weight 0 in the pick list was tried in thought and proves nothing: the pick never lands on a weight of 0, so the filter only keeps the list short.
+- Config: `blackHoles.clearance` shares its name with `relics.clearance`, so the config screen's shared name for the two has no tooltip and NeoForge shows each option's own comment (`datagen/ConfigNames`).
+- Docs: `docs/design/plans.md` (Phase 1 built), `docs/design/structure.md`, `docs/debug-commands.md`.
+
+## Known issues
+- None.
+
+## CC item 10, the Vessel Sensor: a radar block that lists the vessels in reach to a computer (2026-11-13)
+The CC track's vessel sensor: a plain block (the `new-block` skill) whose peripheral lists the vessels around it, what formations, automatic docking and collision avoidance scripts need.
+
+- **`VESSEL_SENSOR`** (new block and item, no block entity, no power, like the Sky Sensor): registered, in the creative tab, a cube with a placeholder texture (the Tether Anchor hue-shifted to an orange-red ring), loot `dropSelf`, mineable with a pickaxe, `#void_reclaimer:salvageable`, a Replicator recipe (placeholder price 30/20/10/20 dust, milestone First Structure), lang name and description (datagen).
+- **`compat/cc/VesselSensorPeripheral`** (new, type `void_reclaimer:vessel_sensor`): `scan()` (main thread) lists every vessel of the dimension within `getRange()` of the sensor, as tables built by **`compat/cc/VesselReadings`** (no CC or Sable class, so it is unit tested): `id`, `name`, `x`, `y`, `z` (offset from the sensor to the vessel's position, world axes), `vx`, `vy`, `vz`, `speed` (blocks a second), `distance`, `sizeX`, `sizeY`, `sizeZ` (the bounding box in world axes) and `mass`; nearest first, ties by id. The vessel the sensor is built into is left out and the sensor reads from that vessel's place in the world (`Ships.worldCentre`); a sensor in a vessel's plot with no vessel reads nothing. A vessel with no physics body yet reads zero velocity. `getRange()` is the config.
+- **Config:** `vesselSensorRange` (512, 16 to 8192) in the `sensor` group, whose comment now names both sensors.
+- Tests: `VesselReadingsTest` (unit: the offsets, speed, size and mass, the range and the order, the tie and the empty name) and `CCVesselSensorGameTests.aVesselSensorListsTheVesselsAroundItNearestFirst` (three real Sable decks, the sensor found through CC's capability, the three listed nearest first at the offsets Sable gives, and a sensor aboard one of the decks leaving that deck out).
+- Fault checks (`tools/fault.py`, 6 of 6 caught): the sensor listing its own vessel (`ship != own` always true), the sort reversed, the offset taken from the contact to the sensor (both `CCVesselSensorGameTests`), the capability registering the Sky Sensor's peripheral in its place (the same test), the range cut loosened and the speed taken as its square (`VesselReadingsTest`).
+- Docs: `docs/CC_PERIPHERALS.md` ("Vessel Sensor"), the item's line in `docs/design/ships-and-stations.md`, `docs/art/ASSETS.md` and `assets.csv` (the placeholder texture), `docs/recipes.md` (the generated table).
+
+### Decisions pending (for the owner; defaults taken alone)
+- **No `docked` field.** A docked vessel is merged into the station's body (`ShipDockedEvent`), so the sensor lists the station and never a docked vessel apart; the Docking Clamp's peripheral says what is docked. The other way: a `stationId` or `docked` flag found by asking the clamps.
+- **It lists every vessel in range, with no line-of-sight, power or cooldown**, and no Dust Sensor-style pulse. The item's text says "radar", so the other way is a pulse with an energy cost; this reads the real poses, which a script could also read from the world, so a free read costs the game nothing.
+- **Range 512 blocks** (`vesselSensorRange`) is a placeholder, between the Dust Sensor's hum (512) and its pulse (2048).
+- **Price and milestone are placeholders** (30/20/10/20 dust, First Structure). The other way: a milestone of its own, or one that follows the Docking Clamp's.
+- **The texture is a placeholder** (the Tether Anchor hue-shifted).
+- **Not done here:** the Holo Projector showing the contacts (`setShip` and `setMap`), and a `listen()` event for a vessel coming into range. Both are their own steps.
+
+## 2026-11-13: Asteroid tug, PR 1: the Asteroid Tug grabs a rock and holds it fast (`AsteroidTugBlockEntity`, `RockFill`)
+**Finished.** The owner's answers on the tug (2026-11-02): the ship block first, and you tow; a rock becomes a Sable ship when it grabs on, up to about 500 blocks. Black holes Phase 1 came first by the owner's order of 2026-11-13; this is the next item.
+
+- **The Asteroid Tug** (`asteroid/AsteroidTugBlock`, `AsteroidTugBlockEntity`): a ship block with a face, like the Docking Clamp. Powered, on sneak-use or from a computer it grabs the rock its face touches; unpowered (if power grabbed it), on sneak-use again or from a computer it lets go.
+  - **A rock of the world** touching the face (the middle of the cell in front of the face, in the world) is taken whole: every block of `void_reclaimer:asteroid_blocks` joined to it face to face (`asteroid/RockFill`, pure, `RockFillTest`), up to `asteroids.tugMostBlocks` (500, new config). It becomes a ship named `void_reclaimer:towed_rock`. A rock with more blocks stays as it is ("too big").
+  - **A rock already a ship**, one that broke off (`void_reclaimer:rock_fragment`) or one a tug let go, is taken as it is, if it has no more blocks than that. Any other ship's rock (a station built onto a rock) is not.
+  - **Held by a Sable fixed joint** (`PhysicsPipeline.addConstraint` with `FixedConstraintConfiguration`) at the middle of the tug's front cell, the two turned as they are, with contacts between them off. The tug's ship carries the rock and feels its mass.
+  - **Over a load:** the joint is not saved. The tug keeps the rock's ship id (`rock_ship`) and makes the joint again once both are loaded, if the rock still touches its face; if not, it has "lost" it.
+  - **Let go,** the rock stays a ship, moving as it was. A tug that is broken lets go.
+- **CC:** `AsteroidTugPeripheral` (`isHolding`, `isHeldFast`, `getHeldBlocks`, `getStatus`, `grab`, `release`), in `docs/CC_PERIPHERALS.md`.
+- **Recipe:** Replicator, blocks, Starship milestone, 50 / 40 / 10 / 60 dust, 60 s (a placeholder price, a little over the Docking Clamp's).
+- **Placeholder textures:** `block/asteroid_tug_face`, `_side`, `_back` (the Docking Clamp's, rust-tinted), in `docs/art/ASSETS.md`.
+- **Tests:** GameTests `AsteroidTugGameTests.aTugHoldsARockFastAndLetsItGo` and `aTurnedShipHoldsARockAsItLay` (a ship turned a quarter turn grabs a rock: it neither jumps nor turns, so the joint's anchors and turn are right); `CCPeripheralGameTests.theAsteroidTugIsAPeripheral`; unit `RockFillTest` (4). The block is listed in `docs/ponder-catalog.md`.
+- **Fault checks (`tools/fault.py`, 4 of 4 caught):** no joint made at the grab ("no joint holds the rock"); no too-big refusal ("a rock of 27 blocks, past a most of 26: HOLDING"); the joint made unturned ("1.720 blocks and 90.0 degrees from how it lay"); RockFill never looking up (`RockFillTest`, 2 failed).
+
+**Known issues.**
+- No mining while towed is not built yet: a held rock can still be drilled. Next PR.
+- No event at the grab yet (`CLAUDE.md`, "Extensibility" 4): next PR, with the mining rule.
+- A held rock whose ship is gone for good (removed by a command) keeps the tug holding until it is let go by hand.
+- The rock is held where it touched, so a rock grabbed off centre turns the ship's centre of mass off its thrusters' line: the ship yaws as it pushes. That is the physics of a tow; the Helm's autopilot is not told of the rock.
+
+## CC item 13, step 2: the `survey` and `vessels` programs (2026-11-13)
+Two programs in CC: Tweaked's ROM, beside `dock`, that put the new Survey Scanner, the Prospecting Turtle and the Vessel Sensor to use the moment a computer stands beside one, and that a player can copy to start their own.
+
+- **`data/computercraft/lua/rom/programs/survey.lua`** (new, with `help/survey.txt`): finds a `void_reclaimer:survey_scanner`, or else a turtle's `void_reclaimer:ore_prospector`, by type (so a wired modem works), calls `scan()` and `getRange()` and prints a table `block x y z away`, nearest first, paged. An optional word keeps only the blocks with it in their name (a plain find, no patterns). With no peripheral it says what to do; with nothing in reach it says `0 of 0`.
+- **`.../programs/vessels.lua`** (new, with `help/vessels.txt`): finds a `void_reclaimer:vessel_sensor`, calls `scan()` and `getRange()` and prints one line a contact: name (or id), distance, offset, speed and mass.
+- Tests: `ShippedProgramsTest` (unit, reads each program beside the Java it talks to, as `DockProgramTest` does: both programs and helps exist, the peripheral types they look for are the real ones, every function they call is a `@LuaFunction` of the scanner **and** of the turtle's prospector, every table key they read is one the readings put), and `CCProgramGameTests.theSurveyAndVesselsProgramsAreInTheRom` (CC's own ROM mount has both programs and both helps).
+- The programs' own paths were run in Lua 5.1 against a mock peripheral (`reclaimer-scratch/luamock/run.lua`: a scanner with three marks, with and without a word, none in reach, no peripheral; a sensor with a named and an unnamed contact, none, no peripheral); the output read as intended.
+- **Fault checks (`tools/fault.py`, all caught):** `survey.lua` reading `mark.away` for `mark.distance` (the table-keys test names it); `scanner.getReach()` for `scanner.getRange()` (the function-names test); `vessels.lua` looking for `void_reclaimer:vessel_scanner` (the type test); `contact.pace` for `contact.speed` (the keys test). The ROM test was seen to fail with `help/vessels.txt` moved away ("no help page for vessels in the ROM").
+- Docs: `docs/CC_PERIPHERALS.md` ("The `survey` and `vessels` programs"), item 13 in `docs/design/ships-and-stations.md`.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **Two plain programs, not the `vr` library and its `vr status` command** the item lists. A library with no program using it yet is a guess at its shape; these two show what scripts do with the new peripherals, and the library can be cut out of them when a third program wants the same lines. The other way: write `vr` first and make these `vr survey` and `vr vessels`.
+- **`survey` prints text only.** No turtle-walking `mine` program yet: a turtle has no position of its own (it needs a GPS or its own dead reckoning), so a loop from "ore at +3 −2 +5" to a dug block is its own step.
+
+## 2026-11-13: Asteroid tug, PR 2: a towed rock can't be mined, and the tug tells of its grabs (`TowedRocks`, `RockTowEvent`)
+**Finished.** The owner's answers on the tug (2026-11-02) said no mining while towed. That rule is built here, along with the grab event `CLAUDE.md` asks for ("Extensibility" 4).
+
+- **No mining while towed** (`asteroid/TowedRocks`): the rocks loaded tugs hold now, by their ships' ids, with the tugs holding each (two tugs may hold one rock). A tug adds its rock as it grabs it and as it loads holding one. It takes the rock off as it lets go, loses it, is broken or unloads. The list is not saved: tugs fill it again as they load, so a rock whose tug is not loaded can be mined, and a rock is never stuck "towed" by a tug that is gone.
+  - A `BreakEvent` at `HIGH` priority, before the drill's own rules (`Drilling`), keeps every block of a held rock. That stops a body's drill, laser or Matter Harvester, a deployer (Create 6.0.10 posts the event through `CommonHooks.fireBlockBreak`) and a turtle (CC: Tweaked 1.120.2 digs through `ServerPlayerGameMode.destroyBlock`, which posts it); both read in their bytecode. The player reads "A towed rock can't be mined. Let it go first." in the action bar; a fake player reads nothing.
+  - Create's drills break with no player and fire no `BreakEvent`, so `CreateBlockBreakMixin` (`BlockHelper.destroyBlockAs`, at its head) keeps them off a held rock too.
+  - Helper drones and drills placed in the world need nothing: they scan the world's blocks only, never a ship's plot. Ramming (`BodyCrash`) is not mining and is left alone.
+- **`RockTowEvent`** (`api.event`), in `docs/design/extension-points.md`:
+  - `Grab` is cancelable and fires before anything moves, after the tug found and counted the rock. It carries the rock's ship (null for rock of the world), the block the face touches and the block count. Cancelled, the rock stays as it is and the tug reads `refused` (new status, also to a computer).
+  - `LetGo` fires after a let-go by hand, redstone, a computer or a broken tug (`isLost()` false), or a rock lost after a load (`isLost()` true).
+  - Both carry the tug's block in its ship's plot and its ship (`RockTowEvent.NO_SHIP` when that ship is gone).
+- **Tests:** GameTests `AsteroidTugGameTests.aTowedRockCantBeMinedTillLetGo` (a test player with a drill can't break a held block, nor a Create drill's `destroyBlockAs`; after the let-go the same break goes through) and `aTugTellsOfItsGrabsAndAListenerCanRefuseOne` (a tug on a ship named `vr_test_refuse_tow` reads `refused` and the rock stays world blocks; renamed, it grabs, lets go and grabs the loose rock again, 27 blocks, with four events in order). The test listener (`TestEventListeners`) acts only on ships named `vr_test_*`.
+- **Warm runs:** `TowedRocks` clears its list on the server's stop, so it is in `WarmRuns.SESSION_STATE` (`WarmRunsTest` asks every such class to be).
+- **Fault checks (`tools/fault.py`, 4 of 4 caught):** the `BreakEvent` not cancelled ("a body's drill mined a towed rock"); the mixin not cancelling ("a Create drill mined a towed rock"); a cancelled `Grab` ignored ("a refused grab: HOLDING"); the grab not listing the rock as towed ("the held rock's block ... doesn't read as towed").
+
+**Known issues.**
+- A player in creative is kept from breaking a held rock too: the `BreakEvent` cancel doesn't ask about game modes.
+- No test digs a held rock with a turtle; the bytecode says it posts the event.
+- Fire, explosions and other blocks breaking on their own are not mining and are left alone.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

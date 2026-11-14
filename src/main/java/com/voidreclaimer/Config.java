@@ -142,6 +142,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue PULSE_COOLDOWN_SECONDS;
     public static final ModConfigSpec.DoubleValue PULSE_RANGE;
     public static final ModConfigSpec.DoubleValue HUM_RANGE;
+    public static final ModConfigSpec.IntValue VESSEL_SENSOR_RANGE;
     public static final ModConfigSpec.BooleanValue STARTER_DUST_ENABLED;
     public static final ModConfigSpec.DoubleValue STARTER_METALLIC;
     public static final ModConfigSpec.DoubleValue STARTER_SILICATE;
@@ -280,12 +281,17 @@ public final class Config {
     public static final ModConfigSpec.IntValue ASTEROID_FRACTURE_HOLES;
     public static final ModConfigSpec.IntValue ASTEROID_PIECE_BLOCKS;
     public static final ModConfigSpec.IntValue ASTEROID_MOST_PIECES;
+    public static final ModConfigSpec.IntValue TUG_MOST_BLOCKS;
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.DoubleValue MACHINE_ORE_SHARE;
     public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
     public static final ModConfigSpec.IntValue SURVEY_LIMIT;
+    public static final ModConfigSpec.BooleanValue BLACK_HOLES;
+    public static final ModConfigSpec.IntValue BLACK_HOLE_REGION;
+    public static final ModConfigSpec.DoubleValue BLACK_HOLE_CLEARANCE;
+    public static final ModConfigSpec.IntValue BLACK_HOLE_HEIGHT_RANGE;
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
@@ -673,11 +679,12 @@ public final class Config {
                 .define("acidDrizzle", true);
         BUILDER.pop();
 
-        BUILDER.comment("Dust Sensor.").push("sensor");
+        BUILDER.comment("Dust Sensor and Vessel Sensor.").push("sensor");
         PULSE_ENERGY_COST = BUILDER.comment("Energy per sensor pulse.").defineInRange("pulseEnergyCost", 5.0, 0.0, 1000.0);
         PULSE_COOLDOWN_SECONDS = BUILDER.comment("Seconds between pulses.").defineInRange("pulseCooldown", 10, 0, 600);
         PULSE_RANGE = BUILDER.comment("How far a pulse can detect a cloud, in blocks.").defineInRange("pulseRange", 2048.0, 64.0, 16384.0);
         HUM_RANGE = BUILDER.comment("Range of the directional hum, in blocks from a cloud's edge.").defineInRange("humRange", 512.0, 16.0, 4096.0);
+        VESSEL_SENSOR_RANGE = BUILDER.comment("How far a Vessel Sensor block reaches, in blocks: the vessels it lists to a computer.").defineInRange("vesselSensorRange", 512, 16, 8192);
         BUILDER.pop();
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");
@@ -893,6 +900,8 @@ public final class Config {
         ASTEROID_FRACTURE_HOLES = BUILDER.comment("Blocks drilled within a 32-block cube before a piece breaks off.").defineInRange("fractureHoles", 48, 1, 100_000);
         ASTEROID_PIECE_BLOCKS = BUILDER.comment("The most blocks in a piece that breaks off.").defineInRange("pieceBlocks", 48, 8, 4096);
         ASTEROID_MOST_PIECES = BUILDER.comment("The most loose pieces in a level at once: past this rocks stop splitting, so vessels stay few.").defineInRange("mostPieces", 12, 0, 1024);
+        // The owner's answer of 2026-11-02: "up to about 500 blocks, then test bigger".
+        TUG_MOST_BLOCKS = BUILDER.comment("The most blocks of rock an Asteroid Tug can grab: a bigger rock stays where it is.").defineInRange("tugMostBlocks", 500, 1, 100_000);
         DRILL_ENERGY = BUILDER.comment("Energy per asteroid block broken by either tool.").defineInRange("drillEnergy", 0.5, 0.0, 100.0);
         DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block by the Mechanical Drill, of the block's own kind.")
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
@@ -926,6 +935,13 @@ public final class Config {
         PROBE_STRESS = BUILDER.comment("Stress a launcher takes on its shaft, per RPM.").defineInRange("stress", 32.0, 0.0, 1_024.0);
         PROBE_UNFOLD_SECONDS = BUILDER.comment("How long a capsule takes to open.").defineInRange("unfoldSeconds", 3, 0, 600);
         PROBE_LOAD_SECONDS = BUILDER.comment("How long a probe keeps its chunk loaded after it opens, to link in.").defineInRange("loadSeconds", 60, 0, 3_600);
+        BUILDER.pop();
+
+        BUILDER.comment("Black holes in deep space. They lie where the world seed says, so changing these moves every one, found or not.").push("blackHoles");
+        BLACK_HOLES = BUILDER.comment("Whether deep space has black holes.").define("enabled", true);
+        BLACK_HOLE_REGION = BUILDER.comment("The square that holds one black hole, in blocks.").defineInRange("region", 20_000, 4_000, 1_000_000);
+        BLACK_HOLE_CLEARANCE = BUILDER.comment("No black hole lies this near spawn, across the plane, in blocks.").defineInRange("clearance", 5_000.0, 0.0, 1_000_000.0);
+        BLACK_HOLE_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a black hole lies, in blocks.").defineInRange("heightRange", 200, 0, 1_500);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");

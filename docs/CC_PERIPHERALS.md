@@ -228,6 +228,9 @@ end
 ### The `dock` program
 Every computer has `dock` in its ROM (`/rom/programs/dock.lua`; `help dock` explains it). Run on a computer aboard a vessel, beside the Helm or on a wired modem, with nobody at the Helm, it gives `approachDock()`, shows once a second how far out the vessel is and what the clamp waits for, and says in words how the command ended. Ctrl+T stops it with `clearAutopilot()`: the Helm stops the drift, then does what `getOnScriptLoss()` says once `getScriptTimeout()` passes. It speaks for the Helm with `setDampener(true)`, and only while `hasControl()`, so it never takes the Helm back from a pilot or another computer. Docking starts the computer again, so the program ends there; `dock` again says where the vessel is docked. To make your own from it, `copy /rom/programs/dock.lua mydock.lua`: the ROM is read-only.
 
+### The `survey` and `vessels` programs
+Every computer has these in its ROM too (`/rom/programs/survey.lua` and `vessels.lua`; `help survey` and `help vessels`). **`survey [word]`** runs beside a Survey Scanner (or on a turtle that carries an Ore Prospector) and lists what `scan()` returns, nearest first, as `block x y z away` (offsets are blocks east, up and south of the scanner; a word keeps only the blocks with it in their name: `survey iron`). **`vessels`** runs beside a Vessel Sensor and lists each contact: its name (or id), how far away, where it lies, its speed in blocks a second and its mass. Both page their output with `textutils.pagedPrint`, find their peripheral by type (so a wired modem works), and print what is missing instead of failing. `ShippedProgramsTest` reads them against the peripherals' sources, so a renamed function or table key breaks the build; `CCProgramGameTests.theSurveyAndVesselsProgramsAreInTheRom` checks CC mounts them.
+
 ## Station Core (`StationPeripheral`)
 What a player can do at the core by hand.
 
@@ -266,6 +269,25 @@ What a player can do at the anchor by hand.
 | `list()` | what its chest holds: slot number to `{ name, count }`, empty slots left out. A slot past `getChestSize()` can still hold something from when the station was bigger |
 | `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
+
+## Asteroid Tug (`AsteroidTugPeripheral`)
+What sneak-use and redstone do.
+
+| Function | Returns |
+|---|---|
+| `isHolding()` | whether the tug holds a rock |
+| `isHeldFast()` | whether the held rock is held fast now: `false` while the rock is not loaded, until the tug holds it again |
+| `getHeldBlocks()` | how many blocks the held rock had when grabbed, or `0` |
+| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `empty`, `lost`, `failed` |
+| `grab()` | grabs the rock touching the tug's face, up to `asteroids.tugMostBlocks` blocks; returns the status |
+| `release()` | lets the held rock go, drifting as it was; returns the status |
+
+```lua
+-- Grabs whatever rock the tug touches, and says how big it was.
+local tug = peripheral.find("void_reclaimer:asteroid_tug")
+local status = tug.grab()
+print(status == "holding" and ("Holding " .. tug.getHeldBlocks() .. " blocks") or status)
+```
 
 ## Docking Clamp (`DockingClampPeripheral`)
 What sneak-use and redstone do.
@@ -651,6 +673,24 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `unpin()` | back to the nearest block of the kind |
 | `getPin()` | `x, y, z`: the offset the readout is pinned to, or nil |
 | `getSize()` | `8, 48`: how many lines and characters fit |
+
+## Vessel Sensor (`VesselSensorPeripheral`)
+A block with no power and no setup: the CC track's item 10, a radar for vessels. It has no block entity, so CC finds it through the block
+capability, as with the Sky Sensor. Read-only. It lists the vessels of its dimension within `getRange()` blocks, nearest first. The vessel the
+sensor is built into is left out, and a sensor on a vessel reads from the vessel's place in the world. A vessel that has docked is part of the
+station it docked with and no longer a vessel of its own, so the sensor lists the station; a Docking Clamp's own peripheral tells what is docked.
+
+| Function | Returns |
+|---|---|
+| `scan()` | the vessels in reach, nearest first, as a list of `{ id, name, x, y, z, vx, vy, vz, speed, distance, sizeX, sizeY, sizeZ, mass }`: `id` is Sable's id for the vessel and `name` its name (empty with none); `x`, `y`, `z` are blocks from the sensor to the vessel's position (x east, y up, z south); `vx`, `vy`, `vz` and `speed` are blocks a second in the same axes; `sizeX`, `sizeY`, `sizeZ` are the vessel's bounding box in the world's axes, in blocks; `mass` is its mass. A sensor in a vessel's plot with no vessel reads an empty list |
+| `getRange()` | how far `scan()` reaches, the config `vesselSensorRange` (512) |
+
+```lua
+local radar = peripheral.wrap("top")
+for _, v in ipairs(radar.scan()) do
+  print(v.name, string.format("%.0f blocks, %.1f b/s", v.distance, v.speed))
+end
+```
 
 ## Sky Sensor (`SkySensorPeripheral`)
 A block with no power and no setup: the CC track's item 7. It has no block entity, so CC finds it through the block capability, as with the

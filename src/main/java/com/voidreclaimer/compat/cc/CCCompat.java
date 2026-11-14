@@ -48,11 +48,13 @@ public final class CCCompat {
 
         /** Every generic source we register; tests check against it. */
         public static List<dan200.computercraft.api.lua.GenericSource> all() {
-            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new WiredPlatePeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral());
+            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new AsteroidTugPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new WiredPlatePeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral());
         }
 
         static void registerCapabilities(RegisterCapabilitiesEvent event) {
             var capability = dan200.computercraft.api.peripheral.PeripheralCapability.get();
+            event.registerBlock(capability, (level, pos, state, entity, side) -> new VesselSensorPeripheral(level, pos),
+                    com.voidreclaimer.registry.ModBlocks.VESSEL_SENSOR.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SpawnTravelPeripherals.TetherAnchor(level, pos),
                     com.voidreclaimer.registry.ModBlocks.TETHER_ANCHOR.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SkySensorPeripheral(level, pos),

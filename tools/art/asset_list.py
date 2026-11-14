@@ -264,6 +264,8 @@ for k, (d, c) in {'silicate': ('sandy tan porous space rock', '#D9B38C'),
 block('scaffold', 'block/scaffold.png', 'light andesite metal scaffold grid with open gaps')
 block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowing cyan core window in the center',
       tile='no', notes='All six faces use this one texture now (cube_all).')
+block('vessel_sensor', 'block/vessel_sensor.png', 'dark violet-grey sensor block with an orange-red ring in the middle',
+      tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it.')
 block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
       tile='no', notes='All six faces use this one texture now.')
 block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a cyan glass lens ring in the middle',
@@ -376,6 +378,9 @@ faces = [
     ('docking_clamp_face', 'docking clamp face: square steel collar with four yellow and black clamp jaws'),
     ('docking_clamp_side', 'steel casing with a yellow and black hazard band'),
     ('docking_clamp_back', 'plain steel back plate with four bolts'),
+    ('asteroid_tug_face', 'asteroid tug face: rust-tinted steel collar with heavy grapple jaws'),
+    ('asteroid_tug_side', 'rust-tinted steel casing with a hazard band'),
+    ('asteroid_tug_back', 'rust-tinted steel back plate with four bolts'),
     ('holo_projector_top', 'dark plate with a round cyan glowing lens array'),
     ('holo_projector_side', 'dark steel casing with a thin cyan strip'),
     ('holo_projector_bottom', 'plain dark steel base plate'),
