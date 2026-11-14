@@ -24,6 +24,11 @@ public final class ModBlocks {
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
+    /**
+     * Blocks a Create Display Link can read as a "Device readout" (name, stored energy and tank), through {@code compat.create.DeviceDisplaySource}.
+     * Ours with a Forge Energy buffer or a tank are in it by default; a pack or an addon adds any mod's block that has one.
+     */
+    public static final TagKey<Block> DISPLAY_READABLE = BlockTags.create(VoidReclaimer.id("display_readable"));
 
     /** Cheap, light silicate build block; the first thing the AI can build in the void. */
     /** Our airship cloth. Aeronautics goes by the tag {@code aeronautics:envelope}: that is what holds its gas and weighs next to nothing. */

@@ -38,6 +38,7 @@ public final class VoidReclaimer {
         ConfigCondition.CONDITIONS.register(modBus);
         com.voidreclaimer.machine.MachineSetup.FAN_TYPES.register(modBus);
         com.voidreclaimer.compat.create.HoloDisplaySetup.TARGETS.register(modBus);
+        com.voidreclaimer.compat.create.HoloDisplaySetup.SOURCES.register(modBus);
         modBus.addListener(com.voidreclaimer.registry.ModDataMaps::register);
         modBus.addListener(com.voidreclaimer.machine.MachineSetup::onCommonSetup);
         modBus.addListener(com.voidreclaimer.compat.create.HoloDisplaySetup::onCommonSetup);
