@@ -1,0 +1,106 @@
+package com.voidreclaimer.fabricator;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.replicator.RecipeInputs;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.GameRules;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+
+/**
+ * A job queued with no body, which is how a computer queues one ({@code FabricatorPeripheral}): paid from the storage touching the
+ * Fabricator alone ({@link StorageLinks}). What it can do is what a player can, less what only a body has: a computer holds no dust, so a
+ * recipe that takes dust is refused ({@code MISSING_DUST}); it has reached no milestone and learned no recipe, so a recipe behind one,
+ * or any crafting recipe in a world that limits crafting to known recipes, is {@code LOCKED}; and it has no body energy, so a job costs
+ * none (Forge Energy only makes it faster, as for any job). A job has no owner, so no one is credited with the crafting stat. The same
+ * checks run in the same order as for a player's queue, and addons are asked ({@link com.voidreclaimer.api.event.FabricatorJobQueuedEvent})
+ * with NeoForge's fake player, so one that refuses a job refuses a computer's as well.
+ */
+public final class StorageCrafting {
+    private StorageCrafting() {}
+
+    /** The row a computer's job is paid from: the storage touching {@code fabricator}, no body. */
+    private static PayPool pool(ServerLevel level, FabricatorBlockEntity fabricator) {
+        return PayPool.of(List.of(), StorageLinks.around(level, fabricator.getBlockPos()), Config.FABRICATOR_STORAGE_SLOTS.get());
+    }
+
+    /**
+     * Queues recipe {@code id} at {@code fabricator}, paid from its storage, when {@code pay}; else only answers what that would be, and
+     * changes nothing (addons are not asked). {@code QUEUED} when it was (or would be).
+     */
+    public static FabricatorRules.Result craft(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id, boolean pay) {
+        int queued = fabricator.jobs().size();
+        int most = Config.FABRICATOR_QUEUE.get();
+        PayPool pool = pool(level, fabricator);
+        RecipeHolder<FabricatingRecipe> own = Fabricator.fabricating(level, id);
+        FabricatorRules.Result result;
+        List<ItemStack> results;
+        RecipeInputs.Plan plan;
+        com.voidreclaimer.replicator.DustCost cost;
+        int ticks;
+        if (own != null) {
+            FabricatingRecipe recipe = own.value();
+            result = FabricatorRules.check(true, recipe.milestone().isEmpty(), queued, most, true, false, 0f, 0f);
+            if (result == FabricatorRules.Result.QUEUED && !recipe.cost().isFree()) {
+                result = FabricatorRules.Result.MISSING_DUST;
+            }
+            plan = result == FabricatorRules.Result.QUEUED ? Fabricator.planOwn(pool.stacks(), recipe) : null;
+            if (result == FabricatorRules.Result.QUEUED && plan == null) {
+                result = FabricatorRules.Result.MISSING_ITEMS;
+            } else if (result == FabricatorRules.Result.QUEUED && !FabricatorBlockEntity.fitsEmpty(recipe.results())) {
+                result = FabricatorRules.Result.NOT_A_RECIPE;
+            }
+            results = recipe.results();
+            cost = recipe.cost();
+            ticks = recipe.ticks();
+        } else {
+            RecipeHolder<CraftingRecipe> holder = Fabricator.recipe(level, id);
+            boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING);
+            result = FabricatorRules.check(holder != null, known, queued, most, true, false, 0f, 0f);
+            Fabricator.Payment payment = result == FabricatorRules.Result.QUEUED ? Fabricator.plan(pool.stacks(), holder.value(), level) : null;
+            if (result == FabricatorRules.Result.QUEUED && payment == null) {
+                result = FabricatorRules.Result.MISSING_ITEMS;
+            } else if (result == FabricatorRules.Result.QUEUED && (payment == Fabricator.CANT_LAY_OUT || !FabricatorBlockEntity.fitsEmpty(payment.results()))) {
+                result = FabricatorRules.Result.NOT_A_RECIPE;
+            }
+            plan = payment == null || payment == Fabricator.CANT_LAY_OUT ? null : payment.plan();
+            results = payment == null || payment == Fabricator.CANT_LAY_OUT ? List.of() : payment.results();
+            cost = com.voidreclaimer.replicator.DustCost.NONE;
+            ticks = Config.FABRICATOR_CRAFT_TICKS.get();
+        }
+        if (result != FabricatorRules.Result.QUEUED || !pay) {
+            return result;
+        }
+        List<ItemStack> asked = Fabricator.asked(FakePlayerFactory.getMinecraft(level), fabricator, id, results);
+        if (asked == null) {
+            return FabricatorRules.Result.REFUSED;
+        }
+        if (!pool.take(plan, Fabricator.spillAt(level, fabricator))) {
+            return FabricatorRules.Result.MISSING_ITEMS;
+        }
+        fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks));
+        return FabricatorRules.Result.QUEUED;
+    }
+
+    /**
+     * What the storage is short of for recipe {@code id}: one {@link Fabricator.Need} for each ingredient it hasn't enough of, each with
+     * what is missing. Empty when it has it all, or the id is no recipe the Fabricator runs. Dust is not counted: a computer has none.
+     */
+    public static List<Fabricator.Need> missing(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
+        List<ItemStack> stored = pool(level, fabricator).stacks();
+        RecipeHolder<FabricatingRecipe> own = Fabricator.fabricating(level, id);
+        List<Fabricator.Need> needs;
+        if (own != null) {
+            needs = Fabricator.ownNeeds(stored, own.value());
+        } else {
+            RecipeHolder<CraftingRecipe> holder = Fabricator.recipe(level, id);
+            needs = holder == null ? List.of() : Fabricator.needs(stored, holder.value());
+        }
+        return needs.stream().filter(need -> need.missing() > 0).toList();
+    }
+}

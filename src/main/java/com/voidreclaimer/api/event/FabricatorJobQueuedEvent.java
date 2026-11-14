@@ -11,7 +11,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Fired on the game bus (server side) when a player queues a job at a Fabricator, once every check has passed and before anything is
- * paid. Cancel it and nothing is taken and no job is queued (the player hears that something stopped it). What the job will make may be
+ * paid. A computer's job asks too, with NeoForge's fake player ({@code FakePlayerFactory}) as the entity, so an addon that refuses a job
+ * refuses a computer's as well. Cancel it and nothing is taken and no job is queued (the player hears that something stopped it). What the job will make may be
  * changed: add, remove or replace stacks, as long as they fit its nine output slots together; an empty list leaves it as it was.
  */
 public class FabricatorJobQueuedEvent extends PlayerEvent implements ICancellableEvent {
