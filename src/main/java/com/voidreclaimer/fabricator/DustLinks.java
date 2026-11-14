@@ -6,8 +6,10 @@ import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,7 +19,9 @@ import net.minecraft.world.level.Level;
 /**
  * The dust sources a Fabricator reaches ({@link DustSource}: a Dust Tank, or an addon's block), found as its storage is
  * ({@link StorageLinks}): the blocks touching it, and on a ship or station every block entity aboard. None when
- * {@code fabricator.storageLinks} is off.
+ * {@code fabricator.storageLinks} is off. A source is counted once, told apart by the position of its block and not by object
+ * equality (a capability provider may build a new object for each lookup, and a block touching a ship's Fabricator is found
+ * both ways); counted twice, one tank could be asked for dust it had already given.
  */
 public final class DustLinks {
     private static final int ABOARD_TICKS = 20;
@@ -34,20 +38,21 @@ public final class DustLinks {
         if (!Config.FABRICATOR_STORAGE.get()) {
             return found;
         }
+        Set<BlockPos> counted = new HashSet<>();
         for (Direction side : Direction.values()) {
             BlockPos at = pos.relative(side);
             if (!level.isLoaded(at)) {
                 continue;
             }
             DustSource source = level.getCapability(DustSources.BLOCK, at, side.getOpposite());
-            if (source != null && !found.contains(source)) {
+            if (source != null && counted.add(at.immutable())) {
                 found.add(source);
             }
         }
         if (level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship) {
             for (BlockPos at : aboard(server, ship)) {
                 DustSource source = server.getCapability(DustSources.BLOCK, at, null);
-                if (source != null && !found.contains(source)) {
+                if (source != null && counted.add(at.immutable())) {
                     found.add(source);
                 }
             }

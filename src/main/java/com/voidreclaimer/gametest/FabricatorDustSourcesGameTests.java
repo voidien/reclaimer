@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.fabricator.DustLinks;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorRules.Result;
 import com.voidreclaimer.fabricator.StorageCrafting;
@@ -11,8 +12,11 @@ import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -98,40 +102,72 @@ public class FabricatorDustSourcesGameTests {
         });
     }
 
-    /** Aboard a ship, a source and a chest that touch nothing still pay a computer's job. */
-    @GameTest(template = "empty", timeoutTicks = 300)
-    public static void aComputersJobPaysItsDustFromASourceAboardTheShip(GameTestHelper helper) {
+    /** What a test found aboard its ship. */
+    private record Aboard(ServerLevel space, FabricatorBlockEntity fabricator, List<BlockPos> sources) {}
+
+    /**
+     * A deck of iron with a Fabricator on its middle, a chest of two iron ingots at one corner and an enchanting table (the stand-in
+     * dust source) at each of {@code sourceOffsets} (from the deck's middle), made a ship. {@code then} gets what is aboard once it is,
+     * and the ship is taken down after it.
+     */
+    private static void aboardAShip(GameTestHelper helper, BlockPos pos, List<BlockPos> sourceOffsets, Consumer<Aboard> then) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BlockPos pos = new BlockPos(286_600, 80, 0);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
             for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 0, 2))) {
                 space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
             }
             space.setBlock(pos.above(), ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
-            space.setBlock(pos.offset(2, 1, 2), Blocks.ENCHANTING_TABLE.defaultBlockState(), 2);
+            for (BlockPos offset : sourceOffsets) {
+                space.setBlock(pos.offset(offset), Blocks.ENCHANTING_TABLE.defaultBlockState(), 2);
+            }
             chestWithIron(space, pos.offset(-2, 1, -2), 2);
             var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 100, null);
             ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
             helper.assertTrue(ship != null, "the deck was not made a ship");
             helper.runAfterDelay(3, () -> {
                 FabricatorBlockEntity fabricator = null;
-                BlockPos source = null;
+                List<BlockPos> sources = new ArrayList<>();
                 for (BlockPos at : Ships.blocksOf(space, ship)) {
                     if (space.getBlockEntity(at) instanceof FabricatorBlockEntity found) {
                         fabricator = found;
                     }
                     if (space.getBlockState(at).is(Blocks.ENCHANTING_TABLE)) {
-                        source = at.immutable();
+                        sources.add(at.immutable());
                     }
                 }
-                helper.assertTrue(fabricator != null && source != null, "the Fabricator or the source is not aboard the ship");
-                fill(source, 20f);
-                Result paid = StorageCrafting.craft(space, fabricator, DUSTY, true);
-                helper.assertTrue(paid == Result.QUEUED && held(source) == 15f, "a job aboard: " + paid + ", dust " + held(source));
-                GameTestPack.HELD_DUST.remove(source);
+                helper.assertTrue(fabricator != null && sources.size() == sourceOffsets.size(), "the Fabricator or a source is not aboard the ship: " + sources);
+                then.accept(new Aboard(space, fabricator, sources));
+                sources.forEach(GameTestPack.HELD_DUST::remove);
                 SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
                 helper.succeed();
             });
+        });
+    }
+
+    /** Aboard a ship, a source and a chest that touch nothing still pay a computer's job. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputersJobPaysItsDustFromASourceAboardTheShip(GameTestHelper helper) {
+        aboardAShip(helper, new BlockPos(286_600, 80, 0), List.of(new BlockPos(2, 1, 2)), aboard -> {
+            BlockPos source = aboard.sources().get(0);
+            fill(source, 20f);
+            Result paid = StorageCrafting.craft(aboard.space(), aboard.fabricator(), DUSTY, true);
+            helper.assertTrue(paid == Result.QUEUED && held(source) == 15f, "a job aboard: " + paid + ", dust " + held(source));
+        });
+    }
+
+    /**
+     * A source touching a ship's Fabricator is found twice, touching it and aboard, and counts once: two sources holding 3 Metallic
+     * each pay a job of 5 (a source counted twice is asked for the dust it has already given, and the job is refused).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSourceTouchingAShipsFabricatorIsCountedOnce(GameTestHelper helper) {
+        aboardAShip(helper, new BlockPos(286_800, 80, 0), List.of(new BlockPos(1, 1, 0), new BlockPos(2, 1, 2)), aboard -> {
+            helper.assertTrue(DustLinks.around(aboard.space(), aboard.fabricator().getBlockPos()).size() == 2,
+                    "two sources were found as " + DustLinks.around(aboard.space(), aboard.fabricator().getBlockPos()).size());
+            aboard.sources().forEach(source -> fill(source, 3f));
+            Result paid = StorageCrafting.craft(aboard.space(), aboard.fabricator(), DUSTY, true);
+            float left = aboard.sources().stream().map(FabricatorDustSourcesGameTests::held).reduce(0f, Float::sum);
+            helper.assertTrue(paid == Result.QUEUED && left == 1f, "the job: " + paid + ", dust left " + left + " (want 1 of 6)");
         });
     }
 }
