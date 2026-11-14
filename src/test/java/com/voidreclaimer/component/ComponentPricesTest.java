@@ -120,6 +120,54 @@ class ComponentPricesTest {
         assertEquals(20f, dust(cost, DustKinds.CARBON));
     }
 
+    /** The kinds a recipe takes, from its generated JSON: kind path to count. */
+    private static Map<String, Integer> takenBy(JsonObject recipe) {
+        Map<String, Integer> taken = new java.util.TreeMap<>();
+        for (JsonElement element : recipe.getAsJsonArray("inputs")) {
+            JsonObject input = element.getAsJsonObject();
+            String tag = input.getAsJsonObject("ingredient").get("tag").getAsString();
+            taken.put(tag.substring("void_reclaimer:components/".length()), input.get("count").getAsInt());
+        }
+        return taken;
+    }
+
+    /** One line of a table of repriced recipes: what it cost in dust alone, and what it takes now. */
+    private record Priced(int metallic, int silicate, int ice, int carbon, Map<String, Integer> takes) {}
+
+    /**
+     * The Starship's blocks (step 4c) take their components, and pay the rest: each recipe's generated JSON is the old price less what
+     * the components stand for, with exactly the components named here.
+     */
+    @Test
+    void theStarshipsBlocksTakeTheirComponentsAndPayTheRest() throws Exception {
+        Map<String, Priced> table = Map.ofEntries(
+                Map.entry("terraforming_spire", new Priced(60, 50, 40, 50, Map.of("power_cell", 2))),
+                Map.entry("chemical_thruster", new Priced(60, 40, 30, 40, Map.of("motor", 2, "plate", 2))),
+                Map.entry("ion_thruster", new Priced(50, 50, 40, 30, Map.of("power_cell", 1, "circuit", 1))),
+                Map.entry("helm", new Priced(40, 30, 20, 50, Map.of("circuit", 2))),
+                Map.entry("station_core", new Priced(80, 60, 40, 100, Map.of("power_cell", 1, "circuit", 2))),
+                Map.entry("docking_clamp", new Priced(40, 30, 10, 60, Map.of("motor", 1, "plate", 2))),
+                Map.entry("asteroid_tug", new Priced(50, 40, 10, 60, Map.of("motor", 2, "circuit", 1))),
+                Map.entry("relay", new Priced(60, 45, 30, 60, Map.of("circuit", 2, "power_cell", 1))),
+                Map.entry("probe_launcher", new Priced(200, 120, 60, 120, Map.of("power_cell", 1, "motor", 2, "plate", 4))),
+                Map.entry("probe_casing", new Priced(30, 20, 0, 10, Map.of("plate", 4))));
+        for (var line : table.entrySet()) {
+            JsonObject recipe = recipe("replicator/" + line.getKey());
+            Priced priced = line.getValue();
+            assertEquals(priced.takes(), takenBy(recipe), line.getKey() + " takes");
+            ComponentPrices.Take take = ComponentPrices.Take.none();
+            for (var kind : priced.takes().entrySet()) {
+                take = take.of(ResourceLocation.fromNamespaceAndPath("void_reclaimer", kind.getKey()), kind.getValue());
+            }
+            DustCost expected = ComponentPrices.swap(DustCost.of(priced.metallic(), priced.silicate(), priced.ice(), priced.carbon()), take);
+            JsonObject cost = recipe.getAsJsonObject("cost");
+            for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
+                assertEquals(expected.get(dust), dust(cost, dust), line.getKey() + " in " + dust.getPath());
+            }
+            assertEquals("void_reclaimer:starship", recipe.get("milestone").getAsString(), line.getKey());
+        }
+    }
+
     /** Every generated Replicator recipe that has inputs, by file name. */
     private static Map<String, JsonObject> replicatorRecipesWithInputs() throws Exception {
         Map<String, JsonObject> all = new java.util.TreeMap<>();

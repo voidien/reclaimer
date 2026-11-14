@@ -187,20 +187,20 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `artificial_mass` | Artificial Mass | blocks | 120 / 40 / 20 / 40 | 120 s | 2 Dense Core |  |  |
-| `asteroid_tug` | Asteroid Tug | blocks | 50 / 40 / 10 / 60 | 60 s |  |  |  |
-| `chemical_thruster` | Chemical Thruster | blocks | 60 / 40 / 30 / 40 | 40 s |  |  |  |
-| `docking_clamp` | Docking Clamp | blocks | 40 / 30 / 10 / 60 | 60 s |  |  |  |
+| `asteroid_tug` | Asteroid Tug | blocks | 26 / 28 / 10 / 60 | 60 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
+| `chemical_thruster` | Chemical Thruster | blocks | 36 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
+| `docking_clamp` | Docking Clamp | blocks | 26 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |
-| `helm` | Helm | blocks | 40 / 30 / 20 / 50 | 60 s |  |  |  |
-| `ion_thruster` | Ion Thruster | blocks | 50 / 50 / 40 / 30 | 40 s |  |  |  |
+| `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit |  |  |
+| `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit |  |  |
 | `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |
 | `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |
-| `probe_casing` | Probe Casing | blocks | 30 / 20 / 0 / 10 | 30 s |  |  |  |
-| `probe_launcher` | Probe Launcher | blocks | 200 / 120 / 60 / 120 | 180 s |  |  |  |
-| `relay` | Relay | blocks | 60 / 45 / 30 / 60 | 90 s |  |  |  |
+| `probe_casing` | Probe Casing | blocks | 22 / 20 / 0 / 10 | 30 s | 4 #void_reclaimer:components/plate |  |  |
+| `probe_launcher` | Probe Launcher | blocks | 154 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate |  |  |
+| `relay` | Relay | blocks | 34 / 21 / 30 / 50 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |
 | `sensor_card` | Sensor Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit |  |  |
-| `station_core` | Station Core | blocks | 80 / 60 / 40 / 100 | 120 s |  |  |  |
-| `terraforming_spire` | Terraforming Spire | blocks | 60 / 50 / 40 / 50 | 60 s |  |  |  |
+| `station_core` | Station Core | blocks | 54 / 36 / 40 / 90 | 120 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit |  |  |
+| `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell |  |  |
 | `ion_drive` | Ion Drive | modules | 34 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 3 | Ship up |
 | `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
 | `ship_cargo_bay` | Cargo Bay | parts | 24 / 20 / 10 / 14 | 60 s |  | 3 |  |
