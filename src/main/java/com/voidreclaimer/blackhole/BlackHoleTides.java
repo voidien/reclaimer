@@ -31,9 +31,11 @@ import org.joml.Vector3dc;
 /**
  * A black hole's inner band breaks hull blocks (black holes Phase 2, `docs/design/plans.md`, "Danger" and the bands): between its edge and
  * its kind's {@code inner_band} (two edge radii by default), a vessel's blocks break, the nearest the black hole first, so the side that
- * faces it wears away. How many a second goes by how deep the vessel's deepest block lies, from none at the band's outer side to
+ * faces it wears away. How many tears a second goes by how deep the vessel's deepest block lies, from none at the band's outer side to
  * {@code blackHoles.tearsPerSecond} at the edge ({@link OrbitMath#depth}), so an orbit that dips in loses a few blocks each pass and a
- * station falling in loses more and more. Each breaks as a crash breaks one, dropping what it holds and drops; what a crash never breaks
+ * station falling in loses more and more. A block costs one tear up to {@code blackHoles.tearHardness} (stone's) and more the harder it
+ * is ({@link TideMath#cost}): one the tears owed cannot pay for yet holds, and the blocks behind it wait, so a hard hull lasts longer
+ * and shields what lies behind it (the owner's answer of 2026-11-14). Each breaks as a crash breaks one, dropping what it holds and drops; what a crash never breaks
  * ({@code #void_reclaimer:crash_proof}, such as a constraint's blocks) or nothing can break stays, and an addon can keep any block
  * ({@link ShipTornByBlackHoleEvent}). Looked at every {@link #EVERY} server ticks at the end of the tick, outside any physics step
  * ({@code ship/motion/CLAUDE.md}), after the edge has taken what crossed it ({@link BlackHoleShips}, which runs first). Only vessels:
@@ -62,6 +64,7 @@ public final class BlackHoleTides {
             return;
         }
         double perSecond = Config.BLACK_HOLE_TEARS.get();
+        double hardness = Config.BLACK_HOLE_TEAR_HARDNESS.get();
         Map<UUID, Double> owed = new HashMap<>();
         if (perSecond > 0) {
             for (ServerLevel level : event.getServer().getAllLevels()) {
@@ -79,7 +82,7 @@ public final class BlackHoleTides {
                     if (hole == null || distance(ship.boundingBox(), hole.centre()) >= hole.innerBand()) {
                         continue;
                     }
-                    double left = tear(level, ship, hole, perSecond, EVERY / 20.0, OWED.getOrDefault(ship.getUniqueId(), 0.0));
+                    double left = tear(level, ship, hole, perSecond, hardness, EVERY / 20.0, OWED.getOrDefault(ship.getUniqueId(), 0.0));
                     if (left > 0 && !ship.isRemoved()) {
                         owed.put(ship.getUniqueId(), left);
                     }
@@ -91,11 +94,13 @@ public final class BlackHoleTides {
     }
 
     /**
-     * Breaks what {@code hole}'s band owes {@code ship} over {@code seconds}, at {@code perSecond} blocks a second at the edge, on top of
-     * the {@code owed} carried from the last look: the nearest the black hole first, past any an addon keeps. Returns what is still owed,
-     * under one block.
+     * Breaks what {@code hole}'s band owes {@code ship} over {@code seconds}, at {@code perSecond} tears a second at the edge, on top of
+     * the {@code owed} carried from the last look: the nearest the black hole first, each costing its hardness over {@code hardness}
+     * tears and at least one ({@link TideMath#spend}), past any an addon keeps, which cost none. Returns what is still owed: under the
+     * cost of the block that holds, or under one tear.
      */
-    static double tear(ServerLevel level, ServerSubLevel ship, BlackHoles.Hole hole, double perSecond, double seconds, double owed) {
+    static double tear(ServerLevel level, ServerSubLevel ship, BlackHoles.Hole hole, double perSecond, double hardness, double seconds,
+            double owed) {
         Vec3 centre = hole.centre();
         double band = hole.innerBand();
         List<InBand> inBand = new ArrayList<>();
@@ -111,22 +116,28 @@ public final class BlackHoleTides {
         }
         inBand.sort(Comparator.comparingDouble(InBand::distance));
         owed += perSecond * OrbitMath.depth(inBand.get(0).distance(), hole.edge(), band) * seconds;
-        int due = (int) Math.min(Math.floor(owed), MOST);
-        int broken = 0;
-        for (int i = 0; i < inBand.size() && i < MOST_ASKED && broken < due && !ship.isRemoved(); i++) {
+        TideMath.Spent spent = TideMath.spend(owed, Math.min(inBand.size(), MOST_ASKED), i -> {
+            BlockPos pos = inBand.get(i).pos();
+            return TideMath.cost(level.getBlockState(pos).getDestroySpeed(level, pos), hardness);
+        }, i -> {
             InBand block = inBand.get(i);
+            // Breaking one block can take another with it (a torch on it): that one is gone already, and costs nothing.
+            if (!breakable(level, block.pos())) {
+                return false;
+            }
             ShipTornByBlackHoleEvent asked = ShipEvents.ask(new ShipTornByBlackHoleEvent(level, ship.getUniqueId(), ship.getName(), block.pos(),
                     hole.kindId(), centre, hole.edge(), OrbitMath.depth(block.distance(), hole.edge(), band)), "the block breaks as if no addon had answered");
-            if (asked == null || !asked.isCanceled()) {
-                level.destroyBlock(block.pos(), true);
-                broken++;
+            if (asked != null && asked.isCanceled()) {
+                return false;
             }
-        }
-        if (broken > 0) {
-            VoidReclaimer.LOGGER.debug("A black hole's inner band broke {} blocks of the vessel {} ({}), {} blocks from its middle", broken,
+            level.destroyBlock(block.pos(), true);
+            return true;
+        }, MOST, ship::isRemoved);
+        if (spent.broken() > 0) {
+            VoidReclaimer.LOGGER.debug("A black hole's inner band broke {} blocks of the vessel {} ({}), {} blocks from its middle", spent.broken(),
                     ship.getName(), ship.getUniqueId(), Math.round(inBand.get(0).distance()));
         }
-        return owed - Math.floor(owed);
+        return spent.owed();
     }
 
     /** Whether the band can break the block at {@code pos}: what a crash could, with no limit on how hard. */
