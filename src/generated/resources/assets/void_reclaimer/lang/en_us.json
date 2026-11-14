@@ -2352,6 +2352,8 @@
   "void_reclaimer.configuration.feBase": "FE base",
   "void_reclaimer.configuration.feBase.tooltip": "Forge Energy any shot costs.\nDefault: 2000",
   "void_reclaimer.configuration.feBuffer": "FE buffer",
+  "void_reclaimer.configuration.fePerEnergy": "FE per energy",
+  "void_reclaimer.configuration.fePerEnergy.tooltip": "Forge Energy a computer's job, or a standing order's, costs for each unit of energy its recipe costs a body (a plain crafting recipe costs one unit; the Fabricator's own recipes say). Taken from the Fabricator's buffer when the job is queued, and what the buffer lacks is drawn from the batteries touching it. 0: such jobs cost no Forge Energy.\nDefault: 100",
   "void_reclaimer.configuration.fePerThousand": "FE per thousand",
   "void_reclaimer.configuration.fePerThousand.tooltip": "Forge Energy a shot costs for each thousand blocks.\nDefault: 5000",
   "void_reclaimer.configuration.fePerTick": "FE per tick",

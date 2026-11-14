@@ -10,6 +10,8 @@ import com.voidreclaimer.fabricator.StockOrder;
 import com.voidreclaimer.fabricator.StockOrders;
 import com.voidreclaimer.fabricator.StorageCrafting;
 import com.voidreclaimer.fabricator.StorageLinks;
+import com.voidreclaimer.fabricator.TreePlanner;
+import com.voidreclaimer.fabricator.TreeRecipes;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
@@ -138,9 +140,9 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Queues {@code count} jobs (one when left out) of {@code recipe} (a crafting recipe's id, or one of the Fabricator's own), paid from
-     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
+     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); it costs Forge Energy instead, {@code fabricator.fePerEnergy} for each unit of energy the recipe would cost a body, from the Fabricator's buffer and the batteries touching it; its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
      * how many it queued, and, when that is fewer than asked for, why it stopped: {@code not_a_recipe}, {@code locked} (a recipe behind a
-     * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code missing_dust}, {@code missing_items} or
+     * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code low_power} (not Forge Energy enough), {@code missing_dust}, {@code missing_items} or
      * {@code refused} (an addon stopped it).
      */
     @LuaFunction(mainThread = true)
@@ -170,6 +172,103 @@ public final class FabricatorPeripheral implements GenericPeripheral {
         }
         FabricatorRules.Result result = StorageCrafting.craft(level, fabricator, id, false);
         return result == FabricatorRules.Result.QUEUED ? MethodResult.of(true) : MethodResult.of(false, reason(result));
+    }
+
+    /** Why a tree can't be planned, as {@code false, reason, detail}: {@code no_pattern} ({@code name}, {@code missing}), {@code cycle} ({@code name}), {@code too_big} ({@code limit}), {@code bad_request}. */
+    private static MethodResult whyNot(TreePlanner.Result why) {
+        return switch (why) {
+            case TreePlanner.Result.NoPattern none -> MethodResult.of(false, "no_pattern", Map.of("name", none.item(), "missing", none.missing()));
+            case TreePlanner.Result.Cycle loop -> MethodResult.of(false, "cycle", Map.of("name", loop.item()));
+            case TreePlanner.Result.TooBig big -> MethodResult.of(false, "too_big", Map.of("limit", TreeRecipes.MOST_RUNS));
+            case TreePlanner.Result.BadRequest bad -> MethodResult.of(false, "bad_request");
+            // A planned tree is a Ready quote and never gets here.
+            case TreePlanner.Result.Planned planned -> MethodResult.of(false, "bad_request");
+        };
+    }
+
+    private static List<Map<String, Object>> counted(Map<String, Long> counts) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        counts.forEach((name, count) -> {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("name", name);
+            entry.put("count", count);
+            list.add(entry);
+        });
+        return list;
+    }
+
+    private static Map<String, Object> describe(TreeRecipes.Quote.Ready ready) {
+        Map<String, Object> plan = new LinkedHashMap<>();
+        plan.put("runs", ready.plan().runs());
+        plan.put("ticks", ready.ticks());
+        List<Map<String, Object>> steps = new ArrayList<>();
+        for (TreeRecipes.Used used : ready.steps()) {
+            Map<String, Object> step = new LinkedHashMap<>();
+            step.put("recipe", used.known().pattern().recipe());
+            step.put("name", used.known().pattern().item());
+            step.put("made", used.known().pattern().made());
+            step.put("runs", used.runs());
+            steps.add(step);
+        }
+        plan.put("steps", steps);
+        plan.put("takes", counted(ready.plan().take()));
+        Map<String, Long> makes = new LinkedHashMap<>();
+        for (net.minecraft.world.item.ItemStack made : ready.results()) {
+            makes.merge(TreeRecipes.idOf(made), (long) made.getCount(), Long::sum);
+        }
+        plan.put("makes", counted(makes));
+        plan.put("dust", ready.dust().total());
+        return plan;
+    }
+
+    /**
+     * What a tree of {@code count} (one when left out) of {@code item} would take and make: {@code true} and a table, or {@code false},
+     * why and a detail ({@code no_pattern}: no saved pattern makes {@code name}, and {@code missing} of it are short; {@code cycle}; {@code too_big};
+     * {@code no_room}: it makes more than the output holds; {@code missing_items}). The table has {@code runs}, {@code ticks} (the whole job),
+     * {@code dust}, {@code steps} (each {@code recipe}, the item it makes ({@code name}), how many a run {@code made} and its {@code runs}),
+     * {@code takes} and {@code makes} (each {@code name} and {@code count}). Planned from the saved patterns a computer may use (no milestone,
+     * no learned recipe) over what the storage touching the Fabricator holds; the queue and the dust are asked by {@link #queueTree}.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult planTree(FabricatorBlockEntity fabricator, String item, Optional<Integer> count) throws LuaException {
+        int wanted = count.orElse(1);
+        if (wanted < 1) {
+            throw new LuaException("The count must be at least 1");
+        }
+        ResourceLocation id = recipeId(item);
+        if (!(fabricator.getLevel() instanceof ServerLevel level)) {
+            return MethodResult.of(false, reason(FabricatorRules.Result.NOT_A_RECIPE));
+        }
+        return switch (StorageCrafting.quoteTree(level, fabricator, id, wanted)) {
+            case TreeRecipes.Quote.Ready ready -> MethodResult.of(true, describe(ready));
+            case TreeRecipes.Quote.Cannot cannot -> whyNot(cannot.why());
+            case TreeRecipes.Quote.NoRoom noRoom -> MethodResult.of(false, "no_room");
+            case TreeRecipes.Quote.Short lacking -> MethodResult.of(false, reason(FabricatorRules.Result.MISSING_ITEMS));
+        };
+    }
+
+    /**
+     * Queues the tree {@link #planTree} describes as ONE job, paid from the storage touching the Fabricator, its dust from the dust sources
+     * touching it or aboard its ship, and Forge Energy (from the buffer and the batteries touching it) in place of body energy: {@code true} and how many runs it is, or {@code false}, why and a detail, as
+     * {@link #planTree} says, or {@code queue_full}, {@code low_power}, {@code missing_dust}, {@code refused} (an addon stopped it). Nothing is taken unless the
+     * whole tree is queued.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult queueTree(FabricatorBlockEntity fabricator, String item, Optional<Integer> count) throws LuaException {
+        int wanted = count.orElse(1);
+        if (wanted < 1) {
+            throw new LuaException("The count must be at least 1");
+        }
+        ResourceLocation id = recipeId(item);
+        if (!(fabricator.getLevel() instanceof ServerLevel level)) {
+            return MethodResult.of(false, reason(FabricatorRules.Result.NOT_A_RECIPE));
+        }
+        return switch (StorageCrafting.queueTree(level, fabricator, id, wanted)) {
+            case Fabricator.TreeOutcome.Queued queued -> MethodResult.of(true, queued.plan().runs());
+            case Fabricator.TreeOutcome.Refused refused -> MethodResult.of(false, reason(refused.reason()));
+            case Fabricator.TreeOutcome.Cannot cannot -> whyNot(cannot.why());
+            case Fabricator.TreeOutcome.NoRoom noRoom -> MethodResult.of(false, "no_room");
+        };
     }
 
     /**

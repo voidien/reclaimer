@@ -735,6 +735,9 @@ public final class TestEventListeners {
             // test players stand beside Fabricators whose computer jobs are meant to find no dust: the suite runs with the range at 0, and the test of
             // the reach (FabricatorBodyDustGameTests) sets it itself, in a batch of its own.
             com.voidreclaimer.Config.FABRICATOR_BODY_DUST_RANGE.set(0);
+            // A computer's job costs Forge Energy (the owner's answer of 2026-11-14), and the suite's Fabricators have none: the suite runs with
+            // such jobs free, and the tests of the charge (FabricatorComputerEnergyGameTests, each in a batch of its own) set the rate themselves.
+            com.voidreclaimer.Config.FABRICATOR_FE_PER_ENERGY.set(0);
             // Natural gravity runs only in its own tests here (NaturalGravityGameTests): the rocks of a fresh test world are anywhere.
             com.voidreclaimer.space.NaturalFields.pause(true);
         }

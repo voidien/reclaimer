@@ -315,6 +315,75 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         return powered;
     }
 
+    /**
+     * The Forge Energy a job queued with no body can be paid with now: what the buffer holds, and what the batteries touching it would give
+     * (energy storage in the blocks around it that lets energy be taken out: a battery, a generator's own store). A long: it is a sum.
+     */
+    public long availableEnergy() {
+        return (long) stored + pullFromBatteries(Integer.MAX_VALUE, true);
+    }
+
+    /**
+     * Spends {@code fe} Forge Energy on a job queued with no body (the owner's answer of 2026-11-14: a computer's job is charged to the
+     * buffer, and a standing order's draws on batteries): from the buffer first, then for what it lacks from the batteries touching it.
+     * All or nothing: false, and nothing taken, when they hold too little. Nought is free.
+     */
+    public boolean spendEnergy(int fe) {
+        if (fe <= 0) {
+            return true;
+        }
+        int fromBuffer = Math.min(stored, fe);
+        int lacking = fe - fromBuffer;
+        if (lacking > 0 && pullFromBatteries(lacking, true) < lacking) {
+            return false;
+        }
+        if (lacking > 0) {
+            int drawn = pullFromBatteries(lacking, false);
+            if (drawn < lacking) {
+                // A battery gave less than it said it would: what it did give is kept in the buffer, not lost, and the job is not paid.
+                refundEnergy(drawn);
+                return false;
+            }
+        }
+        stored -= fromBuffer;
+        setChanged();
+        return true;
+    }
+
+    /** Puts back Forge Energy {@link #spendEnergy} took for a job that was then not queued: into the buffer, up to what it holds at most. */
+    public void refundEnergy(int fe) {
+        if (fe > 0) {
+            stored = Math.min(energyCapacity(), stored + fe);
+            setChanged();
+        }
+    }
+
+    /**
+     * Draws up to {@code want} Forge Energy from the energy storage in the blocks touching it that lets energy be taken out, and answers
+     * how much it gave (or would give, when {@code simulate}). The Fabricator's own input takes none out, so two of them touching never feed
+     * each other. Not into the buffer: a caller spends what it draws.
+     */
+    private int pullFromBatteries(int want, boolean simulate) {
+        if (want <= 0 || !(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return 0;
+        }
+        long got = 0;
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            if (got >= want) {
+                break;
+            }
+            net.minecraft.core.BlockPos at = worldPosition.relative(side);
+            if (!server.isLoaded(at)) {
+                continue;
+            }
+            net.neoforged.neoforge.energy.IEnergyStorage battery = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, at, side.getOpposite());
+            if (battery != null && battery.canExtract()) {
+                got += Math.max(0, battery.extractEnergy((int) Math.min(Integer.MAX_VALUE, want - got), simulate));
+            }
+        }
+        return (int) Math.min(Integer.MAX_VALUE, got);
+    }
+
     /** The pattern's ghost items, row by row from the top left. */
     public List<ItemStack> pattern() {
         return pattern.stream().map(ItemStack::copy).toList();
