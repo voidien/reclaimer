@@ -92,7 +92,8 @@ public final class BodyCrash {
             GForceBodyHarm.harm(player, track, (double) Math.min(damage, Float.MAX_VALUE) / health);
             GForceBodyHarm.pay(player, track);
         } else {
-            player.hurt(player.serverLevel().damageSources().flyIntoWall(), damage);
+            // Endless damage (an addon's) runs vanilla's armour sums into NaN health, which no death follows: the largest finite hurt kills.
+            player.hurt(player.serverLevel().damageSources().flyIntoWall(), Math.min(damage, Float.MAX_VALUE));
         }
     }
 
@@ -107,7 +108,7 @@ public final class BodyCrash {
         }
         GForceMeter.impact(player, speed / FlightStats.TICKS_PER_SECOND);
         if (event.getDamage() > 0f) {
-            player.hurt(player.serverLevel().damageSources().flyIntoWall(), event.getDamage());
+            player.hurt(player.serverLevel().damageSources().flyIntoWall(), Math.min(event.getDamage(), Float.MAX_VALUE));
         }
     }
 
