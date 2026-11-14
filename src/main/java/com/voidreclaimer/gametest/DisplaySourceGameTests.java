@@ -4,6 +4,7 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.create.HoloDisplaySetup;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
@@ -12,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -38,8 +40,8 @@ public final class DisplaySourceGameTests {
 
     /**
      * A Heater (a Forge Energy buffer) offers the Device readout to a Display Link, and what the link sends is the block's name and its
-     * energy; an Electrolyzer (tanks only) offers it too, and sends its tank; a Sky Sensor (neither) does not offer it, and forced onto the
-     * link it says there is no reading.
+     * energy; an Electrolyzer (tanks only) offers it too, and sends its tank; a Sky Sensor (neither) does not offer it, so Create drops it
+     * from a link and sends nothing, and asked directly the source says there is no reading.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aDeviceReadoutGoesToADisplayLink(GameTestHelper helper) {
@@ -76,7 +78,13 @@ public final class DisplaySourceGameTests {
             DisplayLinkBlockEntity none = linkAbove(level, sensor, projectorAt);
             none.activeSource = HoloDisplaySetup.DEVICE.get();
             none.updateGatheredData();
-            helper.assertTrue(projector.display().text(0).equals("No reading"), "no reading: " + projector.display().texts());
+            // Create drops a source the block does not offer, and sends nothing: the board still shows the Electrolyzer.
+            helper.assertTrue(none.activeSource == null && projector.display().text(0).equals(ModBlocks.ELECTROLYZER.get().getName().getString()),
+                    "a source the block does not offer was sent: " + projector.display().texts());
+            // A block a pack put in the tag that stores nothing reads "No reading" (asked for directly: Create would not offer it here).
+            var reading = HoloDisplaySetup.DEVICE.get().provideText(new DisplayLinkContext(level, none), null);
+            helper.assertTrue(reading.size() == 1 && reading.get(0).getContents() instanceof TranslatableContents key
+                    && key.getKey().equals("void_reclaimer.display_source.device.none"), "no reading: " + reading);
             helper.assertTrue(HoloDisplaySetup.DEVICE.get().getPassiveRefreshTicks() == 20, "the readout does not refresh once a second");
             helper.succeed();
         });
