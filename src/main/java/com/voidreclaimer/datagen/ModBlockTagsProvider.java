@@ -1,11 +1,16 @@
 package com.voidreclaimer.datagen;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
@@ -19,7 +24,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.PROBE_CAPSULE.get(), ModBlocks.DENSE_CORE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(),
                 ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.ASTEROID_TUG.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                 ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),
                 ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.LAUNCH_PAD.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.GYROSCOPE.get());
         // What Aeronautics and Sable read: an envelope holds gas and weighs next to nothing, and a light block is half a normal one.
@@ -115,5 +120,21 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.SCAFFOLD.get(), ModBlocks.TETHER_ANCHOR.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.BACKUP_CORE.get(),
                 ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get());
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.VESSEL_SENSOR.get());
+        // What a Display Link can read as a device: each block of ours whose block entity registers a Forge Energy or a fluid capability
+        // (MachineSetup.registerCapabilities), and the Monolith's stone, which carries the Monolith's own.
+        List<Supplier<? extends BlockEntityType<?>>> stores = List.of(ModBlockEntities.STATION_ANCHOR, ModBlockEntities.PROBE_LAUNCHER,
+                ModBlockEntities.DATA_MONOLITH, ModBlockEntities.SHIELD_PYLON, ModBlockEntities.SPIRE, ModBlockEntities.ELECTROLYZER,
+                ModBlockEntities.CLOUD_SIPHON, ModBlockEntities.CHEMICAL_THRUSTER, ModBlockEntities.BIO_ENGINE, ModBlockEntities.ION_THRUSTER,
+                ModBlockEntities.RCS_THRUSTER, ModBlockEntities.GYROSCOPE, ModBlockEntities.RELAY, ModBlockEntities.GRAVITY_GENERATOR,
+                ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.CARGO_RAILGUN,
+                ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL,
+                ModBlockEntities.FABRICATOR);
+        ModBlocks.BLOCKS.getEntries().forEach(entry -> {
+            BlockState state = entry.get().defaultBlockState();
+            if (stores.stream().anyMatch(type -> type.get().isValid(state))) {
+                tag(ModBlocks.DISPLAY_READABLE).add(entry.get());
+            }
+        });
+        tag(ModBlocks.DISPLAY_READABLE).add(ModBlocks.MONOLITH_STONE.get());
     }
 }

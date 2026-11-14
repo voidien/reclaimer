@@ -24,6 +24,11 @@ public final class ModBlocks {
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
+    /**
+     * Blocks a Create Display Link can read as a "Device readout" (name, stored energy and tank), through {@code compat.create.DeviceDisplaySource}.
+     * Ours with a Forge Energy buffer or a tank are in it by default; a pack or an addon adds any mod's block that has one.
+     */
+    public static final TagKey<Block> DISPLAY_READABLE = BlockTags.create(VoidReclaimer.id("display_readable"));
 
     /** Cheap, light silicate build block; the first thing the AI can build in the void. */
     /** Our airship cloth. Aeronautics goes by the tag {@code aeronautics:envelope}: that is what holds its gas and weighs next to nothing. */
@@ -115,6 +120,11 @@ public final class ModBlocks {
     /** Holds a visiting ship against a station: docks what touches its face while powered. */
     public static final DeferredBlock<com.voidreclaimer.station.DockingClampBlock> DOCKING_CLAMP = BLOCKS.registerBlock("docking_clamp",
             com.voidreclaimer.station.DockingClampBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
+
+    /** Built into a ship, grabs the rock its face touches while powered, and tows it. */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidTugBlock> ASTEROID_TUG = BLOCKS.registerBlock("asteroid_tug",
+            com.voidreclaimer.asteroid.AsteroidTugBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
 
     /** Where a player leaves the main body to run a shell. */

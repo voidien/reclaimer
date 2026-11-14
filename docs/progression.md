@@ -100,7 +100,7 @@ Proposed to the owner on 2026-11-02 and approved; steps 1, 2 and 4 are built (th
 4. **Player help:** the Objectives panel, the Jade plugin and goggle tooltips, and the pack test.
 5. **Ponders:** turn the rigs into scenes.
 
-**Not placed yet:** the asteroid tug, the last of the owner's launcher, railgun and tug answers and the only one not started. `asteroid/Fracture` and `station/DockingClampBlockEntity` already do the hard parts.
+**The asteroid tug,** the last of the owner's launcher, railgun and tug answers: the Asteroid Tug block is in the Replicator at Starship (tug PR 1, 2026-11-13; it grabs and tows). No mining while towed and anchoring with a clamp are not built yet.
 
 **Still open from the same round:** the Fabricator's design, an unlock for Dyson tier 1, and whether hiding chain recipes in JEI is still worth doing.
 

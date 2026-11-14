@@ -270,6 +270,25 @@ What a player can do at the anchor by hand.
 | `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
 
+## Asteroid Tug (`AsteroidTugPeripheral`)
+What sneak-use and redstone do.
+
+| Function | Returns |
+|---|---|
+| `isHolding()` | whether the tug holds a rock |
+| `isHeldFast()` | whether the held rock is held fast now: `false` while the rock is not loaded, until the tug holds it again |
+| `getHeldBlocks()` | how many blocks the held rock had when grabbed, or `0` |
+| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `empty`, `lost`, `failed` |
+| `grab()` | grabs the rock touching the tug's face, up to `asteroids.tugMostBlocks` blocks; returns the status |
+| `release()` | lets the held rock go, drifting as it was; returns the status |
+
+```lua
+-- Grabs whatever rock the tug touches, and says how big it was.
+local tug = peripheral.find("void_reclaimer:asteroid_tug")
+local status = tug.grab()
+print(status == "holding" and ("Holding " .. tug.getHeldBlocks() .. " blocks") or status)
+```
+
 ## Docking Clamp (`DockingClampPeripheral`)
 What sneak-use and redstone do.
 
