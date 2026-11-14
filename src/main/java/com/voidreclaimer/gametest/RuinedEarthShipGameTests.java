@@ -470,12 +470,15 @@ public final class RuinedEarthShipGameTests {
         });
     }
 
-    /** A free hull over Earth is carried the way the wind blows (while it falls); nothing drifts in deep space. */
+    /**
+     * A free hull over Earth is carried the way the wind blows (while it falls); nothing drifts in deep space. At the spot of
+     * {@link #windiest} for the drift's ticks, so a lull never decides it.
+     */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aFreeHullDriftsWithTheWindOverEarth(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(97_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
+        BlockPos pos = windiest(earth.getGameTime(), DRIFT_TICKS + 20);
         earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         helper.runAfterDelay(5, () -> {
             prepare(server, earth, pos);
@@ -494,13 +497,41 @@ public final class RuinedEarthShipGameTests {
                     Vec3 wind = EarthWind.field(where.x, where.z, earth.getGameTime(), EarthWind.maxSpeedPerSecond());
                     Vec3 sideways = new Vec3(velocity.x, 0, velocity.z);
                     if (sideways.length() < DRIFTING || sideways.dot(wind) <= 0) {
-                        helper.fail("the hull is not carried by the wind: moving " + sideways + " in wind " + wind + "; " + info);
+                        helper.fail("the hull is not carried by the wind: moving " + sideways + " in wind " + wind + " at " + pos + "; " + info);
                     } else {
                         helper.succeed();
                     }
                 });
             });
         });
+    }
+
+    /**
+     * Of an 8 by 8 grid of spots 64 blocks apart from (97_000, 200, 3_000), the one whose wind is strongest at its stillest over the
+     * {@code ticks} ticks from {@code from}. The wind is a pure function of place and time ({@link EarthWind#field}), so a test can choose
+     * a spot where it surely blows instead of reading whatever lull it starts in: a hull heavier than {@code earth.windVesselMass} reaches
+     * only part of the wind's speed in {@link #DRIFT_TICKS} (i041), and in a 0.335 b/s lull one drifted at 0.093 b/s, under
+     * {@link #DRIFTING} (2026-11-14). Over any start, some spot of the grid keeps at least 1 b/s (two thirds of the default top speed)
+     * for 60 ticks. The grid's cleared boxes reach no other test's.
+     */
+    static BlockPos windiest(long from, int ticks) {
+        BlockPos best = null;
+        double strongest = -1.0;
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                BlockPos spot = new BlockPos(97_000 + 64 * i, 200, 3_000 + 64 * j);
+                double weakest = Double.MAX_VALUE;
+                for (int t = 0; t < ticks; t++) {
+                    Vec3 wind = EarthWind.field(spot.getX() + 0.5, spot.getZ() + 0.5, from + t, EarthWind.maxSpeedPerSecond());
+                    weakest = Math.min(weakest, wind.horizontalDistance());
+                }
+                if (weakest > strongest) {
+                    strongest = weakest;
+                    best = spot;
+                }
+            }
+        }
+        return best;
     }
 
     /**
@@ -606,11 +637,13 @@ public final class RuinedEarthShipGameTests {
     /**
      * A hull that lands on Earth's ground goes to sleep there (i119, 2026-11-12): the wind's nudge every tick must not keep it
      * awake for ever, or it never comes to rest ({@code ShipRestedEvent}) and Sable simulates it for good. Asleep is speeds of
-     * exactly nothing, as Sable leaves them.
+     * exactly nothing, as Sable leaves them. Clear of every other test's cleared box: at (98_008, 200, 3_008) it lay inside
+     * {@link #ourPropellerPushesItsShipInEarthsAir}'s (98_000, 200, 3_000, cleared 10 blocks each way), whose clearing took its floor
+     * away whenever the two ran in one batch and the propeller's came second, and the hull fell through to y -806 (2026-11-14).
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aLandedHullSleepsOnEarth(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(98_008, 200, 3_008);
+        BlockPos pos = new BlockPos(98_008, 200, 6_008);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
         earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
