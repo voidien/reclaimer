@@ -2,11 +2,31 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:parts",
   "cost": {
-    "void_reclaimer:carbon": 102.0,
+    "void_reclaimer:carbon": 92.0,
     "void_reclaimer:ice": 74.0,
-    "void_reclaimer:metallic": 150.0,
-    "void_reclaimer:silicate": 114.0
+    "void_reclaimer:metallic": 100.0,
+    "void_reclaimer:silicate": 82.0
   },
+  "inputs": [
+    {
+      "count": 10,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    },
+    {
+      "count": 3,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:starship",
   "results": [
     {

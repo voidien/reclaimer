@@ -151,6 +151,50 @@ class ComponentPricesTest {
                 Map.entry("relay", new Priced(60, 45, 30, 60, Map.of("circuit", 2, "power_cell", 1))),
                 Map.entry("probe_launcher", new Priced(200, 120, 60, 120, Map.of("power_cell", 1, "motor", 2, "plate", 4))),
                 Map.entry("probe_casing", new Priced(30, 20, 0, 10, Map.of("plate", 4))));
+        assertPriced(table);
+    }
+
+    /**
+     * The Ship's sections and its Core Kit (step 4d) take their components, and pay the rest. The kit takes what its three sections
+     * take, and stays cheaper in dust than the three made singly.
+     */
+    @Test
+    void theShipsSectionsAndKitTakeTheirComponentsAndPayTheRest() throws Exception {
+        Map<String, Priced> table = Map.ofEntries(
+                Map.entry("ship_keel", new Priced(120, 90, 60, 80, Map.of("plate", 8, "power_cell", 1))),
+                Map.entry("ship_bow", new Priced(24, 18, 12, 16, Map.of("plate", 2, "circuit", 1))),
+                Map.entry("ship_bridge", new Priced(30, 22, 14, 20, Map.of("circuit", 2))),
+                Map.entry("ship_hull_segment", new Priced(20, 16, 10, 14, Map.of("plate", 4))),
+                Map.entry("ship_hull_segment_mk2", new Priced(50, 40, 25, 35, Map.of("plate", 6, "power_cell", 1))),
+                Map.entry("ship_wing", new Priced(18, 14, 8, 12, Map.of("plate", 3))),
+                Map.entry("ship_engine_nacelle", new Priced(30, 20, 10, 24, Map.of("motor", 1, "plate", 2))),
+                Map.entry("ship_engine_nacelle_mk2", new Priced(70, 50, 30, 60, Map.of("motor", 2, "power_cell", 1))),
+                Map.entry("ship_hardpoint", new Priced(12, 8, 6, 10, Map.of("plate", 2))),
+                Map.entry("ship_cargo_bay", new Priced(24, 20, 10, 14, Map.of("plate", 2, "circuit", 1))),
+                Map.entry("ship_sensor_mast", new Priced(14, 10, 8, 12, Map.of("circuit", 1))),
+                Map.entry("ship_rcs_cluster", new Priced(14, 10, 8, 12, Map.of("motor", 1))),
+                Map.entry("ship_dorsal_spine", new Priced(28, 22, 12, 18, Map.of("plate", 6))),
+                Map.entry("ship_ventral_fin", new Priced(16, 12, 8, 10, Map.of("plate", 3))),
+                Map.entry("ship_core_kit", new Priced(150, 114, 74, 102, Map.of("plate", 10, "power_cell", 1, "circuit", 3))));
+        assertPriced(table);
+
+        // The kit is the keel, the bridge and the bow in one job: the sum of their takes, and less dust than the three singly.
+        Map<String, Integer> sum = new java.util.TreeMap<>();
+        for (String part : java.util.List.of("ship_keel", "ship_bridge", "ship_bow")) {
+            takenBy(recipe("replicator/" + part)).forEach((kind, count) -> sum.merge(kind, count, Integer::sum));
+        }
+        assertEquals(sum, takenBy(recipe("replicator/ship_core_kit")), "the kit takes what its three sections take");
+        for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
+            float singly = 0;
+            for (String part : java.util.List.of("ship_keel", "ship_bridge", "ship_bow")) {
+                singly += dust(recipe("replicator/" + part).getAsJsonObject("cost"), dust);
+            }
+            assertTrue(dust(recipe("replicator/ship_core_kit").getAsJsonObject("cost"), dust) <= singly, "the kit costs no more " + dust.getPath() + " than its sections");
+        }
+    }
+
+    /** Each recipe of the table takes exactly its components, pays the old dust less them, and opens at the Starship. */
+    private static void assertPriced(Map<String, Priced> table) throws Exception {
         for (var line : table.entrySet()) {
             JsonObject recipe = recipe("replicator/" + line.getKey());
             Priced priced = line.getValue();
