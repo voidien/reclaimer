@@ -1,5 +1,6 @@
 package com.voidreclaimer.relic;
 
+import com.voidreclaimer.space.FieldHeight;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -28,6 +29,8 @@ public final class RelicField {
     private final int region;
     private final int edge;
     private final int heightRange;
+    private final int floor;
+    private final int ceiling;
     /** The ground's height at a column, and whether a wreck can lie there, for a field on a planet; null in open space. */
     @Nullable
     private final Ground ground;
@@ -58,22 +61,31 @@ public final class RelicField {
      * @param heightRange how far above or below spawn a wreck lies
      */
     public RelicField(long worldSeed, Vec3 spawn, double clearance, int region, int heightRange) {
-        this(worldSeed, spawn, clearance, Math.max(region, 2 * MARGIN + 1), MARGIN, heightRange, null);
+        this(worldSeed, spawn, clearance, region, heightRange, Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
-    private RelicField(long worldSeed, Vec3 spawn, double clearance, int region, int edge, int heightRange, @Nullable Ground ground) {
+    /** As above, never lower than {@code floor} or higher than {@code ceiling} ({@link FieldHeight}). */
+    public RelicField(long worldSeed, Vec3 spawn, double clearance, int region, int heightRange, int floor, int ceiling) {
+        this(worldSeed, spawn, clearance, Math.max(region, 2 * MARGIN + 1), MARGIN, heightRange, floor, ceiling, null);
+    }
+
+    private RelicField(long worldSeed, Vec3 spawn, double clearance, int region, int edge, int heightRange, int floor, int ceiling,
+            @Nullable Ground ground) {
         this.seed = worldSeed ^ SALT;
         this.spawn = spawn;
         this.clearance = clearance;
         this.region = region;
         this.edge = edge;
         this.heightRange = heightRange;
+        this.floor = floor;
+        this.ceiling = ceiling;
         this.ground = ground;
     }
 
     /** Crashed wrecks on a planet, each with {@code region} blocks square to itself. */
     public static RelicField onGround(long worldSeed, Vec3 arrival, double clearance, int region, Ground ground) {
-        return new RelicField(worldSeed + 1L, arrival, clearance, Math.max(region, 2 * GROUND_MARGIN + 1), GROUND_MARGIN, 0, ground);
+        return new RelicField(worldSeed + 1L, arrival, clearance, Math.max(region, 2 * GROUND_MARGIN + 1), GROUND_MARGIN, 0,
+                Integer.MIN_VALUE, Integer.MAX_VALUE, ground);
     }
 
     public int regionOf(int blockCoordinate) {
@@ -91,7 +103,7 @@ public final class RelicField {
         if (ground != null && !ground.holds(x, z)) {
             return null;
         }
-        int y = ground != null ? ground.surfaceY(x, z) : Mth.floor(spawn.y) + random.nextInt(2 * heightRange + 1) - heightRange;
+        int y = ground != null ? ground.surfaceY(x, z) : FieldHeight.pick(random, Mth.floor(spawn.y), heightRange, floor, ceiling);
         BlockPos at = new BlockPos(x, y, z);
         return distance(at) < clearance ? null : new Spot(regionX, regionZ, at, random.nextLong(), random.nextInt(TURNS));
     }

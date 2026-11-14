@@ -68,16 +68,18 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
         return CODEC;
     }
 
-    /** Where this world's wrecks lie. */
-    public RelicField relics() {
+    /** Where this world's wrecks lie in {@code level}, inside its height. */
+    public RelicField relics(net.minecraft.world.level.LevelHeightAccessor level) {
         Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
-        return new RelicField(seed, spawn, Config.RELIC_CLEARANCE.get(), Config.RELIC_REGION.get(), Config.RELIC_HEIGHT_RANGE.get());
+        return new RelicField(seed, spawn, Config.RELIC_CLEARANCE.get(), Config.RELIC_REGION.get(), Config.RELIC_HEIGHT_RANGE.get(),
+                level.getMinBuildHeight() + com.voidreclaimer.space.FieldHeight.MARGIN,
+                level.getMaxBuildHeight() - 1 - com.voidreclaimer.space.FieldHeight.MARGIN);
     }
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         super.applyBiomeDecoration(level, chunk, structures);
-        Relics.place(level, chunk, relics());
+        Relics.place(level, chunk, relics(level));
     }
 
     private AsteroidField field() {

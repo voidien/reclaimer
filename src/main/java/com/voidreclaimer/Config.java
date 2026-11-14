@@ -945,13 +945,13 @@ public final class Config {
         BLACK_HOLES = BUILDER.comment("Whether deep space has black holes.").define("enabled", true);
         BLACK_HOLE_REGION = BUILDER.comment("The square that holds one black hole, in blocks.").defineInRange("region", 20_000, 4_000, 1_000_000);
         BLACK_HOLE_CLEARANCE = BUILDER.comment("No black hole lies this near spawn, across the plane, in blocks.").defineInRange("clearance", 5_000.0, 0.0, 1_000_000.0);
-        BLACK_HOLE_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a black hole lies, in blocks.").defineInRange("heightRange", 200, 0, 1_500);
+        BLACK_HOLE_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a black hole lies, in blocks, never nearer than 64 to the level's floor or ceiling: the default reaches all of deep space's height.").defineInRange("heightRange", 4_064, 0, 4_064);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");
         RELIC_REGION = BUILDER.comment("The square that holds one wreck, in blocks.").defineInRange("region", 2_000, 500, 100_000);
         RELIC_CLEARANCE = BUILDER.comment("No wreck lies this near spawn, in blocks.").defineInRange("clearance", 400.0, 0.0, 100_000.0);
-        RELIC_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a wreck lies, in blocks.").defineInRange("heightRange", 160, 0, 1_500);
+        RELIC_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a wreck lies, in blocks, never nearer than 64 to the level's floor or ceiling: the default reaches all of deep space's height.").defineInRange("heightRange", 4_064, 0, 4_064);
         RELIC_BEACON_RANGE = BUILDER.comment("How far off a wreck's beacon can be seen, in blocks. About one wreck lies in every 2,000-block square.").defineInRange("beaconRange", 2_500, 0, 20_000);
         RELIC_EYE_ENERGY = BUILDER.comment("Energy a Mind's Eye drains a second while it is fitted.").defineInRange("eyeEnergy", 0.5, 0.0, 100.0);
         SEED_VAULT_RANGE = BUILDER.comment("How near a Spire a Seed Vault must be to speed it up, in blocks.").defineInRange("seedVaultRange", 64.0, 1.0, 512.0);

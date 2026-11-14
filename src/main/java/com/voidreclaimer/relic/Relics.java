@@ -160,6 +160,6 @@ public final class Relics {
     @Nullable
     public static RelicField fieldOf(ServerLevel level) {
         var generator = level.getChunkSource().getGenerator();
-        return generator instanceof AsteroidChunkGenerator space ? space.relics() : generator instanceof RuinedEarthChunkGenerator earth ? earth.relics() : null;
+        return generator instanceof AsteroidChunkGenerator space ? space.relics(level) : generator instanceof RuinedEarthChunkGenerator earth ? earth.relics() : null;
     }
 }
