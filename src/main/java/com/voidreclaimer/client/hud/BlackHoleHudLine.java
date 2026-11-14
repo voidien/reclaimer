@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * is as strong as the body's thrust, sqrt(GM / thrust), so a body with twice a starter Drone's thrust can go in to about 2.1 edge radii
  * and not only 3; red past that point, with the distance to the edge, since the dampener holds no body against the pull and its thrust
  * no longer gets it out. From what the server told of the black hole near ({@link ClientBlackHole}). At a Helm the pilot's row says it
- * for the vessel instead ({@link PilotHudLayer#blackHole}).
+ * for the vessel instead, by the same rule from the vessel's own acceleration ({@link PilotHudLayer#blackHole}).
  */
 public final class BlackHoleHudLine {
     private static final int COLOR_CAUTION = 0xFFB040;

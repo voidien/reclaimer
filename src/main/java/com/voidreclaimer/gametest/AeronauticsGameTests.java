@@ -900,12 +900,28 @@ public final class AeronauticsGameTests {
                         + ", seats " + space.getEntities(com.voidreclaimer.registry.ModEntities.HELM_SEAT.get(), e -> true).stream()
                                 .map(e -> e.position() + "->" + ((com.voidreclaimer.ship.HelmSeat) e).helmPos() + " carrying " + e.getPassengers()).toList();
                 List<String> info = command(server, space, pos, "sable info " + shipSelector(pos));
+                // What the readout's acceleration must lie between: the strongest single thruster's push and all of them together,
+                // over the ship's mass (the pilot's point of no return at a black hole is marked by it).
+                dev.ryanhcode.sable.sublevel.ServerSubLevel ship = shipNamed(space, pos);
+                double mass = ship == null || ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
+                double strongest = 0.0;
+                double all = 0.0;
+                for (com.voidreclaimer.ship.ThrusterLike t : ship == null ? List.<com.voidreclaimer.ship.ThrusterLike>of() : com.voidreclaimer.ship.Ships.thrustersOf(space, ship)) {
+                    strongest = Math.max(strongest, t.maxForce());
+                    all += t.maxForce();
+                }
                 removeShip(server, space, pos);
                 TestPlayers.remove(player);
                 if (readout == null) {
                     helper.fail("lost the Helm; setup: " + log);
                     return;
                 }
+                if (mass <= 0.0 || strongest <= 0.0 || readout.acceleration() < 0.9 * strongest / mass || readout.acceleration() > 1.1 * all / mass) {
+                    helper.fail("the readout's acceleration " + readout.acceleration() + " is not the ship's push over its mass " + mass
+                            + " (strongest thruster " + strongest + ", all " + all + ")");
+                    return;
+                }
+                VoidReclaimer.LOGGER.info("HELM readout: acceleration {} b/s^2, mass {}, strongest thruster {}, all {}", readout.acceleration(), mass, strongest, all);
                 double surge = readout.velocity()[0];
                 double heading = readout.attitude().heading();
                 if (!readout.onShip() || readout.thrusters() == 0) {

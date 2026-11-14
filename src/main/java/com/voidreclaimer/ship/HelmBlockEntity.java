@@ -277,12 +277,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * to the nearest free Docking Clamp on another ship within config {@code ship.dockingRange} (64 by default), for docking mode
      * (UI 5.3); null when there is none, or while docked. {@code speedCap} is the Helm's top speed in blocks per second (config
      * {@code ship.helmSpeedCap}), sent so the HUD can say when the cap, not the thrusters, holds the ship back; 0 where there is none.
+     * {@code acceleration} is the most the thrusters can speed the ship up one way, in blocks a second squared: their strongest push
+     * ({@link ThrustAllocator#strongestPush}) over the ship's mass, 0 when the mass is not known; the pilot's black hole row marks the
+     * vessel's own point of no return by it.
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
                           int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
-                          String dockedTo, @Nullable DockingApproach approach, double speedCap) {
+                          String dockedTo, @Nullable DockingApproach approach, double speedCap, double acceleration) {
         public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "",
-                null, 0.0);
+                null, 0.0, 0.0);
         public static final StreamCodec<ByteBuf, Readout> STREAM_CODEC = StreamCodec.of(Readout::write, Readout::read);
 
         public double speed() {
@@ -314,13 +317,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 DockingApproach.STREAM_CODEC.encode(buf, r.approach);
             }
             buf.writeFloat((float) r.speedCap);
+            buf.writeFloat((float) r.acceleration);
         }
 
         private static Readout read(ByteBuf buf) {
             return new Readout(buf.readBoolean(), buf.readInt(), floats(buf, 6), floats(buf, 6), buf.readFloat(), buf.readFloat(),
                     buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf),
-                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat());
+                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat(), buf.readFloat());
         }
 
         private static void floats(ByteBuf buf, double[] values) {
@@ -1151,7 +1155,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return new Readout(true, thrusters.size(), ThrustAllocator.translationCoverage(model, frame),
                 ThrustAllocator.rotationCoverage(model, frame), fuel, fuelCapacity, energy, energyCapacity, velocity, spin,
                 Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo,
-                docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get());
+                docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get(), acceleration(ThrustAllocator.strongestPush(model, frame),
+                ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass()));
+    }
+
+    /** A push of {@code force} over a ship of {@code mass}, in blocks a second squared; 0 when the mass is not known. */
+    static double acceleration(double force, double mass) {
+        return mass > 0.0 && Double.isFinite(mass) ? force / mass : 0.0;
     }
 
     /**
