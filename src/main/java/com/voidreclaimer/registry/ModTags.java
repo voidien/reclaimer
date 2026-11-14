@@ -86,6 +86,13 @@ public final class ModTags {
     /** Entities that aren't alive which a Gravity Generator's field pulls (items, XP, falling blocks); living things always feel it. */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_GRAVITY_FIELDS =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_gravity_fields"));
+    /**
+     * Entities a black hole's edge leaves alone though they cross it (black holes Phase 2, {@code blackhole/BlackHoleLoose}): markers, the
+     * display and interaction entities a build is made of, a Helm's seat (its ship decides), and a railgun's cargo crate, whose own saved rows
+     * must end with it. A pack adds its own.
+     */
+    public static final TagKey<net.minecraft.world.entity.EntityType<?>> BLACK_HOLE_IGNORES =
+            TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("black_hole_ignores"));
     /** Entities that aren't alive which feel G-force (helper drones); living things always do (flight/GForceMeter). */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> FEELS_G_FORCE =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("feels_g_force"));

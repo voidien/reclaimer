@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.IssuedParts;
@@ -28,6 +29,9 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -53,17 +57,20 @@ public final class GoneForGoodGameTests {
         return level.damageSources().source(ModDamageTypes.BLACK_HOLE);
     }
 
-    /** Neither a wreck nor anything dropped near {@code at}. */
+    /** Neither a wreck nor anything dropped near {@code at}, XP included. */
     private static void nothingLeftNear(GameTestHelper helper, ServerLevel level, Vec3 at) {
         AABB around = new AABB(at, at).inflate(32.0);
         helper.assertTrue(level.getEntitiesOfClass(BodyHost.class, around).isEmpty(), "a wreck was left");
         helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, around).isEmpty(), "items fell on the floor");
+        helper.assertTrue(level.getEntitiesOfClass(ExperienceOrb.class, around).isEmpty(), "XP was dropped");
     }
 
     private static void mainBodyLeavesNothing(GameTestHelper helper, ServerPlayer player, ServerLevel space, DamageSource source) {
         Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
         player.getInventory().setItem(3, new ItemStack(Items.IRON_INGOT, 5));
         player.getInventory().armor.set(0, new ItemStack(Items.IRON_BOOTS));
+        // Five levels a death would drop as XP (without the game rule that keeps inventories).
+        player.setExperienceLevels(5);
         Vec3 at = player.position();
         // Vanilla leaves a player invulnerable until the client says it has changed dimension, and a test player never says so.
         player.hasChangedDimension();
@@ -106,6 +113,41 @@ public final class GoneForGoodGameTests {
             player.setData(ModAttachments.LINK, LinkState.NONE);
             TestPlayers.remove(player);
             helper.succeed();
+        });
+    }
+
+    /** A mob a black hole kills leaves nothing either: no loot and no XP, though a player hurt it last (black holes Phase 2, PR 7). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMobABlackHoleKillsLeavesNothing(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(283_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            Vec3 middle = Vec3.atCenterOf(origin);
+            BlackHoles.Hole near = BlackHoles.nearest(space, middle, 1);
+            helper.assertTrue(near == null || near.centre().distanceTo(middle) > near.edge() + 100.0, "a black hole is near the test's spot: " + near);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, middle.x, middle.y, middle.z);
+            Cow cow = EntityType.COW.create(space);
+            cow.moveTo(middle.x, middle.y, middle.z + 4.0, 0, 0);
+            space.addFreshEntity(cow);
+            Vec3 at = cow.position();
+            helper.startSequence()
+                    // A mob drops XP only when a player hurt it in the last few seconds, counted from its own tick count.
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        cow.setLastHurtByPlayer(player);
+                        cow.hurt(blackHole(space), Float.MAX_VALUE);
+                        helper.assertTrue(cow.isDeadOrDying(), "the cow is not dead");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(cow.isRemoved(), "the cow's death has not played out"))
+                    .thenExecute(() -> {
+                        try {
+                            nothingLeftNear(helper, space, at);
+                        } finally {
+                            player.setData(ModAttachments.LINK, LinkState.NONE);
+                            TestPlayers.remove(player);
+                        }
+                        helper.succeed();
+                    });
         });
     }
 

@@ -97,4 +97,23 @@ class BlackHoleFieldTest {
             }
         }
     }
+
+    @Test
+    void aCacheOfTheRegionsFindsTheSameNearestAskingEachRegionOnce() {
+        BlackHoleField field = field(5L, KINDS);
+        Map<Long, BlackHoleField.Spot> cache = new HashMap<>();
+        Map<Long, Integer> asked = new HashMap<>();
+        BlackHoleField.Regions cached = (rx, rz) -> {
+            long key = BlackHoleField.key(rx, rz);
+            asked.merge(key, 1, Integer::sum);
+            return cache.computeIfAbsent(key, k -> field.in(rx, rz));
+        };
+        for (double x = -41_000; x <= 41_000; x += 2_917) {
+            for (double z = -41_000; z <= 41_000; z += 3_211) {
+                asked.clear();
+                assertEquals(field.nearest(x, z, 1), field.nearest(x, z, 1, cached), "from " + x + ", " + z);
+                assertTrue(asked.size() <= 9 && asked.values().stream().allMatch(times -> times == 1), "from " + x + ", " + z + ": " + asked);
+            }
+        }
+    }
 }

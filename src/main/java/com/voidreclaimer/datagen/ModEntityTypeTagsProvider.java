@@ -23,5 +23,9 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
         tag(ModTags.NEVER_HELD);
         // What feels G-force besides living things (the owner's answer of 2026-11-13: bodies, shells, mobs and helper drones).
         tag(ModTags.FEELS_G_FORCE).add(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get());
+        // What a black hole's edge leaves alone: the parts of a build, the Helm's seat (its ship's crossing decides), and a cargo crate,
+        // whose railgun rows a removal would leave behind (railgun/CLAUDE.md).
+        tag(ModTags.BLACK_HOLE_IGNORES).add(EntityType.MARKER, EntityType.BLOCK_DISPLAY, EntityType.ITEM_DISPLAY, EntityType.TEXT_DISPLAY,
+                EntityType.INTERACTION, com.voidreclaimer.registry.ModEntities.HELM_SEAT.get(), com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get());
     }
 }

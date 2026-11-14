@@ -129,9 +129,22 @@ public final class BlackHoleField {
         return spots;
     }
 
+    /** Where each region's black hole is: {@link #in}, or a cache of it. */
+    @FunctionalInterface
+    public interface Regions {
+        @Nullable
+        Spot in(int regionX, int regionZ);
+    }
+
     /** The nearest black hole to ({@code x}, {@code z}) across the plane, looking out one ring of regions at a time, or null past {@code most} rings. */
     @Nullable
     public Spot nearest(double x, double z, int most) {
+        return nearest(x, z, most, this::in);
+    }
+
+    /** {@link #nearest(double, double, int)}, each region's black hole taken from {@code regions}: a cache of {@link #in}, for many lookups a tick. */
+    @Nullable
+    public Spot nearest(double x, double z, int most, Regions regions) {
         int cx = regionOf(x);
         int cz = regionOf(z);
         Spot best = null;
@@ -142,7 +155,7 @@ public final class BlackHoleField {
                     if (Math.max(Math.abs(rx - cx), Math.abs(rz - cz)) != ring) {
                         continue;
                     }
-                    Spot spot = in(rx, rz);
+                    Spot spot = regions.in(rx, rz);
                     if (spot != null) {
                         double distance = Math.hypot(spot.centre().x - x, spot.centre().z - z);
                         if (distance < bestDistance) {
