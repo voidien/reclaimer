@@ -932,6 +932,109 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * A computer queues Fabricator jobs from the storage touching it (step 3): {@code getStorage} lists it, {@code getMissing} says what is
+     * short, {@code canCraft} and {@code craft} answer with the same reasons, a craft pays from the chest and queues a job with no owner,
+     * and what only a body has (dust, a milestone, a learned recipe) is refused.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputerCraftsFromTheStorageTouchingAFabricator(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(271_100, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "craft", "canCraft", "getMissing", "getStorage");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(pos.east());
+            chest.clearContent();
+            try {
+                helper.assertTrue(lua.getStorage(fabricator).isEmpty(), "an empty chest reads as " + lua.getStorage(fabricator));
+                var none = lua.canCraft(fabricator, "minecraft:stick").getResult();
+                helper.assertTrue(none.length == 2 && Boolean.FALSE.equals(none[0]) && "missing_items".equals(none[1]), "canCraft with nothing: " + java.util.Arrays.toString(none));
+                var lacking = lua.getMissing(fabricator, "minecraft:stick");
+                helper.assertTrue(lacking.size() == 1 && Integer.valueOf(2).equals(lacking.get(0).get("count"))
+                                && lacking.get(0).get("accepts") instanceof java.util.List<?> accepts && accepts.contains("minecraft:oak_planks"),
+                        "getMissing with nothing: " + lacking);
+                helper.assertTrue(lua.getMissing(fabricator, "minecraft:no_such_recipe").isEmpty(), "getMissing of no recipe is not empty");
+                var nope = lua.craft(fabricator, "minecraft:no_such_recipe", java.util.Optional.empty()).getResult();
+                helper.assertTrue(nope.length == 2 && Integer.valueOf(0).equals(nope[0]) && "not_a_recipe".equals(nope[1]), "craft of no recipe: " + java.util.Arrays.toString(nope));
+                chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 5));
+                var stored = lua.getStorage(fabricator);
+                helper.assertTrue(stored.size() == 1 && "minecraft:oak_planks".equals(stored.get(0).get("name")) && Integer.valueOf(5).equals(stored.get(0).get("count")), "getStorage: " + stored);
+                helper.assertTrue(Boolean.TRUE.equals(lua.canCraft(fabricator, "stick").getResult()[0]) && lua.getMissing(fabricator, "minecraft:stick").isEmpty(),
+                        "canCraft or getMissing disagree with five planks in the chest");
+                helper.assertTrue(chest.getItem(0).getCount() == 5 && lua.getJobs(fabricator).isEmpty(), "canCraft or getMissing paid something");
+                var two = lua.craft(fabricator, "minecraft:stick", java.util.Optional.of(2)).getResult();
+                helper.assertTrue(two.length == 1 && Integer.valueOf(2).equals(two[0]) && chest.getItem(0).getCount() == 1 && lua.getJobs(fabricator).size() == 2,
+                        "craft two: " + java.util.Arrays.toString(two) + ", planks left " + chest.getItem(0).getCount() + ", jobs " + lua.getJobs(fabricator).size());
+                helper.assertTrue(fabricator.jobs().stream().allMatch(job -> job.owner().isEmpty()), "a computer's job has an owner");
+                var more = lua.craft(fabricator, "minecraft:stick", java.util.Optional.of(3)).getResult();
+                helper.assertTrue(more.length == 2 && Integer.valueOf(0).equals(more[0]) && "missing_items".equals(more[1]) && chest.getItem(0).getCount() == 1,
+                        "craft with one plank left: " + java.util.Arrays.toString(more));
+                // What only a body has: dust, a milestone, and in a world that limits crafting, a learned recipe.
+                chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 8));
+                helper.assertTrue("missing_dust".equals(lua.canCraft(fabricator, "void_reclaimer_test:fabricator/dusty").getResult()[1]), "a recipe that takes dust");
+                helper.assertTrue("locked".equals(lua.canCraft(fabricator, "void_reclaimer_test:fabricator/locked").getResult()[1]), "a recipe behind a milestone");
+                var free = lua.craft(fabricator, "void_reclaimer_test:fabricator/free", java.util.Optional.empty()).getResult();
+                helper.assertTrue(free.length == 1 && Integer.valueOf(1).equals(free[0]) && chest.getItem(1).getCount() == 7 && lua.getJobs(fabricator).size() == 3,
+                        "one of the Fabricator's own recipes with no dust: " + java.util.Arrays.toString(free) + ", iron left " + chest.getItem(1).getCount());
+                var limited = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_LIMITED_CRAFTING);
+                boolean was = limited.get();
+                chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 5));
+                Object[] learned;
+                try {
+                    limited.set(true, level.getServer());
+                    learned = lua.canCraft(fabricator, "minecraft:stick").getResult();
+                } finally {
+                    limited.set(was, level.getServer());
+                }
+                helper.assertTrue(learned.length == 2 && "locked".equals(learned[1]), "a world limiting crafting: " + java.util.Arrays.toString(learned));
+                // Addons are asked about a computer's job, with NeoForge's fake player: one that vetoes or adds to a player's job does so here.
+                var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+                int before = lua.getJobs(fabricator).size();
+                Object[] vetoed;
+                fake.addTag(TestEventListeners.NO_FABRICATING);
+                try {
+                    vetoed = lua.craft(fabricator, "minecraft:stick", java.util.Optional.empty()).getResult();
+                } finally {
+                    fake.removeTag(TestEventListeners.NO_FABRICATING);
+                }
+                helper.assertTrue(vetoed.length == 2 && Integer.valueOf(0).equals(vetoed[0]) && "refused".equals(vetoed[1]) && chest.getItem(0).getCount() == 5
+                        && lua.getJobs(fabricator).size() == before, "an addon vetoing a computer's job: " + java.util.Arrays.toString(vetoed) + ", planks " + chest.getItem(0).getCount());
+                fake.addTag(TestEventListeners.FABRICATOR_BONUS);
+                try {
+                    lua.craft(fabricator, "minecraft:stick", java.util.Optional.empty());
+                } finally {
+                    fake.removeTag(TestEventListeners.FABRICATOR_BONUS);
+                }
+                var queuedLast = fabricator.jobs().get(fabricator.jobs().size() - 1);
+                helper.assertTrue(fabricator.jobs().size() == before + 1 && queuedLast.results().stream().anyMatch(stack -> stack.is(net.minecraft.world.item.Items.DIAMOND)),
+                        "an addon adding to a computer's job: " + queuedLast.results());
+                chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64));
+                for (int i = 0; i < com.voidreclaimer.Config.FABRICATOR_QUEUE.get(); i++) {
+                    lua.craft(fabricator, "minecraft:stick", java.util.Optional.empty());
+                }
+                var full = lua.canCraft(fabricator, "minecraft:stick").getResult();
+                helper.assertTrue(full.length == 2 && "queue_full".equals(full[1]), "a full queue: " + java.util.Arrays.toString(full));
+                boolean threw = false;
+                try {
+                    lua.craft(fabricator, "minecraft:stick", java.util.Optional.of(0));
+                } catch (LuaException e) {
+                    threw = true;
+                }
+                helper.assertTrue(threw, "a count of 0 did not raise a Lua error");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            level.removeBlock(pos.east(), false);
+            level.removeBlock(pos, false);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
     /** A computer in a test: it writes down the events queued on it, and can be cut off as a real one is when its block goes. */
     static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
         final String name;

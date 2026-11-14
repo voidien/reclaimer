@@ -173,8 +173,12 @@ public final class Fabricator {
 
     /** Where what a payment took from storage and could not put back goes: on the ground by the Fabricator, never lost. */
     private static java.util.function.Consumer<ItemStack> spillAt(ServerPlayer player, FabricatorBlockEntity fabricator) {
+        return spillAt(player.level(), fabricator);
+    }
+
+    static java.util.function.Consumer<ItemStack> spillAt(Level level, FabricatorBlockEntity fabricator) {
         BlockPos at = fabricator.getBlockPos();
-        return stack -> net.minecraft.world.Containers.dropItemStack(player.level(), at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, stack);
+        return stack -> net.minecraft.world.Containers.dropItemStack(level, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, stack);
     }
 
     /**
@@ -496,7 +500,7 @@ public final class Fabricator {
      * it, else what it will make, theirs if they changed it to something that fits the output, or {@code results} as it was.
      */
     @Nullable
-    private static List<ItemStack> asked(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id, List<ItemStack> results) {
+    static List<ItemStack> asked(net.minecraft.world.entity.player.Player player, FabricatorBlockEntity fabricator, ResourceLocation id, List<ItemStack> results) {
         var event = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                 new com.voidreclaimer.api.event.FabricatorJobQueuedEvent(player, fabricator.getBlockPos(), id, results));
         if (event.isCanceled()) {

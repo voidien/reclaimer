@@ -620,7 +620,9 @@ Read-only: ice and fuel go in through funnels and hoppers.
 | `getBurnTicks()` | ticks left on the piece of fuel burning now |
 
 ## Fabricator (`FabricatorPeripheral`)
-A job is paid from a body, so only a player queues one. A computer reads the queue and the output, and can cancel a job; what it makes leaves through pipes and funnels. Queuing from Lua comes with storage links (planned: `docs/design/ships-and-stations.md`, "Planned peripherals").
+A computer reads the queue and the output, can cancel a job, and queues one itself, paid from the containers touching the Fabricator (its storage links: a chest, a barrel, a Create vault, another Fabricator's output). It has no body, so a job it queues takes no dust, needs no milestone and costs no body energy (Forge Energy only makes it faster, as for any job); a recipe that needs one of those is refused. A world that limits crafting to known recipes (`doLimitedCrafting`) locks it out of crafting recipes, since a computer has learned none. Addons are asked about a computer's job as about a player's (`FabricatorJobQueuedEvent`, with NeoForge's fake player), and a job it queues has no owner. What a job makes leaves through pipes and funnels.
+
+A recipe is named by its id: `minecraft:stick`, or just `stick` for a vanilla one; our own are `void_reclaimer:...`. A reason is one of `not_a_recipe`, `locked`, `queue_full`, `missing_dust`, `missing_items` or `refused` (an addon stopped it).
 
 | Function | Returns |
 |---|---|
@@ -629,6 +631,10 @@ A job is paid from a body, so only a player queues one. A computer reads the que
 | `getOutput()` | its nine output slots: slot number to `{name, count}`, empty slots left out |
 | `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them) and puts what it took into the output, as a computer has no body to give it back to; `false`, with nothing changed, when that wouldn't fit or the job took dust (only its owner cancels that one). An index with no job raises an error |
 | `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
+| `craft(recipe, count)` | queues `count` jobs (1 when left out, at least 1) of the recipe, paying from the storage touching it. Returns how many it queued, and, when that is fewer than asked, why it stopped (a reason above). Nothing is paid for a job it did not queue |
+| `canCraft(recipe)` | `true` when `craft` would queue it now, else `false` and the reason; nothing is paid and addons are not asked |
+| `getMissing(recipe)` | what the storage is short of for the recipe: one `{name, count}` each, `count` being how many are missing, and `accepts` (up to 16 item ids) when the ingredient takes more than one item, such as any planks, where `name` is one of them. Empty when it has everything, or the id is no recipe it runs. Dust is not counted |
+| `getStorage()` | what the storage touching it holds and a job could use: one `{name, count}` for each item, as its screen counts it |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in its buffer, and its size |
 | `isPowered()` | whether its last tick of work ran on Forge Energy, and so faster |
 | `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
