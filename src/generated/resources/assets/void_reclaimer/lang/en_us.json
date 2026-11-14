@@ -1374,6 +1374,7 @@
   "message.void_reclaimer.thrusters_off.adrift": "Thrusters: OFF. You drift, and gravity sets you down.",
   "message.void_reclaimer.thrusters_on": "Thrusters: ON.",
   "message.void_reclaimer.tractor_beam.too_heavy": "Tractor Beam: that vessel is too heavy.",
+  "message.void_reclaimer.tug.anchored": "A clamp anchored the rock, so the tug let it go.",
   "message.void_reclaimer.tug.empty": "The tug holds nothing.",
   "message.void_reclaimer.tug.failed": "The tug could not do that.",
   "message.void_reclaimer.tug.holding": "Holding the rock.",

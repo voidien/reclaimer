@@ -521,6 +521,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.clamp.idle", "The clamp is idle.");
         add("message.void_reclaimer.tug.holding", "Holding the rock.");
         add("message.void_reclaimer.tug.released", "Let the rock go.");
+        add("message.void_reclaimer.tug.anchored", "A clamp anchored the rock, so the tug let it go.");
         add("message.void_reclaimer.tug.not_on_ship", "The tug must be built into a vessel.");
         add("message.void_reclaimer.tug.no_rock", "No loose rock is touching the tug's face.");
         add("message.void_reclaimer.tug.too_big", "That rock is too big to tow.");

@@ -40,7 +40,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     static final int LOOK_TICKS = 5;
 
     /** What the tug last did or found, for the peripheral and the message on use. */
-    public enum Status { IDLE, NOT_ON_SHIP, NO_ROCK, TOO_BIG, REFUSED, HOLDING, RELEASED, EMPTY, LOST, FAILED }
+    public enum Status { IDLE, NOT_ON_SHIP, NO_ROCK, TOO_BIG, REFUSED, HOLDING, RELEASED, ANCHORED, EMPTY, LOST, FAILED }
 
     /** The rock held, as a ship, or null. */
     @Nullable
@@ -231,6 +231,12 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             return;
         }
         hold(server, tug, held);
+    }
+
+    /** A Docking Clamp took the held rock into its station ({@link TowedRocks}): it is anchored at a base, and the tug lets it go. */
+    void anchored() {
+        letGo(false);
+        set(Status.ANCHORED);
     }
 
     /** Drops the joint and forgets the rock, and tells the game bus. */
