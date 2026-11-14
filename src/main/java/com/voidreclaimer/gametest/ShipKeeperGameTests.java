@@ -2,6 +2,13 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.flight.FlightSettings;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.GyroscopeBlockEntity;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.PilotInput;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipKeeper;
 import com.voidreclaimer.space.ModDimensions;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -11,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -372,6 +380,51 @@ public final class ShipKeeperGameTests {
                 VoidReclaimer.LOGGER.info("KEEPER rest: {}", facts);
                 helper.assertTrue(turned < 0.5 * 0.05 * TICKS / 20.0 && kept(deck) == 0, "a ship an addon let rest was kept moving: " + facts);
                 deck.remove(space(helper));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A ship spinning slowly at its Helm keeps turning while the RCS lock is off (i042: a spin of 8 to 13 degrees a second once stopped dead
+     * about two seconds after the last torque, the lock off or not). The pilot is seated with the dampener off too and holds no key, and a
+     * charged Reaction Wheel Gyroscope aboard could stop the spin in under a second, so a Helm that held the turn would show. At 0.2
+     * radians a second, 11 degrees, Sable no longer puts it to sleep: measured 2026-11-14, the keeper gave nothing back, at 0.05 neither,
+     * with a pilot seated (`aSlowSpinKeepsTurning` is the keeper's own test, on a bare deck).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_keeper_helm")
+    public static void aSlowSpinAtAnUnlockedHelmKeepsTurning(GameTestHelper helper) {
+        double rate = 0.2;
+        withDeck(helper, new BlockPos(4_800, 230, 0), null, new Quaterniond(), (level, top) -> {
+            level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3);
+            level.setBlock(top.east(), ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
+            ((GyroscopeBlockEntity) level.getBlockEntity(top.east())).energy().receiveEnergy(Integer.MAX_VALUE, false);
+        }, deck -> {
+            ServerLevel space = space(helper);
+            HelmBlockEntity helm = null;
+            for (BlockPos at : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(at) instanceof HelmBlockEntity found) {
+                    helm = found;
+                }
+            }
+            helper.assertTrue(helm != null, "no Helm aboard");
+            Vec3 seat = deck.world(deck.top());
+            ServerPlayer pilot = TestPlayers.survivalInDeepSpace(helper, seat.x, seat.y + 1, seat.z);
+            helper.assertTrue(helm.seat(pilot), "the pilot could not sit at the Helm");
+            pilot.setData(ModAttachments.FLIGHT_SETTINGS, FlightSettings.DEFAULT.withDampener(false).withRcsLock(false));
+            pilot.setData(ModAttachments.PILOT_INPUT, PilotInput.NONE);
+            HelmBlockEntity seated = helm;
+            RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0, rate, 0));
+            Quaterniond start = new Quaterniond(deck.ship().logicalPose().orientation());
+            ticks(helper, 0, TICKS, tick -> {}, () -> {
+                double turned = Math.toRadians(HeldDecks.turnedSince(deck, start));
+                double expected = rate * TICKS / 20.0;
+                boolean flown = seated.pilot() != null && seated.pilot().getUUID().equals(pilot.getUUID());
+                String facts = String.format(Locale.ROOT, "turned %.4f of %.4f rad, kept %d times, pilot still seated %s", turned, expected, kept(deck), flown);
+                VoidReclaimer.LOGGER.info("KEEPER helm spin: {}", facts);
+                TestPlayers.remove(pilot);
+                deck.remove(space);
+                helper.assertTrue(flown && Math.abs(turned - expected) <= 0.01 * expected, "a slow spin at an unlocked Helm stopped or slowed: " + facts);
                 helper.succeed();
             });
         });
