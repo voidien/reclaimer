@@ -123,10 +123,10 @@ public final class PhotoScript {
                             float edge = FloatArgumentType.getFloat(c, "edge");
                             var player = net.minecraft.client.Minecraft.getInstance().player;
                             if (edge <= 0f || player == null) {
-                                com.voidreclaimer.client.hud.ClientBlackHole.onNear(com.voidreclaimer.network.BlackHoleNearPayload.NONE);
+                                com.voidreclaimer.client.hud.ClientBlackHole.onMadeUp(com.voidreclaimer.network.BlackHoleNearPayload.NONE);
                                 return 1;
                             }
-                            com.voidreclaimer.client.hud.ClientBlackHole.onNear(new com.voidreclaimer.network.BlackHoleNearPayload(
+                            com.voidreclaimer.client.hud.ClientBlackHole.onMadeUp(new com.voidreclaimer.network.BlackHoleNearPayload(
                                     player.getX() + edge + out, player.getY(), player.getZ(), edge,
                                     com.voidreclaimer.space.OrbitMath.strength(edge), com.voidreclaimer.space.OrbitMath.REACH * edge));
                             return 1;

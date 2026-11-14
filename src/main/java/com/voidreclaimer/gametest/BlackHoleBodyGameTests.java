@@ -116,6 +116,62 @@ public final class BlackHoleBodyGameTests {
         helper.succeed();
     }
 
+    /**
+     * The fall is not capped at the top speed (the owner's answer of 2026-11-14, {@code FlightPhysics.fallingTop}), and the server's
+     * speed check widens to match ({@code BlackHoleGravity.mostFall}): a real body, idle with its dampener on, falls from where the pull
+     * is half its thrust to two and a half edge radii (short of the inner band, where it would wear), moved each tick as its client
+     * would move it, and the server ticks it. It goes past its top speed, as fast as the fall's sum says, and is never pulled back.
+     */
+    @GameTest(template = "empty", batch = "black_hole_pull")
+    public static void aFallGoesPastTheTopSpeedAndTheServerLetsIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        Vec3 centre = hole.centre();
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, centre.x, centre.y, centre.z + 10 * hole.edge());
+        try {
+            player.setData(ModAttachments.ENERGY, new EnergyData(50f, player.getData(ModAttachments.ENERGY).capacity(), false));
+            FlightStats stats = FlightStats.of(player);
+            double gm = hole.strength() / (FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
+            double from = Math.sqrt(gm / (stats.acceleration() / 2));
+            double to = 2.5 * hole.edge();
+            double expected = Math.sqrt(2 * gm * (1 / to - 1 / from));
+            helper.assertTrue(from > to && from < hole.reach() && expected > 1.2 * stats.maxSpeed(), "the body's thrust puts the fall off the"
+                    + " test: from " + from + " to " + to + " blocks, a fall of " + expected + " a tick for a top speed of " + stats.maxSpeed());
+            double[] along = new double[12];
+            for (int i = 0; i < along.length; i++) {
+                along[i] = to + (from - to) * i / (along.length - 1);
+            }
+            Vec3 away = clearWay(space, centre, along);
+            helper.assertTrue(away != null, "no way into the black hole free of dust");
+            place(player, centre.add(away.scale(from)));
+            player.getData(ModAttachments.FLIGHT_TRACKER).clear();
+            Vec3 v = Vec3.ZERO;
+            double fastest = 0.0;
+            int ticks = 0;
+            for (; ticks < 2000 && player.getBoundingBox().getCenter().distanceTo(centre) > to; ticks++) {
+                v = ThrusterFlight.step(player, v, FlightInput.NONE);
+                fastest = Math.max(fastest, v.length());
+                Vec3 next = player.position().add(v);
+                player.setPos(next.x, next.y, next.z);
+                player.doTick();
+                helper.assertTrue(player.position().distanceTo(next) < 1.0E-6, "the server pulled a falling body back on tick " + ticks + ", going "
+                        + v.length() + " a tick: " + player.position() + " for " + next);
+            }
+            var checks = player.getData(ModAttachments.FLIGHT_TRACKER).stats();
+            String seen = String.format(Locale.ROOT, "%s of edge %.1f: from %.1f to %.1f blocks in %d ticks, fastest %.3f a tick (top speed %.3f),"
+                    + " the fall's sum %.3f; %d checks, %d pulled back", hole.kindId(), hole.edge(), from, to, ticks, fastest, stats.maxSpeed(),
+                    expected, checks.checks(), checks.pullBacks());
+            VoidReclaimer.LOGGER.info("BLACK HOLE fall: {}", seen);
+            helper.assertTrue(fastest > 1.2 * stats.maxSpeed() && Math.abs(fastest - expected) < 0.1 * expected,
+                    "the fall was capped, or not the fall's sum: " + seen);
+            helper.assertTrue(checks.checks() > 0 && checks.pullBacks() == 0, "the speed check didn't watch the fall, or pulled it back: " + seen);
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
     /** A way out of the black hole along which the places at these distances are all free of dust, or null. */
     @Nullable
     private static Vec3 clearWay(ServerLevel space, Vec3 centre, double... distances) {
