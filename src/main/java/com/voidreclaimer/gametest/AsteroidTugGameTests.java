@@ -13,6 +13,8 @@ import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.DockingClampBlock;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
@@ -187,6 +189,50 @@ public final class AsteroidTugGameTests {
             helper.assertTrue(told.size() == 4 && told.get(3) instanceof RockTowEvent.Grab grab && rock.equals(grab.getRock()) && grab.getBlocks() == 27,
                     "told of the second grab: " + told);
             rig.tug().release();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A tug brings its rock against a Docking Clamp: the clamp takes it into its station as blocks, so the rock is anchored at a base, and
+     * the tug lets it go by itself (it reads "anchored" and tells a listener). The rock's blocks are the station's now, and can be mined.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "asteroid_tug")
+    public static void aClampTakesATowedRockAndItsTugLetsGo(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(180, 0, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // The station first, so the tug's rig doesn't take it in: a hull block and a clamp west of it, its face on the rock's far side.
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(5, -2, -2), pos.offset(8, 2, 2))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            space.setBlock(pos.offset(6, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(pos.offset(5, 0, 0), ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.WEST), 2);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos.offset(6, 0, 0), space, 100, null);
+            ServerSubLevel station = SubLevelAssemblyHelper.assembleBlocks(space, pos.offset(6, 0, 0), gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(station != null, "the station was not made");
+            DockingClampBlockEntity clamp = null;
+            for (BlockPos at : Ships.blocksOf(space, station)) {
+                if (space.getBlockEntity(at) instanceof DockingClampBlockEntity found) {
+                    clamp = found;
+                }
+            }
+            helper.assertTrue(clamp != null, "no clamp aboard the station");
+            Rig rig = rig(helper, space, pos, "vr_test_tow_anchor");
+            helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab: " + rig.tug().status());
+            UUID rock = rig.tug().rock();
+            DockingClampBlockEntity.Status docked = clamp.dock();
+            helper.assertTrue(docked == DockingClampBlockEntity.Status.DOCKED && clamp.dockedBlocks().size() == 27,
+                    "the clamp took the rock: " + docked + ", " + clamp.dockedBlocks().size() + " blocks");
+            helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED && !TowedRocks.isTowed(rock),
+                    "the tug once the rock was anchored: " + rig.tug().status() + (rig.tug().isHolding() ? ", still holding" : ""));
+            helper.assertTrue(clamp.dockedBlocks().stream().noneMatch(at -> TowedRocks.isTowed(space, at)), "a block of the anchored rock is still towed");
+            List<RockTowEvent> told = tows(rig.ship());
+            helper.assertTrue(told.size() == 2 && told.get(1) instanceof RockTowEvent.LetGo letGo && letGo.getRock().equals(rock) && !letGo.isLost(),
+                    "told of the let-go: " + told);
             helper.succeed();
         });
     }

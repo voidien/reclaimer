@@ -1,10 +1,12 @@
 package com.voidreclaimer.asteroid;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -66,6 +68,26 @@ public final class TowedRocks {
         event.setCanceled(true);
         if (event.getPlayer() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.tug.no_mining").withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
+    /**
+     * A Docking Clamp took a held rock into its station: the rock is anchored at a base, so every tug holding it lets go (the owner's answers
+     * on the tug: a rock is mined once it is anchored). The rock's ship is gone by now; its blocks are the station's.
+     */
+    @SubscribeEvent
+    static void onDocked(ShipDockedEvent event) {
+        Set<Long> tugs = HELD.get(event.getVessel());
+        if (tugs == null) {
+            return;
+        }
+        for (long at : List.copyOf(tugs)) {
+            BlockPos tug = BlockPos.of(at);
+            if (event.getLevel().getBlockEntity(tug) instanceof AsteroidTugBlockEntity holder) {
+                holder.anchored();
+            } else {
+                letGo(event.getVessel(), tug);
+            }
         }
     }
 
