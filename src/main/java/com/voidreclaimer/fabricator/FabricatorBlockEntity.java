@@ -350,36 +350,67 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         return true;
     }
 
-    /** Puts back Forge Energy {@link #spendEnergy} took for a job that was then not queued: into the buffer, up to what it holds at most. */
+    /**
+     * Puts back Forge Energy {@link #spendEnergy} took for a job that was then not queued: into the buffer, up to what it holds at most,
+     * and what does not fit there into the batteries touching it, which gave it (a job dearer than the buffer drew on them): a refund
+     * never destroys the energy a battery gave.
+     */
     public void refundEnergy(int fe) {
-        if (fe > 0) {
-            stored = Math.min(energyCapacity(), stored + fe);
-            setChanged();
+        if (fe <= 0) {
+            return;
         }
+        int toBuffer = Math.max(0, Math.min(fe, energyCapacity() - stored));
+        stored += toBuffer;
+        int rest = fe - toBuffer;
+        for (net.neoforged.neoforge.energy.IEnergyStorage battery : batteries()) {
+            if (rest <= 0) {
+                break;
+            }
+            if (battery.canReceive()) {
+                rest -= Math.max(0, battery.receiveEnergy(rest, false));
+            }
+        }
+        setChanged();
     }
 
     /**
-     * Draws up to {@code want} Forge Energy from the energy storage in the blocks touching it that lets energy be taken out, and answers
-     * how much it gave (or would give, when {@code simulate}). The Fabricator's own input takes none out, so two of them touching never feed
-     * each other. Not into the buffer: a caller spends what it draws.
+     * The energy storage in the blocks touching it that lets energy be taken out (a battery, a generator's own store), each once: a
+     * multiblock touching it on several faces offers the same store on each, and counted on every face it would be asked for what it
+     * holds again. The Fabricator's own input takes none out, so two of them touching never feed each other.
      */
-    private int pullFromBatteries(int want, boolean simulate) {
-        if (want <= 0 || !(level instanceof net.minecraft.server.level.ServerLevel server)) {
-            return 0;
+    private List<net.neoforged.neoforge.energy.IEnergyStorage> batteries() {
+        List<net.neoforged.neoforge.energy.IEnergyStorage> found = new ArrayList<>();
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return found;
         }
-        long got = 0;
         for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
-            if (got >= want) {
-                break;
-            }
             net.minecraft.core.BlockPos at = worldPosition.relative(side);
             if (!server.isLoaded(at)) {
                 continue;
             }
             net.neoforged.neoforge.energy.IEnergyStorage battery = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, at, side.getOpposite());
-            if (battery != null && battery.canExtract()) {
-                got += Math.max(0, battery.extractEnergy((int) Math.min(Integer.MAX_VALUE, want - got), simulate));
+            if (battery != null && battery.canExtract() && found.stream().noneMatch(other -> other == battery)) {
+                found.add(battery);
             }
+        }
+        return found;
+    }
+
+    /**
+     * Draws up to {@code want} Forge Energy from the energy storage in the blocks touching it that lets energy be taken out
+     * ({@link #batteries}), and answers how much it gave (or would give, when {@code simulate}). Not into the buffer: a caller spends what
+     * it draws.
+     */
+    private int pullFromBatteries(int want, boolean simulate) {
+        if (want <= 0) {
+            return 0;
+        }
+        long got = 0;
+        for (net.neoforged.neoforge.energy.IEnergyStorage battery : batteries()) {
+            if (got >= want) {
+                break;
+            }
+            got += Math.max(0, battery.extractEnergy((int) Math.min(Integer.MAX_VALUE, want - got), simulate));
         }
         return (int) Math.min(Integer.MAX_VALUE, got);
     }
