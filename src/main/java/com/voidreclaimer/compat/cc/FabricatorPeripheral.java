@@ -140,9 +140,9 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Queues {@code count} jobs (one when left out) of {@code recipe} (a crafting recipe's id, or one of the Fabricator's own), paid from
-     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
+     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); it costs Forge Energy instead, {@code fabricator.fePerEnergy} for each unit of energy the recipe would cost a body, from the Fabricator's buffer and the batteries touching it; its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
      * how many it queued, and, when that is fewer than asked for, why it stopped: {@code not_a_recipe}, {@code locked} (a recipe behind a
-     * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code missing_dust}, {@code missing_items} or
+     * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code low_power} (not Forge Energy enough), {@code missing_dust}, {@code missing_items} or
      * {@code refused} (an addon stopped it).
      */
     @LuaFunction(mainThread = true)
@@ -249,8 +249,8 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Queues the tree {@link #planTree} describes as ONE job, paid from the storage touching the Fabricator, its dust from the dust sources
-     * touching it or aboard its ship, and no body energy: {@code true} and how many runs it is, or {@code false}, why and a detail, as
-     * {@link #planTree} says, or {@code queue_full}, {@code missing_dust}, {@code refused} (an addon stopped it). Nothing is taken unless the
+     * touching it or aboard its ship, and Forge Energy (from the buffer and the batteries touching it) in place of body energy: {@code true} and how many runs it is, or {@code false}, why and a detail, as
+     * {@link #planTree} says, or {@code queue_full}, {@code low_power}, {@code missing_dust}, {@code refused} (an addon stopped it). Nothing is taken unless the
      * whole tree is queued.
      */
     @LuaFunction(mainThread = true)
