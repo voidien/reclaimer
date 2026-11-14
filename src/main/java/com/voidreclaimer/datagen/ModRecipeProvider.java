@@ -3,6 +3,7 @@ package com.voidreclaimer.datagen;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.api.replicator.ReplicatorCategory;
+import com.voidreclaimer.component.ComponentKinds;
 import com.voidreclaimer.link.ShellPrices;
 import com.voidreclaimer.machine.ConfigChoiceCondition;
 import com.voidreclaimer.machine.ConfigCondition;
@@ -173,6 +174,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllBlocks.SHAFT.get(), 1)),
                 DustCost.of(20, 10, 10, 10), 40f, 300);
+        components(output);
         hullPlating(output);
         // No crafting table in space (the owner's answers of 2026-11-04): vanilla's recipe, written over here, loads only with the
         // craftingTableRecipe toggle, which is off. The Fabricator crafts; a table found in a wreck still works.
@@ -545,6 +547,26 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.LIGHT_STRIP.get(), 6)
                 .define('#', ModItems.HULL_LAMP.get()).pattern("###").unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
                 .save(output, VoidReclaimer.id("hull/light_strip"));
+    }
+
+    /**
+     * The Fabricator's recipes for the three tier-1 components (the owner's answers of 2026-11-05: made from dust and items, used by
+     * everything, from the start). A recipe that takes a component takes the kind's tag ({@link ComponentKinds#tag}), so an iron sheet
+     * or Crafts & Additions' motor serves where ours would. A plate is made from Metallic dust alone, so the first machine of the
+     * game can be built before any ore. No milestone: they are tier 1, open with the Fabricator. Every price is a placeholder.
+     */
+    private static void components(RecipeOutput output) {
+        fabricating(output, "plate", new ItemStack(ModMaterials.PLATE.get(), 2), List.of(), DustCost.of(4, 0, 0, 0), 2f, 40);
+        fabricating(output, "motor", new ItemStack(ModMaterials.MOTOR.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.COPPER_INGOT, 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1)),
+                DustCost.of(6, 2, 0, 0), 10f, 120);
+        fabricating(output, "circuit", new ItemStack(ModMaterials.CIRCUIT.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.QUARTZ, 1)),
+                DustCost.of(2, 8, 0, 0), 8f, 100);
     }
 
     /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */

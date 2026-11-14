@@ -1,0 +1,32 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:metallic": 2.0,
+    "void_reclaimer:silicate": 8.0
+  },
+  "energy": 8.0,
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:redstone"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "minecraft:quartz"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:circuit"
+  }
+}

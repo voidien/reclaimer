@@ -781,6 +781,46 @@ public class FabricatorGameTests {
     }
 
     /**
+     * The three tier-1 components (the owner's answers of 2026-11-05) are Fabricator recipes open from the start. A plate comes from
+     * Metallic dust alone; a motor takes two plates of any sort the plate tag holds (an iron sheet and a copper sheet here, so two
+     * different stand-ins serve together); a circuit takes our own plate. A Sturdy Sheet is no plate: nothing is taken and no job is queued.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theFabricatorMakesPlatesMotorsAndCircuits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(280_000, 80, 0);
+        var plate =com.voidreclaimer.registry.ModMaterials.PLATE.get();
+        var motor = com.voidreclaimer.registry.ModMaterials.MOTOR.get();
+        var circuit = com.voidreclaimer.registry.ModMaterials.CIRCUIT.get();
+        var ironSheet = com.simibubi.create.AllItems.IRON_SHEET.get();
+        var copperSheet = com.simibubi.create.AllItems.COPPER_SHEET.get();
+        var sturdySheet = com.simibubi.create.AllItems.STURDY_SHEET.get();
+        withFabricator(helper, pos, List.of(new ItemStack(ironSheet), new ItemStack(copperSheet), new ItemStack(Items.COPPER_INGOT, 4), new ItemStack(Items.REDSTONE, 4),
+                new ItemStack(Items.QUARTZ), new ItemStack(plate)), (level, fabricator, player) -> {
+            for (String name : List.of("plate", "motor", "circuit")) {
+                var holder = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/" + name));
+                helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for " + name);
+            }
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(40, 40, 0, 0));
+            Result plates = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/plate"));
+            helper.assertTrue(plates == Result.QUEUED, "the plates, from dust alone: " + plates);
+            Result motors = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
+            helper.assertTrue(motors == Result.QUEUED && carried(player, ironSheet) == 0 && carried(player, copperSheet) == 0 && carried(player, Items.COPPER_INGOT) == 2,
+                    "the motor, from an iron sheet and a copper sheet: " + motors + ", iron sheets left " + carried(player, ironSheet) + ", copper sheets "
+                            + carried(player, copperSheet) + ", copper ingots " + carried(player, Items.COPPER_INGOT));
+            Result circuits = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/circuit"));
+            helper.assertTrue(circuits == Result.QUEUED && carried(player, plate) == 0, "the circuit, from our own plate: " + circuits + ", plates left " + carried(player, plate));
+            player.getInventory().add(new ItemStack(sturdySheet, 2));
+            Result sturdy = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
+            helper.assertTrue(sturdy != Result.QUEUED && carried(player, sturdySheet) == 2 && carried(player, Items.COPPER_INGOT) == 2,
+                    "a motor from Sturdy Sheets: " + sturdy + ", sheets left " + carried(player, sturdySheet) + ", copper ingots " + carried(player, Items.COPPER_INGOT));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, plate) == 2 && inOutput(fabricator, motor) == 1 && inOutput(fabricator, circuit) == 1,
+                            "out: " + inOutput(fabricator, plate) + " plates, " + inOutput(fabricator, motor) + " motors, " + inOutput(fabricator, circuit) + " circuits"))
+                    .thenExecute(() -> done(helper, level, pos, player));
+        });
+    }
+
+    /**
      * The Grid's pattern (the owner's answers of 2026-11-04): three ghost ingots laid in a V pick the bucket recipe; making it is
      * paid from the body, and the ghosts stay. The pattern is saved, is no item (a broken Fabricator drops only what jobs took), takes a
      * ghost of one whatever the cursor holds, and is set only from that Fabricator's open screen. Lua reads it and its recipe.
