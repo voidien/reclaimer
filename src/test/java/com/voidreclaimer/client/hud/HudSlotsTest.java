@@ -22,10 +22,10 @@ class HudSlotsTest {
     private static final int[][] SCREENS = {{320, 240}, {480, 270}, {960, 540}};
     /**
      * Right of the hotbar at its tallest: a flight warning wrapped onto two rows, the speed to a ship with a long name wrapped as far as a
-     * line wraps, the afterburner, the gravity felt, the G-force meter, the tether, the tool module (an item icon and its name), then the
-     * orbit camera's line.
+     * line wraps, the afterburner, a black hole's row, the gravity felt, the G-force meter, the tether, the tool module (an item icon and
+     * its name), then the orbit camera's line.
      */
-    private static final int[] RIGHT_OF_HOTBAR = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
+    private static final int[] RIGHT_OF_HOTBAR = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
             GForceHudLine.HEIGHT, HudPiece.ROW, ModuleHudLayer.HEIGHT, HudPiece.ROW};
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,

@@ -22,6 +22,15 @@ public final class OrbitMath {
         return ESCAPE_THRUST * noReturn * noReturn;
     }
 
+    /**
+     * How far out a body with {@code thrust} blocks a second squared of thrust can no longer get away from a pull of {@code gm}: where
+     * the pull, GM over the distance squared, is as strong as its thrust, sqrt(GM / thrust) (its point of no return); infinitely far
+     * for a body with none.
+     */
+    public static double noReturn(double gm, double thrust) {
+        return thrust <= 0 ? Double.POSITIVE_INFINITY : Math.sqrt(gm / thrust);
+    }
+
     /** The speed of a circular orbit {@code distance} blocks out, in blocks a second. */
     public static double circularSpeed(double gm, double distance) {
         return distance <= 0 ? 0 : Math.sqrt(gm / distance);

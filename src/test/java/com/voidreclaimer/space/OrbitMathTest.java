@@ -14,6 +14,16 @@ class OrbitMathTest {
     }
 
     @Test
+    void aBodyWithTwiceADronesThrustCanGoInToAboutTwoAndATenthEdgeRadii() {
+        double gm = OrbitMath.strength(8);
+        assertEquals(24, OrbitMath.noReturn(gm, OrbitMath.ESCAPE_THRUST), 1e-9, "a starter Drone's point of no return is 3 r");
+        assertEquals(2.121, OrbitMath.noReturn(gm, 2 * OrbitMath.ESCAPE_THRUST) / 8, 1e-3);
+        double point = OrbitMath.noReturn(gm, 30);
+        assertEquals(30, gm / (point * point), 1e-9, "at the point the pull is as strong as the thrust");
+        assertEquals(Double.POSITIVE_INFINITY, OrbitMath.noReturn(gm, 0), "a body with no thrust gets away from nowhere");
+    }
+
+    @Test
     void theCircularSpeedBalancesThePull() {
         double gm = OrbitMath.strength(8);
         double v = OrbitMath.circularSpeed(gm, 60);

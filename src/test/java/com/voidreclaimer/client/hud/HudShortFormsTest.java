@@ -35,6 +35,8 @@ public class HudShortFormsTest {
             Map.entry("hud.void_reclaimer.pilot.too_far_out.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.black_hole.short", new Object[] {"1.3k"}),
             Map.entry("hud.void_reclaimer.pilot.black_hole_close.short", new Object[] {"999"}),
+            Map.entry("hud.void_reclaimer.black_hole.short", new Object[] {"1.3k"}),
+            Map.entry("hud.void_reclaimer.black_hole_past.short", new Object[] {"1.3k"}),
             Map.entry("hud.void_reclaimer.pilot.steer_mouse.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.steer_aim.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.vertical.short", new Object[] {"-999.9"}),
@@ -65,6 +67,21 @@ public class HudShortFormsTest {
             wide.add("low energy (\"" + lowEnergy + "\")");
         }
         assertTrue(wide.isEmpty(), "short forms wider than the " + room + " px right of the hotbar at GUI " + SMALLEST_GUI + ": " + wide);
+    }
+
+    /**
+     * A flying body's black hole row ({@link BlackHoleHudLine}) shows its middle form from GUI 480 up, where 1080p at GUI scale 4 is, with
+     * its widest numbers: so the distance to the point of no return shows there, and only the smallest GUI falls back to the edge alone.
+     */
+    @Test
+    void theBlackHoleRowsMiddleFormsFitFromGui480() throws Exception {
+        JsonObject lang = lang();
+        int room = HudSlots.rightOfHotbarRoom(480);
+        for (Map.Entry<String, Object[]> form : Map.of("hud.void_reclaimer.black_hole.mid", new Object[] {"1.3k"},
+                "hud.void_reclaimer.black_hole_past", new Object[] {"999"}).entrySet()) {
+            String text = String.format(lang.get(form.getKey()).getAsString(), form.getValue());
+            assertTrue(width(text) <= room, form.getKey() + " (\"" + text + "\", " + width(text) + " px) is wider than the " + room + " px at GUI 480");
+        }
     }
 
     /**
