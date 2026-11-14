@@ -1,10 +1,8 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.api.body.SystemKind;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -25,31 +23,25 @@ public final class SystemsBoot {
 
     private SystemsBoot() {}
 
-    /** What came online: a frame of a size class the body did not have a tick before, or a part not fitted before this session. */
-    public record Change<F, P>(@Nullable F frame, @Nullable P part) {
-        public boolean any() {
-            return frame != null || part != null;
-        }
-    }
-
     /**
-     * What came online between the last look, whose frame was {@code lastFrame} (null when there was none: the player has only just joined
-     * or come back), and this one. A new frame wins over a new part, since a new frame brings its own parts. {@code seenParts} is every part
-     * fitted this session: one fitted again comes back quietly, and so does all a body has at the first look.
+     * What to boot for when the server's log of systems online ({@code body/OnlineSystems}, first time ever) grew from {@code before}
+     * entries to {@code log}, so the boot and the Journal's row match one for one (i005): a frame among the new entries wins, since a new
+     * frame brings its own parts; else the newest. Null when the log did not grow, and at the first look ({@code before} below 0: the
+     * player has only just joined or come back), when the whole log arrives at once.
      */
-    public static <F, P> Change<F, P> change(@Nullable F lastFrame, Set<P> seenParts, F frame, Collection<P> parts) {
-        if (lastFrame == null) {
-            return new Change<>(null, null);
+    @Nullable
+    public static <E> E grown(int before, List<E> log, Predicate<E> isFrame) {
+        if (before < 0 || log.size() <= before) {
+            return null;
         }
-        if (!lastFrame.equals(frame)) {
-            return new Change<>(frame, null);
-        }
-        for (P part : parts) {
-            if (!seenParts.contains(part)) {
-                return new Change<>(null, part);
+        E newest = null;
+        for (int i = before; i < log.size(); i++) {
+            E entry = log.get(i);
+            if (isFrame.test(entry) || newest == null || !isFrame.test(newest)) {
+                newest = entry;
             }
         }
-        return new Change<>(null, null);
+        return newest;
     }
 
     /** The text of a frame's Journal row when it has no line of its own. */
