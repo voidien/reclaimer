@@ -75,13 +75,30 @@ public abstract class RockTowEvent extends Event {
 
     /** Let go: by hand, redstone or a computer, as the tug was broken, or lost ({@link #isLost}). The rock stays a ship, as it was moving. */
     public static final class LetGo extends RockTowEvent {
-        private final UUID rock;
-        private final boolean lost;
+        /** Why a tug let its rock go: the ways a tug's hold can end, a fixed set (docs/design/extension-points.md, "Fixed sets"). */
+        public enum Reason {
+            /** By hand, by redstone going off, or by a computer. */
+            RELEASED,
+            /** A Docking Clamp took the rock, docked as blocks or kept as a ship: it is anchored at a base. */
+            ANCHORED,
+            /** The tug was broken, or blown off its ship. */
+            BROKEN,
+            /** Lost: it no longer lay at the face after a load, its ship was removed for good, or the tug was carried to another level. */
+            LOST
+        }
 
-        public LetGo(ServerLevel level, BlockPos tug, UUID tugShip, UUID rock, boolean lost) {
+        private final UUID rock;
+        private final Reason reason;
+
+        public LetGo(ServerLevel level, BlockPos tug, UUID tugShip, UUID rock, Reason reason) {
             super(level, tug, tugShip);
             this.rock = rock;
-            this.lost = lost;
+            this.reason = reason;
+        }
+
+        /** Why the tug let it go. */
+        public Reason getReason() {
+            return reason;
         }
 
         /** The rock's ship; it may be gone, for one that was lost. */
@@ -89,9 +106,9 @@ public abstract class RockTowEvent extends Event {
             return rock;
         }
 
-        /** Whether the tug lost it: after a load the rock no longer touched its face. False for one let go on purpose or by a broken tug. */
+        /** Whether the tug lost it ({@link Reason#LOST}): false for one let go on purpose, anchored, or by a broken tug. */
         public boolean isLost() {
-            return lost;
+            return reason == Reason.LOST;
         }
     }
 }

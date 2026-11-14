@@ -74,7 +74,7 @@ public class AsteroidTugBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !movedByPiston && level instanceof ServerLevel
                 && level.getBlockEntity(pos) instanceof AsteroidTugBlockEntity tug) {
-            tug.release();
+            tug.broken();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
