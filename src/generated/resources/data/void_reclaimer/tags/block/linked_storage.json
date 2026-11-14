@@ -1,0 +1,27 @@
+{
+  "values": [
+    "void_reclaimer:station_core",
+    "void_reclaimer:station_anchor",
+    "void_reclaimer:relic_locker",
+    {
+      "id": "#c:chests",
+      "required": false
+    },
+    {
+      "id": "#c:barrels",
+      "required": false
+    },
+    {
+      "id": "#c:shulker_boxes",
+      "required": false
+    },
+    {
+      "id": "#create:toolboxes",
+      "required": false
+    },
+    {
+      "id": "create:item_vault",
+      "required": false
+    }
+  ]
+}

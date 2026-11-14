@@ -139,5 +139,13 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
             }
         });
         tag(ModBlocks.DISPLAY_READABLE).add(ModBlocks.MONOLITH_STONE.get());
+        // What a Fabricator counts as storage, and nothing it never does (a pack fills the second).
+        tag(com.voidreclaimer.registry.ModTags.LINKED_STORAGE).add(ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.RELIC_LOCKER.get())
+                .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "chests"))
+                .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "barrels"))
+                .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "shulker_boxes"))
+                .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "toolboxes"))
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
+        tag(com.voidreclaimer.registry.ModTags.NOT_LINKED);
     }
 }

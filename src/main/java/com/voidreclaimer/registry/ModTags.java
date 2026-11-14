@@ -31,6 +31,14 @@ public final class ModTags {
     public static final TagKey<net.minecraft.world.level.block.Block> HULL_PLATING = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("hull_plating"));
     /** Items the Fabricator never makes: a recipe whose result is in it is neither listed nor run. Empty here; for packs and the progression. */
     public static final TagKey<Item> NOT_FABRICATED = ItemTags.create(VoidReclaimer.id("not_fabricated"));
+    /**
+     * Blocks a Fabricator counts as storage (the owner's answer of 2026-11-14: storage, not machines): chests, barrels, shulker boxes, Create's
+     * vaults and toolboxes, and our own Station Core, Station Anchor and Relic Locker. The item handler of a touching block in it counts, and
+     * so does every one aboard the ship or station the Fabricator is on. A pack adds its own storage blocks.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> LINKED_STORAGE = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("linked_storage"));
+    /** Blocks a Fabricator never counts as storage, even when {@link #LINKED_STORAGE} names them: empty by default, for a pack to fill. */
+    public static final TagKey<net.minecraft.world.level.block.Block> NOT_LINKED = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("not_linked"));
     public static final TagKey<Item> DUST_SENSOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/dust_sensor"));
 
     /** Installed in a sensor slot, these items work as a Storm Scanner. */
