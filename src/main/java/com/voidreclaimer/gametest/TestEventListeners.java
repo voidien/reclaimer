@@ -430,6 +430,30 @@ public final class TestEventListeners {
         }
     }
 
+    /**
+     * A black hole's inner band leaves the edge tests' vessels whole (those named {@code vr_test_edge...}), so they stay about the edge, and
+     * the test vessel named {@link #KEPT_WHOLE} too (ShipTornByBlackHoleEvent cancelled); the name of each test vessel starting
+     * {@code vr_test_tear} it is told of goes in {@link #SHIPS_TORN}.
+     */
+    public static final String KEPT_WHOLE = "vr_test_tear_kept";
+    public static final java.util.Set<String> SHIPS_TORN = ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onShipTorn(com.voidreclaimer.api.event.ShipTornByBlackHoleEvent event) {
+        String name = event.getName();
+        if (name == null) {
+            return;
+        }
+        if (name.startsWith("vr_test_edge")) {
+            event.setCanceled(true);
+        } else if (name.startsWith("vr_test_tear")) {
+            SHIPS_TORN.add(name);
+            if (KEPT_WHOLE.equals(name)) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
     /** G-force harms nothing. */
     public static final String NO_G_FORCE = "vr_test_no_g_force";
     /** A tagged test player's G-force harm is set to a tenth of its health each tick it is harmed (GForceEvent.setHarm). */
