@@ -70,6 +70,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELIC_LOCKER.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
         dropSelf(ModBlocks.TERRAFORMING_SPIRE.get());
+        dropSelf(ModBlocks.VESSEL_SENSOR.get());
         dropSelf(ModBlocks.TETHER_ANCHOR.get());
         dropSelf(ModBlocks.SKY_SENSOR.get());
         dropSelf(ModBlocks.SURVEY_SCANNER.get());
