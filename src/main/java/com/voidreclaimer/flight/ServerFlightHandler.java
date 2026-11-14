@@ -126,8 +126,17 @@ public final class ServerFlightHandler {
 
     /** The share of thrust this player is spending to hold up its weight right now (0 in zero-G). */
     public static double hoverShare(Player player) {
-        return FlightPhysics.hoverShare(FlightStats.of(player), ThrusterFlight.weight(player),
-                player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(), Energy.canPowerSystems(player));
+        FlightStats stats = FlightStats.of(player);
+        boolean dampener = player.getData(ModAttachments.FLIGHT_SETTINGS).dampener();
+        boolean powered = Energy.canPowerSystems(player);
+        double share = FlightPhysics.hoverShare(stats, ThrusterFlight.weight(player), dampener, powered);
+        // Held against a black hole's weak pull, the thrusters spend its worth as they do a weight's; a body in a ship's frame falls with
+        // its ship and holds against nothing (ThrusterFlight.step).
+        if (ShipFrame.ship(player) == null) {
+            share += FlightPhysics.heldShare(com.voidreclaimer.blackhole.BlackHoleGravity.perTick(player), stats, powered, dampener,
+                    Config.BLACK_HOLE_DAMPENER_HOLD.get());
+        }
+        return Math.min(1.0, share);
     }
 
     /**
