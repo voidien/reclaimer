@@ -1179,6 +1179,92 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * A computer gives a Fabricator saved patterns (step 3, trees): {@code savePattern}, {@code forgetPattern} and {@code getSavedPatterns}.
+     * A recipe it doesn't run raises an error; a full list answers {@code too_many}, patterns it can't read counting; {@code fabricator.patterns}
+     * 0 answers {@code disabled}; {@code clearUnreadSavedPatterns} lets go of the ones it can't read, which are otherwise kept as saved.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_patterns_cc")
+    public static void aComputerSavesAndForgetsFabricatorPatterns(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(601_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "savePattern", "forgetPattern", "getSavedPatterns", "clearUnreadSavedPatterns");
+            int was = com.voidreclaimer.Config.FABRICATOR_PATTERNS.get();
+            try {
+                helper.assertTrue(patternsOf(lua, fabricator).isEmpty(), "a new Fabricator has patterns: " + patternsOf(lua, fabricator));
+                var saved = lua.savePattern(fabricator, "stick").getResult();
+                helper.assertTrue(saved.length == 1 && Boolean.TRUE.equals(saved[0]) && fabricator.savedPatterns().size() == 1, "savePattern: " + java.util.Arrays.toString(saved));
+                var listed = patternsOf(lua, fabricator);
+                helper.assertTrue(listed.size() == 1 && "minecraft:stick".equals(listed.get(0).get("recipe")) && "minecraft:stick".equals(listed.get(0).get("name")),
+                        "getSavedPatterns: " + listed);
+                var again = lua.savePattern(fabricator, "minecraft:stick").getResult();
+                helper.assertTrue(again.length == 1 && Boolean.TRUE.equals(again[0]) && fabricator.savedPatterns().size() == 1, "saving the same pattern again: " + java.util.Arrays.toString(again));
+                // A recipe it doesn't run raises an error and saves nothing.
+                for (String bad : new String[] {"minecraft:no_such_recipe", "minecraft:charcoal"}) {
+                    boolean threw = false;
+                    try {
+                        lua.savePattern(fabricator, bad);
+                    } catch (LuaException e) {
+                        threw = true;
+                    }
+                    helper.assertTrue(threw && fabricator.savedPatterns().size() == 1, "savePattern of " + bad + " did not raise an error");
+                }
+                // A computer has no body, so no milestone or learned recipe is asked for: one of ours behind a milestone saves.
+                var gated = lua.savePattern(fabricator, "void_reclaimer_test:fabricator/locked").getResult();
+                helper.assertTrue(gated.length == 1 && Boolean.TRUE.equals(gated[0]) && fabricator.savedPatterns().size() == 2, "a recipe behind a milestone: " + java.util.Arrays.toString(gated));
+                // The most there may be.
+                com.voidreclaimer.Config.FABRICATOR_PATTERNS.set(3);
+                helper.assertTrue(Boolean.TRUE.equals(lua.savePattern(fabricator, "bowl").getResult()[0]) && fabricator.savedPatterns().size() == 3, "the third pattern was refused");
+                var full = lua.savePattern(fabricator, "chest").getResult();
+                helper.assertTrue(full.length == 2 && Boolean.FALSE.equals(full[0]) && "too_many".equals(full[1]) && fabricator.savedPatterns().size() == 3,
+                        "savePattern past the most: " + java.util.Arrays.toString(full));
+                helper.assertTrue(Boolean.TRUE.equals(lua.savePattern(fabricator, "bowl").getResult()[0]), "saving one it holds when the list is full");
+                helper.assertTrue(lua.forgetPattern(fabricator, "minecraft:bowl") && !lua.forgetPattern(fabricator, "bowl") && fabricator.savedPatterns().size() == 2,
+                        "forgetPattern should say true once, then false");
+                // One it can't read is kept as saved, counts against the most, and is let go of only by a script's choice.
+                var onDisk = fabricator.saveWithFullMetadata(level.registryAccess());
+                net.minecraft.nbt.CompoundTag odd = new net.minecraft.nbt.CompoundTag();
+                odd.putString("recipe", "Not An Id!");
+                onDisk.getList("saved_patterns", 10).add(odd);
+                fabricator.loadCustomOnly(onDisk, level.registryAccess());
+                var second = lua.getSavedPatterns(fabricator).getResult();
+                helper.assertTrue(fabricator.savedPatterns().size() == 2 && second.length == 2 && Integer.valueOf(1).equals(second[1]) && fabricator.unreadSavedPatternCount() == 1,
+                        "two read and one not: " + java.util.Arrays.toString(second));
+                var counted = lua.savePattern(fabricator, "chest").getResult();
+                helper.assertTrue(counted.length == 2 && Boolean.FALSE.equals(counted[0]) && "too_many".equals(counted[1]),
+                        "a pattern it can't read should count against the most: " + java.util.Arrays.toString(counted));
+                var kept = fabricator.saveWithFullMetadata(level.registryAccess()).getList("saved_patterns", 10);
+                helper.assertTrue(kept.size() == 3 && kept.getCompound(2).equals(odd), "the one it can't read should be kept as saved: " + kept);
+                helper.assertTrue(lua.clearUnreadSavedPatterns(fabricator) == 1 && lua.clearUnreadSavedPatterns(fabricator) == 0 && fabricator.unreadSavedPatternCount() == 0,
+                        "clearUnreadSavedPatterns should say how many it let go, then none");
+                helper.assertTrue(fabricator.saveWithFullMetadata(level.registryAccess()).getList("saved_patterns", 10).size() == 2, "the cleared one was still saved");
+                // With patterns off it says so, and not that the list is full.
+                com.voidreclaimer.Config.FABRICATOR_PATTERNS.set(0);
+                var off = lua.savePattern(fabricator, "chest").getResult();
+                helper.assertTrue(off.length == 2 && Boolean.FALSE.equals(off[0]) && "disabled".equals(off[1]), "with patterns off: " + java.util.Arrays.toString(off));
+                // A recipe that is gone stays in the list and says so.
+                fabricator.savePattern(net.minecraft.resources.ResourceLocation.parse("minecraft:no_such_recipe"), 10);
+                var gone = patternsOf(lua, fabricator).stream().filter(entry -> "minecraft:no_such_recipe".equals(entry.get("recipe"))).findFirst().orElse(null);
+                helper.assertTrue(gone != null && "minecraft:air".equals(gone.get("name")), "a pattern for a recipe that is gone: " + gone);
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            } finally {
+                com.voidreclaimer.Config.FABRICATOR_PATTERNS.set(was);
+            }
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** What {@code getSavedPatterns} answers first: the list of patterns, each {@code {recipe, name}}. */
+    @SuppressWarnings("unchecked")
+    private static List<java.util.Map<String, Object>> patternsOf(com.voidreclaimer.compat.cc.FabricatorPeripheral lua, com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator) {
+        return (List<java.util.Map<String, Object>>) lua.getSavedPatterns(fabricator).getResult()[0];
+    }
+
     /** A computer in a test: it writes down the events queued on it, and can be cut off as a real one is when its block goes. */
     static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
         final String name;
