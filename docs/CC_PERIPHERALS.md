@@ -278,7 +278,7 @@ What sneak-use and redstone do.
 | `isHolding()` | whether the tug holds a rock |
 | `isHeldFast()` | whether the held rock is held fast now: `false` while the rock is not loaded, until the tug holds it again |
 | `getHeldBlocks()` | how many blocks the held rock had when grabbed, or `0` |
-| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `anchored` (a Docking Clamp took the held rock into its station, so the tug let it go), `empty`, `lost`, `failed` |
+| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `anchored` (a Docking Clamp took the held rock into its station, so the tug let it go), `empty`, `lost` (the rock drifted off while one of them was not loaded, or its ship was removed for good), `failed` |
 | `grab()` | grabs the rock touching the tug's face, up to `asteroids.tugMostBlocks` blocks; returns the status |
 | `release()` | lets the held rock go, drifting as it was; returns the status |
 
@@ -296,7 +296,7 @@ What sneak-use and redstone do.
 |---|---|
 | `isDocked()` | whether a ship is docked |
 | `getDockedName()` | the docked ship's name, or `""` |
-| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `kept` (a rock kept a ship), `released`, `empty`, `lost` (a kept rock drifted off while not loaded), `failed` |
+| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `kept` (a rock kept a ship), `released`, `empty`, `lost` (a kept rock drifted off while not loaded, or its ship was removed for good), `failed` |
 | `dock()` | docks the ship touching the clamp's face, or keeps a rock there a ship when `getKeepRocks()`; returns the status |
 | `release()` | lets the docked ship, or the kept rock, go; returns the status |
 | `getKeepRocks()`, `setKeepRocks(keep)` | whether a loose rock at the face (one a tug towed or let go, or a piece that broke off) is kept a ship, held fast as it lies at any angle, rather than docked as blocks; a vessel docks as blocks either way. Off at first, saved; a use with an empty hand changes it too. A change is for the next rock |
@@ -561,6 +561,7 @@ A data core or a log shard goes in a CC disk drive like any disk, with CC's `dis
 | Kind and log | Program | What it does |
 |---|---|---|
 | ship, 4 "The Rain" | `shelter [weather ...]` | Shuts every Hull Door, Hull Hatch, Sliding Hatch and Iris Hatch on the computer's wired network when a Sky Sensor reports weather on its way (any, or only the weather named, such as `ion_storm`), and opens again only the doors it shut when the weather ends. It reads the weather already on when it starts, and leaves a door that redstone holds. It needs a wired modem on the computer, the sensor and each door |
+| mind, 1 "Advisory" | `advisory [seconds]` | Adds up every energy store on the computer's wired network (any block of ours that holds Forge Energy, through CC's own `energy_storage` peripheral) and says, every 10 seconds or the number of seconds given, how much is stored, whether it is rising, steady or falling, and when it will be empty at the rate it saw last |
 
 A datapack adds one with a file at `data/<namespace>/found_scripts/<kind namespace>/<kind path>/<log order>/<name>.lua` (`extension-points.md`).
 

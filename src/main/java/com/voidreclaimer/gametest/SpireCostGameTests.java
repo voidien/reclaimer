@@ -121,6 +121,47 @@ public final class SpireCostGameTests {
         });
     }
 
+    /**
+     * Just before a pulse is paid, an addon may refuse it or change its cost ({@code SpirePulseCostEvent}): refused, nothing is taken, no
+     * pulse leaves and the tower can start again; made free, the pulse leaves and the stock is untouched. The test listener acts only on
+     * this test's Spire.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonCanRefuseOrChangeAPulsesCost(GameTestHelper helper) {
+        inTower(helper, 276, (earth, spire, pos) -> {
+            TestEventListeners.SPIRE_COSTS.clear();
+            TestEventListeners.SPIRE_COST_AT = spire.getBlockPos();
+            try {
+                load(spire);
+                int ticks = Config.SPIRE_CHARGE_TICKS.get();
+                TestEventListeners.SPIRE_COST_MODE = "refuse";
+                spire.setSpeed(64f);
+                helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.STARTED, "did not start");
+                for (int i = 0; i <= ticks && spire.charging(); i++) {
+                    turn(spire, 128f, 1);
+                }
+                helper.assertTrue(!spire.charging() && !spire.running(), "a refused pulse: charging " + spire.charging() + ", running " + spire.running());
+                helper.assertTrue(spire.catalyst().getStackInSlot(0).getCount() == 2 && spire.waterTank().getFluidAmount() == Config.SPIRE_WATER.get() + 100
+                        && spire.slurryTank().getFluidAmount() == Config.SPIRE_SLURRY.get() + 100, "a refused pulse took its cost");
+                helper.assertTrue(TestEventListeners.SPIRE_COSTS.size() == 1 && TestEventListeners.SPIRE_COSTS.get(0).getCatalysts() == Config.SPIRE_CATALYSTS.get()
+                        && TestEventListeners.SPIRE_COSTS.get(0).getWater() == Config.SPIRE_WATER.get(), "asked of the cost: " + TestEventListeners.SPIRE_COSTS.size());
+                TestEventListeners.SPIRE_COST_MODE = "free";
+                helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.STARTED, "did not start again after a refusal");
+                for (int i = 0; i <= ticks && spire.charging(); i++) {
+                    turn(spire, 128f, 1);
+                }
+                helper.assertTrue(!spire.charging() && spire.running(), "the free pulse did not leave");
+                helper.assertTrue(spire.catalyst().getStackInSlot(0).getCount() == 2 && spire.waterTank().getFluidAmount() == Config.SPIRE_WATER.get() + 100
+                        && spire.slurryTank().getFluidAmount() == Config.SPIRE_SLURRY.get() + 100, "a free pulse took something");
+                helper.assertTrue(TestEventListeners.SPIRE_COSTS.size() == 2, "asked twice: " + TestEventListeners.SPIRE_COSTS.size());
+                helper.succeed();
+            } finally {
+                TestEventListeners.SPIRE_COST_AT = null;
+                TestEventListeners.SPIRE_COST_MODE = "";
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aFallenTowerEndsTheChargeAndKeepsTheCost(GameTestHelper helper) {
         inTower(helper, 84, (earth, spire, pos) -> {

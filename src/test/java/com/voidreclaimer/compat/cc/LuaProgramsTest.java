@@ -18,11 +18,15 @@ import org.junit.jupiter.api.Test;
 /**
  * The Lua programs the mod ships, run on CC: Tweaked's own Lua VM ({@link LuaRun}) with stand-in peripherals (the owner's answer of 2026-11-11).
  * {@link ShippedProgramsTest} and {@link DockProgramTest} read the same programs as text, which cannot see a syntax error or a wrong
- * {@code string.format}; this does. A real computer with the real peripheral runs them in {@code CCRealComputerGameTests}.
+ * {@code string.format}; this does, for the programs in CC's ROM and the old scripts found on data cores (item 11). A real computer with the real
+ * peripheral runs the ROM programs in {@code CCRealComputerGameTests}.
  */
 class LuaProgramsTest {
     private static final Path ROOT = root();
     private static final String ROM = "src/main/resources/data/computercraft/lua/rom/programs/";
+    private static final String FOUND = "src/main/resources/data/void_reclaimer/found_scripts/void_reclaimer/";
+    private static final String SHELTER_FILE = FOUND + "ship/4/shelter.lua";
+    private static final String ADVISORY_FILE = FOUND + "mind/1/advisory.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -191,7 +195,8 @@ class LuaProgramsTest {
     }
     /**
      * The parts of CC a program that waits on events and draws one status line needs: {@code __events} is what {@code os.pullEventRaw} hands it, in
-     * order (an empty queue ends the run with an error, so a program that never ends is a failure, not a hang), {@code term} records what it writes,
+     * order ({@code os.pullEventRaw} on an empty queue ends the run with an error, so a program that never ends is a failure, not a hang;
+     * {@code os.pullEvent} raises {@code Terminated}, which is Ctrl+T), {@code term} records what it writes,
      * and {@code __helm} is the stand-in Helm a test fills in, with {@code __calls} noting what the program told it.
      */
     private static final String EVENTS = """
@@ -199,6 +204,11 @@ class LuaProgramsTest {
             __calls = {}
             os = os or {}
             os.startTimer = function() return 1 end
+            os.pullEvent = function()
+              local event = table.remove(__events, 1)
+              if not event then error("Terminated", 0) end
+              return unpack(event)
+            end
             os.pullEventRaw = function()
               local event = table.remove(__events, 1)
               if not event then error("the program waited for an event nobody sent", 0) end
@@ -282,5 +292,148 @@ class LuaProgramsTest {
         assertEquals(List.of("ERR: Ada sits at the Helm: a pilot flies, not this computer."), dock("__helm.getPilot = function() return 'Ada' end").out());
         assertTrue(dock("__helm.getApproach = function() return nil end").out().get(0).startsWith("ERR: No free Docking Clamp in range."));
         assertTrue(dock("__helm.approachDock = function() return false end").out().get(1).startsWith("ERR: The Helm did not take the command"));
+    }
+    /** Doors of the three kinds {@code shelter} shuts, one shut already and one held open by redstone, a chest it must leave alone, and a Sky Sensor; each call is noted in the output. */
+    private static final String SHELTER = """
+            local function door(name, open, held)
+              local d = { open_ = open }
+              function d.isOpen() return d.open_ end
+              function d.close() if not d.open_ or held then return false end d.open_ = false __out[#__out + 1] = "door " .. name .. " shut" return true end
+              function d.open() if d.open_ or held then return false end d.open_ = true __out[#__out + 1] = "door " .. name .. " open" return true end
+              return d
+            end
+            local doors = { a = door("a", true), b = door("b", false), c = door("c", true, true), d = door("d", true) }
+            local types = { a = "void_reclaimer:hull_door", b = "void_reclaimer:sliding_hatch", c = "void_reclaimer:iris_hatch", d = "void_reclaimer:hull_door", chest = "minecraft:chest" }
+            __weather = { state = "calm" }
+            __devices["void_reclaimer:sky_sensor"] = {
+              listen = function() __out[#__out + 1] = "sky listen" end,
+              stopListening = function() __out[#__out + 1] = "sky stopListening" end,
+              getWeather = function() return __weather end,
+            }
+            peripheral.getNames = function() return { "a", "b", "c", "d", "chest" } end
+            peripheral.getType = function(name) return types[name] end
+            peripheral.wrap = function(name) return doors[name] end
+            """;
+
+    private static LuaRun.Result shelter(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + EVENTS + SHELTER + setup, "shelter.lua", Files.readString(ROOT.resolve(SHELTER_FILE)), args);
+    }
+
+    @Test
+    void shelterShutsTheDoorsItCanForAWarningAndOpensOnlyThoseOnceTheWeatherEnds() throws IOException {
+        LuaRun.Result result = shelter("""
+                __events = {
+                  { "vr_weather_warning", "sky", "void_reclaimer:ion_storm" },
+                  { "vr_weather_started", "sky", "void_reclaimer:ion_storm" },
+                  { "vr_weather_ended", "sky", "void_reclaimer:ion_storm" },
+                  { "vr_weather_warning", "sky", "void_reclaimer:toxic_air" },
+                  { "vr_weather_ended", "sky", "void_reclaimer:toxic_air" },
+                }
+                """);
+        assertNull(result.error(), "Ctrl+T ends it quietly");
+        assertEquals(List.of(
+                "sky listen",
+                "Watching the sky. Hold Ctrl+T to stop.",
+                "door a shut", "door d shut", "Sheltering: 2 doors shut",
+                "door a open", "door d open", "Clear: 2 doors open",
+                "door a shut", "door d shut", "Sheltering: 2 doors shut",
+                "door a open", "door d open", "Clear: 2 doors open",
+                "sky stopListening"), result.out(), "the shut hatch and the door held open by redstone are never touched");
+    }
+
+    @Test
+    void shelterWithNamedWeatherIgnoresTheOthersAndTakesTheNameWithOrWithoutItsNamespace() throws IOException {
+        LuaRun.Result result = shelter("""
+                __events = {
+                  { "vr_weather_warning", "sky", "void_reclaimer:toxic_air" },
+                  { "vr_weather_warning", "sky", "void_reclaimer:ion_storm" },
+                  { "vr_weather_ended", "sky", "void_reclaimer:toxic_air" },
+                  { "vr_weather_ended", "sky", "void_reclaimer:ion_storm" },
+                }
+                """, "ion_storm");
+        assertNull(result.error());
+        assertEquals(List.of(
+                "sky listen",
+                "Watching the sky. Hold Ctrl+T to stop.",
+                "door a shut", "door d shut", "Sheltering: 2 doors shut",
+                "door a open", "door d open", "Clear: 2 doors open",
+                "sky stopListening"), result.out());
+        LuaRun.Result full = shelter("""
+                __events = { { "vr_weather_warning", "sky", "void_reclaimer:toxic_air" } }
+                """, "void_reclaimer:toxic_air");
+        assertEquals("Sheltering: 2 doors shut", full.out().get(4), "the full id works too");
+    }
+
+    @Test
+    void shelterShutsAtOnceWhenTheWeatherIsAlreadyOnAndSaysSoWhenThereIsNoSkySensor() throws IOException {
+        LuaRun.Result midStorm = shelter("""
+                __weather = { state = "active", id = "void_reclaimer:ion_storm" }
+                """);
+        assertNull(midStorm.error());
+        assertEquals(List.of("sky listen", "Watching the sky. Hold Ctrl+T to stop.", "door a shut", "door d shut", "Sheltering: 2 doors shut", "sky stopListening"), midStorm.out());
+
+        LuaRun.Result none = shelter("""
+                __devices["void_reclaimer:sky_sensor"] = nil
+                """);
+        assertNull(none.error());
+        assertEquals(List.of("ERR: shelter: no Sky Sensor on this network"), none.out());
+    }
+
+    /** Two energy stores, whose contents the {@code sleep} stand-in moves by a scripted step each time the program sleeps; an empty script is Ctrl+T. */
+    private static final String ADVISORY = """
+            local stores = { { energy = 20000, capacity = 50000 }, { energy = 5000, capacity = 10000 } }
+            local function wrap(store) return { getEnergy = function() return store.energy end, getEnergyCapacity = function() return store.capacity end } end
+            peripheral.find = function(kind)
+              if kind == "energy_storage" and #stores > 0 then
+                local wrapped = {}
+                for i, store in ipairs(stores) do wrapped[i] = wrap(store) end
+                return unpack(wrapped)
+              end
+            end
+            __slept = {}
+            __steps = {}
+            function sleep(seconds)
+              __slept[#__slept + 1] = seconds
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              stores[1].energy = math.max(0, stores[1].energy + step[1])
+              if stores[2] then stores[2].energy = math.max(0, stores[2].energy + step[2]) end
+            end
+            function __noStores() stores = {} end
+            """;
+
+    private static LuaRun.Result advisory(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + ADVISORY + setup, "advisory.lua", Files.readString(ROOT.resolve(ADVISORY_FILE)), args);
+    }
+
+    @Test
+    void advisorySaysHowLongTheStoresLastWhileTheyFallAndKeepsSayingIt() throws IOException {
+        LuaRun.Result result = advisory("""
+                __steps = { { -380, 0 }, { 0, 0 }, { 150, 0 }, { -20000, -4500 } }
+                """);
+        assertTrue(result.error() != null && result.error().startsWith("Terminated"), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+        assertEquals(List.of(
+                "Counting 2 stores. Hold Ctrl+T to stop.",
+                "25,000 of 60,000 FE.",
+                "24,620 of 60,000 FE, falling 38 a second. Empty in 10 minutes 47 seconds.",
+                "24,620 of 60,000 FE, steady.",
+                "24,770 of 60,000 FE, rising 15 a second.",
+                "500 of 60,000 FE, falling 2,427 a second. Empty in less than a second."), result.out());
+    }
+
+    @Test
+    void advisoryMeasuresEveryTenSecondsOrTheNumberOfSecondsItIsGiven() throws IOException {
+        // 1,000 FE lost over the interval: a rate of 100 a second over 10 seconds, a third of that over 30
+        assertEquals("24,000 of 60,000 FE, falling 100 a second. Empty in 4 minutes 0 seconds.", advisory("__steps = { { -1000, 0 } }").out().get(2));
+        assertEquals("24,000 of 60,000 FE, falling 33 a second. Empty in 12 minutes 0 seconds.", advisory("__steps = { { -1000, 0 } }", "30").out().get(2));
+        assertEquals("24,000 of 60,000 FE, falling 1,000 a second. Empty in 24 seconds.", advisory("__steps = { { -1000, 0 } }", "1").out().get(2), "a nonsense interval is held to a second");
+        assertEquals("24,000 of 60,000 FE, falling 1,000 a second. Empty in 24 seconds.", advisory("__steps = { { -1000, 0 } }", "0").out().get(2));
+    }
+
+    @Test
+    void advisoryNamesWhatIsMissing() throws IOException {
+        LuaRun.Result result = advisory("__noStores()");
+        assertNull(result.error());
+        assertEquals(List.of("ERR: advisory: no energy storage on this network"), result.out());
     }
 }

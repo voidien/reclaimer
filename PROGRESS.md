@@ -391,6 +391,9 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **How the mode is set:** a use with an empty hand toggles it (sneak-use still docks and lets go), and CC. Default taken; a wrench or a screen would do as well. Row `n1113z-clamp-keep-toggle` on the Running page.
 - **Only rocks are kept a ship;** a vessel at a clamp set to keep rocks still docks as blocks. Default taken, so a ship's pilot and the portal keep working as they do. Row `n1113z-clamp-keep-rocks-only`.
 - **No event for a kept rock yet,** rather than reusing `ShipDockedEvent`, whose contract says the blocks are in the station's plot. Row `n1113z-clamp-keep-event`.
+- **The tug's limit stays 500 blocks.** Default kept; the numbers above say 8,000 is cheap. Row `n1113z-tug-cap` on the Running page.
+- **What the pilot's row says and when.** Default: amber with the distance to the edge from the pull's reach in, red within three edge radii, in the far-out row's place. Row `n1113z-hole-row` on the Running page.
+- **A refused pulse ends the charge** (the shaft's turning is spent), rather than holding the full charge until the addon allows it. Default: end it, so the tower can be started again and nothing waits on an addon. Row `n1113z-spire-refused` on the Running page.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5910,6 +5913,102 @@ The owner's answer of 2026-11-11 is that the Lua we ship is tested on CC's VM wi
 ### Decisions pending (for the owner; defaults taken alone)
 - **Cobalt comes through CC's jar, not as its own dependency.** There is no standalone Cobalt artifact in the repositories we use; this reuses the `createJar` and `extractCreateLibs` pattern. If CC changes its nested jars, the unit tests fail to compile on a missing class and the fix is in `build.gradle`.
 - **What the stand-ins are not.** They are not CC's `peripheral`, `os`, `term` or `textutils`: they only return what a test says, so a program that calls a CC function no stand-in has fails with "attempt to call nil", which is the cue to add the stand-in. A computer running a program in the game is still `CCProgramGameTests`' job, one program at a time.
+
+## 2026-11-13: Asteroid tug, PR 5: a bench tows bigger rocks (`AsteroidTugBench`)
+The owner's answers on the tug (2026-11-02): "up to about 500 blocks, then test bigger". This measures it; the limit stays 500 until the owner chooses (a balance call).
+
+- **`bigRockTowBench`** (`gametest/AsteroidTugBench`, run only when named: `tools/gametest.sh main bigRockTowBench`): a tug on a ship of 28 blocks (27 iron and the tug) grabs a cube of metallic rock of 512, 1,000, 2,197, 4,096 and 8,000 blocks (`asteroids.tugMostBlocks` raised for the run), waits 5 ticks for the joint, then sets the two drifting at 2 blocks a second for 220 ticks. Each size is a `TUGBENCH` line. In `docs/debug-commands.md`.
+- **Measured on the Omen (2026-11-13):**
+
+  | Rock | Grab (fill + make it a ship) | Tick while towing, mean / max | Sable physics, mean / max | Went | Slipped on the ship |
+  |---|---|---|---|---|---|
+  | 512 | 44.6 ms | 0.88 / 3.69 ms | 0.19 / 1.37 ms | 22.00 blocks | 0.000 |
+  | 1,000 | 33.2 ms | 0.70 / 2.97 ms | 0.20 / 2.42 ms | 22.00 | 0.000 |
+  | 2,197 | 66.9 ms | 0.66 / 4.22 ms | 0.24 / 3.66 ms | 22.00 | 0.000 |
+  | 4,096 | 104.6 ms | 0.46 / 1.64 ms | 0.16 / 1.27 ms | 22.00 | 0.000 |
+  | 8,000 | 122.9 ms | 0.52 / 6.14 ms | 0.21 / 5.61 ms | 22.00 | 0.000 |
+
+  The joint held every rock, a ship of 28 blocks against a rock 285 times its block count. Towing costs nothing measurable at any size; the grab is one hitch of up to about an eighth of a second (making the rock a ship), once.
+- **Found:** a ship given a speed in the same tick a Sable joint is made to it does not move at all; five ticks later it does (the first run measured 0.00 blocks for every size). Tug PR 4's test found the same.
+- **The full CI's counter** (`HANDOFF.md`): CI #8 ran green on 2ac78f7d (886 s, 32 restart tests in 2 lanes), after CI #7 on fadcc173 (880 s); neither had been written in, so the line said 424949e0 and the count had run to 14. Now it names 2ac78f7d, counting the two code merges since (080f9e5c, d2a5a9f5). d2a5a9f5's "saved data" flag was the method name `fieldOf`, not a codec field.
+- Docs: `docs/design/plans.md` (the tug: bigger rocks measured).
+
+## CC item 9: the cortex spike, what CC's API allows (2026-11-13)
+The item asks first: does CC's API support a computer living in a body module, to run the AI's own Lua on its body's data? Nothing is built; this is what the jars say, for the owner to read before any code (the item's own rule). Checked by `javap` on CC: Tweaked 1.21.1-1.120.2 (`cc-tweaked-1.21.1-common-api`, `-core-api`, the full jar).
+
+**Answer: no, not as a computer of our own; yes, as an upgrade of CC's pocket computer.**
+
+- **Nothing in the public API creates a computer.** `dan200.computercraft.api.ComputerCraftAPI` has mounts (`createSaveDirMount`, `createResourceMount`), registrations (`registerGenericSource`, `registerMediaProvider`, `registerAPIFactory`, `registerBundledRedstoneProvider`, `registerRefuelHandler`) and the wireless network, and nothing that makes or owns a computer. A computer is `shared.computer.core.ServerComputer` (made through `ServerContext`, registered in `ServerComputerRegistry`): internal classes, not API, with no promise they stay. A body module with its own computer would mean calling them (or reflection) and following CC's releases by hand.
+- **What the API does give, and fits:** a **pocket upgrade** (`api.pocket.IPocketUpgrade`, data-driven like our turtle upgrades): `createPeripheral(IPocketAccess)` puts a peripheral on a pocket computer, `update` ticks it, `onRightClick` reacts. `IPocketAccess` hands over `getLevel()`, `getPosition()` and **`getEntity()`, the holder**, so a `void_reclaimer:cortex` peripheral can read a body's data attachments (energy, dust, position, the nearest cloud) and offers no flight input, since nothing it has can reach that. The pocket computer is CC's own item: it runs while carried (the holder types in `shared.pocket.core.PocketHolder` are a player, another entity, a dropped item and a lectern), it has CC's terminal, files and `help`, and the shipped programs (`survey`, `vessels`, `dock`) run on it as they are.
+- **A global `body` Lua API is the other API route** (`registerAPIFactory(ILuaAPIFactory)`, `IComputerSystem` with level, position, label and components), but it reaches every computer, not just a module's: it would need a gate (a pocket computer with the upgrade, found through the `POCKET` component) to keep the "cortex" meaning, and then it is the same as the upgrade with a worse place for the data.
+
+### Decisions pending (for the owner; nothing is built)
+- **Build the cortex as a pocket upgrade** (the safest and smallest: the same size as the Prospecting Turtle step, a type and a peripheral, no CC internals), with the body module as the item that carries the upgrade, or drop the idea of "a module with its own computer". Recommended: the pocket upgrade. The other way: call CC's internals for a real module computer (breaks when CC changes; the item's "never on flight input" rule then rests on our code alone).
+- **Not checked, by design (a run is a later step):** whether a pocket computer inside a parked Remote Shell's inventory ticks (item 16 wants a parked shell running a script): `PocketHolder.EntityHolder` suggests any entity that ticks its inventory, but it was read from class names only. A GameTest that gives a Husk-like entity a pocket computer would settle it.
+
+## CC item 18, part 2: the Sky readout, a Display Link source for the Sky Sensor (2026-11-13)
+A Display Link beside a Sky Sensor sends three lines to any Create display board (or the Holo Projector): the dust cloud around it, the weather of its dimension and the Dyson Sphere's tier. The same facts the sensor's computer peripheral tells, for players without CC.
+
+- **`compat/create/SkyDisplaySource`** (new, `create:display_source` entry `void_reclaimer:sky`, registered in `HoloDisplaySetup.SOURCES` and offered for the Sky Sensor block with `DisplaySource.BY_BLOCK.add`): the lines of `SkyReadings.lines`, as Components, once a second (`getPassiveRefreshTicks` 20, because a weather warning counts down in seconds).
+- **`compat/cc/SkyReadings`** (now public; still no CC class in it): `lines(sample, weather, dyson)` builds the three lines, `Cloud <kind> <density>` or `Clear space`, `Weather calm` or `Weather <name> in <n> s` (a warning) or `Weather <name> <n> s left` (here), and `Dyson tier <n>`. `sampleAt(level, pos)` and `weatherOf(level)` are the lookups the peripheral did inline, moved so the peripheral and the source read the sky the same way (a sensor on a vessel reads the cloud at the vessel's place in the world).
+- **Lang:** the source's name ("Sky Readout"), datagen.
+- Tests: `SkyReadingsTest` (the lines through a cloud, a warning and a storm, and through a clear calm sky; a cloud at zero density is clear space), `DisplaySourceGameTests.aSkyReadoutGoesToADisplayLink` (a real Display Link beside a Sky Sensor: the sensor offers the source; the link sends the cloud line, `Weather calm`, then the warning's `in 2 s`, then the storm's `s left`, then `Dyson tier 2` after the sphere grows).
+- Docs: `docs/design/extension-points.md` (the entry), `docs/design/plans.md` (Holo Projector section), the item's line in `docs/design/ships-and-stations.md`.
+
+- **Fault checks (`tools/fault.py`, all 4 caught):** the Dyson line's `"Dyson tier "` made `"Dyson "` and the storm's `" s left"` made `" s"` (`SkyReadingsTest`, which names the line that differs); the registration `DisplaySource.BY_BLOCK.add(ModBlocks.SKY_SENSOR.get(), SKY.get())` removed (`DisplaySourceGameTests`: "a Sky Sensor does not offer the Sky readout to a Display Link"); `getPassiveRefreshTicks` 20 made 100 (the same test). `DisplaySourceGameTests` passes (2 tests); `runData` leaves no diff.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **Three short text lines**, not a table of numbers: the cloud line says the kind's short name and a whole-percent density, the weather line its short name and seconds. The other way: separate sources for cloud, weather and Dyson, so a board shows only the one it wants; or Create's own percent-or-bar base for the density and the shell's progress.
+- **The weather's name is its id's path** (`ion_storm`), as the Holo readouts name a cloud's kind, not a translated name. The other way: a lang key per weather, which a datapack's own weather would have to bring.
+- **The Dyson line is the tier only.** The shell's progress and the sunlight that is left are in the computer's table; the Holo `dyson` readout already shows the counters. Add them if boards want them.
+
+## 2026-11-13: Black holes, Phase 2, PR 2: the pilot's HUD warns of a black hole near (`BlackHoleWatch`, `BlackHoleNearPayload`)
+The plan's warning (`docs/design/plans.md`, "Black holes and the Matter Extractor": "a HUD warning with the distance to the edge, and a marked point of no return"), for pilots first, since vessels are what a black hole pulls so far (Phase 2, PR 1).
+
+- **The server tells** (`blackhole/BlackHoleWatch`): once a second, each player's client hears of the black hole nearest them from 1.5 times its reach in (its middle, edge, pull and reach, `network/BlackHoleNearPayload`), and of none once they leave; only on a change. Black holes are worked out from the seed, which only the server has.
+- **The client keeps it** (`client/hud/ClientBlackHole`), forgotten on leaving the world (`ClientResets`).
+- **The pilot's row** (`PilotHudLayer`): at a Helm in a black hole's reach, "BLACK HOLE: EDGE 340 b" in amber (short "HOLE 340 b"), and "BLACK HOLE CLOSE: EDGE 40 b" in red within three edge radii, where the pull beats a starter Drone's thrust. It takes the far-out row's place: one more row would not fit the smallest screen (`HudSlotsTest`), and the pull is the danger there.
+- **`/vrphoto blackhole <out> <edge>`:** a made-up black hole near you for the row, in `docs/debug-commands.md`.
+- **Tests:** GameTest `BlackHoleWatchGameTests.aPlayerNearABlackHoleIsToldOfIt` (told at its reach and at 1.45 times it, with its numbers; not at 1.55 times, nor in the overworld); unit `PilotHudLayerTest.aBlackHoleRowShowsInItsReachAndTurnsRedPastNoReturn`; `HudShortFormsTest` measures the two short forms.
+- **Fault checks (`tools/fault.py`, 3 of 3 caught):** told only from its reach, not 1.5 times it ("not told at 1.45 times its reach"); no red row (`PilotHudLayerTest`); no reach limit on the row (`PilotHudLayerTest`). Not covered by a test: the once-a-second send itself, and the client keeping the word.
+- **Seen in the test client** (`quick.sh`, the test ship's Helm, `/vrphoto blackhole 120 24` and `30 24`): "BLACK HOLE: EDGE 120 b" in amber over the speed row, then "BLACK HOLE CLOSE: EDGE 30 b" in red.
+
+**Known issues.**
+- A body away from a Helm gets no warning yet: bodies are not pulled yet. The point of no return is the starter Drone's (three edge radii), not worked out from the vessel's own thrust.
+
+## 2026-11-13: Docs: a speed set as a Sable joint is made is lost, and the merge counter
+- **The gametest skill** (`.claude/skills/gametest/SKILL.md`): a ship given a speed in the same tick a Sable joint is made to it does not move at all; wait a few ticks after the joint, then push. Found by tug PR 4's test and the tug bench (both wait 5 ticks now).
+- **`HANDOFF.md`'s merge counter:** 4 code merges since the full CI on 2ac78f7d (080f9e5c, cc9fcbd7, d2a5a9f5, 8f7834d7). Tug PR 5 set it to 2 just before the T14's cc9fcbd7 landed beside it, so each later bump stayed one short.
+
+## 2026-11-13: Asteroid tug: a rock whose ship is removed for good is lost, not held for ever (`TowedRocks`)
+A known issue of tug PR 1 and PR 4: a towed rock, or one a Docking Clamp kept as a ship, whose ship was removed for good (a command, an addon) kept its tug or clamp "holding" a ship that would never load again, waiting to make its joint again.
+
+- **`TowedRocks`** now also lists the rocks loaded clamps keep as ships (`keep`, `unkeep`: as a clamp keeps one, loads or is put back keeping one, lets go, loses it, is broken or unloads), and hears Sable say which ships are removed for good and which only unload (a `SubLevelObserver`, as `ShipResume` and `Relays` do, installed with the mod). A held or kept rock removed for good is marked `gone` until its holders have let it go.
+- **The tug** that holds a gone rock lets it go as lost (`RockTowEvent.LetGo` with `isLost()` true) and reads `lost`; **the clamp** that keeps one forgets it and reads `lost`. Both on their next look (every 5 ticks).
+- Kept rocks are still minable: the list of kept ones doesn't make a rock "towed".
+- **Tests:** GameTest `AsteroidTugGameTests.aRockRemovedForGoodIsLostByItsTugAndItsClamp` (a towed rock and a kept rock removed with `removeSubLevel(REMOVED)`: the tug reads `lost` and tells a lost let-go, the clamp reads `lost` and keeps nothing, and neither rock stays on the gone list).
+- **Fault checks (`tools/fault.py`, 4 of 4 caught):** the tug not asking ("HOLDING, still holding"); the clamp not asking ("KEPT, still holding"); the observer taking unloads for removals (the tug still holding); the clamp not listing what it keeps ("KEPT, still holding"). The tug and clamp tests (10) pass with it.
+- Docs: `docs/CC_PERIPHERALS.md` (what `lost` means for the tug and the clamp).
+
+**Known issues.**
+- A rock removed for good while its tug or clamp is not loaded is not heard: that holder waits on it again when it loads, as before.
+
+## 2026-11-13: An event just before a Spire's pulse is paid (`SpirePulseCostEvent`, i034)
+From the approved list (`docs/approved-ideas.md`, i034: "an event just before a pulse is paid, so addons can change or cancel its cost"); its other half, one tower at work per sector, was built before.
+
+- **`SpirePulseCostEvent`** (`api.event`, cancellable), posted by `terraform/SpireBlockEntity` when its charge is full, just before it takes the cost: the Spire's block, the sector the pulse will restore, and the catalysts, Purified Water and Bio-Nutrient Slurry it is about to take (the config's amounts until changed; none below 0). Cancelled, nothing is taken, no pulse leaves and the charge ends, so the tower can be started again. The cost is still taken whole or not at all.
+- Starting a charge still checks the config's cost on hand; the event changes only what the firing takes. In `docs/design/extension-points.md` and `docs/design/earth.md`.
+- **Tests:** GameTest `SpireCostGameTests.anAddonCanRefuseOrChangeAPulsesCost` (refused: no pulse, the stock whole, the tower starts again; made free: the pulse leaves and the stock is whole; asked once each time with the config's amounts). The test listener acts only on the Spire the test names.
+- **Fault checks (`tools/fault.py`, 2 of 2 caught):** the cancel ignored ("a refused pulse: charging false, running true"); the config's catalysts taken in place of the event's ("a free pulse took something"). All 32 Spire GameTests pass with it.
+
+## 2026-11-13: The boot plays when the log of systems online grows (`BootLayer`, i005)
+From the approved list (i005, the review of 2026-11-07): the boot played at a new frame or a sensor not fitted before in this session, while the Journal's row is written the first time ever, so two sensors fitted at once booted once and logged twice, and a sensor fitted again in a later session booted with no row.
+
+- **`BootLayer`** now watches the server's log of systems online (`ModAttachments.ONLINE_SYSTEMS`, synced to its player) and boots when it grows: for a new frame if there is one among the new entries, else the newest (`SystemsBoot.grown`, pure). Nothing at the first look (joining, coming back, changing dimension), when the whole log arrives at once. A frame or sensor had before comes back quietly in any session.
+- What it names comes from the log entry (`BootLayer.name`): "Mech frame", the sensor's name, or the bare id for one no pack has any more. An addon's sensor with no line of its own still boots (it is logged) but gets no Journal row, as before.
+- **Tests:** unit `SystemsBootTest` (nothing at the first look; nothing when the log didn't grow, or lost an entry; each new entry boots once; a frame wins; of two sensors the newest).
+- **Fault checks (`tools/fault.py`, 2 of 2 caught):** booting at the first look (`nothingBootsAtTheFirstLook` fails); the newest entry always winning ("a new frame brings its parts"). Not seen in the test client: the boot's look is unchanged, only when it plays.
+- Docs: `docs/design/ui.md` ("Systems online"), `docs/approved-ideas.md`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

@@ -155,8 +155,18 @@ public final class PilotHudLayer {
                         Component.translatable("hud.void_reclaimer.pilot.vertical.short", vertical)));
             }
         } else if (readout.onShip()) {
+            // In a black hole's reach its row takes the far-out row's place: its pull is the danger there (black holes Phase 2), and one
+            // more row would not fit the smallest screen.
+            com.voidreclaimer.network.BlackHoleNearPayload hole = ClientBlackHole.get();
+            double distance = Math.sqrt(player.distanceToSqr(hole.x(), hole.y(), hole.z()));
+            int near = blackHole(distance, hole.edge(), hole.reach());
             int farOut = farOut(player.getX(), player.getY(), player.getZ(), ClientConfig.HELM_FAR_OUT_NOTE.get(), ClientConfig.HELM_FAR_OUT_WARNING.get());
-            if (farOut > 0) {
+            if (near > 0) {
+                String toEdge = compact(Math.max(0.0, distance - hole.edge()));
+                String key = near > 1 ? "hud.void_reclaimer.pilot.black_hole_close" : "hud.void_reclaimer.pilot.black_hole";
+                out.add(HudPiece.fitted(room, near > 1 ? COLOR_WARNING : COLOR_CAUTION, true, Component.translatable(key, toEdge),
+                        Component.translatable(key + ".short", toEdge)));
+            } else if (farOut > 0) {
                 String key = farOut > 1 ? "hud.void_reclaimer.pilot.too_far_out" : "hud.void_reclaimer.pilot.far_out";
                 out.add(HudPiece.fitted(room, farOut > 1 ? COLOR_WARNING : COLOR_CAUTION, true, Component.translatable(key),
                         Component.translatable(key + ".short")));
@@ -217,6 +227,18 @@ public final class PilotHudLayer {
             return 2;
         }
         return note > 0.0 && reach >= note ? 1 : 0;
+    }
+
+    /**
+     * The black hole row for a vessel {@code distance} blocks from a black hole's middle (black holes Phase 2): 0 out of its {@code reach}
+     * (or none near, an edge of 0), 1 in it, 2 within {@link com.voidreclaimer.space.OrbitMath#NO_RETURN} edge radii, where the pull beats a
+     * starter Drone's thrust.
+     */
+    static int blackHole(double distance, double edge, double reach) {
+        if (edge <= 0.0 || distance > reach) {
+            return 0;
+        }
+        return distance <= com.voidreclaimer.space.OrbitMath.NO_RETURN * edge ? 2 : 1;
     }
 
     static int percent(double now, double full) {
