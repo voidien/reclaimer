@@ -623,4 +623,111 @@ public final class Fabricator {
                 .withStyle(ChatFormatting.GRAY), true);
         return true;
     }
+
+    /** What became of a request for a whole tree of crafts ({@link #queueTree}): queued as one job, or why not. */
+    public sealed interface TreeOutcome {
+        /** Queued: {@code made} is the item asked for, {@code plan} the tree that makes it. */
+        record Queued(ItemStack made, TreePlanner.Plan plan) implements TreeOutcome {}
+
+        /** Refused for a reason any job can be: no room in the queue, no energy, no dust, no items, or an addon. */
+        record Refused(FabricatorRules.Result reason) implements TreeOutcome {}
+
+        /** The tree can't be planned: no pattern makes something it is short of, the patterns loop, or it is too big. */
+        record Cannot(TreePlanner.Result why) implements TreeOutcome {}
+
+        /** What it makes would not fit the output. */
+        record NoRoom() implements TreeOutcome {}
+    }
+
+    /**
+     * Queues a whole tree of crafts as ONE job (the owner's answers of 2026-11-14: "a tree is one entry in the queue", queued all or
+     * nothing): {@code count} of {@code item}, made through the Fabricator's saved patterns ({@link TreeRecipes}). Everything the tree takes
+     * from what is held, and the body's energy and dust for all its runs, is paid now, so a cancel gives it back as for any job; the job
+     * takes the time of all the runs and makes the item asked for with the surplus. A pattern is used only if the player could queue its
+     * recipe now ({@link #mayPattern}). Tells the player what came of it when {@code tell}.
+     */
+    public static TreeOutcome queueTree(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation item, long count, boolean tell) {
+        PayPool pool = pool(player, fabricator);
+        TreeRecipes.Quote quote = TreeRecipes.quote(player.level(), fabricator.savedPatterns().stream().map(SavedPattern::recipe).toList(),
+                id -> mayPattern(player, id), pool.stacks(), item, count);
+        TreeOutcome outcome = switch (quote) {
+            case TreeRecipes.Quote.Cannot cannot -> new TreeOutcome.Cannot(cannot.why());
+            case TreeRecipes.Quote.NoRoom noRoom -> new TreeOutcome.NoRoom();
+            case TreeRecipes.Quote.Short missing -> new TreeOutcome.Refused(FabricatorRules.Result.MISSING_ITEMS);
+            case TreeRecipes.Quote.Ready ready -> payAndQueue(player, fabricator, pool, ready);
+        };
+        if (tell) {
+            tellTree(player, outcome);
+        }
+        return outcome;
+    }
+
+    /** The checks any job passes, in the order a player wants to hear them, then the payment and the job. */
+    private static TreeOutcome payAndQueue(ServerPlayer player, FabricatorBlockEntity fabricator, PayPool pool, TreeRecipes.Quote.Ready ready) {
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        FabricatorRules.Result check = FabricatorRules.check(true, true, fabricator.jobs().size(), Config.FABRICATOR_QUEUE.get(),
+                Energy.isExempt(player), energy.lowPower(), energy.energy(), ready.energy());
+        if (check != FabricatorRules.Result.QUEUED) {
+            return new TreeOutcome.Refused(check);
+        }
+        com.voidreclaimer.dust.DustData dust = player.getData(ModAttachments.DUST);
+        if (!ready.dust().canAfford(dust)) {
+            return new TreeOutcome.Refused(FabricatorRules.Result.MISSING_DUST);
+        }
+        List<ItemStack> results = asked(player, fabricator, ready.root(), ready.results());
+        if (results == null) {
+            return new TreeOutcome.Refused(FabricatorRules.Result.REFUSED);
+        }
+        List<ItemStack> fromStorage = pool.storagePart(ready.pay());
+        if (!pool.take(ready.pay(), spillAt(player, fabricator))) {
+            return new TreeOutcome.Refused(FabricatorRules.Result.MISSING_ITEMS);
+        }
+        if (!ready.dust().isFree()) {
+            player.setData(ModAttachments.DUST, ready.dust().takeFrom(dust));
+            player.syncData(ModAttachments.DUST);
+        }
+        Energy.consume(player, ready.energy());
+        // The crafting recipes it ran are learned, as a job of each would have; the stat and triggers wait for the item itself (credit).
+        List<RecipeHolder<?>> learned = new ArrayList<>();
+        for (TreeRecipes.Used used : ready.steps()) {
+            if (used.known().holder().value() instanceof CraftingRecipe) {
+                learned.add(used.known().holder());
+            }
+        }
+        player.awardRecipes(learned);
+        fabricator.add(new FabricatorJob(ready.root(), results, ready.pay().items(), java.util.Optional.of(player.getUUID()), ready.dust(), 0,
+                ready.ticks(), fromStorage));
+        return new TreeOutcome.Queued(results.get(0), ready.plan());
+    }
+
+    /** What came of a request for a tree, on the action bar. */
+    public static void tellTree(ServerPlayer player, TreeOutcome outcome) {
+        Component line = switch (outcome) {
+            case TreeOutcome.Queued queued -> Component.translatable("message.void_reclaimer.fabricator.tree.queued", queued.plan().count(),
+                    queued.made().getHoverName(), queued.plan().runs());
+            case TreeOutcome.Refused refused -> Component.translatable("message.void_reclaimer.fabricator." + refused.reason().name().toLowerCase(Locale.ROOT));
+            case TreeOutcome.NoRoom noRoom -> Component.translatable("message.void_reclaimer.fabricator.tree.no_room");
+            case TreeOutcome.Cannot cannot -> cannotText(cannot.why());
+        };
+        player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
+    }
+
+    /** Why a tree can't be planned, in words: what a player is told, and what the screen's tree panel shows. */
+    public static Component cannotText(TreePlanner.Result why) {
+        return switch (why) {
+            case TreePlanner.Result.NoPattern none -> Component.translatable("message.void_reclaimer.fabricator.tree.no_pattern", itemName(none.item()), none.missing());
+            case TreePlanner.Result.Cycle loop -> Component.translatable("message.void_reclaimer.fabricator.tree.cycle", itemName(loop.item()));
+            case TreePlanner.Result.TooBig big -> Component.translatable("message.void_reclaimer.fabricator.tree.too_big", TreeRecipes.MOST_RUNS);
+            case TreePlanner.Result.BadRequest bad -> Component.translatable("message.void_reclaimer.fabricator.tree.bad_request");
+            // A planned tree is a Ready quote and never gets here.
+            case TreePlanner.Result.Planned planned -> Component.translatable("message.void_reclaimer.fabricator.tree.bad_request");
+        };
+    }
+
+    /** An item's name from the id the planner uses, or the id itself when no item has it. */
+    public static Component itemName(String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        return key == null ? Component.literal(id)
+                : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key).map(item -> item.getDescription()).orElse(Component.literal(id));
+    }
 }

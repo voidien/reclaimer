@@ -1045,6 +1045,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.locked_until", "That opens at %s.");
         add("message.void_reclaimer.fabricator.not_yours", "Only who queued it can cancel a job that took dust.");
         add("message.void_reclaimer.fabricator.dust_back", "A Fabricator job's dust came back to you.");
+        add("message.void_reclaimer.fabricator.tree.queued", "Fabricating %s x %s in %s runs");
+        add("message.void_reclaimer.fabricator.tree.no_pattern", "No saved pattern makes %s, and %s are short.");
+        add("message.void_reclaimer.fabricator.tree.cycle", "The saved patterns for %s need it to make it.");
+        add("message.void_reclaimer.fabricator.tree.too_big", "That takes more than %s runs.");
+        add("message.void_reclaimer.fabricator.tree.no_room", "The output can't hold all that makes.");
+        add("message.void_reclaimer.fabricator.tree.bad_request", "Nothing to make.");
         add("dimension.void_reclaimer.deep_space", "Deep Space");
         add("dimension.void_reclaimer.ruined_earth", "Ruined Earth");
         add("objective.void_reclaimer.dust_kind", "%s / %s %s dust");
