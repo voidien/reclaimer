@@ -278,6 +278,56 @@ public final class FabricatorPeripheral implements GenericPeripheral {
         return fabricator.clearUnreadOrders();
     }
 
+    /**
+     * Saves a pattern for {@code recipe}: a recipe a whole tree of crafts may be planned from (Fabricator step 3, trees). It makes
+     * nothing by itself. Saving one it holds already is true and changes nothing. Returns true, or false and {@code disabled} when the
+     * config switches patterns off ({@code fabricator.patterns} is 0), or {@code too_many} when it holds as many as that allows (patterns
+     * it can't read count). Raises an error for a recipe the Fabricator doesn't run. A computer has no body, so no milestone or learned
+     * recipe is asked for.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult savePattern(FabricatorBlockEntity fabricator, String recipe) throws LuaException {
+        ResourceLocation id = recipeId(recipe);
+        if (!(fabricator.getLevel() instanceof ServerLevel level) || StockOrders.made(level, id).isEmpty()) {
+            throw new LuaException("Not a recipe the Fabricator runs: " + id);
+        }
+        int most = Config.FABRICATOR_PATTERNS.get();
+        if (most == 0) {
+            return MethodResult.of(false, "disabled");
+        }
+        return fabricator.savePattern(id, most) ? MethodResult.of(true) : MethodResult.of(false, "too_many");
+    }
+
+    /** Forgets the pattern saved for {@code recipe}: true, or false when it had none. */
+    @LuaFunction(mainThread = true)
+    public final boolean forgetPattern(FabricatorBlockEntity fabricator, String recipe) throws LuaException {
+        return fabricator.forgetPattern(recipeId(recipe));
+    }
+
+    /**
+     * Its saved patterns, in the order saved, then how many saved patterns it can't read (kept as saved, as a pack may bring their recipe
+     * back, and counted against the most; {@link #clearUnreadSavedPatterns} lets them go). The first is a list of {@code {recipe, name}},
+     * {@code name} being what the recipe makes, or {@code minecraft:air} for a recipe that is gone (its pattern stays in the list).
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult getSavedPatterns(FabricatorBlockEntity fabricator) {
+        List<Map<String, Object>> patterns = new ArrayList<>();
+        for (com.voidreclaimer.fabricator.SavedPattern each : fabricator.savedPatterns()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("recipe", each.recipe().toString());
+            net.minecraft.world.item.ItemStack made = fabricator.getLevel() instanceof ServerLevel level ? StockOrders.made(level, each.recipe()) : net.minecraft.world.item.ItemStack.EMPTY;
+            entry.put("name", made.isEmpty() ? "minecraft:air" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(made.getItem()).toString());
+            patterns.add(entry);
+        }
+        return MethodResult.of(patterns, fabricator.unreadSavedPatternCount());
+    }
+
+    /** Lets go of the saved patterns it can't read, for good: how many it was. They are kept as saved until a script says so. */
+    @LuaFunction(mainThread = true)
+    public final int clearUnreadSavedPatterns(FabricatorBlockEntity fabricator) {
+        return fabricator.clearUnreadSavedPatterns();
+    }
+
     /** The pattern laid out in its Grid: cell number (1 to 9, row by row) to {name, count}; empty cells left out. */
     @LuaFunction(mainThread = true)
     public final Map<Integer, Map<String, Object>> getPattern(FabricatorBlockEntity fabricator) {

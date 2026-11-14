@@ -25,7 +25,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * queue itself checks the recipe, the room, the energy and the items ({@link Fabricator#queue}).
  *
  * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL}, what the job to cancel makes, so a click on a queue
- *               that has moved on since (a double-click, a job that just finished) cancels nothing rather than the job behind it
+ *               that has moved on since (a double-click, a job that just finished) cancels nothing rather than the job behind it; for
+ *               {@link Action#SAVE_PATTERN} and {@link Action#FORGET_PATTERN}, the recipe whose pattern it is
  * @param number for {@link Action#QUEUE}, how many jobs to queue (a shift-click asks for as many as the queue holds); for
  *               {@link Action#CANCEL}, which job, from 0; for {@link Action#PAY} and {@link Action#OUTPUT}, the mode's index
  */
@@ -37,7 +38,11 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
         /** Sets where the Fabricator pays from ({@link PayFrom}, by index). */
         PAY,
         /** Sets where what it makes goes ({@link OutputTo}, by index). */
-        OUTPUT;
+        OUTPUT,
+        /** Saves a pattern for a recipe, so a tree of crafts may be planned from it (a recipe the player could queue). */
+        SAVE_PATTERN,
+        /** Forgets the pattern saved for a recipe. */
+        FORGET_PATTERN;
 
         private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -64,6 +69,14 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
 
     public static FabricatorActionPayload output(BlockPos pos, OutputTo mode) {
         return new FabricatorActionPayload(pos, Action.OUTPUT, Optional.empty(), mode.ordinal());
+    }
+
+    public static FabricatorActionPayload savePattern(BlockPos pos, ResourceLocation recipe) {
+        return new FabricatorActionPayload(pos, Action.SAVE_PATTERN, Optional.of(recipe), 0);
+    }
+
+    public static FabricatorActionPayload forgetPattern(BlockPos pos, ResourceLocation recipe) {
+        return new FabricatorActionPayload(pos, Action.FORGET_PATTERN, Optional.of(recipe), 0);
     }
 
     @Override
@@ -118,6 +131,12 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                 fabricator.setOutputTo(mode);
                 yield changed;
             }
+            // Nothing is told to the player: the screen reads the saved list it is sent, and greys its Save button while the list is full.
+            case SAVE_PATTERN -> recipe.map(id -> {
+                int most = Config.FABRICATOR_PATTERNS.get();
+                return most > 0 && !fabricator.hasSavedPattern(id) && Fabricator.mayPattern(player, id) && fabricator.savePattern(id, most);
+            }).orElse(false);
+            case FORGET_PATTERN -> recipe.map(fabricator::forgetPattern).orElse(false);
         };
     }
 }

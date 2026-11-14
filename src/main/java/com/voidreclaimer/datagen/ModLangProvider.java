@@ -298,6 +298,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LAUNCHER_COIL.get(), "Launcher Coil");
         add(ModBlocks.PROBE_CAPSULE.get(), "Probe Capsule");
         add("message.void_reclaimer.probe.landed", "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.");
+        add("message.void_reclaimer.probe.lost", "Contact with the probe was lost %s blocks out. Nothing came back.");
         add("screen.void_reclaimer.probe.aim", "Aim");
         add("screen.void_reclaimer.probe.map", "Map");
         add("screen.void_reclaimer.probe.map.north", "N");
@@ -717,6 +718,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.wreck_finder.online", "It marks my wrecks and shells on the HUD, however far off they are, in the level I am in.");
         add("item.void_reclaimer.ore_prospector.online", "It marks the nearest vein of each ore on the HUD, through any rock, and pings faster as I close in. %s picks the ore it pings for.");
         add("item.void_reclaimer.relic_scanner.online", "%s sends its long-range ping, which marks the nearest wreck of each size on the HUD. Each ping takes a large share of my energy.");
+        add("item.void_reclaimer.gravimeter.online", "It feels mass: the nearest black hole's bearing at the HUD's edge, and near enough a full mark with its kind and distance. It drains a little of my energy all the time it is fitted.");
         add("item.void_reclaimer.minds_eye.online", "It marks ore at twice a Prospector's range, and wrecks of every size; %s picks the ore it pings for. It drains my energy all the time it is fitted.");
         add("hud.void_reclaimer.pilot.vertical", "Vertical %s b/s");
         add("hud.void_reclaimer.pilot.vertical.short", "VS %s");
@@ -1075,6 +1077,26 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.no_match", "Nothing matches");
         add("screen.void_reclaimer.fabricator.makes", "%s x%s");
         add("screen.void_reclaimer.fabricator.takes", "%s x %s (you have %s)");
+        add("screen.void_reclaimer.fabricator.in_storage", "%s (+%s in storage)");
+        add("screen.void_reclaimer.fabricator.pay.both", "Pay: both");
+        add("screen.void_reclaimer.fabricator.pay.storage", "Pay: storage");
+        add("screen.void_reclaimer.fabricator.pay.body", "Pay: body");
+        add("screen.void_reclaimer.fabricator.pay.tip.both", "Pays from the storage first, then the body.\nClick to pay from the storage alone.");
+        add("screen.void_reclaimer.fabricator.pay.tip.storage", "Pays from the storage alone: what the body carries is never touched.\nClick to pay from the body alone.");
+        add("screen.void_reclaimer.fabricator.pay.tip.body", "Pays from the body alone: the storage is left alone.\nClick to pay from the storage first, then the body.");
+        add("screen.void_reclaimer.fabricator.storage", "Storage");
+        add("screen.void_reclaimer.fabricator.storage.empty", "No storage touches this Fabricator, or it is empty");
+        add("screen.void_reclaimer.fabricator.storage.count", "%s in storage");
+        add("screen.void_reclaimer.fabricator.storage.take", "Click: take a stack");
+        add("screen.void_reclaimer.fabricator.storage.take_one", "Right-click: take one");
+        add("screen.void_reclaimer.fabricator.storage.take_quick", "Shift-click: take it to your inventory");
+        add("screen.void_reclaimer.fabricator.storage.put", "Click with an item held: put it in");
+        add("screen.void_reclaimer.fabricator.storage.more", "%s more kinds are not shown");
+        add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
+        add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
+        add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");
+        add("screen.void_reclaimer.fabricator.output.tip.storage", "Puts what it makes into the storage, and into its output slots when the storage is full.\nClick to put it into its output slots.");
+
         add("screen.void_reclaimer.fabricator.click", "Click to make one, shift-click to fill the queue");
         add("screen.void_reclaimer.fabricator.missing", "You haven't what this takes");
         add("screen.void_reclaimer.fabricator.cancel", "%s: click to cancel");
@@ -1684,6 +1706,12 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");
         add(ModItems.RELIC_SCANNER.get(), "Relic Scanner");
+        add(ModItems.GRAVIMETER.get(), "Gravimeter");
+        add("hud.void_reclaimer.gravimeter.mark", "%s black hole %s b");
+        add("hud.void_reclaimer.gravimeter.kind", "%s black hole");
+        add("black_hole_kind.void_reclaimer.small", "Small");
+        add("black_hole_kind.void_reclaimer.medium", "Medium");
+        add("black_hole_kind.void_reclaimer.large", "Large");
         add("key.void_reclaimer.relic_scan", "Relic Scanner: ping");
         add("key.void_reclaimer.toggle_black_hole_marks", "Black hole marks (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
@@ -2130,6 +2158,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.shield_cell", "What a Shield Pylon charges from, with Bio-Nutrient Slurry. Each takes 64, and they don't stack, so a load wants a vessel with a hold.");
         add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 2,600.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
+        add("replicator.void_reclaimer.description.gravimeter", "A sensor that feels mass: the nearest black hole's bearing at the HUD's edge from 30,000 blocks off, and within 5,000 a full mark with its kind and distance, which keeps it marked for good. It drains a little energy all the time it is fitted. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.relic_scanner", "A sensor that pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");

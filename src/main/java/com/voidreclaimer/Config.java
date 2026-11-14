@@ -275,6 +275,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_STORAGE_SLOTS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_ORDERS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_TICKS;
+    public static final ModConfigSpec.IntValue FABRICATOR_PATTERNS;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -299,6 +300,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_CLEARANCE;
     public static final ModConfigSpec.IntValue BLACK_HOLE_HEIGHT_RANGE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEARS;
+    public static final ModConfigSpec.IntValue GRAVIMETER_RANGE;
+    public static final ModConfigSpec.IntValue GRAVIMETER_MARK_RANGE;
+    public static final ModConfigSpec.DoubleValue GRAVIMETER_ENERGY;
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
@@ -839,6 +843,7 @@ public final class Config {
         FABRICATOR_STORAGE_SLOTS = BUILDER.comment("Most container slots a Fabricator looks through when it pays a job from the storage touching it.").defineInRange("storageSlots", 2048, 1, 100_000);
         FABRICATOR_STOCK_ORDERS = BUILDER.comment("Standing orders one Fabricator can hold: each keeps so many of what a recipe makes in the storage touching it, and queues a job when there are fewer. 0: no Fabricator auto-crafts.").defineInRange("stockOrders", 16, 0, 256);
         FABRICATOR_STOCK_TICKS = BUILDER.comment("Ticks between the checks of a Fabricator's standing orders (20 = once a second).").defineInRange("stockTicks", 20, 1, 1200);
+        FABRICATOR_PATTERNS = BUILDER.comment("Patterns one Fabricator can save: recipes it may plan a whole tree of crafts from. Kept on the block and sent to the screen. 0: none can be saved.").defineInRange("patterns", 64, 0, 512);
         BUILDER.pop();
 
         BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");
@@ -960,6 +965,9 @@ public final class Config {
         BLACK_HOLE_CLEARANCE = BUILDER.comment("No black hole lies this near spawn, across the plane, in blocks.").defineInRange("clearance", 5_000.0, 0.0, 1_000_000.0);
         BLACK_HOLE_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a black hole lies, in blocks, never nearer than 64 to the level's floor or ceiling: the default reaches all of deep space's height.").defineInRange("heightRange", 4_064, 0, 4_064);
         BLACK_HOLE_TEARS = BUILDER.comment("How many of a vessel's blocks a black hole's inner band breaks a second at its edge, the nearest first: fewer the shallower the vessel's deepest block lies, none at the band's outer side. 0 breaks none.").defineInRange("tearsPerSecond", 20.0, 0.0, 1_000.0);
+        GRAVIMETER_RANGE = BUILDER.comment("How far off a Gravimeter feels the nearest black hole, its bearing shown at the HUD's edge, in blocks.").defineInRange("gravimeterRange", 30_000, 0, 1_000_000);
+        GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
+        GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");

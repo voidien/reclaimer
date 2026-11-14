@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * The storage a Fabricator pays a job from before the body (the owner's answers of 2026-11-14): the storage blocks (a chest, a barrel, a
@@ -173,6 +174,76 @@ public final class StorageLinks {
             }
         }
         return out;
+    }
+
+    /**
+     * The most slots the Storage tab looks through for one view: far more than a job reads ({@code fabricator.storageSlots}), since
+     * seeing a whole base's storage is the point of it.
+     */
+    public static final int VIEW_SLOTS = 65_536;
+
+    /** Every item the storage touching {@code pos} holds, merged by item and data, as the Storage tab shows it ({@link StorageView}). */
+    public static StorageView.View view(Level level, BlockPos pos) {
+        List<ItemStack> slots = new ArrayList<>();
+        int looked = 0;
+        looking:
+        for (IItemHandler handler : around(level, pos)) {
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                if (looked++ >= VIEW_SLOTS) {
+                    break looking;
+                }
+                ItemStack stack = handler.getStackInSlot(slot);
+                if (!stack.isEmpty()) {
+                    slots.add(stack);
+                }
+            }
+        }
+        return StorageView.of(slots);
+    }
+
+    /**
+     * Takes up to {@code amount} of {@code like} (matched by item and data) out of the storage touching {@code pos}, never more than one
+     * stack, from the first containers that hold it. What was taken, which may be less than asked for; empty when the storage holds none.
+     */
+    public static ItemStack take(Level level, BlockPos pos, ItemStack like, int amount) {
+        int want = Math.min(amount, like.getMaxStackSize());
+        if (like.isEmpty() || want <= 0) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack taken = ItemStack.EMPTY;
+        for (IItemHandler handler : around(level, pos)) {
+            for (int slot = 0; slot < handler.getSlots() && taken.getCount() < want; slot++) {
+                ItemStack there = handler.getStackInSlot(slot);
+                if (there.isEmpty() || !ItemStack.isSameItemSameComponents(there, like)) {
+                    continue;
+                }
+                ItemStack got = handler.extractItem(slot, want - taken.getCount(), false);
+                if (got.isEmpty()) {
+                    continue;
+                }
+                if (taken.isEmpty()) {
+                    taken = got;
+                } else {
+                    taken.grow(got.getCount());
+                }
+            }
+            if (taken.getCount() >= want) {
+                break;
+            }
+        }
+        return taken;
+    }
+
+    /** Puts {@code stack} into the storage touching {@code pos}, nearest first, as far as it has room. What is left: empty when it all went in. */
+    public static ItemStack put(Level level, BlockPos pos, ItemStack stack) {
+        ItemStack left = stack.copy();
+        for (IItemHandler handler : around(level, pos)) {
+            if (left.isEmpty()) {
+                break;
+            }
+            left = ItemHandlerHelper.insertItemStacked(handler, left, false);
+        }
+        return left;
     }
 
     /** What {@link #stacks} holds, {@link #compact compacted}: the list sent to a player with the Fabricator's screen open. */

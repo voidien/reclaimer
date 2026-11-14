@@ -116,4 +116,30 @@ class BlackHoleFieldTest {
             }
         }
     }
+
+    @Test
+    void aLineLooksAtEveryBlackHoleItPassesNearAndNoOtherTwice() {
+        BlackHoleField field = field(42L, KINDS);
+        for (int rx = -6; rx <= 6; rx++) {
+            for (int rz = -6; rz <= 6; rz++) {
+                BlackHoleField.Spot spot = field.in(rx, rz);
+                if (spot == null) {
+                    continue;
+                }
+                // A long shot from far west of each one to far east of it, slanting, a region off its middle at most.
+                Vec3 from = spot.centre().add(-90_000, 50, -30_000);
+                Vec3 to = spot.centre().add(90_000, -50, 30_000);
+                List<BlackHoleField.Spot> along = field.along(from, to);
+                assertTrue(along.contains(spot), "a line straight through " + spot + " looks at it");
+                assertEquals(along.size(), new java.util.HashSet<>(along).size(), "each once");
+                assertTrue(along.size() < 13 * 13, "a strip, not the whole square: " + along.size());
+                // A short line wholly in the region north of it, along their shared side: it still looks at the one next door.
+                double side = (double) rz * 20_000 - 1;
+                assertTrue(field.along(new Vec3(spot.centre().x - 100, 0, side), new Vec3(spot.centre().x + 100, 0, side)).contains(spot),
+                        "a line in the next region looks at " + spot);
+            }
+        }
+        Vec3 middle = new Vec3(70_000, 0, 50_000);
+        assertTrue(field.along(middle.add(-100, 0, 0), middle.add(100, 0, 0)).size() <= 9, "a short line looks no further than the regions round it");
+    }
 }
