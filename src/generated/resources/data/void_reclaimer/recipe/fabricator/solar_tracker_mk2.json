@@ -2,8 +2,8 @@
   "type": "void_reclaimer:fabricating",
   "cost": {
     "void_reclaimer:carbon": 20.0,
-    "void_reclaimer:metallic": 40.0,
-    "void_reclaimer:silicate": 60.0
+    "void_reclaimer:metallic": 26.0,
+    "void_reclaimer:silicate": 50.0
   },
   "energy": 60.0,
   "inputs": [
@@ -23,6 +23,18 @@
       "count": 4,
       "ingredient": {
         "item": "create:andesite_alloy"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/motor"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
       }
     }
   ],
