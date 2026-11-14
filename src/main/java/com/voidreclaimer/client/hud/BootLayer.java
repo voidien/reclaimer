@@ -2,18 +2,12 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
-import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.api.body.SystemKind;
-import com.voidreclaimer.body.BodyData;
-import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.OnlineSystems;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.OrderedRegistry;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -55,24 +49,22 @@ public final class BootLayer {
 
     /** The player the last look was at: a new one (joined, came back, changed dimension) is a first look. */
     private static LocalPlayer watched;
-    private static ResourceKey<SizeClass> frame;
-    /** Every sensor fitted since joining the world. */
-    private static final Set<Item> SEEN = new HashSet<>();
+    /** How many entries the server's log of systems online had at the last look, -1 before one. */
+    private static int logged = -1;
     /** Ticks of the boot left, and what came online. */
     private static int left;
     private static Component what = Component.empty();
 
     static {
         // i102, 2026-11-12: a tick with no player already forgot these; leaving a world now does too, whether or not such a tick comes.
-        com.voidreclaimer.client.ClientResets.register("boot: player watched and sensors seen", () -> (watched == null ? 0 : 1) + SEEN.size(), BootLayer::forget);
+        com.voidreclaimer.client.ClientResets.register("boot: player watched and log seen", () -> watched == null ? 0 : 1, BootLayer::forget);
     }
 
     private BootLayer() {}
 
     private static void forget() {
         watched = null;
-        frame = null;
-        SEEN.clear();
+        logged = -1;
         left = 0;
         what = Component.empty();
     }
@@ -88,19 +80,25 @@ public final class BootLayer {
             forget();
             return;
         }
-        ResourceKey<SizeClass> size = Bodies.stats(player).size();
-        List<Item> sensors = sensors(Bodies.data(player));
-        SystemsBoot.Change<ResourceKey<SizeClass>, Item> change = SystemsBoot.change(player == watched ? frame : null, SEEN, size, sensors);
+        // The boot follows the server's log of systems online, first time ever, so it plays exactly when a Journal row is written (i005).
+        List<OnlineSystems.Entry> log = player.getData(ModAttachments.ONLINE_SYSTEMS).online();
+        OnlineSystems.Entry entry = SystemsBoot.grown(player == watched ? logged : -1, log, online -> online.kind() == SystemKind.FRAME);
         watched = player;
-        frame = size;
-        SEEN.addAll(sensors);
-        if (change.frame() != null) {
-            SizeClass sizeClass = Bodies.view(player).sizes().apply(size);
-            Component name = sizeClass == null ? Component.literal(size.location().getPath()) : sizeClass.displayName(size.location());
-            start(Component.translatable("hud.void_reclaimer.boot.frame", name));
-        } else if (change.part() != null) {
-            start(new ItemStack(change.part()).getHoverName());
+        logged = log.size();
+        if (entry != null) {
+            start(name(player.registryAccess(), entry));
         }
+    }
+
+    /** What came online, as the boot and the Journal name it: "Mech frame", "Wreck Finder"; the bare id for one no pack has any more. */
+    static Component name(RegistryAccess access, OnlineSystems.Entry entry) {
+        if (entry.kind() == SystemKind.FRAME) {
+            SizeClass size = OrderedRegistry.get(access, VoidReclaimerRegistries.SIZE_CLASS, ResourceKey.create(VoidReclaimerRegistries.SIZE_CLASS, entry.id()));
+            return Component.translatable("hud.void_reclaimer.boot.frame", size == null ? Component.literal(entry.id().getPath()) : size.displayName(entry.id()));
+        }
+        // A defaulted registry gives air for an id it doesn't have: ask for the id itself.
+        return BuiltInRegistries.ITEM.containsKey(entry.id()) ? new ItemStack(BuiltInRegistries.ITEM.get(entry.id())).getHoverName()
+                : Component.literal(entry.id().toString());
     }
 
     /** A Journal row about a system that came online: what it is ("Mech frame", "Wreck Finder") and the AI's line about it. */
@@ -142,16 +140,6 @@ public final class BootLayer {
         left = SystemsBoot.TICKS;
     }
 
-    /** The sensors fitted to {@code body}, in its mounts' order. */
-    private static List<Item> sensors(BodyData body) {
-        List<Item> out = new ArrayList<>();
-        for (Map.Entry<BodyData.Mount, ItemStack> module : body.modules().entrySet()) {
-            if (module.getKey().kind() == ModuleKind.SENSOR && !module.getValue().isEmpty()) {
-                out.add(module.getValue().getItem());
-            }
-        }
-        return out;
-    }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
