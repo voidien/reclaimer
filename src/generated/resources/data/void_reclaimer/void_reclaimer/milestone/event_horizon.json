@@ -1,0 +1,6 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:never"
+  },
+  "order": 55
+}
