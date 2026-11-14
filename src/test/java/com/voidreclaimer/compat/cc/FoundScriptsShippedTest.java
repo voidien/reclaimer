@@ -194,4 +194,37 @@ class FoundScriptsShippedTest {
         assertSubset(keys, all(Pattern.compile("table\\.put\\(\"(\\w+)\""), read(CC + "ChargingPadPeripheral.java")), "manifest.lua reads keys a drone's table lacks");
         assertTrue(program.contains("== \"none\"") && read("src/main/java/com/voidreclaimer/helper/DroneJobs.java").contains("\"none\""), "the program's 'none' is the job a drone without one reports");
     }
+
+    @Test
+    void dispatchIsOnTheShipKindBesideManifestFromTheManifestLog() {
+        FoundScripts.Script dispatch = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/7/dispatch.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), dispatch.kind());
+        assertEquals(7, dispatch.order(), "log 7 of the ship kind is Manifest, which the program's comment names");
+    }
+
+    @Test
+    void dispatchFindsTheRailgunByItsRealTypeAndCallsOnlyWhatItOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/dispatch.lua");
+        assertTrue(program.contains("\"void_reclaimer:railgun\""), "it finds a gun and a Catcher by the railgun type");
+        assertTrue(read(CC + "RailgunPeripheral.java").contains("VoidReclaimer.id(\"railgun\").toString()"), "the railgun's type is void_reclaimer:railgun");
+        Set<String> called = all(Pattern.compile("\\b(?:gun|peripheral\\.wrap\\(name\\))\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("fire", "canFire", "getTarget", "listen", "stopListening")), "the pattern still finds the program's railgun calls: " + called);
+        assertSubset(called, offered(CC + "RailgunPeripheral.java"), "dispatch.lua calls what a railgun lacks");
+    }
+
+    @Test
+    void dispatchKnowsEveryReasonAGunGivesAndReadsOnlyTheTargetKeysItHas() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/dispatch.lua");
+        Set<String> reasons = all(Pattern.compile("(?m)^  (\\w+) = \""), program);
+        assertEquals(Set.of("empty", "no_target", "out_of_range", "no_energy", "reloading", "refused"), reasons, "the pattern still finds the program's reasons");
+        String gun = read("src/main/java/com/voidreclaimer/railgun/CargoRailgunBlockEntity.java");
+        for (String reason : reasons) {
+            assertTrue(gun.contains("\"" + reason + "\""), "a Cargo Railgun never says " + reason);
+        }
+        Set<String> keys = all(Pattern.compile("\\btarget\\.(\\w+)"), program);
+        assertEquals(Set.of("x", "y", "z"), keys, "the pattern still finds the program's target keys");
+        String peripheral = read(CC + "RailgunPeripheral.java");
+        assertTrue(peripheral.contains("\"x\"") && peripheral.contains("\"y\"") && peripheral.contains("\"z\""), "getTarget gives x, y and z");
+        assertTrue(read(CC + "CCEventBridge.java").contains("\"vr_railgun_arrived\"") && program.contains("\"vr_railgun_arrived\""), "the Catcher's arrival event is the one the bridge sends");
+    }
 }
