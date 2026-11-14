@@ -13,7 +13,7 @@ Fault checks, 6 of 6 caught (`tools/fault.py`): the tag check off (the edge took
 
 ## Known issues
 - The railgun's cargo crates pass through a black hole: they are left alone (`#void_reclaimer:black_hole_ignores`), since a crate in flight is a saved railgun shot whose rows must stay in order with the crate (`railgun/CLAUDE.md`); taking one needs the railgun's own removal path.
-- Loose things aboard a vessel (items on its deck, mobs, a parked shell) are judged by their own crossing, not the vessel's: a mob standing on a long ship can be taken a moment before the ship, and one on a ship an addon spares is still taken. The next PR (7b) makes them go with the vessel, as its crew do.
+- Loose things aboard a vessel (items on its deck, mobs, a parked shell) are judged by their own crossing, not the vessel's: a mob standing on a long ship can be taken a moment before the ship, and one on a ship an addon spares is still taken. Fixed by the next PR (7b, `bh-edge-aboard`): they go with the vessel, as its crew do.
 - Emptying a container entity before its removal is not fault-checked: what it would spill inside the edge is taken the next tick anyway, so no test can tell.
 - The left-alone cases for a body's mirror, a carried entity, a player's mount and an entity in a ship's plot have no GameTest of their own.
 - Loose things are not pulled by a black hole (only vessels and bodies are, PRs 1 and 3): an item or a mob reaches the edge only by drifting in (Ideas).

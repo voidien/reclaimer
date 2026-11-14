@@ -24,6 +24,9 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -40,9 +43,11 @@ import org.joml.Vector3dc;
  * black hole nearest it, as a body's is ({@link BlackHoleEdge}, whose jump rule it shares). A vessel inside, or one whose path passed
  * inside, is removed for good after an addon has had its say ({@link ShipCrossedBlackHoleEvent}), with every block and all they hold. Its
  * Backup Cores leave their owners' lists first, as Sable's removal breaks no block. Its crew, seated, standing or held aboard, go with it: each
- * is taken as a body that crossed, which an addon can still spare (it is then left where it was, with no ship). Aboard, a body's own
- * crossing does not count ({@link #aboard}): the vessel's decides, so one an addon keeps keeps its crew. Ahead of the link's own
- * tick, so a shell flown aboard is gone and its mind home in the same tick.
+ * is taken as a body that crossed, which an addon can still spare (it is then left where it was, with no ship). So does everything else
+ * aboard, a mob, an item, a helper drone, held, standing or seated, each taken as a loose thing that crossed ({@link BlackHoleLoose}).
+ * Aboard, a thing's own crossing does not count ({@link #aboard}):
+ * the vessel's decides, so one an addon keeps keeps its crew and all aboard. Ahead of the link's own tick, so a shell flown aboard is gone
+ * and its mind home in the same tick.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BlackHoleShips {
@@ -90,7 +95,7 @@ public final class BlackHoleShips {
         LAST.putAll(seen);
     }
 
-    /** Removes {@code ship} for good, with its Backup Cores off their owners' lists and its crew taken with it. */
+    /** Removes {@code ship} for good, with its Backup Cores off their owners' lists and its crew, and all else aboard, taken with it. */
     private static void take(ServerLevel level, ServerSubLevelContainer container, ServerSubLevel ship, BlackHoles.Hole hole) {
         if (ship.isRemoved()) {
             return;
@@ -102,35 +107,61 @@ public final class BlackHoleShips {
             }
         }
         List<ServerPlayer> crew = crewOf(level, ship);
-        for (ServerPlayer player : crew) {
-            if (player.getVehicle() != null) {
-                player.stopRiding();
+        // Rare enough to look through the whole level. Its plot needs no sweep: Sable moves an entity put there out to the world at once,
+        // and a Create seat's entity is gone with the vessel by itself (both measured, black holes Phase 2 PR 7b).
+        List<Entity> others = new ArrayList<>();
+        for (Entity entity : level.getAllEntities()) {
+            if (!(entity instanceof Player) && !entity.isRemoved() && aboard(level, entity, ship)) {
+                others.add(entity);
             }
-            if (Holds.isHeld(player)) {
-                Holds.shipGone(player);
+        }
+        List<Entity> leaving = new ArrayList<>(crew);
+        leaving.addAll(others);
+        for (Entity entity : leaving) {
+            if (entity.getVehicle() != null) {
+                entity.stopRiding();
+            }
+            if (Holds.isHeld(entity)) {
+                Holds.shipGone(entity);
             }
         }
         container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
         for (ServerPlayer player : crew) {
             BlackHoleEdge.take(player, hole);
         }
+        for (Entity entity : others) {
+            BlackHoleLoose.takeAboard(entity, hole);
+        }
     }
 
     /**
-     * Whether {@code player} is aboard a vessel here: seated at it, standing on it or held in its frame, as {@link #crewOf} counts them.
-     * The vessel's own crossing decides for its crew, not their own ({@link BlackHoleEdge}), so an addon that spares the vessel spares them.
+     * Whether {@code entity} is aboard a vessel here: seated at it, standing on it, riding something that is, or held in its frame, as
+     * {@link #crewOf} counts a crew. The vessel's own crossing decides for all aboard, not their own ({@link BlackHoleEdge},
+     * {@link BlackHoleLoose}), so an addon that spares the vessel spares them.
      */
-    static boolean aboard(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        if (player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) != null) {
+    static boolean aboard(Entity entity) {
+        Level level = entity.level();
+        if (entity.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) != null) {
             return true;
         }
-        SubLevel standing = Sable.HELPER.getTrackingOrVehicleSubLevel(player);
+        SubLevel standing = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
         if (standing != null && !standing.isRemoved()) {
             return true;
         }
-        Hold hold = Holds.of(player);
+        Hold hold = Holds.of(entity);
         return hold != null && Holds.ship(level, hold.ship) != null;
+    }
+
+    /** Whether {@code entity} is aboard {@code ship}, as {@link #aboard} counts it. */
+    private static boolean aboard(ServerLevel level, Entity entity, ServerSubLevel ship) {
+        if (entity.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) == ship) {
+            return true;
+        }
+        if (Sable.HELPER.getTrackingOrVehicleSubLevel(entity) == ship) {
+            return true;
+        }
+        Hold hold = Holds.of(entity);
+        return hold != null && ship.getUniqueId().equals(hold.ship);
     }
 
     /**

@@ -32,7 +32,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * counts. Whatever is inside, or passed inside, is told of ({@link BlackHoleCrossedEvent}, which an addon can cancel) and taken: a living
  * thing is killed by {@link ModDamageTypes#BLACK_HOLE} and drops nothing, no items and no XP (a parked shell is gone from its owner's
  * list, as PR 4 made it), and anything else is removed, with all it holds. What {@link ModTags#BLACK_HOLE_IGNORES} names, a body's own
- * mirror, one another mod carries, one carrying a player (the player's crossing decides) and one in a ship's plot are left alone.
+ * mirror, one another mod carries, one carrying a player (the player's crossing decides) and one in a ship's plot are left alone, and so
+ * is one aboard a vessel ({@link BlackHoleShips#aboard}): the vessel's crossing decides, and a vessel the edge takes takes it too.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BlackHoleLoose {
@@ -63,16 +64,39 @@ public final class BlackHoleLoose {
     }
 
     /**
-     * What the edge leaves alone: what the tag names, a living thing already dying, a body's mirror (the main body is the player's), one
-     * another mod carries, one a player rides, and one in a ship's plot (in the ship's own coordinates, not where the world has it).
+     * What the edge leaves alone: what {@link #ignores} names, one a player rides, one in a ship's plot (in the ship's own coordinates,
+     * not where the world has it) and one aboard a vessel, whose own crossing decides for it.
      */
     private static boolean leftAlone(ServerLevel level, Entity entity, Vec3 now) {
+        return ignores(entity)
+                || entity.hasPassenger(passenger -> passenger instanceof Player)
+                || Ships.shipAt(level, BlockPos.containing(now)) != null
+                || BlackHoleShips.aboard(entity);
+    }
+
+    /**
+     * What the edge leaves alone wherever it is, loose or aboard a vessel it takes: what the tag names, a living thing already dying, a
+     * body's mirror (the main body is the player's) and one another mod carries.
+     */
+    private static boolean ignores(Entity entity) {
         return entity.getType().is(ModTags.BLACK_HOLE_IGNORES)
                 || entity instanceof LivingEntity living && living.isDeadOrDying()
                 || entity instanceof BodyHost host && host.role() == HostRole.MIRROR
-                || CarriedEntities.isCarried(entity)
-                || entity.hasPassenger(passenger -> passenger instanceof Player)
-                || Ships.shipAt(level, BlockPos.containing(now)) != null;
+                || CarriedEntities.isCarried(entity);
+    }
+
+    /**
+     * Takes {@code entity}, which was aboard a vessel the edge has just taken ({@link BlackHoleShips}) and is off it now, wherever it is:
+     * told of as a loose thing that crossed, which an addon can still spare (it is then left where it was, with no ship), and left alone
+     * by the same rules as one.
+     */
+    static void takeAboard(Entity entity, BlackHoles.Hole hole) {
+        if (entity.isRemoved() || ignores(entity)) {
+            return;
+        }
+        if (!NeoForge.EVENT_BUS.post(new BlackHoleCrossedEvent(entity, hole.kindId(), hole.centre(), hole.edge())).isCanceled()) {
+            take(entity);
+        }
     }
 
     /**
