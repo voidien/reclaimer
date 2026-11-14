@@ -1916,7 +1916,7 @@
   "screen.void_reclaimer.fabricator.storage.take_quick": "Shift-click: take it to your inventory",
   "screen.void_reclaimer.fabricator.takes": "%s x %s (you have %s)",
   "screen.void_reclaimer.fabricator.tree.back": "Back",
-  "screen.void_reclaimer.fabricator.tree.cost": "Costs %s energy, %s dust, %s",
+  "screen.void_reclaimer.fabricator.tree.cost": "Costs %s energy, %s dust, %s s",
   "screen.void_reclaimer.fabricator.tree.hint": "Right-click: plan a whole tree of crafts",
   "screen.void_reclaimer.fabricator.tree.makes": "Makes: %s",
   "screen.void_reclaimer.fabricator.tree.queue": "Queue",
