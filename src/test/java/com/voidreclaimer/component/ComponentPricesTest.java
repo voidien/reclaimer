@@ -125,7 +125,11 @@ class ComponentPricesTest {
         Map<String, Integer> taken = new java.util.TreeMap<>();
         for (JsonElement element : recipe.getAsJsonArray("inputs")) {
             JsonObject input = element.getAsJsonObject();
-            String tag = input.getAsJsonObject("ingredient").get("tag").getAsString();
+            JsonObject ingredient = input.getAsJsonObject("ingredient");
+            if (!ingredient.has("tag") || !ingredient.get("tag").getAsString().startsWith("void_reclaimer:components/")) {
+                continue;
+            }
+            String tag = ingredient.get("tag").getAsString();
             taken.put(tag.substring("void_reclaimer:components/".length()), input.get("count").getAsInt());
         }
         return taken;
@@ -226,8 +230,35 @@ class ComponentPricesTest {
         }
     }
 
+    /**
+     * The machines (step 4e) take their components and pay the rest: the Charging Pad and Solar Core Mk II at Expansion, the Launch
+     * Controller at the Starship, and the Fabricator's Solar Tracker Mk II (its items first, then a motor and a circuit, no milestone).
+     */
+    @Test
+    void theMachinesTakeTheirComponentsAndPayTheRest() throws Exception {
+        assertPriced(Map.of(
+                "charging_pad", new Priced(15, 10, 5, 15, Map.of("circuit", 1)),
+                "solar_core_mk2", new Priced(60, 45, 20, 30, Map.of("power_cell", 1, "circuit", 1))), "void_reclaimer:expansion");
+        assertPriced(Map.of("launch_controller", new Priced(90, 65, 20, 70, Map.of("circuit", 2, "power_cell", 1))));
+
+        JsonObject tracker = recipe("fabricator/solar_tracker_mk2");
+        assertEquals(Map.of("motor", 1, "circuit", 1), takenBy(tracker), "the Mk II tracker takes");
+        assertTrue(!tracker.has("milestone"), "the Mk II tracker has no milestone of its own");
+        JsonObject cost = tracker.getAsJsonObject("cost");
+        assertEquals(26f, dust(cost, DustKinds.METALLIC));
+        assertEquals(50f, dust(cost, DustKinds.SILICATE));
+        assertEquals(0f, dust(cost, DustKinds.ICE));
+        assertEquals(20f, dust(cost, DustKinds.CARBON));
+        assertTrue(tracker.getAsJsonArray("inputs").size() > 2, "its tracker, sail and alloy come first");
+    }
+
     /** Each recipe of the table takes exactly its components, pays the old dust less them, and opens at the Starship. */
     private static void assertPriced(Map<String, Priced> table) throws Exception {
+        assertPriced(table, "void_reclaimer:starship");
+    }
+
+    /** The same, for recipes that open at the given milestone. */
+    private static void assertPriced(Map<String, Priced> table, String milestone) throws Exception {
         for (var line : table.entrySet()) {
             JsonObject recipe = recipe("replicator/" + line.getKey());
             Priced priced = line.getValue();
@@ -241,7 +272,7 @@ class ComponentPricesTest {
             for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
                 assertEquals(expected.get(dust), dust(cost, dust), line.getKey() + " in " + dust.getPath());
             }
-            assertEquals("void_reclaimer:starship", recipe.get("milestone").getAsString(), line.getKey());
+            assertEquals(milestone, recipe.get("milestone").getAsString(), line.getKey());
         }
     }
 

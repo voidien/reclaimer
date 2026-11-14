@@ -124,10 +124,10 @@ Gather 200 dust of one kind
 | `mech_torso` | Mech Torso | parts | 22 / 20 / 10 / 20 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
 | `mech_upper_arm` | Mech Upper Arm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
 | `rotor_arm_mk2` | Rotor Arm Mk II | parts | 5 / 3 / 5 / 5 | 40 s | 1 #void_reclaimer:components/motor | 2 |  |
-| `solar_core_mk2` | Solar Core Mk II | parts | 60 / 45 / 20 / 30 | 120 s |  | 2 |  |
+| `solar_core_mk2` | Solar Core Mk II | parts | 38 / 29 / 20 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 2 |  |
 | `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 2 |  |
 | `thruster_mk2` | Thruster Mk II | parts | 20 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 2 | Mech up |
-| `charging_pad` | Charging Pad (needs Forge Energy) | tools | 15 / 10 / 5 / 15 | 30 s |  |  |  |
+| `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit |  |  |
 | `helper_drone` | Helper Drone | tools | 46 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
 | `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |
 | `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |
@@ -193,7 +193,7 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |
 | `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit |  |  |
-| `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |
+| `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 64 / 41 / 20 / 60 | 60 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |
 | `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |
 | `probe_casing` | Probe Casing | blocks | 22 / 20 / 0 / 10 | 30 s | 4 #void_reclaimer:components/plate |  |  |
 | `probe_launcher` | Probe Launcher | blocks | 154 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate |  |  |

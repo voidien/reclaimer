@@ -354,6 +354,42 @@ public final class ComponentGameTests {
         helper.succeed();
     }
 
+    /**
+     * The machines take their components (step 4e): the Launch Controller 2 circuits and a power cell on top of 64 / 41 / 20 / 60 dust (a circuit
+     * short refuses it with nothing taken), and the Fabricator's Solar Tracker Mk II a motor and a circuit after its tracker, sail and alloy.
+     */
+    @GameTest(template = "empty")
+    public static void theMachinesTakeTheirComponentsAndPayTheRestInDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var controllerId = VoidReclaimer.id("replicator/launch_controller");
+        var controller = (ReplicatorRecipe) recipes.byKey(controllerId).orElseThrow().value();
+        helper.assertTrue(controller.cost().get(DustKinds.METALLIC) == 64f && controller.cost().get(DustKinds.SILICATE) == 41f
+                && controller.cost().get(DustKinds.ICE) == 20f && controller.cost().get(DustKinds.CARBON) == 60f, "the controller's dust is " + controller.cost());
+
+        var tracker = (com.voidreclaimer.fabricator.FabricatingRecipe) recipes.byKey(VoidReclaimer.id("fabricator/solar_tracker_mk2")).orElseThrow().value();
+        helper.assertTrue(tracker.inputs().size() >= 5, "the Mk II tracker takes its items, then a motor and a circuit: " + tracker.inputs());
+        helper.assertTrue(tracker.inputs().stream().anyMatch(in -> in.test(new ItemStack(ModMaterials.MOTOR.get())))
+                && tracker.inputs().stream().anyMatch(in -> in.test(new ItemStack(ModMaterials.CIRCUIT.get()))), "the Mk II tracker takes a motor and a circuit");
+        helper.assertTrue(tracker.cost().get(DustKinds.METALLIC) == 26f && tracker.cost().get(DustKinds.SILICATE) == 50f
+                && tracker.cost().get(DustKinds.ICE) == 0f && tracker.cost().get(DustKinds.CARBON) == 20f, "the Mk II tracker's dust is " + tracker.cost());
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.STARSHIP));
+        player.setData(ModAttachments.DUST, DustData.of(64, 41, 20, 60));
+        player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get(), 1));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get(), 1));
+        helper.assertTrue(Replicator.queue(player, controllerId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a controller with a circuit short");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 1 && player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 1
+                && player.getData(ModAttachments.DUST).total() == 185f, "a refused controller took something: " + player.getData(ModAttachments.DUST));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        helper.assertTrue(Replicator.queue(player, controllerId) == ReplicatorLogic.QueueResult.QUEUED, "a controller with its components");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 0 && player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 0,
+                "the controller took the wrong components");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
     private static void removeAll(ServerPlayer player, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {

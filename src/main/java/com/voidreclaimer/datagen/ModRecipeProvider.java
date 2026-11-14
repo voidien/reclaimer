@@ -163,7 +163,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModItems.SOLAR_TRACKER.get(), 1),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModMaterials.HIGH_OUTPUT_SOLAR_SAIL.get(), 1),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 4)),
-                DustCost.of(40, 60, 0, 20), 60f, 400);
+                DustCost.of(40, 60, 0, 20), Take.none().motors(1).circuits(1), 60f, 400);
         // Forge Energy before any rotation (the owner's answers of 2026-11-08): a cheap panel at First Dust. Placeholder price.
         fabricating(output, "solar_panel", new ItemStack(ModItems.SOLAR_PANEL.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.IRON_INGOT, 2),
@@ -195,10 +195,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "heater", ModItems.HEATER.get(), 1, DustCost.of(20, 15, 5, 20), 45, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         // Crafting in space, where there is no crafting table: First Dust for a small price (the owner's answers of 2026-11-04). Placeholder price.
         replicator(output, "fabricator", ModItems.FABRICATOR.get(), 1, DustCost.of(30, 20, 0, 0), 30, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
-        replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
+        replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), Take.none().circuits(1), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
         // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.
-        machineRecipe(output, "launch_controller", ModItems.LAUNCH_CONTROLLER.get(), DustCost.of(90, 65, 20, 70), "massDriver", Milestones.STARSHIP);
+        machineRecipe(output, "launch_controller", ModItems.LAUNCH_CONTROLLER.get(), DustCost.of(90, 65, 20, 70), Take.none().circuits(2).cells(1), "massDriver", Milestones.STARSHIP);
         // Encased Fan freezing: a Water Bucket carried through powder snow becomes Packed Ice (the bucket comes back empty).
         output.accept(VoidReclaimer.id("freezing/water_bucket"), new com.voidreclaimer.machine.FreezingRecipe(
                 net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.WATER_BUCKET),
@@ -312,7 +312,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), Take.none().superconductors(1).circuits(1).plates(2), 180, parts, starship);
         alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
         replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), 60, parts, Milestones.DIVERSIFIED);
-        replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), 120, parts, Milestones.EXPANSION);
+        replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), Take.none().cells(1).circuits(1), 120, parts, Milestones.EXPANSION);
         // Dyson tier 2 opens Solar Core Mk III (the owner's answer of 2026-11-02): more sun once the Sphere has its satellites.
         replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), 240, parts, Milestones.DYSON_TIER_2);
         alloyed(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 3, DustCost.of(600, 450, 300, 380), 420, parts);
@@ -411,6 +411,13 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     private static void machineRecipe(RecipeOutput output, String name, ItemLike result, DustCost cost, String toggle, ResourceKey<Milestone> milestone) {
         ReplicatorRecipe recipe = new ReplicatorRecipe(new ItemStack(result), cost, 60 * 20, ReplicatorCategories.BLOCKS, milestone);
+        output.accept(VoidReclaimer.id("replicator/" + name), recipe, null, new ConfigCondition(toggle));
+    }
+
+    /** As above, repriced in components: {@code base} is the price in dust alone and {@code take} the components it takes now. */
+    private static void machineRecipe(RecipeOutput output, String name, ItemLike result, DustCost base, Take take, String toggle, ResourceKey<Milestone> milestone) {
+        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result)), ComponentPrices.swap(base, take), 60 * 20, ReplicatorCategories.BLOCKS, milestone,
+                Optional.empty(), Optional.empty(), componentInputs(take));
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null, new ConfigCondition(toggle));
     }
 
@@ -607,6 +614,18 @@ public final class ModRecipeProvider extends RecipeProvider {
                                     DustCost cost, float energy, int ticks, ResourceKey<Milestone> milestone) {
         output.accept(VoidReclaimer.id("fabricator/" + name),
                 new com.voidreclaimer.fabricator.FabricatingRecipe(List.of(result), inputs, cost, energy, ticks, Optional.of(milestone)), null);
+    }
+
+    /**
+     * A Fabricator recipe repriced in components: {@code base} is what it cost in dust alone and {@code take} the components it takes now,
+     * after its other inputs; it opens as the original did (this one has no milestone of its own).
+     */
+    private static void fabricating(RecipeOutput output, String name, ItemStack result, List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs,
+                                    DustCost base, Take take, float energy, int ticks) {
+        List<net.neoforged.neoforge.common.crafting.SizedIngredient> all = new java.util.ArrayList<>(inputs);
+        all.addAll(componentInputs(take));
+        output.accept(VoidReclaimer.id("fabricator/" + name),
+                new com.voidreclaimer.fabricator.FabricatingRecipe(List.of(result), all, ComponentPrices.swap(base, take), energy, ticks, Optional.empty()), null);
     }
 
     private static void replicator(RecipeOutput output, String name, ItemLike result, int count, DustCost cost, int seconds,
