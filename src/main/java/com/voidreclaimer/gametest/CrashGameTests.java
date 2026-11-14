@@ -115,19 +115,39 @@ public final class CrashGameTests {
     }
 
     /**
-     * A crash folds into G-force (the owner's answers of 2026-11-05: crash damage folds in as an impact spike; the frame wears first, then
-     * parts at random): a fresh body's hit wears its frame
-     * first and takes no health; once the frame is down to half, the other sections, and only then health.
+     * With {@code crash.wearsFirst} on, a crash folds into G-force's wear (the owner's answers of 2026-11-05: the frame wears first, then
+     * parts at random): a fresh body's hit wears its frame first and takes no health; once the frame is down to half, the other sections,
+     * and only then health. The setting is on only for the hit itself, heard in this one call, and the test has a batch of its own since it
+     * sets config.
      */
-    @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aCrashWearsAFreshBodysFrameFirst(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "crashWearsFirst")
+    public static void aCrashWearsAFreshBodysFrameFirstWhenSetTo(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(499_000, 300, 0), BuiltinBodies.SHIP, player -> {
             float health = player.getHealth();
-            BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            try {
+                Config.CRASH_WEARS_FIRST.set(true);
+                BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            } finally {
+                Config.CRASH_WEARS_FIRST.set(Config.CRASH_WEARS_FIRST.getDefault());
+            }
             float frame = frame(player);
             helper.assertTrue(frame < 1f && frame >= Wear.FULL_EFFECT, "the frame is at " + frame);
             helper.assertTrue(player.getHealth() == health, "a fresh body lost health: " + player.getHealth() + " of " + health);
             helper.assertTrue(GForceMeter.track(player).owe(0.0) == 0.0, "a fresh body owes health");
+        });
+    }
+
+    /**
+     * By default a crash takes health at once, as before G-force (the owner's answer of 2026-11-13, Running page row
+     * {@code n1113x-crash-wears-first}): a fresh body's hit costs health and leaves its frame whole.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrashTakesAFreshBodysHealthAtOnce(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(499_000, 300, 400), BuiltinBodies.SHIP, player -> {
+            float health = player.getHealth();
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player) * 0.4));
+            helper.assertTrue(player.getHealth() < health, "a fresh body's crash cost no health: " + player.getHealth() + " of " + health);
+            helper.assertTrue(frame(player) == 1f, "a fresh body's crash wore its frame to " + frame(player));
         });
     }
 

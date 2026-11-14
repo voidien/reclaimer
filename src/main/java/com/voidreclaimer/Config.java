@@ -562,7 +562,7 @@ public final class Config {
         CRASH_AT_TOP_SPEED = BUILDER.comment("The share of a body's health under its plating that a head-on hit at its top speed takes. It grows with the square of the speed over the one a body is harmed from (gforce.instantLimit). At 1 such a hit takes all of it, once wearsFirst has worn the body's sections to half.")
                 .defineInRange("atTopSpeed", 1.0, 0.0, 100.0);
         CRASH_WEARS_FIRST = BUILDER.comment("Whether a crash wears a body's sections before it takes health, as G-force does: its frame first, then its other sections in a random order, each down to half its condition (gforce.wearPerHarm). Off, a crash takes health at once. A debris rock always takes health.")
-                .define("wearsFirst", true);
+                .define("wearsFirst", false);
         CRASH_BREAKS_BLOCKS = BUILDER.comment("Whether a big body breaks the blocks it hits, the weak ones first.").define("breaksBlocks", true);
         CRASH_MOST_BLOCKS = BUILDER.comment("The most blocks one hit can break.").defineInRange("mostBlocks", 32, 0, 1024);
         CRASH_MORE_PAST = BUILDER.comment("Past this speed, in blocks a second, a vessel's hit breaks more than mostBlocks, in step with its speed: twice as fast, twice as many. The owner's 150.")
