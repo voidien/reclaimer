@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.hull.HullGrade;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
@@ -18,8 +19,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -30,7 +31,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * in the pull's batch. The pull draws these vessels in fast (108 / k^2 blocks a second squared at k edge radii), so each is looked at in
  * the band's first look, a quarter of a second at most, and taken away before the edge can take it. Their spots keep apart from the edge
  * tests' (the falling vessel on -x, the crewed beam at x = 0 on -z, the spared one on +x, the skipping and jumping ones above), whose
- * vessels the test listener keeps whole in the band.
+ * vessels the test listener keeps whole in the band, and from the loose things' below the middle. Each block a tear breaks costs one
+ * tear up to stone's hardness and more for a harder one ({@code blackHoles.tearHardness}), so the beams are light alloy plate, one tear
+ * a block, where a test counts what breaks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -38,11 +41,15 @@ public final class BlackHoleTidesGameTests {
     private static final String BEAM = "vr_test_tear_beam";
     private static final String PROOF = "vr_test_tear_proof";
     private static final String OUTSIDE = "vr_test_tear_outside";
+    private static final String SOFT = "vr_test_tear_soft";
+    private static final String HARD = "vr_test_tear_hard";
+    /** How many blocks long each of the hardness test's two beams is. */
+    private static final int LONG = 6;
 
     private BlackHoleTidesGameTests() {}
 
     /**
-     * An iron beam along x, an edge radius out on -z, from nine tenths of an edge radius to past the band's outer side: the band's first
+     * A light alloy beam along x, an edge radius out on -z, from nine tenths of an edge radius to past the band's outer side: the band's first
      * look breaks only its blocks nearest the black hole, a few of them, and drops them as a crash would; the rest, and the end beyond
      * the band, stay.
      */
@@ -57,7 +64,7 @@ public final class BlackHoleTidesGameTests {
         BlockPos base = BlockPos.containing(hole.centre().add(0, 0, -r));
         NaniteGameTests.inEntityTickingArea(helper, space, base.offset((near + far) / 2, 0, 0), 3, () -> {
             for (int x = near; x <= far; x++) {
-                space.setBlock(base.offset(x, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(base.offset(x, 0, 0), plate(HullGrade.LIGHT_ALLOY), 2);
             }
             ServerSubLevel ship = assemble(helper, space, base.offset(near, 0, 0), BEAM);
             List<BlockPos> order = new ArrayList<>(StationAssembly.blocksOf(space, ship));
@@ -76,15 +83,16 @@ public final class BlackHoleTidesGameTests {
                                 gone++;
                             }
                             helper.assertTrue(gone >= 1, "the band broke none of the beam's blocks nearest the black hole");
+                            BlockState light = plate(HullGrade.LIGHT_ALLOY);
                             helper.assertTrue(gone < order.size() / 2, "the band's first look broke " + gone + " of the beam's " + order.size() + " blocks");
                             for (int i = gone; i < order.size(); i++) {
-                                helper.assertTrue(space.getBlockState(order.get(i)).is(Blocks.IRON_BLOCK),
+                                helper.assertTrue(space.getBlockState(order.get(i)).is(light.getBlock()),
                                         "the band broke the beam's block " + i + " from the near end before block " + gone);
                             }
-                            helper.assertTrue(!drops(space, nearWorld, nearPlot).isEmpty(), "the beam's broken blocks dropped nothing");
+                            helper.assertTrue(!drops(space, nearWorld, nearPlot, light.getBlock().asItem()).isEmpty(), "the beam's broken blocks dropped nothing");
                         } finally {
                             SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
-                            drops(space, nearWorld, nearPlot).forEach(Entity::discard);
+                            drops(space, nearWorld, nearPlot, plate(HullGrade.LIGHT_ALLOY).getBlock().asItem()).forEach(Entity::discard);
                             TestEventListeners.SHIPS_TORN.remove(BEAM);
                         }
                         helper.succeed();
@@ -93,8 +101,8 @@ public final class BlackHoleTidesGameTests {
     }
 
     /**
-     * Three vessels: an iron deck deep in the band that an addon keeps whole ({@code ShipTornByBlackHoleEvent} cancelled), a lone launch
-     * pad in the band, which no crash breaks ({@code #void_reclaimer:crash_proof}), and an iron deck just beyond the band. The band's look
+     * Three vessels: a deck deep in the band that an addon keeps whole ({@code ShipTornByBlackHoleEvent} cancelled), a lone launch
+     * pad in the band, which no crash breaks ({@code #void_reclaimer:crash_proof}), and a deck just beyond the band. The band's look
      * asks about the kept deck and breaks nothing of it, never asks about the pad or breaks it, and leaves the deck outside alone.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
@@ -142,6 +150,67 @@ public final class BlackHoleTidesGameTests {
                 })));
     }
 
+    /**
+     * Two beams of light alloy plate, mirror images of each other below the black hole's middle, an edge radius down and an edge radius
+     * out on +z, one along +x and one along -x, so the band's look owes both the same: the second's block nearest the black hole is
+     * armored plate, five tears and more to break. The look that breaks the soft beam's nearest blocks breaks nothing of the hard one:
+     * its armored plate holds, the plates behind it wait, and no addon is asked about them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void aHardBlockHoldsAndTheBlocksBehindItWait(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        BlockPos base = BlockPos.containing(hole.centre().add(0, -r, r));
+        BlockState light = plate(HullGrade.LIGHT_ALLOY);
+        BlockState armored = plate(HullGrade.ARMORED);
+        NaniteGameTests.inEntityTickingArea(helper, space, base, 3, () -> {
+            for (int i = 1; i <= LONG; i++) {
+                space.setBlock(base.offset(i, 0, 0), light, 2);
+                space.setBlock(base.offset(-i, 0, 0), i == 1 ? armored : light, 2);
+            }
+            ServerSubLevel soft = assemble(helper, space, base.offset(1, 0, 0), SOFT);
+            ServerSubLevel hard = assemble(helper, space, base.offset(-1, 0, 0), HARD);
+            List<BlockPos> softLine = line(space, soft, hole);
+            List<BlockPos> hardLine = line(space, hard, hole);
+            helper.assertTrue(softLine.size() == LONG && hardLine.size() == LONG, "the beams were made of " + softLine.size() + " and "
+                    + hardLine.size() + " blocks, not " + LONG);
+            double softNear = world(soft, softLine.get(0)).distanceTo(hole.centre());
+            double hardNear = world(hard, hardLine.get(0)).distanceTo(hole.centre());
+            helper.assertTrue(Math.abs(softNear - hardNear) < 1.0e-6 && softNear < hole.innerBand(), "the beams do not lie alike in the band: "
+                    + softNear + " and " + hardNear + " blocks from the middle");
+            helper.assertTrue(space.getBlockState(hardLine.get(0)).is(armored.getBlock()), "the hard beam's block nearest the black hole is not armored plate");
+            Vec3 softWorld = world(soft, softLine.get(0));
+            Vec3 softPlot = Vec3.atCenterOf(softLine.get(0));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(TestEventListeners.SHIPS_TORN.contains(SOFT), "the band never came to the soft beam"))
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertTrue(!soft.isRemoved() && !hard.isRemoved(), "a beam was gone before its blocks were looked at");
+                            helper.assertTrue(space.getBlockState(softLine.get(0)).isAir(), "the band broke none of the soft beam's blocks");
+                            helper.assertTrue(space.getBlockState(hardLine.get(0)).is(armored.getBlock()),
+                                    "the armored plate broke in the look that broke the soft beam's plate, one tear");
+                            for (int i = 1; i < hardLine.size(); i++) {
+                                helper.assertTrue(space.getBlockState(hardLine.get(i)).is(light.getBlock()),
+                                        "the band broke the hard beam's block " + i + " from the near end behind its armored plate");
+                            }
+                            helper.assertTrue(!TestEventListeners.SHIPS_TORN.contains(HARD), "an addon was asked about the hard beam's blocks before"
+                                    + " the tears could pay for its armored plate");
+                        } finally {
+                            SubLevelContainer ships = SubLevelContainer.getContainer(space);
+                            for (ServerSubLevel ship : List.of(soft, hard)) {
+                                if (!ship.isRemoved()) {
+                                    ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                                }
+                            }
+                            drops(space, softWorld, softPlot, light.getBlock().asItem()).forEach(Entity::discard);
+                            TestEventListeners.SHIPS_TORN.removeAll(List.of(SOFT, HARD));
+                        }
+                        helper.succeed();
+                    });
+        });
+    }
+
     /** The black hole nearest spawn: the one these tests fly at. */
     private static BlackHoles.Hole hole(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -156,10 +225,10 @@ public final class BlackHoleTidesGameTests {
         return BlockPos.containing(hole.centre().add(x * along, 0, z * along));
     }
 
-    /** A 3 x 3 iron deck centred on {@code pos}. */
+    /** A 3 x 3 deck of light alloy plate, one tear a block, centred on {@code pos}. */
     private static void platform(ServerLevel space, BlockPos pos) {
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
-            space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(at, plate(HullGrade.LIGHT_ALLOY), 2);
         }
     }
 
@@ -172,15 +241,27 @@ public final class BlackHoleTidesGameTests {
         return ship;
     }
 
+    /** {@code ship}'s blocks in its plot, the nearest {@code hole}'s middle first. */
+    private static List<BlockPos> line(ServerLevel space, ServerSubLevel ship, BlackHoles.Hole hole) {
+        List<BlockPos> order = new ArrayList<>(StationAssembly.blocksOf(space, ship));
+        order.sort(Comparator.comparingDouble(pos -> world(ship, pos).distanceTo(hole.centre())));
+        return order;
+    }
+
     private static Vec3 world(ServerSubLevel ship, BlockPos plot) {
         return ship.logicalPose().transformPosition(Vec3.atCenterOf(plot));
     }
 
-    /** The iron blocks dropped near {@code world}, the beam's near end where it was, or near {@code plot}, the same in its plot. */
-    private static List<ItemEntity> drops(ServerLevel space, Vec3 world, Vec3 plot) {
+    /** A hull plate block of {@code grade}. */
+    private static BlockState plate(HullGrade grade) {
+        return ModBlocks.HULL.get(grade.name()).block().get().defaultBlockState();
+    }
+
+    /** The {@code dropped} items near {@code world}, a beam's near end where it was, or near {@code plot}, the same in its plot. */
+    private static List<ItemEntity> drops(ServerLevel space, Vec3 world, Vec3 plot, Item dropped) {
         List<ItemEntity> out = new ArrayList<>();
         for (AABB box : List.of(new AABB(world, world).inflate(16.0), new AABB(plot, plot).inflate(4.0))) {
-            for (ItemEntity item : space.getEntitiesOfClass(ItemEntity.class, box, item -> item.getItem().is(Items.IRON_BLOCK))) {
+            for (ItemEntity item : space.getEntitiesOfClass(ItemEntity.class, box, item -> item.getItem().is(dropped))) {
                 if (!out.contains(item)) {
                     out.add(item);
                 }

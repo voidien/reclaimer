@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorRules;
 import com.voidreclaimer.fabricator.FabricatorRules.Result;
@@ -19,6 +20,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import dan200.computercraft.api.lua.LuaException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -36,6 +40,9 @@ public class FabricatorComputerEnergyGameTests {
     private static final ResourceLocation STICK = ResourceLocation.withDefaultNamespace("stick");
     /** One iron ingot makes three nuggets, with no milestone and no dust, and costs the default 5 units of energy ({@code gametest_pack}). */
     private static final ResourceLocation FREE = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "fabricator/free");
+    /** Two iron ingots make two chains for 3 units of energy and 5 Metallic dust ({@code gametest_pack}). */
+    private static final ResourceLocation DUSTY = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "fabricator/dusty");
+    private static final ResourceLocation CHAIN = ResourceLocation.withDefaultNamespace("chain");
 
     /** What a plain crafting job costs a computer at {@link #RATE}. */
     private static int craftCost() {
@@ -207,6 +214,15 @@ public class FabricatorComputerEnergyGameTests {
                 Config.FABRICATOR_FE_PER_ENERGY.set(RATE);
                 int cost = 3 * craftCost();
                 fabricator.energy().receiveEnergy(cost - 1, false);
+                // What planTree tells a computer: the Forge Energy the tree would cost, what the Fabricator has to pay with, and the most its buffer holds.
+                try {
+                    Object[] plan = new com.voidreclaimer.compat.cc.FabricatorPeripheral().planTree(fabricator, "minecraft:chest", java.util.Optional.empty()).getResult();
+                    helper.assertTrue(plan.length == 2 && Boolean.TRUE.equals(plan[0]) && plan[1] instanceof Map<?, ?> table && ((Number) table.get("fe")).intValue() == cost
+                                    && ((Number) table.get("feAvailable")).longValue() == cost - 1 && ((Number) table.get("feBuffer")).intValue() == fabricator.energyCapacity(),
+                            "planTree: " + java.util.Arrays.toString(plan));
+                } catch (LuaException e) {
+                    helper.fail("a Lua error: " + e.getMessage());
+                }
                 var poor = StorageCrafting.queueTree(level, fabricator, ResourceLocation.withDefaultNamespace("chest"), 1);
                 helper.assertTrue(poor instanceof Fabricator.TreeOutcome.Refused refused && refused.reason() == Result.LOW_POWER && fabricator.jobs().isEmpty()
                                 && chest.getItem(0).getCount() == 2 && fabricator.storedEnergy() == cost - 1,
@@ -229,6 +245,103 @@ public class FabricatorComputerEnergyGameTests {
                 Config.FABRICATOR_FE_PER_ENERGY.set(was);
             }
             tidy(level, pos, pos.east());
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A job refused after its Forge Energy was taken (the dust source that said it held the dust takes none out) gives all of it back, a
+     * computer's single craft and its tree alike: the buffer is filled first and what it can't hold goes back into the battery that gave
+     * it, so a job dearer than the buffer never destroys a battery's energy. With the source keeping its word, the same job is paid.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_fe_refund")
+    public static void aJobRefusedAfterItsEnergyWasTakenGivesTheEnergyBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(606_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            ChestBlockEntity chest = chestWith(level, pos.east(), new ItemStack(Items.IRON_INGOT, 4));
+            BlockPos battery = pos.north();
+            BlockPos source = pos.south();
+            level.setBlock(battery, Blocks.LODESTONE.defaultBlockState(), 2);
+            level.setBlock(source, Blocks.ENCHANTING_TABLE.defaultBlockState(), 2);
+            int was = Config.FABRICATOR_FE_PER_ENERGY.get();
+            try {
+                // The recipe costs 3 units of energy: at 3,000 for each a job costs 9,000, more than the buffer holds (8,000 by default).
+                Config.FABRICATOR_FE_PER_ENERGY.set(3000);
+                int buffer = fabricator.energyCapacity();
+                int cost = FabricatorRules.feCost(3f, 3000);
+                helper.assertTrue(cost > buffer, "the job should cost more than the buffer holds: " + cost + " against " + buffer);
+                fabricator.energy().receiveEnergy(buffer, false);
+                GameTestPack.HELD_ENERGY.put(battery, 50_000);
+                GameTestPack.HELD_DUST.put(source, new ConcurrentHashMap<>(Map.of(DustKinds.METALLIC, 50f)));
+                GameTestPack.DUST_REFUSES.add(source);
+                fabricator.savePattern(DUSTY, 16);
+                Result refused = StorageCrafting.craft(level, fabricator, DUSTY, true);
+                helper.assertTrue(refused == Result.MISSING_DUST && fabricator.storedEnergy() == buffer && GameTestPack.HELD_ENERGY.get(battery) == 50_000
+                                && fabricator.jobs().isEmpty() && chest.getItem(0).getCount() == 4 && GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC) == 50f,
+                        "a craft the dust refused: " + refused + ", buffer " + fabricator.storedEnergy() + " (want " + buffer + "), battery " + GameTestPack.HELD_ENERGY.get(battery) + " (want 50000), jobs "
+                                + fabricator.jobs().size());
+                var tree = StorageCrafting.queueTree(level, fabricator, CHAIN, 1);
+                helper.assertTrue(tree instanceof Fabricator.TreeOutcome.Refused refusedTree && refusedTree.reason() == Result.MISSING_DUST && fabricator.storedEnergy() == buffer
+                                && GameTestPack.HELD_ENERGY.get(battery) == 50_000 && fabricator.jobs().isEmpty() && chest.getItem(0).getCount() == 4,
+                        "a tree the dust refused: " + tree + ", buffer " + fabricator.storedEnergy() + " (want " + buffer + "), battery " + GameTestPack.HELD_ENERGY.get(battery) + " (want 50000)");
+                // The source keeps its word: the same job is paid with the whole buffer and what the battery gives on top of it.
+                GameTestPack.DUST_REFUSES.remove(source);
+                Result paid = StorageCrafting.craft(level, fabricator, DUSTY, true);
+                helper.assertTrue(paid == Result.QUEUED && fabricator.storedEnergy() == 0 && GameTestPack.HELD_ENERGY.get(battery) == 50_000 - (cost - buffer)
+                                && GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC) == 45f,
+                        "the same craft with the dust given: " + paid + ", buffer " + fabricator.storedEnergy() + " (want 0), battery " + GameTestPack.HELD_ENERGY.get(battery) + " (want "
+                                + (50_000 - (cost - buffer)) + ")");
+            } finally {
+                Config.FABRICATOR_FE_PER_ENERGY.set(was);
+                GameTestPack.DUST_REFUSES.remove(source);
+                GameTestPack.HELD_DUST.remove(source);
+                GameTestPack.HELD_ENERGY.remove(battery);
+            }
+            tidy(level, pos, pos.east(), battery, source);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A store offered on more than one of the faces touching the Fabricator (a multiblock battery gives the same one on every block it
+     * has) is counted once: what the Fabricator can pay with is what the store holds, not that much for each face, and a job it can't
+     * pay is refused with nothing taken.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_fe_shared")
+    public static void aBatteryOfferedOnTwoFacesIsCountedOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(606_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 16));
+            BlockPos north = pos.north();
+            BlockPos south = pos.south();
+            level.setBlock(north, Blocks.LODESTONE.defaultBlockState(), 2);
+            level.setBlock(south, Blocks.LODESTONE.defaultBlockState(), 2);
+            var one = GameTestPack.battery(north);
+            GameTestPack.ONE_BATTERY.put(north, one);
+            GameTestPack.ONE_BATTERY.put(south, one);
+            GameTestPack.HELD_ENERGY.put(north, 1000);
+            int was = Config.FABRICATOR_FE_PER_ENERGY.get();
+            try {
+                Config.FABRICATOR_FE_PER_ENERGY.set(1500);
+                helper.assertTrue(fabricator.availableEnergy() == 1000, "one store of 1,000 offered on two faces: " + fabricator.availableEnergy());
+                Result poor = StorageCrafting.craft(level, fabricator, STICK, true);
+                helper.assertTrue(poor == Result.LOW_POWER && GameTestPack.HELD_ENERGY.get(north) == 1000 && fabricator.storedEnergy() == 0 && fabricator.jobs().isEmpty(),
+                        "a job of 1,500 against one store of 1,000: " + poor + ", store " + GameTestPack.HELD_ENERGY.get(north) + " (want 1000), buffer " + fabricator.storedEnergy() + " (want 0)");
+                Config.FABRICATOR_FE_PER_ENERGY.set(600);
+                Result paid = StorageCrafting.craft(level, fabricator, STICK, true);
+                helper.assertTrue(paid == Result.QUEUED && GameTestPack.HELD_ENERGY.get(north) == 400 && fabricator.storedEnergy() == 0,
+                        "a job of 600 against it: " + paid + ", store " + GameTestPack.HELD_ENERGY.get(north) + " (want 400), buffer " + fabricator.storedEnergy());
+            } finally {
+                Config.FABRICATOR_FE_PER_ENERGY.set(was);
+                GameTestPack.ONE_BATTERY.remove(north);
+                GameTestPack.ONE_BATTERY.remove(south);
+                GameTestPack.HELD_ENERGY.remove(north);
+            }
+            tidy(level, pos, pos.east(), north, south);
             helper.succeed();
         });
     }

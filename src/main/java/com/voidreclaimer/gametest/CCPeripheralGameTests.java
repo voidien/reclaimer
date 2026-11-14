@@ -1039,7 +1039,7 @@ public final class CCPeripheralGameTests {
      * A computer gives a Fabricator standing orders (step 3, auto-crafting): {@code setStock}, {@code getStock} and {@code clearStock}.
      * A bad recipe or amount raises an error, a full list answers {@code too_many}, and {@code getStock} says how each order stands.
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_orders_queue_size")
     public static void aComputerGivesAFabricatorStandingOrders(GameTestHelper helper) {
         BlockPos pos = new BlockPos(271_300, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
@@ -1075,6 +1075,21 @@ public final class CCPeripheralGameTests {
                 chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 8));
                 helper.assertTrue(Integer.valueOf(1).equals(lua.craft(fabricator, "stick", java.util.Optional.empty()).getResult()[0]) && fabricator.jobs().size() == 2
                         && "making".equals(stockOf(lua, fabricator).get(0).get("status")), "two jobs for one order: " + stockOf(lua, fabricator));
+                // Orders may fill the whole queue: with two jobs in it, a short order for something else is ready when the queue has a third
+                // place and is told the queue is full when it has two (it was told so one place early, the last being kept for a player).
+                int queueWas = com.voidreclaimer.Config.FABRICATOR_QUEUE.get();
+                fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(net.minecraft.resources.ResourceLocation.parse("minecraft:oak_slab"), 100), 16);
+                try {
+                    com.voidreclaimer.Config.FABRICATOR_QUEUE.set(3);
+                    var roomFor = stockOf(lua, fabricator).stream().filter(entry -> "minecraft:oak_slab".equals(entry.get("recipe"))).findFirst().orElse(null);
+                    com.voidreclaimer.Config.FABRICATOR_QUEUE.set(2);
+                    var noRoomFor = stockOf(lua, fabricator).stream().filter(entry -> "minecraft:oak_slab".equals(entry.get("recipe"))).findFirst().orElse(null);
+                    helper.assertTrue(roomFor != null && "ready".equals(roomFor.get("status")) && noRoomFor != null && "queue_full".equals(noRoomFor.get("status")),
+                            "an order with a place left in the queue and one with none: " + roomFor + ", " + noRoomFor);
+                } finally {
+                    com.voidreclaimer.Config.FABRICATOR_QUEUE.set(queueWas);
+                }
+                fabricator.clearOrder(net.minecraft.resources.ResourceLocation.parse("minecraft:oak_slab"));
                 // Replacing, errors, and the most there may be.
                 lua.setStock(fabricator, "minecraft:stick", 9);
                 helper.assertTrue(fabricator.orders().size() == 1 && fabricator.orders().get(0).keep() == 9, "an order for the same recipe should replace: " + fabricator.orders());

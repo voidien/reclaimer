@@ -276,8 +276,9 @@ public final class ThrusterFlight {
         FlightStats stats = FlightStats.of(player);
         Vec3 frame = ShipFrame.speed(player);
         double weight = weight(player);
-        // A black hole's pull, which the dampener does not hold against (FlightPhysics.fall). A ship in its reach falls by the same pull
-        // (BlackHolePull), so a body in that ship's frame falls with it: the dampener holds it to the ship, and the pull goes on after.
+        // A black hole's pull, which the dampener does not hold against (FlightPhysics.fall) unless it is weaker than a share of the body's
+        // thrust (FlightPhysics.holdsAgainst). A ship in its reach falls by the same pull (BlackHolePull), so a body in that ship's frame
+        // falls with it: the dampener holds it to the ship, and the pull goes on after.
         Vec3 pull = BlackHoleGravity.perTick(player);
         boolean framed = ShipFrame.ship(player) != null;
         Vec3 next = FlightPhysics.step(
@@ -291,7 +292,8 @@ public final class ThrusterFlight {
                 down(player),
                 com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()),
                 FlightPhysics.sideShare(input),
-                framed ? Vec3.ZERO : pull).add(frame).add(framed ? pull : Vec3.ZERO);
+                framed ? Vec3.ZERO : pull,
+                Config.BLACK_HOLE_DAMPENER_HOLD.get()).add(frame).add(framed ? pull : Vec3.ZERO);
         // A Landing Module brakes a fall toward the ground under it, so only under a pull a body could stand on.
         double falling = ZeroGravity.isZeroG(player) ? 0.0 : weight;
         return tether(player, Landers.brake(player, next, stats.maxSpeed(), falling), stats);

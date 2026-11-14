@@ -264,6 +264,61 @@ public final class Wear {
         }
     }
 
+    /**
+     * {@code amount} of a black hole's tidal wear ({@code blackhole/BlackHoleBodyTides}) on every section and every module of the body, each
+     * scaled by its own rate as {@link #add(ServerPlayer, String, float)} and {@link #addAll} scale it, gathered in 1% steps, and stored
+     * once. It can wear a part right out, as a crash can, except a thruster module and the last section that can still move the body,
+     * which keep {@link #FLOOR_FROM_USE}: a body that climbs out of the band can still fly home.
+     */
+    public static void tide(ServerPlayer player, float amount) {
+        if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator() || !(amount > 0f)) {
+            return;
+        }
+        BodyData body = Bodies.data(player);
+        BodyData worn = body;
+        Map<String, Float> gathered = GATHERED.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
+        Map<BodyData.Mount, Float> gatheredModules = GATHERED_MODULES.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
+        for (String socket : body.sections().keySet()) {
+            ItemStack section = body.section(socket);
+            SectionStats stats = Parts.section(section);
+            if (stats == null) {
+                continue;
+            }
+            float total = gathered.getOrDefault(socket, 0f) + amount * rate(section, stats);
+            if (total < STEP) {
+                gathered.put(socket, total);
+                continue;
+            }
+            gathered.remove(socket);
+            // Against what this pass has worn already, so two thruster sections cannot both go to nothing in one pass.
+            float floor = lastThrust(worn, socket) ? FLOOR_FROM_USE : 0f;
+            float condition = condition(section);
+            if (condition > floor) {
+                worn = worn.withSection(socket, withCondition(section, Math.max(floor, condition - total)));
+            }
+        }
+        for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
+            ItemStack module = entry.getValue();
+            if (Parts.module(module) == null) {
+                continue;
+            }
+            float total = gatheredModules.getOrDefault(entry.getKey(), 0f) + amount * moduleRate(module);
+            if (total < STEP) {
+                gatheredModules.put(entry.getKey(), total);
+                continue;
+            }
+            gatheredModules.remove(entry.getKey());
+            float floor = entry.getKey().kind() == ModuleKind.THRUSTER ? FLOOR_FROM_USE : 0f;
+            float condition = condition(module);
+            if (condition > floor) {
+                worn = worn.withModule(entry.getKey(), withCondition(module, Math.max(floor, condition - total)));
+            }
+        }
+        if (worn != body) {
+            Bodies.store(player, worn);
+        }
+    }
+
     /** The share of each amount of wear that {@code section} takes: less its wear resistance, times its relic's wear multiplier. */
     private static float rate(ItemStack section, SectionStats stats) {
         // The relic is asked here and not rolled into the resistance: most sections have none, and a share of nothing can't get worse.
@@ -277,7 +332,10 @@ public final class Wear {
 
     /** Whether {@code socket} carries a thruster and no other section with one has any life left. */
     private static boolean lastThrust(ServerPlayer player, String socket) {
-        BodyData body = Bodies.data(player);
+        return lastThrust(Bodies.data(player), socket);
+    }
+
+    private static boolean lastThrust(BodyData body, String socket) {
         Set<String> sockets = new HashSet<>();
         body.modules().forEach((mount, module) -> {
             if (mount.kind() == ModuleKind.THRUSTER) {

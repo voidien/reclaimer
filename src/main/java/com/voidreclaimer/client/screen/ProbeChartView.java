@@ -1,5 +1,8 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.client.hud.BlackHoleMarkLayer;
+import com.voidreclaimer.client.hud.MarkerShape;
+import com.voidreclaimer.network.KnownBlackHolesPayload;
 import com.voidreclaimer.network.ProbeChartPayload;
 import com.voidreclaimer.probe.ProbeChart;
 import com.voidreclaimer.probe.ProbeMath;
@@ -10,7 +13,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
-/** A top-down map over a Probe Launcher's screen, north up: its reach as a ring and what the player knows of. A click inside the ring picks a spot. */
+/**
+ * A top-down map over a Probe Launcher's screen, north up: its reach as a ring and what the player knows of, found black holes included
+ * (black holes Phase 3 PR 1b), so a shot can be aimed clear of them. A click inside the ring picks a spot.
+ */
 final class ProbeChartView {
     private static final int MARGIN = 24;
     private static final int LARGEST = 320;
@@ -28,6 +34,8 @@ final class ProbeChartView {
 
     private final ProbeChartPayload chart;
     private final List<ProbeChart.Point> points;
+    /** The found black holes, when the launcher is in deep space with the player; none elsewhere. */
+    private final List<KnownBlackHolesPayload.Known> holes;
     private final double range;
     private final int left;
     private final int top;
@@ -36,6 +44,8 @@ final class ProbeChartView {
     ProbeChartView(ProbeChartPayload chart, double range, int width, int height) {
         this.chart = chart;
         this.points = chart.marks();
+        KnownBlackHolesPayload known = BlackHoleMarkLayer.known();
+        this.holes = known.here() ? known.holes() : List.of();
         this.range = range;
         this.size = Math.min(LARGEST, Math.min(width, height) - 2 * MARGIN);
         this.left = (width - size) / 2;
@@ -86,8 +96,23 @@ final class ProbeChartView {
                 hovered = point;
             }
         }
+        KnownBlackHolesPayload.Known hoveredHole = null;
+        for (KnownBlackHolesPayload.Known hole : holes) {
+            int x = pixelX(hole.centre().x);
+            int y = pixelY(hole.centre().z);
+            // Only what lies on the chart: a shot's line is never longer than the reach, so one farther off cannot take it.
+            if (x - MarkerShape.SIZE / 2 >= left && y - MarkerShape.SIZE / 2 >= top && x + MarkerShape.SIZE / 2 < left + size && y + MarkerShape.SIZE / 2 < top + size) {
+                MarkerShape.BLACK_HOLE.draw(graphics, x, y, BlackHoleMarkLayer.COLOUR);
+                if (Math.abs(mouseX - x) <= HOVER && Math.abs(mouseY - y) <= HOVER) {
+                    hoveredHole = hole;
+                }
+            }
+        }
         BlockPos spot = pick(mouseX, mouseY);
-        if (hovered != null) {
+        if (hoveredHole != null) {
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map.black_hole", Math.round(hoveredHole.centre().x), Math.round(hoveredHole.centre().z)),
+                    left + 4, top + size - LINE, Kit.TEXT, false);
+        } else if (hovered != null) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map." + hovered.kind(), hovered.x(), hovered.z()), left + 4, top + size - LINE, Kit.TEXT, false);
         } else if (spot != null) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map.spot", spot.getX(), spot.getZ()), left + 4, top + size - LINE, Kit.TEXT, false);

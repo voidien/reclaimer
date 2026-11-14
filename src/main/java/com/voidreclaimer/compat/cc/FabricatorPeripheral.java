@@ -226,8 +226,10 @@ public final class FabricatorPeripheral implements GenericPeripheral {
      * why and a detail ({@code no_pattern}: no saved pattern makes {@code name}, and {@code missing} of it are short; {@code cycle}; {@code too_big};
      * {@code no_room}: it makes more than the output holds; {@code missing_items}). The table has {@code runs}, {@code ticks} (the whole job),
      * {@code dust}, {@code steps} (each {@code recipe}, the item it makes ({@code name}), how many a run {@code made} and its {@code runs}),
-     * {@code takes} and {@code makes} (each {@code name} and {@code count}). Planned from the saved patterns a computer may use (no milestone,
-     * no learned recipe) over what the storage touching the Fabricator holds; the queue and the dust are asked by {@link #queueTree}.
+     * {@code takes} and {@code makes} (each {@code name} and {@code count}), and the Forge Energy it would cost: {@code fe}, against
+     * {@code feAvailable} (what the buffer and the batteries touching the Fabricator hold now) and {@code feBuffer} (the most the buffer
+     * holds, so a job dearer than that can only be paid with a battery's help). Planned from the saved patterns a computer may use (no
+     * milestone, no learned recipe) over what the storage touching the Fabricator holds; the queue and the dust are asked by {@link #queueTree}.
      */
     @LuaFunction(mainThread = true)
     public final MethodResult planTree(FabricatorBlockEntity fabricator, String item, Optional<Integer> count) throws LuaException {
@@ -240,7 +242,13 @@ public final class FabricatorPeripheral implements GenericPeripheral {
             return MethodResult.of(false, reason(FabricatorRules.Result.NOT_A_RECIPE));
         }
         return switch (StorageCrafting.quoteTree(level, fabricator, id, wanted)) {
-            case TreeRecipes.Quote.Ready ready -> MethodResult.of(true, describe(ready));
+            case TreeRecipes.Quote.Ready ready -> {
+                Map<String, Object> plan = describe(ready);
+                plan.put("fe", FabricatorRules.feCost(ready.energy(), Config.FABRICATOR_FE_PER_ENERGY.get()));
+                plan.put("feAvailable", fabricator.availableEnergy());
+                plan.put("feBuffer", fabricator.energyCapacity());
+                yield MethodResult.of(true, plan);
+            }
             case TreeRecipes.Quote.Cannot cannot -> whyNot(cannot.why());
             case TreeRecipes.Quote.NoRoom noRoom -> MethodResult.of(false, "no_room");
             case TreeRecipes.Quote.Short lacking -> MethodResult.of(false, reason(FabricatorRules.Result.MISSING_ITEMS));
@@ -347,7 +355,7 @@ public final class FabricatorPeripheral implements GenericPeripheral {
      * is what the recipe makes and {@code held} how many of it the storage, the output and the queue hold together. {@code status} is
      * {@code stocked} when that is enough, {@code making} when it is short but its jobs already in the queue are all it may have there,
      * {@code ready} when it is short and the next check queues a job, else why it can't, as {@link #canCraft} says ({@code missing_items},
-     * {@code queue_full}, {@code not_a_recipe} for a recipe that is gone, ...). Orders keep the queue's last place free for players.
+     * {@code queue_full}, {@code not_a_recipe} for a recipe that is gone, ...). Orders may fill the whole queue.
      */
     @LuaFunction(mainThread = true)
     public final MethodResult getStock(FabricatorBlockEntity fabricator) {
