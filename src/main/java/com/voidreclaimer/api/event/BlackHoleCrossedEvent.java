@@ -8,7 +8,10 @@ import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * Something crossed a black hole's edge, on the game bus and the server side, before the edge takes it: a body (the main one or a shell
- * being flown) is then killed by {@code void_reclaimer:black_hole}, which leaves no wreck ({@code #void_reclaimer:leaves_no_wreck}).
+ * being flown) is then killed by {@code void_reclaimer:black_hole}, which leaves no wreck ({@code #void_reclaimer:leaves_no_wreck}); so
+ * is a loose living thing (a mob, a parked shell, a wreck), which then drops nothing, no loot and no XP, and any other loose thing (an
+ * item, XP, a helper drone, an addon's entity) is removed with all it holds. What {@code #void_reclaimer:black_hole_ignores} names fires
+ * none.
  * Fired each tick the entity is inside the edge, as well as the tick its path crosses it. Cancel it and the edge leaves it alone this
  * tick (an addon's shield, a scripted rescue); nothing else changes, so it is asked again the next tick while it is still inside. Also
  * fired for each player aboard a vessel the edge takes ({@link ShipCrossedBlackHoleEvent}), wherever they are: cancelled, they are left
@@ -28,7 +31,7 @@ public final class BlackHoleCrossedEvent extends Event implements ICancellableEv
         this.edge = edge;
     }
 
-    /** What crossed: for now a player's body, the main one or a shell they fly. */
+    /** What crossed: a player's body (the main one or a shell they fly), or any loose entity in deep space but a vessel's blocks. */
     public Entity getEntity() {
         return entity;
     }

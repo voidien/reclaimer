@@ -5,7 +5,9 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -21,10 +23,19 @@ import org.joml.Vector3d;
 public final class BlackHolePull {
     /** How many regions round a ship to look in: one is enough, as a black hole lies a tenth of a region in from its region's edges. */
     private static final int RINGS = 1;
-    /** Each level's black hole field as it was this tick: it is made from the registry and config, so not again for every ship and step. */
+    /**
+     * Each level's black hole field as it was this tick, and each region's black hole as asked for this tick: the field is made from the
+     * registry and config, and a region's black hole from a random source of its own, so neither again for every ship, body, loose thing
+     * and step.
+     */
     private static final Map<ServerLevel, Cached> FIELDS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private record Cached(long tick, @Nullable BlackHoleField field) {}
+    private record Cached(long tick, @Nullable BlackHoleField field, Map<Long, Optional<BlackHoleField.Spot>> spots) {
+        @Nullable
+        BlackHoleField.Spot in(int regionX, int regionZ) {
+            return spots.computeIfAbsent(BlackHoleField.key(regionX, regionZ), key -> Optional.ofNullable(field.in(regionX, regionZ))).orElse(null);
+        }
+    }
 
     private BlackHolePull() {}
 
@@ -49,22 +60,21 @@ public final class BlackHolePull {
         return OrbitMath.pull(hole.centre(), at, hole.strength(), hole.reach(), seconds);
     }
 
-    /** The black hole nearest {@code x}, {@code z} in {@code level}, or null: from this tick's field, so cheap enough for every vessel and body. */
+    /** The black hole nearest {@code x}, {@code z} in {@code level}, or null: from this tick's field, so cheap enough for every vessel, body and loose thing. */
     @Nullable
     static BlackHoles.Hole nearest(ServerLevel level, double x, double z) {
-        BlackHoleField field = fieldOf(level);
-        BlackHoleField.Spot spot = field == null ? null : field.nearest(x, z, RINGS);
+        Cached cached = cachedOf(level);
+        BlackHoleField.Spot spot = cached.field() == null ? null : cached.field().nearest(x, z, RINGS, cached::in);
         return spot == null ? null : BlackHoles.of(level, spot);
     }
 
-    @Nullable
-    private static BlackHoleField fieldOf(ServerLevel level) {
+    private static Cached cachedOf(ServerLevel level) {
         long tick = level.getGameTime();
         Cached cached = FIELDS.get(level);
         if (cached == null || cached.tick() != tick) {
-            cached = new Cached(tick, BlackHoles.fieldOf(level));
+            cached = new Cached(tick, BlackHoles.fieldOf(level), new ConcurrentHashMap<>());
             FIELDS.put(level, cached);
         }
-        return cached.field();
+        return cached;
     }
 }

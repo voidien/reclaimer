@@ -402,6 +402,17 @@ public final class TestEventListeners {
         }
     }
 
+    /** A living thing tagged {@link #UNDYING} lives through any death, as another mod's charm might keep it: the death is called off at one health. */
+    public static final String UNDYING = "vr_test_undying";
+
+    @SubscribeEvent
+    static void onUndyingDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().getTags().contains(UNDYING)) {
+            event.setCanceled(true);
+            event.getEntity().setHealth(1.0F);
+        }
+    }
+
     /**
      * A black hole's edge leaves the test vessel of this name alone (ShipCrossedBlackHoleEvent cancelled); the name of each test vessel
      * it is told of (those starting {@code vr_test_edge}) goes in {@link #SHIPS_AT_EDGE}.

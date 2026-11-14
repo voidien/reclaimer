@@ -1,0 +1,165 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoleLoose;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.Links;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModEntities;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.Marker;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A black hole's edge takes the loose things that cross it (black holes Phase 2, {@link BlackHoleLoose}), by the black hole nearest
+ * spawn. The pull's batch, as the vessels' tests ({@link BlackHoleShipGameTests}), whose sides these keep clear of: all lie below the
+ * middle, the things inside on -z, the spared one on +x +z, the skipping one's path along x between them.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BlackHoleLooseGameTests {
+    private BlackHoleLooseGameTests() {}
+
+    /**
+     * Loose things inside the edge are gone for good: an item, XP, a mob (killed, so its death plays out), a mob another mod keeps alive
+     * (removed all the same), a helper drone (removed, not dropped as its item) and a parked shell (marked gone on its owner's list).
+     * Nothing is left where they were, and a marker, which {@code #void_reclaimer:black_hole_ignores} names, is left alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
+    public static void looseThingsInsideTheEdgeAreGoneForGood(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        Vec3 p = hole.centre().add(0, -(r - 5), -8);
+        helper.assertTrue(p.distanceTo(hole.centre()) < r - 2.0, "the test's spot is not inside the edge");
+        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(p), 3, () -> {
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, 0, 0, 0);
+            ItemEntity item = new ItemEntity(space, p.x, p.y, p.z, new ItemStack(Items.DIAMOND, 3), 0, 0, 0);
+            space.addFreshEntity(item);
+            ExperienceOrb orb = new ExperienceOrb(space, p.x + 1, p.y, p.z, 7);
+            space.addFreshEntity(orb);
+            Cow cow = EntityType.COW.create(space);
+            cow.moveTo(p.x - 1, p.y, p.z, 0, 0);
+            space.addFreshEntity(cow);
+            Cow undying = EntityType.COW.create(space);
+            undying.moveTo(p.x, p.y, p.z + 1, 0, 0);
+            undying.addTag(TestEventListeners.UNDYING);
+            space.addFreshEntity(undying);
+            HelperDrone drone = new HelperDrone(ModEntities.HELPER_DRONE.get(), space);
+            drone.setPos(p.x, p.y + 1, p.z);
+            space.addFreshEntity(drone);
+            BodyHost shell = BodyHost.spawn(space, p.add(0, -1, 0), HostRole.SHELL, Bodies.starter(), owner.getUUID());
+            UUID shellId = shell.getUUID();
+            Marker marker = EntityType.MARKER.create(space);
+            marker.moveTo(p.x, p.y, p.z - 1, 0, 0);
+            space.addFreshEntity(marker);
+            List<Entity> taken = List.of(item, orb, cow, undying, drone, shell);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(taken.stream().allMatch(Entity::isRemoved), "still there: "
+                            + taken.stream().filter(entity -> !entity.isRemoved()).map(Entity::toString).collect(Collectors.joining(", "))))
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertFalse(marker.isRemoved(), "the edge took a marker, which #void_reclaimer:black_hole_ignores names");
+                            helper.assertTrue(cow.getRemovalReason() == Entity.RemovalReason.KILLED, "the cow was not killed but " + cow.getRemovalReason());
+                            helper.assertTrue(undying.getRemovalReason() == Entity.RemovalReason.DISCARDED, "the cow another mod keeps alive was " + undying.getRemovalReason());
+                            helper.assertTrue(drone.getRemovalReason() == Entity.RemovalReason.DISCARDED, "the drone was " + drone.getRemovalReason());
+                            helper.assertTrue(Links.state(owner).known(shellId).filter(LinkState.KnownShell::gone).isPresent(),
+                                    "the shell's owner's list does not say it is gone: " + Links.state(owner).known(shellId));
+                            AABB around = new AABB(p, p).inflate(6.0);
+                            helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, around).isEmpty(), "items were left where the edge took things");
+                            helper.assertTrue(space.getEntitiesOfClass(ExperienceOrb.class, around).isEmpty(), "XP was left where the edge took things");
+                        } finally {
+                            marker.discard();
+                            owner.setData(ModAttachments.LINK, LinkState.NONE);
+                            TestPlayers.remove(owner);
+                        }
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /** An item that skips over the edge in one tick, its path's ends both outside, is taken: its path is what counts, as a body's. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void anItemThatSkipsOverTheEdgeInOneTickIsTaken(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        // A 30-block move, under the jump rule's 32, whose ends are 2.5 blocks out.
+        double half = 15.0;
+        double depth = Math.sqrt((r + 2.5) * (r + 2.5) - half * half);
+        helper.assertTrue(depth < r - 1.0, "the black hole is too big for a 30-block chord to pass inside its edge");
+        Vec3 from = hole.centre().add(-half, -depth, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(hole.centre().add(0, -depth, 0)), 3, () -> {
+            ItemEntity item = new ItemEntity(space, from.x, from.y, from.z, new ItemStack(Items.IRON_INGOT), 0, 0, 0);
+            item.setNoGravity(true);
+            space.addFreshEntity(item);
+            helper.startSequence()
+                    .thenIdle(2)
+                    .thenExecute(() -> {
+                        helper.assertFalse(item.isRemoved(), "the edge took the item " + item.position().distanceTo(hole.centre()) + " blocks from the middle");
+                        item.setDeltaMovement(2 * half, 0, 0);
+                    })
+                    .thenExecuteAfter(2, () -> {
+                        boolean gone = item.isRemoved();
+                        Vec3 at = item.position();
+                        item.discard();
+                        helper.assertTrue(gone, "the item skipped over the edge and is still there, " + at.distanceTo(hole.centre()) + " blocks from the middle");
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /** An addon that cancels the crossing keeps a loose thing at the edge, and is told of it; once it no longer does, the edge takes it. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void anAddonCanSpareALooseThingAtTheEdge(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        Vec3 p = hole.centre().add(8, -(r - 5), 8);
+        helper.assertTrue(p.distanceTo(hole.centre()) < r - 1.0, "the test's spot is not inside the edge");
+        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(p), 3, () -> {
+            ItemEntity item = new ItemEntity(space, p.x, p.y, p.z, new ItemStack(Items.GOLD_INGOT), 0, 0, 0);
+            item.addTag(TestEventListeners.NO_BLACK_HOLE);
+            space.addFreshEntity(item);
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        helper.assertFalse(item.isRemoved(), "the edge took an item an addon spared");
+                        helper.assertTrue(item.getTags().contains(TestEventListeners.BLACK_HOLE_TOLD), "no event told of the item at the edge");
+                        item.removeTag(TestEventListeners.NO_BLACK_HOLE);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(item.isRemoved(), "the edge did not take the item once it was no longer spared"))
+                    .thenExecute(helper::succeed);
+        });
+    }
+
+    private static BlackHoles.Hole hole(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        return hole;
+    }
+}
