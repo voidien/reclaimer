@@ -559,7 +559,7 @@ public class HullGameTests {
     /**
      * A dye colours a ship light (i008): it takes the dye's colour and uses one up in survival, the same dye again changes nothing and uses
      * none, a creative player keeps theirs, what is no dye does nothing, and the Light Strip takes a dye the same way. The light keeps what
-     * it was: its lit state, its power and its block entity.
+     * it was: its lit state, its power and its block entity. Its goggles name the colour, each light its own, and a white light names none.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDyeColoursAShipLight(GameTestHelper helper) {
@@ -573,6 +573,7 @@ public class HullGameTests {
             var light = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(pos);
             light.energy().receiveEnergy(300, false);
             helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.WHITE && colour(level, strip) == net.minecraft.world.item.DyeColor.WHITE, "a new light is white");
+            helper.assertTrue(goggleColour(level, pos) == null, "a white light's goggles name no colour: " + goggleColour(level, pos));
 
             net.minecraft.world.item.ItemStack reds = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_DYE, 3);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, reds);
@@ -580,6 +581,7 @@ public class HullGameTests {
             helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.RED && reds.getCount() == 2, "red dye colours it and uses one up: " + colour(level, pos) + ", " + reds.getCount());
             helper.assertTrue(level.getBlockState(pos).getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) && level.getBlockEntity(pos) == light && light.storedEnergy() == 300,
                     "dyeing keeps it lit, its block entity and its power: " + light.storedEnergy());
+            helper.assertTrue("color.minecraft.red".equals(goggleColour(level, pos)), "the goggles name the light's colour: " + goggleColour(level, pos));
 
             helper.assertTrue(dye(player, level, pos).consumesAction(), "the same dye falls through to the readout, which takes the click");
             helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.RED && reds.getCount() == 2, "the same dye again changes nothing and is not used up: " + reds.getCount());
@@ -588,6 +590,7 @@ public class HullGameTests {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, blue);
             dye(player, level, pos);
             helper.assertTrue(colour(level, pos) == net.minecraft.world.item.DyeColor.BLUE && blue.isEmpty(), "another dye recolours it, and the last one is used up");
+            helper.assertTrue("color.minecraft.blue".equals(goggleColour(level, pos)), "the goggles follow a new colour: " + goggleColour(level, pos));
 
             net.minecraft.world.item.ItemStack stick = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stick);
@@ -612,6 +615,8 @@ public class HullGameTests {
             dye(player, level, strip);
             helper.assertTrue(colour(level, strip) == net.minecraft.world.item.DyeColor.YELLOW && yellow.getCount() == 1 && colour(level, pos) == net.minecraft.world.item.DyeColor.LIME,
                     "a Light Strip takes a dye too, and only the one it was used on: " + colour(level, strip));
+            helper.assertTrue("color.minecraft.yellow".equals(goggleColour(level, strip)) && "color.minecraft.lime".equals(goggleColour(level, pos)),
+                    "each light's goggles name its own colour: " + goggleColour(level, strip) + ", " + goggleColour(level, pos));
             TestPlayers.remove(player);
             level.removeBlock(pos, false);
             level.removeBlock(strip, false);
@@ -650,6 +655,21 @@ public class HullGameTests {
 
     private static net.minecraft.world.item.DyeColor colour(ServerLevel level, BlockPos pos) {
         return level.getBlockState(pos).getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR);
+    }
+
+    /** The colour a light's goggles "Colour:" line names, as the colour's lang key, or null when the light has no such line. */
+    private static String goggleColour(ServerLevel level, BlockPos pos) {
+        List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
+        ((com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(pos)).addMachineLines(lines);
+        String named = null;
+        for (net.minecraft.network.chat.Component line : lines) {
+            if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents found
+                    && found.getKey().equals("goggles.void_reclaimer.ship_light.colour")) {
+                named = found.getArgs().length == 1 && found.getArgs()[0] instanceof net.minecraft.network.chat.Component colour
+                        && colour.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents name ? name.getKey() : "unnamed";
+            }
+        }
+        return named;
     }
 
     /**
