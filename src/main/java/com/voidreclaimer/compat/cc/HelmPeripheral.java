@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PilotAxes;
@@ -10,11 +11,16 @@ import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.NotAttachedException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Lua functions of the Helm (CC: Tweaked generic peripheral). A computer may fly the vessel ({@link #setInput}): it gives the six axes
@@ -31,7 +37,8 @@ public final class HelmPeripheral implements GenericPeripheral {
 
     /**
      * Asks for the events of this Helm's ship on the calling computer: {@code vr_ship_hit}, {@code vr_ship_crash}, {@code vr_ship_rested}
-     * and {@code vr_ship_resumed}, and for the Helm's own {@code vr_pilot_seated}, {@code vr_pilot_left} and {@code vr_autopilot_done} ({@link CCEventBridge}).
+     * and {@code vr_ship_resumed}, for the Helm's own {@code vr_pilot_seated}, {@code vr_pilot_left} and {@code vr_autopilot_done}, and for
+     * {@code vr_black_hole_found}, which every listening Helm of the level hears ({@link CCEventBridge}).
      * False if it was listening already. Not kept over a restart of the computer or the server. A Helm that is not built into a ship
      * hears nothing of a ship.
      */
@@ -183,6 +190,40 @@ public final class HelmPeripheral implements GenericPeripheral {
         out.put("x", here.x);
         out.put("y", here.y);
         out.put("z", here.z);
+        return out;
+    }
+
+    /**
+     * The black holes found so far in the Helm's level, nearest first (black holes Phase 3): for each, {@code x}, {@code y}, {@code z}
+     * (its middle), {@code kind} (its kind's id), {@code edge} (its edge's radius), {@code reach} (how far out it pulls) and
+     * {@code distance} from the Helm, all in blocks. In a ship's plot with the ship gone there is no distance, and the list is in no set
+     * order. Empty where none are found, and in a level with none. Space weather does not hide it: the list is what the level knows.
+     */
+    @LuaFunction(mainThread = true)
+    public final List<Map<String, Object>> getBlackHoles(HelmBlockEntity helm) {
+        if (!(helm.getLevel() instanceof ServerLevel level)) {
+            return List.of();
+        }
+        Vec3 here = helm.worldSpot();
+        List<BlackHoles.Hole> holes = new ArrayList<>(BlackHoles.foundHoles(level));
+        if (here != null) {
+            holes.sort(Comparator.comparingDouble(hole -> hole.centre().distanceToSqr(here)));
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (BlackHoles.Hole hole : holes) {
+            Vec3 centre = hole.centre();
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("x", centre.x);
+            row.put("y", centre.y);
+            row.put("z", centre.z);
+            row.put("kind", hole.kindId().toString());
+            row.put("edge", hole.edge());
+            row.put("reach", hole.reach());
+            if (here != null) {
+                row.put("distance", centre.distanceTo(here));
+            }
+            out.add(row);
+        }
         return out;
     }
 
