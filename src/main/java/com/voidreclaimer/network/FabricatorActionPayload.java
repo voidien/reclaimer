@@ -101,12 +101,18 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                 yield same && Fabricator.cancel(player, fabricator, number);
             }
             case PAY -> {
+                if (number < 0 || number >= PayFrom.values().length) {
+                    yield false;
+                }
                 PayFrom mode = PayFrom.byIndex(number);
                 boolean changed = mode != fabricator.pay();
                 fabricator.setPay(mode);
                 yield changed;
             }
             case OUTPUT -> {
+                if (number < 0 || number >= OutputTo.values().length) {
+                    yield false;
+                }
                 OutputTo mode = OutputTo.byIndex(number);
                 boolean changed = mode != fabricator.outputTo();
                 fabricator.setOutputTo(mode);

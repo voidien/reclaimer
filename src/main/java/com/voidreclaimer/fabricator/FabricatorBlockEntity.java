@@ -87,6 +87,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         protected void onContentsChanged(int slot) {
             roomChanged = true;
             unreadRoom = true;
+            pushWait = 0;
             setChanged();
         }
     };
@@ -94,6 +95,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private boolean roomChanged = true;
     private PayFrom pay = PayFrom.BOTH;
     private OutputTo outputTo = OutputTo.SLOTS;
+    /** How many pushes into storage to skip, after one that moved nothing. Never saved. */
+    private int pushWait;
     /**
      * Whether {@link #unreadOutput} should be looked at again on the server's next tick, for items that can be read again and now fit:
      * after a load, and whenever the output changes. Never in the load itself, which the client runs too.
@@ -155,6 +158,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (mode != outputTo) {
             outputTo = mode;
             roomChanged = true;
+            pushWait = 0;
             setChanged();
             tellClients();
         }
@@ -433,7 +437,11 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
         if (fabricator.outputTo == OutputTo.STORAGE && level instanceof ServerLevel && level.getGameTime() % PUSH_TICKS == 0
                 && fabricator.itemsToTake() > 0) {
-            fabricator.pushOutput(level);
+            if (fabricator.pushWait > 0) {
+                fabricator.pushWait--;
+            } else if (!fabricator.pushOutput(level)) {
+                fabricator.pushWait = PUSH_IDLE_ROUNDS;
+            }
         }
         if (!fabricator.orders.isEmpty() && level instanceof ServerLevel server
                 && FabricatorRules.stockDue(level.getGameTime(), pos.asLong(), Config.FABRICATOR_STOCK_TICKS.get())) {
@@ -450,33 +458,51 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /** How often, in ticks, a Fabricator whose output goes to storage empties its output slots into it. */
     static final int PUSH_TICKS = 5;
+    /**
+     * After a push that moved nothing (the storage is full, or there is none), this many pushes are skipped, so a full storage is looked
+     * through about once a second and not every {@value #PUSH_TICKS} ticks; new items in the output end the wait.
+     */
+    static final int PUSH_IDLE_ROUNDS = 4;
 
     /**
-     * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has room: what does
-     * not fit stays in the slots. Each slot is taken from first and any rest put back, so nothing is made or lost if a container takes less
-     * than it said.
+     * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has room; what does
+     * not fit stays in the slots. The storage is asked first (a simulated insert), so a full storage costs no take and put back and
+     * raises no change signal, and what is taken from a slot is exactly what the storage said it could hold. Returns whether anything moved.
      */
-    void pushOutput(Level level) {
+    boolean pushOutput(Level level) {
         List<net.neoforged.neoforge.items.IItemHandler> storage = StorageLinks.around(level, worldPosition);
         boolean moved = false;
         for (int slot = 0; slot < OUTPUT_SLOTS && !storage.isEmpty(); slot++) {
-            int before = output.getStackInSlot(slot).getCount();
-            if (before == 0) {
+            ItemStack held = output.getStackInSlot(slot);
+            if (held.isEmpty()) {
                 continue;
             }
-            ItemStack taken = output.extractItem(slot, before, false);
+            ItemStack unplaced = held.copy();
+            for (net.neoforged.neoforge.items.IItemHandler handler : storage) {
+                unplaced = ItemHandlerHelper.insertItemStacked(handler, unplaced, true);
+                if (unplaced.isEmpty()) {
+                    break;
+                }
+            }
+            int fits = held.getCount() - unplaced.getCount();
+            if (fits <= 0) {
+                continue;
+            }
+            ItemStack taken = output.extractItem(slot, fits, false);
+            int took = taken.getCount();
             for (net.neoforged.neoforge.items.IItemHandler handler : storage) {
                 if (taken.isEmpty()) {
                     break;
                 }
                 taken = ItemHandlerHelper.insertItemStacked(handler, taken, false);
             }
-            moved |= taken.getCount() < before;
+            moved |= taken.getCount() < took;
             if (!taken.isEmpty()) {
-                ItemStack back = output.insertItem(slot, taken, false);
+                // A container took less than it said it would. The rest goes back into the output, and, if even that has no room
+                // (a handler that was wrong twice), beside the Fabricator: never lost.
+                ItemStack back = ItemHandlerHelper.insertItemStacked(output, taken, false);
                 if (!back.isEmpty()) {
-                    // The slot just gave up this item, so it has room for it; this is only a stack the slot cannot take back.
-                    ItemHandlerHelper.insertItemStacked(output, back, false);
+                    Fabricator.spillAt(level, this).accept(back);
                 }
             }
         }
@@ -484,6 +510,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             roomChanged = true;
             setChanged();
         }
+        return moved;
     }
 
     /** Sends the client what the goggles show, unless this is a ship's old place that Sable has emptied. */

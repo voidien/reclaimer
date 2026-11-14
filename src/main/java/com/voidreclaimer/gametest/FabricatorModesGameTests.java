@@ -8,6 +8,11 @@ import com.voidreclaimer.fabricator.OutputTo;
 import com.voidreclaimer.fabricator.PayFrom;
 import com.voidreclaimer.network.FabricatorActionPayload;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -85,12 +90,17 @@ public class FabricatorModesGameTests {
             Result[] result = new Result[1];
             int[] both = queueWith(level, pos, fabricator, player, PayFrom.BOTH, 3, 4, result);
             helper.assertTrue(result[0] == Result.QUEUED && both[0] == 1 && both[1] == 4, "both: chest " + both[0] + " (want 1), body " + both[1] + " (want 4): " + result[0]);
+            int[] short1 = queueWith(level, pos, fabricator, player, PayFrom.BOTH, 1, 4, result);
+            helper.assertTrue(result[0] == Result.QUEUED && short1[0] == 0 && short1[1] == 3,
+                    "both, the chest short by one: chest " + short1[0] + " (want 0), body " + short1[1] + " (want 3): " + result[0]);
             int[] storage = queueWith(level, pos, fabricator, player, PayFrom.STORAGE, 3, 4, result);
             helper.assertTrue(result[0] == Result.QUEUED && storage[0] == 1 && storage[1] == 4, "storage: chest " + storage[0] + ", body " + storage[1] + ": " + result[0]);
             int[] body = queueWith(level, pos, fabricator, player, PayFrom.BODY, 3, 4, result);
             helper.assertTrue(result[0] == Result.QUEUED && body[0] == 3 && body[1] == 2, "body: chest " + body[0] + " (want 3), body " + body[1] + " (want 2): " + result[0]);
             queueWith(level, pos, fabricator, player, PayFrom.STORAGE, 0, 4, result);
             helper.assertTrue(result[0] == Result.MISSING_ITEMS, "storage alone with an empty chest and planks on the body: " + result[0]);
+            queueWith(level, pos, fabricator, player, PayFrom.STORAGE, 1, 4, result);
+            helper.assertTrue(result[0] == Result.MISSING_ITEMS, "storage alone with a chest short by one and planks on the body: " + result[0]);
             queueWith(level, pos, fabricator, player, PayFrom.BODY, 3, 0, result);
             helper.assertTrue(result[0] == Result.MISSING_ITEMS, "body alone with planks only in the chest: " + result[0]);
             // A computer has no body: its jobs are paid from the storage alone, and a Fabricator set to the body alone leaves it none.
@@ -105,11 +115,10 @@ public class FabricatorModesGameTests {
             var stored = com.voidreclaimer.fabricator.StorageLinks.stacks(level, pos);
             player.getInventory().clearContent();
             player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 4));
-            int storageRow = Fabricator.slots(player.getInventory(), java.util.List.of(new ItemStack(Items.OAK_PLANKS, 3)), PayFrom.STORAGE).stream()
-                    .mapToInt(ItemStack::getCount).sum();
-            int bodyRow = Fabricator.slots(player.getInventory(), java.util.List.of(new ItemStack(Items.OAK_PLANKS, 3)), PayFrom.BODY).stream()
-                    .mapToInt(ItemStack::getCount).sum();
-            helper.assertTrue(storageRow == 3 && bodyRow == 4 && stored != null, "the counted row: storage alone " + storageRow + ", body alone " + bodyRow);
+            int storageRow = Fabricator.slots(player.getInventory(), stored, PayFrom.STORAGE).stream().mapToInt(ItemStack::getCount).sum();
+            int bodyRow = Fabricator.slots(player.getInventory(), stored, PayFrom.BODY).stream().mapToInt(ItemStack::getCount).sum();
+            int bothRow = Fabricator.slots(player.getInventory(), stored, PayFrom.BOTH).stream().mapToInt(ItemStack::getCount).sum();
+            helper.assertTrue(storageRow == 3 && bodyRow == 4 && bothRow == 7, "the counted row: storage alone " + storageRow + " (want 3), body alone " + bodyRow + " (want 4), both " + bothRow + " (want 7)");
             level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             TestPlayers.remove(player);
@@ -118,10 +127,11 @@ public class FabricatorModesGameTests {
     }
 
     /**
-     * A Fabricator set to put its output into storage empties its output slots into the chest touching it, and a chest with no room
-     * leaves them in the slots; one set to the slots never touches the chest.
+     * A Fabricator set to put its output into storage empties its output slots into the chest touching it and never feeds a furnace
+     * touching it (a machine, not storage, though sticks would burn there); a chest with no room leaves them in the slots and takes
+     * them once it has room; one set to the slots never touches the chest.
      */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void aFabricatorWhoseOutputGoesToStorageFillsTheChest(GameTestHelper helper) {
         BlockPos pos = new BlockPos(285_200, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
@@ -129,11 +139,14 @@ public class FabricatorModesGameTests {
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
             FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
             ChestBlockEntity chest = chestWith(level, pos.east(), ItemStack.EMPTY);
+            level.setBlock(pos.west(), Blocks.FURNACE.defaultBlockState(), 3);
+            Container furnace = (Container) level.getBlockEntity(pos.west());
             fabricator.output().insertItem(0, new ItemStack(Items.STICK, 4), false);
             fabricator.setOutputTo(OutputTo.STORAGE);
             helper.runAfterDelay(12, () -> {
                 helper.assertTrue(held(chest, Items.STICK) == 4 && fabricator.itemsToTake() == 0,
                         "the sticks should have gone into the chest: chest " + held(chest, Items.STICK) + ", output " + fabricator.itemsToTake());
+                helper.assertTrue(held(furnace, Items.STICK) == 0, "a furnace touching the Fabricator was fed: " + held(furnace, Items.STICK));
                 for (int slot = 0; slot < chest.getContainerSize(); slot++) {
                     chest.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
                 }
@@ -141,14 +154,93 @@ public class FabricatorModesGameTests {
                 helper.runAfterDelay(12, () -> {
                     helper.assertTrue(fabricator.itemsToTake() == 2 && held(chest, Items.STICK) == 0, "a full chest should leave the sticks in the output: " + fabricator.itemsToTake());
                     chest.clearContent();
-                    fabricator.setOutputTo(OutputTo.SLOTS);
-                    helper.runAfterDelay(12, () -> {
-                        helper.assertTrue(fabricator.itemsToTake() == 2 && held(chest, Items.STICK) == 0, "a Fabricator set to the slots should keep its output");
-                        level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
-                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-                        helper.succeed();
+                    // After a push that moved nothing the next tries wait, a second at most: the sticks go in once the chest has room.
+                    helper.runAfterDelay(30, () -> {
+                        helper.assertTrue(fabricator.itemsToTake() == 0 && held(chest, Items.STICK) == 2,
+                                "the sticks should go into the chest once it has room: chest " + held(chest, Items.STICK) + ", output " + fabricator.itemsToTake());
+                        fabricator.setOutputTo(OutputTo.SLOTS);
+                        fabricator.output().insertItem(0, new ItemStack(Items.STICK, 3), false);
+                        helper.runAfterDelay(12, () -> {
+                            helper.assertTrue(fabricator.itemsToTake() == 3 && held(chest, Items.STICK) == 2, "a Fabricator set to the slots should keep its output");
+                            level.setBlock(pos.west(), Blocks.AIR.defaultBlockState(), 3);
+                            level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            helper.succeed();
+                        });
                     });
                 });
+            });
+        });
+    }
+
+    /**
+     * On a ship the output goes into a chest aboard that touches nothing, and a furnace that touches the Fabricator is not fed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFabricatorOnAShipPushesItsOutputIntoStorageAboard(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(285_400, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 0, 2))) {
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            space.setBlock(pos.above(), ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
+            chestWith(space, pos.offset(2, 1, 2), ItemStack.EMPTY);
+            space.setBlock(pos.offset(1, 1, 0), Blocks.FURNACE.defaultBlockState(), 2);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 100, null);
+            ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the deck was not made a ship");
+            helper.runAfterDelay(3, () -> {
+                FabricatorBlockEntity fabricator = null;
+                ChestBlockEntity chest = null;
+                Container furnace = null;
+                for (BlockPos at : Ships.blocksOf(space, ship)) {
+                    var entity = space.getBlockEntity(at);
+                    if (entity instanceof FabricatorBlockEntity found) {
+                        fabricator = found;
+                    } else if (entity instanceof ChestBlockEntity found) {
+                        chest = found;
+                    } else if (entity instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity found) {
+                        furnace = found;
+                    }
+                }
+                helper.assertTrue(fabricator != null && chest != null && furnace != null, "the Fabricator, the chest or the furnace is not aboard the ship");
+                fabricator.setOutputTo(OutputTo.STORAGE);
+                fabricator.output().insertItem(0, new ItemStack(Items.STICK, 4), false);
+                ChestBlockEntity farChest = chest;
+                Container touchingFurnace = furnace;
+                FabricatorBlockEntity onShip = fabricator;
+                helper.runAfterDelay(15, () -> {
+                    helper.assertTrue(held(farChest, Items.STICK) == 4 && onShip.itemsToTake() == 0 && held(touchingFurnace, Items.STICK) == 0,
+                            "the sticks should be in the far chest and not the furnace: chest " + held(farChest, Items.STICK) + ", furnace "
+                                    + held(touchingFurnace, Items.STICK) + ", output " + onShip.itemsToTake());
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** A job a computer queues, paid from a chest and put into the same chest, goes the whole way: planks out, sticks in. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFinishedJobReachesTheStorage(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(285_700, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
+            ChestBlockEntity chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 3));
+            fabricator.setPay(PayFrom.STORAGE);
+            fabricator.setOutputTo(OutputTo.STORAGE);
+            Result queued = com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, STICK, true);
+            helper.assertTrue(queued == Result.QUEUED && held(chest, Items.OAK_PLANKS) == 1, "the job was not paid from the chest: " + queued);
+            helper.runAfterDelay(90, () -> {
+                helper.assertTrue(held(chest, Items.STICK) == 4 && fabricator.itemsToTake() == 0 && fabricator.jobs().isEmpty(),
+                        "the finished job's sticks should be in the chest: sticks " + held(chest, Items.STICK) + ", output " + fabricator.itemsToTake()
+                                + ", jobs " + fabricator.jobs().size());
+                level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
             });
         });
     }
@@ -198,8 +290,12 @@ public class FabricatorModesGameTests {
             helper.assertTrue(pay.apply(player) && fabricator.pay() == PayFrom.STORAGE, "the pay mode was not set from the open screen");
             helper.assertTrue(output.apply(player) && fabricator.outputTo() == OutputTo.STORAGE, "the output mode was not set from the open screen");
             helper.assertTrue(!pay.apply(player), "setting the mode it already has should change nothing");
-            helper.assertTrue(FabricatorActionPayload.pay(pos, PayFrom.byIndex(99)).apply(player) && fabricator.pay() == PayFrom.BOTH,
-                    "an index out of range should read as the default");
+            for (int bad : new int[] {99, -1}) {
+                helper.assertTrue(!new FabricatorActionPayload(pos, FabricatorActionPayload.Action.PAY, java.util.Optional.empty(), bad).apply(player)
+                                && !new FabricatorActionPayload(pos, FabricatorActionPayload.Action.OUTPUT, java.util.Optional.empty(), bad).apply(player)
+                                && fabricator.pay() == PayFrom.STORAGE && fabricator.outputTo() == OutputTo.STORAGE,
+                        "a mode index of " + bad + " should be refused and change nothing: " + fabricator.pay() + ", " + fabricator.outputTo());
+            }
             player.closeContainer();
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             TestPlayers.remove(player);
