@@ -111,7 +111,7 @@ public final class GhostPrint {
         for (int x = here.x - CHUNKS; x <= here.x + CHUNKS; x++) {
             for (int z = here.z - CHUNKS; z <= here.z + CHUNKS; z++) {
                 if (level.hasChunk(x, z)) {
-                    nearest.consider(level, level.getChunk(x, z).getBlockEntities().values(), eyes);
+                    nearest.consider(level, level.getChunk(x, z).getBlockEntities().values(), at -> eyes);
                 }
             }
         }
@@ -119,10 +119,13 @@ public final class GhostPrint {
         for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(eyes, eyes).inflate(CHUNKS * 16.0)))) {
             if (access instanceof SubLevel ship && !(ship instanceof ServerSubLevel server && server.isRemoved())) {
                 Vec3 aboard = ship.logicalPose().transformPositionInverse(eyes);
+                // On the server each ghost is measured as the ship lay in the tick that put the eyes nearest it (click rewind).
+                java.util.function.Function<BlockPos, Vec3> eyesAt = ship instanceof ServerSubLevel serverShip
+                        ? at -> com.voidreclaimer.ship.motion.ClickRewind.nearestEyes(serverShip, eyes, Vec3.atCenterOf(at)) : at -> aboard;
                 for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
                     LevelChunk chunk = holder.getChunk();
                     if (chunk != null) {
-                        nearest.consider(level, chunk.getBlockEntities().values(), aboard);
+                        nearest.consider(level, chunk.getBlockEntities().values(), eyesAt);
                     }
                 }
             }
@@ -136,9 +139,13 @@ public final class GhostPrint {
         BlockEntity entity;
         double distance = Double.MAX_VALUE;
 
-        void consider(Level level, Iterable<BlockEntity> entities, Vec3 eyes) {
+        void consider(Level level, Iterable<BlockEntity> entities, java.util.function.Function<BlockPos, Vec3> eyesAt) {
             for (BlockEntity candidate : entities) {
-                if (candidate instanceof Raised ghost && !ghost.raised() && inReach(eyes, candidate.getBlockPos(), Monoliths.shape(level, ghost.shapeKey()))) {
+                if (!(candidate instanceof Raised ghost) || ghost.raised()) {
+                    continue;
+                }
+                Vec3 eyes = eyesAt.apply(candidate.getBlockPos());
+                if (inReach(eyes, candidate.getBlockPos(), Monoliths.shape(level, ghost.shapeKey()))) {
                     double away = candidate.getBlockPos().distToCenterSqr(eyes);
                     if (away < distance) {
                         entity = candidate;
@@ -164,6 +171,10 @@ public final class GhostPrint {
     static Vec3 eyesFor(Player player, BlockPos pos) {
         Level level = player.level();
         SubLevel ship = Ships.shipAt(level, pos);
+        if (ship instanceof ServerSubLevel server) {
+            // As the ship lay in the tick that put the eyes nearest the ghost (click rewind): a print from off a fast ship.
+            return com.voidreclaimer.ship.motion.ClickRewind.nearestEyes(server, player.getEyePosition(), Vec3.atCenterOf(pos));
+        }
         if (ship != null) {
             return ship.logicalPose().transformPositionInverse(player.getEyePosition());
         }
