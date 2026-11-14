@@ -37,6 +37,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Density follows a smooth falloff times noise.
   - Generation is fixed by `DustField` constants (not config) so client and server always agree.
   - The client gets a one-way-derived seed via the synced `DustFieldSeed` level attachment.
+  - **Near a black hole the clouds bend toward it** (`dust/DustBend`, the owner's 2026-11-08 tick, built 2026-11-14): within the hole's pull reach the field is read at a point drawn out along the same ray, `r + 0.35 × reach × (1 − r/reach)²` from the middle, so a cloud there is drawn toward the hole, stretched along the way in and narrowed across, and the density is up to 1.5 times thicker at the middle (`1 + 0.5 × (1 − r/reach)²`, still at most 1). Nothing changes at the reach or beyond, and the bend never folds. The field's own points within 0.35 of the reach are shown nowhere: the hole drew them in. `DustField.of` bends by the hole that side knows of (`BlackHoleGravity.bendSource`): the server's nearest, as for the pull; the client's, the one the server told it of from 1.5 reaches out, so it always has it in time; the debug command's made-up hole bends nothing. `DustField.sample` is bent; `density(cloud, point)`, `cloudsAround`, `nearest` and a cloud's sphere stay in the field's own space, so the sensor's hum and pulse find a cloud from `read(eyes)` and point where it is seen (`shown`), and the scanner draws each mesh vertex where it is seen. Constants, not config, as for the rest of the field.
 - Drag scales with density: up to 4% velocity loss per tick, and up to 60% lower top speed in the core. It applies with the dampener off and in low power too. Thrust can't exceed the cloud top speed; arriving faster bleeds off smoothly.
 - Dust is an internal reserve per kind (`DustData` attachment). Gain is density × (trickle + scoop × blocks moved), so flying through a cloud collects far more than sitting still. Capacity is 200 per kind from config; Phase 5a storage parts raise it. Dust never gives energy.
 - **Dust Sensor** is a body module: it works only installed in a sensor slot (`DustSensor.has`, any item tagged `#void_reclaimer:modules/dust_sensor`); a carried one does nothing. It provides:
@@ -48,7 +49,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Cloud scanner (after 4b)**
 - With a Dust Sensor, key N toggles (client config `cloudScanner`, default on) a wire mesh with a faint tint, in the kind's color, for every cloud whose edge is within 512 blocks.
-- The mesh follows the true lumpy edge (`CloudShape`): rays on a 16×32 latitude/longitude grid find the outermost point at density 0.05. Computed once per cloud on a background thread and cached.
+- The mesh follows the true lumpy edge (`CloudShape`): rays on a 16×32 latitude/longitude grid find the outermost point at density 0.05. Computed once per cloud on a background thread and cached, in the field's own space; near a black hole each vertex is drawn where it is seen (`DustField.shown`), so the marks bend with the dust.
 - Drawn unfogged (fog start restored afterwards) through `RenderLevelStageEvent`; this bends the Phase 3 "clouds are invisible" rule only for sensor owners who switch it on.
 
 **Cloud Siphon block (2026-10-30, owner's choices)**

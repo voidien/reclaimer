@@ -117,17 +117,19 @@ public final class ClientSensorController {
             return;
         }
         Vec3 eyes = player.getEyePosition();
+        // Clouds are found in the field's own space, and the hum points where the target is seen: near a black hole they differ.
+        Vec3 read = field.read(eyes);
         double range = Config.HUM_RANGE.get();
-        if (tick % TARGET_REFRESH_TICKS == 0 || (humTarget != null && humTarget.contains(eyes))) {
-            Optional<DustCloud> nearest = field.nearest(eyes, range, true);
+        if (tick % TARGET_REFRESH_TICKS == 0 || (humTarget != null && humTarget.contains(read))) {
+            Optional<DustCloud> nearest = field.nearest(read, range, true);
             humTarget = nearest.orElse(null);
         }
         if (humTarget == null || field.sample(eyes).inCloud()) {
             signal = 0f;
             return;
         }
-        double distance = Math.max(0.0, humTarget.surfaceDistance(eyes));
-        Vec3 toCloud = humTarget.center().subtract(eyes).normalize();
+        double distance = Math.max(0.0, humTarget.surfaceDistance(read));
+        Vec3 toCloud = field.shown(humTarget.center()).subtract(eyes).normalize();
         double alignment = Math.max(0.0, player.getLookAngle().dot(toCloud));
         double proximity = Mth.clamp(1.0 - distance / range, 0.0, 1.0);
         signal = (float) (Math.pow(alignment, SIGNAL_SHARPNESS) * (0.25 + 0.75 * proximity));
