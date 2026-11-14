@@ -6780,6 +6780,9 @@ A test-only PR that closes half of a known issue of the coloured ship lights (i0
 - The owner answered the 22 rows left on the Running Decisions page; 19 took the recommended option. The page now has no open rows (424 answered, version 115).
 - The six changes are lines in `docs/approved-ideas.md`: the Helm flies Propulsion's thrusters later, through our own saved list (on i100's line); a ship battery block; the Uplink links from a parked ship again; block tags for clicks near a ghost; Log 0004's title becomes "Variety"; a Ponder scene for the helper drones. Docs only.
 
+## Black holes, Phase 3: the owner's answers recorded
+- The owner answered all 13 rows of the Black Hole Finding page on 2026-11-14, each as recommended, and ticked one more: a probe whose straight line crosses a black hole's edge is lost to it. `docs/design/plans.md` ("Finding one") now says how Phase 3 finds a black hole and the order of its PRs; the go covers the page's file lists. Docs only; PR 1 (the known list) is next.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
