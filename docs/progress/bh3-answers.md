@@ -1,0 +1,2 @@
+## Black holes, Phase 3: the owner's answers recorded
+- The owner answered all 13 rows of the Black Hole Finding page on 2026-11-14, each as recommended, and ticked one more: a probe whose straight line crosses a black hole's edge is lost to it. `docs/design/plans.md` ("Finding one") now says how Phase 3 finds a black hole and the order of its PRs; the go covers the page's file lists. Docs only; PR 1 (the known list) is next.
