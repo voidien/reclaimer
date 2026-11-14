@@ -467,6 +467,16 @@ public final class TestEventListeners {
         }
     }
 
+    /** A black hole's inner band leaves the rock at a place in {@link #ROCK_KEPT} whole (RockTornByBlackHoleEvent cancelled); a rock test adds its own places and takes them out again. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> ROCK_KEPT = ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onRockTorn(com.voidreclaimer.api.event.RockTornByBlackHoleEvent event) {
+        if (ROCK_KEPT.contains(event.getPos())) {
+            event.setCanceled(true);
+        }
+    }
+
     /** G-force harms nothing. */
     public static final String NO_G_FORCE = "vr_test_no_g_force";
     /** A tagged test player's G-force harm is set to a tenth of its health each tick it is harmed (GForceEvent.setHarm). */
