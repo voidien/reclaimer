@@ -23,7 +23,7 @@ public class DustSourceGameTests {
         BlockPos pos = new BlockPos(286_000, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
-            level.setBlock(pos, Blocks.LAPIS_BLOCK.defaultBlockState(), 3);
+            level.setBlock(pos, Blocks.ENCHANTING_TABLE.defaultBlockState(), 3);
             level.setBlock(pos.east(), Blocks.STONE.defaultBlockState(), 3);
             GameTestPack.HELD_DUST.remove(pos);
             helper.assertTrue(level.getCapability(DustSources.BLOCK, pos.east(), null) == null, "a stone block offers dust");
