@@ -390,6 +390,38 @@ public final class ComponentGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Dyson tier 2 parts take their components (step 4f): the Railgun Catcher a motor, a power cell and 2 plates on top of 88 / 50 / 30 / 50
+     * dust. Plates short refuse it with nothing taken.
+     */
+    @GameTest(template = "empty")
+    public static void theDysonPartsTakeTheirComponentsAndPayTheRestInDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var id = VoidReclaimer.id("replicator/railgun_catcher");
+        var catcher = (ReplicatorRecipe) recipes.byKey(id).orElseThrow().value();
+        helper.assertTrue(catcher.cost().get(DustKinds.METALLIC) == 88f && catcher.cost().get(DustKinds.SILICATE) == 50f
+                && catcher.cost().get(DustKinds.ICE) == 30f && catcher.cost().get(DustKinds.CARBON) == 50f, "the catcher's dust is " + catcher.cost());
+        var core = (ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/solar_core_mk3")).orElseThrow().value();
+        helper.assertTrue(core.cost().get(DustKinds.METALLIC) == 136f && core.cost().get(DustKinds.CARBON) == 80f, "the Mk III core's dust is " + core.cost());
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.DYSON_TIER_2));
+        player.setData(ModAttachments.DUST, DustData.of(88, 50, 30, 50));
+        player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get(), 1));
+        player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get(), 1));
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get(), 1));
+        helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a catcher with a plate short");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 1 && player.getInventory().countItem(ModMaterials.PLATE.get()) == 1
+                && player.getData(ModAttachments.DUST).total() == 218f, "a refused catcher took something: " + player.getData(ModAttachments.DUST));
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get(), 1));
+        helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.QUEUED, "a catcher with its components");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 0 && player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 0
+                && player.getInventory().countItem(ModMaterials.PLATE.get()) == 0, "the catcher took the wrong components");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
     private static void removeAll(ServerPlayer player, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {

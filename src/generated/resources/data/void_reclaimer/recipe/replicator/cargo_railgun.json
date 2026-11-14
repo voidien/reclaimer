@@ -2,11 +2,31 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:blocks",
   "cost": {
-    "void_reclaimer:carbon": 80.0,
+    "void_reclaimer:carbon": 70.0,
     "void_reclaimer:ice": 40.0,
-    "void_reclaimer:metallic": 160.0,
-    "void_reclaimer:silicate": 80.0
+    "void_reclaimer:metallic": 114.0,
+    "void_reclaimer:silicate": 68.0
   },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/motor"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:dyson_tier_2",
   "result": {
     "count": 1,

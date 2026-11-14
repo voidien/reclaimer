@@ -235,8 +235,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         oldPart(output, "minds_eye", ModItems.MINDS_EYE.get(), DustCost.of(60, 140, 60, 100), 150, Milestones.PART_MINDS_EYE, 3);
         oldPart(output, "seed_vault", ModItems.SEED_VAULT.get(), DustCost.of(80, 80, 160, 80), 180, Milestones.PART_SEED_VAULT, 4);
         // Dyson tier 2 opens the Cargo Railgun (the owner's answer of 2026-11-02), and its range grows with the tiers after.
-        replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), 150, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
-        replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
+        replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), Take.none().motors(2).cells(1).plates(4), 150, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
+        replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), Take.none().motors(1).cells(1).plates(2), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), Take.none().cells(1).motors(2).plates(4), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), Take.none().plates(4), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
@@ -314,7 +314,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), Take.none().cells(1).circuits(1), 120, parts, Milestones.EXPANSION);
         // Dyson tier 2 opens Solar Core Mk III (the owner's answer of 2026-11-02): more sun once the Sphere has its satellites.
-        replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), 240, parts, Milestones.DYSON_TIER_2);
+        replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), Take.none().cells(2).circuits(2), 240, parts, Milestones.DYSON_TIER_2);
         alloyed(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 3, DustCost.of(600, 450, 300, 380), 420, parts);
 
         // Shuttle sections (a second Ship layout), a little cheaper than the Ship's. Placeholder prices.
