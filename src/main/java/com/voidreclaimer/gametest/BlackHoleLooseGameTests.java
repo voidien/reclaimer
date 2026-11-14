@@ -2,9 +2,11 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.blackhole.BlackHoleLoose;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
@@ -265,6 +267,59 @@ public final class BlackHoleLooseGameTests {
                         } finally {
                             item.discard();
                             SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                        }
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
+     * What the edge leaves alone inside it stays: a cow a player rides (the player's crossing decides for it), a body's mirror (the main
+     * body is the player's) and an item another mod carries ({@link CarriedEntities#FLAG}). An item beside them that nothing carries is
+     * taken, so they lie inside a working edge. They lie below the middle on -x +z, clear of the other tests' sides. The fourth case, one
+     * in a ship's plot, has no test: a plot lies where Sable puts it, never by a black hole a test can choose.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void whatTheEdgeLeavesAloneIsNotTaken(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        Vec3 p = hole.centre().add(-6, -(r - 6), 6);
+        for (Vec3 spot : List.of(p, p.add(2, 0, 0), p.add(-2, 0, 0), p.add(0, 0, 2))) {
+            helper.assertTrue(spot.distanceTo(hole.centre()) < r - 1.0, "a test's spot is not inside the edge, " + r + " blocks out: "
+                    + spot.distanceTo(hole.centre()));
+        }
+        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(p), 3, () -> {
+            ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, p.x, p.y, p.z);
+            // Spared at the edge (an addon's cancel), so only the cow's own rule is tested.
+            rider.addTag(TestEventListeners.NO_BLACK_HOLE);
+            Cow mount = EntityType.COW.create(space);
+            mount.moveTo(p.x, p.y, p.z, 0, 0);
+            space.addFreshEntity(mount);
+            helper.assertTrue(rider.startRiding(mount, true), "the test player could not ride the cow");
+            BodyHost mirror = BodyHost.spawn(space, p.add(2, 0, 0), HostRole.MIRROR, Bodies.preset(BuiltinBodies.DRONE), null);
+            ItemEntity carried = new ItemEntity(space, p.x - 2, p.y, p.z, new ItemStack(Items.EMERALD), 0, 0, 0);
+            carried.getPersistentData().putBoolean(CarriedEntities.FLAG, true);
+            space.addFreshEntity(carried);
+            ItemEntity loose = new ItemEntity(space, p.x, p.y, p.z + 2, new ItemStack(Items.COAL), 0, 0, 0);
+            space.addFreshEntity(loose);
+            Map<String, Entity> alone = new LinkedHashMap<>();
+            alone.put("the cow a player rides", mount);
+            alone.put("the body's mirror", mirror);
+            alone.put("the item another mod carries", carried);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(loose.isRemoved(), "the edge did not take the item nothing carries"))
+                    .thenIdle(10)
+                    .thenExecute(() -> {
+                        try {
+                            // Alive, not only still there: a living thing the edge kills is dying for a second before it is removed.
+                            alone.forEach((what, entity) -> helper.assertTrue(entity.isAlive(), "the edge took " + what + ": "
+                                    + (entity.isRemoved() ? entity.getRemovalReason() : "dying")));
+                            helper.assertTrue(rider.getVehicle() == mount, "the player no longer rides the cow");
+                        } finally {
+                            rider.stopRiding();
+                            TestPlayers.remove(rider);
+                            alone.values().forEach(Entity::discard);
                         }
                         helper.succeed();
                     });
