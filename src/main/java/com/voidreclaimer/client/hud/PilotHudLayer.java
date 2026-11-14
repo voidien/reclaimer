@@ -159,7 +159,8 @@ public final class PilotHudLayer {
             // more row would not fit the smallest screen.
             com.voidreclaimer.network.BlackHoleNearPayload hole = ClientBlackHole.get();
             double distance = Math.sqrt(player.distanceToSqr(hole.x(), hole.y(), hole.z()));
-            int near = blackHole(distance, hole.edge(), hole.reach());
+            int near = blackHole(distance, hole.edge(), hole.reach(),
+                    BlackHoleHudLine.noReturn(hole.strength(), readout.acceleration(), hole.edge(), hole.reach()));
             int farOut = farOut(player.getX(), player.getY(), player.getZ(), ClientConfig.HELM_FAR_OUT_NOTE.get(), ClientConfig.HELM_FAR_OUT_WARNING.get());
             if (near > 0) {
                 String toEdge = compact(Math.max(0.0, distance - hole.edge()));
@@ -231,14 +232,12 @@ public final class PilotHudLayer {
 
     /**
      * The black hole row for a vessel {@code distance} blocks from a black hole's middle (black holes Phase 2): 0 out of its {@code reach}
-     * (or none near, an edge of 0), 1 in it, 2 within {@link com.voidreclaimer.space.OrbitMath#NO_RETURN} edge radii, where the pull beats a
-     * starter Drone's thrust.
+     * (or none near, an edge of 0), 1 in it, 2 at or inside the vessel's own point of no return {@code noReturn}, where the pull beats
+     * the most its thrusters can push one way (the readout's {@code acceleration}, through {@link BlackHoleHudLine#noReturn}: a vessel
+     * with no working thrust is past it anywhere in the reach).
      */
-    static int blackHole(double distance, double edge, double reach) {
-        if (edge <= 0.0 || distance > reach) {
-            return 0;
-        }
-        return distance <= com.voidreclaimer.space.OrbitMath.NO_RETURN * edge ? 2 : 1;
+    static int blackHole(double distance, double edge, double reach, double noReturn) {
+        return BlackHoleHudLine.state(distance, edge, reach, noReturn);
     }
 
     static int percent(double now, double full) {

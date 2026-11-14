@@ -28,12 +28,26 @@ class PilotHudLayerTest {
 
     @Test
     void aBlackHoleRowShowsInItsReachAndTurnsRedPastNoReturn() {
-        assertEquals(0, PilotHudLayer.blackHole(500.0, 0.0, 0.0), "no black hole near: no row");
-        assertEquals(0, PilotHudLayer.blackHole(481.0, 24.0, 480.0), "past its reach: no row");
-        assertEquals(1, PilotHudLayer.blackHole(480.0, 24.0, 480.0), "at its reach: the row");
-        assertEquals(1, PilotHudLayer.blackHole(72.1, 24.0, 480.0), "just outside three edge radii: amber");
-        assertEquals(2, PilotHudLayer.blackHole(72.0, 24.0, 480.0), "three edge radii, where a starter Drone no longer gets away: red");
-        assertEquals(2, PilotHudLayer.blackHole(10.0, 24.0, 480.0), "inside the edge: red");
+        // A medium black hole: edge 24, reach 480, and the pull a starter Drone's 12 blocks a second squared just escapes at 72.
+        double gm = com.voidreclaimer.space.OrbitMath.strength(24.0);
+        double drone = BlackHoleHudLine.noReturn(gm, 12.0, 24.0, 480.0);
+        assertEquals(72.0, drone, 1.0e-9);
+        assertEquals(0, PilotHudLayer.blackHole(500.0, 0.0, 0.0, 0.0), "no black hole near: no row");
+        assertEquals(0, PilotHudLayer.blackHole(481.0, 24.0, 480.0, drone), "past its reach: no row");
+        assertEquals(1, PilotHudLayer.blackHole(480.0, 24.0, 480.0, drone), "at its reach: the row");
+        assertEquals(1, PilotHudLayer.blackHole(72.1, 24.0, 480.0, drone), "just outside a Drone's three edge radii: amber");
+        assertEquals(2, PilotHudLayer.blackHole(72.0, 24.0, 480.0, drone), "three edge radii, where a starter Drone no longer gets away: red");
+        assertEquals(2, PilotHudLayer.blackHole(10.0, 24.0, 480.0, drone), "inside the edge: red");
+        // The vessel's own point: four times the thrust gets out from half as far, a weak one turns red far out.
+        double strong = BlackHoleHudLine.noReturn(gm, 48.0, 24.0, 480.0);
+        assertEquals(36.0, strong, 1.0e-9);
+        assertEquals(1, PilotHudLayer.blackHole(60.0, 24.0, 480.0, strong), "inside a Drone's point, outside a strong vessel's: amber");
+        assertEquals(2, PilotHudLayer.blackHole(36.0, 24.0, 480.0, strong), "at the strong vessel's own point: red");
+        double weak = BlackHoleHudLine.noReturn(gm, 0.75, 24.0, 480.0);
+        assertEquals(288.0, weak, 1.0e-9);
+        assertEquals(2, PilotHudLayer.blackHole(200.0, 24.0, 480.0, weak), "a weak vessel is past its point far out: red");
+        assertEquals(2, PilotHudLayer.blackHole(470.0, 24.0, 480.0, BlackHoleHudLine.noReturn(gm, 0.0, 24.0, 480.0)),
+                "no working thrust: red anywhere in the reach");
     }
 
     @Test
@@ -122,7 +136,7 @@ class PilotHudLayerTest {
 
     private static HelmBlockEntity.Readout moving(double speed, double cap) {
         return new HelmBlockEntity.Readout(true, 1, new double[6], new double[6], 0, 0, 0, 0, new double[] {0, speed, 0}, new double[3],
-                Attitude.LEVEL, "", false, "", null, cap);
+                Attitude.LEVEL, "", false, "", null, cap, 0.0);
     }
 
     @Test
@@ -135,7 +149,7 @@ class PilotHudLayerTest {
 
     private static HelmBlockEntity.Readout readout(String vessel, boolean docked, String dockedTo) {
         return new HelmBlockEntity.Readout(true, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL,
-                vessel, docked, dockedTo, null, 0.0);
+                vessel, docked, dockedTo, null, 0.0, 0.0);
     }
 
     /** A literal's text, or a translation's key with its arguments in brackets. */

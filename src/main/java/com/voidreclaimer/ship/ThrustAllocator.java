@@ -236,6 +236,26 @@ public final class ThrustAllocator {
         return out;
     }
 
+    /**
+     * The most force the ship's thrusters give together one way, the strongest of its six ({forward, back, right, left, up, down}),
+     * each at full throttle with what it has now ({@link Thruster#maxForce}): what the ship can set against a pull from any side by
+     * turning that way from it. Over the ship's mass it is the acceleration the pilot's black hole row marks the point of no return by
+     * ({@code HelmBlockEntity.Readout.acceleration}).
+     */
+    public static double strongestPush(List<Thruster> thrusters, Frame frame) {
+        Vector3dc[] dirs = {frame.forward(), new Vector3d(frame.forward()).negate(), frame.right(), new Vector3d(frame.right()).negate(),
+                frame.up(), new Vector3d(frame.up()).negate()};
+        double strongest = 0.0;
+        for (Vector3dc way : dirs) {
+            double sum = 0.0;
+            for (Thruster t : thrusters) {
+                sum += t.maxForce() * Math.max(0.0, t.push().dot(way));
+            }
+            strongest = Math.max(strongest, sum);
+        }
+        return strongest;
+    }
+
     /** Which of the six turns the ship can make: {roll right, roll left, nose up, nose down, yaw left, yaw right}. */
     public static double[] rotationCoverage(List<Thruster> thrusters, Frame frame) {
         Vector3dc[] axes = {frame.forward(), new Vector3d(frame.forward()).negate(), frame.right(), new Vector3d(frame.right()).negate(),

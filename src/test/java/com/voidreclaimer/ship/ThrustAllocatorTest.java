@@ -103,6 +103,26 @@ class ThrustAllocatorTest {
     }
 
     @Test
+    void theStrongestPushIsTheBestWayAllTogether() {
+        // Two main engines forward, one weaker retro, one lift jet tilted half up and half forward.
+        Thruster lift = new Thruster(new Vector3d(0, -1, 0), ThrustAllocator.unit(0, 1, -1), 60);
+        List<Thruster> ship = List.of(at(1, 0, 2, 0, 0, -1), at(-1, 0, 2, 0, 0, -1), new Thruster(new Vector3d(0, 0, -2), ThrustAllocator.unit(0, 0, 1), 50), lift);
+        assertEquals(200.0 + 60.0 * Math.sqrt(0.5), ThrustAllocator.strongestPush(ship, FRAME), EPS,
+                "forward: both mains and the tilted jet's forward share, the retro adding nothing");
+        assertEquals(50.0, ThrustAllocator.strongestPush(List.of(ship.get(2)), FRAME), EPS, "a retro alone pushes back");
+        assertEquals(0.0, ThrustAllocator.strongestPush(List.of(), FRAME), EPS, "no thrusters, no push");
+        assertEquals(0.0, ThrustAllocator.strongestPush(List.of(new Thruster(new Vector3d(), ThrustAllocator.unit(0, 0, -1), 0)), FRAME), EPS,
+                "a dry thruster pushes nothing");
+    }
+
+    @Test
+    void theReadoutsAccelerationIsThePushOverTheMass() {
+        assertEquals(4.0, HelmBlockEntity.acceleration(200.0, 50.0), EPS);
+        assertEquals(0.0, HelmBlockEntity.acceleration(200.0, 0.0), EPS, "no mass known: none");
+        assertEquals(0.0, HelmBlockEntity.acceleration(200.0, Double.NaN), EPS, "a mass that is not a number: none");
+    }
+
+    @Test
     void inputCodecRoundTrips() {
         for (int bits = 0; bits < 1 << 12; bits += 37) {
             PilotInput in = new PilotInput((short) bits);
