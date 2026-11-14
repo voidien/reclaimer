@@ -31,6 +31,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
@@ -1740,6 +1741,67 @@ public class FabricatorGameTests {
             com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
             helper.assertTrue(fabricator.jobs().size() == 1, "back on, it should queue: " + fabricator.jobs().size());
             level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * What can't be read is kept as saved and written back after the rest, and it can be of any kind: a string where an order, a job or an
+     * item was (a hand edit, {@code /data merge}, a later format). A plain list holds one kind and its {@code add} threw at another, so a
+     * block that held one of these beside an entry it could read could not be saved: its chunk stopped saving. Written through
+     * {@code ModCodecs.listOf} and read through {@code entriesOf} it saves, and every entry, the string too, comes back as it was, again
+     * and again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aKeptEntryOfAnotherKindDoesNotStopTheBlockSaving(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(601_400, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 3)), (level, fabricator, player) -> {
+            var registries = level.registryAccess();
+            CompoundTag edited = new CompoundTag();
+            ListTag stringInStock = new ListTag();
+            stringInStock.add(StringTag.valueOf("minecraft:stick"));
+            edited.put("stock", stringInStock);
+            ListTag stringInJobs = new ListTag();
+            stringInJobs.add(StringTag.valueOf("minecraft:stick"));
+            edited.put("jobs", stringInJobs);
+            fabricator.loadCustomOnly(edited, registries);
+            helper.assertTrue(fabricator.orders().isEmpty() && fabricator.unreadOrderCount() == 1 && fabricator.jobs().isEmpty() && fabricator.unreadJobs().size() == 1,
+                    "the strings should be kept unread: orders " + fabricator.orders() + ", unread orders " + fabricator.unreadOrderCount()
+                            + ", jobs " + describe(fabricator.jobs()) + ", unread jobs " + fabricator.unreadJobs());
+            // A readable order and a readable job beside them: each list then holds a compound and a string.
+            helper.assertTrue(fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 8), 16), "the order beside the kept one was refused");
+            Result queued = queue(helper, player, fabricator, vanilla("stick"));
+            helper.assertTrue(queued == Result.QUEUED, "the job beside the kept one was not queued: " + queued);
+            // The items a job took that can't be read are kept with the output: one of a gone mod, and a string where an item was.
+            List<net.minecraft.nbt.Tag> keptItems = List.of(goneItem("gone_mod:took"), StringTag.valueOf("minecraft:stick"));
+            fabricator.keepUnread(keptItems);
+            CompoundTag saved = null;
+            try {
+                saved = fabricator.saveWithFullMetadata(registries);
+                CompoundTag sent = fabricator.getUpdateTag(registries);
+                helper.assertTrue(!sent.contains("stock") && !sent.contains("unread_output"), "the client was sent what is kept unread: " + sent);
+            } catch (RuntimeException e) {
+                helper.assertTrue(false, "saving the block threw " + e);
+            }
+            helper.assertTrue(saved.getList("stock", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 2 && saved.getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 2
+                            && saved.getList("unread_output", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 2,
+                    "each list should hold the entry it could read and the one it could not: " + saved.get("stock") + ", " + saved.get("jobs") + " and " + saved.get("unread_output"));
+            // Back from what was saved, twice over: the string is still there, in all three lists, and nothing else has changed.
+            for (int round = 0; round < 2; round++) {
+                fabricator.loadCustomOnly(saved, registries);
+                helper.assertTrue(fabricator.orders().size() == 1 && fabricator.unreadOrderCount() == 1 && fabricator.jobs().size() == 1 && fabricator.unreadJobs().size() == 1,
+                        "round " + round + ": orders " + fabricator.orders() + ", unread orders " + fabricator.unreadOrderCount()
+                                + ", jobs " + describe(fabricator.jobs()) + ", unread jobs " + fabricator.unreadJobs());
+                helper.assertTrue(fabricator.unreadJobs().get(0).equals(StringTag.valueOf("minecraft:stick")),
+                        "round " + round + ": the job that can't be read came back as " + fabricator.unreadJobs().get(0));
+                helper.assertTrue(fabricator.unreadOutput().equals(keptItems),
+                        "round " + round + ": the items kept with the output came back as " + fabricator.unreadOutput() + ", not " + keptItems);
+                CompoundTag again = fabricator.saveWithFullMetadata(registries);
+                helper.assertTrue(again.get("stock").equals(saved.get("stock")) && again.get("jobs").equals(saved.get("jobs")) && again.get("unread_output").equals(saved.get("unread_output")),
+                        "round " + round + ": saved again it wrote " + again.get("stock") + ", " + again.get("jobs") + " and " + again.get("unread_output")
+                                + ", not " + saved.get("stock") + ", " + saved.get("jobs") + " and " + saved.get("unread_output"));
+                saved = again;
+            }
             done(helper, level, pos, player);
         });
     }

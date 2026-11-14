@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -69,8 +70,8 @@ public class FabricatorPatternsGameTests {
     }
 
     /**
-     * Saved with the block, in order; one that can't be read is kept as saved and counts against the most; a client is sent the readable
-     * ones and never the others; a tag that is no list is kept whole.
+     * Saved with the block, in order; one that can't be read is kept as saved and counts against the most; a client is sent none with the
+     * block's updates; a tag that is no list is kept whole.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void thePatternsAreSavedWithTheBlockAndWhatCantBeReadIsKept(GameTestHelper helper) {
@@ -95,14 +96,14 @@ public class FabricatorPatternsGameTests {
             ListTag disk = fabricator.saveWithFullMetadata(registries).getList("saved_patterns", Tag.TAG_COMPOUND);
             helper.assertTrue(disk.size() == 4 && disk.getCompound(3).equals(odd), "the one it can't read should be kept as saved, after the rest: " + disk);
             fabricator.forgetPattern(CHEST);
-            // What a client is sent: the readable two, in order, and none of the odd one; and a client that loads it holds the same.
+            // What a client is sent with the block's updates: no pattern at all, readable or not (there may be hundreds, and the ticker sends
+            // the update about once a second while the block works); a screen is sent them by its menu.
             CompoundTag shown = fabricator.getUpdateTag(registries);
-            ListTag sent = shown.getList("saved_patterns", Tag.TAG_COMPOUND);
-            helper.assertTrue(sent.size() == 2 && !sent.contains(odd), "the update tag should hold the two readable patterns alone: " + sent);
+            helper.assertTrue(!shown.contains("saved_patterns"), "the update tag should hold no pattern: " + shown.get("saved_patterns"));
             FabricatorBlockEntity client = fabricatorAt(level, pos.east());
             client.loadCustomOnly(shown, registries);
-            helper.assertTrue(ids(client).equals(List.of(STICK, BOWL)) && client.unreadSavedPatternCount() == 0,
-                    "a client should hold the readable patterns and none unread: " + ids(client) + ", unread " + client.unreadSavedPatternCount());
+            helper.assertTrue(ids(client).isEmpty() && client.unreadSavedPatternCount() == 0,
+                    "a client should hold no pattern: " + ids(client) + ", unread " + client.unreadSavedPatternCount());
             // Letting go of what can't be read is a choice, said once.
             helper.assertTrue(fabricator.clearUnreadSavedPatterns() == 1 && fabricator.clearUnreadSavedPatterns() == 0 && fabricator.unreadSavedPatternCount() == 0,
                     "clearing should say how many it let go, then none");
@@ -132,6 +133,8 @@ public class FabricatorPatternsGameTests {
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            // Another Fabricator beside it, so a screen's action aimed at it is a real check: without the menu's own position it would act.
+            FabricatorBlockEntity other = fabricatorAt(level, pos.east());
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
             int was = Config.FABRICATOR_PATTERNS.get();
             GameRules.BooleanValue limited = level.getGameRules().getRule(GameRules.RULE_LIMITED_CRAFTING);
@@ -141,7 +144,8 @@ public class FabricatorPatternsGameTests {
                 player.openMenu(fabricator);
                 helper.assertTrue(FabricatorActionPayload.savePattern(pos, STICK).apply(player) && ids(fabricator).equals(List.of(STICK)), "a pattern for the stick was not saved: " + ids(fabricator));
                 helper.assertTrue(!FabricatorActionPayload.savePattern(pos, STICK).apply(player) && ids(fabricator).size() == 1, "saving one it holds said it changed something");
-                helper.assertTrue(!FabricatorActionPayload.savePattern(pos.east(), BOWL).apply(player) && !fabricator.hasSavedPattern(BOWL), "a pattern was saved for another Fabricator's screen");
+                helper.assertTrue(!FabricatorActionPayload.savePattern(pos.east(), BOWL).apply(player) && !other.hasSavedPattern(BOWL) && !fabricator.hasSavedPattern(BOWL),
+                        "a pattern was saved for another Fabricator's screen: the other holds " + ids(other) + ", this one " + ids(fabricator));
                 helper.assertTrue(!FabricatorActionPayload.savePattern(pos, ResourceLocation.withDefaultNamespace("no_such_recipe")).apply(player), "a recipe that is not there was saved");
                 helper.assertTrue(!FabricatorActionPayload.savePattern(pos, ResourceLocation.withDefaultNamespace("charcoal")).apply(player), "a furnace's recipe was saved");
                 // One of ours behind a milestone: refused until the player has reached it.
@@ -170,14 +174,89 @@ public class FabricatorPatternsGameTests {
                 // Forgetting.
                 helper.assertTrue(FabricatorActionPayload.forgetPattern(pos, STICK).apply(player) && !fabricator.hasSavedPattern(STICK) && ids(fabricator).size() == 2, "the pattern was not forgotten");
                 helper.assertTrue(!FabricatorActionPayload.forgetPattern(pos, STICK).apply(player), "forgetting what was not there said it changed something");
-                helper.assertTrue(!FabricatorActionPayload.forgetPattern(pos.east(), BOWL).apply(player) && fabricator.hasSavedPattern(BOWL), "a pattern was forgotten through another Fabricator's screen");
+                helper.assertTrue(other.savePattern(BOWL, 8), "the other Fabricator's pattern was refused");
+                helper.assertTrue(!FabricatorActionPayload.forgetPattern(pos.east(), BOWL).apply(player) && other.hasSavedPattern(BOWL) && fabricator.hasSavedPattern(BOWL),
+                        "a pattern was forgotten through another Fabricator's screen: the other holds " + ids(other) + ", this one " + ids(fabricator));
             } finally {
                 Config.FABRICATOR_PATTERNS.set(was);
                 limited.set(limitedWas, level.getServer());
             }
             player.closeContainer();
+            level.removeBlock(pos.east(), false);
             level.removeBlock(pos, false);
             TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * What can't be read may be of any kind: a string where a pattern was (a hand edit, a later format). A plain list's {@code add} threw at
+     * it beside a pattern that was read, so the block could not be saved; written through {@code ModCodecs.listOf} it saves, its update tag
+     * is built, and the string comes back as it was, again and again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPatternKeptUnreadOfAnotherKindDoesNotStopTheBlockSaving(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(601_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var registries = level.registryAccess();
+            FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            CompoundTag edited = new CompoundTag();
+            ListTag strings = new ListTag();
+            strings.add(StringTag.valueOf("minecraft:stick"));
+            edited.put("saved_patterns", strings);
+            fabricator.loadCustomOnly(edited, registries);
+            helper.assertTrue(ids(fabricator).isEmpty() && fabricator.unreadSavedPatternCount() == 1,
+                    "the string should be kept unread: " + ids(fabricator) + ", unread " + fabricator.unreadSavedPatternCount());
+            // A pattern that can be read beside it: the list then holds a compound and a string.
+            helper.assertTrue(fabricator.savePattern(BOWL, 8), "the pattern beside the kept one was refused");
+            CompoundTag saved = null;
+            try {
+                saved = fabricator.saveWithFullMetadata(registries);
+                fabricator.getUpdateTag(registries);
+            } catch (RuntimeException e) {
+                helper.assertTrue(false, "saving the block threw " + e);
+            }
+            helper.assertTrue(saved.getList("saved_patterns", Tag.TAG_COMPOUND).size() == 2, "the list should hold the pattern and the string: " + saved.get("saved_patterns"));
+            // Back from what was saved, twice over: the string is still there and nothing else has changed.
+            for (int round = 0; round < 2; round++) {
+                fabricator.loadCustomOnly(saved, registries);
+                helper.assertTrue(ids(fabricator).equals(List.of(BOWL)) && fabricator.unreadSavedPatternCount() == 1,
+                        "round " + round + ": " + ids(fabricator) + ", unread " + fabricator.unreadSavedPatternCount());
+                CompoundTag again = fabricator.saveWithFullMetadata(registries);
+                helper.assertTrue(again.get("saved_patterns").equals(saved.get("saved_patterns")),
+                        "round " + round + ": saved again it wrote " + again.get("saved_patterns") + ", not " + saved.get("saved_patterns"));
+                saved = again;
+            }
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** A recipe listed twice (a hand edit) is held once, at its first place, and counts once against the most. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPatternListedTwiceIsHeldOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(601_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var registries = level.registryAccess();
+            FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            ListTag listed = new ListTag();
+            for (ResourceLocation recipe : List.of(STICK, BOWL, STICK)) {
+                CompoundTag one = new CompoundTag();
+                one.putString("recipe", recipe.toString());
+                listed.add(one);
+            }
+            CompoundTag edited = new CompoundTag();
+            edited.put("saved_patterns", listed);
+            fabricator.loadCustomOnly(edited, registries);
+            helper.assertTrue(ids(fabricator).equals(List.of(STICK, BOWL)) && fabricator.unreadSavedPatternCount() == 0,
+                    "the recipe listed twice should be held once, at its first place: " + ids(fabricator));
+            helper.assertTrue(fabricator.savePattern(CHEST, 3) && !fabricator.savePattern(FURNACE, 3),
+                    "it should count once against the most of three: " + ids(fabricator));
+            ListTag disk = fabricator.saveWithFullMetadata(registries).getList("saved_patterns", Tag.TAG_COMPOUND);
+            helper.assertTrue(disk.size() == 3, "saved once each: " + disk);
+            level.removeBlock(pos, false);
             helper.succeed();
         });
     }

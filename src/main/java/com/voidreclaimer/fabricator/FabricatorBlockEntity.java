@@ -57,7 +57,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String STOCK = "stock";
     /** What wraps a {@code stock} tag that is no list, kept whole beside the orders that were read. */
     private static final String UNREAD_STOCK = "unread_stock";
-    /** The saved patterns ({@link SavedPattern}); in an update tag too, the readable ones, for the screen's Patterns tab. */
+    /** The saved patterns ({@link SavedPattern}); never in an update tag: a screen's Patterns tab is sent them by its menu. */
     private static final String SAVED_PATTERNS = "saved_patterns";
     /** What wraps a {@code saved_patterns} tag that is no list, kept whole beside the patterns that were read. */
     private static final String UNREAD_SAVED_PATTERNS = "unread_saved_patterns";
@@ -83,7 +83,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private final List<Tag> unreadOrders = new ArrayList<>();
     /**
      * The patterns it has saved, in the order they were saved: the recipes a tree of crafts may be planned from ({@link SavedPattern}).
-     * Saved with the block like its orders, and sent to a client, which shows them in the screen's Patterns tab.
+     * Saved with the block like its orders, and not sent with its updates: a screen's Patterns tab is sent them by its menu.
      */
     private final List<SavedPattern> savedPatterns = new ArrayList<>();
     /** Saved patterns that couldn't be read, as saved: never sent to a client. */
@@ -250,7 +250,6 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
         savedPatterns.add(new SavedPattern(recipe));
         setChanged();
-        tellClients();
         return true;
     }
 
@@ -259,7 +258,6 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         boolean removed = savedPatterns.removeIf(pattern -> pattern.recipe().equals(recipe));
         if (removed) {
             setChanged();
-            tellClients();
         }
         return removed;
     }
@@ -714,6 +712,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * The client gets the queue and the output, which is what its goggles and screen show. Not what can't be read: that stays on the
      * server, which keeps it and brings it back, so the client neither logs it at every update nor puts it into its own output.
      * It gets their count alone, for the goggles line, and how many pattern cells are kept, so its screen shows no recipe either.
+     * Nor the saved patterns, readable or not: there may be hundreds, and the ticker sends this about once a second while the block
+     * works, so a screen is sent them by its menu, when it opens and when they change.
      */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
@@ -721,9 +721,6 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         tag.remove(UNREAD_OUTPUT);
         tag.remove(STOCK);
         tag.remove(SAVED_PATTERNS);
-        if (!savedPatterns.isEmpty()) {
-            tag.put(SAVED_PATTERNS, savedPatternList(false));
-        }
         tag.put(JOBS, savedJobs(registries, true));
         CompoundTag laid = new CompoundTag();
         net.minecraft.world.ContainerHelper.saveAllItems(laid, pattern, registries);
@@ -757,46 +754,52 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             tag.put(STOCK, savedOrders());
         }
         if (!savedPatterns.isEmpty() || !unreadSavedPatterns.isEmpty()) {
-            tag.put(SAVED_PATTERNS, savedPatternList(true));
+            tag.put(SAVED_PATTERNS, savedPatternList());
         }
         if (!unreadOutput.isEmpty()) {
-            ListTag kept = new ListTag();
-            unreadOutput.forEach(item -> kept.add(item.copy()));
-            tag.put(UNREAD_OUTPUT, kept);
+            // What a job took and could not be read may be of any kind, like the rest kept unread: written as the lists above are.
+            tag.put(UNREAD_OUTPUT, ModCodecs.listOf(unreadOutput.stream().map(Tag::copy).toList()));
         }
     }
 
-    /** The standing orders as saved, with what can't be read after the rest. */
-    private ListTag savedOrders() {
-        ListTag saved = new ListTag();
+    /**
+     * The standing orders as saved, with what can't be read after the rest. What can't be read may be of any kind, not only a compound
+     * (a string where an order was), which a plain list can't hold beside the orders: {@link ModCodecs#listOf} writes it.
+     */
+    private Tag savedOrders() {
+        List<Tag> saved = new ArrayList<>();
         for (StockOrder order : orders) {
             StockOrder.CODEC.encodeStart(NbtOps.INSTANCE, order)
                     .resultOrPartial(error -> LOGGER.error("A Fabricator stock order at {} can't be saved and is lost: {}", worldPosition, error))
                     .ifPresent(saved::add);
         }
         unreadOrders.forEach(order -> saved.add(order.copy()));
-        return saved;
+        return ModCodecs.listOf(saved);
     }
 
-    /** The saved patterns as saved; for the disk ({@code withUnread}), with what can't be read after the rest, which a client never gets. */
-    private ListTag savedPatternList(boolean withUnread) {
-        ListTag list = new ListTag();
+    /**
+     * The saved patterns as saved, with what can't be read after the rest (written as {@link #savedOrders} is). Only for the disk: a client
+     * is not sent them with the block's updates (the screen gets them in its menu), so there is no shorter version for it.
+     */
+    private Tag savedPatternList() {
+        List<Tag> list = new ArrayList<>();
         for (SavedPattern pattern : savedPatterns) {
             SavedPattern.CODEC.encodeStart(NbtOps.INSTANCE, pattern)
                     .resultOrPartial(error -> LOGGER.error("A Fabricator pattern at {} can't be saved and is lost: {}", worldPosition, error))
                     .ifPresent(list::add);
         }
-        if (withUnread) {
-            unreadSavedPatterns.forEach(pattern -> list.add(pattern.copy()));
-        }
-        return list;
+        unreadSavedPatterns.forEach(pattern -> list.add(pattern.copy()));
+        return ModCodecs.listOf(list);
     }
 
-    /** The queue as saved, with what can't be read after the rest; for the client ({@code shown}), the jobs alone, without it. */
-    private ListTag savedJobs(HolderLookup.Provider registries, boolean shown) {
+    /**
+     * The queue as saved, with what can't be read after the rest (written as {@link #savedOrders} is); for the client ({@code shown}),
+     * the jobs alone, without it.
+     */
+    private Tag savedJobs(HolderLookup.Provider registries, boolean shown) {
         // Each job on its own: one that can't be written is lost alone, and said, not the whole queue in silence.
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        ListTag saved = new ListTag();
+        List<Tag> saved = new ArrayList<>();
         for (FabricatorJob job : jobs) {
             FabricatorJob.CODEC.encodeStart(ops, shown ? job.withoutUnread() : job)
                     .resultOrPartial(error -> LOGGER.error("A Fabricator job at {} can't be saved and is lost: {}", worldPosition, error))
@@ -805,7 +808,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (!shown) {
             unreadJobs.forEach(job -> saved.add(job.copy()));
         }
-        return saved;
+        return ModCodecs.listOf(saved);
     }
 
     @Override
@@ -814,11 +817,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         output.deserializeNBT(registries, tag.getCompound(OUTPUT));
         unreadOutput.clear();
         unreadOutput.addAll(unreadableInOutput(tag.getCompound(OUTPUT), registries));
-        ListTag kept = tag.getList(UNREAD_OUTPUT, Tag.TAG_COMPOUND);
-        for (int i = 0; i < kept.size(); i++) {
-            // Kept as saved here; the server's next tick puts what can be read again into the output (bringBackReadable).
-            unreadOutput.add(kept.getCompound(i).copy());
-        }
+        // Kept as saved here, of whatever kind; the server's next tick puts what can be read again into the output (bringBackReadable).
+        unreadOutput.addAll(ModCodecs.entriesOf(tag.get(UNREAD_OUTPUT)));
         unreadRoom = true;
         unreadSeen = Math.max(0, tag.getInt(UNREAD_HELD));
         stored = Math.max(0, tag.getInt(ENERGY));
@@ -852,7 +852,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             Tag raw = tag.get(SAVED_PATTERNS);
             DataResult<ModCodecs.Kept<SavedPattern>> read = SAVED_CODEC.parse(NbtOps.INSTANCE, raw);
             if (read.result().isPresent()) {
-                savedPatterns.addAll(read.result().get().read());
+                // Once each, as saving keeps them: a recipe listed twice (a hand edit) is held at its first place and counts once.
+                for (SavedPattern loaded : read.result().get().read()) {
+                    if (!hasSavedPattern(loaded.recipe())) {
+                        savedPatterns.add(loaded);
+                    }
+                }
                 unreadSavedPatterns.addAll(read.result().get().unread());
             } else {
                 // Not a list at all: kept whole, in a compound so it can sit in the list the rest is saved in (rule 9).
