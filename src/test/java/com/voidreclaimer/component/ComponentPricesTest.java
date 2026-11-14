@@ -252,6 +252,15 @@ class ComponentPricesTest {
         assertTrue(tracker.getAsJsonArray("inputs").size() > 2, "its tracker, sail and alloy come first");
     }
 
+    /** The Dyson tier 2 parts (step 4f) take their components and pay the rest, and open at that tier. */
+    @Test
+    void theDysonPartsTakeTheirComponentsAndPayTheRest() throws Exception {
+        assertPriced(Map.of(
+                "solar_core_mk3", new Priced(180, 130, 80, 100, Map.of("power_cell", 2, "circuit", 2)),
+                "cargo_railgun", new Priced(160, 80, 40, 80, Map.of("motor", 2, "power_cell", 1, "plate", 4)),
+                "railgun_catcher", new Priced(120, 60, 30, 60, Map.of("motor", 1, "power_cell", 1, "plate", 2))), "void_reclaimer:dyson_tier_2");
+    }
+
     /** Each recipe of the table takes exactly its components, pays the old dust less them, and opens at the Starship. */
     private static void assertPriced(Map<String, Priced> table) throws Exception {
         assertPriced(table, "void_reclaimer:starship");

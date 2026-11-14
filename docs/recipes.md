@@ -245,9 +245,9 @@ Raise the Dyson Sphere to sky tier 2
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |
-| `cargo_railgun` | Cargo Railgun | blocks | 160 / 80 / 40 / 80 | 150 s |  |  |  |
-| `railgun_catcher` | Railgun Catcher | blocks | 120 / 60 / 30 / 60 | 120 s |  |  |  |
-| `solar_core_mk3` | Solar Core Mk III | parts | 180 / 130 / 80 / 100 | 240 s |  | 3 |  |
+| `cargo_railgun` | Cargo Railgun | blocks | 114 / 68 / 40 / 70 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate |  |  |
+| `railgun_catcher` | Railgun Catcher | blocks | 88 / 50 / 30 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/plate |  |  |
+| `solar_core_mk3` | Solar Core Mk III | parts | 136 / 98 / 80 / 80 | 240 s | 2 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 3 |  |
 | `portal_igniter` | Portal Igniter | tools | 12 / 10 / 8 / 12 | 15 s |  |  |  |
 
 ### Earthfall (locked in survival)

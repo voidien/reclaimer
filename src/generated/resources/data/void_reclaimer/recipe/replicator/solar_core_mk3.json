@@ -2,11 +2,25 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:parts",
   "cost": {
-    "void_reclaimer:carbon": 100.0,
+    "void_reclaimer:carbon": 80.0,
     "void_reclaimer:ice": 80.0,
-    "void_reclaimer:metallic": 180.0,
-    "void_reclaimer:silicate": 130.0
+    "void_reclaimer:metallic": 136.0,
+    "void_reclaimer:silicate": 98.0
   },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:dyson_tier_2",
   "result": {
     "count": 1,
