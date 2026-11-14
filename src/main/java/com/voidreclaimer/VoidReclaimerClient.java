@@ -64,6 +64,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.GForceStatePayload.clientHandler = com.voidreclaimer.client.hud.ClientGForceState::onState;
         com.voidreclaimer.network.BlackHoleNearPayload.clientHandler = com.voidreclaimer.client.hud.ClientBlackHole::onNear;
         com.voidreclaimer.network.KnownBlackHolesPayload.clientHandler = com.voidreclaimer.client.hud.BlackHoleMarkLayer::onKnown;
+        com.voidreclaimer.network.BlackHoleSightPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleFar::onSight;
         com.voidreclaimer.blackhole.BlackHoleGravity.clientHole = com.voidreclaimer.client.hud.ClientBlackHole::get;
         ReplicatorData.clientSyncListener = ClientReplicatorController::onSync;
         com.voidreclaimer.replicator.ReplicatorSync.clientDelay = com.voidreclaimer.client.debug.ReplicatorLag::hold;
