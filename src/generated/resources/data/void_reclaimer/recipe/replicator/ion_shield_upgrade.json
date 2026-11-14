@@ -4,9 +4,17 @@
   "cost": {
     "void_reclaimer:carbon": 30.0,
     "void_reclaimer:ice": 30.0,
-    "void_reclaimer:metallic": 30.0,
-    "void_reclaimer:silicate": 20.0
+    "void_reclaimer:metallic": 26.0,
+    "void_reclaimer:silicate": 12.0
   },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:expansion",
   "result": {
     "count": 1,

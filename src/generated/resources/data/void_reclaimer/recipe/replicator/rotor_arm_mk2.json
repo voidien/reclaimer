@@ -4,9 +4,17 @@
   "cost": {
     "void_reclaimer:carbon": 5.0,
     "void_reclaimer:ice": 5.0,
-    "void_reclaimer:metallic": 15.0,
-    "void_reclaimer:silicate": 5.0
+    "void_reclaimer:metallic": 5.0,
+    "void_reclaimer:silicate": 3.0
   },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/motor"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:expansion",
   "result": {
     "count": 1,

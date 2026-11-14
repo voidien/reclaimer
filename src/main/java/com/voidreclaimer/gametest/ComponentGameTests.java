@@ -4,12 +4,20 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.component.ComponentKind;
 import com.voidreclaimer.component.ComponentKinds;
+import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.replicator.ReplicatorLogic;
+import com.voidreclaimer.replicator.ReplicatorRecipe;
 import com.voidreclaimer.registry.ModMaterials;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -90,6 +98,68 @@ public final class ComponentGameTests {
         helper.assertTrue(ComponentKinds.get(access, ResourceLocation.fromNamespaceAndPath("gone_mod", "nothing")) == null, "an unknown kind was found");
         helper.assertTrue(ComponentKinds.name(access, ResourceLocation.fromNamespaceAndPath("gone_mod", "nothing")).getString().equals("gone_mod:nothing"), "an unknown kind has no plain name");
         helper.succeed();
+    }
+
+    /**
+     * The reprice (step 4a, `docs/design/machines-and-materials.md`, "Components"): the Mech Torso takes a motor, a circuit and two plates
+     * on top of 22 / 20 / 10 / 20 dust. A stand-in pays a kind, a plate short refuses it with nothing taken, and a Sturdy Sheet is no plate.
+     * The Mech Core Kit, which holds the torso, takes the same components.
+     */
+    @GameTest(template = "empty")
+    public static void aRepricedRecipeTakesItsComponentsAndPaysTheRestInDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var torsoId = VoidReclaimer.id("replicator/mech_torso");
+        var kitId = VoidReclaimer.id("replicator/mech_core_kit");
+        var torso = (ReplicatorRecipe) recipes.byKey(torsoId).orElseThrow().value();
+        var kit = (ReplicatorRecipe) recipes.byKey(kitId).orElseThrow().value();
+        helper.assertTrue(torso.cost().get(DustKinds.METALLIC) == 22f && torso.cost().get(DustKinds.SILICATE) == 20f
+                && torso.cost().get(DustKinds.ICE) == 10f && torso.cost().get(DustKinds.CARBON) == 20f, "the torso's dust is " + torso.cost());
+        helper.assertTrue(kit.cost().get(DustKinds.METALLIC) == 30f && kit.cost().get(DustKinds.SILICATE) == 26f, "the kit's dust is " + kit.cost());
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
+        player.setData(ModAttachments.DUST, DustData.of(22, 20, 10, 20));
+        helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a torso with no components");
+
+        ItemStack motor = stack("createaddition:electric_motor");
+        player.getInventory().add(motor.copy());
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        player.getInventory().add(new ItemStack(com.simibubi.create.AllItems.IRON_SHEET.get()));
+        helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a torso with a plate short");
+        helper.assertTrue(player.getInventory().countItem(motor.getItem()) == 1 && player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 1
+                && player.getInventory().countItem(com.simibubi.create.AllItems.IRON_SHEET.get()) == 1, "a refused torso took components");
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 22f, "a refused torso took dust");
+
+        player.getInventory().add(new ItemStack(com.simibubi.create.AllItems.STURDY_SHEET.get()));
+        helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Sturdy Sheet paid a plate");
+        removeAll(player, com.simibubi.create.AllItems.STURDY_SHEET.get());
+
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get()));
+        helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.QUEUED, "a torso with a stand-in motor, an iron sheet and our own plate");
+        helper.assertTrue(player.getInventory().isEmpty(), "the torso left components in the inventory");
+        helper.assertTrue(player.getData(ModAttachments.DUST).total() == 0f, "the torso left dust: " + player.getData(ModAttachments.DUST));
+
+        player.getInventory().clearContent();
+        player.setData(ModAttachments.DUST, DustData.of(30, 26, 12, 24));
+        helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a kit with no components");
+        player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get()));
+        helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a kit with a plate short");
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get()));
+        helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.QUEUED, "a kit with its components");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
+    private static void removeAll(ServerPlayer player, net.minecraft.world.item.Item item) {
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (player.getInventory().getItem(slot).is(item)) {
+                player.getInventory().setItem(slot, ItemStack.EMPTY);
+            }
+        }
     }
 
     private static ItemStack stack(String id) {
