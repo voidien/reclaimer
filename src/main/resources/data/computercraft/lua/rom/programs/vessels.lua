@@ -1,0 +1,24 @@
+-- vessels: lists the vessels in reach of a Vessel Sensor, nearest first, with how fast each one moves.
+-- Void Reclaimer. Run it beside a Vessel Sensor, or joined to one by a wired modem. A sensor aboard a vessel leaves its own vessel out.
+-- Offsets are blocks east (x), up (y) and south (z) from the sensor.
+
+local sensor = peripheral.find("void_reclaimer:vessel_sensor")
+if not sensor then
+  printError("No Vessel Sensor found. Put this computer beside one, or join them with a wired modem.")
+  return
+end
+
+local contacts = sensor.scan()
+print(string.format("%d vessels in reach (%d blocks), nearest first", #contacts, sensor.getRange()))
+if #contacts > 0 then
+  local lines = {}
+  for _, contact in ipairs(contacts) do
+    local name = contact.name
+    if not name or name == "" then
+      name = contact.id
+    end
+    lines[#lines + 1] = string.format("%s: %.0f away at %+.0f %+.0f %+.0f, %.1f a second, mass %.0f",
+      name, contact.distance, contact.x, contact.y, contact.z, contact.speed, contact.mass)
+  end
+  textutils.pagedPrint(table.concat(lines, "\n"))
+end
