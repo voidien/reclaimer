@@ -519,8 +519,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.clamp.empty", "Nothing is docked.");
         add("message.void_reclaimer.clamp.failed", "The clamp could not do that.");
         add("message.void_reclaimer.clamp.idle", "The clamp is idle.");
+        add("message.void_reclaimer.clamp.kept", "The clamp holds the rock as it lies, not docked.");
+        add("message.void_reclaimer.clamp.lost", "The kept rock drifted off.");
+        add("message.void_reclaimer.clamp.keeps_rocks", "Rocks: held as they lie, not docked.");
+        add("message.void_reclaimer.clamp.docks_rocks", "Rocks: docked as blocks, like any vessel.");
         add("message.void_reclaimer.tug.holding", "Holding the rock.");
         add("message.void_reclaimer.tug.released", "Let the rock go.");
+        add("message.void_reclaimer.tug.anchored", "A clamp anchored the rock, so the tug let it go.");
         add("message.void_reclaimer.tug.not_on_ship", "The tug must be built into a vessel.");
         add("message.void_reclaimer.tug.no_rock", "No loose rock is touching the tug's face.");
         add("message.void_reclaimer.tug.too_big", "That rock is too big to tow.");
@@ -1108,6 +1113,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.misaligned", "Empty: the vessel must be level and square to the station");
         add("goggles.void_reclaimer.clamp.blocked", "Empty: the vessel would overlap the station");
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
+        add("goggles.void_reclaimer.clamp.keeping_rock", "Holding a rock as it lies, %s blocks");
+        add("goggles.void_reclaimer.clamp.lost", "Empty: the kept rock drifted off");
+        add("goggles.void_reclaimer.clamp.keeps_rocks", "Holds rocks as they lie (use with an empty hand to change)");
         add("goggles.void_reclaimer.station.name", "Station: %s");
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
         add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");

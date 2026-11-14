@@ -13,6 +13,8 @@ import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.DockingClampBlock;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
@@ -189,6 +191,114 @@ public final class AsteroidTugGameTests {
             rig.tug().release();
             helper.succeed();
         });
+    }
+
+    /**
+     * A tug brings its rock against a Docking Clamp: the clamp takes it into its station as blocks, so the rock is anchored at a base, and
+     * the tug lets it go by itself (it reads "anchored" and tells a listener). The rock's blocks are the station's now, and can be mined.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "asteroid_tug")
+    public static void aClampTakesATowedRockAndItsTugLetsGo(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(180, 0, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            DockingClampBlockEntity clamp = clampStation(helper, space, pos).clamp();
+            Rig rig = rig(helper, space, pos, "vr_test_tow_anchor");
+            helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab: " + rig.tug().status());
+            UUID rock = rig.tug().rock();
+            DockingClampBlockEntity.Status docked = clamp.dock();
+            helper.assertTrue(docked == DockingClampBlockEntity.Status.DOCKED && clamp.dockedBlocks().size() == 27,
+                    "the clamp took the rock: " + docked + ", " + clamp.dockedBlocks().size() + " blocks");
+            helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED && !TowedRocks.isTowed(rock),
+                    "the tug once the rock was anchored: " + rig.tug().status() + (rig.tug().isHolding() ? ", still holding" : ""));
+            helper.assertTrue(clamp.dockedBlocks().stream().noneMatch(at -> TowedRocks.isTowed(space, at)), "a block of the anchored rock is still towed");
+            List<RockTowEvent> told = tows(rig.ship());
+            helper.assertTrue(told.size() == 2 && told.get(1) instanceof RockTowEvent.LetGo letGo && letGo.getRock().equals(rock) && !letGo.isLost(),
+                    "told of the let-go: " + told);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A clamp set to keep rocks takes a towed rock as it lies and leaves it a ship: held to the station by a joint, so it moves with the
+     * station, while the tug lets go by itself (anchored). Let go, the rock stays a ship.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "asteroid_tug")
+    public static void aClampSetToKeepRocksHoldsOneAsAShip(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(240, 0, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            Station base = clampStation(helper, space, pos);
+            DockingClampBlockEntity clamp = base.clamp();
+            clamp.setKeepRocks(true);
+            Rig rig = rig(helper, space, pos, "vr_test_tow_keep");
+            helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab: " + rig.tug().status());
+            UUID id = rig.tug().rock();
+            ServerSubLevel rock = SubLevelContainer.getContainer(space).getSubLevel(id) instanceof ServerSubLevel held ? held : null;
+            helper.assertTrue(rock != null, "the rock is no ship");
+            DockingClampBlockEntity.Status kept = clamp.dock();
+            helper.assertTrue(kept == DockingClampBlockEntity.Status.KEPT && !clamp.isDocked() && id.equals(clamp.keptRock()) && clamp.keptBlocks() == 27
+                    && clamp.rockJointHolds(), "the clamp kept the rock: " + kept + ", " + clamp.keptBlocks() + " blocks" + (clamp.isDocked() ? ", docked as blocks" : ""));
+            helper.assertTrue(!rock.isRemoved(), "the kept rock is no ship any more");
+            helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED && !TowedRocks.isTowed(id),
+                    "the tug once the rock was kept: " + rig.tug().status() + (rig.tug().isHolding() ? ", still holding" : ""));
+            Vec3 heldAt = onShip(base.station(), rock);
+            // A few ticks for the joint to settle in, as for the tug's own, then a push.
+            helper.runAfterDelay(5, () -> {
+            // Fast, as the rock, many times the station's mass, takes most of the push.
+            ShipSpeed.set(base.station(), new Vec3(0.0, 0.0, 20.0));
+            Vec3 rockFrom = ShipHistory.centreOfMass(rock);
+            Vec3 stationFrom = ShipHistory.centreOfMass(base.station());
+            helper.runAfterDelay(20, () -> {
+                Vec3 now = onShip(base.station(), rock);
+                double rockMoved = ShipHistory.centreOfMass(rock).subtract(rockFrom).z;
+                double stationMoved = ShipHistory.centreOfMass(base.station()).subtract(stationFrom).z;
+                String seen = String.format(Locale.ROOT, "the rock moved %.2f blocks south and the station %.2f; on the station the rock is %.3f blocks from where it was kept",
+                        rockMoved, stationMoved, now.distanceTo(heldAt));
+                VoidReclaimer.LOGGER.info("CLAMP kept: {}", seen);
+                helper.assertTrue(now.distanceTo(heldAt) < 0.25 && rockMoved > 0.3, "the kept rock did not move with the station: " + seen);
+                DockingClampBlockEntity.Status letGo = clamp.release();
+                helper.assertTrue(letGo == DockingClampBlockEntity.Status.RELEASED && clamp.keptRock() == null && !clamp.rockJointHolds() && !clamp.isHolding(),
+                        "letting go: " + letGo);
+                helper.assertTrue(!rock.isRemoved(), "the rock let go is no ship any more");
+                ShipSpeed.set(base.station(), new Vec3(0.0, 0.0, -8.0));
+                helper.runAfterDelay(20, () -> {
+                    double apart = onShip(base.station(), rock).distanceTo(heldAt);
+                    helper.assertTrue(apart > 0.5, "the rock let go still follows the station: " + String.format(Locale.ROOT, "%.3f", apart) + " blocks off");
+                    helper.succeed();
+                });
+            });
+            });
+        });
+    }
+
+    private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
+
+    /**
+     * A station of a hull block at {@code pos} + 6 and a Docking Clamp west of it, its face on the far side of {@link #rig}'s rock. Built
+     * before the rig, so the tug's rig doesn't take it in.
+     */
+    private static Station clampStation(GameTestHelper helper, ServerLevel space, BlockPos pos) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(5, -2, -2), pos.offset(8, 2, 2))) {
+            if (!space.getBlockState(at).isAir()) {
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        space.setBlock(pos.offset(6, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        space.setBlock(pos.offset(5, 0, 0), ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.WEST), 2);
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos.offset(6, 0, 0), space, 100, null);
+        ServerSubLevel station = SubLevelAssemblyHelper.assembleBlocks(space, pos.offset(6, 0, 0), gathered.blocks(), gathered.boundingBox());
+        helper.assertTrue(station != null, "the station was not made");
+        DockingClampBlockEntity clamp = null;
+        for (BlockPos at : Ships.blocksOf(space, station)) {
+            if (space.getBlockEntity(at) instanceof DockingClampBlockEntity found) {
+                clamp = found;
+            }
+        }
+        helper.assertTrue(clamp != null, "no clamp aboard the station");
+        return new Station(station, clamp);
     }
 
     private record Rig(ServerSubLevel ship, AsteroidTugBlockEntity tug) {}

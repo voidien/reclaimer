@@ -278,7 +278,7 @@ What sneak-use and redstone do.
 | `isHolding()` | whether the tug holds a rock |
 | `isHeldFast()` | whether the held rock is held fast now: `false` while the rock is not loaded, until the tug holds it again |
 | `getHeldBlocks()` | how many blocks the held rock had when grabbed, or `0` |
-| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `empty`, `lost`, `failed` |
+| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `anchored` (a Docking Clamp took the held rock into its station, so the tug let it go), `empty`, `lost`, `failed` |
 | `grab()` | grabs the rock touching the tug's face, up to `asteroids.tugMostBlocks` blocks; returns the status |
 | `release()` | lets the held rock go, drifting as it was; returns the status |
 
@@ -296,9 +296,11 @@ What sneak-use and redstone do.
 |---|---|
 | `isDocked()` | whether a ship is docked |
 | `getDockedName()` | the docked ship's name, or `""` |
-| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `released`, `empty`, `failed` |
-| `dock()` | docks the ship touching the clamp's face; returns the status |
-| `release()` | lets the docked ship go; returns the status |
+| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `kept` (a rock kept a ship), `released`, `empty`, `lost` (a kept rock drifted off while not loaded), `failed` |
+| `dock()` | docks the ship touching the clamp's face, or keeps a rock there a ship when `getKeepRocks()`; returns the status |
+| `release()` | lets the docked ship, or the kept rock, go; returns the status |
+| `getKeepRocks()`, `setKeepRocks(keep)` | whether a loose rock at the face (one a tug towed or let go, or a piece that broke off) is kept a ship, held fast as it lies at any angle, rather than docked as blocks; a vessel docks as blocks either way. Off at first, saved; a use with an empty hand changes it too. A change is for the next rock |
+| `getKeptBlocks()` | how many blocks the rock kept a ship has, or 0. A kept rock is not docked: `isDocked()` is false and no `vr_docked` is told |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the clamp (see "Events" at the top) |
 
 Events, after `listen()`:
@@ -553,6 +555,14 @@ end
 
 ## Data cores and log shards as disks (`ArchiveMedia`)
 A data core or a log shard goes in a CC disk drive like any disk, with CC's `disk` peripheral: `disk.hasData`, `disk.getMountPath`, `disk.getLabel` (the item's name). The disk is read-only text, flat, one `README.txt` and one `log-NN.txt` for every log of the carrier's kind that the world's archive has decoded, in story order (`log-01.txt` first), each file the log's title, a blank line and its text. A log shows once a Monolith has decoded it, so the disk never says more than the Codex's Journal does. The README names the carrier and how many of its kind's logs are decoded (`Logs decoded: 2 of 5.`); a core with no kind says it carries no logs. The files are as the archive stood when the disk went into the drive: take it out and put it back to read a log decoded since.
+
+**Old programs (item 11).** After the logs come the Lua programs the earlier AIs left, each saved with one of the kind's logs and shown once that log is decoded, as `<name>.lua`; the README counts them (`Programs saved: 1 of 1.`) and says so only for a kind that has some. A program is plain Lua with its author's comments: read it, copy it to a computer (`copy <path>/shelter.lua shelter`) and run it. Programs found so far:
+
+| Kind and log | Program | What it does |
+|---|---|---|
+| ship, 4 "The Rain" | `shelter [weather ...]` | Shuts every Hull Door, Hull Hatch, Sliding Hatch and Iris Hatch on the computer's wired network when a Sky Sensor reports weather on its way (any, or only the weather named, such as `ion_storm`), and opens again only the doors it shut when the weather ends. It reads the weather already on when it starts, and leaves a door that redstone holds. It needs a wired modem on the computer, the sensor and each door |
+
+A datapack adds one with a file at `data/<namespace>/found_scripts/<kind namespace>/<kind path>/<log order>/<name>.lua` (`extension-points.md`).
 
 ```lua
 local path = disk.getMountPath("right")

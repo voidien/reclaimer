@@ -73,7 +73,9 @@ public final class ClampsReadout {
                 .append(number(row.distance())).append(" blocks away, ").append(row.powered() ? "powered" : "unpowered")
                 .append(", face ").append(row.faceClear() ? "clear" : "taken").append(": ");
         if (row.holds() == null) {
-            return text.append("empty (").append(words(row.status())).append(")").toString();
+            // A kept rock is no docked vessel: the clamp holds it by a joint, as a ship of its own.
+            return row.status() == Status.KEPT ? text.append(words(row.status())).toString()
+                    : text.append("empty (").append(words(row.status())).append(")").toString();
         }
         text.append("holds ").append(row.holds().isBlank() ? "an unnamed vessel" : "\"" + row.holds() + "\"").append(", ")
                 .append(row.held()).append(row.held() == 1 ? " block" : " blocks");
@@ -94,6 +96,8 @@ public final class ClampsReadout {
             case MISALIGNED -> "turned a ship away: not lined up";
             case BLOCKED -> "turned a ship away: its face or a landing cell is taken";
             case DOCKED -> "docked";
+            case KEPT -> "keeps a rock as a ship, held by a joint";
+            case LOST -> "lost the rock it kept: it drifted off while not loaded";
             case RELEASED -> "let its ship go";
             case EMPTY -> "nothing held to let go";
             case FAILED -> "failed";

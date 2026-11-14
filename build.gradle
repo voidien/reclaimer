@@ -240,6 +240,9 @@ dependencies {
     createJar "maven.modrinth:sable:${sable_version}"
     // Aeronautics' nested jars too: "Simulated" holds the only disassembly and ship-to-ship block moves (the Station Core).
     createJar "maven.modrinth:create-aeronautics:${aeronautics_version}"
+    // CC: Tweaked's Lua VM (Cobalt, with its jzlib) is nested in its jar the same way: unit tests run the Lua programs we ship on it
+    // (compat/cc/LuaRun), so extractCreateLibs unpacks them too and only the test runtime gets them (below).
+    createJar "cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cctweaked_version}"
     compileOnly fileTree(layout.buildDirectory.dir('create-libs')) {
         builtBy 'extractCreateLibs'
         include '*.jar'
@@ -256,6 +259,10 @@ dependencies {
     localRuntime "maven.modrinth:create-aeronautics:${aeronautics_version}"
     // The unit-test runtime only sees implementation/testRuntimeOnly, and loading our mod needs its required mods.
     testRuntimeOnly "maven.modrinth:sable:${sable_version}"
+    testRuntimeOnly fileTree(layout.buildDirectory.dir('create-libs')) {
+        builtBy 'extractCreateLibs'
+        include 'cobalt-*.jar', 'jzlib-*.jar'
+    }
     testRuntimeOnly "maven.modrinth:create-aeronautics:${aeronautics_version}"
 
     // Required Create addons (runtime only, like Aeronautics; compile-only where our code reaches into one).

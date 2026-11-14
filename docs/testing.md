@@ -4,6 +4,7 @@ The rules are in `CLAUDE.md`, "Testing". GameTests, their harness and their trap
 
 ## Unit tests
 - **Unit tests** (`src/test/java`, JUnit 5 through MDG's `unitTest`, game classes on the classpath).
+- **Lua we ship runs in a unit test (2026-11-13):** `compat/cc/LuaRun` runs a program on CC: Tweaked's own Lua VM (Cobalt, which `build.gradle` unpacks from CC's jar for the test runtime only), and `LuaProgramsTest` runs `survey`, `vessels` and `dock` with stand-in peripherals and checks what they print; it also compiles every `.lua` under `data/` and `gametest_pack/`. Only the standard Lua libraries are there, so a test's prelude supplies `peripheral.find`, `os.pullEventRaw`, `term` and the like (see `LuaProgramsTest`); CC's VM rounds a tie up (`%.1f` of `1.25` is `1.3`), not as the desktop Lua does, so check a format on it, not on `lua5.1`. A new shipped program gets a run test here, and a fault (a changed format, a renamed key) to see it fail.
 - **`./gradlew fastTest`** runs the unit tests that do not need the game in about 5 s, for the inner loop. `./gradlew test` (in `build` and on CI) stays the full run; one test costs 20 s there because the game boots. A test that needs the game goes on the exclude list in `build.gradle`.
 
 ## CI
