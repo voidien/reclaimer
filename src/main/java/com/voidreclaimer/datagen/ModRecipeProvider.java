@@ -245,6 +245,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(), voidAlloy(1)), null);
         output.accept(VoidReclaimer.id("replicator/relic_scanner"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.RELIC_SCANNER.get())), DustCost.of(120, 120, 60, 120), 180 * 20,
                 ReplicatorCategories.MODULES, Milestones.EXPANSION, Optional.empty(), Optional.empty(), voidAlloy(4)), null);
+        output.accept(VoidReclaimer.id("replicator/gravimeter"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.GRAVIMETER.get())), DustCost.of(80, 100, 40, 80), 150 * 20,
+                ReplicatorCategories.MODULES, Milestones.STARSHIP, Optional.empty(), Optional.empty(), voidAlloy(2)), null);
         replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "deflector", ModItems.DEFLECTOR.get(), 1, DustCost.of(60, 40, 30, 40), Take.none().cells(1), 120, parts, Milestones.EXPANSION);
         replicator(output, "gyro_stabiliser", ModItems.GYRO_STABILISER.get(), 1, DustCost.of(80, 60, 40, 60), Take.none().motors(2).circuits(1), 150, parts, Milestones.STARSHIP);
