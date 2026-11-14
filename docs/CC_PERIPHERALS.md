@@ -278,7 +278,7 @@ What sneak-use and redstone do.
 | `isHolding()` | whether the tug holds a rock |
 | `isHeldFast()` | whether the held rock is held fast now: `false` while the rock is not loaded, until the tug holds it again |
 | `getHeldBlocks()` | how many blocks the held rock had when grabbed, or `0` |
-| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `empty`, `lost`, `failed` |
+| `getStatus()` | what the tug last did or found: `idle`, `not_on_ship`, `no_rock`, `too_big`, `refused` (a listener of `RockTowEvent.Grab` kept it from taking the rock), `holding`, `released`, `anchored` (a Docking Clamp took the held rock into its station, so the tug let it go), `empty`, `lost`, `failed` |
 | `grab()` | grabs the rock touching the tug's face, up to `asteroids.tugMostBlocks` blocks; returns the status |
 | `release()` | lets the held rock go, drifting as it was; returns the status |
 
@@ -296,9 +296,11 @@ What sneak-use and redstone do.
 |---|---|
 | `isDocked()` | whether a ship is docked |
 | `getDockedName()` | the docked ship's name, or `""` |
-| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `released`, `empty`, `failed` |
-| `dock()` | docks the ship touching the clamp's face; returns the status |
-| `release()` | lets the docked ship go; returns the status |
+| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `no_visitor`, `misaligned`, `blocked`, `docked`, `kept` (a rock kept a ship), `released`, `empty`, `lost` (a kept rock drifted off while not loaded), `failed` |
+| `dock()` | docks the ship touching the clamp's face, or keeps a rock there a ship when `getKeepRocks()`; returns the status |
+| `release()` | lets the docked ship, or the kept rock, go; returns the status |
+| `getKeepRocks()`, `setKeepRocks(keep)` | whether a loose rock at the face (one a tug towed or let go, or a piece that broke off) is kept a ship, held fast as it lies at any angle, rather than docked as blocks; a vessel docks as blocks either way. Off at first, saved; a use with an empty hand changes it too. A change is for the next rock |
+| `getKeptBlocks()` | how many blocks the rock kept a ship has, or 0. A kept rock is not docked: `isDocked()` is false and no `vr_docked` is told |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the clamp (see "Events" at the top) |
 
 Events, after `listen()`:

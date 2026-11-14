@@ -8,13 +8,20 @@ import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.create.HoloDisplaySetup;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
+import com.voidreclaimer.dyson.Dyson;
+import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.weather.SpaceWeatherTicker;
+import com.voidreclaimer.weather.WeatherState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -26,6 +33,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class DisplaySourceGameTests {
+    private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
+
     private DisplaySourceGameTests() {}
 
     /** A Display Link above {@code source} that writes to {@code projector}, offering what Create offers for that block. */
@@ -86,6 +95,53 @@ public final class DisplaySourceGameTests {
             helper.assertTrue(reading.size() == 1 && reading.get(0).getContents() instanceof TranslatableContents key
                     && key.getKey().equals("void_reclaimer.display_source.device.none"), "no reading: " + reading);
             helper.assertTrue(HoloDisplaySetup.DEVICE.get().getPassiveRefreshTicks() == 20, "the readout does not refresh once a second");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A Sky Sensor offers the Sky readout to a Display Link (and not the Device readout), and what the link sends follows the sky: the cloud
+     * line, the weather line through calm, the warning and the storm itself, and the Dyson tier line as the sphere grows.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "display_sky")
+    public static void aSkyReadoutGoesToADisplayLink(GameTestHelper helper) {
+        BlockPos sensor = new BlockPos(522_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, sensor, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            DysonSphereData savedSphere = DysonSphereData.of(level);
+            level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+            try {
+                BlockPos projectorAt = sensor.east(3);
+                HoloProjectorBlockEntity projector = HoloGameTests.place(level, projectorAt);
+                level.setBlock(sensor, ModBlocks.SKY_SENSOR.get().defaultBlockState(), 3);
+                helper.assertTrue(DisplaySource.getAll(level, sensor).contains(HoloDisplaySetup.SKY.get()),
+                        "a Sky Sensor does not offer the Sky readout to a Display Link: " + DisplaySource.getAll(level, sensor));
+                DisplayLinkBlockEntity link = linkAbove(level, sensor, projectorAt);
+                link.activeSource = HoloDisplaySetup.SKY.get();
+                link.updateGatheredData();
+                helper.assertTrue(projector.display().text(0).equals("Clear space") || projector.display().text(0).startsWith("Cloud "),
+                        "cloud line: " + projector.display().texts());
+                helper.assertTrue(projector.display().text(1).equals("Weather calm"), "calm line: " + projector.display().texts());
+
+                helper.assertTrue(SpaceWeatherTicker.start(level, STORM), "no such weather");
+                link.updateGatheredData();
+                helper.assertTrue(projector.display().text(1).equals("Weather test_storm in 2 s"), "warning line: " + projector.display().texts());
+                SpaceWeatherTicker.second(level);
+                SpaceWeatherTicker.second(level);
+                link.updateGatheredData();
+                helper.assertTrue(projector.display().text(1).startsWith("Weather test_storm ") && projector.display().text(1).endsWith(" s left"),
+                        "storm line: " + projector.display().texts());
+
+                Dyson.set(level.getServer(), savedSphere.withSatellites(123).withTrusses(4));
+                link.updateGatheredData();
+                helper.assertTrue(projector.display().text(2).equals("Dyson tier 2"), "tier line: " + projector.display().texts());
+                helper.assertTrue(HoloDisplaySetup.SKY.get().getPassiveRefreshTicks() == 20, "the readout does not refresh once a second");
+            } finally {
+                SpaceWeatherTicker.stop(level);
+                Dyson.set(level.getServer(), savedSphere);
+                level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+                level.setBlock(sensor, Blocks.AIR.defaultBlockState(), 3);
+            }
             helper.succeed();
         });
     }

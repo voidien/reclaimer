@@ -2,12 +2,15 @@ package com.voidreclaimer.station;
 
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
+import com.voidreclaimer.asteroid.RockJoints;
+import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.HelmSeats;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -56,12 +59,24 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     private static final Set<DockingClampBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** What the clamp last did or found, for the peripheral. */
-    public enum Status { IDLE, NOT_ON_SHIP, NO_VISITOR, MISALIGNED, BLOCKED, DOCKED, RELEASED, EMPTY, FAILED }
+    public enum Status { IDLE, NOT_ON_SHIP, NO_VISITOR, MISALIGNED, BLOCKED, DOCKED, KEPT, RELEASED, EMPTY, LOST, FAILED }
 
     private final List<BlockPos> docked = new ArrayList<>();
     private String dockedName = "";
     private CompoundTag dockedData = new CompoundTag();
     private boolean dockedByPower;
+    /**
+     * Whether a loose rock at the face is kept a ship, held by a joint as it lies, rather than docked as blocks (the owner's answer on the
+     * tug: "a clamp chooses whether it locks as blocks or stays a ship"). Only rocks: a vessel docks as blocks either way.
+     */
+    private boolean keepRocks;
+    /** The rock kept a ship, or null, and how many blocks it had. */
+    @Nullable
+    private UUID keptRock;
+    private int keptBlocks;
+    /** The joint that holds the kept rock while both are loaded; made again from where they are after a load. Not saved. */
+    @Nullable
+    private PhysicsConstraintHandle rockJoint;
     private Status status = Status.IDLE;
     /** The ship this clamp last turned away, when and why; not saved, as it only lasts {@link #REFUSAL_TICKS}. */
     @Nullable
@@ -76,8 +91,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
      * What the goggles say of a clamp: the vessel it holds, how many blocks and how it lets go; or, holding none, why. The client only hears
      * them from the server, in the block's update tag.
      */
-    record Goggles(boolean onStation, int held, String name, boolean byPower, Status status) {
-        static final Goggles NONE = new Goggles(false, 0, "", false, Status.IDLE);
+    record Goggles(boolean onStation, int held, String name, boolean byPower, Status status, boolean keepRocks, int kept) {
+        static final Goggles NONE = new Goggles(false, 0, "", false, Status.IDLE, false, 0);
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
@@ -86,6 +101,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             tag.putString("name", name);
             tag.putBoolean("by_power", byPower);
             tag.putString("status", status.name());
+            tag.putBoolean("keep_rocks", keepRocks);
+            tag.putInt("kept", kept);
             return tag;
         }
 
@@ -96,11 +113,15 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             } catch (IllegalArgumentException unknown) {
                 status = Status.IDLE;
             }
-            return new Goggles(tag.getBoolean("on_station"), tag.getInt("held"), tag.getString("name"), tag.getBoolean("by_power"), status);
+            return new Goggles(tag.getBoolean("on_station"), tag.getInt("held"), tag.getString("name"), tag.getBoolean("by_power"), status,
+                    tag.getBoolean("keep_rocks"), tag.getInt("kept"));
         }
 
         void lines(List<net.minecraft.network.chat.Component> lines) {
-            if (held > 0) {
+            if (kept > 0) {
+                say(lines, net.minecraft.ChatFormatting.AQUA, "clamp.keeping_rock", kept);
+                say(lines, net.minecraft.ChatFormatting.GRAY, byPower ? "clamp.lets_go_unpowered" : "clamp.lets_go_on_use");
+            } else if (held > 0) {
                 if (name.isBlank()) {
                     say(lines, net.minecraft.ChatFormatting.AQUA, "clamp.holding_unnamed", held);
                 } else {
@@ -115,8 +136,12 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
                     case MISALIGNED -> say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.misaligned");
                     case BLOCKED -> say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.blocked");
                     case FAILED -> say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.failed");
+                    case LOST -> say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.lost");
                     default -> say(lines, net.minecraft.ChatFormatting.GRAY, "clamp.empty");
                 }
+            }
+            if (keepRocks && onStation) {
+                say(lines, net.minecraft.ChatFormatting.GRAY, "clamp.keeps_rocks");
             }
         }
 
@@ -156,6 +181,40 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return status;
     }
 
+    /** Whether the clamp holds anything: a docked vessel's blocks, or a rock kept a ship. */
+    public boolean isHolding() {
+        return isDocked() || keptRock != null;
+    }
+
+    /** Whether a loose rock at the face is kept a ship (held by a joint, at any angle) rather than docked as blocks. Off at first. */
+    public boolean keepsRocks() {
+        return keepRocks;
+    }
+
+    /** Sets {@link #keepsRocks()}: for the next rock; one kept now stays kept until let go. */
+    public void setKeepRocks(boolean keep) {
+        if (keepRocks != keep) {
+            keepRocks = keep;
+            setChanged();
+        }
+    }
+
+    /** The rock kept a ship, or null. */
+    @Nullable
+    public UUID keptRock() {
+        return keptRock;
+    }
+
+    /** How many blocks the kept rock had when the clamp took it; 0 when none is kept. */
+    public int keptBlocks() {
+        return keptBlocks;
+    }
+
+    /** Whether the joint holds the kept rock now: false while either is not loaded. */
+    public boolean rockJointHolds() {
+        return RockJoints.holds(rockJoint);
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
@@ -171,6 +230,14 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (level instanceof ServerLevel) {
             LOADED.add(this);
         }
+    }
+
+    /** The clamp is going, unloaded or broken: a kept rock's joint goes with it, and is made again when it loads. */
+    @Override
+    public void setRemoved() {
+        RockJoints.drop(rockJoint);
+        rockJoint = null;
+        super.setRemoved();
     }
 
     /** The clamps loaded in {@code level}, dropping any removed since. */
@@ -212,13 +279,17 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             return;
         }
         boolean powered = level.hasNeighborSignal(pos);
-        if (clamp.isDocked()) {
+        if (clamp.isHolding()) {
             if (!powered && clamp.dockedByPower) {
                 clamp.release();
+            } else if (clamp.keptRock != null && !clamp.rockJointHolds()) {
+                clamp.keepAgain(server);
             }
         } else if (powered) {
-            if (clamp.dock() == Status.DOCKED) {
+            Status took = clamp.dock();
+            if (took == Status.DOCKED || took == Status.KEPT) {
                 clamp.dockedByPower = true;
+                clamp.setChanged();
             }
         }
         if (level.getGameTime() % 20 == 0) {
@@ -237,6 +308,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         if (isDocked()) {
             return set(Status.DOCKED);
+        }
+        if (keptRock != null) {
+            return set(Status.KEPT);
         }
         ServerSubLevel station = Ships.shipAt(server, worldPosition);
         if (station == null) {
@@ -264,6 +338,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         if (visitor == null) {
             return set(Status.NO_VISITOR);
+        }
+        if (keepRocks && RockJoints.isRock(visitor)) {
+            return keep(server, station, visitor);
         }
         Quaterniond relative = new Quaterniond(station.logicalPose().orientation()).conjugate().mul(new Quaterniond(visitor.logicalPose().orientation()));
         if (!StationMath.isLevel(relative, ALIGN_DEGREES) || StationMath.yawResidualDegrees(relative) > ALIGN_DEGREES) {
@@ -300,10 +377,65 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return Status.DOCKED;
     }
 
-    /** Lets the docked ship go: its blocks become their own ship again, moving as the station moves. */
+    /**
+     * Keeps {@code rock} a ship, held to the station by a joint as it lies, at any angle; every tug holding it lets go, since it is anchored
+     * at a base now ({@link TowedRocks#anchored}), and it can be mined.
+     */
+    private Status keep(ServerLevel server, ServerSubLevel station, ServerSubLevel rock) {
+        PhysicsConstraintHandle joint = RockJoints.join(server, station, front(), rock);
+        if (joint == null) {
+            return set(Status.FAILED);
+        }
+        rockJoint = joint;
+        keptRock = rock.getUniqueId();
+        keptBlocks = StationAssembly.blocksOf(server, rock).size();
+        dockedByPower = false;
+        setChanged();
+        set(Status.KEPT);
+        TowedRocks.anchored(server, keptRock);
+        return Status.KEPT;
+    }
+
+    /**
+     * After a load, or once the rock's chunk is back: holds the kept rock again where it is, if it still touches the face. One that drifted
+     * off while one of them was not loaded is lost.
+     */
+    private void keepAgain(ServerLevel server) {
+        ServerSubLevel station = Ships.shipAt(server, worldPosition);
+        if (station == null || keptRock == null) {
+            return;
+        }
+        if (!(SubLevelContainer.getContainer(server).getSubLevel(keptRock) instanceof ServerSubLevel rock) || rock.isRemoved()) {
+            // Not loaded yet, or gone; a rock that is gone for good is let go by hand.
+            return;
+        }
+        Vec3 point = station.logicalPose().transformPosition(Vec3.atCenterOf(front()));
+        if (RockJoints.rockAt(server, station, point) != rock) {
+            forgetRock();
+            set(Status.LOST);
+            return;
+        }
+        rockJoint = RockJoints.join(server, station, front(), rock);
+    }
+
+    /** Drops the kept rock's joint and forgets it: the rock stays a ship, moving as it was. */
+    private void forgetRock() {
+        RockJoints.drop(rockJoint);
+        rockJoint = null;
+        keptRock = null;
+        keptBlocks = 0;
+        dockedByPower = false;
+        setChanged();
+    }
+
+    /** Lets the docked ship go: its blocks become their own ship again, moving as the station moves. A kept rock is let go as it is. */
     public Status release() {
         if (!(level instanceof ServerLevel server)) {
             return set(Status.FAILED);
+        }
+        if (keptRock != null) {
+            forgetRock();
+            return set(Status.RELEASED);
         }
         if (!isDocked()) {
             return set(Status.EMPTY);
@@ -321,6 +453,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
      * is breaking the clamp.
      */
     void releaseAsItGoes(ServerLevel server) {
+        if (keptRock != null) {
+            forgetRock();
+        }
         if (!isDocked()) {
             return;
         }
@@ -392,7 +527,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (!(level instanceof ServerLevel server)) {
             return seen;
         }
-        return new Goggles(Ships.shipAt(server, worldPosition) != null, docked.size(), dockedName, dockedByPower, status);
+        return new Goggles(Ships.shipAt(server, worldPosition) != null, docked.size(), dockedName, dockedByPower, status, keepRocks, keptBlocks);
     }
 
     /** The client gets what the goggles show, not the docked blocks or the vessel's data. */
@@ -418,6 +553,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         dockedName = tag.getString("docked_name");
         dockedData = tag.getCompound("docked_data");
         dockedByPower = tag.getBoolean("docked_by_power");
+        keepRocks = tag.getBoolean("keep_rocks");
+        keptRock = tag.hasUUID("kept_rock") ? tag.getUUID("kept_rock") : null;
+        keptBlocks = keptRock == null ? 0 : tag.getInt("kept_blocks");
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
         }
@@ -434,6 +572,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         tag.putString("docked_name", dockedName);
         tag.put("docked_data", dockedData);
         tag.putBoolean("docked_by_power", dockedByPower);
+        tag.putBoolean("keep_rocks", keepRocks);
+        if (keptRock != null) {
+            tag.putUUID("kept_rock", keptRock);
+            tag.putInt("kept_blocks", keptBlocks);
+        }
     }
 
     @Nullable

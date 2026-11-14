@@ -99,7 +99,7 @@ public record DockingApproach(String station, double distance, double closing, d
         DockingClampBlockEntity best = null;
         double bestDistance = range;
         for (DockingClampBlockEntity clamp : DockingClampBlockEntity.loaded(level)) {
-            if (clamp.isDocked()) {
+            if (clamp.isHolding()) {
                 continue;
             }
             ServerSubLevel station = Ships.shipAt(level, clamp.getBlockPos());

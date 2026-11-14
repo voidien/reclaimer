@@ -93,14 +93,28 @@ public class DockingClampBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp)) {
+        if (!(level.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp)) {
             return InteractionResult.PASS;
+        }
+        if (!player.isShiftKeyDown()) {
+            // With an empty hand only: this is also called for a hand holding a block, and placing one against the clamp must still work.
+            if (!player.getMainHandItem().isEmpty()) {
+                return InteractionResult.PASS;
+            }
+            if (level.isClientSide()) {
+                return InteractionResult.SUCCESS;
+            }
+            clamp.setKeepRocks(!clamp.keepsRocks());
+            player.displayClientMessage(Component.translatable(clamp.keepsRocks() ? "message.void_reclaimer.clamp.keeps_rocks" : "message.void_reclaimer.clamp.docks_rocks")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return InteractionResult.CONSUME;
         }
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        DockingClampBlockEntity.Status status = clamp.isDocked() ? clamp.release() : clamp.dock();
-        boolean good = status == DockingClampBlockEntity.Status.DOCKED || status == DockingClampBlockEntity.Status.RELEASED;
+        DockingClampBlockEntity.Status status = clamp.isHolding() ? clamp.release() : clamp.dock();
+        boolean good = status == DockingClampBlockEntity.Status.DOCKED || status == DockingClampBlockEntity.Status.KEPT
+                || status == DockingClampBlockEntity.Status.RELEASED;
         player.displayClientMessage(Component.translatable("message.void_reclaimer.clamp." + status.name().toLowerCase(java.util.Locale.ROOT))
                 .withStyle(good ? ChatFormatting.AQUA : ChatFormatting.RED), true);
         return InteractionResult.CONSUME;

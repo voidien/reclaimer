@@ -1,17 +1,12 @@
 package com.voidreclaimer.compat.cc;
 
-import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.registry.ModBlocks;
-import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.weather.SpaceWeatherTicker;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Sky Sensor (CC: Tweaked): a plain block with no block entity and no power, so it is attached through CC's block capability like the
@@ -34,9 +29,7 @@ public final class SkySensorPeripheral extends SpawnTravelPeripherals.AtBlock {
      */
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getCloud() {
-        Vec3 at = Ships.worldCentre(level, pos);
-        DustField field = at == null ? null : DustField.of(level);
-        return SkyReadings.cloud(field == null ? DustField.Sample.NONE : field.sample(at));
+        return SkyReadings.cloud(SkyReadings.sampleAt(level, pos));
     }
 
     /**
@@ -45,7 +38,7 @@ public final class SkySensorPeripheral extends SpawnTravelPeripherals.AtBlock {
      */
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getWeather() {
-        return SkyReadings.weather(level instanceof ServerLevel server ? SpaceWeatherTicker.of(server) : com.voidreclaimer.weather.WeatherState.NONE);
+        return SkyReadings.weather(SkyReadings.weatherOf(level));
     }
 
     /** The Dyson Sphere: {@code satellites}, {@code trusses}, {@code shellTotal}, {@code tier}, {@code shellProgress} and {@code sunlight}. */

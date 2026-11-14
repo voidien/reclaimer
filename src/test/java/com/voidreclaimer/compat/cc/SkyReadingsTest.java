@@ -9,6 +9,7 @@ import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.weather.WeatherState;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
@@ -69,6 +70,25 @@ class SkyReadingsTest {
         // The ticker clears it a second later; until then neither warning nor active holds.
         Map<String, Object> out = SkyReadings.weather(new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 0, 0.75f, -1));
         assertEquals(SkyReadings.CALM, out.get("state"));
+    }
+
+    @Test
+    void aDisplayLinkReadsTheCloudTheWeatherAndTheTier() {
+        DysonSphereData data = DysonSphereData.createDefault().withSatellites(60);
+        WeatherState storm = new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 120, 0.75f, -1);
+        assertEquals(List.of("Cloud silicate 42%", "Weather ion_storm 120 s left", "Dyson tier " + data.tier()),
+                SkyReadings.lines(new DustField.Sample(CLOUD, 0.42), storm, data));
+        WeatherState warning = new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 45, 120, 0.5f, -1);
+        assertEquals("Weather ion_storm in 45 s", SkyReadings.lines(DustField.Sample.NONE, warning, data).get(1));
+    }
+
+    @Test
+    void aDisplayLinkInAClearCalmSkySaysSo() {
+        DysonSphereData data = DysonSphereData.createDefault();
+        assertEquals(List.of("Clear space", "Weather calm", "Dyson tier " + data.tier()),
+                SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, data));
+        // A cloud at zero density (its very edge) is clear space, as it is to the computer.
+        assertEquals("Clear space", SkyReadings.lines(new DustField.Sample(CLOUD, 0.0), WeatherState.NONE, data).get(0));
     }
 
     @Test
