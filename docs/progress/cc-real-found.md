@@ -1,0 +1,11 @@
+## Real computers run the found scripts `advisory` and `roll-call` (2026-11-13)
+The real-computer GameTest (`CCRealComputerGameTests`, `docs/progress/cc-real-computer.md`) now also runs two of the old scripts found on data cores, as shipped, with real peripherals.
+
+- **`aRealComputerRunsRollCallBesideARealRelay`:** the shipped `roll-call.lua` is copied from the data packs into a real computer's folder and run beside a real Relay (no power). The roll names the Relay (the name the computer knows it by, the first eight characters of its id), says it is dark with `0 of N FE`, counts `0 of 1 answer.` and starts listening; the computer stops it after four seconds. It covers `peripheral.getNames`/`getType`/`wrap`, `getRelayId`, `isOnline`, `getRange`, `isShielded`, `getEnergy`, `getEnergyCapacity` and `listen` as CC itself runs them.
+- **`aRealComputerRunsAdvisoryBesideARealEnergyStore`:** the shipped `advisory.lua` with an interval of one second beside the same Relay, which CC offers as `energy_storage` through its Forge Energy capability: it counts one store, prints the reading and then says it is steady, twice. This also shows CC's `energy_storage` type reaches our block through a real `peripheral.find`.
+- The harness learned two things: `startComputer` can copy a found script (a path under `found_scripts/` of ours, read from the data packs as the archive reads it) into the computer's folder, and `startup` can stop a program after a few seconds with `parallel.waitForAny`.
+- Not done: `shelter` (it needs a Sky Sensor, doors and a weather to start, each its own set-up) and the disk path with a real drive (that is `CCDataDiskGameTests`).
+- **Fault checks:** 5 of 5 caught with `tools/fault.py`, each in the shipped script text the real computer runs: `roll-call.lua` `dark` to `dim`, `:sub(1, 8)` to `:sub(1, 7)` and `relay.isOnline()` to `not relay.isOnline()`; `advisory.lua` `steady` to `unchanged` and `energy_storage` to `energy_store`.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **The script is copied, not read from a disk.** The path from a data core through a real disk drive to a computer's `disk/` folder is a second set-up (a drive, a core, the archive's state); `CCDataDiskGameTests` already checks the disk's files, and these tests check the programs. The other way: one test that does both.
