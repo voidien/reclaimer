@@ -45,7 +45,7 @@ public final class BodyUplink {
     public static boolean has(LivingEntity body) {
         BodyData data = Bodies.data(body);
         return data.modules().entrySet().stream().anyMatch(entry -> entry.getValue().is(ModTags.UPLINK_MODULES)
-                && Wear.efficiency(Wear.condition(data.section(entry.getKey().socket()))) > 0f);
+                && Wear.effect(data, entry.getKey()) > 0f);
     }
 
     /**

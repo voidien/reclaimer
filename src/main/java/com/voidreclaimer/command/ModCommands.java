@@ -80,11 +80,18 @@ public final class ModCommands {
         return 1;
     }
 
-    /** Sets every section on a body to a condition, 1 new and 0 spent, to look at wear without waiting for it. */
-    private static int wear(CommandSourceStack source, ServerPlayer player, float condition) {
+    /** Sets every section and every module on a body (or only one kind) to a condition, 1 new and 0 spent, to look at wear without waiting for it. */
+    private static int wear(CommandSourceStack source, ServerPlayer player, float condition, boolean sections, boolean modules) {
         com.voidreclaimer.body.BodyData body = com.voidreclaimer.body.Bodies.data(player);
-        for (String socket : java.util.List.copyOf(body.sections().keySet())) {
-            body = body.withSection(socket, com.voidreclaimer.body.Wear.withCondition(body.section(socket), condition));
+        if (sections) {
+            for (String socket : java.util.List.copyOf(body.sections().keySet())) {
+                body = body.withSection(socket, com.voidreclaimer.body.Wear.withCondition(body.section(socket), condition));
+            }
+        }
+        if (modules) {
+            for (var mount : java.util.List.copyOf(body.modules().keySet())) {
+                body = body.withModule(mount, com.voidreclaimer.body.Wear.withCondition(body.module(mount), condition));
+            }
         }
         com.voidreclaimer.body.Bodies.store(player, body);
         return 1;
@@ -546,7 +553,11 @@ public final class ModCommands {
                 .then(Commands.literal("wear")
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("condition", FloatArgumentType.floatArg(0f, 1f))
-                                        .executes(ctx -> wear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), FloatArgumentType.getFloat(ctx, "condition"))))))
+                                        .executes(ctx -> wear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), FloatArgumentType.getFloat(ctx, "condition"), true, true))
+                                        .then(Commands.literal("sections")
+                                                .executes(ctx -> wear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), FloatArgumentType.getFloat(ctx, "condition"), true, false)))
+                                        .then(Commands.literal("modules")
+                                                .executes(ctx -> wear(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), FloatArgumentType.getFloat(ctx, "condition"), false, true))))))
                 .then(Commands.literal("debug")
                         .then(Commands.literal("helm")
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))

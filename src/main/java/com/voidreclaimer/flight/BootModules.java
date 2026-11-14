@@ -25,7 +25,7 @@ public final class BootModules {
         ModuleStats.MagBoots best = null;
         for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
             ModuleStats module = Parts.module(entry.getValue());
-            if (module != null && module.magBoots().isPresent() && Wear.efficiency(Wear.condition(body.section(entry.getKey().socket()))) > 0f
+            if (module != null && module.magBoots().isPresent() && Wear.effect(body, entry.getKey()) > 0f
                     && (best == null || module.magBoots().get().energyFactor() < best.energyFactor())) {
                 best = module.magBoots().get();
             }

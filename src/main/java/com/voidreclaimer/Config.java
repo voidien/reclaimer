@@ -563,7 +563,7 @@ public final class Config {
                 .defineInRange("safeSpeed", 5.0, 0.0, 1000.0);
         CRASH_AT_TOP_SPEED = BUILDER.comment("The share of a body's health under its plating that a head-on hit at its top speed takes. It grows with the square of the speed over the one a body is harmed from (gforce.instantLimit). At 1 such a hit takes all of it, once wearsFirst has worn the body's sections to half.")
                 .defineInRange("atTopSpeed", 1.0, 0.0, 100.0);
-        CRASH_WEARS_FIRST = BUILDER.comment("Whether a crash wears a body's sections before it takes health, as G-force does: its frame first, then its other sections in a random order, each down to half its condition (gforce.wearPerHarm). Off, a crash takes health at once. A debris rock always takes health.")
+        CRASH_WEARS_FIRST = BUILDER.comment("Whether a crash wears a body's sections and modules before it takes health, as G-force does: its frame first, then its other sections and its modules in a random order, each down to half its condition (gforce.wearPerHarm). Off, a crash takes health at once. A debris rock always takes health.")
                 .define("wearsFirst", false);
         CRASH_BREAKS_BLOCKS = BUILDER.comment("Whether a big body breaks the blocks it hits, the weak ones first.").define("breaksBlocks", true);
         CRASH_MOST_BLOCKS = BUILDER.comment("The most blocks one hit can break.").defineInRange("mostBlocks", 32, 0, 1024);
@@ -571,7 +571,7 @@ public final class Config {
                 .defineInRange("morePast", 150.0, 1.0, 10_000.0);
         BUILDER.pop();
 
-        BUILDER.comment("G-force: what a body, a mob or a helper drone feels, read like an accelerometer (1 g is vanilla's gravity). It builds up and cools down like heat. Measured and shown by /void_reclaimer debug gforce. Over a limit it harms a player's body: its frame wears first, then its other sections in a random order each tick, each down to half its condition, then its health.").push("gforce");
+        BUILDER.comment("G-force: what a body, a mob or a helper drone feels, read like an accelerometer (1 g is vanilla's gravity). It builds up and cools down like heat. Measured and shown by /void_reclaimer debug gforce. Over a limit it harms a player's body: its frame wears first, then its other sections and its modules in a random order each tick, each down to half its condition, then its health.").push("gforce");
         GFORCE_HELD_LIMIT = BUILDER.comment("The load a body can hold, in g. The load follows the reading slowly (riseSeconds, fallSeconds), so a short burst stays under it.")
                 .defineInRange("heldLimit", 10.0, 0.0, 10_000.0);
         GFORCE_INSTANT_LIMIT = BUILDER.comment("The most a body can take at once, in one tick, in g. A crash counts the speed it lost as if spent over a twentieth of a tick, so 30 g is a hit at 2.4 blocks a second. A move or a crash over it harms a body, growing with the square of how far over it is, to crash.atTopSpeed at a stop from its top speed. At 0 a move never harms a body, and a crash harms it from crash.safeSpeed.")

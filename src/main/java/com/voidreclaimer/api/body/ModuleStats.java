@@ -265,7 +265,8 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
     }
 
     /**
-     * @param health adds to the body's health, like a section's, and fades with the wear of the section holding it
+     * @param health adds to the body's health, like a section's, and fades with its own wear times the wear of the section holding
+     *               it
      */
     public record Plating(float health) {
         public static final Codec<Plating> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -340,7 +341,7 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
     /**
      * Helps a body turn, as a section's own turn rate does.
      *
-     * @param turnRate  adds to the body's turn rate, and fades with the wear of the section holding it
+     * @param turnRate  adds to the body's turn rate, and fades with its own wear times the wear of the section holding it
      * @param rollSpeed degrees a second it adds to the roll of a body that turns freely (a Drone, a Mech), fading the same way; a big
      *                  body rolls as it turns, so there only the turn rate counts
      */

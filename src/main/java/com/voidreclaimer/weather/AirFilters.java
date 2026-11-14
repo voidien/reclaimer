@@ -49,7 +49,7 @@ public final class AirFilters {
         for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
             ModuleStats module = Parts.module(entry.getValue());
             if (module != null && module.airFilter().filter(filter -> filter.weather().contains(weather)).isPresent()
-                    && Wear.efficiency(Wear.condition(body.section(entry.getKey().socket()))) > 0f) {
+                    && Wear.effect(body, entry.getKey()) > 0f) {
                 return module.airFilter().get();
             }
         }
