@@ -77,6 +77,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     /** The joint that holds the kept rock while both are loaded; made again from where they are after a load. Not saved. */
     @Nullable
     private PhysicsConstraintHandle rockJoint;
+    /** Where the joint holds the kept rock, in the rock's plot ({@link RockJoints#anchorOn}): to know after a load that it still lies there. */
+    @Nullable
+    private Vec3 keptAnchor;
     private Status status = Status.IDLE;
     /** The ship this clamp last turned away, when and why; not saved, as it only lasts {@link #REFUSAL_TICKS}. */
     @Nullable
@@ -306,6 +309,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             }
         }
         if (level.getGameTime() % 20 == 0) {
+            if (clamp.isDocked()) {
+                clamp.forgetMinedCells(server);
+            }
             int now = com.voidreclaimer.machine.MachineGoggles.shown(clamp::addMachineLines);
             if (now != clamp.shown) {
                 clamp.shown = now;
@@ -400,6 +406,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             return set(Status.FAILED);
         }
         rockJoint = joint;
+        keptAnchor = RockJoints.anchorOn(station, front(), rock);
         keptRock = rock.getUniqueId();
         keptBlocks = StationAssembly.blocksOf(server, rock).size();
         dockedByPower = false;
@@ -423,13 +430,42 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             // Not loaded yet, or gone; a rock that is gone for good is let go by hand.
             return;
         }
-        Vec3 point = station.logicalPose().transformPosition(Vec3.atCenterOf(front()));
-        if (RockJoints.rockAt(server, station, point) != rock) {
+        if (!rockStillHere(station, rock)) {
             forgetRock();
             set(Status.LOST);
             return;
         }
         rockJoint = RockJoints.join(server, station, front(), rock);
+    }
+
+    /**
+     * Whether the kept {@code rock} still lies where this clamp held it, on {@code station}, to be joined again: by where the joint held it,
+     * not by the block it touched, which may have been mined since (the review of 2026-11-13).
+     */
+    public boolean rockStillHere(ServerSubLevel station, ServerSubLevel rock) {
+        return level instanceof ServerLevel server && RockJoints.stillAt(server, station, front(), rock, keptAnchor);
+    }
+
+    /**
+     * Forgets the docked cells that hold nothing now: a rock docked as blocks is the station's to mine, and a docked vessel's blocks can be
+     * broken. Once none is left the clamp is empty again, rather than docked for good, and it never makes a ship of what is built there later
+     * (the review of 2026-11-13). Only cells in the clamp's own ship's plot, where docked blocks land, whose chunks are loaded: a cell
+     * anywhere else is no block of this station, and is left as it was.
+     */
+    void forgetMinedCells(ServerLevel server) {
+        ServerSubLevel station = Ships.shipAt(server, worldPosition);
+        if (station == null) {
+            return;
+        }
+        if (docked.removeIf(cell -> server.isLoaded(cell) && Ships.shipAt(server, cell) == station && server.getBlockState(cell).isAir())) {
+            if (docked.isEmpty()) {
+                dockedName = "";
+                dockedData = new CompoundTag();
+                dockedByPower = false;
+                set(Status.EMPTY);
+            }
+            setChanged();
+        }
     }
 
     /** Drops the kept rock's joint and forgets it: the rock stays a ship, moving as it was. */
@@ -441,6 +477,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         keptRock = null;
         keptBlocks = 0;
+        keptAnchor = null;
         dockedByPower = false;
         setChanged();
     }
@@ -573,6 +610,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         keepRocks = tag.getBoolean("keep_rocks");
         keptRock = tag.hasUUID("kept_rock") ? tag.getUUID("kept_rock") : null;
         keptBlocks = keptRock == null ? 0 : tag.getInt("kept_blocks");
+        keptAnchor = keptRock == null ? null : RockJoints.loadAnchor(tag, "kept_anchor");
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
         }
@@ -593,6 +631,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (keptRock != null) {
             tag.putUUID("kept_rock", keptRock);
             tag.putInt("kept_blocks", keptBlocks);
+            RockJoints.saveAnchor(tag, "kept_anchor", keptAnchor);
         }
     }
 
