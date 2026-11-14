@@ -1584,7 +1584,8 @@ public class FabricatorGameTests {
 
     /**
      * Orders share a short queue fairly: with room for one job, each check starts from a different order, so the first in the list is not
-     * always the one that gets it; and a place stays free for a player when the queue is as short as two.
+     * always the one that gets it; and with room for both they fill it, no place being kept free for a computer (the owner's answer of
+     * 2026-11-14, "Let orders fill the queue").
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_stock_queue")
     public static void standingOrdersTakeTurnsForAShortQueue(GameTestHelper helper) {
@@ -1593,24 +1594,22 @@ public class FabricatorGameTests {
             var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 64));
             int was = Config.FABRICATOR_QUEUE.get();
             try {
-                Config.FABRICATOR_QUEUE.set(2);
+                Config.FABRICATOR_QUEUE.set(1);
                 fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 1000), 16);
                 fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("chest"), 1000), 16);
                 List<ResourceLocation> made = new ArrayList<>();
                 for (int round = 0; round < 4; round++) {
                     com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, round);
-                    helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of two, orders may fill one place: " + fabricator.jobs().size() + " in round " + round);
+                    helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of one, orders may fill its one place: " + fabricator.jobs().size() + " in round " + round);
                     made.add(fabricator.jobs().get(0).recipe());
                     emptyQueueAndOutput(fabricator);
                 }
                 helper.assertTrue(made.equals(List.of(vanilla("stick"), vanilla("chest"), vanilla("stick"), vanilla("chest"))), "each check should start from the next order: " + made);
+                Config.FABRICATOR_QUEUE.set(2);
                 com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
-                helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, vanilla("stick"), true) == Result.QUEUED && fabricator.jobs().size() == 2,
-                        "the place left free should take a computer's job: " + fabricator.jobs().size());
-                Config.FABRICATOR_QUEUE.set(1);
-                emptyQueueAndOutput(fabricator);
-                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
-                helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of one, there is no other place to keep: orders may use it: " + fabricator.jobs().size());
+                helper.assertTrue(fabricator.jobs().size() == 2, "with a queue of two, both orders get a place in one check: " + fabricator.jobs().size());
+                helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, vanilla("stick"), true) == Result.QUEUE_FULL,
+                        "no place is left free for a computer's job once orders fill the queue: " + fabricator.jobs().size());
             } finally {
                 Config.FABRICATOR_QUEUE.set(was);
             }
