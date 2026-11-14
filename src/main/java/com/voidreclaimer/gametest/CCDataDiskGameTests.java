@@ -211,4 +211,72 @@ public final class CCDataDiskGameTests {
             helper.succeed();
         });
     }
+
+    /** A kind only the GameTest pack knows: it has one program, saved with its second log, and no logs of its own. */
+    private static final ResourceLocation PROBE_KIND = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "probe");
+
+    /**
+     * CC track, item 11: an old program is saved on the disks of its kind with one of its logs and shows with that log, from the mod's own data
+     * ({@code shelter}, with The Rain) and from a datapack's (the GameTest pack's {@code probe}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_found_scripts")
+    public static void anOldProgramShowsOnTheDiskWithItsLog(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(522_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerLevel earth = level.getServer().getLevel(RuinedEarth.DIMENSION);
+            helper.assertTrue(earth != null, "no Ruined Earth to keep the archive on");
+            Archive before = earth.getData(ModAttachments.ARCHIVE);
+            Mounts computer = new Mounts();
+            IPeripheral drive = null;
+            try {
+                Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "disk_drive"));
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, block.defaultBlockState(), 3);
+                BlockEntity entity = level.getBlockEntity(pos);
+                helper.assertTrue(entity instanceof Container, "CC's disk drive is no container: " + entity);
+                drive = level.getCapability(PeripheralCapability.get(), pos, Direction.UP);
+                helper.assertTrue(drive != null, "the disk drive offers no peripheral");
+                drive.attach(computer);
+
+                // Three ship logs: The Rain, the fourth, is not decoded yet, so its program is not on the disk, but the README counts it.
+                earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
+                Mount early = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
+                helper.assertTrue(early != null && !early.exists("shelter.lua"), "the program is on the disk before its log: " + (early == null ? "no mount" : names(early)));
+                helper.assertTrue(read(early, "README.txt").contains("Programs saved: 0 of 1."), "the README reads: " + read(early, "README.txt"));
+
+                // The Rain decoded: the program comes with it, after the logs, and is the file the mod ships.
+                earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
+                Mount late = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
+                helper.assertTrue(late != null, "the drive gave no mount for the core");
+                List<String> files = names(late);
+                helper.assertTrue(files.equals(List.of("README.txt", "log-01.txt", "log-02.txt", "log-03.txt", "log-04.txt", "shelter.lua")), "the core's files are " + files);
+                String program = read(late, "shelter.lua");
+                helper.assertTrue(program.startsWith("-- shelter") && program.contains("peripheral.find(\"void_reclaimer:sky_sensor\")"), "shelter.lua reads: " + program);
+                helper.assertTrue(read(late, "README.txt").contains("Programs saved: 1 of 1."), "the README reads: " + read(late, "README.txt"));
+
+                // Another kind's disk has none of the ship's programs; a datapack's program shows on its own kind from its own log.
+                earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND).with(Relics.MIND));
+                Mount mind = insert((Container) entity, drive, computer, carrying(ModItems.DATA_SHARD.get(), Relics.MIND));
+                helper.assertTrue(mind != null && !mind.exists("shelter.lua"), "a mind disk holds the ship's program: " + (mind == null ? "no mount" : names(mind)));
+                earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(PROBE_KIND));
+                Mount one = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), PROBE_KIND));
+                helper.assertTrue(one != null && !one.exists("probe.lua"), "the pack's program shows with log 1 of its kind: " + (one == null ? "no mount" : names(one)));
+                earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(PROBE_KIND).with(PROBE_KIND));
+                Mount two = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), PROBE_KIND));
+                helper.assertTrue(two != null && two.exists("probe.lua") && read(two, "probe.lua").contains("print(\"probe\")"),
+                        "the pack's program is missing with log 2 of its kind: " + (two == null ? "no mount" : names(two)));
+                helper.assertTrue(read(two, "README.txt").contains("Programs saved: 1 of 1."), "the README reads: " + read(two, "README.txt"));
+            } catch (IOException e) {
+                helper.fail("the disk drive test broke: " + e);
+            } finally {
+                earth.setData(ModAttachments.ARCHIVE, before);
+                if (drive != null) {
+                    drive.detach(computer);
+                }
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+        });
+    }
 }

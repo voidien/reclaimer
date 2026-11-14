@@ -52,4 +52,39 @@ class ArchiveDiskTest {
         assertEquals("log-07.txt", ArchiveDisk.logName(7));
         assertEquals("log-123.txt", ArchiveDisk.logName(123));
     }
+
+    private static final List<ArchiveDisk.ScriptFile> ONE = List.of(new ArchiveDisk.ScriptFile("shelter.lua", "print('in')\n"));
+
+    @Test
+    void anOldProgramComesAfterTheLogs() {
+        Map<String, String> files = ArchiveDisk.files("Data Core", TWO, 5, ONE, 3);
+        assertEquals(List.of("README.txt", "log-01.txt", "log-02.txt", "shelter.lua"), List.copyOf(files.keySet()));
+        assertEquals("print('in')\n", files.get("shelter.lua"));
+    }
+
+    @Test
+    void theReadmeCountsThePrograms() {
+        String readme = ArchiveDisk.files("Data Core", TWO, 5, ONE, 3).get(ArchiveDisk.README);
+        assertTrue(readme.contains("Logs decoded: 2 of 5."), readme);
+        assertTrue(readme.contains("Programs saved: 1 of 3."), readme);
+    }
+
+    @Test
+    void aKindWithNoProgramsSaysNothingOfThem() {
+        assertFalse(ArchiveDisk.files("Data Core", TWO, 5).get(ArchiveDisk.README).contains("Programs"));
+        assertFalse(ArchiveDisk.files("Data Core", TWO, 5, List.of(), 0).get(ArchiveDisk.README).contains("Programs"));
+    }
+
+    @Test
+    void aKindWithOnlyProgramsStillSaysSo() {
+        String readme = ArchiveDisk.files("Data Core", List.of(), 0, List.of(), 2).get(ArchiveDisk.README);
+        assertTrue(readme.contains("no logs"), readme);
+        assertTrue(readme.contains("Programs saved: 0 of 2."), readme);
+    }
+
+    @Test
+    void aProgramThatSharesAFileNameWithALogKeepsTheLog() {
+        Map<String, String> files = ArchiveDisk.files("Data Core", TWO, 5, List.of(new ArchiveDisk.ScriptFile("log-01.txt", "x")), 1);
+        assertEquals("The Count\n\nFourteen thousand and six.\n", files.get("log-01.txt"));
+    }
 }
