@@ -24,7 +24,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class BlackHoleMarkLayer {
-    static final int COLOUR = 0xFFCE93D8;
+    /** The marks' lilac, shared by the Signal Map and the Probe Launcher's chart. */
+    public static final int COLOUR = 0xFFCE93D8;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     private static final int LABELLED = 3;

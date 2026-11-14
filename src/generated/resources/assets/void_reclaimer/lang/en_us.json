@@ -1987,6 +1987,7 @@
   "screen.void_reclaimer.probe.map.1": "Relay, dark: %s, %s",
   "screen.void_reclaimer.probe.map.2": "Your shell: %s, %s",
   "screen.void_reclaimer.probe.map.3": "Beacon: %s, %s",
+  "screen.void_reclaimer.probe.map.black_hole": "Black hole: %s, %s",
   "screen.void_reclaimer.probe.map.north": "N",
   "screen.void_reclaimer.probe.map.spot": "%s, %s",
   "screen.void_reclaimer.probe.no_casing": "Needs a casing",
