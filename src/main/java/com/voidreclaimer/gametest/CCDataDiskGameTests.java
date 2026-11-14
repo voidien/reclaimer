@@ -6,6 +6,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.Archive;
+import com.voidreclaimer.relic.FoundScripts;
 import com.voidreclaimer.relic.Relics;
 import dan200.computercraft.api.filesystem.Mount;
 import dan200.computercraft.api.filesystem.WritableMount;
@@ -240,11 +241,14 @@ public final class CCDataDiskGameTests {
                 helper.assertTrue(drive != null, "the disk drive offers no peripheral");
                 drive.attach(computer);
 
-                // Three ship logs: The Rain, the fourth, is not decoded yet, so its program is not on the disk, but the README counts it.
+                // Three ship logs: The Rain, the fourth, is not decoded yet, so its program is not on the disk, but the README counts it (and the
+                // ship kind's other programs, whatever their number: the README's total is what the data folder holds for the kind).
+                int shipPrograms = FoundScripts.of(FoundScripts.all(level.getServer().getResourceManager()), Relics.SHIP).size();
+                helper.assertTrue(shipPrograms >= 1, "the ship kind has no program in the data folder");
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
                 Mount early = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(early != null && !early.exists("shelter.lua"), "the program is on the disk before its log: " + (early == null ? "no mount" : names(early)));
-                helper.assertTrue(read(early, "README.txt").contains("Programs saved: 0 of 1."), "the README reads: " + read(early, "README.txt"));
+                helper.assertTrue(read(early, "README.txt").contains("Programs saved: 0 of " + shipPrograms + "."), "the README reads: " + read(early, "README.txt"));
 
                 // The Rain decoded: the program comes with it, after the logs, and is the file the mod ships.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
@@ -254,7 +258,7 @@ public final class CCDataDiskGameTests {
                 helper.assertTrue(files.equals(List.of("README.txt", "log-01.txt", "log-02.txt", "log-03.txt", "log-04.txt", "shelter.lua")), "the core's files are " + files);
                 String program = read(late, "shelter.lua");
                 helper.assertTrue(program.startsWith("-- shelter") && program.contains("peripheral.find(\"void_reclaimer:sky_sensor\")"), "shelter.lua reads: " + program);
-                helper.assertTrue(read(late, "README.txt").contains("Programs saved: 1 of 1."), "the README reads: " + read(late, "README.txt"));
+                helper.assertTrue(read(late, "README.txt").contains("Programs saved: 1 of " + shipPrograms + "."), "the README reads: " + read(late, "README.txt"));
 
                 // Another kind's disk has none of the ship's programs; a datapack's program shows on its own kind from its own log.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND).with(Relics.MIND));
