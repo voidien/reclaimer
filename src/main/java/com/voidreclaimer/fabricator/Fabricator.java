@@ -100,11 +100,25 @@ public final class Fabricator {
         return contents.canCraft(recipe, null);
     }
 
-    /** One kind of ingredient a recipe takes: how many it needs and how many usable items the body holds that it would take. */
-    public record Need(Ingredient ingredient, int needed, int held) {
-        /** How many more it needs than the body holds. */
+    /**
+     * One kind of ingredient a recipe takes: how many it needs, how many usable items the Fabricator can pay it from that it would take
+     * ({@code held}, the body's and the storage's together), and how many of those are in the storage ({@code inStorage}), for the screen
+     * to say "3 (+12 in storage)".
+     */
+    public record Need(Ingredient ingredient, int needed, int held, int inStorage) {
+        /** A count with none of it in the storage. */
+        public Need(Ingredient ingredient, int needed, int held) {
+            this(ingredient, needed, held, 0);
+        }
+
+        /** How many more it needs than there is to pay from. */
         public int missing() {
             return Math.max(0, needed - held);
+        }
+
+        /** How many of {@link #held} are the body's. */
+        public int inBody() {
+            return held - inStorage;
         }
     }
 
@@ -114,6 +128,11 @@ public final class Fabricator {
      * the recipe isn't; {@link #plan} decides.
      */
     public static List<Need> needs(List<ItemStack> inventory, CraftingRecipe recipe) {
+        return needs(inventory, 0, recipe);
+    }
+
+    /** {@link #needs}, counting apart what the first {@code storageSlots} stacks of {@code inventory} (the storage's, in {@link #slots}) hold. */
+    public static List<Need> needs(List<ItemStack> inventory, int storageSlots, CraftingRecipe recipe) {
         List<Ingredient> kinds = new ArrayList<>();
         List<Integer> counts = new ArrayList<>();
         for (Ingredient ingredient : recipe.getIngredients()) {
@@ -136,12 +155,15 @@ public final class Fabricator {
         List<Need> needs = new ArrayList<>();
         for (int i = 0; i < kinds.size(); i++) {
             int held = 0;
-            for (ItemStack stack : inventory) {
+            int stored = 0;
+            for (int slot = 0; slot < inventory.size(); slot++) {
+                ItemStack stack = inventory.get(slot);
                 if (usable(stack) && kinds.get(i).test(stack)) {
                     held += stack.getCount();
+                    stored += slot < storageSlots ? stack.getCount() : 0;
                 }
             }
-            needs.add(new Need(kinds.get(i), counts.get(i), held));
+            needs.add(new Need(kinds.get(i), counts.get(i), held, stored));
         }
         return needs;
     }
@@ -439,15 +461,23 @@ public final class Fabricator {
 
     /** What one of our recipes takes, input by input, and what usable items the body holds of each, for the screen. */
     public static List<Need> ownNeeds(List<ItemStack> inventory, FabricatingRecipe recipe) {
+        return ownNeeds(inventory, 0, recipe);
+    }
+
+    /** {@link #ownNeeds}, counting apart what the first {@code storageSlots} stacks of {@code inventory} (the storage's) hold. */
+    public static List<Need> ownNeeds(List<ItemStack> inventory, int storageSlots, FabricatingRecipe recipe) {
         List<Need> needs = new ArrayList<>();
         for (net.neoforged.neoforge.common.crafting.SizedIngredient input : recipe.inputs()) {
             int held = 0;
-            for (ItemStack stack : inventory) {
+            int stored = 0;
+            for (int slot = 0; slot < inventory.size(); slot++) {
+                ItemStack stack = inventory.get(slot);
                 if (usable(stack) && input.ingredient().test(stack)) {
                     held += stack.getCount();
+                    stored += slot < storageSlots ? stack.getCount() : 0;
                 }
             }
-            needs.add(new Need(input.ingredient(), input.count(), held));
+            needs.add(new Need(input.ingredient(), input.count(), held, stored));
         }
         return needs;
     }
