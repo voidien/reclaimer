@@ -386,12 +386,36 @@ public final class TestEventListeners {
     /** A black hole's edge leaves a tagged test player alone (BlackHoleCrossedEvent cancelled), and each crossing it is told of tags it with {@link #BLACK_HOLE_TOLD}. */
     public static final String NO_BLACK_HOLE = "vr_test_no_black_hole";
     public static final String BLACK_HOLE_TOLD = "vr_test_black_hole_told";
+    /** A test player tagged {@link #CREW_CHECK} whose crossing is told while it is on no seat and in no hold is tagged {@link #CREW_FREE}. */
+    public static final String CREW_CHECK = "vr_test_crew_check";
+    public static final String CREW_FREE = "vr_test_crew_free";
 
     @SubscribeEvent
     static void onBlackHoleCrossed(com.voidreclaimer.api.event.BlackHoleCrossedEvent event) {
+        if (event.getEntity().getTags().contains(CREW_CHECK) && event.getEntity().getVehicle() == null
+                && !com.voidreclaimer.space.hold.Holds.isHeld(event.getEntity())) {
+            event.getEntity().addTag(CREW_FREE);
+        }
         if (event.getEntity().getTags().contains(NO_BLACK_HOLE)) {
             event.getEntity().addTag(BLACK_HOLE_TOLD);
             event.setCanceled(true);
+        }
+    }
+
+    /**
+     * A black hole's edge leaves the test vessel of this name alone (ShipCrossedBlackHoleEvent cancelled); the name of each test vessel
+     * it is told of (those starting {@code vr_test_edge}) goes in {@link #SHIPS_AT_EDGE}.
+     */
+    public static final String SPARED_SHIP = "vr_test_edge_spared";
+    public static final java.util.Set<String> SHIPS_AT_EDGE = ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onShipCrossedBlackHole(com.voidreclaimer.api.event.ShipCrossedBlackHoleEvent event) {
+        if (event.getName() != null && event.getName().startsWith("vr_test_edge")) {
+            SHIPS_AT_EDGE.add(event.getName());
+            if (SPARED_SHIP.equals(event.getName())) {
+                event.setCanceled(true);
+            }
         }
     }
 

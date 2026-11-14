@@ -29,7 +29,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * cannot skip over the edge between two ticks. Whatever is inside, or passed inside, is killed by {@link ModDamageTypes#BLACK_HOLE},
  * which leaves no wreck: the main body is gone for good, and a shell being flown is gone while the mind goes home ({@code link/Links}).
  * An addon can cancel it ({@link BlackHoleCrossedEvent}). Creative and spectating bodies, one another mod carries and one outside deep
- * space are left alone. This tick runs before the end of the server's tick, where a shell's wake is made, so a shell is taken once, and
+ * space are left alone, and one aboard a vessel is left to the vessel's crossing ({@link BlackHoleShips}), which takes its crew with it. This tick runs before the end of the server's tick, where a shell's wake is made, so a shell is taken once, and
  * the main body it wakes in starts a path of its own: a body waiting near a black hole is not taken for the shell's crossing.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -63,16 +63,28 @@ public final class BlackHoleEdge {
         Vec3 now = player.getBoundingBox().getCenter();
         Last here = new Last(player.level().dimension(), player.getId(), Links.state(player).link().map(LinkState.Link::shell).orElse(null), now);
         Last last = LAST.put(player.getUUID(), here);
-        if (!ModDimensions.isDeepSpace(player.level()) || player.isCreative() || player.isSpectator() || player.isDeadOrDying()
-                || CarriedEntities.isCarried(player)) {
+        if (leftAlone(player) || BlackHoleShips.aboard(player)) {
             return;
         }
         Vec3 from = last != null && last.sameBody(here) && last.at().distanceToSqr(now) <= JUMP * JUMP ? last.at() : now;
         BlackHoles.Hole hole = BlackHolePull.nearest(player.serverLevel(), now.x, now.z);
-        if (hole == null || !crosses(from, now, hole.centre(), hole.edge())) {
-            return;
+        if (hole != null && crosses(from, now, hole.centre(), hole.edge())) {
+            take(player, hole);
         }
-        if (NeoForge.EVENT_BUS.post(new BlackHoleCrossedEvent(player, hole.kindId(), hole.centre(), hole.edge())).isCanceled()) {
+    }
+
+    /** Creative and spectating bodies, one another mod carries, one outside deep space and one already dying are not the edge's. */
+    private static boolean leftAlone(ServerPlayer player) {
+        return !ModDimensions.isDeepSpace(player.level()) || player.isCreative() || player.isSpectator() || player.isDeadOrDying()
+                || CarriedEntities.isCarried(player);
+    }
+
+    /**
+     * Takes {@code player}'s body for {@code hole}, unless it is left alone or an addon cancels the crossing: for a body that crossed, and
+     * for one aboard a vessel the edge takes ({@link BlackHoleShips}).
+     */
+    static void take(ServerPlayer player, BlackHoles.Hole hole) {
+        if (leftAlone(player) || NeoForge.EVENT_BUS.post(new BlackHoleCrossedEvent(player, hole.kindId(), hole.centre(), hole.edge())).isCanceled()) {
             return;
         }
         player.hurt(player.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);

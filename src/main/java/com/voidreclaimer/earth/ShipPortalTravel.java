@@ -362,7 +362,7 @@ public final class ShipPortalTravel {
     }
 
     /** The players standing on or seated at {@code ship}. */
-    static List<ServerPlayer> crewOf(ServerLevel level, ServerSubLevel ship) {
+    public static List<ServerPlayer> crewOf(ServerLevel level, ServerSubLevel ship) {
         List<ServerPlayer> crew = new ArrayList<>();
         for (ServerPlayer player : level.players()) {
             boolean seated = player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) == ship;
