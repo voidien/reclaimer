@@ -3,6 +3,7 @@ package com.voidreclaimer.blackhole;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.api.event.BlackHoleCrossedEvent;
+import com.voidreclaimer.core.DeathMarker;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModDamageTypes;
@@ -12,6 +13,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -27,7 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * A black hole's edge takes a body that crosses it (black holes Phase 2, `docs/design/plans.md`, "Danger"): each tick of a player's own,
  * on the server, the path its middle took since the last tick is checked against the edge of the black hole nearest it, so a fast body
  * cannot skip over the edge between two ticks. Whatever is inside, or passed inside, is killed by {@link ModDamageTypes#BLACK_HOLE},
- * which leaves no wreck: the main body is gone for good, and a shell being flown is gone while the mind goes home ({@code link/Links}).
+ * which leaves no wreck: the main body is gone for good, its death marker pointing at the black hole ({@link DeathMarker#losing}), and a
+ * shell being flown is gone while the mind goes home ({@code link/Links}).
  * An addon can cancel it ({@link BlackHoleCrossedEvent}). Creative and spectating bodies, one another mod carries and one outside deep
  * space are left alone, and one aboard a vessel is left to the vessel's crossing ({@link BlackHoleShips}), which takes its crew with it. This tick runs before the end of the server's tick, where a shell's wake is made, so a shell is taken once, and
  * the main body it wakes in starts a path of its own: a body waiting near a black hole is not taken for the shell's crossing.
@@ -87,7 +91,10 @@ public final class BlackHoleEdge {
         if (leftAlone(player) || NeoForge.EVENT_BUS.post(new BlackHoleCrossedEvent(player, hole.kindId(), hole.centre(), hole.edge())).isCanceled()) {
             return;
         }
-        player.hurt(player.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE);
+        // The main body leaves nothing, so its marker points at the black hole and clears once a body is back in its reach (the owner's
+        // answer, n1114d); a shell being flown is not a death, and gets none.
+        DeathMarker.losing(player, GlobalPos.of(player.level().dimension(), BlockPos.containing(hole.centre())), ModDamageTypes.BLACK_HOLE.location(),
+                hole.reach(), () -> player.hurt(player.damageSources().source(ModDamageTypes.BLACK_HOLE), Float.MAX_VALUE));
     }
 
     /**

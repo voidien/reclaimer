@@ -655,6 +655,8 @@
   "hud.void_reclaimer.dampener_on": "Dampener ON",
   "hud.void_reclaimer.dampener_on.short": "DMP ON",
   "hud.void_reclaimer.death_marker": "WRECK %s b",
+  "hud.void_reclaimer.death_marker.lost": "BODY LOST %s b",
+  "hud.void_reclaimer.death_marker.void_reclaimer.black_hole": "LOST TO BLACK HOLE %s b",
   "hud.void_reclaimer.docking.align": "YAW %s° LEVEL %s° MAX %s°",
   "hud.void_reclaimer.docking.backing_off": "BACKING OFF %s b/s",
   "hud.void_reclaimer.docking.clamp": "DOCK: %s b",

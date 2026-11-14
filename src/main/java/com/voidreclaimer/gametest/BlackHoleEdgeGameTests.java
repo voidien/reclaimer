@@ -6,6 +6,7 @@ import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.blackhole.BlackHoleEdge;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.core.DeathMarker;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
@@ -13,13 +14,16 @@ import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModDamageTypes;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -45,6 +49,60 @@ public final class BlackHoleEdgeGameTests {
             helper.assertTrue(player.isAlive(), "a body a block outside the edge was taken");
             tickAt(player, out(hole, -1.0));
             takenByTheBlackHole(helper, player, "a body a block inside the edge");
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The main body a black hole takes leaves a death marker at the black hole, named for it and clearing within its reach, in place of
+     * the marker it had (which pointed at a wreck from before); the marker is kept through the respawn, which saves and reads it back.
+     */
+    @GameTest(template = "empty", batch = "black_hole_pull")
+    public static void aBodyTheBlackHoleTakesIsMarkedAtTheBlackHole(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0, 0, 0);
+        ServerPlayer respawned = null;
+        try {
+            GlobalPos before = GlobalPos.of(player.level().dimension(), BlockPos.containing(out(hole, 50.0)));
+            player.setData(ModAttachments.DEATH_MARKER, new DeathMarker(Optional.of(before), Optional.of(UUID.randomUUID())));
+            tickAt(player, out(hole, -1.0));
+            takenByTheBlackHole(helper, player, "a body a block inside the edge");
+            DeathMarker marker = player.getData(ModAttachments.DEATH_MARKER);
+            GlobalPos centre = GlobalPos.of(player.level().dimension(), BlockPos.containing(hole.centre()));
+            helper.assertTrue(marker.pos().filter(centre::equals).isPresent(), "the marker is not at the black hole: " + marker);
+            helper.assertTrue(marker.wreck().isEmpty(), "the marker still points at a wreck: " + marker);
+            helper.assertTrue(marker.cause().filter(ModDamageTypes.BLACK_HOLE.location()::equals).isPresent(), "the marker does not name the black hole: " + marker);
+            helper.assertTrue(marker.arrive() == hole.reach(), "the marker clears within " + marker.arrive() + ", not the reach " + hole.reach());
+            respawned = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+            helper.assertTrue(respawned.getData(ModAttachments.DEATH_MARKER).equals(marker),
+                    "the respawn changed the marker to " + respawned.getData(ModAttachments.DEATH_MARKER));
+        } finally {
+            TestPlayers.remove(respawned != null ? respawned : player);
+        }
+        helper.succeed();
+    }
+
+    /** A black hole's marker stays while the body is outside the black hole's reach, and clears once it is back inside it. */
+    @GameTest(template = "empty", batch = "black_hole_pull")
+    public static void aBlackHolesMarkerClearsWithinItsReach(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0, 0, 0);
+        try {
+            GlobalPos centre = GlobalPos.of(player.level().dimension(), BlockPos.containing(hole.centre()));
+            DeathMarker marked = new DeathMarker(Optional.of(centre), Optional.empty(), Optional.of(ModDamageTypes.BLACK_HOLE.location()), hole.reach());
+            player.setData(ModAttachments.DEATH_MARKER, marked);
+            for (int i = 0; i < 20; i++) {
+                tickAt(player, hole.centre().add(0, 0, hole.reach() + 4.0));
+            }
+            helper.assertTrue(player.isAlive(), "a body outside the reach was taken");
+            helper.assertTrue(player.getData(ModAttachments.DEATH_MARKER).equals(marked), "cleared outside the reach: " + player.getData(ModAttachments.DEATH_MARKER));
+            for (int i = 0; i < 20; i++) {
+                tickAt(player, hole.centre().add(0, 0, hole.reach() - 4.0));
+            }
+            helper.assertTrue(player.isAlive(), "a body inside the reach was taken");
+            helper.assertTrue(player.getData(ModAttachments.DEATH_MARKER).equals(DeathMarker.NONE), "not cleared inside the reach: " + player.getData(ModAttachments.DEATH_MARKER));
         } finally {
             TestPlayers.remove(player);
         }
@@ -135,8 +193,8 @@ public final class BlackHoleEdgeGameTests {
     }
 
     /**
-     * A shell flown into the edge is taken and the mind goes home, the same tick; and the main body, waiting four blocks outside the
-     * edge, is not taken next tick for the shell's crossing (its path starts again where it wakes).
+     * A shell flown into the edge is taken and the mind goes home, the same tick, with no death marker; and the main body, waiting four
+     * blocks outside the edge, is not taken next tick for the shell's crossing (its path starts again where it wakes).
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
     public static void aShellFlownIntoTheEdgeIsGoneAndTheMindWakesUnharmed(GameTestHelper helper) {
@@ -150,7 +208,12 @@ public final class BlackHoleEdgeGameTests {
             helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
             tickAt(player, out(hole, 2.0));
             helper.assertTrue(Links.state(player).linked(), "a shell outside the edge was taken");
+            // Read in the crossing's own tick, one the marker's check does not run in: once the mind is home, that check would clear any
+            // marker, since home is within the black hole's reach.
+            player.tickCount += 10 - player.tickCount % 20;
             tickAt(player, out(hole, -1.0));
+            helper.assertTrue(player.getData(ModAttachments.DEATH_MARKER).pos().isEmpty(),
+                    "a shell's loss marked the black hole: " + player.getData(ModAttachments.DEATH_MARKER));
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertFalse(Links.state(player).linked(), "still in the shell"))
                     .thenExecute(() -> {
