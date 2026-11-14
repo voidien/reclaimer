@@ -38,7 +38,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Ships and stations
 
 - (n1113h-i099-share) **A ship battery block (your answer, 2026-11-14):** it feeds Forge Energy to everything it touches, the other half of i099 (touching thrusters already pass charge on, 1cc2ed23). A new block: its CC peripheral in the same PR (the `new-block` skill).
-- (n1113h-i046-aboard) **The Uplink links from a parked ship again (your answer, 2026-11-14):** today a body aboard any ship is refused (88068fc6); refuse only on a moving ship.
 - (n1114c-bh-idle-falls) **Black holes: an idle body is held against a weak pull (your answer, 2026-11-14):** under a quarter of the body's thrust ("Less than 1/4") it is held; stronger, it falls. This is the weak-pull exception to the 11-13 answer that the dampener does not hold a body against a pull.
 - (n1114c-bh-fall-cap) **Black holes: no top-speed cap on a fall (your answer):** near a black hole a body's fall is not capped at its top speed, and the server's speed check widens to match (flight validation: the reviewer).
 - (n1114d-bh-no-marker) **Black holes: a death marker at the hole (your answer):** a body gone into a black hole leaves a death marker at the black hole, labelled as such.

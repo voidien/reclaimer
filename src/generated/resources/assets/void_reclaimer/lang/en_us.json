@@ -1416,7 +1416,7 @@
   "message.void_reclaimer.tug.refused": "The tug was kept from taking that rock.",
   "message.void_reclaimer.tug.released": "Let the rock go.",
   "message.void_reclaimer.tug.too_big": "That rock is too big to tow.",
-  "message.void_reclaimer.uplink.aboard": "Not aboard a vessel: the body would be left behind",
+  "message.void_reclaimer.uplink.aboard": "Not while riding or on a moving vessel: the body would be left behind",
   "message.void_reclaimer.uplink.failed": "The link failed: %s",
   "message.void_reclaimer.uplink.no_shell": "No shell to link to",
   "message.void_reclaimer.uplink.taken": "This seat is in use",
