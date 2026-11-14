@@ -1,0 +1,33 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:metallic": 6.0,
+    "void_reclaimer:silicate": 2.0
+  },
+  "energy": 10.0,
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "minecraft:copper_ingot"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "minecraft:redstone"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:motor"
+  },
+  "ticks": 120
+}
