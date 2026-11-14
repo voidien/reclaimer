@@ -18,7 +18,7 @@ import org.joml.Vector3dc;
  * Drifts every ship over ruined Earth with the wind, once per server tick: the ship's horizontal velocity moves a
  * fraction of the way toward the wind's each tick (the same coupling as the body's, {@link FlightPhysics#WIND_COUPLING}),
  * so a free hull ends up carried at wind speed and a powered one feels a steady lean. A vessel heavier than
- * {@code earth.windShipMass} feels less of it, by its mass ({@link FlightPhysics#windShare}, i041), so a heavy ship barely drifts. Sable has a wind hook of its own
+ * {@code earth.windVesselMass} feels less of it, by its mass ({@link FlightPhysics#windShare}, i041), so a heavy ship barely drifts. Sable has a wind hook of its own
  * ({@code SubLevelHelper.registerWindProvider}), but nothing in Sable, Aeronautics or Propulsion reads it, so the push
  * is applied here through the rigid body. Deep space has no wind.
  */
@@ -37,7 +37,7 @@ public final class WindDrift {
         if (container == null) {
             return;
         }
-        double fullMass = com.voidreclaimer.Config.EARTH_WIND_SHIP_MASS.get();
+        double fullMass = com.voidreclaimer.Config.EARTH_WIND_VESSEL_MASS.get();
         for (ServerSubLevel ship : container.getAllSubLevels()) {
             if (ship.isRemoved()) {
                 continue;

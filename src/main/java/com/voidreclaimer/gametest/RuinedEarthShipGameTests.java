@@ -395,7 +395,7 @@ public final class RuinedEarthShipGameTests {
     /**
      * The wind pulls a heavy hull less, by its mass (i041, the owner's answer of 2026-11-14): a small stone platform and a big one, one above
      * the other so they stand in the same wind (it has no height in it), start from rest and drift for {@link #DRIFT_TICKS}; the big one's speed
-     * along the small one's is the share its mass gives it of theirs ({@code earth.windShipMass}). A lull too still to read is tried again,
+     * along the small one's is the share its mass gives it of theirs ({@code earth.windVesselMass}). A lull too still to read is tried again,
      * both hulls put back where they were.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
@@ -472,7 +472,7 @@ public final class RuinedEarthShipGameTests {
             }
             removeShip(server, earth, light);
             command(server, earth, heavy, "sable remove @e[name=" + HEAVY_NAME + ",limit=1]");
-            double full = Config.EARTH_WIND_SHIP_MASS.get();
+            double full = Config.EARTH_WIND_VESSEL_MASS.get();
             double expected = Math.min(1.0, full / heavyMass) / Math.min(1.0, full / lightMass);
             double along = (b.x * a.x + b.z * a.z) / (lightSpeed * lightSpeed);
             String seen = String.format(Locale.ROOT, "masses %.1f and %.1f (full pull up to %.1f), light hull at %.3f b/s, heavy at %.2f of it, expected %.2f, %d lulls",

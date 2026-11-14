@@ -68,7 +68,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
-    public static final ModConfigSpec.DoubleValue EARTH_WIND_SHIP_MASS;
+    public static final ModConfigSpec.DoubleValue EARTH_WIND_VESSEL_MASS;
     public static final ModConfigSpec.DoubleValue LASER_REACH;
     public static final ModConfigSpec.DoubleValue LASER_ENERGY;
     public static final ModConfigSpec.DoubleValue TRACTOR_REACH;
@@ -669,9 +669,9 @@ public final class Config {
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts vessels and the flying body (the dampener holds). 0 switches it off.")
                 .defineInRange("windSpeed", 1.5, 0.0, 20.0);
-        EARTH_WIND_SHIP_MASS = BUILDER
-                .comment("A vessel up to this mass, in the units vessels are weighed in (a stone block is 2), drifts with the full wind over ruined Earth; a heavier one feels the wind's pull fall with its mass (twice this mass, half the pull), so a light hull drifts and a heavy ship barely. A very large number gives every vessel the full pull, as before 2026-11-14.")
-                .defineInRange("windShipMass", 20.0, 0.001, 1.0E9);
+        EARTH_WIND_VESSEL_MASS = BUILDER
+                .comment("A vessel up to this mass, in the units vessels are weighed in (a stone block is 2), drifts with the full wind over ruined Earth; a heavier one feels the wind's pull fall with its mass (twice this mass, half the pull), so a light hull drifts and a heavy vessel barely. A very large number gives every vessel the full pull, as before 2026-11-14.")
+                .defineInRange("windVesselMass", 20.0, 0.001, 1.0E9);
         EARTH_ARRIVAL_HEIGHT = BUILDER.comment("How high a body comes out of the portal, above the debris belt.").defineInRange("arrivalHeight", 300, -64, 319);
         EARTH_ARRIVAL_EDGE = BUILDER.comment("How far in from the far edge of the planet a body comes out of the portal, the gate being in the middle.").defineInRange("arrivalEdge", 48, 0, 512);
         EARTH_BELT_FLOOR = BUILDER.comment("The bottom of the debris belt around Earth.").defineInRange("beltFloor", 180, -64, 320);
