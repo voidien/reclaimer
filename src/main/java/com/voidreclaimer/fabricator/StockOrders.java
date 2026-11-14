@@ -16,10 +16,10 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  * What counts as held is what the storage touching it holds, plus what waits in its own output and what its queue is yet to make, so a
  * job already on its way is never ordered twice.
  *
- * <p>Orders share the queue with the players, so they are held to a few places in it: an order never queues more than one job a check,
- * never has more than {@link #MOST_QUEUED_PER_ORDER} of its jobs waiting at once, and leaves the queue's last place to a player (or a
- * computer), so no number of orders can fill it. Each check starts from a different order, so when the room is short no order is always
- * the one left out.
+ * <p>An order never queues more than one job a check and never has more than {@link #MOST_QUEUED_PER_ORDER} of its jobs waiting at
+ * once, but orders may fill the whole queue (the owner's answer of 2026-11-14, "Let orders fill the queue": it kept the last place for a
+ * player before), so a player or a computer finds a place when a job finishes or is cancelled. Each check starts from a different order,
+ * so when the room is short no order is always the one left out.
  */
 public final class StockOrders {
     /** The most jobs one order has in the queue at once: enough that the Fabricator never idles between a craft and the next check. */
@@ -35,14 +35,6 @@ public final class StockOrders {
         }
         RecipeHolder<CraftingRecipe> holder = Fabricator.recipe(level, id);
         return holder == null ? ItemStack.EMPTY : holder.value().getResultItem(level.registryAccess()).copyWithCount(1);
-    }
-
-    /**
-     * How many places in the queue orders may fill: all of them, except that the last is kept for a player when there is more than one.
-     * {@code queueSize} 1 leaves orders that one place, as there is no other to keep.
-     */
-    public static int room(int queueSize) {
-        return queueSize > 1 ? queueSize - 1 : queueSize;
     }
 
     /** Which of {@code size} orders a check numbered {@code round} looks at first: each in turn. */
@@ -104,7 +96,7 @@ public final class StockOrders {
 
     /** How each of {@code fabricator}'s orders stands now; for a computer to read. Queues nothing. */
     public static List<Standing> standings(ServerLevel level, FabricatorBlockEntity fabricator) {
-        int room = room(Config.FABRICATOR_QUEUE.get());
+        int room = Config.FABRICATOR_QUEUE.get();
         List<Standing> all = new ArrayList<>();
         for (StockOrder order : fabricator.orders()) {
             ItemStack item = made(level, order.recipe());
@@ -128,7 +120,7 @@ public final class StockOrders {
 
     /**
      * One check, number {@code round}: queues a job for each order that is short, at most one each and never past its share of the queue,
-     * starting from a different order each round, until the queue holds as many as orders may fill ({@link #room}). What a job can't be
+     * starting from a different order each round, until the queue is full. What a job can't be
      * queued for (items missing, a recipe gone, an addon's veto) waits for the next check. What an order holds is counted afresh for each
      * order, as a job queued for one may have taken what another counted.
      */
@@ -137,7 +129,7 @@ public final class StockOrders {
         if (orders.isEmpty() || Config.FABRICATOR_STOCK_ORDERS.get() == 0) {
             return;
         }
-        int room = room(Config.FABRICATOR_QUEUE.get());
+        int room = Config.FABRICATOR_QUEUE.get();
         int start = first(round, orders.size());
         for (int i = 0; i < orders.size(); i++) {
             if (fabricator.jobs().size() >= room) {

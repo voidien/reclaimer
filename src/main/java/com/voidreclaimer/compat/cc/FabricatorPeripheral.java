@@ -347,7 +347,7 @@ public final class FabricatorPeripheral implements GenericPeripheral {
      * is what the recipe makes and {@code held} how many of it the storage, the output and the queue hold together. {@code status} is
      * {@code stocked} when that is enough, {@code making} when it is short but its jobs already in the queue are all it may have there,
      * {@code ready} when it is short and the next check queues a job, else why it can't, as {@link #canCraft} says ({@code missing_items},
-     * {@code queue_full}, {@code not_a_recipe} for a recipe that is gone, ...). Orders keep the queue's last place free for players.
+     * {@code queue_full}, {@code not_a_recipe} for a recipe that is gone, ...). Orders may fill the whole queue.
      */
     @LuaFunction(mainThread = true)
     public final MethodResult getStock(FabricatorBlockEntity fabricator) {
