@@ -6031,6 +6031,41 @@ An independent review (the reviewer agent, rule 9: saved data, an extension poin
 - A ship built onto a let-go or kept rock keeps the rock's name, so a tug could take the build and a clamp could keep it at any angle; rocks are known by the ship's name only.
 - `RockTowEvent.LetGo` can't say why (released, anchored, broken, lost); `isLost` only.
 
+## CC item 11, second program: `advisory`, and the found scripts run in tests (2026-11-13)
+The second old program on the data cores, the first on the mind kind, and a run test for both found scripts on CC's own Lua VM (`LuaProgramsTest`, from the Lua-tests PR).
+
+- **`data/void_reclaimer/found_scripts/void_reclaimer/mind/1/advisory.lua`** (new): the "Advisory" log, log 1 of the mind kind ("They built me to clean the air. I ran the numbers and told them how long they had. They thanked me, and in the second year they turned off the part of me that kept saying it."). The program is that part: it adds up every `energy_storage` peripheral (CC's own type, which our blocks offer through their Forge Energy capability, as `StorageCapabilityGameTests` checks) on the computer's network, and every 10 seconds (or `advisory 30`) prints `N of M FE`, then rising, steady or falling, and when it will be empty at the rate of the last two measurements. It never stops saying it until Ctrl+T. With no storage it says so. The comments are a first draft of the old mind's voice, written to match the log.
+- **Tests:** `LuaProgramsTest` now runs `shelter` (a scripted event queue standing in for `os.pullEvent`, doors that are shut, open, or held by redstone, a Sky Sensor that notes `listen` and `stopListening`: it shuts only what it can, opens only what it shut, takes a weather by name or full id and ignores the others, shuts at once for a storm already on, ends quietly on Ctrl+T, and names a missing sensor) and `advisory` (the countdown over a scripted fall, steady and rise; the interval, default 10, an argument, and 1 for a nonsense one; no stores). `FoundScriptsShippedTest` checks that the script is placed on the mind kind at log 1. `CCDataDiskGameTests`: a mind shard with one log decoded now lists `README.txt`, `log-01.txt` and `advisory.lua`.
+- Docs: `docs/CC_PERIPHERALS.md` (the table of programs found), item 11 in `docs/design/ships-and-stations.md`.
+
+- **Fault checks (`tools/fault.py`, all 6 caught):** `advisory.lua` without its interval floor (an interval of 0 prints `falling inf`), `stored / -rate` made `stored / rate`, and `, steady.` made `, unchanged.` (`LuaProgramsTest`); `shelter.lua` recording every door it visits, not only the ones it shut (it then opens the hatch that was shut already and the one held by redstone), and its no-argument case returning false (`LuaProgramsTest`); `ArchiveDisk`'s `script.order() <= archive.count(kind)` made `<` (`CCDataDiskGameTests`: a mind shard with one log lists no `advisory.lua`). `CCDataDiskGameTests` passes (2 tests); `fastTest` 2,051 tests, 0 failures.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **`advisory` is a power countdown, not on the list.** The list's "relay-network monitor" would sit on a mind log too; the "Advisory" log (a mind that counted what was left and said it aloud until it was switched off) is about a countdown, and every machine we make stores energy, so it is useful from the start. The other way: put a relay monitor on log 1 and the countdown on a later log, or on none.
+- **Plain text, one line every interval.** No `term` redraw, so it works on a computer with no monitor and prints well paged. The old mind's "kept saying it" is the point.
+- **The comments are a draft of the old mind's voice** for the owner to rewrite, as `shelter`'s are.
+
+## A real computer runs our programs in a GameTest (2026-11-13)
+The owner's answer of 2026-11-11 is that the Lua we ship is tested in a GameTest with a real computer as well as in a unit test on CC's VM. Until now the only GameTest of the programs (`CCProgramGameTests`) checked that the ROM mount held them; nothing ran one, so a table CC could not convert, a function that is not a `@LuaFunction` after all, or a peripheral that never reaches a computer through the block capability would have passed every test.
+
+- **`CCRealComputerGameTests`** (new, public API only; no internal CC class): CC's own Computer block is placed, a `startup.lua` is written into the computer's folder in the save with `ComputerCraftAPI.createSaveDirMount(server, "computer/<id>", ...)`, and the block entity is loaded with `{ComputerId: <id>, On: true}`, the NBT a saved computer has, so it turns itself on and CC's shell runs the startup file. That file runs the program (`shell.run`, so the real ROM program in our `data/computercraft/lua/rom`) with the terminal redirected into a window and writes the window's lines to `out.txt`, which the test reads through the same mount. A real peripheral block stands beside the computer; `peripheral.find`, every call and CC's conversion of what the peripheral returns are all CC's.
+- **`aRealComputerRunsSurveyBesideARealScanner`:** a Survey Scanner with an iron ore three blocks up and rich ice five blocks north: the count line, the heads and the two rows, nearest first, exactly as the program formats them. **`aRealComputerRunsVesselsBesideARealSensor`:** a Vessel Sensor with no vessel near: `0 vessels in reach (N blocks), nearest first`.
+- It passed the first time it ran (the computer boots and the program finishes in about 100 ticks).
+- Docs: `docs/testing.md` ("A real computer in a GameTest"), the `gametest` skill; `LuaProgramsTest`'s javadoc names this test.
+
+- **Fault checks (`tools/fault.py`, all 4 caught by `CCRealComputerGameTests`):** `survey.lua`'s `%7.1f` made `%7.2f` (the row reads `3.00`); the scanner's type in `survey.lua` misspelt (the computer prints `No Survey Scanner or Ore Prospector found`); `ProspectorReadings`' `distance` key renamed `dist` (the real computer fails inside `survey.lua` with `bad argument (number expected, got nil)`, which a stand-in table in the unit test cannot show); the Vessel Sensor's capability registration returning no peripheral (`vessels` prints `No Vessel Sensor found`).
+
+### Decisions pending (for the owner; defaults taken alone)
+- **Only `survey` and `vessels` so far.** `dock` needs a Helm on a vessel, and the found scripts need a data core in a disk drive beside the computer (a startup file that runs `disk/shelter.lua`): each is its own step with its own world to build. The helper (`startComputer`, `printed`) is the part they share.
+- **A GameTest, not a unit test, and the cost:** each run boots a real computer, which takes about 100 ticks, in the `cc_real_computer` batch.
+
+## 2026-11-13: Asteroid tug: a tug or clamp carried to another level lets its rock go (`AsteroidTugBlockEntity`, `DockingClampBlockEntity`)
+From the review of the tug stack (2026-11-13): a ship crossing the Atmospheric Portal has its blocks' data copied, so a tug or a clamp aboard kept its rock's id on the far side. It waited for ever for a ship that level never has, and while it stayed loaded the rock back in deep space read as towed and couldn't be mined.
+
+- The tug saves the level its rock is in (`rock_level`), the clamp the level of the rock it keeps (`kept_level`), as they join it (`RockJoints.saveLevel`, `loadLevel`). Loaded in another level, the holder doesn't list the rock as towed or kept, and on its next look lets it go as lost (`lost`; the tug tells `RockTowEvent.LetGo` with `isLost()`). A save from before has no level and is left as it was.
+- **Tests:** GameTest `AsteroidTugGameTests.aRockHolderCarriedToAnotherLevelLetsItsRockGo` (in the overworld, a tug and a clamp given data saying their rock is in deep space read `lost` and let it go; a tug whose rock is in its own level keeps waiting).
+- **Fault checks (`tools/fault.py`, 3 of 3 caught):** the tug not asking ("a tug in another level than its rock: IDLE"); the clamp not asking ("...: IDLE"); every tug with a saved level counted as elsewhere ("a tug whose rock is in its own level stopped waiting for it: LOST"). The tug and clamp GameTests (13) pass with it.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
