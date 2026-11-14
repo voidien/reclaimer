@@ -1,0 +1,191 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A black hole's inner band breaks hull blocks (black holes Phase 2, {@code blackhole/BlackHoleTides}), by the black hole nearest spawn,
+ * in the pull's batch. The pull draws these vessels in fast (108 / k^2 blocks a second squared at k edge radii), so each is looked at in
+ * the band's first look, a quarter of a second at most, and taken away before the edge can take it. Their spots keep apart from the edge
+ * tests' (the falling vessel on -x, the crewed beam at x = 0 on -z, the spared one on +x, the skipping and jumping ones above), whose
+ * vessels the test listener keeps whole in the band.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BlackHoleTidesGameTests {
+    private static final String BEAM = "vr_test_tear_beam";
+    private static final String PROOF = "vr_test_tear_proof";
+    private static final String OUTSIDE = "vr_test_tear_outside";
+
+    private BlackHoleTidesGameTests() {}
+
+    /**
+     * An iron beam along x, an edge radius out on -z, from nine tenths of an edge radius to past the band's outer side: the band's first
+     * look breaks only its blocks nearest the black hole, a few of them, and drops them as a crash would; the rest, and the end beyond
+     * the band, stay.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void theInnerBandBreaksAVesselsNearestBlocksFirst(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        double band = hole.innerBand();
+        int near = (int) Math.ceil(0.9 * r);
+        int far = (int) Math.ceil(Math.sqrt((band + 2) * (band + 2) - r * r));
+        BlockPos base = BlockPos.containing(hole.centre().add(0, 0, -r));
+        NaniteGameTests.inEntityTickingArea(helper, space, base.offset((near + far) / 2, 0, 0), 3, () -> {
+            for (int x = near; x <= far; x++) {
+                space.setBlock(base.offset(x, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            ServerSubLevel ship = assemble(helper, space, base.offset(near, 0, 0), BEAM);
+            List<BlockPos> order = new ArrayList<>(StationAssembly.blocksOf(space, ship));
+            order.sort(Comparator.comparingDouble(pos -> ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).distanceTo(hole.centre())));
+            helper.assertTrue(order.size() == far - near + 1, "the beam was made of " + order.size() + " blocks, not " + (far - near + 1));
+            helper.assertTrue(world(ship, order.get(order.size() - 1)).distanceTo(hole.centre()) > band, "the beam's far end is in the band");
+            Vec3 nearWorld = world(ship, order.get(0));
+            Vec3 nearPlot = Vec3.atCenterOf(order.get(0));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(TestEventListeners.SHIPS_TORN.contains(BEAM), "the band never came to the beam"))
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertTrue(!ship.isRemoved(), "the beam was gone before its blocks were looked at");
+                            int gone = 0;
+                            while (gone < order.size() && space.getBlockState(order.get(gone)).isAir()) {
+                                gone++;
+                            }
+                            helper.assertTrue(gone >= 1, "the band broke none of the beam's blocks nearest the black hole");
+                            helper.assertTrue(gone < order.size() / 2, "the band's first look broke " + gone + " of the beam's " + order.size() + " blocks");
+                            for (int i = gone; i < order.size(); i++) {
+                                helper.assertTrue(space.getBlockState(order.get(i)).is(Blocks.IRON_BLOCK),
+                                        "the band broke the beam's block " + i + " from the near end before block " + gone);
+                            }
+                            helper.assertTrue(!drops(space, nearWorld, nearPlot).isEmpty(), "the beam's broken blocks dropped nothing");
+                        } finally {
+                            SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                            drops(space, nearWorld, nearPlot).forEach(Entity::discard);
+                            TestEventListeners.SHIPS_TORN.remove(BEAM);
+                        }
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
+     * Three vessels: an iron deck deep in the band that an addon keeps whole ({@code ShipTornByBlackHoleEvent} cancelled), a lone launch
+     * pad in the band, which no crash breaks ({@code #void_reclaimer:crash_proof}), and an iron deck just beyond the band. The band's look
+     * asks about the kept deck and breaks nothing of it, never asks about the pad or breaks it, and leaves the deck outside alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "black_hole_pull")
+    public static void theInnerBandLeavesAloneWhatAnAddonKeepsWhatNoCrashBreaksAndWhatLiesOutside(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double r = hole.edge();
+        BlockPos keptAt = diagonal(hole, 1.8 * r, 1, 1);
+        BlockPos proofAt = diagonal(hole, 1.5 * r, -1, -1);
+        BlockPos outsideAt = diagonal(hole, hole.innerBand() + 10, -1, 1);
+        NaniteGameTests.inEntityTickingArea(helper, space, keptAt, 3, () -> NaniteGameTests.inEntityTickingArea(helper, space, proofAt, 3,
+                () -> NaniteGameTests.inEntityTickingArea(helper, space, outsideAt, 3, () -> {
+                    platform(space, keptAt);
+                    ServerSubLevel kept = assemble(helper, space, keptAt, TestEventListeners.KEPT_WHOLE);
+                    space.setBlock(proofAt, ModBlocks.LAUNCH_PAD.get().defaultBlockState(), 2);
+                    ServerSubLevel proof = assemble(helper, space, proofAt, PROOF);
+                    List<BlockPos> pad = StationAssembly.blocksOf(space, proof);
+                    platform(space, outsideAt);
+                    ServerSubLevel outside = assemble(helper, space, outsideAt, OUTSIDE);
+                    helper.assertTrue(pad.size() == 1, "the pad's vessel was made of " + pad.size() + " blocks, not 1");
+                    helper.startSequence()
+                            .thenWaitUntil(() -> helper.assertTrue(TestEventListeners.SHIPS_TORN.contains(TestEventListeners.KEPT_WHOLE),
+                                    "the band never came to the deck an addon keeps"))
+                            .thenExecute(() -> {
+                                try {
+                                    int left = StationAssembly.blocksOf(space, kept).size();
+                                    helper.assertTrue(!kept.isRemoved() && left == 9, "the band broke a deck an addon keeps: " + left + " of 9 blocks left");
+                                    helper.assertTrue(!proof.isRemoved() && space.getBlockState(pad.get(0)).is(ModBlocks.LAUNCH_PAD.get()),
+                                            "the band broke a launch pad, which no crash breaks");
+                                    helper.assertTrue(!TestEventListeners.SHIPS_TORN.contains(PROOF), "an addon was asked about a launch pad, which no crash breaks");
+                                    int outer = StationAssembly.blocksOf(space, outside).size();
+                                    helper.assertTrue(!outside.isRemoved() && outer == 9, "the band broke a deck beyond it: " + outer + " of 9 blocks left");
+                                    helper.assertTrue(!TestEventListeners.SHIPS_TORN.contains(OUTSIDE), "an addon was asked about a deck beyond the band");
+                                } finally {
+                                    SubLevelContainer ships = SubLevelContainer.getContainer(space);
+                                    for (ServerSubLevel ship : List.of(kept, proof, outside)) {
+                                        if (!ship.isRemoved()) {
+                                            ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                                        }
+                                    }
+                                    TestEventListeners.SHIPS_TORN.removeAll(List.of(TestEventListeners.KEPT_WHOLE, PROOF, OUTSIDE));
+                                }
+                                helper.succeed();
+                            });
+                })));
+    }
+
+    /** The black hole nearest spawn: the one these tests fly at. */
+    private static BlackHoles.Hole hole(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        return hole;
+    }
+
+    /** The block {@code distance} out from {@code hole}'s middle, along the diagonal with the signs {@code x} and {@code z}. */
+    private static BlockPos diagonal(BlackHoles.Hole hole, double distance, int x, int z) {
+        double along = distance / Math.sqrt(2);
+        return BlockPos.containing(hole.centre().add(x * along, 0, z * along));
+    }
+
+    /** A 3 x 3 iron deck centred on {@code pos}. */
+    private static void platform(ServerLevel space, BlockPos pos) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
+            space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        }
+    }
+
+    /** The blocks joined to {@code pos}, made a still ship named {@code name}. */
+    private static ServerSubLevel assemble(GameTestHelper helper, ServerLevel space, BlockPos pos, String name) {
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 100, null);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+        helper.assertTrue(ship != null, "the vessel at " + pos + " was not made");
+        ship.setName(name);
+        return ship;
+    }
+
+    private static Vec3 world(ServerSubLevel ship, BlockPos plot) {
+        return ship.logicalPose().transformPosition(Vec3.atCenterOf(plot));
+    }
+
+    /** The iron blocks dropped near {@code world}, the beam's near end where it was, or near {@code plot}, the same in its plot. */
+    private static List<ItemEntity> drops(ServerLevel space, Vec3 world, Vec3 plot) {
+        List<ItemEntity> out = new ArrayList<>();
+        for (AABB box : List.of(new AABB(world, world).inflate(16.0), new AABB(plot, plot).inflate(4.0))) {
+            for (ItemEntity item : space.getEntitiesOfClass(ItemEntity.class, box, item -> item.getItem().is(Items.IRON_BLOCK))) {
+                if (!out.contains(item)) {
+                    out.add(item);
+                }
+            }
+        }
+        return out;
+    }
+}

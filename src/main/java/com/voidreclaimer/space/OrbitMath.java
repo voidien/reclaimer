@@ -31,6 +31,20 @@ public final class OrbitMath {
         return thrust <= 0 ? Double.POSITIVE_INFINITY : Math.sqrt(gm / thrust);
     }
 
+    /**
+     * How deep {@code distance} blocks from a black hole's middle lies in its inner band, where hull blocks break: 0 at the band's outer
+     * side, {@code band} blocks out, rising evenly to 1 at the edge, {@code edge} blocks out, and 1 inside it; 0 beyond the band.
+     */
+    public static double depth(double distance, double edge, double band) {
+        if (distance >= band) {
+            return 0.0;
+        }
+        if (distance <= edge || band <= edge) {
+            return 1.0;
+        }
+        return (band - distance) / (band - edge);
+    }
+
     /** The speed of a circular orbit {@code distance} blocks out, in blocks a second. */
     public static double circularSpeed(double gm, double distance) {
         return distance <= 0 ? 0 : Math.sqrt(gm / distance);

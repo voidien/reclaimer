@@ -24,6 +24,18 @@ class OrbitMathTest {
     }
 
     @Test
+    void theInnerBandDeepensEvenlyFromItsOuterSideToTheEdge() {
+        assertEquals(0.0, OrbitMath.depth(48, 24, 48), 1e-9, "the band's outer side is not in it");
+        assertEquals(0.0, OrbitMath.depth(100, 24, 48), 1e-9, "beyond the band is not in it");
+        assertEquals(0.5, OrbitMath.depth(36, 24, 48), 1e-9, "halfway in is half as deep");
+        assertEquals(0.25, OrbitMath.depth(42, 24, 48), 1e-9);
+        assertEquals(1.0, OrbitMath.depth(24, 24, 48), 1e-9, "the edge is as deep as it gets");
+        assertEquals(1.0, OrbitMath.depth(3, 24, 48), 1e-9, "inside the edge is as deep as the edge");
+        assertEquals(1.0, OrbitMath.depth(20, 24, 24), 1e-9, "a band no wider than the edge is all edge");
+        assertEquals(0.0, OrbitMath.depth(30, 24, 24), 1e-9, "and nothing beyond it");
+    }
+
+    @Test
     void theCircularSpeedBalancesThePull() {
         double gm = OrbitMath.strength(8);
         double v = OrbitMath.circularSpeed(gm, 60);

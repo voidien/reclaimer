@@ -59,6 +59,11 @@ public final class BlackHoles {
             return kind.pull() * OrbitMath.strength(edge());
         }
 
+        /** How far out its inner band reaches, where hull blocks break, in blocks. */
+        public double innerBand() {
+            return kind.innerBand() * edge();
+        }
+
         /** How far out it pulls, in blocks. */
         public double reach() {
             return kind.reach() * edge();
