@@ -78,6 +78,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Done |
 | Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Open: tier 1 has no unlock yet, and tier 4's part |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Done: `#void_reclaimer:pylon_drivers` |
+| The Gravimeter | A sensor module that finds black holes, at Starship, from 2 Void Alloy and dust in the Replicator (the owner's answers of 2026-11-14, Black Hole Finding page) | Done (2026-11-14, black holes Phase 3 PR 3): `replicator/gravimeter`, 80 Metallic, 100 Silicate, 40 Ice and 80 Carbon with 2 Void Alloy, 150 s, at Starship (placeholder price) |
 | Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Done: a sheet and 4 slag make 16 |
 | Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Solar Sail: done, the High-Output Solar Sail goes into the Solar Tracker Mk II. Coating: open |
 | Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.display.HoloMapImage;
 import com.voidreclaimer.link.SignalMapper;
+import com.voidreclaimer.network.KnownBlackHolesPayload;
 import com.voidreclaimer.network.SignalMapperPayload;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -15,7 +16,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.MapColor;
 
-/** A Signal Mapper's map: coverage round the body, under the signal bars. An ion storm blinds it, as it does any sensor. */
+/**
+ * A Signal Mapper's map: coverage round the body, under the signal bars, and the found black holes (black holes Phase 3 PR 1b), where they
+ * lie or on the rim toward them. An ion storm blinds it, as it does any sensor.
+ */
 public final class SignalMapperLayer {
     private static final ResourceLocation MAP = VoidReclaimer.id("signal_mapper");
     private static final int MARGIN = 6;
@@ -35,6 +39,11 @@ public final class SignalMapperLayer {
     private static DynamicTexture texture;
     private static SignalMapperPayload waiting;
     private static int radius;
+    /** Where the body was as the shown map arrived, and the waiting one: the server draws the map round it. */
+    private static double centreX;
+    private static double centreZ;
+    private static double waitingX;
+    private static double waitingZ;
     /** A game time no map was heard at: far enough before 0 that a new world's first ticks are not within {@link #STALE_TICKS} of it. */
     private static final long NEVER = -1_000_000L;
     private static long heardAt = NEVER;
@@ -58,6 +67,10 @@ public final class SignalMapperLayer {
     public static void onMap(SignalMapperPayload payload) {
         waiting = payload;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            waitingX = mc.player.getX();
+            waitingZ = mc.player.getZ();
+        }
         heardAt = mc.level == null ? NEVER : mc.level.getGameTime();
     }
 
@@ -90,15 +103,29 @@ public final class SignalMapperLayer {
         RenderSystem.enableBlend();
         graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);
         RenderSystem.disableBlend();
+        drawBlackHoles(graphics, x);
         Component label = Component.translatable("hud.void_reclaimer.signal_mapper", radius);
         graphics.drawString(mc.font, label, x + HoloMapImage.SIZE - mc.font.width(label), TOP + HoloMapImage.SIZE + LABEL_GAP, TEXT);
         HudKeepOut.claim("signal_map", graphics, x - 1, 0, graphics.guiWidth(), TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight);
+    }
+
+    /**
+     * The found black holes, from {@link BlackHoleMarkLayer#known()}: in deep space where they lie on the map, or on its rim toward them;
+     * on Earth (the owner's answer of 2026-11-14) by the same x and z, which puts them on the rim as a reminder of what is known out there.
+     */
+    private static void drawBlackHoles(GuiGraphics graphics, int left) {
+        for (KnownBlackHolesPayload.Known hole : BlackHoleMarkLayer.known().holes()) {
+            MapMarks.Spot spot = MapMarks.place(hole.centre().x - centreX, hole.centre().z - centreZ, radius);
+            MarkerShape.BLACK_HOLE.draw(graphics, left + spot.x(), TOP + spot.y(), BlackHoleMarkLayer.COLOUR);
+        }
     }
 
     private static void show(Minecraft mc, SignalMapperPayload map) {
         if (map.image().length != HoloMapImage.SIZE * HoloMapImage.SIZE) {
             return;
         }
+        centreX = waitingX;
+        centreZ = waitingZ;
         if (texture == null) {
             texture = new DynamicTexture(HoloMapImage.SIZE, HoloMapImage.SIZE, false);
             mc.getTextureManager().register(MAP, texture);

@@ -70,6 +70,8 @@ public final class ModTags {
     /** The parts a wreck can hold as an artifact. */
     public static final TagKey<Item> ARTIFACT_BASES = ItemTags.create(VoidReclaimer.id("artifact_bases"));
     public static final TagKey<Item> RELIC_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/relic_scanner"));
+    /** Installed in a sensor slot, these items work as a Gravimeter: they read the nearest black hole. */
+    public static final TagKey<Item> GRAVIMETER_MODULES = ItemTags.create(VoidReclaimer.id("modules/gravimeter"));
     /** Modules shown on a composed body: a chassis with {@code "trim": false} refuses them. */
     public static final TagKey<Item> TRIM_MODULES = ItemTags.create(VoidReclaimer.id("modules/trim"));
 

@@ -6,6 +6,7 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
+import java.util.Optional;
 import org.joml.Vector3d;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -307,9 +308,17 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         int ticks = flightTicks(distance);
         stored -= shotEnergy(distance);
         casings.extractItem(0, 1, false);
-        ProbeFlights.launch(server, payload.extractItem(0, 1, false), aim, by != null ? by : owner, ticks);
-        setChanged();
+        ItemStack sent = payload.extractItem(0, 1, false);
+        UUID who = by != null ? by : owner;
         Vec3 from = place();
+        // A line across a black hole's edge loses the probe to it: paid for as any shot, but no flight.
+        Optional<LostShots.Loss> loss = LostShots.first(server, from, Vec3.atCenterOf(aim));
+        if (loss.isPresent()) {
+            LostShots.lose(server, worldPosition, sent, aim, loss.get(), who);
+        } else {
+            ProbeFlights.launch(server, sent, aim, who, ticks);
+        }
+        setChanged();
         server.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 2.0f, 0.7f);
         server.sendParticles(ParticleTypes.POOF, from.x, from.y + 0.8, from.z, PUFFS, 0.3, 0.3, 0.3, 0.05);
         return null;
