@@ -1,0 +1,9 @@
+survey lists the ore and rich rock in reach of a Survey Scanner, nearest first, as blocks east, up and south of the scanner.
+
+Run it on a computer beside a Survey Scanner, or joined to one by a wired modem. On a turtle that carries an Ore Prospector it lists what the prospector sees: the nearest block of each ore.
+
+Give a word to list only the blocks with that word in their name.
+
+ex:
+"survey" lists everything in reach.
+"survey iron" lists the iron ore.

@@ -205,6 +205,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
     - a `vr` Lua library plus commands (`vr status`, `dock`, `formation`, `mine`, …) and pages for CC's `help`;
     - **check first** how a mod adds programs to CC's read-only ROM (a datapack overlay, or our own mount);
     - the earlier AIs' programs (11) can use this library or stand alone.
+    - **Done so far, 2026-11-13:** `dock` (item 1, J), and the first two for the new peripherals: `survey [word]` (the Survey Scanner or a Prospecting Turtle's prospector) and `vessels` (the Vessel Sensor), `docs/progress/cc-programs.md`. Still to do: the `vr` library, `vr status`, `formation` and `mine`.
 14. **Orbit telemetry:** periapsis, apoapsis, period and speed of a vessel's orbit round an attractor, for the black hole station's orbit-keeping scripts. The debug `debug orbit` readout already computes most of it.
 15. **The railgun cargo network:** `fire()` exists; add the Catchers a gun can reach, choosing a target by name, and arrival events (with item 1), so scripts route cargo between stations.
 16. **Shells that run scripts (bigger, later):** a parked Remote Shell runs a script while the AI is elsewhere: fly to a point, use its tool, come back. A turtle that is a whole body, and the AI running copies of itself. It builds on the cortex spike (9).
