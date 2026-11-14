@@ -140,9 +140,9 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Queues {@code count} jobs (one when left out) of {@code recipe} (a crafting recipe's id, or one of the Fabricator's own), paid from
-     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
+     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); it costs Forge Energy instead, {@code fabricator.fePerEnergy} for each unit of energy the recipe would cost a body, from the Fabricator's buffer and the batteries touching it; its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
      * how many it queued, and, when that is fewer than asked for, why it stopped: {@code not_a_recipe}, {@code locked} (a recipe behind a
-     * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code missing_dust}, {@code missing_items} or
+     * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code low_power} (not Forge Energy enough), {@code missing_dust}, {@code missing_items} or
      * {@code refused} (an addon stopped it).
      */
     @LuaFunction(mainThread = true)
@@ -226,8 +226,10 @@ public final class FabricatorPeripheral implements GenericPeripheral {
      * why and a detail ({@code no_pattern}: no saved pattern makes {@code name}, and {@code missing} of it are short; {@code cycle}; {@code too_big};
      * {@code no_room}: it makes more than the output holds; {@code missing_items}). The table has {@code runs}, {@code ticks} (the whole job),
      * {@code dust}, {@code steps} (each {@code recipe}, the item it makes ({@code name}), how many a run {@code made} and its {@code runs}),
-     * {@code takes} and {@code makes} (each {@code name} and {@code count}). Planned from the saved patterns a computer may use (no milestone,
-     * no learned recipe) over what the storage touching the Fabricator holds; the queue and the dust are asked by {@link #queueTree}.
+     * {@code takes} and {@code makes} (each {@code name} and {@code count}), and the Forge Energy it would cost: {@code fe}, against
+     * {@code feAvailable} (what the buffer and the batteries touching the Fabricator hold now) and {@code feBuffer} (the most the buffer
+     * holds, so a job dearer than that can only be paid with a battery's help). Planned from the saved patterns a computer may use (no
+     * milestone, no learned recipe) over what the storage touching the Fabricator holds; the queue and the dust are asked by {@link #queueTree}.
      */
     @LuaFunction(mainThread = true)
     public final MethodResult planTree(FabricatorBlockEntity fabricator, String item, Optional<Integer> count) throws LuaException {
@@ -240,7 +242,13 @@ public final class FabricatorPeripheral implements GenericPeripheral {
             return MethodResult.of(false, reason(FabricatorRules.Result.NOT_A_RECIPE));
         }
         return switch (StorageCrafting.quoteTree(level, fabricator, id, wanted)) {
-            case TreeRecipes.Quote.Ready ready -> MethodResult.of(true, describe(ready));
+            case TreeRecipes.Quote.Ready ready -> {
+                Map<String, Object> plan = describe(ready);
+                plan.put("fe", FabricatorRules.feCost(ready.energy(), Config.FABRICATOR_FE_PER_ENERGY.get()));
+                plan.put("feAvailable", fabricator.availableEnergy());
+                plan.put("feBuffer", fabricator.energyCapacity());
+                yield MethodResult.of(true, plan);
+            }
             case TreeRecipes.Quote.Cannot cannot -> whyNot(cannot.why());
             case TreeRecipes.Quote.NoRoom noRoom -> MethodResult.of(false, "no_room");
             case TreeRecipes.Quote.Short lacking -> MethodResult.of(false, reason(FabricatorRules.Result.MISSING_ITEMS));
@@ -249,8 +257,8 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Queues the tree {@link #planTree} describes as ONE job, paid from the storage touching the Fabricator, its dust from the dust sources
-     * touching it or aboard its ship, and no body energy: {@code true} and how many runs it is, or {@code false}, why and a detail, as
-     * {@link #planTree} says, or {@code queue_full}, {@code missing_dust}, {@code refused} (an addon stopped it). Nothing is taken unless the
+     * touching it or aboard its ship, and Forge Energy (from the buffer and the batteries touching it) in place of body energy: {@code true} and how many runs it is, or {@code false}, why and a detail, as
+     * {@link #planTree} says, or {@code queue_full}, {@code low_power}, {@code missing_dust}, {@code refused} (an addon stopped it). Nothing is taken unless the
      * whole tree is queued.
      */
     @LuaFunction(mainThread = true)

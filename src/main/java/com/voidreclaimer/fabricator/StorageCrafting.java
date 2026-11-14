@@ -18,12 +18,20 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * recipe that takes dust is paid from the dust sources touching the Fabricator or aboard its ship (a Dust Tank: {@link DustLinks}) and refused
  * ({@code MISSING_DUST}) when they hold too little; it has reached no milestone and learned no recipe, so a recipe behind one,
  * or any crafting recipe in a world that limits crafting to known recipes, is {@code LOCKED}; and it has no body energy, so a job costs
- * none (Forge Energy only makes it faster, as for any job). A job has no owner, so no one is credited with the crafting stat. The same
+ * Forge Energy instead (the owner's answer of 2026-11-14, "Charge the Fabricator's FE buffer per job"): {@code fabricator.fePerEnergy} for
+ * each unit of energy the recipe would cost a body, taken when the job is queued from the buffer and, for what it lacks, from the
+ * batteries touching the Fabricator ({@code LOW_POWER} when they hold too little); Forge Energy also makes the job faster, as for any job.
+ * A job has no owner, so no one is credited with the crafting stat. The same
  * checks run in the same order as for a player's queue, and addons are asked ({@link com.voidreclaimer.api.event.FabricatorJobQueuedEvent})
  * with NeoForge's fake player, so one that refuses a job refuses a computer's as well.
  */
 public final class StorageCrafting {
     private StorageCrafting() {}
+
+    /** The Forge Energy a job of cost {@code fe} has to pay with, for {@link FabricatorRules#check}: nothing is looked up when it costs none. */
+    private static float held(FabricatorBlockEntity fabricator, int fe) {
+        return fe <= 0 ? 0f : (float) fabricator.availableEnergy();
+    }
 
     /** The row a computer's job is paid from: the storage touching {@code fabricator}, no body. */
     private static PayPool pool(ServerLevel level, FabricatorBlockEntity fabricator) {
@@ -46,9 +54,11 @@ public final class StorageCrafting {
         RecipeInputs.Plan plan;
         com.voidreclaimer.replicator.DustCost cost;
         int ticks;
+        int fe;
         if (own != null) {
             FabricatingRecipe recipe = own.value();
-            result = FabricatorRules.check(true, recipe.milestone().isEmpty(), queued, most, true, false, 0f, 0f);
+            fe = FabricatorRules.feCost(recipe.energy(), Config.FABRICATOR_FE_PER_ENERGY.get());
+            result = FabricatorRules.check(true, recipe.milestone().isEmpty(), queued, most, false, false, held(fabricator, fe), fe);
             if (result == FabricatorRules.Result.QUEUED && !DustPay.canPay(DustLinks.around(level, fabricator.getBlockPos()), recipe.cost())) {
                 result = FabricatorRules.Result.MISSING_DUST;
             }
@@ -64,7 +74,8 @@ public final class StorageCrafting {
         } else {
             RecipeHolder<CraftingRecipe> holder = Fabricator.recipe(level, id);
             boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING);
-            result = FabricatorRules.check(holder != null, known, queued, most, true, false, 0f, 0f);
+            fe = FabricatorRules.feCost(Config.FABRICATOR_ENERGY.get().floatValue(), Config.FABRICATOR_FE_PER_ENERGY.get());
+            result = FabricatorRules.check(holder != null, known, queued, most, false, false, held(fabricator, fe), fe);
             Fabricator.Payment payment = result == FabricatorRules.Result.QUEUED ? Fabricator.plan(pool.stacks(), holder.value(), level) : null;
             if (result == FabricatorRules.Result.QUEUED && payment == null) {
                 result = FabricatorRules.Result.MISSING_ITEMS;
@@ -83,16 +94,22 @@ public final class StorageCrafting {
         if (asked == null) {
             return FabricatorRules.Result.REFUSED;
         }
-        // Dust first, from the sources touching it or aboard (a Dust Tank): a computer has none of its own. Put back if the items fail.
+        // Forge Energy next, from the buffer and the batteries touching it: a computer has no body to pay energy with. Put back if the rest fails.
+        if (!fabricator.spendEnergy(fe)) {
+            return FabricatorRules.Result.LOW_POWER;
+        }
+        // Dust, from the sources touching it or aboard (a Dust Tank): a computer has none of its own. Put back if the items fail.
         List<com.voidreclaimer.api.dust.DustSource> sources = cost.isFree() ? List.of() : DustLinks.around(level, fabricator.getBlockPos());
         var paidDust = DustPay.pay(sources, cost);
         if (paidDust == null) {
+            fabricator.refundEnergy(fe);
             return FabricatorRules.Result.MISSING_DUST;
         }
         // What the storage pays, noted before the pool is taken from: a cancel gives each item back to where it came from.
         List<ItemStack> fromStorage = pool.storagePart(plan);
         if (!pool.take(plan, Fabricator.spillAt(level, fabricator))) {
             DustPay.unpay(sources, paidDust);
+            fabricator.refundEnergy(fe);
             return FabricatorRules.Result.MISSING_ITEMS;
         }
         fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks, fromStorage));
@@ -159,7 +176,8 @@ public final class StorageCrafting {
         if (!(quote instanceof TreeRecipes.Quote.Ready ready)) {
             return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_ITEMS);
         }
-        FabricatorRules.Result check = FabricatorRules.check(true, true, fabricator.jobs().size(), Config.FABRICATOR_QUEUE.get(), true, false, 0f, 0f);
+        int fe = FabricatorRules.feCost(ready.energy(), Config.FABRICATOR_FE_PER_ENERGY.get());
+        FabricatorRules.Result check = FabricatorRules.check(true, true, fabricator.jobs().size(), Config.FABRICATOR_QUEUE.get(), false, false, held(fabricator, fe), fe);
         if (check != FabricatorRules.Result.QUEUED) {
             return new Fabricator.TreeOutcome.Refused(check);
         }
@@ -171,13 +189,18 @@ public final class StorageCrafting {
         if (asked == null) {
             return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.REFUSED);
         }
+        if (!fabricator.spendEnergy(fe)) {
+            return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.LOW_POWER);
+        }
         var paidDust = DustPay.pay(sources, ready.dust());
         if (paidDust == null) {
+            fabricator.refundEnergy(fe);
             return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_DUST);
         }
         List<ItemStack> fromStorage = pool.storagePart(ready.pay());
         if (!pool.take(ready.pay(), Fabricator.spillAt(level, fabricator))) {
             DustPay.unpay(sources, paidDust);
+            fabricator.refundEnergy(fe);
             return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_ITEMS);
         }
         fabricator.add(new FabricatorJob(ready.root(), asked, ready.pay().items(), Optional.empty(), ready.dust(), 0, ready.ticks(), fromStorage));

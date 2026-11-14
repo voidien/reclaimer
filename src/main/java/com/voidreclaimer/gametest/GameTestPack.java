@@ -76,9 +76,23 @@ public final class GameTestPack {
     /** The most of each dust kind the stand-in source holds. */
     static final float DUST_ROOM = 100f;
 
+    /** A stand-in addon's battery: a lodestone holding the Forge Energy a test put in {@link #HELD_ENERGY} at its position; energy comes out and goes back in. */
+    static final Map<net.minecraft.core.BlockPos, Integer> HELD_ENERGY = new ConcurrentHashMap<>();
+    /** The most Forge Energy a stand-in battery holds. */
+    static final int ENERGY_ROOM = 1_000_000;
+    /** Positions whose stand-in battery is one and the same object (a multiblock's store, offered on every block it has): a test puts it here. */
+    static final Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.energy.IEnergyStorage> ONE_BATTERY = new ConcurrentHashMap<>();
+    /** Positions whose stand-in dust source says it holds dust but takes none out: a source that breaks its word between the question and the taking. */
+    static final java.util.Set<net.minecraft.core.BlockPos> DUST_REFUSES = ConcurrentHashMap.newKeySet();
+
     @SubscribeEvent
     static void onCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         if (GameTestHooks.isGametestServer()) {
+            event.registerBlock(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, (level, pos, state, entity, side) -> {
+                net.minecraft.core.BlockPos at = pos.immutable();
+                net.neoforged.neoforge.energy.IEnergyStorage one = ONE_BATTERY.get(at);
+                return one != null ? one : battery(at);
+            }, net.minecraft.world.level.block.Blocks.LODESTONE);
             event.registerBlock(com.voidreclaimer.api.dust.DustSources.BLOCK, (level, pos, state, entity, side) -> {
                 net.minecraft.core.BlockPos at = pos.immutable();
                 return new com.voidreclaimer.api.dust.DustSource() {
@@ -89,6 +103,9 @@ public final class GameTestPack {
 
                     @Override
                     public boolean take(Map<ResourceLocation, Float> amounts, boolean simulate) {
+                        if (DUST_REFUSES.contains(at)) {
+                            return false;
+                        }
                         Map<ResourceLocation, Float> held = HELD_DUST.computeIfAbsent(at, key -> new ConcurrentHashMap<>());
                         for (var want : amounts.entrySet()) {
                             if (held.getOrDefault(want.getKey(), 0f) < want.getValue()) {
@@ -117,6 +134,51 @@ public final class GameTestPack {
                 };
             }, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE);
         }
+    }
+
+    /** A stand-in battery that keeps its Forge Energy in {@link #HELD_ENERGY} at {@code at}: it gives energy and takes it back. */
+    static net.neoforged.neoforge.energy.IEnergyStorage battery(net.minecraft.core.BlockPos at) {
+        return new net.neoforged.neoforge.energy.IEnergyStorage() {
+            @Override
+            public int receiveEnergy(int maxReceive, boolean simulate) {
+                int held = HELD_ENERGY.getOrDefault(at, 0);
+                int taken = Math.max(0, Math.min(maxReceive, ENERGY_ROOM - held));
+                if (!simulate && taken > 0) {
+                    HELD_ENERGY.put(at, held + taken);
+                }
+                return taken;
+            }
+
+            @Override
+            public int extractEnergy(int maxExtract, boolean simulate) {
+                int held = HELD_ENERGY.getOrDefault(at, 0);
+                int given = Math.max(0, Math.min(maxExtract, held));
+                if (!simulate && given > 0) {
+                    HELD_ENERGY.put(at, held - given);
+                }
+                return given;
+            }
+
+            @Override
+            public int getEnergyStored() {
+                return HELD_ENERGY.getOrDefault(at, 0);
+            }
+
+            @Override
+            public int getMaxEnergyStored() {
+                return ENERGY_ROOM;
+            }
+
+            @Override
+            public boolean canExtract() {
+                return true;
+            }
+
+            @Override
+            public boolean canReceive() {
+                return true;
+            }
+        };
     }
 
     /** The stand-in addon's listeners ({@link TestEventListeners}) go on the game bus on the GameTest server only. */

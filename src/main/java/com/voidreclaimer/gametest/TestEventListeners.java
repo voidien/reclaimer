@@ -744,6 +744,9 @@ public final class TestEventListeners {
         if (event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer) {
             event.getServer().getPlayerList().setViewDistance(3);
             event.getServer().getPlayerList().setSimulationDistance(3);
+            // A computer's job costs Forge Energy (the owner's answer of 2026-11-14), and the suite's Fabricators have none: the suite runs with
+            // such jobs free, and the tests of the charge (FabricatorComputerEnergyGameTests, each in a batch of its own) set the rate themselves.
+            com.voidreclaimer.Config.FABRICATOR_FE_PER_ENERGY.set(0);
             // Natural gravity runs only in its own tests here (NaturalGravityGameTests): the rocks of a fresh test world are anywhere.
             com.voidreclaimer.space.NaturalFields.pause(true);
         }
