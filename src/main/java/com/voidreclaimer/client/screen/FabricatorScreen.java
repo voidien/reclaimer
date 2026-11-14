@@ -42,7 +42,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int LIST_Y = 20;
     private static final int LIST_WIDTH = 168;
     private static final int ROW = 18;
-    private static final int ROWS = 6;
+    private static final int ROWS = 5;
+    // The two switches, in the band the list's sixth row left: where the Fabricator pays from, and where what it makes goes.
+    private static final int SWITCH_Y = LIST_Y + ROWS * ROW + 4;
+    private static final int SWITCH_HEIGHT = 14;
+    private static final int SWITCH_WIDTH = (LIST_WIDTH - 4) / 2;
     private static final int SCROLL_WIDTH = 4;
     private static final int QUEUE_X = FabricatorMenu.OUTPUT_X;
     private static final int QUEUE_Y = 30;
@@ -90,6 +94,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private KitButton toggle;
     private KitButton make;
     private KitButton clear;
+    private KitButton paySwitch;
+    private KitButton outputSwitch;
+    /** What the two switches' words and tooltips were last made for: they are made again only when the block says another. */
+    @javax.annotation.Nullable
+    private com.voidreclaimer.fabricator.PayFrom shownPay;
+    @javax.annotation.Nullable
+    private com.voidreclaimer.fabricator.OutputTo shownOutput;
     /** The pattern last read from the block, and the recipe it lays out: looked up again only when the pattern changes. */
     private List<ItemStack> laid = List.of();
     @javax.annotation.Nullable
@@ -135,6 +146,15 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         clear = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.clear"),
                 button -> PacketDistributor.sendToServer(com.voidreclaimer.network.FabricatorPatternPayload.clearAll(menu.pos())),
                 leftPos + BUTTON_X, topPos + RESULT_Y + 10, BUTTON_WIDTH, 14));
+        paySwitch = addRenderableWidget(KitButton.of(Component.empty(),
+                button -> PacketDistributor.sendToServer(FabricatorActionPayload.pay(menu.pos(), pay().next())),
+                leftPos + LIST_X, topPos + SWITCH_Y, SWITCH_WIDTH, SWITCH_HEIGHT));
+        outputSwitch = addRenderableWidget(KitButton.of(Component.empty(),
+                button -> PacketDistributor.sendToServer(FabricatorActionPayload.output(menu.pos(), outputTo().next())),
+                leftPos + LIST_X + SWITCH_WIDTH + 4, topPos + SWITCH_Y, SWITCH_WIDTH, SWITCH_HEIGHT));
+        shownPay = null;
+        shownOutput = null;
+        showSwitches();
         showMode();
         // Crafting recipes, then our own the player has opened (a locked one appears once its milestone is reached).
         List<RecipeHolder<?>> list = new ArrayList<>(Fabricator.recipes(minecraft.level));
@@ -213,6 +233,27 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             return shownJobs;
         }
         return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.jobs() : List.of();
+    }
+
+    /** Where the block puts what it makes, from its last update: the output slots until it is known. */
+    private com.voidreclaimer.fabricator.OutputTo outputTo() {
+        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.outputTo() : com.voidreclaimer.fabricator.OutputTo.SLOTS;
+    }
+
+    /** The two switches say what the block is set to now, and their tooltips what a click does: made again only when that changes. */
+    private void showSwitches() {
+        com.voidreclaimer.fabricator.PayFrom pay = pay();
+        if (pay != shownPay) {
+            shownPay = pay;
+            paySwitch.setMessage(Component.translatable("screen.void_reclaimer.fabricator.pay." + pay.getSerializedName()));
+            paySwitch.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.void_reclaimer.fabricator.pay.tip." + pay.getSerializedName())));
+        }
+        com.voidreclaimer.fabricator.OutputTo output = outputTo();
+        if (output != shownOutput) {
+            shownOutput = output;
+            outputSwitch.setMessage(Component.translatable("screen.void_reclaimer.fabricator.output." + output.getSerializedName()));
+            outputSwitch.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.void_reclaimer.fabricator.output.tip." + output.getSerializedName())));
+        }
     }
 
     /** What the block pays its jobs from, from its last update: both until it is known. */
@@ -326,6 +367,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         frameJobs = jobs();
+        showSwitches();
         super.render(graphics, mouseX, mouseY, partialTick);
         if (gridOn) {
             renderGrid(graphics, mouseX, mouseY);
