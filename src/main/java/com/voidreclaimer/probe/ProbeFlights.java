@@ -10,6 +10,7 @@ import com.voidreclaimer.link.RemoteShellItem;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.space.ZeroGravity;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -202,7 +203,10 @@ public final class ProbeFlights {
         BlockPos at = clear ? spot : landingSpot(level, spot);
         // A shell of a chassis with no basic body lands as its item, as anything else that can't be set down does.
         com.voidreclaimer.body.BodyData shellBody = payload.has(ModDataComponents.SHELL_BODY.get()) ? RemoteShellItem.bodyOf(payload, level.registryAccess()) : null;
-        if (shellBody != null) {
+        if (payload.is(ModTags.USED_UP_ON_LANDING)) {
+            // Used up where it lands (a Survey Probe): nothing is put out, and what it does, its ProbeLandedEvent listeners do.
+            LOGGER.debug("A probe's payload was used up at {}", at);
+        } else if (shellBody != null) {
             BodyHost shell = BodyHost.shellAt(level, Vec3.atBottomCenterOf(at), shellBody, flight.owner().orElse(null), flight.id());
             if (!shell.isAddedToLevel()) {
                 return false;

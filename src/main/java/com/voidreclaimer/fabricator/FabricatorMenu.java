@@ -4,6 +4,7 @@ import com.voidreclaimer.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.world.entity.player.Inventory;
@@ -68,6 +69,12 @@ public class FabricatorMenu extends AbstractContainerMenu {
     private StorageView.View sentView;
     /** On the client: what the server last said the storage holds, merged by item and data, for the Storage tab. */
     private StorageView.View view = StorageView.View.EMPTY;
+    /** On the server: the revision of the block's saved patterns the player was last sent; -1 before the first, so the first look sends them. */
+    private int patternsSent = -1;
+    /** On the client: the recipes of the block's saved patterns, in the order saved, as the server last said, for the Patterns tab. */
+    private List<ResourceLocation> patterns = List.of();
+    /** On the client: how many saved patterns the server keeps that can't be read, as it last said: they count against the most. */
+    private int unreadPatterns;
 
     /** On the client: the slots and numbers arrive from the server. */
     public FabricatorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
@@ -146,6 +153,40 @@ public class FabricatorMenu extends AbstractContainerMenu {
         this.view = view;
     }
 
+    /** On the client: the recipes of the saved patterns, in the order saved, for the Patterns tab. */
+    public List<ResourceLocation> patterns() {
+        return patterns;
+    }
+
+    /** On the client: how many saved patterns the server keeps that can't be read; they count against the most there may be. */
+    public int unreadPatterns() {
+        return unreadPatterns;
+    }
+
+    /** Takes what the server said the block's saved patterns are, for the Patterns tab. */
+    public void setPatterns(List<ResourceLocation> recipes, int unread) {
+        this.patterns = List.copyOf(recipes);
+        this.unreadPatterns = Math.max(0, unread);
+    }
+
+    /**
+     * On the server: the saved patterns to tell the player of now, or null when they have not changed since they were last told (the first
+     * look, as the screen opens, tells them). The block's patterns are not in its updates, so this is how a screen has them.
+     */
+    @javax.annotation.Nullable
+    public com.voidreclaimer.network.FabricatorPatternsPayload patternsUpdate() {
+        if (fabricator == null) {
+            return null;
+        }
+        int revision = fabricator.patternsRevision();
+        if (revision == patternsSent) {
+            return null;
+        }
+        patternsSent = revision;
+        return new com.voidreclaimer.network.FabricatorPatternsPayload(pos,
+                fabricator.savedPatterns().stream().map(SavedPattern::recipe).toList(), fabricator.unreadSavedPatternCount());
+    }
+
     /** On the server: whether the player has the Storage tab open. */
     public boolean viewing() {
         return viewing;
@@ -212,6 +253,10 @@ public class FabricatorMenu extends AbstractContainerMenu {
             StorageView.View shown = viewUpdate();
             if (shown != null) {
                 PacketDistributor.sendToPlayer(viewer, new com.voidreclaimer.network.FabricatorStorageViewPayload(pos, shown));
+            }
+            com.voidreclaimer.network.FabricatorPatternsPayload patternsNow = patternsUpdate();
+            if (patternsNow != null) {
+                PacketDistributor.sendToPlayer(viewer, patternsNow);
             }
         }
     }

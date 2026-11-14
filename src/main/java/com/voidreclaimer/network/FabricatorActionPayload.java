@@ -26,9 +26,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  *
  * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL}, what the job to cancel makes, so a click on a queue
  *               that has moved on since (a double-click, a job that just finished) cancels nothing rather than the job behind it; for
- *               {@link Action#SAVE_PATTERN} and {@link Action#FORGET_PATTERN}, the recipe whose pattern it is
+ *               {@link Action#SAVE_PATTERN} and {@link Action#FORGET_PATTERN}, the recipe whose pattern it is; for
+ *               {@link Action#QUEUE_TREE}, the item (its registry id) the tree makes
  * @param number for {@link Action#QUEUE}, how many jobs to queue (a shift-click asks for as many as the queue holds); for
- *               {@link Action#CANCEL}, which job, from 0; for {@link Action#PAY} and {@link Action#OUTPUT}, the mode's index
+ *               {@link Action#CANCEL}, which job, from 0; for {@link Action#PAY} and {@link Action#OUTPUT}, the mode's index; for
+ *               {@link Action#QUEUE_TREE}, how many of the item
  */
 public record FabricatorActionPayload(BlockPos pos, Action action, Optional<ResourceLocation> recipe, int number) implements CustomPacketPayload {
     public static final Type<FabricatorActionPayload> TYPE = new Type<>(VoidReclaimer.id("fabricator_action"));
@@ -42,7 +44,9 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
         /** Saves a pattern for a recipe, so a tree of crafts may be planned from it (a recipe the player could queue). */
         SAVE_PATTERN,
         /** Forgets the pattern saved for a recipe. */
-        FORGET_PATTERN;
+        FORGET_PATTERN,
+        /** Queues a whole tree of crafts, planned from the saved patterns, as one job: {@code number} of an item. */
+        QUEUE_TREE;
 
         private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -77,6 +81,11 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
 
     public static FabricatorActionPayload forgetPattern(BlockPos pos, ResourceLocation recipe) {
         return new FabricatorActionPayload(pos, Action.FORGET_PATTERN, Optional.of(recipe), 0);
+    }
+
+    /** Asks for {@code count} of {@code item} (an item's registry id, not a recipe's) as one tree of crafts. */
+    public static FabricatorActionPayload queueTree(BlockPos pos, ResourceLocation item, int count) {
+        return new FabricatorActionPayload(pos, Action.QUEUE_TREE, Optional.of(item), count);
     }
 
     @Override
@@ -137,6 +146,9 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                 return most > 0 && !fabricator.hasSavedPattern(id) && Fabricator.mayPattern(player, id) && fabricator.savePattern(id, most);
             }).orElse(false);
             case FORGET_PATTERN -> recipe.map(fabricator::forgetPattern).orElse(false);
+            // Tells the player what came of it (queued, or what is short and why); true only when a job was queued.
+            case QUEUE_TREE -> recipe.map(item -> Fabricator.queueTree(player, fabricator, item, Math.max(1, number), true) instanceof Fabricator.TreeOutcome.Queued)
+                    .orElse(false);
         };
     }
 }
