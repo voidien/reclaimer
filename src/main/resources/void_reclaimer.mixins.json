@@ -38,7 +38,9 @@
     "ServerGamePacketListenerImplAccessor",
     "ChunkSerializerMixin",
     "ClickBreakReachMixin",
-    "ClickUseReachMixin"
+    "ClickUseReachMixin",
+    "ScreenReachMixin",
+    "ScreenStillValidMixin"
   ],
   "client": [
     "AdvancementTabStartMixin",

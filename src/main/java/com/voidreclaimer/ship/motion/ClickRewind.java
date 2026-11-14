@@ -16,11 +16,31 @@ import net.minecraft.world.phys.Vec3;
  * 200 blocks a second a tick is 10 blocks against vanilla's 1 block of slack. So a click the plain check refuses is checked again with the
  * ship put back where it was in each of the last {@code ships.clickRewindTicks} ticks of {@link ShipHistory}.
  *
- * <p>Only the packet handlers' checks call this ({@code mixin/ClickReachMixin}): breaking, and placing or using a block. A menu's own reach
- * check ({@code stillValid}) stays strict, and Sable's own change to {@code Player.canInteractWithBlock} is left alone.
+ * <p>The packet handlers' checks call this ({@code mixin/ClickUseReachMixin}, {@code ClickBreakReachMixin}): breaking, and placing or using
+ * a block. So does an open screen's own reach check, made once a tick ({@code stillValid}, {@code mixin/ScreenStillValidMixin} and
+ * {@code ScreenReachMixin}): a screen stays open while its block was in reach in those ticks (the owner's answer of 2026-11-13, Running page
+ * row {@code n1113y-rewind-where}). Every other reach check, and Sable's own change to {@code Player.canInteractWithBlock}, is left alone.
  */
 public final class ClickRewind {
     private ClickRewind() {}
+
+    /** How deep the server is in a screen's own reach check; the server thread's alone, as only it ticks players. */
+    private static int screenChecks;
+
+    /** Runs {@code check}, a screen's {@code stillValid}, so that a reach check inside it that refuses a ship block gets the rewind too. */
+    public static boolean screenCheck(java.util.function.BooleanSupplier check) {
+        screenChecks++;
+        try {
+            return check.getAsBoolean();
+        } finally {
+            screenChecks--;
+        }
+    }
+
+    /** Whether a reach check now is a screen's own ({@link #screenCheck}). */
+    public static boolean inScreenCheck() {
+        return screenChecks > 0;
+    }
 
     /**
      * Whether {@code player}, from where it is now, could reach {@code pos} (a block in a ship's plot) with {@code slack} blocks to spare, the

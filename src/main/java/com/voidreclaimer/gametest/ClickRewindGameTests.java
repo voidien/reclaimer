@@ -116,6 +116,64 @@ public final class ClickRewindGameTests {
     }
 
     /**
+     * Click rewind for screens (the owner's answer of 2026-11-13, Running page row {@code n1113y-rewind-where}): a chest's screen, open on a
+     * deck flying off east at 30 blocks a second, stays open after the plain reach check (asked eight ticks on, outside the player's tick)
+     * refuses it, while the chest was in reach in the last ten ticks, and closes once it was out of reach for all of them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "click_rewind")
+    public static void anOpenScreenOnAFastShipStaysOpenWhileItWasInReach(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos area = new BlockPos(2_900, 230, 4_100);
+        NaniteGameTests.inEntityTickingArea(helper, space, area, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, new BlockPos(2_888, 230, 4_100), 1, new Quaterniond(),
+                    (level, top) -> level.setBlock(top.west(), Blocks.CHEST.defaultBlockState(), 3));
+            BlockPos middle = BlockPos.containing(deck.top().x, deck.top().y - 0.5, deck.top().z);
+            BlockPos chest = middle.above().west();
+            helper.runAfterDelay(20, () -> {
+                Vec3 at = deck.world(Vec3.atCenterOf(chest));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x - 2.0, at.y - 0.5, at.z);
+                if (!(space.getBlockEntity(chest) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity box)) {
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.fail("no chest aboard the deck at " + chest);
+                    return;
+                }
+                player.openMenu(box);
+                net.minecraft.world.inventory.AbstractContainerMenu menu = player.containerMenu;
+                boolean opened = menu != player.inventoryMenu;
+                ShipSpeed.set(deck.ship(), new Vec3(30.0, 0, 0));
+                int[] closedAt = {-1};
+                boolean[] plainAtEight = {true};
+                for (int t = 1; t <= 24; t++) {
+                    int tick = t;
+                    helper.runAfterDelay(t, () -> {
+                        if (tick == 8) {
+                            plainAtEight[0] = menu.stillValid(player);
+                        }
+                        player.tick();
+                        if (closedAt[0] < 0 && player.containerMenu != menu) {
+                            closedAt[0] = tick;
+                        }
+                    });
+                }
+                helper.runAfterDelay(26, () -> {
+                    String facts = String.format(Locale.ROOT, "opened %s; the plain check eight ticks on %s; the screen closed on tick %d; the chest is %.2f blocks off now",
+                            opened, plainAtEight[0] ? "takes it" : "refuses it", closedAt[0], player.getEyePosition().distanceTo(deck.world(Vec3.atCenterOf(chest))));
+                    VoidReclaimer.LOGGER.info("SCREENREWIND: {}", facts);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.assertTrue(opened, "the chest's screen did not open: " + facts);
+                    helper.assertTrue(!plainAtEight[0], "the plain check takes a chest eight ticks gone, so this shows nothing: " + facts);
+                    helper.assertTrue(closedAt[0] > 8, "the screen closed while the chest was in reach in the last ten ticks: " + facts);
+                    helper.assertTrue(closedAt[0] > 0 && closedAt[0] <= 22, "the screen stayed open with the chest out of reach for ten ticks: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * Click rewind, PR 2: the Nanite Swarm builds against the face its client aimed at on a fast ship, which the server's own look misses. A
      * still player looking up beside a deck flying off east at 30 blocks a second: six ticks on, a sneak use aimed at the deck where it was
      * builds on it; eighteen ticks on, the aim is too old and the swarm builds where the server looks. An aim at a block in the world is never
