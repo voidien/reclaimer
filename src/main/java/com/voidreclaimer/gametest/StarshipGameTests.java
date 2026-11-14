@@ -85,7 +85,7 @@ public final class StarshipGameTests {
             give(player, ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get());
             give(player, ModMaterials.MICRO_ALLOY_SHEET.get());
             Replicator.checkMilestones(player);
-            // The sections take components (a keel 8 plates and a power cell, the kit the sum of its three); the shuttle's stay dust.
+            // The sections take components (a keel 8 plates and a power cell, the kit the sum of its three, a shuttle hull 6 plates and a cell).
             give(player, ModMaterials.PLATE.get(), 8);
             give(player, ModMaterials.POWER_CELL.get(), 1);
             helper.assertTrue(Replicator.queue(player, SHIP_KEEL) == ReplicatorLogic.QueueResult.QUEUED, "keel still locked");
@@ -93,6 +93,8 @@ public final class StarshipGameTests {
             give(player, ModMaterials.POWER_CELL.get(), 1);
             give(player, ModMaterials.CIRCUIT.get(), 3);
             helper.assertTrue(Replicator.queue(player, SHIP_CORE_KIT) == ReplicatorLogic.QueueResult.QUEUED, "core kit still locked");
+            give(player, ModMaterials.PLATE.get(), 6);
+            give(player, ModMaterials.POWER_CELL.get(), 1);
             helper.assertTrue(Replicator.queue(player, SHUTTLE_HULL) == ReplicatorLogic.QueueResult.QUEUED, "shuttle hull still locked");
             helper.succeed();
         } finally {

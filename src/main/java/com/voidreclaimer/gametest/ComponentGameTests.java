@@ -319,6 +319,41 @@ public final class ComponentGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Shuttle's sections and Core Kit take their components (step 4d, second half): the hull 6 plates and a power cell on top of 70 / 67 / 50 / 55
+     * dust, and the kit (hull, windshield and nose in one job) 10 plates, a power cell and 2 circuits on top of 84 / 74 / 64 / 75. A circuit short
+     * refuses the kit with nothing taken, and a plate is no circuit.
+     */
+    @GameTest(template = "empty")
+    public static void theShuttlesSectionsAndKitTakeTheirComponentsAndPayTheRestInDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var hull = (ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/shuttle_hull")).orElseThrow().value();
+        var kitId = VoidReclaimer.id("replicator/shuttle_core_kit");
+        var kit = (ReplicatorRecipe) recipes.byKey(kitId).orElseThrow().value();
+        helper.assertTrue(hull.cost().get(DustKinds.METALLIC) == 70f && hull.cost().get(DustKinds.SILICATE) == 67f
+                && hull.cost().get(DustKinds.ICE) == 50f && hull.cost().get(DustKinds.CARBON) == 55f, "the hull's dust is " + hull.cost());
+        helper.assertTrue(kit.cost().get(DustKinds.METALLIC) == 84f && kit.cost().get(DustKinds.SILICATE) == 74f
+                && kit.cost().get(DustKinds.ICE) == 64f && kit.cost().get(DustKinds.CARBON) == 75f, "the kit's dust is " + kit.cost());
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.STARSHIP));
+        player.setData(ModAttachments.DUST, DustData.of(84, 74, 64, 75));
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get(), 12));
+        player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get(), 2));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get(), 1));
+        helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a kit with a circuit short (spare plates are no circuit)");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.PLATE.get()) == 12 && player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 2
+                && player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 1 && player.getData(ModAttachments.DUST).total() == 297f,
+                "a refused kit took something: " + player.getData(ModAttachments.DUST));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.QUEUED, "a kit with its components");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.PLATE.get()) == 2 && player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 1
+                && player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 0, "the kit took the wrong components");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
     private static void removeAll(ServerPlayer player, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {

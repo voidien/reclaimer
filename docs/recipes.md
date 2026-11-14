@@ -223,15 +223,15 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `landing_module` | Landing Module | parts | 26 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 1 |  |
 | `ship_rcs_cluster` | RCS Cluster | parts | 4 / 8 / 8 / 12 | 40 s | 1 #void_reclaimer:components/motor | 3 |  |
 | `ship_sensor_mast` | Sensor Mast | parts | 10 / 2 / 8 / 12 | 40 s | 1 #void_reclaimer:components/circuit | 3 |  |
-| `shuttle_aft` | Shuttle Aft Section | parts | 28 / 22 / 14 / 20 | 70 s |  | 3 |  |
-| `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 130 / 98 / 64 / 85 | 270 s |  | 3 |  |
-| `shuttle_dome` | Shuttle Dome | parts | 20 / 15 / 10 / 14 | 50 s |  | 3 |  |
-| `shuttle_hull` | Shuttle Hull | parts | 100 / 75 / 50 / 65 | 240 s |  | 3 |  |
-| `shuttle_nacelle` | Shuttle Nacelle | parts | 30 / 22 / 14 / 20 | 70 s |  | 3 |  |
-| `shuttle_nose` | Shuttle Nose | parts | 20 / 15 / 10 / 14 | 60 s |  | 3 |  |
-| `shuttle_ridge` | Shuttle Ridge | parts | 16 / 12 / 8 / 11 | 45 s |  | 3 |  |
-| `shuttle_strut` | Shuttle Strut | parts | 10 / 8 / 5 / 7 | 30 s |  | 3 |  |
-| `shuttle_windshield` | Shuttle Windshield | parts | 24 / 18 / 12 / 16 | 60 s |  | 3 |  |
+| `shuttle_aft` | Shuttle Aft Section | parts | 14 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
+| `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 84 / 74 / 64 / 75 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 3 |  |
+| `shuttle_dome` | Shuttle Dome | parts | 16 / 7 / 10 / 14 | 50 s | 1 #void_reclaimer:components/circuit | 3 |  |
+| `shuttle_hull` | Shuttle Hull | parts | 70 / 67 / 50 / 55 | 240 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
+| `shuttle_nacelle` | Shuttle Nacelle | parts | 16 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
+| `shuttle_nose` | Shuttle Nose | parts | 12 / 7 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
+| `shuttle_ridge` | Shuttle Ridge | parts | 10 / 12 / 8 / 11 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |
+| `shuttle_strut` | Shuttle Strut | parts | 6 / 8 / 5 / 7 | 30 s | 2 #void_reclaimer:components/plate | 3 |  |
+| `shuttle_windshield` | Shuttle Windshield | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
 | `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
 | `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 2 | Ship up |
 | `ship_ventral_fin` | Ventral Fin | parts | 10 / 12 / 8 / 10 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |

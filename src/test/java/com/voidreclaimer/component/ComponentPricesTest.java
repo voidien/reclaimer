@@ -193,6 +193,39 @@ class ComponentPricesTest {
         }
     }
 
+    /**
+     * The Shuttle's sections and Core Kit (step 4d, second half) take their components, and pay the rest. As the Ship's, the kit takes what
+     * its three sections take (the hull, the windshield and the nose) and costs no more dust than they do.
+     */
+    @Test
+    void theShuttlesSectionsAndKitTakeTheirComponentsAndPayTheRest() throws Exception {
+        Map<String, Priced> table = Map.ofEntries(
+                Map.entry("shuttle_hull", new Priced(100, 75, 50, 65, Map.of("plate", 6, "power_cell", 1))),
+                Map.entry("shuttle_nose", new Priced(20, 15, 10, 14, Map.of("plate", 2, "circuit", 1))),
+                Map.entry("shuttle_windshield", new Priced(24, 18, 12, 16, Map.of("plate", 2, "circuit", 1))),
+                Map.entry("shuttle_dome", new Priced(20, 15, 10, 14, Map.of("circuit", 1))),
+                Map.entry("shuttle_ridge", new Priced(16, 12, 8, 11, Map.of("plate", 3))),
+                Map.entry("shuttle_aft", new Priced(28, 22, 14, 20, Map.of("motor", 1, "plate", 2))),
+                Map.entry("shuttle_strut", new Priced(10, 8, 5, 7, Map.of("plate", 2))),
+                Map.entry("shuttle_nacelle", new Priced(30, 22, 14, 20, Map.of("motor", 1, "plate", 2))),
+                Map.entry("shuttle_core_kit", new Priced(130, 98, 64, 85, Map.of("plate", 10, "power_cell", 1, "circuit", 2))));
+        assertPriced(table);
+
+        List<String> parts = List.of("shuttle_hull", "shuttle_windshield", "shuttle_nose");
+        Map<String, Integer> sum = new java.util.TreeMap<>();
+        for (String part : parts) {
+            takenBy(recipe("replicator/" + part)).forEach((kind, count) -> sum.merge(kind, count, Integer::sum));
+        }
+        assertEquals(sum, takenBy(recipe("replicator/shuttle_core_kit")), "the kit takes what its three sections take");
+        for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
+            float singly = 0;
+            for (String part : parts) {
+                singly += dust(recipe("replicator/" + part).getAsJsonObject("cost"), dust);
+            }
+            assertTrue(dust(recipe("replicator/shuttle_core_kit").getAsJsonObject("cost"), dust) <= singly, "the kit costs no more " + dust.getPath() + " than its sections");
+        }
+    }
+
     /** Each recipe of the table takes exactly its components, pays the old dust less them, and opens at the Starship. */
     private static void assertPriced(Map<String, Priced> table) throws Exception {
         for (var line : table.entrySet()) {
