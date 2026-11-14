@@ -10,6 +10,7 @@ import com.voidreclaimer.VoidReclaimer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -105,6 +106,30 @@ public final class ModCodecs {
                 return list.build(prefix);
             }
         };
+    }
+
+    /**
+     * Tags of any kinds as one list that can be saved. A plain {@link net.minecraft.nbt.ListTag} holds a single kind and its {@code add}
+     * throws at an entry of another kind, which in a block's {@code saveAdditional} stops its whole chunk from saving. {@link NbtOps}
+     * writes such a list the way the codecs here do ({@link #keepingUnread}): an entry that doesn't fit is wrapped in a compound, and
+     * reading the list with {@code getStream} (every codec does) unwraps it again. An entry kept as saved ({@link Kept#unread}) can be of
+     * any kind, since a hand edit or a later format may have put a string where a compound was, so a block that writes its list entry
+     * by entry writes it through here.
+     */
+    public static Tag listOf(List<Tag> entries) {
+        return NbtOps.INSTANCE.mergeToList(NbtOps.INSTANCE.empty(), entries).getOrThrow();
+    }
+
+    /**
+     * The entries {@link #listOf} was given, back from what it wrote, as copies: the wrapper it put round an entry that didn't fit is taken
+     * off again. A tag that is not a list is one entry, kept whole (a hand edit put a value where the list was), and none at all is no
+     * entries. A block reads a list it wrote entry by entry through here, so an entry of another kind than a compound is not lost.
+     */
+    public static List<Tag> entriesOf(@Nullable Tag saved) {
+        if (saved == null) {
+            return List.of();
+        }
+        return NbtOps.INSTANCE.getStream(saved).result().map(entries -> entries.map(Tag::copy).toList()).orElseGet(() -> List.of(saved.copy()));
     }
 
     /** What {@link #keepingUnread} read: the entries it could, and the rest as they were saved, which nothing but saving touches. */
