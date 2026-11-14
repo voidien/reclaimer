@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -130,5 +131,33 @@ class DustBendTest {
         // A field made directly bends by nothing.
         assertEquals(cloud.center(), plain.read(cloud.center()));
         assertEquals(cloud.center(), plain.shown(cloud.center()));
+    }
+
+    @Test
+    void theEdgeIsMeasuredTheWayOutAsTheDustIsSeen() {
+        DustCloud cloud = new DustCloud(CENTRE.add(300, 0, 0), 80, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "metallic"), 1.0, Vec3.ZERO);
+        // Away from black holes: the field's own distance, exactly.
+        DustField plain = new DustField(1234L);
+        Vec3 east = new Vec3(1, 0, 0);
+        assertEquals(70.0, plain.edgeAhead(cloud, cloud.center().add(10, 0, 0), east), 1.0E-12);
+        assertEquals(0.0, plain.edgeAhead(cloud, cloud.center().add(81, 0, 0), east));
+
+        DustField bent = plain.withBend(at -> at.distanceTo(CENTRE) < REACH ? HOLE : null);
+        Vec3 core = bent.shown(cloud.center());
+        // Straight out from the hole and straight in, the edge is where the field's radii 380 and 220 are shown.
+        assertEquals(DustBend.inward(380, REACH) - DustBend.inward(300, REACH), bent.edgeAhead(cloud, core, east), 0.02);
+        assertEquals(DustBend.inward(300, REACH) - DustBend.inward(220, REACH), bent.edgeAhead(cloud, core, east.scale(-1)), 0.02);
+        assertTrue(Math.abs(bent.edgeAhead(cloud, core, east) - 80) > 5, "measured in the field's own space");
+        // Any way out: just short of the distance is in the cloud, just past it is out.
+        RandomSource random = RandomSource.create(11);
+        for (int i = 0; i < 200; i++) {
+            Vec3 way = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
+            Vec3 from = core.add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(8));
+            double edge = bent.edgeAhead(cloud, from, way);
+            assertTrue(edge > 0, "inside, so an edge ahead");
+            assertTrue(bent.read(from.add(way.scale(edge - 0.02))).distanceTo(cloud.center()) <= cloud.radius(), "short of it is in");
+            assertTrue(bent.read(from.add(way.scale(edge + 0.02))).distanceTo(cloud.center()) > cloud.radius(), "past it is out");
+        }
+        assertEquals(0.0, bent.edgeAhead(cloud, bent.shown(cloud.center().add(90, 0, 0)), east));
     }
 }

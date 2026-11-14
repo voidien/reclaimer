@@ -80,16 +80,16 @@ public final class DustSensorLayer {
         if (sample.inCloud() && field != null) {
             DustCloud cloud = sample.cloud();
             int kindColor = DustKinds.color(player.registryAccess(), cloud.kind());
-            // Near a black hole the core is drawn where it is seen, and the edge's distance is the field's own (DustBend).
+            // Near a black hole the core is drawn where it is seen, and the edge is measured the way out as it is seen (DustBend).
             Vec3 core = field.shown(cloud.center());
             double toCenter = eyes.distanceTo(core);
             if (toCenter > 2.0) {
                 Vec3 inward = core.subtract(eyes).normalize();
                 marker(graphics, font, camera, inward, fov, width, height,
                         Component.translatable("hud.void_reclaimer.sensor.core", Math.round(toCenter)), kindColor);
-                marker(graphics, font, camera, inward.scale(-1), fov, width, height,
-                        Component.translatable("hud.void_reclaimer.sensor.edge",
-                                Math.round(Math.max(0.0, cloud.radius() - field.read(eyes).distanceTo(cloud.center())))), 0x8899AA);
+                Vec3 outward = inward.scale(-1);
+                marker(graphics, font, camera, outward, fov, width, height,
+                        Component.translatable("hud.void_reclaimer.sensor.edge", Math.round(field.edgeAhead(cloud, eyes, outward))), 0x8899AA);
             }
         }
 
