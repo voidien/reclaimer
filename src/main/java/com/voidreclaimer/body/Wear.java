@@ -16,12 +16,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Light, repairable wear on body sections. Thrust wears the sections carrying thrusters; using a tool module wears the
- * section holding it. Below {@link #FULL_EFFECT} condition a section (and the thrusters on it) lose effectiveness
- * smoothly, at most {@link #MAX_LOSS}, and a section worn right out gives nothing at all until it is repaired. Sections never
- * break, creative bodies don't wear, and wear can be switched off in the config. Repair is in the Body tab ({@link Bodies#repair}).
+ * Light, repairable wear on body sections and the modules in them. Thrust wears the sections carrying thrusters; using a tool module
+ * wears the section holding it; G-force's harm wears the frame, then the other sections and the modules ({@link GForceBodyHarm}). Below
+ * {@link #FULL_EFFECT} condition a section (and the modules on it) or a module of its own loses effectiveness smoothly, at most
+ * {@link #MAX_LOSS}, and one worn right out gives nothing at all until it is repaired. Parts never break, creative bodies don't wear, and
+ * wear can be switched off in the config. Repair is in the Body tab ({@link Bodies#repair}): a section's repair mends the modules on it
+ * too (the owner's answer of 2026-11-13, Running page row {@code n1113v-gforce-frame-parts}).
  *
- * <p>Wear is gathered per player and written to the section item in 1% steps, so the body isn't re-synced every tick.
+ * <p>A module's condition is the same item component as a section's ({@code void_reclaimer:condition}), so it is saved with the body as
+ * the module's item is, and a body saved before modules wore loads with every module new.
+ *
+ * <p>Wear is gathered per player and written to the part's item in 1% steps, so the body isn't re-synced every tick.
  */
 public final class Wear {
     /** Condition below which effectiveness starts to drop. */
@@ -34,6 +39,8 @@ public final class Wear {
 
     /** Wear gathered since the last 1% step, per player and socket (server side; lost on restart, which is harmless). */
     private static final Map<UUID, Map<String, Float>> GATHERED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The same for each module, by where it is mounted. */
+    private static final Map<UUID, Map<BodyData.Mount, Float>> GATHERED_MODULES = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Wear() {}
 
@@ -54,7 +61,41 @@ public final class Wear {
         return 1f - MAX_LOSS * (FULL_EFFECT - Math.max(0f, condition)) / FULL_EFFECT;
     }
 
-    /** A copy of {@code section} at {@code condition} (1 removes the component). */
+    /**
+     * How much of its effect the module on {@code mount} still gives: its section's {@link #efficiency} times its own, so 0 when either is
+     * worn right out. 1 for a mount with nothing in it, whose effect is nothing anyway.
+     */
+    public static float effect(BodyData body, BodyData.Mount mount) {
+        ItemStack module = body.modules().getOrDefault(mount, ItemStack.EMPTY);
+        return efficiency(condition(body.sections().getOrDefault(mount.socket(), ItemStack.EMPTY))) * efficiency(condition(module));
+    }
+
+    /** The lowest condition of the section in {@code socket} and the modules on it: 1 when none of them is worn. */
+    public static float lowest(BodyData body, String socket) {
+        float lowest = condition(body.sections().getOrDefault(socket, ItemStack.EMPTY));
+        for (Map.Entry<BodyData.Mount, ItemStack> module : body.modules().entrySet()) {
+            if (module.getKey().socket().equals(socket)) {
+                lowest = Math.min(lowest, condition(module.getValue()));
+            }
+        }
+        return lowest;
+    }
+
+    /** {@code body} with the section in {@code socket} and every module on it back at full condition. */
+    public static BodyData mended(BodyData body, String socket) {
+        BodyData mended = body;
+        ItemStack section = body.sections().getOrDefault(socket, ItemStack.EMPTY);
+        if (!section.isEmpty() && condition(section) < 1f) {
+            mended = mended.withSection(socket, withCondition(section, 1f));
+        }
+        for (Map.Entry<BodyData.Mount, ItemStack> module : body.modules().entrySet()) {
+            if (module.getKey().socket().equals(socket) && !module.getValue().isEmpty() && condition(module.getValue()) < 1f) {
+                mended = mended.withModule(module.getKey(), withCondition(module.getValue(), 1f));
+            }
+        }
+        return mended;
+    }
+
     /** A colour for how worn a section is: white when new, through amber at half, to red when spent. */
     public static int tint(float condition) {
         float c = Math.max(0f, Math.min(1f, condition));
@@ -63,6 +104,7 @@ public final class Wear {
         return 0xFF000000 | 0xFF0000 | Math.round(green * 255f) << 8 | Math.round(blue * 255f);
     }
 
+    /** A copy of {@code section} (or a module) at {@code condition} (1 removes the component). */
     public static ItemStack withCondition(ItemStack section, float condition) {
         ItemStack copy = section.copy();
         if (condition >= 1f) {
@@ -83,6 +125,24 @@ public final class Wear {
             return DustCost.NONE;
         }
         return Salvage.refundFor(recipes, section.getItem(), Config.REPAIR_COST_FRACTION.get().floatValue() * worn);
+    }
+
+    /** Dust to bring the section in {@code socket} and every module on it back to full condition ({@link #repairCost(RecipeManager, ItemStack)} each). */
+    public static DustCost repairCost(RecipeManager recipes, BodyData body, String socket) {
+        DustCost.Builder total = DustCost.builder();
+        java.util.List<ItemStack> parts = new java.util.ArrayList<>();
+        parts.add(body.sections().getOrDefault(socket, ItemStack.EMPTY));
+        body.modules().forEach((mount, module) -> {
+            if (mount.socket().equals(socket)) {
+                parts.add(module);
+            }
+        });
+        for (ItemStack part : parts) {
+            if (!part.isEmpty()) {
+                repairCost(recipes, part).amounts().forEach(total::add);
+            }
+        }
+        return total.build();
     }
 
     /** One tick of thrust: wears every section carrying a thruster. */
@@ -133,6 +193,18 @@ public final class Wear {
         return stats == null ? 0f : room(condition(section), rate(section, stats), FULL_EFFECT);
     }
 
+    /**
+     * How much G-force harm the module on {@code mount} can still spare the body, as {@link #room(ServerPlayer, String)} says for a section:
+     * what takes it down to {@link #FULL_EFFECT}. 0 when wear is off, for a creative or spectating body, and for a mount with no module.
+     */
+    public static float room(ServerPlayer player, BodyData.Mount mount) {
+        if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator()) {
+            return 0f;
+        }
+        ItemStack module = Bodies.data(player).modules().getOrDefault(mount, ItemStack.EMPTY);
+        return Parts.module(module) == null ? 0f : room(condition(module), moduleRate(module), FULL_EFFECT);
+    }
+
     /** What an amount of wear down to {@code floor} comes to for a section at {@code condition} that takes {@code rate} of each amount. */
     public static float room(float condition, float rate, float floor) {
         if (!(rate > 0f) || !(condition > floor)) {
@@ -143,15 +215,17 @@ public final class Wear {
 
     /**
      * Wears each section of {@code amounts} by its amount, scaled by its wear resistance as {@link #add(ServerPlayer, String, float)} does,
-     * but never below {@link #FULL_EFFECT}, and stores the body once (G-force, step 3: harm spread over many sections in one tick).
+     * and each module of {@code modules} by its own, but none below {@link #FULL_EFFECT}, and stores the body once (G-force, step 3: harm
+     * spread over many parts in one tick).
      */
-    public static void addAll(ServerPlayer player, Map<String, Float> amounts) {
-        if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator() || amounts.isEmpty()) {
+    public static void addAll(ServerPlayer player, Map<String, Float> amounts, Map<BodyData.Mount, Float> modules) {
+        if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator() || amounts.isEmpty() && modules.isEmpty()) {
             return;
         }
         BodyData body = Bodies.data(player);
         BodyData worn = body;
         Map<String, Float> gathered = GATHERED.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
+        Map<BodyData.Mount, Float> gatheredModules = GATHERED_MODULES.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
         for (Map.Entry<String, Float> entry : amounts.entrySet()) {
             ItemStack section = body.section(entry.getKey());
             SectionStats stats = Parts.section(section);
@@ -169,6 +243,22 @@ public final class Wear {
                 worn = worn.withSection(entry.getKey(), withCondition(section, Math.max(FULL_EFFECT, condition - total)));
             }
         }
+        for (Map.Entry<BodyData.Mount, Float> entry : modules.entrySet()) {
+            ItemStack module = body.modules().getOrDefault(entry.getKey(), ItemStack.EMPTY);
+            if (Parts.module(module) == null || !(entry.getValue() > 0f)) {
+                continue;
+            }
+            float total = gatheredModules.getOrDefault(entry.getKey(), 0f) + entry.getValue() * moduleRate(module);
+            if (total < STEP) {
+                gatheredModules.put(entry.getKey(), total);
+                continue;
+            }
+            gatheredModules.remove(entry.getKey());
+            float condition = condition(module);
+            if (condition > FULL_EFFECT) {
+                worn = worn.withModule(entry.getKey(), withCondition(module, Math.max(FULL_EFFECT, condition - total)));
+            }
+        }
         if (worn != body) {
             Bodies.store(player, worn);
         }
@@ -178,6 +268,11 @@ public final class Wear {
     private static float rate(ItemStack section, SectionStats stats) {
         // The relic is asked here and not rolled into the resistance: most sections have none, and a share of nothing can't get worse.
         return (1f - stats.wearResistance()) * com.voidreclaimer.relic.Artifact.multiplier(section, com.voidreclaimer.api.relic.ArtifactStat.WEAR);
+    }
+
+    /** The share of each amount of wear that {@code module} takes: all of it, times its relic's wear multiplier; modules have no resistance of their own. */
+    private static float moduleRate(ItemStack module) {
+        return com.voidreclaimer.relic.Artifact.multiplier(module, com.voidreclaimer.api.relic.ArtifactStat.WEAR);
     }
 
     /** Whether {@code socket} carries a thruster and no other section with one has any life left. */

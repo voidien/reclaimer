@@ -8,8 +8,8 @@ import net.neoforged.bus.api.ICancellableEvent;
  * G-force is about to harm something (G-force, step 3; docs/design/plans.md, "G-force"), on the game bus and the server side, once a
  * tick while its held load is over the held limit or its reading over the instant limit. The harm is a share of a player's body's health
  * under its plating, or of a mob's most health (an entity with no health, such as a helper drone, counts as one point and breaks when
- * harmed); for a body, its frame wears first, then its other sections in a random order each tick, each down to half its condition,
- * then its health. Cancel it and this tick's harm is
+ * harmed); for a body, its frame wears first, then its other sections and its modules in a random order each tick, each down to half
+ * its condition, then its health. Cancel it and this tick's harm is
  * dropped (health still owed from earlier ticks is taken as it comes due); {@link #setHarm change the harm} for a part or a seat that
  * softens G-force, using {@link #getHeldHarm} and {@link #getInstantHarm} to soften one kind and not the other.
  */

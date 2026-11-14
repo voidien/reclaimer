@@ -113,6 +113,10 @@ public final class UtilityModuleGameTests {
             Bodies.store(player, fitted.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
             double wornExtra = ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, right).length() - ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, forward).length();
             helper.assertTrue(wornExtra < (sideAfter - noseAfter) * 0.9, "a worn section left the side keys " + wornExtra + " of " + (sideAfter - noseAfter));
+            // The jets worn right out on a sound section do nothing either.
+            Bodies.store(player, fitted.withModule(mount, com.voidreclaimer.body.Wear.withCondition(fitted.module(mount), 0f)));
+            double moduleWornExtra = ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, right).length() - ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, forward).length();
+            helper.assertTrue(moduleWornExtra < (sideAfter - noseAfter) * 0.1, "worn-out jets left the side keys " + moduleWornExtra + " of " + (sideAfter - noseAfter));
             TestPlayers.remove(player);
             helper.succeed();
         });
@@ -143,6 +147,8 @@ public final class UtilityModuleGameTests {
                 ItemStack section = fitted.section(mount.socket());
                 Bodies.store(player, fitted.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
                 helper.assertTrue(Bodies.stats(player).rollBoost() < 90f, "a worn section took nothing off");
+                Bodies.store(player, fitted.withModule(mount, com.voidreclaimer.body.Wear.withCondition(gyro, 0f)));
+                helper.assertTrue(Bodies.stats(player).rollBoost() == 0f, "a gyro worn right out still gave " + Bodies.stats(player).rollBoost());
             }
             TestPlayers.remove(player);
             helper.succeed();
@@ -173,6 +179,9 @@ public final class UtilityModuleGameTests {
                 ItemStack section = fitted.section(mount.socket());
                 Bodies.store(player, fitted.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
                 helper.assertTrue(Bodies.stats(player).turnRate() < after, "a worn section took nothing off");
+                Bodies.store(player, fitted.withModule(mount, com.voidreclaimer.body.Wear.withCondition(gyro, 0f)));
+                helper.assertTrue(Math.abs(Bodies.stats(player).turnRate() - before) < 1e-4f, "a gyro worn right out still turned the body: "
+                        + before + " bare, " + Bodies.stats(player).turnRate() + " with it");
             }
             TestPlayers.remove(player);
             helper.succeed();
@@ -506,6 +515,9 @@ public final class UtilityModuleGameTests {
             ItemStack section = Bodies.data(player).section(mount.socket());
             Bodies.store(player, Bodies.data(player).withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
             helper.assertTrue(com.voidreclaimer.flight.Landers.of(player) == null, "a module on a section worn right out still worked");
+            Bodies.store(player, Bodies.data(player).withSection(mount.socket(), section)
+                    .withModule(mount, com.voidreclaimer.body.Wear.withCondition(new ItemStack(ModItems.LANDING_MODULE.get()), 0f)));
+            helper.assertTrue(com.voidreclaimer.flight.Landers.of(player) == null, "a landing module worn right out still worked");
 
             earth.setChunkForced(pad.getX() >> 4, pad.getZ() >> 4, false);
             TestPlayers.remove(player);

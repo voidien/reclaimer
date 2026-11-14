@@ -45,6 +45,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -476,7 +477,7 @@ final class BodyPanel {
         }
         ty += 13;
         if (!section.isEmpty()) {
-            ty = renderCondition(graphics, player, socketId, section, tx, ty, mouseX, mouseY);
+            ty = renderCondition(graphics, player, view.data(), socketId, tx, ty, mouseX, mouseY);
             if (!wholeModel(view)) {
                 ty = renderPaint(graphics, player, view.data().cosmetics(), socketId, tx, ty, mouseX, mouseY);
             }
@@ -507,6 +508,11 @@ final class BodyPanel {
                 if (over) {
                     hover.item(module, mx, ty);
                     hover.line = mount.kind().displayName().copy().withColor(Kit.DIM);
+                    float worn = Wear.condition(module);
+                    if (!module.isEmpty() && worn < 1f) {
+                        hover.line = hover.line.copy().append("  ").append(Component.translatable("body.void_reclaimer.condition",
+                                Math.round(worn * 100)).withColor(worn >= Wear.FULL_EFFECT ? Kit.CAUTION : Kit.CRITICAL));
+                    }
                     if (module.isEmpty()) {
                         hover.stack = ItemStack.EMPTY;
                     }
@@ -693,17 +699,20 @@ final class BodyPanel {
         return null;
     }
 
-    /** "Condition 63%  [Repair: M3 S2]" for a worn section; nothing for a new one. Returns the next line's y. */
-    private int renderCondition(GuiGraphics graphics, LocalPlayer player, String socketId, ItemStack section, int tx, int ty,
+    /**
+     * "Condition 63%  [Repair: M3 S2]" for a worn section, its condition the lowest of the section and the modules on it ({@link Wear#lowest})
+     * and its cost what mends them all, as the server charges; nothing when none is worn. Returns the next line's y.
+     */
+    private int renderCondition(GuiGraphics graphics, LocalPlayer player, BodyData body, String socketId, int tx, int ty,
                                 int mouseX, int mouseY) {
-        float condition = Wear.condition(section);
+        float condition = Wear.lowest(body, socketId);
         if (condition >= 1f) {
             return ty;
         }
         int color = condition >= Wear.FULL_EFFECT ? Kit.CAUTION : Kit.CRITICAL;
         Component label = Component.translatable("body.void_reclaimer.condition", Math.round(condition * 100));
         graphics.drawString(font, label, tx, ty, color, false);
-        DustCost cost = Wear.repairCost(player.level().getRecipeManager(), section);
+        DustCost cost = repairCost(player.level().getRecipeManager(), body, socketId);
         boolean affordable = cost.canAfford(player.getData(ModAttachments.DUST));
         Component repair = Component.translatable("body.void_reclaimer.repair", costText(player, cost));
         int rx = tx + font.width(label) + 6;
@@ -711,6 +720,22 @@ final class BodyPanel {
         graphics.drawString(font, repair, rx, ty, !affordable ? Kit.DIM : over ? Kit.ACCENT : Kit.TEXT, false);
         press(graphics, rx, ty - 1, font.width(repair), 10, repair, () -> PacketDistributor.sendToServer(BodyActionPayload.repair(socketId)));
         return ty + 11;
+    }
+
+    // The repair cost reads every recipe, so it is worked out again only when the body, the section or the recipes change.
+    private BodyData costBody;
+    private String costSocket;
+    private RecipeManager costRecipes;
+    private DustCost cachedCost = DustCost.NONE;
+
+    private DustCost repairCost(RecipeManager recipes, BodyData body, String socketId) {
+        if (body != costBody || !socketId.equals(costSocket) || recipes != costRecipes) {
+            cachedCost = Wear.repairCost(recipes, body, socketId);
+            costBody = body;
+            costSocket = socketId;
+            costRecipes = recipes;
+        }
+        return cachedCost;
     }
 
     private static String costText(LocalPlayer player, DustCost cost) {

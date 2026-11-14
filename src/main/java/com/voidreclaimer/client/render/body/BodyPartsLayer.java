@@ -195,7 +195,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         com.voidreclaimer.client.camera.PhotoDebug.Paint paint = com.voidreclaimer.client.camera.PhotoDebug.paint();
         if (paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT) {
             RenderType base = RenderType.entityCutoutNoCull(texture);
-            int tint = BodyRenderer.showWear() && folder.equals("section") ? com.voidreclaimer.body.Wear.tint(com.voidreclaimer.body.Wear.condition(stack)) : 0xFFFFFFFF;
+            int tint = BodyRenderer.showWear() && (folder.equals("section") || folder.equals("module")) ? com.voidreclaimer.body.Wear.tint(com.voidreclaimer.body.Wear.condition(stack)) : 0xFFFFFFFF;
             renderer.reRender(model, poseStack, bufferSource, animatable, base, bufferSource.getBuffer(base), partialTick, light, overlay, tint);
         }
         if (paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE) {

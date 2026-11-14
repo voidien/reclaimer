@@ -292,6 +292,9 @@ public final class GForceGameTests {
                 helper.assertTrue(frame < 0.9f, "a load of " + track.load() + " g wore the frame only to " + frame);
                 body.sections().forEach((socket, section) -> helper.assertTrue(socket.equals(body.coreSocket()) || Wear.condition(section) == 1f,
                         "the frame had room, yet " + socket + " wore to " + Wear.condition(section)));
+                helper.assertTrue(!body.modules().isEmpty(), "the Ship has no modules to leave unworn");
+                body.modules().forEach((mount, module) -> helper.assertTrue(Wear.condition(module) == 1f,
+                        "the frame had room, yet the module on " + mount + " wore to " + Wear.condition(module)));
                 helper.assertTrue(player.getHealth() == health, "the frame had room, yet health went from " + health + " to " + player.getHealth());
             } finally {
                 TestPlayers.remove(player);
@@ -301,8 +304,8 @@ public final class GForceGameTests {
     }
 
     /**
-     * Harm past what the frame has room for goes to the other sections, and past theirs to health, as a share of it under the plating. No
-     * section wears below half its condition, where it would start to lose effect and the body health without a hurt.
+     * Harm past what the frame has room for goes to the other sections and the modules, and past theirs to health, as a share of it under
+     * the plating. No section or module wears below half its condition, where it would start to lose effect and the body health without a hurt.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void harmPastTheFrameWearsTheOtherSectionsThenHurts(GameTestHelper helper) {
@@ -315,6 +318,10 @@ public final class GForceGameTests {
                 for (String socket : body.sections().keySet()) {
                     worn = worn.withSection(socket, Wear.withCondition(body.section(socket), 0.8f));
                 }
+                helper.assertTrue(!body.modules().isEmpty(), "the Ship has no modules to wear");
+                for (BodyData.Mount mount : body.modules().keySet()) {
+                    worn = worn.withModule(mount, Wear.withCondition(body.module(mount), 0.8f));
+                }
                 Bodies.store(player, worn);
                 GForceMeter.tick(player);
                 GForceTrack track = GForceMeter.track(player);
@@ -323,6 +330,8 @@ public final class GForceGameTests {
                 helper.assertTrue(Wear.condition(first.core()) < 0.8f, "a tenth of harm did not wear the frame: " + Wear.condition(first.core()));
                 first.sections().forEach((socket, section) -> helper.assertTrue(socket.equals(first.coreSocket()) || Wear.condition(section) == 0.8f,
                         "the frame had room, yet " + socket + " wore to " + Wear.condition(section)));
+                first.modules().forEach((mount, module) -> helper.assertTrue(Wear.condition(module) == 0.8f,
+                        "the frame had room, yet the module on " + mount + " wore to " + Wear.condition(module)));
                 // What the frame took of a tenth says how much of each amount it takes: its room is then what takes it down to half.
                 float frameNow = Wear.condition(first.core());
                 double rate = (0.8f - frameNow) / 0.1;
@@ -333,6 +342,11 @@ public final class GForceGameTests {
                 for (String socket : first.sections().keySet()) {
                     rooms += Wear.room(player, socket);
                 }
+                for (BodyData.Mount mount : first.modules().keySet()) {
+                    double room = Wear.room(player, mount);
+                    helper.assertTrue(room > 0.0, "a module at 0.8 has no room on " + mount);
+                    rooms += room;
+                }
                 float health = player.getHealth();
                 float spared = Bodies.healthUnderPlating(player);
                 GForceBodyHarm.harm(player, track, rooms + 0.25);
@@ -340,6 +354,8 @@ public final class GForceGameTests {
                 BodyData after = Bodies.data(player);
                 after.sections().forEach((socket, section) -> helper.assertTrue(Math.abs(Wear.condition(section) - Wear.FULL_EFFECT) < 0.01f,
                         "harm past every section's room left " + socket + " at " + Wear.condition(section) + ", not " + Wear.FULL_EFFECT));
+                after.modules().forEach((mount, module) -> helper.assertTrue(Math.abs(Wear.condition(module) - Wear.FULL_EFFECT) < 0.01f,
+                        "harm past every part's room left the module on " + mount + " at " + Wear.condition(module) + ", not " + Wear.FULL_EFFECT));
                 float expected = health - 0.25f * spared;
                 helper.assertTrue(Math.abs(player.getHealth() - expected) < 0.01f,
                         "harm a quarter past every section's room left health at " + player.getHealth() + ", not " + expected);

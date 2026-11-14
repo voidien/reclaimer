@@ -145,19 +145,9 @@ public final class ClickRewindGameTests {
                 ShipSpeed.set(deck.ship(), new Vec3(30.0, 0, 0));
                 int[] closedAt = {-1};
                 boolean[] plainAtEight = {true};
-                for (int t = 1; t <= 24; t++) {
-                    int tick = t;
-                    helper.runAfterDelay(t, () -> {
-                        if (tick == 8) {
-                            plainAtEight[0] = menu.stillValid(player);
-                        }
-                        player.tick();
-                        if (closedAt[0] < 0 && player.containerMenu != menu) {
-                            closedAt[0] = tick;
-                        }
-                    });
-                }
-                helper.runAfterDelay(26, () -> {
+                // One tick at a time, each step asking for the next: 25 steps scheduled at once from inside a running one made the last
+                // run twice (it removed the deck again and failed, "No sub-level"; the gametest skill, "Writing GameTests").
+                watchScreen(helper, 1, player, menu, closedAt, plainAtEight, () -> {
                     String facts = String.format(Locale.ROOT, "opened %s; the plain check eight ticks on %s; the screen closed on tick %d; the chest is %.2f blocks off now",
                             opened, plainAtEight[0] ? "takes it" : "refuses it", closedAt[0], player.getEyePosition().distanceTo(deck.world(Vec3.atCenterOf(chest))));
                     VoidReclaimer.LOGGER.info("SCREENREWIND: {}", facts);
@@ -170,6 +160,28 @@ public final class ClickRewindGameTests {
                     helper.succeed();
                 });
             });
+        });
+    }
+
+    /**
+     * Ticks {@code player} once a tick from {@code tick} to 24, reading the plain check on tick 8 and the tick its screen closed, then runs
+     * {@code done} two ticks on. Each tick schedules the next with a new task, which {@code GameTestInfo} keeps safely.
+     */
+    private static void watchScreen(GameTestHelper helper, int tick, ServerPlayer player, net.minecraft.world.inventory.AbstractContainerMenu menu,
+                                    int[] closedAt, boolean[] plainAtEight, Runnable done) {
+        helper.runAfterDelay(1, () -> {
+            if (tick == 8) {
+                plainAtEight[0] = menu.stillValid(player);
+            }
+            player.tick();
+            if (closedAt[0] < 0 && player.containerMenu != menu) {
+                closedAt[0] = tick;
+            }
+            if (tick < 24) {
+                watchScreen(helper, tick + 1, player, menu, closedAt, plainAtEight, done);
+            } else {
+                helper.runAfterDelay(2, done);
+            }
         });
     }
 

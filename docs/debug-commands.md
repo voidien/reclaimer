@@ -24,7 +24,7 @@ All start with `/void_reclaimer`.
 | `body remove <player> <socket> <kind> <index>` | Takes one module off, such as `rotor_front_left thruster 0` |
 | `body reset <player>` | Back to the starter Drone, issued as a new one as a death would (the next starter issue number, so parts of the old body no longer fit) |
 | `body get <player>` | Size, mass, inventory slots and top speed, then how many saved sections, modules and handed-back items the body keeps that can't be read (`debug/UnreadReadout`): above none, an addon is missing |
-| `wear <player> <condition>` | Sets every section's condition, 1 new and 0 spent |
+| `wear <player> <condition>`, `wear <player> <condition> sections\|modules` | Sets every section's and every module's condition, 1 new and 0 spent; with a word, only the sections or only the modules (a module below half loses effect, as its section does) |
 
 Socket names and module kinds tab-complete.
 
