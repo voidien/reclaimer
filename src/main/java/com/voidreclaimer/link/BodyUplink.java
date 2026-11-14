@@ -7,9 +7,14 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.ship.motion.ShipHistory;
+import com.voidreclaimer.ship.motion.ShipKinematics;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +26,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -36,6 +42,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BodyUplink {
     private static final int CHECK_TICKS = 20;
+    /**
+     * Under this speed where the body stands, in blocks a second, its ship is parked and a link from it is allowed: Sable's own rest
+     * line ({@link ShipKinematics#HELD_SPEED}), under which a held ship comes to rest and sleeps.
+     */
+    public static final double PARKED_SPEED = ShipKinematics.HELD_SPEED;
     /** By player. Lives on the server thread. */
     private static final Map<UUID, BodyHost> MIRRORS = new HashMap<>();
 
@@ -49,15 +60,15 @@ public final class BodyUplink {
     }
 
     /**
-     * Whether {@code player} can leave their body from here, telling them why not when they are aboard a ship. A seat aboard a ship rides
-     * with it and keeps the ship loaded; a body doesn't, so a body aboard stays: stepping out of a moving ship would leave the body where
-     * the ship was.
+     * Whether {@code player} can leave their body from here, telling them why not when they ride something or a moving ship. A seat aboard
+     * a ship rides with it and keeps the ship loaded; a body doesn't, so a body aboard stays: stepping out of a moving ship would leave the
+     * body where the ship was. A parked ship is fine (the owner's answer of 2026-11-14, Running page row {@code n1113h-i046-aboard}).
      */
     private static boolean free(ServerPlayer player) {
         if (!has(player) || Links.state(player).linked()) {
             return false;
         }
-        if (aboard(player)) {
+        if (player.isPassenger() || onMovingShip(player)) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.aboard"), true);
             return false;
         }
@@ -73,6 +84,27 @@ public final class BodyUplink {
         return player.isPassenger() || hold != null && !Holds.WORLD.equals(hold.ship) || Sable.HELPER.getTrackingSubLevel(player) != null;
     }
 
+    /**
+     * Whether {@code player} stands aboard a ship that moves (held to its deck, or carried by Sable as it stands on one): the ship's speed
+     * where the body stands, its turning included ({@link ShipHistory#pointVelocity}), is at least {@link #PARKED_SPEED}. A hold on a
+     * ship that can't be found counts as moving, so a body is never left behind on a guess.
+     */
+    public static boolean onMovingShip(ServerPlayer player) {
+        Hold hold = Holds.of(player);
+        SubLevel ship = null;
+        if (hold != null && !Holds.WORLD.equals(hold.ship)) {
+            SubLevelContainer container = SubLevelContainer.getContainer(player.serverLevel());
+            ship = container == null ? null : container.getSubLevel(hold.ship);
+            if (ship == null || ship.isRemoved()) {
+                return true;
+            }
+        }
+        if (ship == null) {
+            ship = Sable.HELPER.getTrackingSubLevel(player);
+        }
+        return ship instanceof ServerSubLevel server && ShipHistory.pointVelocity(server, player.position()).length() >= PARKED_SPEED;
+    }
+
     /** Opens the picker for {@code player}, or tells them why not. A body with no Uplink hears nothing: the key does nothing for it. */
     public static void showPicker(ServerPlayer player) {
         if (!free(player)) {
@@ -86,16 +118,17 @@ public final class BodyUplink {
         }
     }
 
-    /** Takes {@code player} to {@code shell}, or tells them why not. */
-    public static void connect(ServerPlayer player, UUID shell) {
+    /** Takes {@code player} to {@code shell}, or tells them why not: false when it was refused here, before any link was asked for. */
+    public static boolean connect(ServerPlayer player, UUID shell) {
         if (!free(player)) {
-            return;
+            return false;
         }
         Links.requestLink(player, shell, player.getUUID(), result -> {
             if (result != Links.Result.LINKED) {
                 player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.text()), true);
             }
         });
+        return true;
     }
 
     @SubscribeEvent

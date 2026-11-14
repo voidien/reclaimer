@@ -1013,7 +1013,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("death.attack.void_reclaimer.black_hole.player", "%1$s crossed a black hole's edge while trying to escape %2$s");
         add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is. [Placeholder, lore text pending.]");
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
-        add("message.void_reclaimer.uplink.aboard", "Not aboard a vessel: the body would be left behind");
+        add("message.void_reclaimer.uplink.aboard", "Not while riding or on a moving vessel: the body would be left behind");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
