@@ -78,7 +78,7 @@ public final class DustPay {
             }
             if (!sources.get(i).take(shares.get(i), false)) {
                 for (int back : taken) {
-                    sources.get(back).give(shares.get(back), false);
+                    putBack(sources.get(back), shares.get(back));
                 }
                 return null;
             }
@@ -91,8 +91,17 @@ public final class DustPay {
     public static void unpay(List<? extends DustSource> sources, List<Map<ResourceLocation, Float>> shares) {
         for (int i = 0; i < shares.size() && i < sources.size(); i++) {
             if (!shares.get(i).isEmpty()) {
-                sources.get(i).give(shares.get(i), false);
+                putBack(sources.get(i), shares.get(i));
             }
+        }
+    }
+
+    /** What a source paid goes back to it: a player's reserve past its capacity (it is their own dust), any other source by its own rule. */
+    private static void putBack(DustSource source, Map<ResourceLocation, Float> paid) {
+        if (source instanceof BodyDust body) {
+            body.giveBack(paid);
+        } else {
+            source.give(paid, false);
         }
     }
 

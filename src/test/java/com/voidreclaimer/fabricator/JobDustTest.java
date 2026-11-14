@@ -61,4 +61,28 @@ class JobDustTest {
         assertEquals(3f, blocks.get(DustKinds.METALLIC), 1e-6f);
         assertEquals(1, blocks.amounts().size(), "no ice appears from a share");
     }
+
+    @Test
+    void aSplitGivesEachPlayerTheirShareAndTheBlocksTheRest() {
+        JobDust.Split split = JobDust.split(DustCost.of(8, 0, 0, 0), Map.of(ANA, metallic(2), BO, metallic(1)));
+        assertEquals(2f, split.players().get(ANA).get(DustKinds.METALLIC), 1e-6f);
+        assertEquals(1f, split.players().get(BO).get(DustKinds.METALLIC), 1e-6f);
+        assertEquals(5f, split.blocks().get(DustKinds.METALLIC), 1e-6f);
+    }
+
+    @Test
+    void aPlayerIsGivenBackNoMoreThanTheJobsDustHolds() {
+        // A save that says a player paid 5 of a job that took 2 cannot make 3 dust out of nothing.
+        JobDust.Split split = JobDust.split(metallic(2), Map.of(ANA, metallic(5)));
+        assertEquals(2f, split.players().get(ANA).get(DustKinds.METALLIC), 1e-6f);
+        assertTrue(split.blocks().isFree(), "and nothing is left for the blocks");
+    }
+
+    @Test
+    void sharesThatTogetherAreMoreThanTheDustNeverPayMoreThanTheDust() {
+        JobDust.Split split = JobDust.split(metallic(3), Map.of(ANA, metallic(2), BO, metallic(2)));
+        double paid = split.players().values().stream().mapToDouble(share -> share.get(DustKinds.METALLIC)).sum();
+        assertEquals(3d, paid, 1e-6, "the 3 the job took, however the two shares are ordered");
+        assertTrue(split.blocks().isFree());
+    }
 }
