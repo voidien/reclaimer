@@ -33,7 +33,7 @@ public class FabricatorScreenCountsGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aNeedSaysWhatTheStorageHoldsApartFromTheBody(GameTestHelper helper) {
         ServerLevel level = TestPlayers.deepSpace(helper);
-        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 289_000.5, 80, 0.5);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 600_400.5, 80, 0.5);
         player.getInventory().clearContent();
         player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 1));
         RecipeHolder<?> holder = level.getRecipeManager().byKey(STICK).orElseThrow();
