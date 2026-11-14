@@ -59,6 +59,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String UNREAD_STOCK = "unread_stock";
     /** The saved patterns ({@link SavedPattern}); never in an update tag: a screen's Patterns tab is sent them by its menu. */
     private static final String SAVED_PATTERNS = "saved_patterns";
+    /** Who placed it (a UUID): whose learned recipes a computer's job may use when the world limits crafting. Never sent to a client. */
+    private static final String OWNER = "owner";
     /** What wraps a {@code saved_patterns} tag that is no list, kept whole beside the patterns that were read. */
     private static final String UNREAD_SAVED_PATTERNS = "unread_saved_patterns";
     /** Only in what the client is sent: how many saved things the server keeps unread, for the goggles line. Never saved. */
@@ -117,6 +119,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * after a load, and whenever the output changes. Never in the load itself, which the client runs too.
      */
     private boolean unreadRoom = true;
+    /** The player who placed it, if one did: a computer's job may use the recipes this player has learned when the world limits crafting to known ones. */
+    @javax.annotation.Nullable
+    private java.util.UUID owner;
     /** Forge Energy stored: a tick's worth makes a tick of work {@code feSpeed} times as much (the owner's answer of 2026-11-04). */
     private int stored;
     /** Whether the last tick of work ran on power, for the screen and the goggles. */
@@ -313,6 +318,17 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** Whether its last tick of work ran on power. */
     public boolean powered() {
         return powered;
+    }
+
+    /** The player who placed it, when one did (it was placed by a machine, by a command, or before it remembered). */
+    public java.util.Optional<java.util.UUID> owner() {
+        return java.util.Optional.ofNullable(owner);
+    }
+
+    /** Sets who placed it ({@link FabricatorBlock#setPlacedBy}); {@code null} for nobody. */
+    public void setOwner(@javax.annotation.Nullable java.util.UUID id) {
+        owner = id;
+        setChanged();
     }
 
     /** The pattern's ghost items, row by row from the top left. */
@@ -731,6 +747,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         tag.remove(UNREAD_OUTPUT);
         tag.remove(STOCK);
         tag.remove(SAVED_PATTERNS);
+        tag.remove(OWNER);
         tag.put(JOBS, savedJobs(registries, true));
         CompoundTag laid = new CompoundTag();
         net.minecraft.world.ContainerHelper.saveAllItems(laid, pattern, registries);
@@ -756,6 +773,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         tag.putInt(ENERGY, stored);
         tag.putString(PAY, pay.getSerializedName());
         tag.putString(OUTPUT_TO, outputTo.getSerializedName());
+        if (owner != null) {
+            tag.putUUID(OWNER, owner);
+        }
         CompoundTag laid = new CompoundTag();
         SavedStacks.saveItems(laid, pattern, keptPattern, registries);
         tag.put(PATTERN, laid);
@@ -834,6 +854,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         stored = Math.max(0, tag.getInt(ENERGY));
         pay = PayFrom.byName(tag.getString(PAY));
         outputTo = OutputTo.byName(tag.getString(OUTPUT_TO));
+        owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
         java.util.Collections.fill(pattern, ItemStack.EMPTY);
         keptPattern.clear();
         // A cell's place is its meaning: a ghost whose cell is taken is kept, not moved to another cell.

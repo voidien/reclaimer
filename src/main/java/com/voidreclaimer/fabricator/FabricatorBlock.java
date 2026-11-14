@@ -59,6 +59,15 @@ public class FabricatorBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
+    /** Placed by a player, it remembers them: a computer's job uses the recipes they have learned when the world limits crafting. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && placer instanceof Player player && level.getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator) {
+            fabricator.setOwner(player.getUUID());
+        }
+    }
+
     /** Broken, it drops what it made and gives back what its jobs took: the work is lost, never the items. */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {

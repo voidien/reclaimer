@@ -142,7 +142,7 @@ public final class FabricatorPeripheral implements GenericPeripheral {
      * Queues {@code count} jobs (one when left out) of {@code recipe} (a crafting recipe's id, or one of the Fabricator's own), paid from
      * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
      * how many it queued, and, when that is fewer than asked for, why it stopped: {@code not_a_recipe}, {@code locked} (a recipe behind a
-     * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code missing_dust}, {@code missing_items} or
+     * milestone, or, in a world that limits crafting to known recipes, one the player who placed the Fabricator has not learned), {@code queue_full}, {@code missing_dust}, {@code missing_items} or
      * {@code refused} (an addon stopped it).
      */
     @LuaFunction(mainThread = true)
