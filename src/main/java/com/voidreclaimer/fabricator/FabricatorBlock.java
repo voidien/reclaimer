@@ -73,6 +73,9 @@ public class FabricatorBlock extends BaseEntityBlock {
                 // Dust is a mind's own and never drops: it goes back to whoever paid it, now or at their next login.
                 if (level.getServer() != null && job.owner().isPresent()) {
                     DustOwed.owe(level.getServer(), job.owner().get(), job.dust());
+                } else if (!job.dust().isFree() && !DustPay.refund(DustLinks.around(level, pos), job.dust())) {
+                    // A job no body paid for (a computer's or a standing order's) was paid from a Dust Tank; with none left to take it back, it is lost.
+                    com.mojang.logging.LogUtils.getLogger().warn("A Fabricator broken at {} loses the dust {} of a job its tanks paid for: none has room", pos, job.dust().amounts());
                 }
             }
             if (fabricator.unreadHeld() > 0) {
