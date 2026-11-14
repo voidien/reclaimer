@@ -163,6 +163,24 @@ class FoundScriptsShippedTest {
         assertTrue(read(CC + "SkyReadings.java").contains("\"calm\""), "the program's 'calm' state is the one the sensor reports");
     }
     @Test
+    void lastBurnIsOnTheShipKindFromItsSixthLogTheLastBurn() {
+        FoundScripts.Script lastBurn = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/6/last-burn.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), lastBurn.kind());
+        assertEquals(6, lastBurn.order(), "log 6 of the ship kind is Last Burn, which the program's comment names");
+    }
+
+    @Test
+    void lastBurnCallsOnlyTheTurtleFunctionsCcDocuments() throws IOException {
+        // CC's own turtle API is in a jar the unit tests do not load, so these are its documented functions, by name
+        Set<String> turtle = Set.of("getFuelLevel", "getItemCount", "detect", "dig", "forward", "back", "turnLeft", "turnRight", "up", "down", "inspect", "suck", "drop", "select");
+        String program = read(SCRIPTS + "void_reclaimer/ship/6/last-burn.lua");
+        Set<String> called = all(Pattern.compile("\\bturtle\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("getFuelLevel", "getItemCount", "detect", "dig", "forward", "back")), "the pattern still finds the program's turtle calls: " + called);
+        assertSubset(called, turtle, "last-burn.lua calls what a turtle lacks");
+        assertTrue(program.contains("\"unlimited\""), "a turtle with fuel switched off reports 'unlimited', which the program handles");
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
@@ -188,5 +206,31 @@ class FoundScriptsShippedTest {
             assertTrue(events.contains("\"" + event + "\""), "the bridge sends no event " + event);
         }
         assertTrue(program.contains("\"vr_relay_offline\"") && program.contains("\"vr_relay_online\""), "it follows a relay going dark and coming back");
+    }
+
+    @Test
+    void manifestIsOnTheShipKindFromItsLastLogTheManifest() {
+        FoundScripts.Script manifest = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/7/manifest.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), manifest.kind());
+        assertEquals(7, manifest.order(), "log 7 of the ship kind is Manifest, which the program's comment names");
+    }
+
+    @Test
+    void manifestFindsTheChargingPadByItsRealTypeAndCallsOnlyWhatItOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/manifest.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:charging_pad\")"), "it finds the Charging Pad by type");
+        assertTrue(read(CC + "ChargingPadPeripheral.java").contains("VoidReclaimer.id(\"charging_pad\").toString()"), "the pad's type is void_reclaimer:charging_pad");
+        Set<String> called = all(Pattern.compile("\\bpad\\.(\\w+)\\("), program);
+        assertTrue(called.contains("getDrones"), "the pattern still finds the program's pad calls: " + called);
+        assertSubset(called, offered(CC + "ChargingPadPeripheral.java"), "manifest.lua calls what a Charging Pad lacks");
+    }
+
+    @Test
+    void manifestReadsOnlyKeysAndJobsTheDroneTableHas() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/manifest.lua");
+        Set<String> keys = all(Pattern.compile("\\b(?:drone|was)\\.(\\w+)"), program);
+        assertTrue(keys.containsAll(Set.of("id", "battery", "status", "job", "carrying")), "the pattern still finds the program's drone keys: " + keys);
+        assertSubset(keys, all(Pattern.compile("table\\.put\\(\"(\\w+)\""), read(CC + "ChargingPadPeripheral.java")), "manifest.lua reads keys a drone's table lacks");
+        assertTrue(program.contains("== \"none\"") && read("src/main/java/com/voidreclaimer/helper/DroneJobs.java").contains("\"none\""), "the program's 'none' is the job a drone without one reports");
     }
 }

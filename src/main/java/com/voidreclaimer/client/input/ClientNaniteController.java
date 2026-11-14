@@ -136,8 +136,19 @@ public final class ClientNaniteController {
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        AABB box = new AABB(target).move(-cam.x, -cam.y, -cam.z).inflate(0.002);
-        LevelRenderer.renderLineBox(poseStack, lines, box, 1f, 1f, 1f, 0.8f);
+        if (com.voidreclaimer.ship.Ships.shipAt(mc.level, target) instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel ship) {
+            // Aboard a ship the target is a place in the ship's plot: drawn where the ship is drawn this frame, turned with it.
+            var pose = ship.renderPose(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            Vec3 middle = pose.transformPosition(Vec3.atCenterOf(target));
+            poseStack.pushPose();
+            poseStack.translate(middle.x - cam.x, middle.y - cam.y, middle.z - cam.z);
+            poseStack.mulPose(new org.joml.Quaternionf().set(pose.orientation()));
+            LevelRenderer.renderLineBox(poseStack, lines, new AABB(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5).inflate(0.002), 1f, 1f, 1f, 0.8f);
+            poseStack.popPose();
+        } else {
+            AABB box = new AABB(target).move(-cam.x, -cam.y, -cam.z).inflate(0.002);
+            LevelRenderer.renderLineBox(poseStack, lines, box, 1f, 1f, 1f, 0.8f);
+        }
         buffers.endBatch(RenderType.lines());
     }
 
