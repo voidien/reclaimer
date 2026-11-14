@@ -78,6 +78,8 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         task(tree, Milestones.EXPANSION, Milestones.FIRST_STRUCTURE, ModItems.MECH_TORSO);
         task(tree, Milestones.STARSHIP, Milestones.EXPANSION, ModItems.SHIP_KEEL);
         task(tree, Milestones.DYSON_TIER_1, Milestones.STARSHIP, ModItems.LAUNCH_CONTROLLER);
+        // Black holes Phase 3 PR 5: come within one's pull, a starship's reach.
+        task(tree, Milestones.EVENT_HORIZON, Milestones.STARSHIP, ModItems.GRAVIMETER);
         task(tree, Milestones.DYSON_TIER_2, Milestones.DYSON_TIER_1, ModItems.PORTAL_FRAME);
         // The sky: the last two Dyson tiers.
         task(tree, Milestones.DYSON_TIER_3, Milestones.DYSON_TIER_2, ModItems.TITAN_SAUCER);
