@@ -5,29 +5,30 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SystemsBootTest {
     private static final double EPS = 1e-9;
 
+    private static final java.util.function.Predicate<String> FRAME = entry -> entry.startsWith("frame:");
+
     @Test
     void nothingBootsAtTheFirstLook() {
-        assertFalse(SystemsBoot.change(null, Set.of(), "mech", List.of("dust_sensor")).any(), "the body was already there at joining");
+        assertEquals(null, SystemsBoot.grown(-1, List.of("frame:mech", "dust_sensor"), FRAME), "the whole log arrives at joining");
     }
 
     @Test
-    void aNewFrameBootsAndWinsOverItsParts() {
-        var change = SystemsBoot.change("drone", Set.of(), "mech", List.of("wreck_finder"));
-        assertEquals("mech", change.frame());
-        assertEquals(null, change.part());
-        assertFalse(SystemsBoot.change("mech", Set.of(), "mech", List.of()).any(), "the same frame again is nothing new");
+    void aLogThatDidNotGrowBootsNothing() {
+        assertEquals(null, SystemsBoot.grown(2, List.of("frame:mech", "dust_sensor"), FRAME), "a sensor fitted again is not logged again");
+        assertEquals(null, SystemsBoot.grown(3, List.of("frame:mech", "dust_sensor"), FRAME), "a log that lost an entry (a gone mod's) grew nothing");
     }
 
     @Test
-    void onlyAPartNotFittedBeforeThisSessionBoots() {
-        assertEquals("wreck_finder", SystemsBoot.change("mech", Set.of("dust_sensor"), "mech", List.of("dust_sensor", "wreck_finder")).part());
-        assertFalse(SystemsBoot.change("mech", Set.of("dust_sensor"), "mech", List.of("dust_sensor")).any(), "a sensor fitted again comes back quietly");
+    void eachNewEntryBootsOnceAndAFrameWinsOverItsParts() {
+        assertEquals("wreck_finder", SystemsBoot.grown(1, List.of("frame:drone", "wreck_finder"), FRAME));
+        assertEquals("frame:mech", SystemsBoot.grown(1, List.of("frame:drone", "frame:mech", "wreck_finder"), FRAME), "a new frame brings its parts");
+        assertEquals("frame:mech", SystemsBoot.grown(1, List.of("frame:drone", "wreck_finder", "frame:mech"), FRAME));
+        assertEquals("ore_prospector", SystemsBoot.grown(1, List.of("frame:drone", "wreck_finder", "ore_prospector"), FRAME), "two sensors: the newest");
     }
 
     @Test
