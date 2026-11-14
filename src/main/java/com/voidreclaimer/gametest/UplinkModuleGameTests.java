@@ -6,6 +6,7 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.BodyUplink;
 import com.voidreclaimer.link.HostRole;
@@ -80,11 +81,12 @@ public final class UplinkModuleGameTests {
     }
 
     /**
-     * A body held to a ship's deck can't leave through its Uplink (i046): the ship would carry the body off from under the mirror. Held among
-     * the world's own blocks, which don't move, it can.
+     * A body held to a moving ship's deck can't leave through its Uplink (i046): the ship would carry the body off from under the mirror.
+     * Held to the same ship once it is parked, it can (the owner's answer of 2026-11-14, Running page row {@code n1113h-i046-aboard}), and
+     * so it can held among the world's own blocks, which don't move.
      */
-    @GameTest(template = "empty", timeoutTicks = 400)
-    public static void aBodyAboardAShipCantLeaveThroughItsUplink(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyOnAMovingShipCantLeaveThroughItsUplink(GameTestHelper helper) {
         BlockPos pos = new BlockPos(183_200, 300, 1_200);
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
@@ -98,27 +100,41 @@ public final class UplinkModuleGameTests {
                         player.getUUID()).getUUID();
                 Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
                 helper.assertTrue(BodyUplink.aboard(player), "held to a ship's deck, the body was not aboard");
-                BodyUplink.connect(player, shell);
-                helper.runAfterDelay(30, () -> {
-                    helper.assertTrue(!Links.state(player).linked(), "it left a body held to a ship's deck");
-                    Holds.release(player);
-                    Vec3 away = Vec3.atBottomCenterOf(pos).add(0.0, 0.0, 12.0);
-                    player.teleportTo(away.x, away.y, away.z);
-                    Holds.holdInWorld(player, Direction.UP, HeldDecks.PULL, new Vec3(0.0, 1.0, 0.0));
-                    helper.assertTrue(!BodyUplink.aboard(player), "held among the world's own blocks, the body counted as aboard");
-                    BodyUplink.connect(player, shell);
-                    helper.startSequence()
-                            .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link from a hold in the world"))
-                            .thenExecute(() -> {
-                                helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
-                                Holds.release(player);
-                                space.getEntity(shell).discard();
-                                player.setData(ModAttachments.LINK, LinkState.NONE);
-                                TestPlayers.remove(player);
-                                deck.remove(space);
-                            })
-                            .thenSucceed();
-                });
+                ShipSpeed.set(deck.ship(), new Vec3(1.0, 0.0, 0.0));
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(BodyUplink.onMovingShip(player), "a ship going a block a second did not count as moving"))
+                        .thenExecute(() -> helper.assertTrue(!BodyUplink.connect(player, shell), "the Uplink asked for a link from a moving ship's deck"))
+                        .thenIdle(30)
+                        .thenExecute(() -> {
+                            helper.assertTrue(!Links.state(player).linked(), "it left a body held to a moving ship's deck");
+                            ShipSpeed.set(deck.ship(), Vec3.ZERO);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(!BodyUplink.onMovingShip(player), "a stopped ship still counted as moving"))
+                        .thenExecute(() -> {
+                            helper.assertTrue(BodyUplink.aboard(player), "the body was no longer held to the parked deck");
+                            helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck");
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link from a parked ship's deck"))
+                        .thenExecute(() -> {
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake on the parked ship");
+                            Holds.release(player);
+                            Vec3 away = Vec3.atBottomCenterOf(pos).add(0.0, 0.0, 12.0);
+                            player.teleportTo(away.x, away.y, away.z);
+                            Holds.holdInWorld(player, Direction.UP, HeldDecks.PULL, new Vec3(0.0, 1.0, 0.0));
+                            helper.assertTrue(!BodyUplink.aboard(player), "held among the world's own blocks, the body counted as aboard");
+                            helper.assertTrue(!BodyUplink.onMovingShip(player), "held among the world's own blocks, the body counted as on a moving ship");
+                            BodyUplink.connect(player, shell);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link from a hold in the world"))
+                        .thenExecute(() -> {
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
+                            Holds.release(player);
+                            space.getEntity(shell).discard();
+                            player.setData(ModAttachments.LINK, LinkState.NONE);
+                            TestPlayers.remove(player);
+                            deck.remove(space);
+                        })
+                        .thenSucceed();
             });
         });
     }
