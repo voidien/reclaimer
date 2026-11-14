@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The {@code dock} program we put in CC: Tweaked's ROM (i168) is Lua, which no Java compiler reads: a Helm function renamed, or an
  * end reason renamed, would leave it calling nothing, and only a player at a clamp would find out. This reads the program beside the
- * sources it talks to. The program's own paths are run against a mock Helm by hand (the PR's note); no Lua runs here.
+ * sources it talks to. That the program also compiles and runs on CC's own Lua VM is {@link LuaProgramsTest}'s.
  */
 class DockProgramTest {
     private static final Path ROOT = root();
