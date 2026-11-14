@@ -556,6 +556,14 @@ end
 ## Data cores and log shards as disks (`ArchiveMedia`)
 A data core or a log shard goes in a CC disk drive like any disk, with CC's `disk` peripheral: `disk.hasData`, `disk.getMountPath`, `disk.getLabel` (the item's name). The disk is read-only text, flat, one `README.txt` and one `log-NN.txt` for every log of the carrier's kind that the world's archive has decoded, in story order (`log-01.txt` first), each file the log's title, a blank line and its text. A log shows once a Monolith has decoded it, so the disk never says more than the Codex's Journal does. The README names the carrier and how many of its kind's logs are decoded (`Logs decoded: 2 of 5.`); a core with no kind says it carries no logs. The files are as the archive stood when the disk went into the drive: take it out and put it back to read a log decoded since.
 
+**Old programs (item 11).** After the logs come the Lua programs the earlier AIs left, each saved with one of the kind's logs and shown once that log is decoded, as `<name>.lua`; the README counts them (`Programs saved: 1 of 1.`) and says so only for a kind that has some. A program is plain Lua with its author's comments: read it, copy it to a computer (`copy <path>/shelter.lua shelter`) and run it. Programs found so far:
+
+| Kind and log | Program | What it does |
+|---|---|---|
+| ship, 4 "The Rain" | `shelter [weather ...]` | Shuts every Hull Door, Hull Hatch, Sliding Hatch and Iris Hatch on the computer's wired network when a Sky Sensor reports weather on its way (any, or only the weather named, such as `ion_storm`), and opens again only the doors it shut when the weather ends. It reads the weather already on when it starts, and leaves a door that redstone holds. It needs a wired modem on the computer, the sensor and each door |
+
+A datapack adds one with a file at `data/<namespace>/found_scripts/<kind namespace>/<kind path>/<log order>/<name>.lua` (`extension-points.md`).
+
 ```lua
 local path = disk.getMountPath("right")
 for _, name in ipairs(fs.list(path)) do print(name) end

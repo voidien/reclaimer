@@ -1,0 +1,119 @@
+package com.voidreclaimer.compat.cc;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.relic.FoundScripts;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The old scripts we put in the archive (CC track, item 11) are Lua, which no Java compiler reads, and the owner's rule is that they keep working
+ * ("finding old scripts that function well"). A peripheral function renamed, a type id changed or an event renamed would leave a found program doing
+ * nothing, and only a player at a computer would find out. This reads each program beside the sources it talks to, as {@link ShippedProgramsTest}
+ * does for the programs in CC's ROM; the program is also run against a mock network by hand (the PR's note). No Lua runs here.
+ */
+class FoundScriptsShippedTest {
+    private static final Path ROOT = root();
+    private static final String SCRIPTS = "src/main/resources/data/void_reclaimer/found_scripts/";
+    private static final String CC = "src/main/java/com/voidreclaimer/compat/cc/";
+
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
+    }
+
+    private static String read(String file) throws IOException {
+        return Files.readString(ROOT.resolve(file));
+    }
+
+    private static Set<String> all(Pattern pattern, String text) {
+        Set<String> found = new TreeSet<>();
+        Matcher m = pattern.matcher(text);
+        while (m.find()) {
+            found.add(m.group(1));
+        }
+        return found;
+    }
+
+    private static Set<String> offered(String source) throws IOException {
+        return all(Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public final [\\w<>, ]+ (\\w+)\\("), read(source));
+    }
+
+    private static void assertSubset(Set<String> used, Set<String> offered, String what) {
+        Set<String> missing = new TreeSet<>(used);
+        missing.removeAll(offered);
+        assertTrue(missing.isEmpty(), what + ": " + missing + " (offered: " + offered + ")");
+    }
+
+    @Test
+    void everyFileInTheFolderIsPlacedAsAScript() throws IOException {
+        List<Path> files;
+        try (Stream<Path> walk = Files.walk(ROOT.resolve(SCRIPTS))) {
+            files = walk.filter(Files::isRegularFile).toList();
+        }
+        assertTrue(!files.isEmpty(), "there is at least one found script");
+        for (Path file : files) {
+            String path = "found_scripts/" + ROOT.resolve(SCRIPTS).relativize(file).toString().replace('\\', '/');
+            assertTrue(FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", path)).isPresent(), path + " is not placed as a script and would never show");
+        }
+    }
+
+    @Test
+    void shelterIsOnTheShipKindFromTheRainOn() {
+        FoundScripts.Script shelter = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/4/shelter.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), shelter.kind());
+        assertEquals(4, shelter.order(), "log 4 of the ship kind is The Rain, which the program's comment names");
+    }
+
+    @Test
+    void shelterFindsTheSensorAndTheDoorsByTheirRealTypes() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/4/shelter.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:sky_sensor\")"), "it finds the Sky Sensor by type");
+        assertTrue(read(CC + "SkySensorPeripheral.java").contains("super(level, pos, \"sky_sensor\")"), "the Sky Sensor's type is void_reclaimer:sky_sensor");
+        assertTrue(program.contains("[\"void_reclaimer:hull_door\"]") && read(CC + "DoorPeripheral.java").contains("super(level, pos, \"hull_door\")"), "the Hull Door's type");
+        assertTrue(program.contains("[\"void_reclaimer:sliding_hatch\"]") && read(CC + "SlidingHatchPeripheral.java").contains("super(level, pos, \"sliding_hatch\", "), "the Sliding Hatch's type");
+        assertTrue(program.contains("[\"void_reclaimer:iris_hatch\"]") && read(CC + "IrisHatchPeripheral.java").contains("super(level, pos, \"iris_hatch\", "), "the Iris Hatch's type");
+    }
+
+    @Test
+    void shelterCallsOnlyWhatTheSensorAndEveryDoorOffer() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/4/shelter.lua");
+        Set<String> sky = all(Pattern.compile("\\bsky\\.(\\w+)"), program);
+        assertTrue(sky.size() >= 3, "the pattern still finds the program's sensor calls: " + sky);
+        assertSubset(sky, offered(CC + "SkySensorPeripheral.java"), "shelter.lua calls what the Sky Sensor lacks");
+
+        Set<String> door = all(Pattern.compile("\\bdoor\\.(\\w+)"), program);
+        assertTrue(door.size() >= 3, "the pattern still finds the program's door calls: " + door);
+        Set<String> every = offered(CC + "DoorPeripheral.java");
+        every.retainAll(offered(CC + "MovingDoorPeripheral.java"));
+        assertSubset(door, every, "shelter.lua calls what a kind of door lacks");
+    }
+
+    @Test
+    void shelterReadsTheWeatherTheSensorTellsAndTheEventsItSends() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/4/shelter.lua");
+        Set<String> keys = all(Pattern.compile("\\bnow\\.(\\w+)"), program);
+        assertTrue(keys.contains("state") && keys.contains("id"), "the pattern still finds the program's keys: " + keys);
+        assertSubset(keys, all(Pattern.compile("out\\.put\\(\"(\\w+)\""), read(CC + "SkyReadings.java")), "shelter.lua reads keys a weather reading lacks");
+
+        String events = read(CC + "CCEventBridge.java");
+        for (String event : all(Pattern.compile("\"(vr_weather_\\w+)\""), program)) {
+            assertTrue(events.contains("\"" + event + "\""), "the bridge sends no event " + event);
+        }
+        assertTrue(program.contains("\"vr_weather_warning\"") && program.contains("\"vr_weather_ended\""), "it shelters on the warning and opens on the end");
+        assertTrue(read(CC + "SkyReadings.java").contains("\"calm\""), "the program's 'calm' state is the one the sensor reports");
+    }
+}
