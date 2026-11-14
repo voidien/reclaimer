@@ -101,6 +101,20 @@ public final class RockJoints {
         return new Vec3(at.getDouble("x"), at.getDouble("y"), at.getDouble("z"));
     }
 
+    /** {@code level} saved under {@code key} in {@code tag}, by its id. */
+    public static void saveLevel(net.minecraft.nbt.CompoundTag tag, String key, @Nullable net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> level) {
+        if (level != null) {
+            tag.putString(key, level.location().toString());
+        }
+    }
+
+    /** The level saved under {@code key}, or null when there is none (a save from before levels were kept) or it can't be read. */
+    @Nullable
+    public static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> loadLevel(net.minecraft.nbt.CompoundTag tag, String key) {
+        net.minecraft.resources.ResourceLocation id = tag.contains(key) ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString(key)) : null;
+        return id == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, id);
+    }
+
     /** Whether {@code joint} holds now: false once removed, or while either side is not loaded. */
     public static boolean holds(@Nullable PhysicsConstraintHandle joint) {
         return joint != null && joint.isValid();
