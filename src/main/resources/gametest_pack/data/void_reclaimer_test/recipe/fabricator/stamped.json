@@ -1,0 +1,5 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "result": {"id": "minecraft:iron_nugget", "count": 3, "components": {"minecraft:custom_name": "Stamped"}},
+  "inputs": [{"ingredient": {"item": "minecraft:iron_ingot"}}]
+}
