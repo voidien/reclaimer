@@ -212,6 +212,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.fabricator.FabricatorBlock> FABRICATOR = BLOCKS.registerBlock("fabricator",
             com.voidreclaimer.fabricator.FabricatorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** Dust held outside any body, which a Fabricator pays jobs from (the owner's answer of 2026-11-14). */
+    public static final DeferredBlock<com.voidreclaimer.dust.DustTankBlock> DUST_TANK = BLOCKS.registerBlock("dust_tank",
+            com.voidreclaimer.dust.DustTankBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
     public static final DeferredBlock<com.voidreclaimer.helper.ChargingPadBlock> CHARGING_PAD = BLOCKS.registerBlock("charging_pad",
             com.voidreclaimer.helper.ChargingPadBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());

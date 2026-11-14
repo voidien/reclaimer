@@ -9,17 +9,22 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-/** Shows what a machine's item kept in its tanks ({@link TankLines}) under the item's name. */
+/** Shows what a machine's item kept in its tanks ({@link TankLines}), and a Dust Tank's its dust, under the item's name. */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class TankTooltips {
     private TankTooltips() {}
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
-        List<Component> lines = TankLines.of(event.getItemStack());
-        if (!lines.isEmpty()) {
-            List<Component> tooltip = event.getToolTip();
-            tooltip.addAll(Math.min(1, tooltip.size()), lines);
+        List<Component> tanks = TankLines.of(event.getItemStack());
+        var player = event.getEntity();
+        List<Component> dust = player == null ? List.of() : com.voidreclaimer.dust.HeldDustLines.of(event.getItemStack(), player.registryAccess());
+        if (tanks.isEmpty() && dust.isEmpty()) {
+            return;
         }
+        List<Component> lines = new java.util.ArrayList<>(tanks);
+        lines.addAll(dust);
+        List<Component> tooltip = event.getToolTip();
+        tooltip.addAll(Math.min(1, tooltip.size()), lines);
     }
 }
