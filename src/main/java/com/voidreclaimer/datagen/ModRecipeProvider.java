@@ -294,20 +294,20 @@ public final class ModRecipeProvider extends RecipeProvider {
 
         // Ship sections (tier 3), unlocked by the Starship milestone. Placeholder prices: a whole Ship costs several times a Mech.
         ResourceKey<Milestone> starship = Milestones.STARSHIP;
-        replicator(output, "ship_keel", ModItems.SHIP_KEEL.get(), 1, DustCost.of(120, 90, 60, 80), 240, parts, starship);
-        replicator(output, "ship_bow", ModItems.SHIP_BOW.get(), 1, DustCost.of(24, 18, 12, 16), 60, parts, starship);
-        replicator(output, "ship_bridge", ModItems.SHIP_BRIDGE.get(), 1, DustCost.of(30, 22, 14, 20), 70, parts, starship);
-        replicator(output, "ship_hull_segment", ModItems.SHIP_HULL_SEGMENT.get(), 1, DustCost.of(20, 16, 10, 14), 50, parts, starship);
-        replicator(output, "ship_hull_segment_mk2", ModItems.SHIP_HULL_SEGMENT_MK2.get(), 1, DustCost.of(50, 40, 25, 35), 120, parts, starship);
-        replicator(output, "ship_wing", ModItems.SHIP_WING.get(), 1, DustCost.of(18, 14, 8, 12), 45, parts, starship);
-        replicator(output, "ship_engine_nacelle", ModItems.SHIP_ENGINE_NACELLE.get(), 1, DustCost.of(30, 20, 10, 24), 70, parts, starship);
-        replicator(output, "ship_engine_nacelle_mk2", ModItems.SHIP_ENGINE_NACELLE_MK2.get(), 1, DustCost.of(70, 50, 30, 60), 140, parts, starship);
-        replicator(output, "ship_hardpoint", ModItems.SHIP_HARDPOINT.get(), 1, DustCost.of(12, 8, 6, 10), 40, parts, starship);
-        replicator(output, "ship_cargo_bay", ModItems.SHIP_CARGO_BAY.get(), 1, DustCost.of(24, 20, 10, 14), 60, parts, starship);
-        replicator(output, "ship_sensor_mast", ModItems.SHIP_SENSOR_MAST.get(), 1, DustCost.of(14, 10, 8, 12), 40, parts, starship);
-        replicator(output, "ship_rcs_cluster", ModItems.SHIP_RCS_CLUSTER.get(), 1, DustCost.of(14, 10, 8, 12), 40, parts, starship);
-        replicator(output, "ship_dorsal_spine", ModItems.SHIP_DORSAL_SPINE.get(), 1, DustCost.of(28, 22, 12, 18), 60, parts, starship);
-        replicator(output, "ship_ventral_fin", ModItems.SHIP_VENTRAL_FIN.get(), 1, DustCost.of(16, 12, 8, 10), 45, parts, starship);
+        replicator(output, "ship_keel", ModItems.SHIP_KEEL.get(), 1, DustCost.of(120, 90, 60, 80), Take.none().plates(8).cells(1), 240, parts, starship);
+        replicator(output, "ship_bow", ModItems.SHIP_BOW.get(), 1, DustCost.of(24, 18, 12, 16), Take.none().plates(2).circuits(1), 60, parts, starship);
+        replicator(output, "ship_bridge", ModItems.SHIP_BRIDGE.get(), 1, DustCost.of(30, 22, 14, 20), Take.none().circuits(2), 70, parts, starship);
+        replicator(output, "ship_hull_segment", ModItems.SHIP_HULL_SEGMENT.get(), 1, DustCost.of(20, 16, 10, 14), Take.none().plates(4), 50, parts, starship);
+        replicator(output, "ship_hull_segment_mk2", ModItems.SHIP_HULL_SEGMENT_MK2.get(), 1, DustCost.of(50, 40, 25, 35), Take.none().plates(6).cells(1), 120, parts, starship);
+        replicator(output, "ship_wing", ModItems.SHIP_WING.get(), 1, DustCost.of(18, 14, 8, 12), Take.none().plates(3), 45, parts, starship);
+        replicator(output, "ship_engine_nacelle", ModItems.SHIP_ENGINE_NACELLE.get(), 1, DustCost.of(30, 20, 10, 24), Take.none().motors(1).plates(2), 70, parts, starship);
+        replicator(output, "ship_engine_nacelle_mk2", ModItems.SHIP_ENGINE_NACELLE_MK2.get(), 1, DustCost.of(70, 50, 30, 60), Take.none().motors(2).cells(1), 140, parts, starship);
+        replicator(output, "ship_hardpoint", ModItems.SHIP_HARDPOINT.get(), 1, DustCost.of(12, 8, 6, 10), Take.none().plates(2), 40, parts, starship);
+        replicator(output, "ship_cargo_bay", ModItems.SHIP_CARGO_BAY.get(), 1, DustCost.of(24, 20, 10, 14), Take.none().plates(2).circuits(1), 60, parts, starship);
+        replicator(output, "ship_sensor_mast", ModItems.SHIP_SENSOR_MAST.get(), 1, DustCost.of(14, 10, 8, 12), Take.none().circuits(1), 40, parts, starship);
+        replicator(output, "ship_rcs_cluster", ModItems.SHIP_RCS_CLUSTER.get(), 1, DustCost.of(14, 10, 8, 12), Take.none().motors(1), 40, parts, starship);
+        replicator(output, "ship_dorsal_spine", ModItems.SHIP_DORSAL_SPINE.get(), 1, DustCost.of(28, 22, 12, 18), Take.none().plates(6), 60, parts, starship);
+        replicator(output, "ship_ventral_fin", ModItems.SHIP_VENTRAL_FIN.get(), 1, DustCost.of(16, 12, 8, 10), Take.none().plates(3), 45, parts, starship);
         // Core Mk III opens the Ship's tier 3 sections, Mk IV the Titan's tier 4.
         replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), Take.none().superconductors(1).circuits(1).plates(2), 180, parts, starship);
         alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
@@ -342,7 +342,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 new ItemStack(ModItems.TITAN_BRIDGE.get())), DustCost.of(1650, 1220, 830, 1100), 1500 * 20, parts, TITAN_UNLOCK,
                 Optional.of(Component.translatable("recipe.void_reclaimer.titan_core_kit")), Optional.empty(), voidAlloy(13)), null);
         kit(output, "ship_core_kit", List.of(new ItemStack(ModItems.SHIP_KEEL.get()), new ItemStack(ModItems.SHIP_BRIDGE.get()),
-                new ItemStack(ModItems.SHIP_BOW.get())), DustCost.of(150, 114, 74, 102), 300, parts, starship);
+                new ItemStack(ModItems.SHIP_BOW.get())), DustCost.of(150, 114, 74, 102),
+                Take.none().plates(10).cells(1).circuits(3), 300, parts, starship);
     }
 
     /** The milestone that opens the Titan's recipes. Placeholder: the owner picks between the Starship and a Dyson tier later. */

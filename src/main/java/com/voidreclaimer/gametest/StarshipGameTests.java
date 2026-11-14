@@ -32,6 +32,10 @@ public final class StarshipGameTests {
         player.getInventory().add(new ItemStack(item));
     }
 
+    private static void give(ServerPlayer player, net.minecraft.world.item.Item item, int count) {
+        player.getInventory().add(new ItemStack(item, count));
+    }
+
     private static void take(ServerPlayer player, net.minecraft.world.item.Item item) {
         player.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), -1, player.inventoryMenu.getCraftSlots());
     }
@@ -81,7 +85,13 @@ public final class StarshipGameTests {
             give(player, ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get());
             give(player, ModMaterials.MICRO_ALLOY_SHEET.get());
             Replicator.checkMilestones(player);
+            // The sections take components (a keel 8 plates and a power cell, the kit the sum of its three); the shuttle's stay dust.
+            give(player, ModMaterials.PLATE.get(), 8);
+            give(player, ModMaterials.POWER_CELL.get(), 1);
             helper.assertTrue(Replicator.queue(player, SHIP_KEEL) == ReplicatorLogic.QueueResult.QUEUED, "keel still locked");
+            give(player, ModMaterials.PLATE.get(), 10);
+            give(player, ModMaterials.POWER_CELL.get(), 1);
+            give(player, ModMaterials.CIRCUIT.get(), 3);
             helper.assertTrue(Replicator.queue(player, SHIP_CORE_KIT) == ReplicatorLogic.QueueResult.QUEUED, "core kit still locked");
             helper.assertTrue(Replicator.queue(player, SHUTTLE_HULL) == ReplicatorLogic.QueueResult.QUEUED, "shuttle hull still locked");
             helper.succeed();
