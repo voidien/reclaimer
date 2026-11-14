@@ -52,10 +52,14 @@ public class FabricatorOwnerRecipesGameTests {
             var rule = level.getGameRules().getRule(GameRules.RULE_LIMITED_CRAFTING);
             boolean was = rule.get();
             try {
-                // Placed by a player, it remembers them; placed by nobody, or by something that is no player, it does not.
+                // Placed by a player, it remembers them; placed by nobody, by a fake player, or by something that is no player, it does not.
                 helper.assertTrue(fabricator.owner().isEmpty(), "a new Fabricator has an owner: " + fabricator.owner());
                 ModBlocks.FABRICATOR.get().setPlacedBy(level, pos, level.getBlockState(pos), null, ItemStack.EMPTY);
                 helper.assertTrue(fabricator.owner().isEmpty(), "a placer that is nobody became the owner");
+                // A fake player (a deployer's, a machine's) has no recipe book of its own, and is no one's: it is no owner either.
+                var machine = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+                ModBlocks.FABRICATOR.get().setPlacedBy(level, pos, level.getBlockState(pos), machine, ItemStack.EMPTY);
+                helper.assertTrue(fabricator.owner().isEmpty(), "a fake player became the owner: " + fabricator.owner());
                 ModBlocks.FABRICATOR.get().setPlacedBy(level, pos, level.getBlockState(pos), owner, ItemStack.EMPTY);
                 helper.assertTrue(fabricator.owner().equals(Optional.of(owner.getUUID())), "placed by a player: " + fabricator.owner());
 
