@@ -559,6 +559,7 @@ A data core or a log shard goes in a CC disk drive like any disk, with CC's `dis
 | Kind and log | Program | What it does |
 |---|---|---|
 | ship, 4 "The Rain" | `shelter [weather ...]` | Shuts every Hull Door, Hull Hatch, Sliding Hatch and Iris Hatch on the computer's wired network when a Sky Sensor reports weather on its way (any, or only the weather named, such as `ion_storm`), and opens again only the doors it shut when the weather ends. It reads the weather already on when it starts, and leaves a door that redstone holds. It needs a wired modem on the computer, the sensor and each door |
+| mind, 1 "Advisory" | `advisory [seconds]` | Adds up every energy store on the computer's wired network (any block of ours that holds Forge Energy, through CC's own `energy_storage` peripheral) and says, every 10 seconds or the number of seconds given, how much is stored, whether it is rising, steady or falling, and when it will be empty at the rate it saw last |
 
 A datapack adds one with a file at `data/<namespace>/found_scripts/<kind namespace>/<kind path>/<log order>/<name>.lua` (`extension-points.md`).
 
