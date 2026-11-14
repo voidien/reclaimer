@@ -128,6 +128,13 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.damagesource.DamageType> LEAVES_NO_WRECK =
             TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, VoidReclaimer.id("leaves_no_wreck"));
+    /**
+     * Milestones whose log, decoded at a Data Monolith, finds the black hole of deep space nearest the Monolith's x and z for good
+     * ({@code blackhole/BlackHoleLogs}, {@code BlackHoleFoundEvent.DECODED}): the third earlier mind's log, "Watch", by default. A pack
+     * adds its own logs.
+     */
+    public static final TagKey<com.voidreclaimer.api.milestone.Milestone> FINDS_BLACK_HOLE =
+            TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("finds_black_hole"));
     /** Fluids a Spire tower takes as its slurry. */
     public static final TagKey<Fluid> SPIRE_SLURRY = FluidTags.create(VoidReclaimer.id("spire/slurry"));
 

@@ -48,6 +48,16 @@ public final class Milestones {
     public static final ResourceKey<Milestone> FIRST_GREEN = key("first_green");
     /** A Data Monolith has risen: its log marks the first thing built on healed ground. Granted by code ({@code MonolithMilestone}), never reached by looking (the owner's answer of 2026-11-12, i068). */
     public static final ResourceKey<Milestone> MONOLITH_RISEN = key("monolith_risen");
+    /**
+     * Came within a black hole's pull (black holes Phase 3 PR 5): granted by code ({@code BlackHoleWatch.watch}) to a player whose body is
+     * within a black hole's reach, never reached by looking. A pack's milestone follows it with {@code milestone_reached}.
+     */
+    public static final ResourceKey<Milestone> EVENT_HORIZON = key("event_horizon");
+    /**
+     * The third earlier mind's log, "Watch" (black holes Phase 3 PR 5): tagged {@code #void_reclaimer:finds_black_hole}, so decoding it
+     * finds the black hole of deep space nearest the Monolith's x and z.
+     */
+    public static final ResourceKey<Milestone> LOG_THE_WATCH = key("relic_log_the_watch");
     /** Every sector of ruined Earth restored: the end of the planet's story. Log entry only; nothing waits on it. */
     public static final ResourceKey<Milestone> RESTORATION = key("restoration");
     public static final ResourceKey<Milestone> CLIMATE_SHIELD = key("climate_shield");
@@ -220,6 +230,9 @@ public final class Milestones {
         // Last, so the orders the schematics and logs above work out from the map's size stay what they were.
         map.put(FIRST_GREEN, new Milestone(new MilestoneCriteria.SectorsRestored(1), 65));
         map.put(MONOLITH_RISEN, new Milestone(MilestoneCriteria.Never.INSTANCE, 66));
+        relicLog(map, "the_watch", Relics.MIND, 3);
+        // Between Starship, which opens the Gravimeter and the Survey Probe, and Earth.
+        map.put(EVENT_HORIZON, new Milestone(MilestoneCriteria.Never.INSTANCE, 55));
         return Map.copyOf(map);
     }
 }

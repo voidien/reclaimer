@@ -4,6 +4,8 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.network.KnownBlackHolesPayload;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,12 +52,16 @@ public final class BlackHoleWatch {
     /**
      * What a body at {@code at} in {@code level} is told ({@link #near}), and, once the body is within the black hole's reach, its row and
      * its finding ({@link BlackHoles#find}, which writes the row first): one a player has met never turns into another kind, and stays
-     * known for good. {@code finder} is the body, for {@link BlackHoleFoundEvent}; null where there is none.
+     * known for good. {@code finder} is the body, for {@link BlackHoleFoundEvent}; null where there is none. A player there is given
+     * Event Horizon ({@link Milestones#EVENT_HORIZON}, black holes Phase 3 PR 5).
      */
     public static BlackHoleNearPayload watch(ServerLevel level, Vec3 at, @Nullable Entity finder) {
         BlackHoles.Hole hole = BlackHoles.nearest(level, at, 1);
         if (hole != null && at.distanceTo(hole.centre()) <= hole.reach()) {
             BlackHoles.find(level, hole, BlackHoleFoundEvent.REACHED, finder);
+            if (finder instanceof ServerPlayer player) {
+                Replicator.grant(player, Milestones.EVENT_HORIZON);
+            }
         }
         return near(hole, at);
     }
