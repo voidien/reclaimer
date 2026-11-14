@@ -163,7 +163,23 @@ public class FabricatorStorageViewGameTests {
             // A quick take goes into the inventory.
             helper.assertTrue(FabricatorStorageActionPayload.take(pos, new ItemStack(Items.STICK), 4, true).apply(player) && player.getInventory().countItem(Items.STICK) == 4
                     && held(chest, Items.STICK) == 5, "a quick take of four sticks: inventory " + player.getInventory().countItem(Items.STICK) + ", chest " + held(chest, Items.STICK));
-            helper.assertTrue(menu.viewUpdate() != null, "a changed storage should be sent again");
+            // The action sent the change with its own broadcast, so nothing is left to be sent however many looks follow.
+            for (int look = 0; look < FabricatorMenu.STORAGE_TICKS; look++) {
+                helper.assertTrue(menu.viewUpdate() == null, "the change an action made was left to be sent later, at look " + look);
+            }
+            // Something else changing the storage (a belt, an arm) is sent within a second of looks, and only once.
+            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                if (chest.getItem(slot).is(Items.STICK)) {
+                    chest.setItem(slot, new ItemStack(Items.STICK, 2));
+                }
+            }
+            StorageView.View later = null;
+            for (int look = 0; look < FabricatorMenu.STORAGE_TICKS && later == null; look++) {
+                later = menu.viewUpdate();
+            }
+            helper.assertTrue(later != null && later.entries().stream().anyMatch(entry -> entry.stack().is(Items.STICK) && entry.count() == 2),
+                    "a storage changed from outside should be sent again within a second: " + later);
+            helper.assertTrue(menu.viewUpdate() == null, "the changed view was sent twice");
             helper.assertTrue(FabricatorStorageActionPayload.close(pos).apply(player) && !menu.viewing(), "the tab was not closed");
             helper.assertTrue(!FabricatorStorageActionPayload.take(pos, planks, 1, false).apply(player), "a take after the tab closed went through");
             player.closeContainer();
