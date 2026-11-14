@@ -313,7 +313,7 @@ public final class DebugReadoutGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theLogisticsOverlayListsAStoppedMachine(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(93_400, 300, 0);
+        BlockPos origin = new BlockPos(93_400, 300, 600);
         NaniteGameTests.inLoadedArea(helper, origin, 4, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             space.setBlockAndUpdate(origin, com.simibubi.create.AllBlocks.SHAFT.get().defaultBlockState());
