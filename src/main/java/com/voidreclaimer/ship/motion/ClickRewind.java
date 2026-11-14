@@ -72,4 +72,27 @@ public final class ClickRewind {
         }
         return false;
     }
+
+    /**
+     * {@code eye} (in the world) in {@code ship}'s own frame as the ship lay in whichever of now and its last {@code ships.clickRewindTicks}
+     * ticks put it nearest {@code target} (a place in the ship's plot): a print from off a fast ship, which has nothing to aim at, is measured
+     * as a click on it is (click rewind). Only now with the rewind switched off or no history kept.
+     */
+    public static Vec3 nearestEyes(dev.ryanhcode.sable.sublevel.ServerSubLevel ship, Vec3 eye, Vec3 target) {
+        var now = ship.logicalPose();
+        Vec3 best = now.transformPositionInverse(eye);
+        int ticks = Config.SHIP_CLICK_REWIND_TICKS.get();
+        Vec3 placeNow = new Vec3(now.position().x(), now.position().y(), now.position().z());
+        for (int ago = 1; ago <= ticks; ago++) {
+            ShipSample then = ShipHistory.ago(ship, ago);
+            if (then == null) {
+                break;
+            }
+            Vec3 aboard = now.transformPositionInverse(ShipKinematics.carried(eye, then.position(), then.orientation(), placeNow, now.orientation()));
+            if (aboard.distanceToSqr(target) < best.distanceToSqr(target)) {
+                best = aboard;
+            }
+        }
+        return best;
+    }
 }

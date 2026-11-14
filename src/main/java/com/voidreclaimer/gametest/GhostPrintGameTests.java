@@ -147,6 +147,51 @@ public final class GhostPrintGameTests {
         });
     }
 
+    /**
+     * Click rewind for prints: a print from off a fast ship, which has nothing to aim at, is measured as the ship lay in its last
+     * {@code ships.clickRewindTicks} ticks, as a click on it is. A player where the ghost passed eight ticks ago, now far out of reach, finds and
+     * prints it; with the rewind switched off it doesn't (a known issue of click rewind PR 3, 2026-11-13).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "print_rewind")
+    public static void aPrintFromOffAFastShipIsMeasuredWhereTheShipWas(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(203_308, 300, 1_208);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        ShipSpeedLimitGameTests.sweepSetup();
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(level, pos, 2, new Quaterniond(),
+                    (space, top) -> space.setBlock(top, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3));
+            helper.runAfterDelay(10, () -> {
+                BlockPos origin = BlockPos.containing(deck.top().add(0, 0.5, 0));
+                helper.assertTrue(level.getBlockEntity(origin) instanceof MonolithBlockEntity, "no Monolith aboard at " + origin);
+                com.voidreclaimer.debug.ShipSpeed.set(deck.ship(), new Vec3(60.0, 0.0, 0.0));
+                helper.runAfterDelay(2, () -> {
+                    Vec3 passed = deck.ship().logicalPose().transformPosition(Vec3.atCenterOf(origin));
+                    helper.runAfterDelay(8, () -> {
+                        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, passed.x, passed.y, passed.z);
+                        int rewind = Config.SHIP_CLICK_REWIND_TICKS.get();
+                        try {
+                            player.getInventory().clearContent();
+                            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.MONOLITH_STONE.get(), 32));
+                            double away = deck.ship().logicalPose().transformPosition(Vec3.atCenterOf(origin)).distanceTo(player.getEyePosition());
+                            helper.assertTrue(away > Config.PRINT_REACH.get() + 4.0, "the ship didn't leave the player behind: " + away + " blocks");
+                            Config.SHIP_CLICK_REWIND_TICKS.set(0);
+                            helper.assertTrue(GhostPrint.near(player) == null, "with no rewind it found a ghost " + away + " blocks off");
+                            Config.SHIP_CLICK_REWIND_TICKS.set(rewind);
+                            helper.assertTrue(GhostPrint.near(player) == level.getBlockEntity(origin), "with the rewind it didn't find the ghost it passed, now " + away + " blocks off");
+                            helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "with the rewind it didn't print the ghost it passed");
+                            helper.succeed();
+                        } finally {
+                            Config.SHIP_CLICK_REWIND_TICKS.set(rewind);
+                            TestPlayers.remove(player);
+                            deck.remove(level);
+                            ShipSpeedLimitGameTests.sweepRestore();
+                        }
+                    });
+                });
+            });
+        });
+    }
+
     /** It places as a hand does: a body standing in a cell stops that cell and not the rest. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theSwarmPrintsAroundABody(GameTestHelper helper) {
@@ -232,7 +277,8 @@ public final class GhostPrintGameTests {
     /** A wrong block stops its own cell and not the rest, is found, and costs the tool nothing once nothing else is left to print. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBlockInAGhostsWayIsFound(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(198_008, 300, 8);
+        // Not 198_008, 300, 8: theSwarmPrintsAGhostAboardAShip clears that cube, and the two ran side by side.
+        BlockPos pos = new BlockPos(198_008, 300, 408);
         NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 3.5, pos.getY(), pos.getZ() + 0.5);
