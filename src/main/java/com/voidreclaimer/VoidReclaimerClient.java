@@ -65,6 +65,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.BlackHoleNearPayload.clientHandler = com.voidreclaimer.client.hud.ClientBlackHole::onNear;
         com.voidreclaimer.network.KnownBlackHolesPayload.clientHandler = com.voidreclaimer.client.hud.BlackHoleMarkLayer::onKnown;
         com.voidreclaimer.network.BlackHoleSightPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleFar::onSight;
+        com.voidreclaimer.network.GravimeterPayload.clientHandler = com.voidreclaimer.client.hud.GravimeterLayer::onReading;
         com.voidreclaimer.blackhole.BlackHoleGravity.clientHole = com.voidreclaimer.client.hud.ClientBlackHole::get;
         ReplicatorData.clientSyncListener = ClientReplicatorController::onSync;
         com.voidreclaimer.replicator.ReplicatorSync.clientDelay = com.voidreclaimer.client.debug.ReplicatorLag::hold;
@@ -186,6 +187,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalMapperLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("wreck_finder"), com.voidreclaimer.client.hud.WreckFinderLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("black_hole_marks"), com.voidreclaimer.client.hud.BlackHoleMarkLayer::render);
+        // After the found marks: a full mark of one they show already is only its kind, beside theirs.
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("gravimeter"), com.voidreclaimer.client.hud.GravimeterLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("relic_scanner"), com.voidreclaimer.client.hud.RelicScannerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("ore_prospector"), com.voidreclaimer.client.hud.OreProspectorLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);
