@@ -310,6 +310,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.map.1", "Relay, dark: %s, %s");
         add("screen.void_reclaimer.probe.map.2", "Your shell: %s, %s");
         add("screen.void_reclaimer.probe.map.3", "Beacon: %s, %s");
+        add("screen.void_reclaimer.probe.map.black_hole", "Black hole: %s, %s");
         add("screen.void_reclaimer.probe.blind", "Blind");
         add("screen.void_reclaimer.probe.heading", "Facing %s°, up %s°");
         add("screen.void_reclaimer.probe.fire", "Fire");

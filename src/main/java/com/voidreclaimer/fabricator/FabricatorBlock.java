@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.voidreclaimer.registry.ModBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -86,9 +87,11 @@ public class FabricatorBlock extends BaseEntityBlock {
                 // Dust is a mind's own and never drops: it goes back to whoever paid it, now or at their next login.
                 if (level.getServer() != null && job.owner().isPresent()) {
                     DustOwed.owe(level.getServer(), job.owner().get(), job.dust());
-                } else if (!job.dust().isFree() && !DustPay.refund(DustLinks.around(level, pos), job.dust())) {
-                    // A job no body paid for (a computer's or a standing order's) was paid from a Dust Tank; with none left to take it back, it is lost.
-                    com.mojang.logging.LogUtils.getLogger().warn("A Fabricator broken at {} loses the dust {} of a job its tanks paid for: none has room", pos, job.dust().amounts());
+                } else if (level instanceof ServerLevel server && !job.dust().isFree() && !JobDust.refund(server, pos, job)) {
+                    // A job no body paid for (a computer's or a standing order's) was paid from a Dust Tank and from the reserves of players standing
+                    // near: each of them has their share back; with no tank left to take the rest back, that is lost.
+                    com.mojang.logging.LogUtils.getLogger().warn("A Fabricator broken at {} loses the dust {} of a job its tanks paid for: none has room", pos,
+                            JobDust.blocksPart(job).amounts());
                 }
             }
             if (fabricator.unreadHeld() > 0) {

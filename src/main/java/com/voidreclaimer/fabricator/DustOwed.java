@@ -39,7 +39,8 @@ public record DustOwed(Map<UUID, DustCost> owed) {
         return new DustOwed(next);
     }
 
-    private static DustCost sum(DustCost a, DustCost b) {
+    /** {@code a} and {@code b} added up, kind by kind. */
+    static DustCost sum(DustCost a, DustCost b) {
         Map<ResourceLocation, Float> amounts = new HashMap<>(a.amounts());
         b.amounts().forEach((kind, amount) -> amounts.merge(kind, amount, Float::sum));
         return new DustCost(amounts);

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
@@ -29,10 +30,14 @@ import net.minecraft.world.item.ItemStack;
  *                 rest to whoever cancels (the owner's answer of 2026-11-14: each item back to where it came from). Empty for a job saved
  *                 before this field, which gives everything to whoever cancels, as it always did; never more of an item than {@code paid}
  *                 holds goes back ({@link JobReturn})
+ * @param fromPlayers the part of {@code dust} that players' own reserves paid, by player (a job nobody queued by hand, paid in part by a
+ *                 player standing near: {@link BodyDust}); the rest was paid by blocks (a Dust Tank). A cancel or a break gives each player
+ *                 their share back, and only the rest goes into a block ({@link JobDust}). Empty for a job a body paid, and for one saved
+ *                 before this field
  */
 public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
                             com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<Tag> unreadResults, List<Tag> unreadPaid,
-                            List<ItemStack> fromStorage) {
+                            List<ItemStack> fromStorage, Map<UUID, com.voidreclaimer.replicator.DustCost> fromPlayers) {
     /** A stack that can't be read (an item from a mod that has gone) is kept as saved, on its own; the job and the rest of it stay. */
     public static final Codec<FabricatorJob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("recipe").forGetter(FabricatorJob::recipe),
@@ -47,26 +52,46 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
             // Only a note of who paid what: an entry that can't be read (its mod gone) is left out, and says so; the item itself is kept as
             // saved in "paid"'s own unread list, so only which side paid it is lost, and it comes back to the body.
             ModCodecs.eachOnItsOwn(ItemStack.CODEC, "an item the storage paid a Fabricator job (its note only: the item stays in the job's paid list)")
-                    .optionalFieldOf("from_storage", List.of()).forGetter(FabricatorJob::fromStorage)
-    ).apply(instance, (recipe, results, paid, owner, dust, progress, total, fromStorage) -> new FabricatorJob(recipe, results.read(), paid.read(), owner, dust,
-            progress, total, results.unread(), paid.unread(), fromStorage)));
+                    .optionalFieldOf("from_storage", List.of()).forGetter(FabricatorJob::fromStorage),
+            // Who paid how much of the dust, so a refund gives each player their own back; absent in a save from before players paid, which reads as none.
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, com.voidreclaimer.replicator.DustCost.CODEC)
+                    .optionalFieldOf("from_players", Map.of()).forGetter(FabricatorJob::fromPlayers)
+    ).apply(instance, (recipe, results, paid, owner, dust, progress, total, fromStorage, fromPlayers) -> new FabricatorJob(recipe, results.read(), paid.read(), owner, dust,
+            progress, total, results.unread(), paid.unread(), fromStorage, fromPlayers)));
 
     /** A job with nothing kept unread, all of it paid by the body: a computer's debug picture, and a job from before the storage paid. */
     public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
                          com.voidreclaimer.replicator.DustCost dust, int progress, int total) {
-        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), List.of());
+        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), List.of(), Map.of());
     }
 
     /** A job of which the body paid everything, with what can't be read kept: the debug pictures build these. */
     public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
                          com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<Tag> unreadResults, List<Tag> unreadPaid) {
-        this(recipe, results, paid, owner, dust, progress, total, unreadResults, unreadPaid, List.of());
+        this(recipe, results, paid, owner, dust, progress, total, unreadResults, unreadPaid, List.of(), Map.of());
     }
 
-    /** A job with nothing kept unread, of which the storage paid {@code fromStorage}: every new one. */
+    /** A job with nothing kept unread, of which the storage paid {@code fromStorage}: every new one a body queues. */
     public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
                          com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<ItemStack> fromStorage) {
-        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), fromStorage);
+        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), fromStorage, Map.of());
+    }
+
+    /**
+     * A job with nothing kept unread, of which the storage paid {@code fromStorage} and players' reserves paid {@code fromPlayers} of the
+     * dust: a computer's, or a standing order's.
+     */
+    public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
+                         com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<ItemStack> fromStorage,
+                         Map<UUID, com.voidreclaimer.replicator.DustCost> fromPlayers) {
+        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), fromStorage, fromPlayers);
+    }
+
+    /** A job as it was before players paid dust: what can't be read kept, who paid which items noted, and no player's share of the dust. */
+    public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
+                         com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<Tag> unreadResults, List<Tag> unreadPaid,
+                         List<ItemStack> fromStorage) {
+        this(recipe, results, paid, owner, dust, progress, total, unreadResults, unreadPaid, fromStorage, Map.of());
     }
 
     public FabricatorJob {
@@ -75,6 +100,7 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
         unreadResults = unreadResults.stream().map(Tag::copy).toList();
         unreadPaid = unreadPaid.stream().map(Tag::copy).toList();
         fromStorage = fromStorage.stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
+        fromPlayers = Map.copyOf(fromPlayers);
         total = Math.max(1, total);
         progress = Math.max(0, Math.min(total, progress));
     }
@@ -99,7 +125,7 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
 
     /** The same job without what can't be read, and without who paid what: what the client is sent, which shows the queue and keeps nothing. */
     public FabricatorJob withoutUnread() {
-        return unreadResults.isEmpty() && unreadPaid.isEmpty() && fromStorage.isEmpty()
+        return unreadResults.isEmpty() && unreadPaid.isEmpty() && fromStorage.isEmpty() && fromPlayers.isEmpty()
                 ? this : new FabricatorJob(recipe, results, paid, owner, dust, progress, total);
     }
 
@@ -112,6 +138,7 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
     }
 
     FabricatorJob advanced(int speed) {
-        return new FabricatorJob(recipe, results, paid, owner, dust, FabricatorRules.advance(progress, total, speed), total, unreadResults, unreadPaid, fromStorage);
+        return new FabricatorJob(recipe, results, paid, owner, dust, FabricatorRules.advance(progress, total, speed), total, unreadResults, unreadPaid, fromStorage,
+                fromPlayers);
     }
 }

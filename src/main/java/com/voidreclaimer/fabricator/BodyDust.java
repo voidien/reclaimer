@@ -6,9 +6,12 @@ import com.voidreclaimer.api.dust.DustView;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustTransfer;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.ship.Ships;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +46,26 @@ final class BodyDust implements DustSource {
                 .filter(player -> player.isAlive() && !player.isSpectator() && player.position().distanceToSqr(centre) <= range * range)
                 .sorted(java.util.Comparator.comparingDouble(player -> player.position().distanceToSqr(centre)))
                 .forEach(player -> found.add(new BodyDust(player)));
+    }
+
+    /** The player whose reserve this is: who a share of a job's dust is given back to. */
+    UUID payer() {
+        return player.getUUID();
+    }
+
+    /**
+     * What each player's reserve paid of a job's dust: of what each of {@code sources} gave ({@link DustPay#pay} says, one map for each
+     * source in the same order), the part that came from a player, added up for each player. The blocks' shares are not here: they are
+     * the rest of the job's dust ({@link JobDust#blocksPart}). Empty when no player paid.
+     */
+    static Map<UUID, DustCost> shares(List<? extends DustSource> sources, List<Map<ResourceLocation, Float>> paid) {
+        Map<UUID, DustCost> shares = new HashMap<>();
+        for (int i = 0; i < sources.size() && i < paid.size(); i++) {
+            if (sources.get(i) instanceof BodyDust body && !paid.get(i).isEmpty()) {
+                shares.merge(body.payer(), new DustCost(paid.get(i)), DustOwed::sum);
+            }
+        }
+        return shares;
     }
 
     @Override

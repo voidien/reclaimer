@@ -112,7 +112,7 @@ public final class StorageCrafting {
             fabricator.refundEnergy(fe);
             return FabricatorRules.Result.MISSING_ITEMS;
         }
-        fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks, fromStorage));
+        fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks, fromStorage, BodyDust.shares(sources, paidDust)));
         return FabricatorRules.Result.QUEUED;
     }
 
@@ -216,7 +216,8 @@ public final class StorageCrafting {
             fabricator.refundEnergy(fe);
             return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_ITEMS);
         }
-        fabricator.add(new FabricatorJob(ready.root(), asked, ready.pay().items(), Optional.empty(), ready.dust(), 0, ready.ticks(), fromStorage));
+        fabricator.add(new FabricatorJob(ready.root(), asked, ready.pay().items(), Optional.empty(), ready.dust(), 0, ready.ticks(), fromStorage,
+                BodyDust.shares(sources, paidDust)));
         return new Fabricator.TreeOutcome.Queued(asked.get(0), ready.plan());
     }
 }

@@ -12,7 +12,8 @@ import net.neoforged.bus.api.ICancellableEvent;
 /**
  * A black hole's inner band is about to break one of a vessel's blocks, on the game bus and the server side, once for each block: a ship,
  * a station or a rock Sable moves, with a block between the edge and the band's outer side (two edge radii by default, a kind's
- * {@code inner_band}). The nearest the black hole break first, more a second the deeper the vessel lies. Cancel it and the block stays (an
+ * {@code inner_band}). The nearest the black hole break first, more a second the deeper the vessel lies; a block harder than
+ * {@code blackHoles.tearHardness} is asked about only once the band's tears would pay for it, and holds till then. Cancel it and the block stays (an
  * addon's shielded hull, a scripted rescue); it is asked again the next time the band comes to it. The vessel is named by Sable's id for
  * it, so no Sable type is needed.
  */
