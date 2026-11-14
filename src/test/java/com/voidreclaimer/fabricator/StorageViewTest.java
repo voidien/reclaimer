@@ -64,13 +64,22 @@ class StorageViewTest {
     }
 
     @Test
-    void aCountPastAnIntIsKept() {
+    void manyFullStacksAddUp() {
         List<ItemStack> slots = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
             slots.add(of(Items.COBBLESTONE, 64));
         }
-        assertEquals(2560L, StorageView.of(slots).entries().get(0).count());
-        assertEquals(1, StorageView.of(slots).entries().size());
+        var view = StorageView.of(slots);
+        assertEquals(1, view.entries().size());
+        assertEquals(2560L, view.entries().get(0).count());
+    }
+
+    @Test
+    void aCountPastAnIntIsKept() {
+        // A big storage's slot can hold far more than a stack, and two of them more than an int: the count is a long all the way.
+        var view = StorageView.of(List.of(of(Items.COBBLESTONE, Integer.MAX_VALUE), of(Items.COBBLESTONE, Integer.MAX_VALUE), of(Items.COBBLESTONE, 7)));
+        assertEquals(1, view.entries().size());
+        assertEquals(2L * Integer.MAX_VALUE + 7L, view.entries().get(0).count());
     }
 
     @Test

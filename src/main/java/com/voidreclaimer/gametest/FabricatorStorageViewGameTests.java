@@ -134,7 +134,10 @@ public class FabricatorStorageViewGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
             FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
-            Container chest = put(level, pos.east(), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 64), new ItemStack(Items.OAK_PLANKS, 30), new ItemStack(Items.STICK, 9));
+            ItemStack keepsake = new ItemStack(Items.APPLE, 2);
+            keepsake.set(DataComponents.CUSTOM_NAME, Component.literal("Keepsake"));
+            Container chest = put(level, pos.east(), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 64), new ItemStack(Items.OAK_PLANKS, 30), new ItemStack(Items.STICK, 9),
+                    new ItemStack(Items.APPLE, 3), keepsake.copy());
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
             player.getInventory().clearContent();
             ItemStack planks = new ItemStack(Items.OAK_PLANKS);
@@ -147,19 +150,27 @@ public class FabricatorStorageViewGameTests {
             helper.assertTrue(menu.viewUpdate() == null, "a view was ready with the tab closed");
             helper.assertTrue(FabricatorStorageActionPayload.open(pos).apply(player) && menu.viewing(), "the tab was not opened");
             StorageView.View first = menu.viewUpdate();
-            helper.assertTrue(first != null && first.kinds() == 2 && first.entries().get(0).count() == 94, "the view sent on opening: " + first);
+            helper.assertTrue(first != null && first.kinds() == 4 && first.entries().get(0).count() == 94, "the view sent on opening: " + first);
             helper.assertTrue(menu.viewUpdate() == null, "the same view was sent twice");
             // A take lands in the cursor: five, then more onto them, and never onto another item.
             helper.assertTrue(FabricatorStorageActionPayload.take(pos, planks, 5, false).apply(player) && menu.getCarried().is(Items.OAK_PLANKS) && menu.getCarried().getCount() == 5
                     && held(chest, Items.OAK_PLANKS) == 89, "a take of five: carried " + menu.getCarried());
+            // Another item is refused while the stack in the cursor still has room: with a full one the room alone would refuse it.
+            helper.assertTrue(!FabricatorStorageActionPayload.take(pos, new ItemStack(Items.STICK), 1, false).apply(player) && menu.getCarried().is(Items.OAK_PLANKS)
+                    && menu.getCarried().getCount() == 5 && held(chest, Items.STICK) == 9, "a take onto another item went through: carried " + menu.getCarried());
             helper.assertTrue(FabricatorStorageActionPayload.take(pos, planks, 1000, false).apply(player) && menu.getCarried().getCount() == 64 && held(chest, Items.OAK_PLANKS) == 30,
                     "a take of too many should fill the cursor to a stack, no more: carried " + menu.getCarried().getCount() + ", chest " + held(chest, Items.OAK_PLANKS));
             helper.assertTrue(!FabricatorStorageActionPayload.take(pos, planks, 1, false).apply(player), "a take onto a full stack went through");
-            helper.assertTrue(!FabricatorStorageActionPayload.take(pos, new ItemStack(Items.STICK), 1, false).apply(player), "a take onto another item went through");
             // A put from the cursor goes back in.
             helper.assertTrue(FabricatorStorageActionPayload.put(pos).apply(player) && menu.getCarried().isEmpty() && held(chest, Items.OAK_PLANKS) == 94,
                     "a put should empty the cursor into the chest: carried " + menu.getCarried() + ", chest " + held(chest, Items.OAK_PLANKS));
             helper.assertTrue(!FabricatorStorageActionPayload.put(pos).apply(player), "a put of an empty cursor went through");
+            // The same item with other data is another kind too: a plain apple in the cursor takes no named one onto it.
+            helper.assertTrue(FabricatorStorageActionPayload.take(pos, new ItemStack(Items.APPLE), 1, false).apply(player) && menu.getCarried().is(Items.APPLE)
+                    && !menu.getCarried().has(DataComponents.CUSTOM_NAME), "a take of a plain apple: carried " + menu.getCarried());
+            helper.assertTrue(!FabricatorStorageActionPayload.take(pos, keepsake, 1, false).apply(player) && menu.getCarried().getCount() == 1
+                    && !menu.getCarried().has(DataComponents.CUSTOM_NAME), "a named apple was taken onto a plain one: carried " + menu.getCarried());
+            helper.assertTrue(FabricatorStorageActionPayload.put(pos).apply(player) && menu.getCarried().isEmpty(), "the apple should have gone back in: carried " + menu.getCarried());
             // A quick take goes into the inventory.
             helper.assertTrue(FabricatorStorageActionPayload.take(pos, new ItemStack(Items.STICK), 4, true).apply(player) && player.getInventory().countItem(Items.STICK) == 4
                     && held(chest, Items.STICK) == 5, "a quick take of four sticks: inventory " + player.getInventory().countItem(Items.STICK) + ", chest " + held(chest, Items.STICK));
