@@ -528,6 +528,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.tug.lost", "The tug lost its rock.");
         add("message.void_reclaimer.tug.failed", "The tug could not do that.");
         add("message.void_reclaimer.tug.idle", "The tug is idle.");
+        add("message.void_reclaimer.tug.refused", "The tug was kept from taking that rock.");
+        add("message.void_reclaimer.tug.no_mining", "A towed rock can't be mined. Let it go first.");
         add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel with its face forward and fly its face into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 500 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
         add("container.void_reclaimer.station", "Station");

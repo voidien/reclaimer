@@ -1,6 +1,7 @@
 package com.voidreclaimer.asteroid;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.event.RockTowEvent;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -38,7 +40,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
     static final int LOOK_TICKS = 5;
 
     /** What the tug last did or found, for the peripheral and the message on use. */
-    public enum Status { IDLE, NOT_ON_SHIP, NO_ROCK, TOO_BIG, HOLDING, RELEASED, EMPTY, LOST, FAILED }
+    public enum Status { IDLE, NOT_ON_SHIP, NO_ROCK, TOO_BIG, REFUSED, HOLDING, RELEASED, EMPTY, LOST, FAILED }
 
     /** The rock held, as a ship, or null. */
     @Nullable
@@ -121,6 +123,10 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             if (blocks > most) {
                 return set(Status.TOO_BIG);
             }
+            BlockPos touched = BlockPos.containing(held.logicalPose().transformPositionInverse(point));
+            if (NeoForge.EVENT_BUS.post(new RockTowEvent.Grab(server, worldPosition, tug.getUniqueId(), held.getUniqueId(), touched, blocks)).isCanceled()) {
+                return set(Status.REFUSED);
+            }
         } else {
             BlockPos touched = BlockPos.containing(point);
             if (Ships.shipAt(server, touched) != null) {
@@ -133,6 +139,9 @@ public class AsteroidTugBlockEntity extends BlockEntity {
             if (!fill.whole()) {
                 return set(Status.TOO_BIG);
             }
+            if (NeoForge.EVENT_BUS.post(new RockTowEvent.Grab(server, worldPosition, tug.getUniqueId(), null, touched, fill.blocks().size())).isCanceled()) {
+                return set(Status.REFUSED);
+            }
             held = assemble(server, fill);
             if (held == null) {
                 return set(Status.FAILED);
@@ -142,6 +151,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         rock = held.getUniqueId();
         heldBlocks = blocks;
         heldByPower = false;
+        TowedRocks.hold(rock, worldPosition);
         hold(server, tug, held);
         setChanged();
         return set(Status.HOLDING);
@@ -152,11 +162,7 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         if (!isHolding()) {
             return set(Status.EMPTY);
         }
-        dropJoint();
-        rock = null;
-        heldBlocks = 0;
-        heldByPower = false;
-        setChanged();
+        letGo(false);
         return set(Status.RELEASED);
     }
 
@@ -220,15 +226,28 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         }
         Vec3 point = tug.logicalPose().transformPosition(Vec3.atCenterOf(front()));
         if (loose(server, tug, point) != held) {
-            dropJoint();
-            rock = null;
-            heldBlocks = 0;
-            heldByPower = false;
-            setChanged();
+            letGo(true);
             set(Status.LOST);
             return;
         }
         hold(server, tug, held);
+    }
+
+    /** Drops the joint and forgets the rock, and tells the game bus. */
+    private void letGo(boolean lost) {
+        UUID was = rock;
+        dropJoint();
+        rock = null;
+        heldBlocks = 0;
+        heldByPower = false;
+        setChanged();
+        if (was != null) {
+            TowedRocks.letGo(was, worldPosition);
+            if (level instanceof ServerLevel server) {
+                ServerSubLevel tug = Ships.shipAt(server, worldPosition);
+                NeoForge.EVENT_BUS.post(new RockTowEvent.LetGo(server, worldPosition, tug == null ? RockTowEvent.NO_SHIP : tug.getUniqueId(), was, lost));
+            }
+        }
     }
 
     private void dropJoint() {
@@ -238,10 +257,22 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         joint = null;
     }
 
+    /** Loaded holding a rock: it is towed again (no mining it) at once, before the joint is made again. */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (rock != null && level instanceof ServerLevel) {
+            TowedRocks.hold(rock, worldPosition);
+        }
+    }
+
     /** The tug is going, unloaded or broken: its joint goes with it, and is made again when it loads. */
     @Override
     public void setRemoved() {
         dropJoint();
+        if (rock != null && level instanceof ServerLevel) {
+            TowedRocks.letGo(rock, worldPosition);
+        }
         super.setRemoved();
     }
 

@@ -1,13 +1,19 @@
 package com.voidreclaimer.gametest;
 
+import com.simibubi.create.foundation.utility.BlockHelper;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.api.event.RockTowEvent;
 import com.voidreclaimer.asteroid.AsteroidTugBlock;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity.Status;
+import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -15,14 +21,19 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -107,6 +118,104 @@ public final class AsteroidTugGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * A rock a tug holds is not mined: a body's drill and a Create drill leave its blocks be, until the tug lets it go (the owner's answers
+     * on the tug: no mining while towed).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "asteroid_tug")
+    public static void aTowedRockCantBeMinedTillLetGo(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(60, 0, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            Rig rig = rig(helper, space, pos, "vr_test_tow_mined");
+            helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab: " + rig.tug().status());
+            ServerSubLevel rock = (ServerSubLevel) SubLevelContainer.getContainer(space).getSubLevel(rig.tug().rock());
+            List<BlockPos> blocks = StationAssembly.blocksOf(space, rock);
+            BlockPos block = blocks.isEmpty() ? null : blocks.get(0);
+            helper.assertTrue(block != null && TowedRocks.isTowed(space, block), "the held rock's block " + block + " doesn't read as towed");
+            helper.assertTrue(!TowedRocks.isTowed(space, Ships.blocksOf(space, rig.ship()).iterator().next()), "the tug's own ship reads as towed");
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() + 0.5);
+            try {
+                TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
+                BlockPos at = block;
+                BlockEvent.BreakEvent drilled = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(space, at, space.getBlockState(at), player));
+                helper.assertTrue(drilled.isCanceled() && space.getBlockState(at).is(ModBlocks.ASTEROID_BLOCKS), "a body's drill mined a towed rock");
+                BlockHelper.destroyBlock(space, at, 1f);
+                helper.assertTrue(space.getBlockState(at).is(ModBlocks.ASTEROID_BLOCKS), "a Create drill mined a towed rock");
+                helper.assertTrue(rig.tug().release() == Status.RELEASED && !TowedRocks.isTowed(space, at), "let go, the rock still reads as towed");
+                NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(space, at, space.getBlockState(at), player));
+                helper.assertTrue(space.getBlockState(at).isAir(), "let go, the rock can't be mined: " + space.getBlockState(at));
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A tug tells the game bus as it takes a rock and lets it go ({@code RockTowEvent}); a listener that cancels the grab keeps the rock as
+     * it is (the test listener refuses every tug on a ship named {@code vr_test_refuse_tow}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "asteroid_tug")
+    public static void aTugTellsOfItsGrabsAndAListenerCanRefuseOne(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(120, 0, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            Rig rig = rig(helper, space, pos, TestEventListeners.REFUSE_TOW);
+            Status refused = rig.tug().grab();
+            helper.assertTrue(refused == Status.REFUSED && !rig.tug().isHolding(), "a refused grab: " + refused);
+            helper.assertTrue(space.getBlockState(pos.offset(3, 0, 0)).is(ModBlocks.ASTEROID_BLOCKS), "a refused rock moved anyway");
+            List<RockTowEvent> told = tows(rig.ship());
+            helper.assertTrue(told.size() == 1 && told.get(0) instanceof RockTowEvent.Grab grab && grab.getRock() == null && grab.getBlocks() == 27
+                    && grab.getTouched().equals(pos.offset(2, 0, 0)), "told of the refused grab: " + told);
+            rig.ship().setName("vr_test_tow_told");
+            helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab let through: " + rig.tug().status());
+            UUID rock = rig.tug().rock();
+            helper.assertTrue(rig.tug().release() == Status.RELEASED, "letting go: " + rig.tug().status());
+            told = tows(rig.ship());
+            helper.assertTrue(told.size() == 3 && told.get(1) instanceof RockTowEvent.Grab && told.get(2) instanceof RockTowEvent.LetGo letGo
+                    && letGo.getRock().equals(rock) && !letGo.isLost() && letGo.getTugShip().equals(rig.ship().getUniqueId()), "told of the tow: " + told);
+            // The rock let go is a ship now, still against the face: taken again as it is, all of its blocks counted.
+            Status again = rig.tug().grab();
+            helper.assertTrue(again == Status.HOLDING && rock.equals(rig.tug().rock()) && rig.tug().heldBlocks() == 27,
+                    "the rock let go, grabbed again: " + again + ", " + rig.tug().heldBlocks() + " blocks");
+            told = tows(rig.ship());
+            helper.assertTrue(told.size() == 4 && told.get(3) instanceof RockTowEvent.Grab grab && rock.equals(grab.getRock()) && grab.getBlocks() == 27,
+                    "told of the second grab: " + told);
+            rig.tug().release();
+            helper.succeed();
+        });
+    }
+
+    private record Rig(ServerSubLevel ship, AsteroidTugBlockEntity tug) {}
+
+    /** A hull block and a tug east of it, facing east, made a ship named {@code name}, and a rock of 27 blocks against the tug's face. */
+    private static Rig rig(GameTestHelper helper, ServerLevel space, BlockPos pos, String name) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(8, 6, 6))) {
+            if (!space.getBlockState(at).isAir()) {
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+        space.setBlock(pos.east(), ModBlocks.ASTEROID_TUG.get().defaultBlockState().setValue(AsteroidTugBlock.FACING, Direction.EAST), 2);
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 100, null);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+        helper.assertTrue(ship != null, "the tug's ship was not made");
+        ship.setName(name);
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(2, -1, -1), pos.offset(4, 1, 1))) {
+            space.setBlock(at, ModBlocks.ASTEROID_METALLIC.get().defaultBlockState(), 2);
+        }
+        AsteroidTugBlockEntity tug = tugOf(space, ship);
+        helper.assertTrue(tug != null, "no tug aboard the ship");
+        return new Rig(ship, tug);
+    }
+
+    private static List<RockTowEvent> tows(ServerSubLevel ship) {
+        return TestEventListeners.ROCK_TOWS.stream().filter(event -> event.getTugShip().equals(ship.getUniqueId())).toList();
     }
 
     @AfterBatch(batch = "asteroid_tug")
