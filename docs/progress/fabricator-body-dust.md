@@ -6,6 +6,8 @@ The GameTest suite runs with the range at 0 (`TestEventListeners.onServerStarted
 
 Tests: `FabricatorBodyDustGameTests.aPlayerStandingNearPaysTheDustOfAComputersJobAfterTheTanks`: a player 1.5 blocks off with 20 Metallic dust pays nothing at range 0 or 1 (the job is refused for the dust), pays 5 at range 2 (the question takes nothing; the job has no owner), gets the 5 back from a cancel when no tank has room; a spectator pays nothing; a tank touching the Fabricator pays first and gets the dust back; with the tank short, the two together pay.
 
+Faults (`tools/fault.py`, 6 of 6 caught): no player ever a source; the reach not looked at; a spectator a source; the players paying before the tanks; what is taken not taken from the player; what is put back not put back into the player.
+
 ## Decisions pending (for the owner)
 - **Any player standing near pays, not only the one who placed the Fabricator.** The mod is a singleplayer one, so there is one player in practice, and a Fabricator does not record who placed it. The other way: only the owner (it would need an owner saved on the block, which the learned-recipes step needs too).
 - **The reach is 8 blocks.** The owner said "near" and gave no number; 8 is about the screen's reach. The other way: a Fabricator's own number, or the range of its Station's hold.
