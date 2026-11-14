@@ -13,6 +13,11 @@ import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModEntities;
 import com.voidreclaimer.weather.DebrisRock;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +39,7 @@ import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.entity.projectile.ThrownEgg;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -215,6 +221,59 @@ public final class BlackHoleLooseGameTests {
                         helper.succeed();
                     });
         });
+    }
+
+    /**
+     * An item lying on a vessel's deck is left to its vessel: the black hole pulls the vessel, and the item goes with it, not pulled a second
+     * time on its own, so it stays where it lay on the deck. The deck lies 3.5 edge radii out on +x -z, level with the middle, clear of the
+     * other tests' sides.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void anItemOnAVesselsDeckIsLeftToItsVessel(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double out = 3.5 * hole.edge() / Math.sqrt(2.0);
+        BlockPos at = BlockPos.containing(hole.centre().add(out, 0, -out));
+        helper.assertTrue(Vec3.atCenterOf(at).distanceTo(hole.centre()) < hole.reach(), "the test's spot is beyond the black hole's reach");
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 3, () -> {
+            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-2, 0, -2), at.offset(2, 0, 2))) {
+                space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            }
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+            ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the vessel at " + at + " was not made");
+            ship.setName("vr_test_deck_item");
+            Vec3 top = Vec3.atBottomCenterOf(at.above());
+            ItemEntity item = new ItemEntity(space, top.x, top.y, top.z, new ItemStack(Items.EMERALD), 0, 0, 0);
+            space.addFreshEntity(item);
+            Vec3[] lay = new Vec3[1];
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        helper.assertTrue(Sable.HELPER.getTrackingOrVehicleSubLevel(item) == ship,
+                                "Sable does not track the item on the deck: " + Sable.HELPER.getTrackingOrVehicleSubLevel(item));
+                        lay[0] = ship.logicalPose().transformPositionInverse(item.position());
+                    })
+                    .thenIdle(30)
+                    .thenExecute(() -> {
+                        try {
+                            helper.assertFalse(item.isRemoved(), "the item was gone before it was looked at");
+                            double fell = centre(ship).subtract(Vec3.atCenterOf(at)).length();
+                            double slid = ship.logicalPose().transformPositionInverse(item.position()).distanceTo(lay[0]);
+                            // Measured 2026-11-14: 0.28 blocks as it is, 1.88 when the pull also takes it aboard (the deck's friction holds it back).
+                            helper.assertTrue(slid < 0.75, "the item slid " + slid + " blocks across the deck in 30 ticks while the vessel fell " + fell);
+                        } finally {
+                            item.discard();
+                            SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                        }
+                        helper.succeed();
+                    });
+        });
+    }
+
+    private static Vec3 centre(ServerSubLevel ship) {
+        var at = ship.logicalPose().position();
+        return new Vec3(at.x(), at.y(), at.z());
     }
 
     private static BlackHoles.Hole hole(GameTestHelper helper) {
