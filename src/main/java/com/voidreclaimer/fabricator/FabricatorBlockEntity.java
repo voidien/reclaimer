@@ -504,8 +504,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * storage as far as it has room, and the rest into the output. Refused, with nothing changed, unless the output could hold all of
      * what the job took (whatever the storage then has no room for must go there, and a storage can't be asked in advance how two stacks
      * will share its last slot), or when the job took dust from a body (only that body holds it). A job a computer's or a standing
-     * order's dust was paid for, from the sources touching the Fabricator or aboard its ship, has its dust put back into the first of
-     * them with room for all of it, and is refused when none has.
+     * order's dust was paid for, from the blocks touching the Fabricator or aboard its ship and the players standing near, has what a
+     * block paid put back into the first of them with room for all of it ({@link JobDust}), and is refused when none has; what a
+     * player's reserve paid goes back to that player, now or at their next login, never to a block or to a bystander.
      */
     public boolean cancelIntoOutput(int index) {
         if (index < 0 || index >= jobs.size() || !fits(jobs.get(index).paid())) {
@@ -513,11 +514,14 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
         FabricatorJob cancelled = jobs.get(index);
         if (!cancelled.dust().isFree()) {
-            if (cancelled.owner().isPresent() || level == null || !DustPay.refund(DustLinks.around(level, worldPosition), cancelled.dust())) {
+            if (cancelled.owner().isPresent() || !(level instanceof ServerLevel server) || !JobDust.refundBlocks(server, worldPosition, cancelled)) {
                 return false;
             }
         }
         FabricatorJob job = remove(index);
+        if (job.owner().isEmpty() && level instanceof ServerLevel server) {
+            JobDust.owePlayers(server.getServer(), job);
+        }
         for (ItemStack rest : giveBack(job)) {
             ItemStack over = ItemHandlerHelper.insertItemStacked(output, rest, false);
             if (!over.isEmpty() && level != null) {
@@ -625,10 +629,13 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 fabricator.roomChanged = false;
                 if (fabricator.fits(head.delivers())) {
                     if (head.results().isEmpty() && !head.dust().isFree()) {
-                        LOGGER.warn("A Fabricator job at {} makes what can't be read back ({}): it gives back its items, and its dust {} to its owner",
+                        LOGGER.warn("A Fabricator job at {} makes what can't be read back ({}): it gives back its items, and its dust {} to whoever paid it",
                                 pos, head.recipe(), head.dust().amounts());
                         if (level.getServer() != null && head.owner().isPresent()) {
                             DustOwed.owe(level.getServer(), head.owner().get(), head.dust());
+                        } else if (level instanceof ServerLevel server && head.owner().isEmpty() && !JobDust.refund(server, pos, head)) {
+                            // A job nobody queued by hand: each player has their share back; what its tanks paid is lost when none has room for it.
+                            LOGGER.warn("A Fabricator at {} loses the dust {} of a job its tanks paid for: none has room", pos, JobDust.blocksPart(head).amounts());
                         }
                     }
                     List<ItemStack> delivered = head.delivers().stream().map(ItemStack::copy).toList();

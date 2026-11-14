@@ -754,6 +754,10 @@ public final class TestEventListeners {
         if (event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer) {
             event.getServer().getPlayerList().setViewDistance(3);
             event.getServer().getPlayerList().setSimulationDistance(3);
+            // A Fabricator takes dust for a job nobody queued by hand from a player standing near it (the owner's answer of 2026-11-14), and the suite's
+            // test players stand beside Fabricators whose computer jobs are meant to find no dust: the suite runs with the range at 0, and the test of
+            // the reach (FabricatorBodyDustGameTests) sets it itself, in a batch of its own.
+            com.voidreclaimer.Config.FABRICATOR_BODY_DUST_RANGE.set(0);
             // A computer's job costs Forge Energy (the owner's answer of 2026-11-14), and the suite's Fabricators have none: the suite runs with
             // such jobs free, and the tests of the charge (FabricatorComputerEnergyGameTests, each in a batch of its own) set the rate themselves.
             com.voidreclaimer.Config.FABRICATOR_FE_PER_ENERGY.set(0);
