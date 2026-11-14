@@ -12,49 +12,56 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
- * The row of stacks a Fabricator job is paid from: the body's own slots first, then the slots of the storage touching the Fabricator
- * ({@link StorageLinks}). A recipe's plan ({@link RecipeInputs.Plan}) is made over the whole row, and the earliest slot that fits is
- * taken, so what the body carries is spent before the storage's. The storage part is a copy: {@link #take} is what changes it, through
- * the containers' own handlers, so a container that refuses to give an item stops the whole payment before the body pays anything.
+ * The row of stacks a Fabricator job is paid from: the slots of the storage touching the Fabricator ({@link StorageLinks}) first, then
+ * the body's own slots. A recipe's plan ({@link RecipeInputs.Plan}) is made over the whole row, and the earliest slot that fits is
+ * taken, so what the storage holds is spent before what the body carries, and the body's pockets stay for flying (the owner's answer of
+ * 2026-11-14). The storage part is a copy: {@link #take} is what changes it, through the containers' own handlers, so a container that
+ * refuses to give an item stops the whole payment before the body pays anything.
  */
 public final class PayPool {
-    private final List<ItemStack> stacks;
-    private final int bodySlots;
+    private final List<ItemStack> stacks = new ArrayList<>();
+    private int bodySlots;
     private final List<IItemHandler> handlers = new ArrayList<>();
     private final IntList places = new IntArrayList();
 
-    private PayPool(List<ItemStack> body) {
-        this.stacks = new ArrayList<>(body);
-        this.bodySlots = body.size();
+    private PayPool() {
     }
 
     /**
-     * The row of {@code body} (its live stacks, which {@link #take} shrinks) and then copies of the slots of every handler in
-     * {@code storage}, up to {@code limit} of them.
+     * The row of copies of the slots of every handler in {@code storage}, up to {@code limit} of them, and then {@code body} (its live
+     * stacks, which {@link #take} shrinks).
      */
     public static PayPool of(List<ItemStack> body, List<IItemHandler> storage, int limit) {
-        PayPool pool = new PayPool(body);
+        PayPool pool = new PayPool();
+        looking:
         for (IItemHandler handler : storage) {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
                 if (pool.handlers.size() >= limit) {
-                    return pool;
+                    break looking;
                 }
                 pool.stacks.add(handler.getStackInSlot(slot).copy());
                 pool.handlers.add(handler);
                 pool.places.add(slot);
             }
         }
+        pool.stacks.addAll(body);
+        pool.bodySlots = body.size();
         return pool;
     }
 
-    /** The whole row, body first: what a recipe's plan is made over. */
+    /** The whole row, storage first: what a recipe's plan is made over. */
     public List<ItemStack> stacks() {
         return stacks;
     }
 
-    /** How many slots at the start of the row are the body's. */
+    /** How many slots at the end of the row are the body's. */
     public int bodySlots() {
         return bodySlots;
+    }
+
+    /** How many slots at the start of the row are the storage's. */
+    public int storageSlots() {
+        return handlers.size();
     }
 
     /**
@@ -63,9 +70,10 @@ public final class PayPool {
      * than its trial said, what was already taken goes back into its container, and what no longer fits goes to {@code spill}.
      */
     public boolean take(RecipeInputs.Plan plan, Consumer<ItemStack> spill) {
-        List<Map.Entry<Integer, Integer>> fromStorage = plan.slots().entrySet().stream().filter(entry -> entry.getKey() >= bodySlots).toList();
+        int storage = handlers.size();
+        List<Map.Entry<Integer, Integer>> fromStorage = plan.slots().entrySet().stream().filter(entry -> entry.getKey() < storage).toList();
         for (Map.Entry<Integer, Integer> entry : fromStorage) {
-            int index = entry.getKey() - bodySlots;
+            int index = entry.getKey();
             ItemStack trial = handlers.get(index).extractItem(places.getInt(index), entry.getValue(), true);
             if (trial.getCount() != entry.getValue() || !ItemStack.isSameItemSameComponents(trial, stacks.get(entry.getKey()))) {
                 return false;
@@ -74,7 +82,7 @@ public final class PayPool {
         List<ItemStack> taken = new ArrayList<>();
         List<IItemHandler> from = new ArrayList<>();
         for (Map.Entry<Integer, Integer> entry : fromStorage) {
-            int index = entry.getKey() - bodySlots;
+            int index = entry.getKey();
             ItemStack got = handlers.get(index).extractItem(places.getInt(index), entry.getValue(), false);
             if (!got.isEmpty()) {
                 taken.add(got);
