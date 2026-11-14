@@ -11,7 +11,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Balance, design and lore
 
-- (n1112y-log-diversified-title) **Log 0004's title becomes "Log 0004: Variety" (your answer, 2026-11-14):** the words are yours already (2ea62c6e); only the title is left from the old text.
 - (n1114b-module-room) **Cheap modules soak up G-force like armour (your answer, 2026-11-14):** weight a module's share of the G-force by its mass or recipe against its section's.
 
 ### Debug tools

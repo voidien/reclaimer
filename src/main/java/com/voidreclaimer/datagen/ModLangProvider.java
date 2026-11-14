@@ -1444,7 +1444,7 @@ public final class ModLangProvider extends LanguageProvider {
                 + "I could tie myself to it. A tether would let me work without losing my way back.");
         add("milestone.void_reclaimer.diversified", "Diversified");
         add("milestone.void_reclaimer.diversified.hint", "Gather two kinds of dust");
-        add("log.void_reclaimer.diversified.title", "Log 0004: Redundancy");
+        add("log.void_reclaimer.diversified.title", "Log 0004: Variety");
         add("log.void_reclaimer.diversified.text", "Two kinds of dust, and what they make together: variety enough to work with. "
                 + "A cell for the sun, a flask for the ice, a wheel to spin, a siphon for the cloud itself. "
                 + "The backup core can wait for something to protect.");
