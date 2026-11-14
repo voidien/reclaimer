@@ -5,6 +5,7 @@ import com.voidreclaimer.fabricator.Fabricator;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.fabricator.FabricatorRules;
+import com.voidreclaimer.fabricator.PayFrom;
 import com.voidreclaimer.fabricator.FabricatingRecipe;
 import com.voidreclaimer.network.FabricatorActionPayload;
 import com.voidreclaimer.registry.ModMenus;
@@ -81,9 +82,10 @@ final class FabricatorTransfer<R extends RecipeHolder<?>> implements IRecipeTran
         if (!(player.level().getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator)) {
             return helper.createInternalError();
         }
-        FabricatorRules.Result result = Fabricator.predict(player, holder -> known(player, holder), fabricator.jobs().size(), recipe.id(), menu.storage());
+        PayFrom pay = fabricator.pay();
+        FabricatorRules.Result result = Fabricator.predict(player, holder -> known(player, holder), fabricator.jobs().size(), recipe.id(), menu.storage(), pay);
         if (result != FabricatorRules.Result.QUEUED) {
-            return refusal(result, recipe, slots, player, menu);
+            return refusal(result, recipe, slots, player, menu, pay);
         }
         if (doTransfer) {
             int count = maxTransfer ? Config.FABRICATOR_QUEUE.get() : 1;
@@ -98,7 +100,7 @@ final class FabricatorTransfer<R extends RecipeHolder<?>> implements IRecipeTran
     }
 
     /** Why "+" is grey: the line the server would put on the action bar, and for missing items the slots the body is short of. */
-    private IRecipeTransferError refusal(FabricatorRules.Result result, R recipe, IRecipeSlotsView slots, Player player, FabricatorMenu menu) {
+    private IRecipeTransferError refusal(FabricatorRules.Result result, R recipe, IRecipeSlotsView slots, Player player, FabricatorMenu menu, PayFrom pay) {
         if (result == FabricatorRules.Result.LOCKED && recipe.value() instanceof FabricatingRecipe own && own.milestone().isPresent()) {
             return helper.createUserErrorWithTooltip(Component.translatable("message.void_reclaimer.fabricator.locked_until",
                     com.voidreclaimer.replicator.Milestones.title(player.registryAccess(), own.milestone().get())));
@@ -107,7 +109,7 @@ final class FabricatorTransfer<R extends RecipeHolder<?>> implements IRecipeTran
         if (result != FabricatorRules.Result.MISSING_ITEMS) {
             return helper.createUserErrorWithTooltip(line);
         }
-        List<ItemStack> inventory = Fabricator.slots(player.getInventory(), menu.storage());
+        List<ItemStack> inventory = Fabricator.slots(player.getInventory(), menu.storage(), pay);
         List<Fabricator.Need> needs = recipe.value() instanceof FabricatingRecipe own ? Fabricator.ownNeeds(inventory, own)
                 : recipe.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, crafting) : List.of();
         List<IRecipeSlotView> missing = slots.getSlotViews(RecipeIngredientRole.INPUT).stream()
