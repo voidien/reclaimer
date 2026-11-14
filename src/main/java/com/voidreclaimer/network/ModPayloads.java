@@ -47,6 +47,8 @@ public final class ModPayloads {
         registrar.playToClient(GForceStatePayload.TYPE, GForceStatePayload.STREAM_CODEC, GForceStatePayload::handle);
         registrar.playToClient(DebugAttractorPayload.TYPE, DebugAttractorPayload.STREAM_CODEC, DebugAttractorPayload::handle);
         registrar.playToClient(BlackHoleNearPayload.TYPE, BlackHoleNearPayload.STREAM_CODEC, BlackHoleNearPayload::handle);
+        registrar.playToClient(KnownBlackHolesPayload.TYPE, KnownBlackHolesPayload.STREAM_CODEC, KnownBlackHolesPayload::handle);
+        registrar.playToClient(BlackHoleSightPayload.TYPE, BlackHoleSightPayload.STREAM_CODEC, BlackHoleSightPayload::handle);
         registrar.playToClient(DebugStillPayload.TYPE, DebugStillPayload.STREAM_CODEC, DebugStillPayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);
         registrar.playToClient(SensorEchoPayload.TYPE, SensorEchoPayload.STREAM_CODEC, SensorEchoPayload::handle);

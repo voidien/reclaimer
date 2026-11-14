@@ -572,7 +572,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     /**
      * The Fabricator's recipes for the three tier-1 components (the owner's answers of 2026-11-05: made from dust and items, used by
-     * everything, from the start). A recipe that takes a component takes the kind's tag ({@link ComponentKinds#tag}), so an iron sheet
+     * everything, from the start; a motor also takes a Create part, a Shaft or an Andesite Alloy). A recipe that takes a component takes the kind's tag ({@link ComponentKinds#tag}), so an iron sheet
      * or Crafts & Additions' motor serves where ours would. A plate is made from Metallic dust alone, so the first machine of the
      * game can be built before any ore. No milestone for the tier-1 kinds: they open with the Fabricator. Every price is a placeholder.
      */
@@ -581,7 +581,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         fabricating(output, "motor", new ItemStack(ModMaterials.MOTOR.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.COPPER_INGOT, 2),
-                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1)),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1),
+                        // A Create part (the owner's answer of 2026-11-14): a Shaft or an Andesite Alloy, so a motor is not made without Create.
+                        new net.neoforged.neoforge.common.crafting.SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(
+                                com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), com.simibubi.create.AllBlocks.SHAFT.get()), 1)),
                 DustCost.of(6, 2, 0, 0), 10f, 120);
         fabricating(output, "circuit", new ItemStack(ModMaterials.CIRCUIT.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 1),

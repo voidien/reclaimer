@@ -794,8 +794,9 @@ public class FabricatorGameTests {
         var ironSheet = com.simibubi.create.AllItems.IRON_SHEET.get();
         var copperSheet = com.simibubi.create.AllItems.COPPER_SHEET.get();
         var sturdySheet = com.simibubi.create.AllItems.STURDY_SHEET.get();
+        var alloy = com.simibubi.create.AllItems.ANDESITE_ALLOY.get();
         withFabricator(helper, pos, List.of(new ItemStack(ironSheet), new ItemStack(copperSheet), new ItemStack(Items.COPPER_INGOT, 4), new ItemStack(Items.REDSTONE, 4),
-                new ItemStack(Items.QUARTZ), new ItemStack(plate)), (level, fabricator, player) -> {
+                new ItemStack(Items.QUARTZ), new ItemStack(plate), new ItemStack(alloy)), (level, fabricator, player) -> {
             for (String name : List.of("plate", "motor", "circuit")) {
                 var holder = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/" + name));
                 helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for " + name);
@@ -804,12 +805,14 @@ public class FabricatorGameTests {
             Result plates = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/plate"));
             helper.assertTrue(plates == Result.QUEUED, "the plates, from dust alone: " + plates);
             Result motors = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
-            helper.assertTrue(motors == Result.QUEUED && carried(player, ironSheet) == 0 && carried(player, copperSheet) == 0 && carried(player, Items.COPPER_INGOT) == 2,
-                    "the motor, from an iron sheet and a copper sheet: " + motors + ", iron sheets left " + carried(player, ironSheet) + ", copper sheets "
-                            + carried(player, copperSheet) + ", copper ingots " + carried(player, Items.COPPER_INGOT));
+            helper.assertTrue(motors == Result.QUEUED && carried(player, ironSheet) == 0 && carried(player, copperSheet) == 0 && carried(player, Items.COPPER_INGOT) == 2
+                            && carried(player, alloy) == 0,
+                    "the motor, from an iron sheet, a copper sheet and an andesite alloy: " + motors + ", iron sheets left " + carried(player, ironSheet) + ", copper sheets "
+                            + carried(player, copperSheet) + ", copper ingots " + carried(player, Items.COPPER_INGOT) + ", alloy " + carried(player, alloy));
             Result circuits = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/circuit"));
             helper.assertTrue(circuits == Result.QUEUED && carried(player, plate) == 0, "the circuit, from our own plate: " + circuits + ", plates left " + carried(player, plate));
             player.getInventory().add(new ItemStack(sturdySheet, 2));
+            player.getInventory().add(new ItemStack(alloy));
             Result sturdy = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
             helper.assertTrue(sturdy != Result.QUEUED && carried(player, sturdySheet) == 2 && carried(player, Items.COPPER_INGOT) == 2,
                     "a motor from Sturdy Sheets: " + sturdy + ", sheets left " + carried(player, sturdySheet) + ", copper ingots " + carried(player, Items.COPPER_INGOT));
@@ -817,6 +820,25 @@ public class FabricatorGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, plate) == 2 && inOutput(fabricator, motor) == 1 && inOutput(fabricator, circuit) == 1,
                             "out: " + inOutput(fabricator, plate) + " plates, " + inOutput(fabricator, motor) + " motors, " + inOutput(fabricator, circuit) + " circuits"))
                     .thenExecute(() -> done(helper, level, pos, player));
+        });
+    }
+
+    /** A motor takes a Create part, a Shaft or an Andesite Alloy (the owner's answer of 2026-11-14): with none it is refused and takes nothing, and a Shaft serves. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShaftServesAsTheMotorsCreatePart(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(280_300, 80, 0);
+        var ironSheet = com.simibubi.create.AllItems.IRON_SHEET.get();
+        var shaft = com.simibubi.create.AllBlocks.SHAFT.get().asItem();
+        withFabricator(helper, pos, List.of(new ItemStack(ironSheet, 2), new ItemStack(Items.COPPER_INGOT, 2), new ItemStack(Items.REDSTONE, 1)), (level, fabricator, player) -> {
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(40, 40, 0, 0));
+            Result none = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
+            helper.assertTrue(none == Result.MISSING_ITEMS && carried(player, ironSheet) == 2 && carried(player, Items.COPPER_INGOT) == 2,
+                    "a motor with no Create part: " + none + ", iron sheets left " + carried(player, ironSheet));
+            player.getInventory().add(new ItemStack(shaft));
+            Result shafted = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/motor"));
+            helper.assertTrue(shafted == Result.QUEUED && carried(player, shaft) == 0 && carried(player, ironSheet) == 0,
+                    "a motor from a shaft: " + shafted + ", shafts left " + carried(player, shaft) + ", iron sheets left " + carried(player, ironSheet));
+            done(helper, level, pos, player);
         });
     }
 
@@ -1328,8 +1350,8 @@ public class FabricatorGameTests {
     }
 
     /**
-     * Step 3, storage links: a job is paid from a chest touching the Fabricator after what the body carries, and the body's items go
-     * first. A cancel gives everything back to the body, the storage's too. A chest two blocks away is not reached, and a named item in a
+     * Step 3, storage links: a job is paid from a chest touching the Fabricator before what the body carries. A cancel gives each item back
+     * to where it came from: the storage's planks into the chest, the body's own to the body. A chest two blocks away is not reached, and a named item in a
      * touching chest is never spent (as in a body). {@code queue} checks that JEI's prediction, given the storage, says the same.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -1342,8 +1364,8 @@ public class FabricatorGameTests {
             helper.assertTrue(carried(player, Items.OAK_PLANKS) == 1 && held(chest, Items.OAK_PLANKS) == 1,
                     "the chest's planks should go first, the body keeping its own: the body holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
             helper.assertTrue(fabricator.jobs().get(0).paid().stream().mapToInt(ItemStack::getCount).sum() == 2, "the job holds " + fabricator.jobs().get(0).paid());
-            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 3 && held(chest, Items.OAK_PLANKS) == 1,
-                    "a cancel should give both planks to the body: it holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
+            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 1 && held(chest, Items.OAK_PLANKS) == 3,
+                    "a cancel should give both planks back to the chest that paid them: the body holds " + carried(player, Items.OAK_PLANKS) + " (want 1), the chest " + held(chest, Items.OAK_PLANKS) + " (want 3)");
             player.getInventory().clearContent();
             level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             var far = chestWith(level, pos.east(2), new ItemStack(Items.OAK_PLANKS, 4));
