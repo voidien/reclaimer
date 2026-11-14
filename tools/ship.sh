@@ -157,8 +157,12 @@ ship() {
         grep -E "FAIL|failed at" "$log" | cut -c1-200 | head -8 >&2
         exit 1
     fi
-    tools/land.sh "$branch" "$title" "$body" || return $?
-    [ -z "$due" ] || echo "$due"
+    local landed status=0
+    landed=$(tools/land.sh "$branch" "$title" "$body") || status=$?
+    [ -z "$landed" ] || echo "$landed"
+    [ "$status" -eq 0 ] || return "$status"
+    # When main moved during the checks, tools/land.sh counts again and says the count: its line replaces this one.
+    case "$landed" in *"Full CI:"*) ;; *) [ -z "$due" ] || echo "$due" ;; esac
 }
 
 ship "$@"; exit $?

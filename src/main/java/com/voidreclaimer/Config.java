@@ -64,6 +64,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue FLIGHT_ROLL_RATE;
 
     public static final ModConfigSpec.DoubleValue DUST_CAPACITY;
+    public static final ModConfigSpec.DoubleValue DUST_TANK_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
@@ -477,6 +478,9 @@ public final class Config {
 
         BUILDER.comment("Cosmic dust. Cloud placement and shape are fixed by the world seed and not configurable.").push("dust");
         DUST_CAPACITY = BUILDER.comment("Starter storage per dust kind.").defineInRange("capacity", 200.0, 1.0, 1_000_000.0);
+        // Five starter bodies' worth: a store for dust beyond the body's own, and for Fabricator jobs nobody is there to pay (the owner's answer of 2026-11-14).
+        DUST_TANK_CAPACITY = BUILDER.comment("The most of each dust kind a Dust Tank holds. A tank already holding more keeps it, and takes no more of that kind.")
+                .defineInRange("tankCapacity", 1000.0, 1.0, 1_000_000_000.0);
         DUST_TRICKLE = BUILDER
                 .comment("Dust per second collected at full density while not moving.")
                 .defineInRange("trickle", 0.1, 0.0, 1000.0);

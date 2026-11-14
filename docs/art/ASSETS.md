@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 34 | 9 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 144 | 133 | 0 | 3 | 8 | 0 |
+| Blocks | 145 | 134 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -287,7 +287,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (144)
+### Blocks (145)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -321,6 +321,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | heater_top | `block/heater_top.png` | 16x16 | no | placeholder | dark steel plate seen from above with a checkered vent grate in the middle |  |
 | fabricator_side | `block/fabricator_side.png` | 16x16 | no | placeholder | steel machine casing with a plum panel and a thin glowing cyan output slot, corner rivets |  |
 | fabricator_top | `block/fabricator_top.png` | 16x16 | no | placeholder | steel plate seen from above with a three by three grid of dark crafting cells, each lit cyan in the middle |  |
+| dust_tank | `block/dust_tank.png` | 16x16 | no | placeholder | riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it |  |
 | light_alloy_plating | `block/light_alloy_plating.png` | 16x16 | yes | placeholder | pale silver-blue hull plate, two panels with a thin seam across the middle, small cyan corner rivets |  |
 | hull_plating | `block/hull_plating.png` | 16x16 | yes | placeholder | steel grey hull plate, two panels with a dark seam across the middle, brass rivets down both edges |  |
 | armored_plating | `block/armored_plating.png` | 16x16 | yes | placeholder | heavy dark plum-grey armor plate with a cross brace and big brass bolts at the corners and edges |  |

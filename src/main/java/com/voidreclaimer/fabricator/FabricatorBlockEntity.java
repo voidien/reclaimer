@@ -329,11 +329,19 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
      * Cancels job {@code index} for a computer, which has no body to give the items back to: what the storage paid goes back into the
      * storage as far as it has room, and the rest into the output. Refused, with nothing changed, unless the output could hold all of
      * what the job took (whatever the storage then has no room for must go there, and a storage can't be asked in advance how two stacks
-     * will share its last slot), or when the job took dust: only a body holds dust.
+     * will share its last slot), or when the job took dust from a body (only that body holds it). A job a computer's or a standing
+     * order's dust was paid for, from the sources touching the Fabricator or aboard its ship, has its dust put back into the first of
+     * them with room for all of it, and is refused when none has.
      */
     public boolean cancelIntoOutput(int index) {
-        if (index < 0 || index >= jobs.size() || !jobs.get(index).dust().isFree() || !fits(jobs.get(index).paid())) {
+        if (index < 0 || index >= jobs.size() || !fits(jobs.get(index).paid())) {
             return false;
+        }
+        FabricatorJob cancelled = jobs.get(index);
+        if (!cancelled.dust().isFree()) {
+            if (cancelled.owner().isPresent() || level == null || !DustPay.refund(DustLinks.around(level, worldPosition), cancelled.dust())) {
+                return false;
+            }
         }
         FabricatorJob job = remove(index);
         for (ItemStack rest : giveBack(job)) {
