@@ -1075,6 +1075,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.no_match", "Nothing matches");
         add("screen.void_reclaimer.fabricator.makes", "%s x%s");
         add("screen.void_reclaimer.fabricator.takes", "%s x %s (you have %s)");
+        add("screen.void_reclaimer.fabricator.in_storage", "%s (+%s in storage)");
         add("screen.void_reclaimer.fabricator.click", "Click to make one, shift-click to fill the queue");
         add("screen.void_reclaimer.fabricator.missing", "You haven't what this takes");
         add("screen.void_reclaimer.fabricator.cancel", "%s: click to cancel");

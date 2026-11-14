@@ -215,6 +215,16 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.jobs() : List.of();
     }
 
+    /** What the block pays its jobs from, from its last update: both until it is known. */
+    private com.voidreclaimer.fabricator.PayFrom pay() {
+        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pay() : com.voidreclaimer.fabricator.PayFrom.BOTH;
+    }
+
+    /** How many stacks at the start of the row {@link Fabricator#slots} makes are the storage's, for what the Fabricator pays from. */
+    private int storageSlots(com.voidreclaimer.fabricator.PayFrom pay) {
+        return pay.usesStorage() ? menu.storage().size() : 0;
+    }
+
     /** The pattern the block has, from its last update. */
     private List<ItemStack> pattern() {
         if (shownPattern != null) {
@@ -228,7 +238,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
      * and sorts the list again.
      */
     private void recount(boolean force) {
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage());
+        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay());
         com.voidreclaimer.dust.DustData dust = minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
         int now = dust.hashCode();
         for (ItemStack stack : inventory) {
@@ -424,14 +434,20 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         List<Component> lines = new ArrayList<>();
         ItemStack result = holder.value().getResultItem(minecraft.level.registryAccess());
         lines.add(result.getCount() > 1 ? Component.translatable("screen.void_reclaimer.fabricator.makes", result.getHoverName(), result.getCount()) : result.getHoverName());
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage());
+        com.voidreclaimer.fabricator.PayFrom pay = pay();
+        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay);
+        int storageSlots = storageSlots(pay);
         com.voidreclaimer.fabricator.FabricatingRecipe own = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe fabricating ? fabricating : null;
-        List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, own)
-                : holder.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, crafting) : List.of();
+        List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, storageSlots, own)
+                : holder.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, storageSlots, crafting) : List.of();
         for (Fabricator.Need need : needs) {
             ItemStack[] items = need.ingredient().getItems();
             Component what = items.length == 0 ? Component.literal("?") : items[0].getHoverName();
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, need.held()).withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
+            // What the body holds, and what the storage does beside it: "3 (+12 in storage)".
+            Component have = need.inStorage() > 0
+                    ? Component.translatable("screen.void_reclaimer.fabricator.in_storage", need.inBody(), need.inStorage())
+                    : Component.literal(Integer.toString(need.held()));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, have).withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
         }
         if (own != null) {
             var access = minecraft.level.registryAccess();
