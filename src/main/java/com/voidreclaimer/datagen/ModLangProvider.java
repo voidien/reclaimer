@@ -295,10 +295,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate, and %s are left.");
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");
+        add(ModItems.SURVEY_PROBE.get(), "Survey Probe");
         add(ModItems.LAUNCHER_COIL.get(), "Launcher Coil");
         add(ModBlocks.PROBE_CAPSULE.get(), "Probe Capsule");
         add("message.void_reclaimer.probe.landed", "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.");
         add("message.void_reclaimer.probe.lost", "Contact with the probe was lost %s blocks out. Nothing came back.");
+        add("message.void_reclaimer.survey_probe.none", "The Survey Probe felt no black hole within %s blocks.");
+        add("message.void_reclaimer.survey_probe.some", "The Survey Probe felt %s black holes within %s blocks. They are marked.");
         add("screen.void_reclaimer.probe.aim", "Aim");
         add("screen.void_reclaimer.probe.map", "Map");
         add("screen.void_reclaimer.probe.map.north", "N");
@@ -324,6 +327,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.drive", "%s RPM, %s%% power");
         add("replicator.void_reclaimer.description.probe_launcher", "Fires a Remote Shell or a Relay to a far place. It is short and slow as built and only comes good with many Launcher Coils.");
         add("replicator.void_reclaimer.description.probe_casing", "What a Probe Launcher's payload rides in. One a shot.");
+        add("replicator.void_reclaimer.description.survey_probe", "A probe payload that feels for mass where it lands: every black hole within 10,000 blocks is marked for good. It is used up.");
         add("replicator.void_reclaimer.description.launcher_coil", "Takes a Probe Launcher another 500 blocks, and a little faster. It holds twelve.");
         add(ModItems.RELIC_HULL.get(), "Old Hull Plate");
         add(ModItems.RELIC_SEAT.get(), "Old Seat");

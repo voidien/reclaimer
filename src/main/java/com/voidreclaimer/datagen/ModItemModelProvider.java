@@ -21,6 +21,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.RELIC_SCRAP.get());
         basicItem(ModItems.SENSOR_CARD.get());
         basicItem(ModItems.PROBE_CASING.get());
+        basicItem(ModItems.SURVEY_PROBE.get());
         basicItem(ModItems.LAUNCHER_COIL.get());
         basicItem(ModItems.SCHEMATIC.get());
         basicItem(ModItems.SALVAGE_TOOL.get());
