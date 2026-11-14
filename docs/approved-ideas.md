@@ -30,7 +30,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Ships and stations
 
-- (i041) **Propellers push little:** thrust 96 at 64 rpm moved that 120.8 mass ship only 0.7 blocks a second. Nobody knows why yet.
+- (i041) **Propellers push little:** thrust 96 at 64 rpm moved that 120.8 mass ship only 0.7 blocks a second. **Measured 2026-11-14 (`aPropellerSpeedBench`):** mostly our wind. `earth/WindDrift` moves a ship's speed 2% of the way to the wind's each tick, the same for every mass; a 138-mass hull at 64 rpm peaked at 0.65 b/s and was then blown backwards, and with the wind off it was still gaining at 1.2 b/s after 30 s. A 10-mass hull reaches 4.9 b/s with no wind and 2.7 with it. The fix is your call (Running page row `n1114m-i041-wind-mass`).
 - (i045) **Mending ship blocks:** the Repair Arm can't, because a ship block has no condition. It would need a record of what a crash broke, near Sable #1636.
 - (i066) **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
 - (i084) Gravity: send the server's field list to clients in a payload, to settle the view-distance and non-ticking-chunk gaps and ship-pose lag together.
