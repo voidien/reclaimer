@@ -6776,6 +6776,10 @@ A test-only PR that closes half of a known issue of the coloured ship lights (i0
 - The 40 changes are now lines in `docs/approved-ideas.md` "Build it", each with its row id: i041's two answers on its own line, module wear, six black hole lines, `debug screen clear`, and the T14's Fabricator, components, helper drone and CC track answers. Nothing in the game changed in this PR.
 - The 22 rows still open are regrouped by area, reworded where they were hard to read, and each lists a recommended option first.
 
+## Running page: the owner's last 22 answers of 2026-11-14 recorded
+- The owner answered the 22 rows left on the Running Decisions page; 19 took the recommended option. The page now has no open rows (424 answered, version 115).
+- The six changes are lines in `docs/approved-ideas.md`: the Helm flies Propulsion's thrusters later, through our own saved list (on i100's line); a ship battery block; the Uplink links from a parked ship again; block tags for clicks near a ghost; Log 0004's title becomes "Variety"; a Ponder scene for the helper drones. Docs only.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
