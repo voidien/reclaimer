@@ -5818,6 +5818,33 @@ Two programs in CC: Tweaked's ROM, beside `dock`, that put the new Survey Scanne
 - No test digs a held rock with a turtle; the bytecode says it posts the event.
 - Fire, explosions and other blocks breaking on their own are not mining and are left alone.
 
+## 2026-11-13: Asteroid tug, PR 3: a clamp anchors a towed rock as blocks, and the tug lets go (`TowedRocks`)
+**Finished.** The owner's answers on the tug (2026-11-02): anchoring is the player's choice with a clamp, locked as blocks or left as a ship, and a rock is mined once it is anchored. This PR is the first of the two: locked as blocks.
+
+- **A Docking Clamp docks a towed rock** as it docks any ship: the rock must touch its face, level and square to it within 10 degrees, and its blocks go into the clamp's station. Nothing in the clamp changed for that.
+- **The tugs holding it let go by themselves** (`TowedRocks` hears `ShipDockedEvent` for a rock it lists): each reads `anchored` (new status, to the player and a computer) and posts `RockTowEvent.LetGo` (`isLost()` false). The rock's blocks are the station's now, so nothing keeps them from being mined.
+- **Tests:** GameTest `AsteroidTugGameTests.aClampTakesATowedRockAndItsTugLetsGo` (a tug holds a rock against a station's clamp; the clamp docks 27 blocks, the tug reads `anchored`, the rock is no longer towed and the listener hears the let-go).
+- **Fault checks (`tools/fault.py`, 2 of 2 caught):** the docked event not reaching the tug ("the tug once the rock was anchored: HOLDING, still holding"); the tug letting go without reading `anchored` ("...: HOLDING").
+
+**Known issues.**
+- A rock still held by a tug whose ship is turned more than 10 degrees from the station can't be docked as blocks, as any ship can't. Keeping a rock a ship at any angle is the next PR.
+
+## CC item 18, part 1: a Create Display Link source for our blocks (2026-11-13)
+The first Display Link source of ours, for players without CC: a Display Link beside one of our machines sends its name, its stored energy and its tank to any Create display board (or the Holo Projector, a target of ours).
+
+- **`compat/create/DeviceDisplaySource`** (new, `create:display_source` entry `void_reclaimer:device`, registered in `HoloDisplaySetup.SOURCES`): the lines of the Holo `device` readout pinned to the source block (`ReadoutKinds.lines(DEVICE, level, pos, pos)`), as Components: the block's name, `Energy x / y FE` and the tank's fluid and amount, whichever the block has. A block that stores neither says "No reading" (lang). It refreshes once a second (`getPassiveRefreshTicks` 20, where Create's default is 100).
+- **`#void_reclaimer:display_readable`** (new block tag, `ModBlocks.DISPLAY_READABLE`): which blocks offer the source, registered as a Create provider by tag (`SimpleRegistry.Provider.forBlockTag`, `DisplaySource.BY_BLOCK.addProvider`). Datagen fills it with every block of ours whose block entity registers a Forge Energy or fluid capability in `MachineSetup.registerCapabilities` (23 block entity types, found with `BlockEntityType.isValid`), and the Monolith's stone. A pack or an addon adds any block, since the readout reads any mod's capability.
+- **Lang:** the source's name ("Device Readout"), "No reading", and the missing name of the Holo Projector target ("Holo Projector"), all datagen.
+- Test: `DisplaySourceGameTests.aDeviceReadoutGoesToADisplayLink` (a real Display Link block entity: a Heater with 1234 FE offers the source and the link sends its name and `Energy 1234 / `; an Electrolyzer, tanks only, offers it and sends its tank; a Sky Sensor does not offer it, Create drops the source from a link on it and sends nothing, and asked directly the source says "No reading").
+- **Fault checks (all five caught by `DisplaySourceGameTests`):** the `BY_BLOCK.addProvider` registration removed (a Heater offers no source); the source reading the Cloud readout instead of the Device one; the refresh of 20 ticks changed to 100; the "No reading" lang key renamed; the Heater taken out of `#void_reclaimer:display_readable` in the generated tag.
+- Docs: `docs/design/extension-points.md` (the entry and the tag), `docs/design/plans.md` (Holo Projector section), the item's line in `docs/design/ships-and-stations.md`.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **One source for every energy or tank block** rather than one per machine. The Holo `device` readout already reads any such block, so a board shows the same lines a projector does. The other way: a source per machine with its own numbers (a siphon's density, a spinner's progress, the Helm's heading), which needs a line list per block.
+- **Lines, not a progress bar.** Create's own tank source shows percent or a bar through a mode setting; this one sends text. The other way: a second source, "Energy level", on Create's percent-or-bar base, so a board can show a battery bar.
+- **The tag is filled by datagen from the block entity types listed in `ModBlockTagsProvider`**, so a new block with an energy or tank capability must be added to that list (and `MachineSetup.registerCapabilities`). The other way: a provider that asks the capability itself, which Create's lookup (a block, no level) cannot.
+- **No source for the Sky Sensor in this PR** (cloud, weather, the Dyson tier): its readings are built apart from CC (`SkyReadings`), so the next PR (`cc-display-sky`) adds a "Sky readout" source.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
