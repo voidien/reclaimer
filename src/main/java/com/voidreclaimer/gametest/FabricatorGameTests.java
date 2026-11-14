@@ -1490,7 +1490,7 @@ public class FabricatorGameTests {
      * Step 3, auto-crafting: a standing order queues one bodyless job per check while the storage, the output and the queue together hold
      * fewer than it keeps, and never more than two of its jobs wait in the queue at once. What is on its way counts (a job is never
      * ordered twice), so does what the chest and the output hold, an order short of items waits without stopping the next, a recipe that
-     * is gone does nothing, and the queue's last place stays free for a player however many orders there are.
+     * is gone does nothing, and orders may fill the whole queue (the owner's answer of 2026-11-14), so a computer's job finds it full.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aStandingOrderQueuesJobsUntilTheStorageHoldsEnough(GameTestHelper helper) {
@@ -1560,7 +1560,7 @@ public class FabricatorGameTests {
             com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
             helper.assertTrue(fabricator.jobs().size() == 2 && fabricator.jobs().get(1).recipe().equals(vanilla("iron_ingot_from_nuggets")) && held(chest, Items.IRON_NUGGET) == 0,
                     "after the bucket took three ingots, one ingot is held and two are kept: " + describe(fabricator.jobs()));
-            // However many orders there are, the queue's last place stays free for a player.
+            // However many orders there are, they fill the whole queue: none of its places is kept for a player.
             for (var order : List.copyOf(fabricator.orders())) {
                 fabricator.clearOrder(order.recipe());
             }
@@ -1574,9 +1574,9 @@ public class FabricatorGameTests {
                 com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, round);
             }
             int most = Config.FABRICATOR_QUEUE.get();
-            helper.assertTrue(fabricator.jobs().size() == most - 1, "orders should leave the last place of the queue free: " + fabricator.jobs().size() + " of " + most);
-            helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, stick, true) == Result.QUEUED && fabricator.jobs().size() == most,
-                    "a place should have been left for a computer's job, and for a player's");
+            helper.assertTrue(fabricator.jobs().size() == most, "orders should fill the queue: " + fabricator.jobs().size() + " of " + most);
+            helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, stick, true) == Result.QUEUE_FULL && fabricator.jobs().size() == most,
+                    "no place should be left for a computer's job once orders fill the queue: " + fabricator.jobs().size() + " of " + most);
             level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             done(helper, level, pos, player);
         });
@@ -1584,7 +1584,8 @@ public class FabricatorGameTests {
 
     /**
      * Orders share a short queue fairly: with room for one job, each check starts from a different order, so the first in the list is not
-     * always the one that gets it; and a place stays free for a player when the queue is as short as two.
+     * always the one that gets it; and with room for both they fill it, no place being kept free for a computer (the owner's answer of
+     * 2026-11-14, "Let orders fill the queue").
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_stock_queue")
     public static void standingOrdersTakeTurnsForAShortQueue(GameTestHelper helper) {
@@ -1593,24 +1594,22 @@ public class FabricatorGameTests {
             var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 64));
             int was = Config.FABRICATOR_QUEUE.get();
             try {
-                Config.FABRICATOR_QUEUE.set(2);
+                Config.FABRICATOR_QUEUE.set(1);
                 fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("stick"), 1000), 16);
                 fabricator.setOrder(new com.voidreclaimer.fabricator.StockOrder(vanilla("chest"), 1000), 16);
                 List<ResourceLocation> made = new ArrayList<>();
                 for (int round = 0; round < 4; round++) {
                     com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, round);
-                    helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of two, orders may fill one place: " + fabricator.jobs().size() + " in round " + round);
+                    helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of one, orders may fill its one place: " + fabricator.jobs().size() + " in round " + round);
                     made.add(fabricator.jobs().get(0).recipe());
                     emptyQueueAndOutput(fabricator);
                 }
                 helper.assertTrue(made.equals(List.of(vanilla("stick"), vanilla("chest"), vanilla("stick"), vanilla("chest"))), "each check should start from the next order: " + made);
+                Config.FABRICATOR_QUEUE.set(2);
                 com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
-                helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, vanilla("stick"), true) == Result.QUEUED && fabricator.jobs().size() == 2,
-                        "the place left free should take a computer's job: " + fabricator.jobs().size());
-                Config.FABRICATOR_QUEUE.set(1);
-                emptyQueueAndOutput(fabricator);
-                com.voidreclaimer.fabricator.StockOrders.run(level, fabricator, 0);
-                helper.assertTrue(fabricator.jobs().size() == 1, "with a queue of one, there is no other place to keep: orders may use it: " + fabricator.jobs().size());
+                helper.assertTrue(fabricator.jobs().size() == 2, "with a queue of two, both orders get a place in one check: " + fabricator.jobs().size());
+                helper.assertTrue(com.voidreclaimer.fabricator.StorageCrafting.craft(level, fabricator, vanilla("stick"), true) == Result.QUEUE_FULL,
+                        "no place is left free for a computer's job once orders fill the queue: " + fabricator.jobs().size());
             } finally {
                 Config.FABRICATOR_QUEUE.set(was);
             }
