@@ -33,9 +33,12 @@ class FlightPhysicsPullTest {
         return velocity;
     }
 
+    /** A fall from far off would come by this fast: room enough that only the pull, the bleed and {@link FlightPhysics#MOST_FALL} cap a fall. */
+    private static final double FAR = 100.0;
+
     private static Vec3 step(Vec3 velocity, Vec3 thrust, boolean dampener, Vec3 pull) {
         return FlightPhysics.step(velocity, thrust, true, dampener, STARTER, FlightPhysics.CloudDrag.NONE, 0.0, FlightPhysics.DOWN,
-                Vec3.ZERO, 0.0, pull);
+                Vec3.ZERO, 0.0, pull, 0.0, FAR);
     }
 
     private static Vec3 run(Vec3 velocity, Vec3 thrust, boolean dampener, Vec3 pull, int ticks) {
@@ -86,9 +89,71 @@ class FlightPhysicsPullTest {
     }
 
     @Test
-    void theFallIsCappedAtTopSpeed() {
+    void theFallIsNotCappedAtTopSpeed() {
         Vec3 v = run(Vec3.ZERO, Vec3.ZERO, true, STRONG, 100);
-        assertEquals(STARTER.maxSpeed(), v.length(), EPS);
+        assertEquals(5.0, v.x, EPS, "a hundred ticks of the pull, ten times the top speed (the owner's answer of 2026-11-14)");
+        assertEquals(0.0, v.y, EPS);
+        assertEquals(0.0, v.z, EPS);
+    }
+
+    @Test
+    void thrustDoesNotPushAFallPastHowFastItFalls() {
+        Vec3 thrusting = run(new Vec3(1.0, 0, 0), AWAY.reverse(), true, STRONG, 10);
+        assertEquals(1.5, thrusting.x, EPS, "past the top speed only the pull speeds a fall, not thrust toward the hole");
+        assertEquals(1.5, run(new Vec3(1.0, 0, 0), Vec3.ZERO, true, STRONG, 10).x, EPS, "the same as falling idle");
+        Vec3 under = run(Vec3.ZERO, AWAY.reverse(), true, STRONG, 7);
+        assertEquals(0.53, under.x, EPS, "under it thrust adds as anywhere, until the top speed: six ticks of both, then the pull alone");
+    }
+
+    @Test
+    void speedPastTheTopSpeedNotFallingBleedsOff() {
+        Vec3 across = step(new Vec3(0, 0, 2.0), Vec3.ZERO, false, STRONG);
+        assertEquals(2.0 * 0.92, across.length(), EPS, "going across the pull, it sheds 8% a tick, not all at once (a jolt)");
+        Vec3 away = step(new Vec3(-2.0, 0, 0), Vec3.ZERO, false, STRONG);
+        assertEquals(-2.0 * 0.92, away.x, EPS, "and going away");
+        Vec3 later = run(new Vec3(0, 0, 2.0), Vec3.ZERO, false, STRONG, 15);
+        assertTrue(later.z < STARTER.maxSpeed(), "until its speed across is gone: " + later);
+        assertEquals(STARTER.maxSpeed(), held(new Vec3(2.0, 0, 0), Vec3.ZERO, true, false, Vec3.ZERO, 1).length(), EPS, "with no pull, as anywhere");
+    }
+
+    @Test
+    void aFallTheDampenerStartsHoldingBleedsOff() {
+        Vec3 falling = new Vec3(2.0, 0, 0);
+        Vec3 one = FlightPhysics.step(falling, Vec3.ZERO, true, true, STARTER, FlightPhysics.CloudDrag.NONE, 0.0, FlightPhysics.DOWN,
+                Vec3.ZERO, 0.0, FAINT, QUARTER, FAR);
+        assertEquals(2.0 * 0.92, one.length(), EPS, "a fall the dampener now holds against slows by 8% a tick, not to the top speed at once");
+        Vec3 calm = falling;
+        for (int i = 0; i < 40; i++) {
+            calm = FlightPhysics.step(calm, Vec3.ZERO, true, true, STARTER, FlightPhysics.CloudDrag.NONE, 0.0, FlightPhysics.DOWN,
+                    Vec3.ZERO, 0.0, FAINT, QUARTER, FAR);
+        }
+        assertEquals(0.0, calm.length(), EPS, "and then is held, braked to a stop");
+    }
+
+    @Test
+    void withNoEscapeTheFallIsHeldToTheTopSpeed() {
+        Vec3 v = FlightPhysics.step(new Vec3(1.0, 0, 0), Vec3.ZERO, true, false, STARTER, FlightPhysics.CloudDrag.NONE, 0.0,
+                FlightPhysics.DOWN, Vec3.ZERO, 0.0, STRONG);
+        assertEquals(STARTER.maxSpeed(), v.length(), EPS, "the client's made-up black hole, which the server knows nothing of");
+    }
+
+    @Test
+    void speedBroughtInPastWhatAFallGivesIsLost() {
+        Vec3 v = FlightPhysics.step(new Vec3(2.0, 0, 0), Vec3.ZERO, true, false, STARTER, FlightPhysics.CloudDrag.NONE, 0.0,
+                FlightPhysics.DOWN, Vec3.ZERO, 0.0, STRONG, 0.0, 0.3);
+        assertEquals(0.8, v.length(), EPS, "an Afterburner's or a vessel's speed past the top speed and the fall from far off");
+    }
+
+    @Test
+    void theTopSpeedOfAFallIsItsFallAndOneTicksPull() {
+        assertEquals(0.5, FlightPhysics.fallingTop(0.5, 0.05, 0.0, FAR), EPS, "not falling, the top speed");
+        assertEquals(0.5, FlightPhysics.fallingTop(0.5, 0.45, 0.4, FAR), EPS, "falling slower than it, the top speed");
+        assertEquals(1.05, FlightPhysics.fallingTop(0.5, 1.05, 1.0, FAR), EPS, "falling faster, the fall and the pull");
+        assertEquals(1.84, FlightPhysics.fallingTop(0.5, 0.05, 2.0, FAR), EPS, "past it, not falling: 8% less than at the tick's start");
+        assertEquals(0.8, FlightPhysics.fallingTop(0.5, 2.05, 2.0, 0.3), EPS, "never past the fall from far off");
+        assertEquals(0.5, FlightPhysics.fallingTop(0.5, 1.05, 1.0, 0.0), EPS, "none with no escape");
+        assertEquals(0.5, FlightPhysics.fallingTop(0.5, 1.05, 1.0, -1.0), EPS, "nor with less");
+        assertEquals(FlightPhysics.MOST_FALL, FlightPhysics.fallingTop(0.5, 9.0, 8.9, FAR), EPS, "nor past the most a fall goes");
     }
 
     @Test

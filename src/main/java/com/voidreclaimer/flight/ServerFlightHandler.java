@@ -208,7 +208,11 @@ public final class ServerFlightHandler {
                 + ShipFrame.speed(player).length() * SHIP_SLACK
                 + (player.level().dimension() == com.voidreclaimer.earth.RuinedEarth.DIMENSION ? Config.EARTH_WIND_SPEED.get() / 20.0 : 0.0)
                 // A turn pushes a body off what it swings into, on top of its own speed.
-                + (player.getData(ModAttachments.BODY_HEARD).lagging() ? com.voidreclaimer.body.BodyBoxes.MOST_PUSH : 0.0);
+                + (player.getData(ModAttachments.BODY_HEARD).lagging() ? com.voidreclaimer.body.BodyBoxes.MOST_PUSH : 0.0)
+                // A fall into a black hole is not capped at the top speed (FlightPhysics.fallingTop). The window's ends as the tracker puts
+                // them in the world (moved by what a ship carried), at the middle of the box, where the pull acts (BlackHoleGravity.perTick).
+                + com.voidreclaimer.blackhole.BlackHoleGravity.mostFall(player, tracker.inWorld(start).add(0.0, player.getBbHeight() / 2.0, 0.0),
+                        tracker.inWorld(position).add(0.0, player.getBbHeight() / 2.0, 0.0));
         double tolerance = Config.SPEED_CHECK_TOLERANCE.get();
         double moved = start.distanceTo(position);
         double allowed = FlightPhysics.allowedDistance(ticks, maxSpeed, tolerance, SLACK_BLOCKS);

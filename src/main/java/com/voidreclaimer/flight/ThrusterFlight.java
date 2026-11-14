@@ -293,7 +293,8 @@ public final class ThrusterFlight {
                 com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()),
                 FlightPhysics.sideShare(input),
                 framed ? Vec3.ZERO : pull,
-                Config.BLACK_HOLE_DAMPENER_HOLD.get()).add(frame).add(framed ? pull : Vec3.ZERO);
+                Config.BLACK_HOLE_DAMPENER_HOLD.get(),
+                framed ? 0.0 : BlackHoleGravity.escape(player)).add(frame).add(framed ? pull : Vec3.ZERO);
         // A Landing Module brakes a fall toward the ground under it, so only under a pull a body could stand on.
         double falling = ZeroGravity.isZeroG(player) ? 0.0 : weight;
         return tether(player, Landers.brake(player, next, stats.maxSpeed(), falling), stats);

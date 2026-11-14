@@ -21,7 +21,7 @@ public final class FlightPhysics {
      * @param powered   false in low power mode: no thrust, no dampener, pure drift
      * @param dampener  inertial dampener enabled
      * @param stats     body stats
-     * @return the new velocity, never faster than {@link FlightStats#maxSpeed()}
+     * @return the new velocity, never faster than {@link FlightStats#maxSpeed()} (but for a fall into a black hole: {@link #fallingTop})
      */
     public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats) {
         return step(velocity, thrust, powered, dampener, stats, CloudDrag.NONE);
@@ -87,8 +87,8 @@ public final class FlightPhysics {
      * The same, under a black hole's {@code pull}: the change in speed it makes this tick, blocks a tick, which the dampener does not
      * hold against (the owner's answer of 2026-11-13). The dampener brakes everything but the body's speed toward where the pull pulls
      * ({@link #fall}), so an idle body falls in faster and faster and only thrust gets it out: where the pull beats the thrust there is
-     * no way back. Speed off that line, and speed away from the hole, it brakes as anywhere. The top speed caps the fall too, as it does
-     * a fall on Earth. No pull is weak enough to be held: see the next.
+     * no way back. Speed off that line, and speed away from the hole, it brakes as anywhere. With no {@code escape} given, the fall is held
+     * to the top speed: see the last of these for the fall past it. No pull is weak enough to be held: see the next.
      */
     public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
                             double weight, Vec3 down, Vec3 wind, double side, Vec3 pull) {
@@ -103,6 +103,16 @@ public final class FlightPhysics {
      */
     public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
                             double weight, Vec3 down, Vec3 wind, double side, Vec3 pull, double holdShare) {
+        return step(velocity, thrust, powered, dampener, stats, drag, weight, down, wind, side, pull, holdShare, 0.0);
+    }
+
+    /**
+     * The same, with {@code escape}, blocks a tick: how fast a fall from far off would come by where the body is
+     * ({@code BlackHoleGravity.escape}), the most a fall may carry it past its top speed ({@link #fallingTop}). Without it (0) the fall is
+     * held to the top speed, as for the client's made-up black hole, which the server knows nothing of.
+     */
+    public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
+                            double weight, Vec3 down, Vec3 wind, double side, Vec3 pull, double holdShare, double escape) {
         double startSpeed = velocity.length();
         double support = weightSupport(stats, weight, dampener, powered);
         boolean held = holdsAgainst(pull, stats, powered, dampener, holdShare);
@@ -140,8 +150,37 @@ public final class FlightPhysics {
                 velocity = velocity.scale(allowed / speed);
             }
         }
-        return capSpeed(velocity, stats.maxSpeed());
+        if (pull.lengthSqr() == 0.0) {
+            return capSpeed(velocity, stats.maxSpeed());
+        }
+        return capSpeed(velocity, fallingTop(stats.maxSpeed(), held ? 0.0 : fall.length() + pull.length(), startSpeed, escape));
     }
+
+    /**
+     * The top speed of a body under a black hole's pull this tick, in blocks a tick (the owner's answer of 2026-11-14, no cap on a fall):
+     * its own top speed, or, falling faster than that, how fast it fell toward where the pull pulls at the tick's start and the pull's one
+     * tick more ({@code falling}; none under a pull the dampener holds against, {@link #holdsAgainst}). Thrust still stops at the top
+     * speed, so only the fall goes past it. Speed past the top speed that is no longer falling, going across or away or held by the
+     * dampener, bleeds off at {@link #FALL_OVERSPEED_BLEED} of the tick's start speed {@code startSpeed} a tick, as a dust cloud's
+     * overspeed does, rather than going in one tick, a jolt the G-force meter would read. Never more than {@code escape} past the top
+     * speed (how fast a fall from far off would come by here, which no fall that starts in the reach passes: a body that brought more
+     * speed in, from an Afterburner or a vessel's frame, loses it) nor more than {@link #MOST_FALL}. The server's speed check allows for
+     * it ({@code BlackHoleGravity.mostFall}).
+     */
+    public static double fallingTop(double maxSpeed, double falling, double startSpeed, double escape) {
+        double going = Math.max(falling, startSpeed * (1.0 - FALL_OVERSPEED_BLEED));
+        double most = Math.min(maxSpeed + Math.max(0.0, escape), MOST_FALL);
+        return Math.max(maxSpeed, Math.min(going, most));
+    }
+
+    /** Max fraction of speed shed per tick past the top speed under a black hole's pull, when not falling ({@link #fallingTop}). */
+    static final double FALL_OVERSPEED_BLEED = 0.08;
+
+    /**
+     * The fastest a fall into a black hole goes, blocks a tick (140 blocks a second): under the server's teleport jump (8 blocks a tick,
+     * {@code ServerFlightHandler}), past which the speed check would take each tick for a teleport and look no further.
+     */
+    public static final double MOST_FALL = 7.0;
 
     /**
      * Whether the dampener holds a body against {@code pull} (blocks a tick, a tick): it is on and powered, and the pull is weaker than
