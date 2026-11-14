@@ -70,7 +70,8 @@ public class FabricatorGameTests {
      */
     private static Result queue(GameTestHelper helper, ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id) {
         Result foreseen = Fabricator.predict(player, holder -> !player.level().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING)
-                || player.getRecipeBook().contains(holder), fabricator.jobs().size(), id);
+                || player.getRecipeBook().contains(holder), fabricator.jobs().size(), id,
+                com.voidreclaimer.fabricator.StorageLinks.stacks(player.level(), fabricator.getBlockPos()));
         Result result = Fabricator.queue(player, fabricator, id);
         helper.assertTrue(foreseen == result || result == Result.REFUSED && foreseen == Result.QUEUED,
                 "queuing " + id + " foresaw " + foreseen + " but the queue said " + result);
@@ -1207,5 +1208,92 @@ public class FabricatorGameTests {
                     + " took " + job.paid().stream().map(ItemStack::toString).toList());
         }
         return out;
+    }
+
+    /** A fresh chest at {@code at} holding {@code items} in its first slots (a chest set over an old one keeps its contents, so air first). */
+    private static net.minecraft.world.level.block.entity.ChestBlockEntity chestWith(ServerLevel level, BlockPos at, ItemStack... items) {
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at);
+        chest.clearContent();
+        for (int slot = 0; slot < items.length; slot++) {
+            chest.setItem(slot, items[slot]);
+        }
+        return chest;
+    }
+
+    private static int held(net.minecraft.world.Container container, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            count += container.getItem(slot).is(item) ? container.getItem(slot).getCount() : 0;
+        }
+        return count;
+    }
+
+    /**
+     * Step 3, storage links: a job is paid from a chest touching the Fabricator after what the body carries, and the body's items go
+     * first. A cancel gives everything back to the body, the storage's too. A chest two blocks away is not reached, and a named item in a
+     * touching chest is never spent (as in a body). {@code queue} checks that JEI's prediction, given the storage, says the same.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFabricatorPaysFromAChestTouchingIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(272_200, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 1)), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 3));
+            Result result = queue(helper, player, fabricator, vanilla("stick"));
+            helper.assertTrue(result == Result.QUEUED, "the sticks were not queued with a chest of planks beside the Fabricator: " + result);
+            helper.assertTrue(carried(player, Items.OAK_PLANKS) == 0 && held(chest, Items.OAK_PLANKS) == 2,
+                    "the body's plank should go first: the body holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
+            helper.assertTrue(fabricator.jobs().get(0).paid().stream().mapToInt(ItemStack::getCount).sum() == 2, "the job holds " + fabricator.jobs().get(0).paid());
+            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 2 && held(chest, Items.OAK_PLANKS) == 2,
+                    "a cancel should give both planks to the body: it holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
+            player.getInventory().clearContent();
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var far = chestWith(level, pos.east(2), new ItemStack(Items.OAK_PLANKS, 4));
+            Result away = queue(helper, player, fabricator, vanilla("stick"));
+            helper.assertTrue(away == Result.MISSING_ITEMS && held(far, Items.OAK_PLANKS) == 4, "a chest two blocks away: " + away + ", planks left " + held(far, Items.OAK_PLANKS));
+            ItemStack named = new ItemStack(Items.OAK_PLANKS, 4);
+            named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Keepsake"));
+            level.setBlock(pos.east(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var keep = chestWith(level, pos.north(), named);
+            Result kept = queue(helper, player, fabricator, vanilla("stick"));
+            helper.assertTrue(kept == Result.MISSING_ITEMS && held(keep, Items.OAK_PLANKS) == 4, "named planks in a touching chest: " + kept);
+            level.setBlock(pos.north(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /** One of our own recipes is paid from a touching chest as well, with its dust and energy still from the body. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void ourOwnRecipePaysItsItemsFromAChestTouchingIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(272_400, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT, 1)), (level, fabricator, player) -> {
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(12, 0, 0, 0));
+            var chest = chestWith(level, pos.west(), new ItemStack(Items.IRON_INGOT, 4));
+            Result result = queue(helper, player, fabricator, testRecipe("dusty"));
+            helper.assertTrue(result == Result.QUEUED, "the dusty recipe with iron in a chest beside it: " + result);
+            helper.assertTrue(carried(player, Items.IRON_INGOT) == 0 && held(chest, Items.IRON_INGOT) == 3 && Math.abs(metallic(player) - 7f) < 1e-4f,
+                    "after queuing: body iron " + carried(player, Items.IRON_INGOT) + ", chest iron " + held(chest, Items.IRON_INGOT) + ", Metallic " + metallic(player));
+            level.setBlock(pos.west(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
+
+    /** With {@code fabricator.storageLinks} off, a touching chest is ignored. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_no_storage")
+    public static void aFabricatorIgnoresStorageWhenLinksAreOff(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(272_600, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            Config.FABRICATOR_STORAGE.set(false);
+            try {
+                var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 4));
+                Result result = queue(helper, player, fabricator, vanilla("stick"));
+                helper.assertTrue(result == Result.MISSING_ITEMS && held(chest, Items.OAK_PLANKS) == 4, "with storage links off: " + result + ", planks " + held(chest, Items.OAK_PLANKS));
+            } finally {
+                Config.FABRICATOR_STORAGE.set(true);
+            }
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
     }
 }
