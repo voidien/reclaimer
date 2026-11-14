@@ -19,7 +19,7 @@ python3 tools/decision-page/build.py build PAGE.json OUT.html      # refuses row
 - `id`: lower-case, digits and hyphens, never reused: it is the key of the saved answer. The running page uses `nMMDDx-short-name` (`n1112w-swatches-click-only`), the letter stepping once a conversation.
 - `t`: the question as a title, with the idea's number when it has one.
 - `have`: what is built or true now (`<b>Built and seen in the client:</b> ...`). `take`: the default taken and why. Both are HTML: `<b>` and `<code>` only.
-- `opts`: two or more, in the owner's words, the default first and starting "Keep: ". Real choices to pick from, not just keep or change; they are checkboxes, so several may be ticked. An answer is saved by an option's words: never reword an option on a published page.
+- `opts`: two or more, in the owner's words. Real choices to pick from, not just keep or change; they are checkboxes, so several may be ticked. The default taken (what is built) starts "Keep: ". **Every row has a recommendation (the owner, 2026-11-14):** the option you recommend comes first and ends " (recommended)" (two may, when both are worth ticking), and `take` says why in a sentence ("<b>I recommend ...</b> because ..."). When you recommend the default, it is "Keep: ... (recommended)". An answer is saved by an option's words: never reword an option on a published page once it has an answer.
 
 ## Before a row goes on
 - Grep memory and `docs/design/` for an earlier answer (the owner, 2026-11-11: "some of those decisions have been decided before"). A settled thing goes into `answered` as a line with no boxes, or nowhere.
