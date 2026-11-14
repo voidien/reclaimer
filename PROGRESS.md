@@ -393,6 +393,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **No event for a kept rock yet,** rather than reusing `ShipDockedEvent`, whose contract says the blocks are in the station's plot. Row `n1113z-clamp-keep-event`.
 - **The tug's limit stays 500 blocks.** Default kept; the numbers above say 8,000 is cheap. Row `n1113z-tug-cap` on the Running page.
 - **What the pilot's row says and when.** Default: amber with the distance to the edge from the pull's reach in, red within three edge radii, in the far-out row's place. Row `n1113z-hole-row` on the Running page.
+- **A refused pulse ends the charge** (the shaft's turning is spent), rather than holding the full charge until the addon allows it. Default: end it, so the tower can be started again and nothing waits on an addon. Row `n1113z-spire-refused` on the Running page.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5991,6 +5992,14 @@ A known issue of tug PR 1 and PR 4: a towed rock, or one a Docking Clamp kept as
 
 **Known issues.**
 - A rock removed for good while its tug or clamp is not loaded is not heard: that holder waits on it again when it loads, as before.
+
+## 2026-11-13: An event just before a Spire's pulse is paid (`SpirePulseCostEvent`, i034)
+From the approved list (`docs/approved-ideas.md`, i034: "an event just before a pulse is paid, so addons can change or cancel its cost"); its other half, one tower at work per sector, was built before.
+
+- **`SpirePulseCostEvent`** (`api.event`, cancellable), posted by `terraform/SpireBlockEntity` when its charge is full, just before it takes the cost: the Spire's block, the sector the pulse will restore, and the catalysts, Purified Water and Bio-Nutrient Slurry it is about to take (the config's amounts until changed; none below 0). Cancelled, nothing is taken, no pulse leaves and the charge ends, so the tower can be started again. The cost is still taken whole or not at all.
+- Starting a charge still checks the config's cost on hand; the event changes only what the firing takes. In `docs/design/extension-points.md` and `docs/design/earth.md`.
+- **Tests:** GameTest `SpireCostGameTests.anAddonCanRefuseOrChangeAPulsesCost` (refused: no pulse, the stock whole, the tower starts again; made free: the pulse leaves and the stock is whole; asked once each time with the config's amounts). The test listener acts only on the Spire the test names.
+- **Fault checks (`tools/fault.py`, 2 of 2 caught):** the cancel ignored ("a refused pulse: charging false, running true"); the config's catalysts taken in place of the event's ("a free pulse took something"). All 32 Spire GameTests pass with it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

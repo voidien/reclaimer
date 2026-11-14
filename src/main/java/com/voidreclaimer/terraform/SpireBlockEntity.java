@@ -2,6 +2,7 @@ package com.voidreclaimer.terraform;
 
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.voidreclaimer.api.event.SpirePulseCostEvent;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.terraform.TerraformProfile;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -439,17 +441,22 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         charge = 0f;
         setChanged();
         // Another tower may have finished this sector during the charge, or the numbers changed: nothing is paid then.
-        if (here == Sectors.NONE || SectorMap.of(server).isRestored(here) || !pay()) {
+        if (here == Sectors.NONE || SectorMap.of(server).isRestored(here) || !pay(server, here)) {
             return;
         }
         start(radius(), Config.SPIRE_PULSE_TICKS.get(), here);
     }
 
-    /** Takes one pulse's cost, all of it or none. */
-    private boolean pay() {
-        int catalysts = Config.SPIRE_CATALYSTS.get();
-        int waterCost = Config.SPIRE_WATER.get();
-        int slurryCost = Config.SPIRE_SLURRY.get();
+    /** Takes one pulse's cost, all of it or none, as an addon left it ({@link SpirePulseCostEvent}): false if cancelled or short. */
+    private boolean pay(ServerLevel server, int sector) {
+        SpirePulseCostEvent cost = NeoForge.EVENT_BUS.post(new SpirePulseCostEvent(server, worldPosition, sector,
+                Config.SPIRE_CATALYSTS.get(), Config.SPIRE_WATER.get(), Config.SPIRE_SLURRY.get()));
+        if (cost.isCanceled()) {
+            return false;
+        }
+        int catalysts = cost.getCatalysts();
+        int waterCost = cost.getWater();
+        int slurryCost = cost.getSlurry();
         if (catalyst.getStackInSlot(0).getCount() < catalysts || water.getFluidAmount() < waterCost || slurry.getFluidAmount() < slurryCost) {
             return false;
         }
