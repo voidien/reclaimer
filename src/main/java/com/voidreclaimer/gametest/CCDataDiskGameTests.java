@@ -186,7 +186,8 @@ public final class CCDataDiskGameTests {
                 // Another kind holds its own logs, and a shard is a disk like a core.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND));
                 Mount shard = insert((Container) entity, drive, computer, carrying(ModItems.DATA_SHARD.get(), Relics.MIND));
-                helper.assertTrue(shard != null && names(shard).size() == 2, "a shard of the mind kind lists " + (shard == null ? "nothing" : names(shard)));
+                helper.assertTrue(shard != null && names(shard).equals(List.of("README.txt", "log-01.txt", "advisory.lua")),
+                        "a shard of the mind kind lists " + (shard == null ? "nothing" : names(shard)));
                 helper.assertTrue(!read(shard, "log-01.txt").contains("The Count"), "a mind log is the ship's log: " + read(shard, "log-01.txt"));
 
                 // Nothing decoded yet: the README alone. A carrier with no kind says it carries no logs.

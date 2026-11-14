@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * The old scripts we put in the archive (CC track, item 11) are Lua, which no Java compiler reads, and the owner's rule is that they keep working
  * ("finding old scripts that function well"). A peripheral function renamed, a type id changed or an event renamed would leave a found program doing
  * nothing, and only a player at a computer would find out. This reads each program beside the sources it talks to, as {@link ShippedProgramsTest}
- * does for the programs in CC's ROM; the program is also run against a mock network by hand (the PR's note). No Lua runs here.
+ * does for the programs in CC's ROM. What they print when run, on CC's own Lua VM, is {@link LuaProgramsTest}'s.
  */
 class FoundScriptsShippedTest {
     private static final Path ROOT = root();
@@ -76,6 +76,13 @@ class FoundScriptsShippedTest {
         FoundScripts.Script shelter = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/4/shelter.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), shelter.kind());
         assertEquals(4, shelter.order(), "log 4 of the ship kind is The Rain, which the program's comment names");
+    }
+
+    @Test
+    void advisoryIsOnTheMindKindFromItsFirstLogTheAdvisory() {
+        FoundScripts.Script advisory = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/1/advisory.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), advisory.kind());
+        assertEquals(1, advisory.order(), "log 1 of the mind kind is Advisory, which the program's comment names");
     }
 
     @Test
