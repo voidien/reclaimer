@@ -1939,7 +1939,7 @@ public final class CCPeripheralGameTests {
      * back into it. What it can't plan answers {@code false}, why and a detail; a world that limits crafting to known recipes puts every
      * crafting pattern out of a computer's reach; a count below one raises an error.
      */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "fabricator_tree_queue_full")
     public static void aComputerPlansAndQueuesATree(GameTestHelper helper) {
         BlockPos pos = new BlockPos(604_200, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
