@@ -179,7 +179,7 @@ public class FabricatorModesGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aFabricatorOnAShipPushesItsOutputIntoStorageAboard(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BlockPos pos = new BlockPos(285_400, 80, 0);
+        BlockPos pos = new BlockPos(285_500, 80, 0);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
             for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 0, 2))) {
                 space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
