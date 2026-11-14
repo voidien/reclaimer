@@ -653,6 +653,15 @@ Events, after `listen()`:
 |---|---|---|
 | `vr_fabricator_done` | the recipe's id; what went into the output, a list of `{name, count}` | a job finishes and its items are in the output |
 
+## Dust Tank (`DustTankPeripheral`)
+Read-only: dust goes in and out by hand, or to a Fabricator.
+
+| Function | Returns |
+|---|---|
+| `getDust()` | what it holds: dust kind id to amount (`void_reclaimer:metallic = 12.5`), kinds it holds none of left out |
+| `getTotal()` | all it holds, every kind together |
+| `getCapacity()` | the most it holds of each kind (`dust.tankCapacity`) |
+
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.
 
