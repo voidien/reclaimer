@@ -115,6 +115,22 @@ public final class PhotoScript {
                                     com.voidreclaimer.Config.GFORCE_INSTANT_LIMIT.get().floatValue()));
                             return 1;
                         }))))
+                // A made-up black hole for the pilot's black hole row (black holes Phase 2), as if the server had told it: its edge "edge"
+                // blocks round, its edge "out" blocks east of the player. It holds until the server tells a change; "blackhole 0 0" clears it.
+                .then(Commands.literal("blackhole").then(Commands.argument("out", FloatArgumentType.floatArg(0f, 100_000f))
+                        .then(Commands.argument("edge", FloatArgumentType.floatArg(0f, 1_000f)).executes(c -> {
+                            float out = FloatArgumentType.getFloat(c, "out");
+                            float edge = FloatArgumentType.getFloat(c, "edge");
+                            var player = net.minecraft.client.Minecraft.getInstance().player;
+                            if (edge <= 0f || player == null) {
+                                com.voidreclaimer.client.hud.ClientBlackHole.onNear(com.voidreclaimer.network.BlackHoleNearPayload.NONE);
+                                return 1;
+                            }
+                            com.voidreclaimer.client.hud.ClientBlackHole.onNear(new com.voidreclaimer.network.BlackHoleNearPayload(
+                                    player.getX() + edge + out, player.getY(), player.getZ(), edge,
+                                    com.voidreclaimer.space.OrbitMath.strength(edge), com.voidreclaimer.space.OrbitMath.REACH * edge));
+                            return 1;
+                        }))))
                 // One of our screens with made-up numbers, or the list of them (client/debug/DebugScreens): no raised Monolith or seat to build first.
                 .then(Commands.literal("screen").executes(c -> {
                     com.voidreclaimer.client.debug.DebugScreens.list();

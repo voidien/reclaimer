@@ -33,6 +33,8 @@ public class HudShortFormsTest {
             Map.entry("hud.void_reclaimer.pilot.no_thrusters.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.far_out.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.too_far_out.short", new Object[0]),
+            Map.entry("hud.void_reclaimer.pilot.black_hole.short", new Object[] {"1.3k"}),
+            Map.entry("hud.void_reclaimer.pilot.black_hole_close.short", new Object[] {"999"}),
             Map.entry("hud.void_reclaimer.pilot.steer_mouse.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.steer_aim.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.vertical.short", new Object[] {"-999.9"}),
