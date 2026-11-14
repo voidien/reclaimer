@@ -45,7 +45,9 @@ public final class DebugMarkers {
             new Spot(MarkerShape.WRECK, "wreck", 34, 4, false, 380),
             new Spot(MarkerShape.WRECK, "shell", 160, 0, true, 90),
             new Spot(MarkerShape.WRECK, "home", -150, -20, true, 12000),
-            new Spot(MarkerShape.GATE, "", 0, -62, true, 700));
+            new Spot(MarkerShape.GATE, "", 0, -62, true, 700),
+            new Spot(MarkerShape.BLACK_HOLE, "", -36, 16, false, 12_400),
+            new Spot(MarkerShape.BLACK_HOLE, "", 120, -40, true, 26_000));
 
     private static volatile boolean on;
 
@@ -91,6 +93,9 @@ public final class DebugMarkers {
                 default -> WreckFinderLayer.WRECK;
             };
             return new Look(colour, Component.translatable("hud.void_reclaimer.wreck_finder." + spot.variant(), blocks));
+        }
+        if (shape == MarkerShape.BLACK_HOLE) {
+            return new Look(BlackHoleMarkLayer.COLOUR, Component.translatable("hud.void_reclaimer.black_hole_mark", blocks));
         }
         return new Look(WayHomeLayer.COLOR, Component.translatable("hud.void_reclaimer.way_home", blocks));
     }
