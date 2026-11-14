@@ -1,17 +1,27 @@
 package com.voidreclaimer.compat.cc;
 
+import com.voidreclaimer.display.Readouts;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.weather.SpaceWeatherTicker;
 import com.voidreclaimer.weather.WeatherState;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What the Sky Sensor tells a computer, as the plain tables Lua gets. No CC class here, so the numbers and the names can be unit tested.
  * Nothing the player could not learn from the sky itself: the cloud they are in, the weather now or on its way (its warning counts
  * down), and the Dyson Sphere's tier. When the next weather will be picked is left out.
  */
-final class SkyReadings {
+public final class SkyReadings {
     /** No weather and none on its way. */
     static final String CALM = "calm";
     /** Weather is on its way and the warning counts down. */
@@ -20,6 +30,41 @@ final class SkyReadings {
     static final String ACTIVE = "active";
 
     private SkyReadings() {}
+
+    /**
+     * The dust cloud around the block at {@code pos}: on a vessel the cloud at the vessel's place in the world, and nothing anywhere but
+     * deep space or in a plot with no vessel. Shared by the Sky Sensor's peripheral and its Display Link source, so they agree.
+     */
+    public static DustField.Sample sampleAt(Level level, BlockPos pos) {
+        Vec3 at = Ships.worldCentre(level, pos);
+        DustField field = at == null ? null : DustField.of(level);
+        return field == null ? DustField.Sample.NONE : field.sample(at);
+    }
+
+    /** The weather of {@code level}'s dimension; calm on a client, which does not run it. */
+    public static WeatherState weatherOf(Level level) {
+        return level instanceof ServerLevel server ? SpaceWeatherTicker.of(server) : WeatherState.NONE;
+    }
+
+    /**
+     * What a Display Link shows for a Sky Sensor, one short line each: the cloud (its kind and density, or clear space), the weather (calm,
+     * or its name and the seconds until it starts or ends) and the Dyson Sphere's tier. The same facts as the three tables above.
+     */
+    public static List<String> lines(DustField.Sample sample, WeatherState weather, DysonSphereData dyson) {
+        List<String> out = new ArrayList<>(3);
+        out.add((Boolean) cloud(sample).get("inside")
+                ? "Cloud " + sample.cloud().kind().getPath() + " " + Readouts.percent(sample.density())
+                : "Clear space");
+        Map<String, Object> sky = weather(weather);
+        String id = weather.weather().map(ResourceLocation::getPath).orElse("");
+        out.add(switch ((String) sky.get("state")) {
+            case WARNING -> "Weather " + id + " in " + sky.get("secondsLeft") + " s";
+            case ACTIVE -> "Weather " + id + " " + sky.get("secondsLeft") + " s left";
+            default -> "Weather calm";
+        });
+        out.add("Dyson tier " + dyson.tier());
+        return out;
+    }
 
     /**
      * The dust cloud the sensor sits in: {@code inside}, then {@code kind} (an id) and {@code density} (0 to 1) when it is inside one,
