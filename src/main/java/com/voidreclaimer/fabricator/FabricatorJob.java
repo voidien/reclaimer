@@ -56,6 +56,12 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
         this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), List.of());
     }
 
+    /** A job of which the body paid everything, with what can't be read kept: the debug pictures build these. */
+    public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
+                         com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<Tag> unreadResults, List<Tag> unreadPaid) {
+        this(recipe, results, paid, owner, dust, progress, total, unreadResults, unreadPaid, List.of());
+    }
+
     /** A job with nothing kept unread, of which the storage paid {@code fromStorage}: every new one. */
     public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
                          com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<ItemStack> fromStorage) {
