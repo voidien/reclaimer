@@ -120,6 +120,7 @@ jobs:
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered
           - aHeldPigOutlivesARestart
+          - aFoundBlackHoleOutlivesARestart
     steps:
       - uses: actions/checkout@v7
 

@@ -52,14 +52,14 @@ public final class BlackHoleWatchGameTests {
         BlackHoles.forget(space, hole.spot());
         try {
             Vec3 centre = hole.centre();
-            helper.assertTrue(BlackHoleWatch.watch(space, centre.add(1.2 * hole.reach(), 0, 0)).near() && !BlackHoles.known(space, hole.spot()),
+            helper.assertTrue(BlackHoleWatch.watch(space, centre.add(1.2 * hole.reach(), 0, 0), null).near() && !BlackHoles.known(space, hole.spot()),
                     "a black hole a body was only warned of got a row");
-            BlackHoleWatch.watch(space, centre.add(0, 0, 0.9 * hole.reach()));
+            BlackHoleWatch.watch(space, centre.add(0, 0, 0.9 * hole.reach()), null);
             BlackHoles.Hole kept = BlackHoles.of(space, hole.spot());
             helper.assertTrue(BlackHoles.known(space, hole.spot()) && kept != null && kept.kindId().equals(hole.kindId()) && kept.mass() == 1.0,
                     "a black hole a body came within reach of has no row of its kind: " + kept);
             BlackHoles.setMass(space, hole, 1.4);
-            BlackHoleWatch.watch(space, centre.add(0, 0, 0.9 * hole.reach()));
+            BlackHoleWatch.watch(space, centre.add(0, 0, 0.9 * hole.reach()), null);
             BlackHoles.Hole again = BlackHoles.of(space, hole.spot());
             helper.assertTrue(again != null && again.mass() == 1.4, "coming within reach again wrote over the row: " + again);
         } finally {

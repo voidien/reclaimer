@@ -63,6 +63,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.HeldStatePayload.clientHandler = com.voidreclaimer.client.hold.HeldClient::onState;
         com.voidreclaimer.network.GForceStatePayload.clientHandler = com.voidreclaimer.client.hud.ClientGForceState::onState;
         com.voidreclaimer.network.BlackHoleNearPayload.clientHandler = com.voidreclaimer.client.hud.ClientBlackHole::onNear;
+        com.voidreclaimer.network.KnownBlackHolesPayload.clientHandler = com.voidreclaimer.client.hud.BlackHoleMarkLayer::onKnown;
         com.voidreclaimer.blackhole.BlackHoleGravity.clientHole = com.voidreclaimer.client.hud.ClientBlackHole::get;
         ReplicatorData.clientSyncListener = ClientReplicatorController::onSync;
         com.voidreclaimer.replicator.ReplicatorSync.clientDelay = com.voidreclaimer.client.debug.ReplicatorLag::hold;
@@ -183,6 +184,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_bars"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalBarsLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalMapperLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("wreck_finder"), com.voidreclaimer.client.hud.WreckFinderLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("black_hole_marks"), com.voidreclaimer.client.hud.BlackHoleMarkLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("relic_scanner"), com.voidreclaimer.client.hud.RelicScannerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("ore_prospector"), com.voidreclaimer.client.hud.OreProspectorLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);

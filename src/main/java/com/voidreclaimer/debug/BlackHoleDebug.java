@@ -1,5 +1,6 @@
 package com.voidreclaimer.debug;
 
+import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoleField;
 import com.voidreclaimer.blackhole.BlackHoles;
 import java.util.Locale;
@@ -39,13 +40,39 @@ public final class BlackHoleDebug {
                 hole.kindId(), c.x, c.y, c.z, hole.spot().regionX(), hole.spot().regionZ(), c.distanceTo(from), hole.edge(), hole.mass(), hole.strength(), hole.reach());
     }
 
+    private static String describe(ServerLevel level, BlackHoles.Hole hole, Vec3 from) {
+        return describe(hole, from) + (BlackHoles.found(level, hole.spot()) ? ", found" : ", not found");
+    }
+
+    /** Finds the nearest black hole for good, as coming within its pull does (Phase 3): it shows as a HUD mark from then on. */
+    public static int find(CommandSourceStack source) {
+        BlackHoles.Hole hole = nearest(source);
+        if (hole == null) {
+            return 0;
+        }
+        boolean now = BlackHoles.find(source.getLevel(), hole, BlackHoleFoundEvent.COMMAND, source.getEntity());
+        source.sendSuccess(() -> Component.literal((now ? "Found " : "Already found: ") + describe(hole, source.getPosition())), true);
+        return now ? 1 : 0;
+    }
+
+    /** Makes the nearest black hole not found again (its mark goes), keeping its kind and mass. */
+    public static int forget(CommandSourceStack source) {
+        BlackHoles.Hole hole = nearest(source);
+        if (hole == null) {
+            return 0;
+        }
+        boolean was = BlackHoles.unfind(source.getLevel(), hole.spot());
+        source.sendSuccess(() -> Component.literal((was ? "Forgot " : "Was not found: ") + describe(hole, source.getPosition())), true);
+        return was ? 1 : 0;
+    }
+
     /** The nearest black hole: its kind, where it is, how far, its edge, mass, pull and reach. */
     public static int show(CommandSourceStack source) {
         BlackHoles.Hole hole = nearest(source);
         if (hole == null) {
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(describe(hole, source.getPosition())), false);
+        source.sendSuccess(() -> Component.literal(describe(source.getLevel(), hole, source.getPosition())), false);
         return 1;
     }
 
@@ -62,7 +89,7 @@ public final class BlackHoleDebug {
         source.sendSuccess(() -> Component.literal(spots.size() + " black holes within " + range + " blocks"), false);
         for (BlackHoleField.Spot spot : spots) {
             BlackHoles.Hole hole = BlackHoles.of(level, spot);
-            String line = hole != null ? describe(hole, from) : spot.kind() + " (its saved kind is gone) in region " + spot.regionX() + " " + spot.regionZ();
+            String line = hole != null ? describe(level, hole, from) : spot.kind() + " (its saved kind is gone) in region " + spot.regionX() + " " + spot.regionZ();
             source.sendSuccess(() -> Component.literal(line), false);
         }
         return spots.size();
