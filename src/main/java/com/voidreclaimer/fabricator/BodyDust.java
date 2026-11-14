@@ -68,6 +68,18 @@ final class BodyDust implements DustSource {
         return shares;
     }
 
+    /**
+     * Takes back what this reserve paid, whole, past its capacity: it is the player's own dust, and a reserve that was over capacity
+     * before it paid ({@link DustOwed} and a cancel give past it) must not lose it when a payment is undone.
+     */
+    void giveBack(Map<ResourceLocation, Float> amounts) {
+        if (!DustTransfer.valid(amounts)) {
+            return;
+        }
+        player.setData(ModAttachments.DUST, DustTransfer.plus(player.getData(ModAttachments.DUST), amounts, Float.MAX_VALUE));
+        player.syncData(ModAttachments.DUST);
+    }
+
     @Override
     public DustView held() {
         return player.getData(ModAttachments.DUST);

@@ -1218,6 +1218,7 @@
   "message.void_reclaimer.fabricator.low_power": "Not enough energy to fabricate.",
   "message.void_reclaimer.fabricator.missing_dust": "You haven't the dust that takes.",
   "message.void_reclaimer.fabricator.missing_items": "You haven't what that takes.",
+  "message.void_reclaimer.fabricator.no_room_for_dust": "No Dust Tank touching the Fabricator has room for the dust this job took.",
   "message.void_reclaimer.fabricator.not_a_recipe": "The Fabricator can't make that.",
   "message.void_reclaimer.fabricator.not_yours": "Only who queued it can cancel a job that took dust.",
   "message.void_reclaimer.fabricator.queue_full": "The Fabricator's queue is full.",

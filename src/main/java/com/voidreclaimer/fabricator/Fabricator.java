@@ -608,13 +608,24 @@ public final class Fabricator {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.not_yours").withStyle(ChatFormatting.GRAY), true);
             return false;
         }
+        // A job nobody queued by hand (a computer's, a standing order's) was paid by blocks and by the players near it, and each has their own
+        // back: what blocks paid goes into a block (the cancel is refused when none has room), never to whoever cancels; what a player paid
+        // goes to that player, below.
+        if (!asked.dust().isFree() && asked.owner().isEmpty()
+                && !(fabricator.getLevel() instanceof ServerLevel level && JobDust.refundBlocks(level, fabricator.getBlockPos(), asked))) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.no_room_for_dust").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
         FabricatorJob job = fabricator.remove(index);
         for (ItemStack back : fabricator.giveBack(job)) {
             player.getInventory().placeItemBackInInventory(back);
         }
         // What it took that can't be read (its mod gone) can't go into a body: it waits with the output, as saved, for its mod.
         fabricator.keepUnread(job.unreadPaid());
-        if (!job.dust().isFree()) {
+        if (!job.dust().isFree() && job.owner().isEmpty()) {
+            // Each player who paid has their own share back, now or at their next login; the blocks' part is already in a block.
+            JobDust.owePlayers(player.server, job);
+        } else if (!job.dust().isFree()) {
             // In full, past the body's capacity: it is the body's own dust, held a while, and a reserve that filled meanwhile mustn't eat it.
             player.setData(ModAttachments.DUST, job.dust().giveTo(player.getData(ModAttachments.DUST), Float.MAX_VALUE));
             player.syncData(ModAttachments.DUST);

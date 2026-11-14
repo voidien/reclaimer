@@ -2,10 +2,13 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dust.DustTankBlockEntity;
+import com.voidreclaimer.fabricator.DustLinks;
 import com.voidreclaimer.fabricator.DustOwed;
+import com.voidreclaimer.fabricator.DustPay;
 import com.voidreclaimer.fabricator.Fabricator;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
@@ -180,7 +183,7 @@ public class FabricatorBodyDustGameTests {
                 helper.assertTrue(paid == Result.QUEUED && body(player) == 15f && chest.getItem(0).isEmpty() && fabricator.jobs().size() == 1 && fabricator.jobs().get(0).owner().isEmpty(),
                         "a player in reach: " + paid + ", dust " + body(player) + " (want 15), jobs " + fabricator.jobs().size());
                 helper.assertTrue(paidBy(fabricator.jobs().get(0), player) == 5f, "the job should note the 5 the player paid: " + shares(fabricator.jobs().get(0)));
-                // A cancel puts the dust back into the player's reserve when no tank has room for it.
+                // A cancel gives the player the dust they paid back, whether or not a tank has room.
                 helper.assertTrue(fabricator.cancelIntoOutput(0) && body(player) == 20f && fabricator.jobs().isEmpty(), "a cancel: dust " + body(player) + " (want 20)");
                 // A spectator is no source.
                 refill(chest);
@@ -341,6 +344,46 @@ public class FabricatorBodyDustGameTests {
             helper.assertTrue(rig.fabricator().cancelIntoOutput(0), "the cancel was refused");
             helper.assertTrue(inTank(rig.tank()) == 3f && body(rig.player()) == 20f,
                     "each payer's own share: tank " + inTank(rig.tank()) + " (want 3), player " + body(rig.player()) + " (want 20)");
+        });
+    }
+
+    /**
+     * The screen's cancel of a job nobody queued by hand is no way to take a tank's dust: with the tank full it is refused, and the player
+     * who cancels has nothing added to their reserve; with room it goes through, the tank has what it paid and the player what they paid.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_body_dust")
+    public static void theScreensCancelGivesEachPayerTheirOwnShareAndNeverATanksToWhoCancels(GameTestHelper helper) {
+        scene(helper, new BlockPos(607_400, 80, 0), 3f, 20f, rig -> {
+            Result paid = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+            helper.assertTrue(paid == Result.QUEUED && inTank(rig.tank()) == 0f && body(rig.player()) == 18f,
+                    "the tank and then the player pay: " + paid + ", tank " + inTank(rig.tank()) + ", player " + body(rig.player()));
+            // The tank fills up meanwhile: no block has room for the 3 it paid.
+            float capacity = DustTankBlockEntity.capacity();
+            rig.tank().dustSource().give(Map.of(DustKinds.METALLIC, capacity), false);
+            helper.assertTrue(!Fabricator.cancel(rig.player(), rig.fabricator(), 0) && rig.fabricator().jobs().size() == 1 && body(rig.player()) == 18f,
+                    "the screen's cancel with no room in any tank: jobs " + rig.fabricator().jobs().size() + ", the canceller's reserve " + body(rig.player()) + " (want 18)");
+            // Room again: the tank has its 3 back and the player their 2, and the canceller nothing more.
+            rig.tank().dustSource().take(Map.of(DustKinds.METALLIC, 3f), false);
+            helper.assertTrue(Fabricator.cancel(rig.player(), rig.fabricator(), 0) && rig.fabricator().jobs().isEmpty(), "the screen's cancel was refused with room in the tank");
+            helper.assertTrue(Math.abs(inTank(rig.tank()) - capacity) < 1e-3f && body(rig.player()) == 20f,
+                    "each payer's own share: tank " + inTank(rig.tank()) + " of " + capacity + ", player " + body(rig.player()) + " (want 20)");
+        });
+    }
+
+    /**
+     * A payment that is undone (an item vanished after the dust was taken) gives a player's reserve its dust back whole, even when the
+     * reserve was over its capacity before it paid, as dust given back by a cancel or at login can leave it: {@code give} would refuse.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_body_dust")
+    public static void aPaymentTakenBackGivesAPlayersReserveItsDustEvenOverCapacity(GameTestHelper helper) {
+        scene(helper, new BlockPos(607_600, 80, 0), 0f, 0f, rig -> {
+            float capacity = DustData.capacity(rig.player());
+            rig.player().setData(ModAttachments.DUST, DustData.of(capacity + 10f, 0f, 0f, 0f));
+            List<DustSource> sources = DustLinks.around(rig.level(), rig.pos());
+            var paid = DustPay.pay(sources, DustCost.of(5, 0, 0, 0));
+            helper.assertTrue(paid != null && Math.abs(body(rig.player()) - (capacity + 5f)) < 1e-3f, "the player pays 5: " + paid + ", reserve " + body(rig.player()) + " (want " + (capacity + 5f) + ")");
+            DustPay.unpay(sources, paid);
+            helper.assertTrue(Math.abs(body(rig.player()) - (capacity + 10f)) < 1e-3f, "the payment taken back: reserve " + body(rig.player()) + " (want " + (capacity + 10f) + ")");
         });
     }
 }
