@@ -6,6 +6,8 @@ Not in this PR: the tab itself (the next PR: a view in the list's place with the
 
 Tests: `StorageViewTest` (6 unit tests: empty, merged across slots, other data apart, the order, a count past an int, the template of one) and `FabricatorStorageViewGameTests` (the view over a chest, a barrel and a furnace; take and put, with a full storage; the actions for the open menu and the open tab only, a cursor onto the same item and never another, a number held to a stack; a shift-click with the tab open and closed).
 
+Faults (`tools/fault.py`): ten were tried and the first run caught seven. The tests were then tightened for two of the three it missed (a count past an int, built from two full stacks and a 7; a take onto a carried other item, and a named item onto a plain one) and those ran again: all caught. The third, `isSameItemSameComponents` to `isSameItem` inside one hash bucket of `StorageView.of`, is an equivalent mutant: the bucket is keyed by a hash of item and data already, so only a hash collision between two different stacks could tell them apart. It was dropped, not chased.
+
 ## Decisions pending (for the owner)
 - **A take goes into the cursor, a shift-take into the inventory.** The owner's words were "take one or a stack by click"; a click takes a stack (or the amount the screen sends, one for a right-click, in the next PR) into the cursor, as a chest does. The other way: straight into the inventory.
 - **The view is sent whole, up to 2,048 kinds, and the screen searches it.** A base with more kinds than that sees the most numerous; a server-side search would show the rest but needs the server to know item names, which it can't in every setup. The other way: the server searches and sends a page.
