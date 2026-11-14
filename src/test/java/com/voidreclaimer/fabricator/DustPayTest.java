@@ -147,4 +147,13 @@ class DustPayTest {
         assertFalse(DustPay.refund(List.of(full), DustCost.of(12, 0, 0, 0)), "no tank has room for it");
         assertTrue(DustPay.refund(List.of(), DustCost.NONE));
     }
+
+    @Test
+    void aRefundGoesIntoTheFirstTankWhenSeveralHaveRoom() {
+        Tank first = new Tank(10, 0, 100);
+        Tank second = new Tank(10, 0, 100);
+        assertTrue(DustPay.refund(List.of(first, second), DustCost.of(12, 0, 0, 0)));
+        assertEquals(22f, first.of(DustKinds.METALLIC), "the first tank with room takes it");
+        assertEquals(10f, second.of(DustKinds.METALLIC), "and the others are left alone");
+    }
 }
