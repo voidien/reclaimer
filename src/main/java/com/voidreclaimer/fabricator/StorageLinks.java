@@ -2,7 +2,9 @@ package com.voidreclaimer.fabricator;
 
 import com.voidreclaimer.Config;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -40,5 +42,54 @@ public final class StorageLinks {
     /** Copies of what the storage touching {@code pos} holds, the slots a job could take from: for a screen to count and a computer to read. */
     public static List<ItemStack> stacks(Level level, BlockPos pos) {
         return PayPool.of(List.of(), around(level, pos), Config.FABRICATOR_STORAGE_SLOTS.get()).stacks();
+    }
+
+    /**
+     * What a screen is told of the storage: the stacks a job could use, merged by item and data and split at the item's stack size, in the
+     * order they were first met. A slot counts for at most one stack of its item, as {@code StackedContents} counts it when a job is
+     * planned, so the client reaches the answer the server does; what a job would never take (damaged, enchanted or named items, an
+     * artifact) is left out. It is never longer than the slots it was made from.
+     */
+    public static List<ItemStack> compact(List<ItemStack> slots) {
+        List<ItemStack> kinds = new ArrayList<>();
+        List<int[]> totals = new ArrayList<>();
+        Map<Integer, List<Integer>> byHash = new HashMap<>();
+        for (ItemStack stack : slots) {
+            if (!Fabricator.usable(stack)) {
+                continue;
+            }
+            int hash = ItemStack.hashItemAndComponents(stack);
+            List<Integer> same = byHash.computeIfAbsent(hash, key -> new ArrayList<>(1));
+            int found = -1;
+            for (int index : same) {
+                if (ItemStack.isSameItemSameComponents(kinds.get(index), stack)) {
+                    found = index;
+                    break;
+                }
+            }
+            if (found < 0) {
+                found = kinds.size();
+                kinds.add(stack.copyWithCount(1));
+                totals.add(new int[1]);
+                same.add(found);
+            }
+            totals.get(found)[0] += Math.min(stack.getCount(), stack.getMaxStackSize());
+        }
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < kinds.size(); i++) {
+            int left = totals.get(i)[0];
+            int size = kinds.get(i).getMaxStackSize();
+            while (left > 0) {
+                int count = Math.min(left, size);
+                out.add(kinds.get(i).copyWithCount(count));
+                left -= count;
+            }
+        }
+        return out;
+    }
+
+    /** What {@link #stacks} holds, {@link #compact compacted}: the list sent to a player with the Fabricator's screen open. */
+    public static List<ItemStack> forScreen(Level level, BlockPos pos) {
+        return compact(stacks(level, pos));
     }
 }

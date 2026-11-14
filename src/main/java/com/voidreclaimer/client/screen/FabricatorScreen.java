@@ -223,9 +223,12 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pattern() : List.of();
     }
 
-    /** Counts again what the body can afford, when what it carries has changed (or {@code force}), and sorts the list again. */
+    /**
+     * Counts again what the body and the storage touching the Fabricator can afford, when what they hold has changed (or {@code force}),
+     * and sorts the list again.
+     */
     private void recount(boolean force) {
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory());
+        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage());
         com.voidreclaimer.dust.DustData dust = minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
         int now = dust.hashCode();
         for (ItemStack stack : inventory) {
@@ -421,7 +424,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         List<Component> lines = new ArrayList<>();
         ItemStack result = holder.value().getResultItem(minecraft.level.registryAccess());
         lines.add(result.getCount() > 1 ? Component.translatable("screen.void_reclaimer.fabricator.makes", result.getHoverName(), result.getCount()) : result.getHoverName());
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory());
+        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage());
         com.voidreclaimer.fabricator.FabricatingRecipe own = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe fabricating ? fabricating : null;
         List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, own)
                 : holder.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, crafting) : List.of();

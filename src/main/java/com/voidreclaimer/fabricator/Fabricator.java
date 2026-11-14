@@ -156,6 +156,13 @@ public final class Fabricator {
         return slots;
     }
 
+    /** {@link #slots} and then {@code storage} (what the containers touching a Fabricator hold): the row a screen counts a job's items over. */
+    public static List<ItemStack> slots(Inventory inventory, List<ItemStack> storage) {
+        List<ItemStack> slots = slots(inventory);
+        slots.addAll(storage);
+        return slots;
+    }
+
     /**
      * The row a job at {@code fabricator} is paid from: the body's slots, then the slots of the storage touching the Fabricator
      * ({@link StorageLinks}), so what the body carries is spent first.
@@ -174,7 +181,7 @@ public final class Fabricator {
      * Whether a stack can go into a recipe: as vanilla's recipe book counts them, so nothing worn, enchanted or named is spent, and never
      * an artifact, which is one of a kind.
      */
-    private static boolean usable(ItemStack stack) {
+    public static boolean usable(ItemStack stack) {
         return !stack.isEmpty() && !stack.isDamaged() && !stack.isEnchanted() && !stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
                 && com.voidreclaimer.relic.Artifact.of(stack) == null;
     }

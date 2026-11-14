@@ -2,7 +2,10 @@ package com.voidreclaimer.fabricator;
 
 import com.voidreclaimer.registry.ModMenus;
 import net.minecraft.core.BlockPos;
+import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -16,8 +19,10 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 
 /**
  * A Fabricator's screen: its nine output slots, which only give, and the body's inventory. The queue reaches the client with the block
- * (its update tag); the job in front's progress comes here, every tick, so the bar moves smoothly. Jobs are queued and cancelled by
- * {@link com.voidreclaimer.network.FabricatorActionPayload}, which acts only for a player with this menu open on that block.
+ * (its update tag); the job in front's progress comes here, every tick, so the bar moves smoothly. What the storage touching the block
+ * holds ({@link StorageLinks}) is sent to the player while this is open, when it changes, so the screen and JEI count a job's items as the
+ * server will. Jobs are queued and cancelled by {@link com.voidreclaimer.network.FabricatorActionPayload}, which acts only for a player
+ * with this menu open on that block.
  */
 public class FabricatorMenu extends AbstractContainerMenu {
     public static final int PROGRESS = 0;
@@ -38,12 +43,23 @@ public class FabricatorMenu extends AbstractContainerMenu {
     private static final int INVENTORY_END = INVENTORY_START + 27 + COLUMNS;
     /** How far past their own reach a player may stand: Sable's check, so it works on a ship too, whose blocks sit far off in a plot. */
     private static final double REACH = 4.0;
+    /** How often the storage is looked at for a player with the screen open: once a second. */
+    public static final int STORAGE_TICKS = 20;
 
     private final BlockPos pos;
     private final ContainerData data;
     /** On the server, the block it was opened on: a new Fabricator put in the same place is not this one, and its slots are not these. */
     @javax.annotation.Nullable
     private final FabricatorBlockEntity fabricator;
+    /** On the server, who the storage is sent to; null on the client. */
+    @javax.annotation.Nullable
+    private final ServerPlayer viewer;
+    /** On the server: ticks until the storage is looked at again, and what the player was last sent. */
+    private int storageIn;
+    @javax.annotation.Nullable
+    private List<ItemStack> sent;
+    /** On the client: what the server last said the storage holds. */
+    private List<ItemStack> storage = List.of();
 
     /** On the client: the slots and numbers arrive from the server. */
     public FabricatorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
@@ -60,6 +76,7 @@ public class FabricatorMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.data = data;
         this.fabricator = fabricator;
+        this.viewer = fabricator != null && inventory.player instanceof ServerPlayer server ? server : null;
         for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
             addSlot(new TakeOnly(output, slot, OUTPUT_X + (slot % OUTPUT_COLUMNS) * STEP, INVENTORY_Y + (slot / OUTPUT_COLUMNS) * STEP));
         }
@@ -99,6 +116,45 @@ public class FabricatorMenu extends AbstractContainerMenu {
 
     public BlockPos pos() {
         return pos;
+    }
+
+    /** On the client: what the containers touching the block hold, as the server last said, a screen's and JEI's help to count a job's items. */
+    public List<ItemStack> storage() {
+        return storage;
+    }
+
+    /** Takes what the server said the storage holds. */
+    public void setStorage(List<ItemStack> stacks) {
+        this.storage = List.copyOf(stacks);
+    }
+
+    /**
+     * On the server: the storage to tell the player of now, or null when it is not time (it is looked at every {@link #STORAGE_TICKS}
+     * ticks, the first time at once) or it has not changed since they were last told.
+     */
+    @javax.annotation.Nullable
+    public List<ItemStack> storageUpdate() {
+        if (fabricator == null || fabricator.getLevel() == null || storageIn-- > 0) {
+            return null;
+        }
+        storageIn = STORAGE_TICKS - 1;
+        List<ItemStack> now = StorageLinks.forScreen(fabricator.getLevel(), pos);
+        if (sent != null && ItemStack.listMatches(sent, now)) {
+            return null;
+        }
+        sent = now;
+        return now;
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (viewer != null) {
+            List<ItemStack> update = storageUpdate();
+            if (update != null) {
+                PacketDistributor.sendToPlayer(viewer, new com.voidreclaimer.network.FabricatorStoragePayload(pos, update));
+            }
+        }
     }
 
     public int value(int index) {
