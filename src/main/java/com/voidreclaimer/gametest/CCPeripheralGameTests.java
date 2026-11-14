@@ -1951,12 +1951,13 @@ public final class CCPeripheralGameTests {
             net.minecraft.world.Container chest = (net.minecraft.world.Container) level.getBlockEntity(pos.east());
             chest.clearContent();
             chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 2));
-            lua.savePattern(fabricator, "oak_planks");
-            lua.savePattern(fabricator, "chest");
             var log = net.minecraft.world.item.Items.OAK_LOG;
             var gamerule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_LIMITED_CRAFTING);
             boolean limitedWas = gamerule.get();
+            int queueWas = com.voidreclaimer.Config.FABRICATOR_QUEUE.get();
             try {
+                lua.savePattern(fabricator, "oak_planks");
+                lua.savePattern(fabricator, "chest");
                 // The plan: three runs (two of planks, one chest), taking the two logs, making the chest.
                 Object[] plan = lua.planTree(fabricator, "minecraft:chest", java.util.Optional.empty()).getResult();
                 helper.assertTrue(plan.length == 2 && Boolean.TRUE.equals(plan[0]) && plan[1] instanceof Map<?, ?> table && ((Number) table.get("runs")).longValue() == 3
@@ -1964,6 +1965,12 @@ public final class CCPeripheralGameTests {
                                 && ((List<?>) table.get("takes")).toString().contains("minecraft:oak_log") && ((List<?>) table.get("makes")).toString().contains("minecraft:chest"),
                         "planTree: " + Arrays.toString(plan));
                 helper.assertTrue(chest.countItem(log) == 2 && fabricator.jobs().isEmpty(), "planning took something");
+                // The steps come ingredients first: the planks (a run makes four, two runs), then the chest.
+                List<?> steps = (List<?>) ((Map<?, ?>) plan[1]).get("steps");
+                helper.assertTrue(steps.get(0) instanceof Map<?, ?> first && "minecraft:oak_planks".equals(first.get("recipe")) && "minecraft:oak_planks".equals(first.get("name"))
+                                && ((Number) first.get("made")).intValue() == 4 && ((Number) first.get("runs")).longValue() == 2
+                                && steps.get(1) instanceof Map<?, ?> last && "minecraft:chest".equals(last.get("recipe")) && ((Number) last.get("runs")).longValue() == 1,
+                        "the steps: " + steps);
                 // What can't be planned says why.
                 Object[] none = lua.planTree(fabricator, "minecraft:diamond", java.util.Optional.empty()).getResult();
                 helper.assertTrue(none.length == 3 && Boolean.FALSE.equals(none[0]) && "no_pattern".equals(none[1]) && none[2] instanceof Map<?, ?> detail
@@ -1988,10 +1995,135 @@ public final class CCPeripheralGameTests {
                 // No logs left: refused, and nothing queued behind the one job.
                 Object[] noLogs = lua.queueTree(fabricator, "chest", java.util.Optional.empty()).getResult();
                 helper.assertTrue(noLogs.length == 3 && Boolean.FALSE.equals(noLogs[0]) && fabricator.jobs().size() == 1, "a second tree with no logs: " + Arrays.toString(noLogs));
+                // A full queue refuses before anything is taken, though the chest has logs again: the queue holds one job and has room for one.
+                chest.setItem(1, new net.minecraft.world.item.ItemStack(log, 2));
+                com.voidreclaimer.Config.FABRICATOR_QUEUE.set(1);
+                Object[] full = lua.queueTree(fabricator, "chest", java.util.Optional.empty()).getResult();
+                com.voidreclaimer.Config.FABRICATOR_QUEUE.set(queueWas);
+                helper.assertTrue(full.length == 2 && Boolean.FALSE.equals(full[0]) && "queue_full".equals(full[1]) && fabricator.jobs().size() == 1 && chest.countItem(log) == 2,
+                        "a full queue: " + Arrays.toString(full) + ", jobs " + fabricator.jobs().size() + ", logs " + chest.countItem(log));
+                chest.setItem(1, net.minecraft.world.item.ItemStack.EMPTY);
                 // A computer's cancel puts what the storage paid back into it.
                 helper.assertTrue(lua.cancel(fabricator, 1) && chest.countItem(log) == 2 && fabricator.jobs().isEmpty(), "cancel: logs " + chest.countItem(log));
+                // An addon can stop a computer's tree too: it is asked with NeoForge's fake player, tagged here to be refused.
+                var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+                fake.addTag(TestEventListeners.NO_FABRICATING);
+                Object[] vetoed;
+                try {
+                    vetoed = lua.queueTree(fabricator, "chest", java.util.Optional.empty()).getResult();
+                } finally {
+                    fake.removeTag(TestEventListeners.NO_FABRICATING);
+                }
+                helper.assertTrue(vetoed.length == 2 && Boolean.FALSE.equals(vetoed[0]) && "refused".equals(vetoed[1]) && fabricator.jobs().isEmpty() && chest.countItem(log) == 2,
+                        "an addon's veto: " + Arrays.toString(vetoed) + ", jobs " + fabricator.jobs().size() + ", logs " + chest.countItem(log));
+            } catch (LuaException e) {
+                helper.fail("a Lua error: " + e.getMessage());
             } finally {
                 gamerule.set(limitedWas, level.getServer());
+                com.voidreclaimer.Config.FABRICATOR_QUEUE.set(queueWas);
+            }
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A computer's tree of one of the Fabricator's own recipes (step 3, trees): the dust of every run is paid from a Dust Tank touching the
+     * Fabricator, nothing is taken while there is no tank, and a cancel puts the dust back into it and the items into the chest. A pattern
+     * behind a milestone is no pattern to a computer, which has reached no milestone, though the items it takes are there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputersTreeOfAnOwnRecipePaysItsDustFromATank(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(604_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            level.setBlock(pos.west(), air, 3);
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            net.minecraft.world.Container chest = (net.minecraft.world.Container) level.getBlockEntity(pos.east());
+            chest.clearContent();
+            var iron = net.minecraft.world.item.Items.IRON_INGOT;
+            var redstone = net.minecraft.world.item.Items.REDSTONE;
+            var quartz = net.minecraft.world.item.Items.QUARTZ;
+            chest.setItem(0, new net.minecraft.world.item.ItemStack(iron, 1));
+            chest.setItem(1, new net.minecraft.world.item.ItemStack(redstone, 2));
+            chest.setItem(2, new net.minecraft.world.item.ItemStack(quartz, 1));
+            try {
+                lua.savePattern(fabricator, "void_reclaimer:fabricator/electron_tube");
+                lua.savePattern(fabricator, "void_reclaimer_test:fabricator/locked");
+                String tube = "create:electron_tube";
+                // One run makes the two tubes asked for: one iron ingot, two redstone and a quartz, and 4 Metallic and 4 Silicate dust.
+                Object[] plan = lua.planTree(fabricator, tube, java.util.Optional.of(2)).getResult();
+                helper.assertTrue(plan.length == 2 && Boolean.TRUE.equals(plan[0]) && plan[1] instanceof Map<?, ?> table && ((Number) table.get("runs")).longValue() == 1
+                                && ((Number) table.get("dust")).floatValue() == 8f && ((List<?>) table.get("steps")).size() == 1,
+                        "planTree for two tubes: " + Arrays.toString(plan));
+                // No tank: refused for the dust, and nothing taken.
+                Object[] noDust = lua.queueTree(fabricator, tube, java.util.Optional.of(2)).getResult();
+                helper.assertTrue(noDust.length == 2 && Boolean.FALSE.equals(noDust[0]) && "missing_dust".equals(noDust[1]) && fabricator.jobs().isEmpty()
+                                && chest.countItem(iron) == 1 && chest.countItem(redstone) == 2 && chest.countItem(quartz) == 1,
+                        "with no tank: " + Arrays.toString(noDust) + ", jobs " + fabricator.jobs().size());
+                // A tank touching the Fabricator pays the 8 dust of the one run.
+                level.setBlock(pos.west(), ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+                var tank = (com.voidreclaimer.dust.DustTankBlockEntity) level.getBlockEntity(pos.west());
+                tank.dustSource().give(Map.of(com.voidreclaimer.dust.DustKinds.METALLIC, 10f, com.voidreclaimer.dust.DustKinds.SILICATE, 10f), false);
+                helper.assertTrue(tank.held().total() == 20f, "the tank holds " + tank.held().total());
+                Object[] queued = lua.queueTree(fabricator, tube, java.util.Optional.of(2)).getResult();
+                helper.assertTrue(queued.length == 2 && Boolean.TRUE.equals(queued[0]) && ((Number) queued[1]).longValue() == 1 && fabricator.jobs().size() == 1
+                                && fabricator.jobs().get(0).owner().isEmpty() && tank.held().total() == 12f
+                                && chest.countItem(iron) == 0 && chest.countItem(redstone) == 0 && chest.countItem(quartz) == 0,
+                        "queueTree: " + Arrays.toString(queued) + ", the tank holds " + tank.held().total() + ", iron " + chest.countItem(iron));
+                // A cancel gives the dust back to the tank and the items to the chest.
+                helper.assertTrue(lua.cancel(fabricator, 1) && fabricator.jobs().isEmpty() && tank.held().total() == 20f
+                                && chest.countItem(iron) == 1 && chest.countItem(redstone) == 2 && chest.countItem(quartz) == 1,
+                        "cancel: the tank holds " + tank.held().total() + ", iron " + chest.countItem(iron) + ", redstone " + chest.countItem(redstone));
+                // The saved pattern behind a milestone is no pattern to a computer, though the iron ingot it takes is in the chest.
+                Object[] locked = lua.planTree(fabricator, "minecraft:iron_bars", java.util.Optional.empty()).getResult();
+                helper.assertTrue(locked.length == 3 && Boolean.FALSE.equals(locked[0]) && "no_pattern".equals(locked[1]) && locked[2] instanceof Map<?, ?> detail
+                        && "minecraft:iron_bars".equals(detail.get("name")), "a pattern behind a milestone: " + Arrays.toString(locked));
+            } catch (LuaException e) {
+                helper.fail("a Lua error: " + e.getMessage());
+            }
+            level.setBlock(pos.west(), air, 3);
+            level.setBlock(pos.east(), air, 3);
+            level.setBlock(pos, air, 3);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A tree that makes more than the nine output slots hold (a thousand sticks are sixteen stacks) is refused for the room, by
+     * {@code planTree} and by {@code queueTree}, before anything is paid.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputersTreeThatWouldNotFitTheOutputTakesNothing(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(604_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            net.minecraft.world.Container chest = (net.minecraft.world.Container) level.getBlockEntity(pos.east());
+            chest.clearContent();
+            var log = net.minecraft.world.item.Items.OAK_LOG;
+            // 125 logs make the 500 planks that 250 runs of sticks use.
+            chest.setItem(0, new net.minecraft.world.item.ItemStack(log, 64));
+            chest.setItem(1, new net.minecraft.world.item.ItemStack(log, 64));
+            try {
+                lua.savePattern(fabricator, "oak_planks");
+                lua.savePattern(fabricator, "stick");
+                Object[] plan = lua.planTree(fabricator, "minecraft:stick", java.util.Optional.of(1000)).getResult();
+                helper.assertTrue(plan.length == 2 && Boolean.FALSE.equals(plan[0]) && "no_room".equals(plan[1]), "planTree for a thousand sticks: " + Arrays.toString(plan));
+                Object[] queued = lua.queueTree(fabricator, "minecraft:stick", java.util.Optional.of(1000)).getResult();
+                helper.assertTrue(queued.length == 2 && Boolean.FALSE.equals(queued[0]) && "no_room".equals(queued[1]) && fabricator.jobs().isEmpty() && chest.countItem(log) == 128,
+                        "queueTree for a thousand sticks: " + Arrays.toString(queued) + ", jobs " + fabricator.jobs().size() + ", logs " + chest.countItem(log));
+                // Sixty-four fit: the same patterns make a stack of sticks.
+                Object[] small = lua.planTree(fabricator, "minecraft:stick", java.util.Optional.of(64)).getResult();
+                helper.assertTrue(small.length == 2 && Boolean.TRUE.equals(small[0]), "planTree for a stack of sticks: " + Arrays.toString(small));
+            } catch (LuaException e) {
+                helper.fail("a Lua error: " + e.getMessage());
             }
             level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
