@@ -87,7 +87,11 @@ public class AsteroidTugBlockEntity extends BlockEntity {
         }
         boolean powered = level.hasNeighborSignal(pos);
         if (tug.isHolding()) {
-            if (!powered && tug.heldByPower) {
+            if (TowedRocks.gone(tug.rock)) {
+                // Its ship was removed for good, by a command or an addon: it will never load again.
+                tug.letGo(true);
+                tug.set(Status.LOST);
+            } else if (!powered && tug.heldByPower) {
                 tug.release();
             } else if (!tug.jointHolds()) {
                 tug.holdAgain(server);
