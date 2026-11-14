@@ -142,6 +142,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STATION_ANCHOR.get(), "Station Anchor");
         add(ModItems.HOLO_PROJECTOR.get(), "Holo Projector");
         add(ModItems.DOCKING_CLAMP.get(), "Docking Clamp");
+        add(ModItems.ASTEROID_TUG.get(), "Asteroid Tug");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
         add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
         add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
@@ -518,6 +519,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.clamp.empty", "Nothing is docked.");
         add("message.void_reclaimer.clamp.failed", "The clamp could not do that.");
         add("message.void_reclaimer.clamp.idle", "The clamp is idle.");
+        add("message.void_reclaimer.tug.holding", "Holding the rock.");
+        add("message.void_reclaimer.tug.released", "Let the rock go.");
+        add("message.void_reclaimer.tug.not_on_ship", "The tug must be built into a vessel.");
+        add("message.void_reclaimer.tug.no_rock", "No loose rock is touching the tug's face.");
+        add("message.void_reclaimer.tug.too_big", "That rock is too big to tow.");
+        add("message.void_reclaimer.tug.empty", "The tug holds nothing.");
+        add("message.void_reclaimer.tug.lost", "The tug lost its rock.");
+        add("message.void_reclaimer.tug.failed", "The tug could not do that.");
+        add("message.void_reclaimer.tug.idle", "The tug is idle.");
+        add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel with its face forward and fly its face into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 500 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
         add("container.void_reclaimer.station", "Station");
         add("container.void_reclaimer.station_anchor", "Outpost");

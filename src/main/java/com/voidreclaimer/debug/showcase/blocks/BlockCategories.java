@@ -17,7 +17,7 @@ public final class BlockCategories {
             "hull_door", "hull_hatch", "sliding_hatch", "iris_hatch", "hull_lamp", "light_strip");
     /** Every other block with a block entity, shown alone and idle. */
     private static final Set<String> MACHINES = Set.of("chemical_thruster", "ion_thruster", "reaction_wheel_gyroscope", "rcs_thruster", "helm",
-            "station_core", "docking_clamp", "uplink_seat", "cargo_railgun", "railgun_catcher", "probe_launcher", "heater", "fabricator",
+            "station_core", "docking_clamp", "asteroid_tug", "uplink_seat", "cargo_railgun", "railgun_catcher", "probe_launcher", "heater", "fabricator",
             "charging_pad", "relay", "holo_projector", "backup_core", "electrolyzer", "spinner", "cloud_siphon", "quantum_receiver",
             "launch_controller");
     private static final Set<String> EARTH = Set.of("ashen_slag", "portal_frame", "monolith_stone", "pylon_stone", "airship_envelope",
