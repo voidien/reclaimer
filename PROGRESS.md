@@ -332,6 +332,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - No reviewer read this PR (rule 9: a test and docs only).
 - The dust clouds' bend toward a black hole as its own PR (see the known issue), with the Dust Sensor's cloud marks bent the same way.
 - No reviewer read this PR (rule 9: no saves, links or networking touched).
+- **A drag sweep for the bench.** Run `aPropellerSpeedBench` with Earth's drag set to 0 in a test datapack, to show whether that drag is what keeps the windless heavy hull slow. It is one case, and it would settle the second half of i041.
+- **A propeller tuning bench as a debug command.** `/void_reclaimer debug propbench <rpm> <mass>` would print the fitted top speed and time to reach it, so a recipe or balance change to airships can be checked without a GameTest run.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -492,6 +494,8 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **Which Dyson parts take which kind (taken alone, `n1114l-reprice-dyson-which`):** a Mk III core is two cells and two boards; the railgun and its catcher are motors, a cell and plates. No superconductor. Reversible: change the `Take` on a line of `ModRecipeProvider` and run `runData`.
 - **Which machines (taken alone, `n1114k-reprice-machines-which`):** the four above, by what each is: a pad and a controller are circuit boards, a Mk II core is a power cell and a board, a Mk II tracker adds a motor and a board. Left for later or never: everything at Diversified or earlier (the first-hour rule, the owner's call to change), and the cheap blocks. Reversible: change the `Take` on a line of `ModRecipeProvider` and run `runData`.
 - **Which Shuttle sections take which kind (taken alone, `n1114j-reprice-shuttle-which`):** the same as the Ship's (`n1114i-reprice-ship-which`), by what each is. Reversible: change the `Take` on a line of `ModRecipeProvider` and run `runData`.
+- **How hard should the wind hold back a heavy ship (i041)?** Choices: scale `WindDrift`'s pull by the ship's mass (a light hull drifts as now, a heavy ship barely); use a weaker pull for ships than for the body; or leave it, so a heavy ship needs more propellers or rpm. **Default taken:** nothing changed; this bench only. Running page row `n1114m-i041-wind-mass`.
+- **Should Earth's air hold back a heavy ship less (i041, the drag half)?** Choices: lower `universal_drag` in `ruined_earth.json` (every ship and loose rock then coasts further; at 0.03 the 138-mass hull would reach about 2.7 b/s at 64 rpm by the fit); let the drag thin with the air like the pressure does (more drag as sectors are restored); or leave it, so a heavy airship needs more propellers or rpm. **Default taken:** nothing changed; measurement only. Running page row `n1114n-i041-earth-drag`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -6721,6 +6725,45 @@ What it measured: Sable no longer puts a piloted ship to sleep at these speeds. 
 Fault checks (`tools/fault.py`, cold): the Helm steering as if the lock were on (`steer` without its idle-and-unlocked return, and `true` for the lock in the `AimController.Request`) was **caught**: the gyroscope stopped the spin, 0.11 of 2.0 radians. Telling only the keeper to let the turn rest (`holdTurn` ignoring the lock) was **not caught**, as expected now: a piloted ship isn't put to sleep, so the keeper's rest has nothing to act on.
 
 `docs/approved-ideas.md`: i042 removed from "Build it".
+
+## Propellers: a speed bench, and why they push little (i041) (2026-11-14)
+A test-only PR that measures i041 ("propellers push little": thrust 96 at 64 rpm moved a 120.8-mass balloon ship only 0.7 blocks a second). The new bench `RuinedEarthShipGameTests.aPropellerSpeedBench` (run it with `tools/gametest.sh aero aPropellerSpeedBench`, about 30 s on a warm server) flies the cross hull with Aeronautics' wooden propeller on a creative motor over ruined Earth at y 200. Every tick it takes off the hull's fall and spin, as a balloon would, and it logs the hull's speed along the propeller's axis each second for 30 s as `PROPBENCH` lines in `build/gametest-aero.log`. Its numbers repeat to the hundredth run to run. Nothing in the game changed.
+
+What it measured (top speed after 30 s, blocks a second):
+
+| Hull | Mass | Wind off | Wind on (`earth.windSpeed` 1.5) |
+|---|---|---|---|
+| Cross, 64 rpm | 10 | 4.94 | 2.67 |
+| Cross, 128 rpm | 10 | 9.87 | |
+| Cross, 256 rpm | 10 | 19.74 | |
+| Iron arms, 64 rpm | 18 | 4.17 | 1.85 |
+| Five stone behind the motor, in the intake, 64 rpm | 20 | 4.01 | |
+| Five stone on top, 64 rpm | 20 | 4.04 | |
+| Iron arms and a 5 x 3 x 2 iron block on top, 64 rpm | 138 | 1.20, still gaining | peaked at 0.65, then blown backwards (+0.44 at 30 s) |
+
+- **Most of i041 is our wind.** `earth/WindDrift` moves every ship's horizontal speed 2% of the way to the wind's each tick (`FlightPhysics.WIND_COUPLING`). That is a change of velocity, the same for every mass, while a propeller's push is a force, so the heavier the ship, the more the wind wins. At about the T14's mass, the 138-mass hull peaked at 0.65 blocks a second (the T14 saw 0.7), and then the wind turned it round and carried it the other way.
+- **With no wind, the top speed is in step with rpm.** It is about 0.077 blocks a second per rpm at this height, the same at 64, 128 and 256.
+- **The intake and the face made no difference.** The ship's mass made a little: doubling it cost about 18% of the top speed and doubled the time to reach it.
+- **A heavy ship is slow with the wind off too.** The 138-mass hull was still gaining at 1.2 blocks a second after 30 s. That is probably Earth's drag (0.09 in `dimension_physics/ruined_earth.json`), which holds a heavy ship back more than a light one; that was not checked.
+
+`docs/approved-ideas.md`: i041 keeps its place in "Build it", with these numbers beside it, since the fix is the owner's call. `docs/design/earth.md` gains a line on what the wind does to a heavy ship. `docs/debug-commands.md` lists the bench.
+
+## Propellers: two coasts show Earth's drag grows with mass (i041) (2026-11-14)
+A test-only follow-up to the propeller speed bench (`propeller-bench.md`). `RuinedEarthShipGameTests.aPropellerSpeedBench` gains two last cases, with the wind off and the motor still: the 10-mass cross hull and the 138-mass one (iron arms and a 5 x 3 x 2 iron block on top), each given 5 blocks a second along x (`COAST_SPEED`) and left to slow. Its timeout goes from 9,000 to 11,000 ticks. Nothing in the game changed.
+
+What it measured (speed along x, blocks a second):
+
+| Hull | Mass | Start | 1 s | 10 s | 20 s | 30 s |
+|---|---|---|---|---|---|---|
+| Cross | 10 | 5.00 | 4.57 | 2.03 | 0.83 | 0.34 |
+| Iron arms and block | 138 | 5.00 | 4.57 | 2.03 | 0.83 | 0.34 |
+
+- **Earth's drag is the same for every mass, as a change of speed.** Both hulls lose 9% of their speed each second, exactly `universal_drag` 0.09 in `dimension_physics/ruined_earth.json`, and they went the same 51.81 blocks. So, like our wind, Earth's drag is a force that grows with the ship's mass, while a propeller's push does not.
+- **A still propeller adds no drag of its own.** The light hull, whose propeller is a larger part of it, slowed no faster than the heavy one.
+- **The bench's windless top speeds fit one line.** At 64 rpm, 1/v = 0.155 + 0.0047 x mass (4.94 at mass 10, 4.17 at 18, 4.01 at 20, 1.20 at 138, which the line puts at 1.24). That is what a push that falls off with the ship's speed, to nothing at about 6.4 blocks a second, gives against a drag of 9% a second. With it, the time to reach top speed is about 2.6 s at mass 10 and 9 s at mass 138, close to what was measured. This is a fit to four points, not a reading of Aeronautics' code.
+- **So the second half of i041 is Earth's drag.** With no wind, a heavy ship's top speed falls roughly as 1 / (1 + mass / 33) of the propeller's 6.4 at 64 rpm.
+
+`docs/design/earth.md` and i041 in `docs/approved-ideas.md` gain these numbers; the bench's row in `docs/debug-commands.md` names the coasts.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
