@@ -25,9 +25,14 @@ import net.minecraft.world.item.ItemStack;
  * @param unreadResults what it makes that can't be read (an item's mod gone), as saved: written back, so it comes back with its mod
  *                 (extensibility rule 9), and handed to the Fabricator's unread list with the rest of what it delivers
  * @param unreadPaid what it took that can't be read, as saved: written back, and handed to the Fabricator's unread list on a cancel
+ * @param fromStorage the part of {@code paid} the storage paid (the rest is the body's): a cancel gives these back to the storage and the
+ *                 rest to whoever cancels (the owner's answer of 2026-11-14: each item back to where it came from). Empty for a job saved
+ *                 before this field, which gives everything to whoever cancels, as it always did; never more of an item than {@code paid}
+ *                 holds goes back ({@link JobReturn})
  */
 public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
-                            com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<Tag> unreadResults, List<Tag> unreadPaid) {
+                            com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<Tag> unreadResults, List<Tag> unreadPaid,
+                            List<ItemStack> fromStorage) {
     /** A stack that can't be read (an item from a mod that has gone) is kept as saved, on its own; the job and the rest of it stay. */
     public static final Codec<FabricatorJob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("recipe").forGetter(FabricatorJob::recipe),
@@ -38,14 +43,23 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(FabricatorJob::owner),
             com.voidreclaimer.replicator.DustCost.CODEC.optionalFieldOf("dust", com.voidreclaimer.replicator.DustCost.NONE).forGetter(FabricatorJob::dust),
             Codec.INT.optionalFieldOf("progress", 0).forGetter(FabricatorJob::progress),
-            Codec.INT.optionalFieldOf("total", 1).forGetter(FabricatorJob::total)
-    ).apply(instance, (recipe, results, paid, owner, dust, progress, total) -> new FabricatorJob(recipe, results.read(), paid.read(), owner, dust,
-            progress, total, results.unread(), paid.unread())));
+            Codec.INT.optionalFieldOf("total", 1).forGetter(FabricatorJob::total),
+            // Only metadata about "paid": an entry that can't be read is left out, since the same item is kept as saved in "paid"'s own unread list.
+            ModCodecs.keepingUnread(ItemStack.CODEC, "an item the storage paid a Fabricator job").optionalFieldOf("from_storage", ModCodecs.Kept.none())
+                    .forGetter(job -> new ModCodecs.Kept<>(job.fromStorage, List.of()))
+    ).apply(instance, (recipe, results, paid, owner, dust, progress, total, fromStorage) -> new FabricatorJob(recipe, results.read(), paid.read(), owner, dust,
+            progress, total, results.unread(), paid.unread(), fromStorage.read())));
 
-    /** A job with nothing kept unread: every new one. */
+    /** A job with nothing kept unread, all of it paid by the body: a computer's debug picture, and a job from before the storage paid. */
     public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
                          com.voidreclaimer.replicator.DustCost dust, int progress, int total) {
-        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of());
+        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), List.of());
+    }
+
+    /** A job with nothing kept unread, of which the storage paid {@code fromStorage}: every new one. */
+    public FabricatorJob(ResourceLocation recipe, List<ItemStack> results, List<ItemStack> paid, Optional<UUID> owner,
+                         com.voidreclaimer.replicator.DustCost dust, int progress, int total, List<ItemStack> fromStorage) {
+        this(recipe, results, paid, owner, dust, progress, total, List.of(), List.of(), fromStorage);
     }
 
     public FabricatorJob {
@@ -53,6 +67,7 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
         paid = paid.stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
         unreadResults = unreadResults.stream().map(Tag::copy).toList();
         unreadPaid = unreadPaid.stream().map(Tag::copy).toList();
+        fromStorage = fromStorage.stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
         total = Math.max(1, total);
         progress = Math.max(0, Math.min(total, progress));
     }
@@ -75,9 +90,10 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
         return results.isEmpty() ? unreadPaid : unreadResults;
     }
 
-    /** The same job without what can't be read: what the client is sent, which shows the queue and keeps nothing. */
+    /** The same job without what can't be read, and without who paid what: what the client is sent, which shows the queue and keeps nothing. */
     public FabricatorJob withoutUnread() {
-        return unreadResults.isEmpty() && unreadPaid.isEmpty() ? this : new FabricatorJob(recipe, results, paid, owner, dust, progress, total);
+        return unreadResults.isEmpty() && unreadPaid.isEmpty() && fromStorage.isEmpty()
+                ? this : new FabricatorJob(recipe, results, paid, owner, dust, progress, total);
     }
 
     public boolean isDone() {
@@ -89,6 +105,6 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
     }
 
     FabricatorJob advanced(int speed) {
-        return new FabricatorJob(recipe, results, paid, owner, dust, FabricatorRules.advance(progress, total, speed), total, unreadResults, unreadPaid);
+        return new FabricatorJob(recipe, results, paid, owner, dust, FabricatorRules.advance(progress, total, speed), total, unreadResults, unreadPaid, fromStorage);
     }
 }

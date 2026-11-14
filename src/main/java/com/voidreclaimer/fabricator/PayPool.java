@@ -65,6 +65,21 @@ public final class PayPool {
     }
 
     /**
+     * The part of {@code plan} the storage pays: a copy of each storage stack it takes from, with the amount it takes. A job keeps it
+     * ({@link FabricatorJob#fromStorage}), so a cancel gives these items back to the storage. Ask before {@link #take}, which shrinks the
+     * pool's copies.
+     */
+    public List<ItemStack> storagePart(RecipeInputs.Plan plan) {
+        List<ItemStack> part = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> entry : plan.slots().entrySet()) {
+            if (entry.getKey() < handlers.size() && entry.getValue() > 0 && !stacks.get(entry.getKey()).isEmpty()) {
+                part.add(stacks.get(entry.getKey()).copyWithCount(entry.getValue()));
+            }
+        }
+        return part;
+    }
+
+    /**
      * Pays {@code plan}: takes its items out of the storage first, through the handlers (each checked as a trial before any is taken), and
      * then from the body. False, with nothing taken, when a container will not give what the plan counted on. If a container gives less
      * than its trial said, what was already taken goes back into its container, and what no longer fits goes to {@code spill}.

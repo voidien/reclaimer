@@ -1328,8 +1328,8 @@ public class FabricatorGameTests {
     }
 
     /**
-     * Step 3, storage links: a job is paid from a chest touching the Fabricator after what the body carries, and the body's items go
-     * first. A cancel gives everything back to the body, the storage's too. A chest two blocks away is not reached, and a named item in a
+     * Step 3, storage links: a job is paid from a chest touching the Fabricator before what the body carries. A cancel gives each item back
+     * to where it came from: the storage's planks into the chest, the body's own to the body. A chest two blocks away is not reached, and a named item in a
      * touching chest is never spent (as in a body). {@code queue} checks that JEI's prediction, given the storage, says the same.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -1342,8 +1342,8 @@ public class FabricatorGameTests {
             helper.assertTrue(carried(player, Items.OAK_PLANKS) == 1 && held(chest, Items.OAK_PLANKS) == 1,
                     "the chest's planks should go first, the body keeping its own: the body holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
             helper.assertTrue(fabricator.jobs().get(0).paid().stream().mapToInt(ItemStack::getCount).sum() == 2, "the job holds " + fabricator.jobs().get(0).paid());
-            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 3 && held(chest, Items.OAK_PLANKS) == 1,
-                    "a cancel should give both planks to the body: it holds " + carried(player, Items.OAK_PLANKS) + ", the chest " + held(chest, Items.OAK_PLANKS));
+            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 1 && held(chest, Items.OAK_PLANKS) == 3,
+                    "a cancel should give both planks back to the chest that paid them: the body holds " + carried(player, Items.OAK_PLANKS) + " (want 1), the chest " + held(chest, Items.OAK_PLANKS) + " (want 3)");
             player.getInventory().clearContent();
             level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             var far = chestWith(level, pos.east(2), new ItemStack(Items.OAK_PLANKS, 4));
