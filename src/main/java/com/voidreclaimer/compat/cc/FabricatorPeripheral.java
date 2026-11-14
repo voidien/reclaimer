@@ -28,7 +28,8 @@ import net.minecraft.server.level.ServerLevel;
  * Lua functions of the Fabricator (CC: Tweaked generic peripheral). A job is paid from a body, so only a player queues one; a computer
  * reads the queue and the output, can cancel a job, whose items go into the output, and can ask to be told when a job finishes
  * ({@link #listen}). What it makes leaves through pipes and funnels. A computer queues a job too ({@link #craft}), paid from the storage
- * touching the Fabricator, with no body: so no dust, no milestone and no body energy ({@link com.voidreclaimer.fabricator.StorageCrafting}).
+ * touching the Fabricator, with no body: so its dust comes from the dust sources touching the Fabricator or aboard its ship, and no milestone and no body
+ * energy ({@link com.voidreclaimer.fabricator.StorageCrafting}).
  * It can also give the Fabricator standing orders, which keep a stock in that storage ({@link #setStock}, {@link com.voidreclaimer.fabricator.StockOrders}).
  */
 public final class FabricatorPeripheral implements GenericPeripheral {
@@ -79,8 +80,8 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Cancels job {@code index} (from 1, as {@link #getJobs} lists them) and puts what it took into the output, as a computer has no body
-     * to give it back to. Returns false, with nothing changed, when the items would not all fit, or when the job took dust: only a body holds
-     * dust, so only its owner cancels that job.
+     * to give it back to. Returns false, with nothing changed, when the items would not all fit, or when the job took dust from a body (only
+     * its owner cancels that job); a job paid from dust sources has its dust put back into the first with room for all of it.
      */
     @LuaFunction(mainThread = true)
     public final boolean cancel(FabricatorBlockEntity fabricator, int index) throws LuaException {
@@ -105,7 +106,7 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Queues {@code count} jobs (one when left out) of {@code recipe} (a crafting recipe's id, or one of the Fabricator's own), paid from
-     * the storage touching it. A job costs no body energy, takes no dust and needs no milestone: a recipe that does is refused. Returns
+     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
      * how many it queued, and, when that is fewer than asked for, why it stopped: {@code not_a_recipe}, {@code locked} (a recipe behind a
      * milestone, or a world that limits crafting to known recipes), {@code queue_full}, {@code missing_dust}, {@code missing_items} or
      * {@code refused} (an addon stopped it).
