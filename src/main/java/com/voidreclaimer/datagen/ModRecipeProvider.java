@@ -217,14 +217,14 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "thruster_mk2", ModItems.THRUSTER_MK2.get(), 1, DustCost.of(30, 10, 0, 10), Take.none().motors(1), 60, parts, Milestones.EXPANSION);
         replicator(output, "storage_mk2", ModItems.STORAGE_MK2.get(), 1, DustCost.of(20, 20, 10, 0), Take.none().plates(4), 60, parts, Milestones.EXPANSION);
         replicator(output, "dust_compressor_mk1", ModItems.DUST_COMPRESSOR_MK1.get(), 1, DustCost.of(60, 60, 40, 40), Take.none().motors(1).circuits(1).plates(2), 90, parts, Milestones.EXPANSION);
-        replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), 180, parts, Milestones.STARSHIP);
+        replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), Take.none().cells(1).motors(1).circuits(1).plates(2), 180, parts, Milestones.STARSHIP);
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
-        replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), 90, parts, Milestones.STARSHIP);
-        replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
+        replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), Take.none().circuits(2).cells(1), 90, parts, Milestones.STARSHIP);
+        replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), Take.none().circuits(1), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         replicator(output, "wreck_finder", ModItems.WRECK_FINDER.get(), 1, DustCost.of(20, 20, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
-        replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
+        replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), Take.none().motors(1).superconductors(1), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         replicator(output, "mining_laser", ModItems.MINING_LASER.get(), 1, DustCost.of(50, 40, 30, 40), Take.none().cells(1).circuits(1), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "repair_arm", ModItems.REPAIR_ARM.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().motors(1).circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "storm_scanner", ModItems.STORM_SCANNER.get(), 1, DustCost.of(30, 30, 20, 40), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
@@ -237,7 +237,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Dyson tier 2 opens the Cargo Railgun (the owner's answer of 2026-11-02), and its range grows with the tiers after.
         replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), 150, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
-        replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         output.accept(VoidReclaimer.id("replicator/launcher_coil"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.LAUNCHER_COIL.get())), DustCost.of(120, 80, 20, 60), 120 * 20,
@@ -246,18 +246,18 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.MODULES, Milestones.EXPANSION, Optional.empty(), Optional.empty(), voidAlloy(4)), null);
         replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "deflector", ModItems.DEFLECTOR.get(), 1, DustCost.of(60, 40, 30, 40), Take.none().cells(1), 120, parts, Milestones.EXPANSION);
-        replicator(output, "gyro_stabiliser", ModItems.GYRO_STABILISER.get(), 1, DustCost.of(80, 60, 40, 60), 150, parts, Milestones.STARSHIP);
+        replicator(output, "gyro_stabiliser", ModItems.GYRO_STABILISER.get(), 1, DustCost.of(80, 60, 40, 60), Take.none().motors(2).circuits(1), 150, parts, Milestones.STARSHIP);
         replicator(output, "ion_shielding", ModItems.ION_SHIELDING.get(), 1, DustCost.of(50, 30, 40, 40), Take.none().cells(1), 120, parts, Milestones.EXPANSION);
         replicator(output, "ion_shield_upgrade", ModItems.ION_SHIELD_UPGRADE.get(), 1, DustCost.of(30, 20, 30, 30), Take.none().circuits(1), 90, parts, Milestones.EXPANSION);
-        replicator(output, "toxic_air_filter", ModItems.TOXIC_AIR_FILTER.get(), 1, DustCost.of(40, 30, 30, 20), 90, parts, Milestones.STARSHIP);
+        replicator(output, "toxic_air_filter", ModItems.TOXIC_AIR_FILTER.get(), 1, DustCost.of(40, 30, 30, 20), Take.none().circuits(1).plates(2), 90, parts, Milestones.STARSHIP);
         replicator(output, "filter_cartridge", ModItems.FILTER_CARTRIDGE.get(), 4, DustCost.of(6, 2, 2, 6), 20, parts, Milestones.STARSHIP);
         // A placeholder price (the owner's answer of 2026-11-10): the real one is the owner's to set.
         replicator(output, "mag_boots", ModItems.MAG_BOOTS.get(), 1, DustCost.of(40, 30, 0, 0), 60, parts, Milestones.FIRST_STRUCTURE);
         // A price taken alone (2026-11-11): the owner's to set, as the boots' is.
         replicator(output, "compact_gyro", ModItems.COMPACT_GYRO.get(), 1, DustCost.of(30, 25, 0, 10), 60, parts, Milestones.FIRST_STRUCTURE);
-        replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), 60, parts, Milestones.STARSHIP);
+        replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), Take.none().motors(1).plates(2), 60, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
-        replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), 150, parts, Milestones.STARSHIP);
+        replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), Take.none().plates(8), 150, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk3", ModItems.HULL_PLATING_MK3.get(), 1, DustCost.of(300, 160, 80, 60), 300, parts, TITAN_UNLOCK);
         replicator(output, "afterburner", ModItems.AFTERBURNER.get(), 1, DustCost.of(50, 30, 20, 30), Take.none().motors(1).plates(2), 90, parts, Milestones.EXPANSION);
 
@@ -309,7 +309,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "ship_dorsal_spine", ModItems.SHIP_DORSAL_SPINE.get(), 1, DustCost.of(28, 22, 12, 18), 60, parts, starship);
         replicator(output, "ship_ventral_fin", ModItems.SHIP_VENTRAL_FIN.get(), 1, DustCost.of(16, 12, 8, 10), 45, parts, starship);
         // Core Mk III opens the Ship's tier 3 sections, Mk IV the Titan's tier 4.
-        replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), 180, parts, starship);
+        replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), Take.none().superconductors(1).circuits(1).plates(2), 180, parts, starship);
         alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
         replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), 120, parts, Milestones.EXPANSION);

@@ -4,9 +4,17 @@
   "cost": {
     "void_reclaimer:carbon": 20.0,
     "void_reclaimer:ice": 30.0,
-    "void_reclaimer:metallic": 120.0,
+    "void_reclaimer:metallic": 104.0,
     "void_reclaimer:silicate": 60.0
   },
+  "inputs": [
+    {
+      "count": 8,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:starship",
   "result": {
     "count": 1,

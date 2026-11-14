@@ -170,6 +170,10 @@ public final class StarshipGameTests {
                         recipe + " unlocked too early");
             }
             Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.STARSHIP));
+            // Core Mk III takes a superconductor, a circuit and 2 plates (components, step 4b).
+            give(player, com.voidreclaimer.registry.ModMaterials.SUPERCONDUCTOR.get());
+            give(player, com.voidreclaimer.registry.ModMaterials.CIRCUIT.get());
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.PLATE.get(), 2));
             helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/core_mk3")) == ReplicatorLogic.QueueResult.QUEUED, "Core Mk III still locked");
             helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/titan_saucer")) == ReplicatorLogic.QueueResult.LOCKED,
                     "the Starship milestone must not open the Titan");
