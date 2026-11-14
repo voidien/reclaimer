@@ -1,0 +1,130 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHoleGravity;
+import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.flight.FlightInput;
+import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.registry.ModAttachments;
+import java.util.Locale;
+import javax.annotation.Nullable;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A black hole pulls a body's flight (black holes Phase 2, {@link BlackHoleGravity}), and the dampener does not hold it against the pull
+ * (the owner's answer of 2026-11-13): only thrust stronger than the pull gets a body out.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BlackHoleBodyGameTests {
+    private BlackHoleBodyGameTests() {}
+
+    private static final FlightInput FORWARD = FlightInput.of(true, false, false, false, false, false);
+
+    /**
+     * Through a real body by the black hole nearest spawn: idle, it is pulled GM over the distance squared toward the middle each tick,
+     * and ten ticks pull it ten times as fast, with the dampener on; thrusting away it gets out where the pull is a quarter of its thrust
+     * and is pulled in where the pull is twice; and its G-force meter counts the pull as gravity, so a body falling in feels none of it.
+     * The pull test's batch, so the mass test never changes the black hole under it. A way out free of dust, whose drag would slow it.
+     */
+    @GameTest(template = "empty", batch = "black_hole_pull")
+    public static void aBlackHolePullsABodyPastTheDampener(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        Vec3 centre = hole.centre();
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, centre.x, centre.y, centre.z + 10 * hole.edge());
+        try {
+            player.setData(ModAttachments.ENERGY, new EnergyData(50f, player.getData(ModAttachments.ENERGY).capacity(), false));
+            FlightStats stats = FlightStats.of(player);
+            double accel = stats.acceleration();
+            // GM in blocks cubed a tick squared.
+            double gm = hole.strength() / (FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
+            double out = 10 * hole.edge();
+            double escapes = Math.sqrt(gm / (accel / 4));
+            double trapped = Math.sqrt(gm / (accel * 2));
+            helper.assertTrue(trapped > hole.edge() && escapes < hole.reach(), "the body's thrust puts the test's places off the pull: "
+                    + trapped + " and " + escapes + " blocks for an edge of " + hole.edge());
+            Vec3 away = clearWay(space, centre, out, escapes, trapped);
+            helper.assertTrue(away != null, "no way out of the black hole free of dust");
+            player.setYRot((float) Math.toDegrees(Math.atan2(-away.x, away.z)));
+            player.setXRot(0f);
+
+            place(player, centre.add(away.scale(out)));
+            double expected = gm / (out * out);
+            Vec3 one = ThrusterFlight.step(player, Vec3.ZERO, FlightInput.NONE);
+            Vec3 ten = Vec3.ZERO;
+            for (int i = 0; i < 10; i++) {
+                ten = ThrusterFlight.step(player, ten, FlightInput.NONE);
+            }
+            String seen = String.format(Locale.ROOT, "%.1f blocks out from a %s of edge %.1f: one tick %.5f in, %.5f across; ten ticks %.5f in;"
+                    + " expected %.5f a tick", out, hole.kindId(), hole.edge(), -one.dot(away), across(one, away), -ten.dot(away), expected);
+            VoidReclaimer.LOGGER.info("BLACK HOLE body: {}", seen);
+            helper.assertTrue(Math.abs(-one.dot(away) - expected) < 0.01 * expected && across(one, away) < 0.01 * expected,
+                    "an idle body wasn't pulled toward the middle: " + seen);
+            helper.assertTrue(Math.abs(-ten.dot(away) - 10 * expected) < 0.1 * expected && across(ten, away) < 0.1 * expected,
+                    "the dampener held a body against the pull: " + seen);
+
+            Vec3 felt = GForceMeter.pull(player);
+            Vec3 pull = BlackHoleGravity.perTick(player);
+            helper.assertTrue(pull.length() > 0.99 * expected && felt.subtract(pull).length() < 1.0e-9,
+                    "the G-force meter doesn't count the pull as gravity: it read " + felt + " for a pull of " + pull);
+
+            place(player, centre.add(away.scale(escapes)));
+            Vec3 free = ThrusterFlight.step(player, Vec3.ZERO, FORWARD);
+            for (int i = 1; i < 10; i++) {
+                free = ThrusterFlight.step(player, free, FORWARD);
+            }
+            helper.assertTrue(Math.abs(free.dot(away) - 10 * (accel - accel / 4)) < 0.02 * 10 * accel,
+                    "thrust four times the pull didn't get the body out: " + free + " at " + escapes + " blocks");
+
+            place(player, centre.add(away.scale(trapped)));
+            Vec3 lost = ThrusterFlight.step(player, Vec3.ZERO, FORWARD);
+            for (int i = 1; i < 10; i++) {
+                lost = ThrusterFlight.step(player, lost, FORWARD);
+            }
+            helper.assertTrue(Math.abs(lost.dot(away) + 10 * (2 * accel - accel)) < 0.02 * 10 * accel,
+                    "a pull twice the thrust didn't pull the body in: " + lost + " at " + trapped + " blocks");
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
+    /** A way out of the black hole along which the places at these distances are all free of dust, or null. */
+    @Nullable
+    private static Vec3 clearWay(ServerLevel space, Vec3 centre, double... distances) {
+        DustField field = DustField.of(space);
+        Vec3[] ways = {new Vec3(0, 0, 1), new Vec3(0, 0, -1), new Vec3(1, 0, 0), new Vec3(-1, 0, 0)};
+        for (Vec3 way : ways) {
+            boolean clear = true;
+            for (double distance : distances) {
+                clear &= field == null || field.sample(centre.add(way.scale(distance))).density() <= 0.0;
+            }
+            if (clear) {
+                return way;
+            }
+        }
+        return null;
+    }
+
+    /** Puts the middle of {@code player}'s box at {@code at}, where the pull is read. */
+    private static void place(ServerPlayer player, Vec3 at) {
+        player.setPos(at.x, at.y - player.getBbHeight() / 2.0, at.z);
+    }
+
+    private static double across(Vec3 velocity, Vec3 way) {
+        return velocity.subtract(way.scale(velocity.dot(way))).length();
+    }
+}

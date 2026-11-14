@@ -80,8 +80,22 @@ public final class FlightPhysics {
      */
     public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
                             double weight, Vec3 down, Vec3 wind, double side) {
+        return step(velocity, thrust, powered, dampener, stats, drag, weight, down, wind, side, Vec3.ZERO);
+    }
+
+    /**
+     * The same, under a black hole's {@code pull}: the change in speed it makes this tick, blocks a tick, which the dampener does not
+     * hold against (the owner's answer of 2026-11-13). The dampener brakes everything but the body's speed toward where the pull pulls
+     * ({@link #fall}), so an idle body falls in faster and faster and only thrust gets it out: where the pull beats the thrust there is
+     * no way back. Speed off that line, and speed away from the hole, it brakes as anywhere. The top speed caps the fall too, as it does
+     * a fall on Earth.
+     */
+    public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
+                            double weight, Vec3 down, Vec3 wind, double side, Vec3 pull) {
         double startSpeed = velocity.length();
         double support = weightSupport(stats, weight, dampener, powered);
+        Vec3 fall = fall(velocity, pull);
+        velocity = velocity.subtract(fall);
         if (powered) {
             if (thrust.lengthSqr() > 1.0E-6) {
                 Vec3 heading = thrust.normalize();
@@ -96,6 +110,7 @@ public final class FlightPhysics {
                 velocity = brake(velocity, stats.brakeDeceleration());
             }
         }
+        velocity = velocity.add(fall).add(pull);
         if (weight > 0.0) {
             velocity = velocity.add(down.scale(weight - support));
         }
@@ -113,6 +128,17 @@ public final class FlightPhysics {
             }
         }
         return capSpeed(velocity, stats.maxSpeed());
+    }
+
+    /** The part of {@code velocity} along {@code pull}'s way, toward where it pulls: none for a body going away, or with no pull. */
+    public static Vec3 fall(Vec3 velocity, Vec3 pull) {
+        double size = pull.length();
+        if (size == 0.0) {
+            return Vec3.ZERO;
+        }
+        Vec3 way = pull.scale(1.0 / size);
+        double along = velocity.dot(way);
+        return along > 0.0 ? way.scale(along) : Vec3.ZERO;
     }
 
     /** The change of velocity the wind makes this tick: a fraction of the horizontal difference between the air and the body. */
