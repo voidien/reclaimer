@@ -38,8 +38,8 @@ import org.joml.Vector3dc;
  * and shields what lies behind it (the owner's answer of 2026-11-14). Each breaks as a crash breaks one, dropping what it holds and drops; what a crash never breaks
  * ({@code #void_reclaimer:crash_proof}, such as a constraint's blocks) or nothing can break stays, and an addon can keep any block
  * ({@link ShipTornByBlackHoleEvent}). Looked at every {@link #EVERY} server ticks at the end of the tick, outside any physics step
- * ({@code ship/motion/CLAUDE.md}), after the edge has taken what crossed it ({@link BlackHoleShips}, which runs first). Only vessels:
- * the world's own blocks and the bodies in the band are left alone.
+ * ({@code ship/motion/CLAUDE.md}), after the edge has taken what crossed it ({@link BlackHoleShips}, which runs first). Only vessels
+ * here: the world's own blocks are left alone, and the bodies in the band wear instead ({@link BlackHoleBodyTides}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BlackHoleTides {
