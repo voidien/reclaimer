@@ -1013,7 +1013,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.locked", "You haven't learned that recipe yet.");
         add("message.void_reclaimer.fabricator.queue_full", "The Fabricator's queue is full.");
         add("message.void_reclaimer.fabricator.low_power", "Not enough energy to fabricate.");
-        add("message.void_reclaimer.fabricator.missing_items", "You don't carry what that takes.");
+        add("message.void_reclaimer.fabricator.missing_items", "You haven't what that takes.");
         add("message.void_reclaimer.fabricator.missing_dust", "You haven't the dust that takes.");
         add("message.void_reclaimer.fabricator.refused", "Something stopped that job.");
         add("message.void_reclaimer.fabricator.locked_until", "That opens at %s.");
@@ -1050,9 +1050,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.no_recipes", "No crafting recipes");
         add("screen.void_reclaimer.fabricator.no_match", "Nothing matches");
         add("screen.void_reclaimer.fabricator.makes", "%s x%s");
-        add("screen.void_reclaimer.fabricator.takes", "%s x %s (you carry %s)");
+        add("screen.void_reclaimer.fabricator.takes", "%s x %s (you have %s)");
         add("screen.void_reclaimer.fabricator.click", "Click to make one, shift-click to fill the queue");
-        add("screen.void_reclaimer.fabricator.missing", "You don't carry what this takes");
+        add("screen.void_reclaimer.fabricator.missing", "You haven't what this takes");
         add("screen.void_reclaimer.fabricator.cancel", "%s: click to cancel");
         add("screen.void_reclaimer.fabricator.queue", "Queue %s/%s");
         add("screen.void_reclaimer.fabricator.output", "Output");
@@ -1968,7 +1968,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wired_hull_plate", "Four hull plates with a wire in them. Forge Energy put into one from any side runs on through the plates it touches and into any lamp, Relay or battery that touches them, so one cable lights a whole hull. It carries power and never drains a machine.");
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a vessel, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
-        add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
+        add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");

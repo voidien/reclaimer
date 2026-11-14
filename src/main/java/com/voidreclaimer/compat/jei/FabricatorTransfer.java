@@ -81,9 +81,9 @@ final class FabricatorTransfer<R extends RecipeHolder<?>> implements IRecipeTran
         if (!(player.level().getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator)) {
             return helper.createInternalError();
         }
-        FabricatorRules.Result result = Fabricator.predict(player, holder -> known(player, holder), fabricator.jobs().size(), recipe.id());
+        FabricatorRules.Result result = Fabricator.predict(player, holder -> known(player, holder), fabricator.jobs().size(), recipe.id(), menu.storage());
         if (result != FabricatorRules.Result.QUEUED) {
-            return refusal(result, recipe, slots, player);
+            return refusal(result, recipe, slots, player, menu);
         }
         if (doTransfer) {
             int count = maxTransfer ? Config.FABRICATOR_QUEUE.get() : 1;
@@ -98,7 +98,7 @@ final class FabricatorTransfer<R extends RecipeHolder<?>> implements IRecipeTran
     }
 
     /** Why "+" is grey: the line the server would put on the action bar, and for missing items the slots the body is short of. */
-    private IRecipeTransferError refusal(FabricatorRules.Result result, R recipe, IRecipeSlotsView slots, Player player) {
+    private IRecipeTransferError refusal(FabricatorRules.Result result, R recipe, IRecipeSlotsView slots, Player player, FabricatorMenu menu) {
         if (result == FabricatorRules.Result.LOCKED && recipe.value() instanceof FabricatingRecipe own && own.milestone().isPresent()) {
             return helper.createUserErrorWithTooltip(Component.translatable("message.void_reclaimer.fabricator.locked_until",
                     com.voidreclaimer.replicator.Milestones.title(player.registryAccess(), own.milestone().get())));
@@ -107,7 +107,7 @@ final class FabricatorTransfer<R extends RecipeHolder<?>> implements IRecipeTran
         if (result != FabricatorRules.Result.MISSING_ITEMS) {
             return helper.createUserErrorWithTooltip(line);
         }
-        List<ItemStack> inventory = Fabricator.slots(player.getInventory());
+        List<ItemStack> inventory = Fabricator.slots(player.getInventory(), menu.storage());
         List<Fabricator.Need> needs = recipe.value() instanceof FabricatingRecipe own ? Fabricator.ownNeeds(inventory, own)
                 : recipe.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, crafting) : List.of();
         List<IRecipeSlotView> missing = slots.getSlotViews(RecipeIngredientRole.INPUT).stream()

@@ -1296,4 +1296,73 @@ public class FabricatorGameTests {
             done(helper, level, pos, player);
         });
     }
+
+    /**
+     * What the screen is told of the storage ({@code StorageLinks.compact}): stacks of one item and its data merge and split at the item's
+     * stack size, a slot over that size counts as one stack (as a job's plan counts it), data keeps stacks apart, and what a job would never
+     * take (named, damaged) is left out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theStorageTheScreenIsToldOfIsCompacted(GameTestHelper helper) {
+        ItemStack model = new ItemStack(Items.OAK_PLANKS, 5);
+        model.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(7));
+        ItemStack named = new ItemStack(Items.OAK_PLANKS, 9);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Keepsake"));
+        ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamageValue(5);
+        List<ItemStack> slots = List.of(new ItemStack(Items.OAK_PLANKS, 40), new ItemStack(Items.IRON_PICKAXE), named, model, ItemStack.EMPTY, worn,
+                new ItemStack(Items.OAK_PLANKS, 1000), new ItemStack(Items.IRON_PICKAXE));
+        List<ItemStack> told = com.voidreclaimer.fabricator.StorageLinks.compact(slots);
+        List<String> seen = told.stream().map(stack -> stack.getItem() + " x" + stack.getCount() + (stack.has(DataComponents.CUSTOM_MODEL_DATA) ? " model" : "")).toList();
+        helper.assertTrue(seen.equals(List.of("minecraft:oak_planks x64", "minecraft:oak_planks x40", "minecraft:iron_pickaxe x1", "minecraft:iron_pickaxe x1",
+                "minecraft:oak_planks x5 model")), "the compacted storage: " + seen);
+        helper.assertTrue(com.voidreclaimer.fabricator.StorageLinks.compact(List.of()).isEmpty(), "an empty storage is not empty");
+        helper.succeed();
+    }
+
+    /**
+     * The screen counts the storage as the server does: a player with a Fabricator's screen open is told what the touching chest holds
+     * at once, again only when it changes and no oftener than once a second, and the stacks it is told of, laid after the body's slots,
+     * afford what {@code queue} then makes. A payload acts only on the open menu of that block, and survives the wire.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theScreenIsToldWhatTheStorageHolds(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(272_900, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var chest = chestWith(level, pos.east(), new ItemStack(Items.OAK_PLANKS, 3));
+            var stick = Fabricator.recipe(level, vanilla("stick")).value();
+            var menu = new com.voidreclaimer.fabricator.FabricatorMenu(99, player.getInventory(), fabricator);
+            List<ItemStack> first = menu.storageUpdate();
+            helper.assertTrue(first != null && first.size() == 1 && first.get(0).is(Items.OAK_PLANKS) && first.get(0).getCount() == 3, "the first look: " + first);
+            helper.assertTrue(Fabricator.affordable(Fabricator.contents(Fabricator.slots(player.getInventory(), first)), stick)
+                            && !Fabricator.affordable(Fabricator.contents(Fabricator.slots(player.getInventory())), stick),
+                    "the stacks told of should afford the sticks the empty body can't");
+            helper.assertTrue(menu.storageUpdate() == null, "told again at once, with nothing changed");
+            chest.setItem(1, new ItemStack(Items.OAK_PLANKS, 2));
+            for (int tick = 2; tick < com.voidreclaimer.fabricator.FabricatorMenu.STORAGE_TICKS; tick++) {
+                helper.assertTrue(menu.storageUpdate() == null, "told of a change " + tick + " ticks after, before a second had passed");
+            }
+            List<ItemStack> second = menu.storageUpdate();
+            helper.assertTrue(second != null && second.size() == 1 && second.get(0).getCount() == 5, "the change, after a second: " + second);
+            for (int tick = 0; tick < com.voidreclaimer.fabricator.FabricatorMenu.STORAGE_TICKS; tick++) {
+                helper.assertTrue(menu.storageUpdate() == null, "told again with nothing changed, at tick " + tick);
+            }
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the queue disagrees with the screen's count");
+            player.openMenu(fabricator);
+            var open = (com.voidreclaimer.fabricator.FabricatorMenu) player.containerMenu;
+            open.broadcastChanges();
+            helper.assertTrue(!new com.voidreclaimer.network.FabricatorStoragePayload(pos.east(), second).apply(player) && open.storage().isEmpty(),
+                    "a payload for another block reached the open menu");
+            var payload = new com.voidreclaimer.network.FabricatorStoragePayload(pos, second);
+            var wire = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+            com.voidreclaimer.network.FabricatorStoragePayload.STREAM_CODEC.encode(wire, payload);
+            var read = com.voidreclaimer.network.FabricatorStoragePayload.STREAM_CODEC.decode(wire);
+            helper.assertTrue(read.pos().equals(pos) && ItemStack.listMatches(read.stacks(), second), "the payload changed on the wire: " + read);
+            helper.assertTrue(read.apply(player) && ItemStack.listMatches(open.storage(), second), "the open menu was not given the storage: " + open.storage());
+            player.closeContainer();
+            helper.assertTrue(!payload.apply(player), "a payload reached a player with no Fabricator screen open");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            done(helper, level, pos, player);
+        });
+    }
 }

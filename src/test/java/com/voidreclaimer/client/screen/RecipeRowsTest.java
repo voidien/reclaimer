@@ -53,11 +53,11 @@ class RecipeRowsTest {
 
     @Test
     void aFabricatorRowSaysItsTooltipThenWhetherItCanBeMadeThenWhereItIs() {
-        List<Component> lines = List.of(Component.literal("Iron Pickaxe"), Component.literal("3 x Iron Ingot (you carry 1)"),
+        List<Component> lines = List.of(Component.literal("Iron Pickaxe"), Component.literal("3 x Iron Ingot (you have 1)"),
                 Component.literal("Each job: 40 energy, 2 s"));
-        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. You don't carry what this takes. Recipe 4 of 30",
+        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you have 1), Each job: 40 energy, 2 s. You haven't what this takes. Recipe 4 of 30",
                 english(RecipeRows.fabricator(3, 30, lines, false)));
-        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. Recipe 1 of 30",
+        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you have 1), Each job: 40 energy, 2 s. Recipe 1 of 30",
                 english(RecipeRows.fabricator(0, 30, lines, true)));
     }
 
