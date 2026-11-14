@@ -133,6 +133,30 @@ public final class BlackHoles {
         return spot == null ? null : of(level, spot);
     }
 
+    /**
+     * Writes a row for {@code hole} as it is now, unless the level has one already: a black hole a body has come within reach of keeps
+     * its kind from then on, whatever a pack later does to the kinds' weights (the owner's answer of 2026-11-13).
+     */
+    public static void remember(ServerLevel level, Hole hole) {
+        Data data = data(level);
+        if (data.rows.putIfAbsent(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), hole.mass())) == null) {
+            data.setDirty();
+        }
+    }
+
+    /** Whether the level keeps a row for the black hole at {@code spot}. */
+    public static boolean known(ServerLevel level, BlackHoleField.Spot spot) {
+        return data(level).rows.containsKey(spot.key());
+    }
+
+    /** Drops the row for the black hole at {@code spot}, so it is the seed's again: for tests, which must leave the level as they found it. */
+    public static void forget(ServerLevel level, BlackHoleField.Spot spot) {
+        Data data = data(level);
+        if (data.rows.remove(spot.key()) != null) {
+            data.setDirty();
+        }
+    }
+
     /** Sets a black hole's mass, against its kind's; the row keeps its kind from then on. */
     public static void setMass(ServerLevel level, Hole hole, double mass) {
         Data data = data(level);

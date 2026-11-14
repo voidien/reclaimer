@@ -38,4 +38,33 @@ public final class BlackHoleWatchGameTests {
         helper.assertTrue(!BlackHoleWatch.near(overworld, centre).near(), "told of a black hole in the overworld");
         helper.succeed();
     }
+
+    /**
+     * A black hole a body comes within reach of gets a row, so it keeps the kind it is then (the owner's answer of 2026-11-13); one only
+     * warned of gets none, and a row already there is kept as it is. A black hole five regions east of spawn, which no other test uses.
+     */
+    @GameTest(template = "empty")
+    public static void aBlackHoleABodyReachesIsRemembered(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Vec3 east = new Vec3(Config.SPAWN_X.get() + 5.0 * Config.BLACK_HOLE_REGION.get(), Config.SPAWN_Y.get(), Config.SPAWN_Z.get());
+        BlackHoles.Hole hole = BlackHoles.nearest(space, east, 1);
+        helper.assertTrue(hole != null, "no black hole five regions east of spawn");
+        BlackHoles.forget(space, hole.spot());
+        try {
+            Vec3 centre = hole.centre();
+            helper.assertTrue(BlackHoleWatch.watch(space, centre.add(1.2 * hole.reach(), 0, 0)).near() && !BlackHoles.known(space, hole.spot()),
+                    "a black hole a body was only warned of got a row");
+            BlackHoleWatch.watch(space, centre.add(0, 0, 0.9 * hole.reach()));
+            BlackHoles.Hole kept = BlackHoles.of(space, hole.spot());
+            helper.assertTrue(BlackHoles.known(space, hole.spot()) && kept != null && kept.kindId().equals(hole.kindId()) && kept.mass() == 1.0,
+                    "a black hole a body came within reach of has no row of its kind: " + kept);
+            BlackHoles.setMass(space, hole, 1.4);
+            BlackHoleWatch.watch(space, centre.add(0, 0, 0.9 * hole.reach()));
+            BlackHoles.Hole again = BlackHoles.of(space, hole.spot());
+            helper.assertTrue(again != null && again.mass() == 1.4, "coming within reach again wrote over the row: " + again);
+        } finally {
+            BlackHoles.forget(space, hole.spot());
+        }
+        helper.succeed();
+    }
 }
