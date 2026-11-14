@@ -59,6 +59,9 @@ public final class ModKeyMappings {
     /** Sends a Relic Scanner's ping, which costs a lot of energy, so it is never automatic. */
     public static final KeyMapping RELIC_SCAN = new KeyMapping("key.void_reclaimer.relic_scan",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+    /** Hides or shows the found black holes' HUD marks (black holes Phase 3). Unbound: most players never need it. */
+    public static final KeyMapping TOGGLE_BLACK_HOLE_MARKS = new KeyMapping("key.void_reclaimer.toggle_black_hole_marks",
+            KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
 
     /**
      * Hold to open the module wheel. The key under Esc (grave accent): it was Left Alt until 2026-11-13, but the wheel's screen stopped
@@ -149,6 +152,7 @@ public final class ModKeyMappings {
         event.register(SIGNAL_MAP);
         event.register(PROSPECTOR_ORE);
         event.register(RELIC_SCAN);
+        event.register(TOGGLE_BLACK_HOLE_MARKS);
         event.register(UNLINK);
         event.register(OPEN_UPLINK);
         event.register(SEPARATE);

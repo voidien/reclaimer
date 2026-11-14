@@ -89,11 +89,13 @@ public final class StorageCrafting {
         if (paidDust == null) {
             return FabricatorRules.Result.MISSING_DUST;
         }
+        // What the storage pays, noted before the pool is taken from: a cancel gives each item back to where it came from.
+        List<ItemStack> fromStorage = pool.storagePart(plan);
         if (!pool.take(plan, Fabricator.spillAt(level, fabricator))) {
             DustPay.unpay(sources, paidDust);
             return FabricatorRules.Result.MISSING_ITEMS;
         }
-        fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks));
+        fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks, fromStorage));
         return FabricatorRules.Result.QUEUED;
     }
 

@@ -299,10 +299,39 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     }
 
     /**
-     * Cancels job {@code index} and puts what it took into the output, for a computer, which has no body to give it back to. Refused, with
-     * nothing changed, when it would not all fit, or when the job took dust from a body (only that body holds it). A job a computer's or
-     * a standing order's dust was paid for, from the sources touching the Fabricator or aboard its ship, has its dust put back into
-     * the first of them with room for all of it, and is refused when none has.
+     * What a cancel of {@code job} leaves for whoever cancels. What the storage paid goes back into the storage touching the Fabricator
+     * or aboard its ship, as far as it has room now ({@link JobReturn}: each item back to where it came from, the owner's answer of
+     * 2026-11-14). What is returned is the body's own items and what the storage could not take.
+     */
+    List<ItemStack> giveBack(FabricatorJob job) {
+        JobReturn.Split split = JobReturn.split(job.paid(), job.fromStorage());
+        List<ItemStack> left = new ArrayList<>(split.body());
+        if (split.storage().isEmpty()) {
+            return left;
+        }
+        List<net.neoforged.neoforge.items.IItemHandler> storage = level == null ? List.of() : StorageLinks.around(level, worldPosition);
+        for (ItemStack stack : split.storage()) {
+            ItemStack back = stack.copy();
+            for (net.neoforged.neoforge.items.IItemHandler handler : storage) {
+                if (back.isEmpty()) {
+                    break;
+                }
+                back = ItemHandlerHelper.insertItemStacked(handler, back, false);
+            }
+            if (!back.isEmpty()) {
+                left.add(back);
+            }
+        }
+        return left;
+    }
+
+    /**
+     * Cancels job {@code index} for a computer, which has no body to give the items back to: what the storage paid goes back into the
+     * storage as far as it has room, and the rest into the output. Refused, with nothing changed, unless the output could hold all of
+     * what the job took (whatever the storage then has no room for must go there, and a storage can't be asked in advance how two stacks
+     * will share its last slot), or when the job took dust from a body (only that body holds it). A job a computer's or a standing
+     * order's dust was paid for, from the sources touching the Fabricator or aboard its ship, has its dust put back into the first of
+     * them with room for all of it, and is refused when none has.
      */
     public boolean cancelIntoOutput(int index) {
         if (index < 0 || index >= jobs.size() || !fits(jobs.get(index).paid())) {
@@ -315,8 +344,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             }
         }
         FabricatorJob job = remove(index);
-        for (ItemStack paid : job.paid()) {
-            ItemHandlerHelper.insertItemStacked(output, paid.copy(), false);
+        for (ItemStack rest : giveBack(job)) {
+            ItemStack over = ItemHandlerHelper.insertItemStacked(output, rest, false);
+            if (!over.isEmpty() && level != null) {
+                // The output could hold everything the job took, so this is only a handler that changed under us: never lost.
+                Fabricator.spillAt(level, this).accept(over);
+            }
         }
         keepUnread(job.unreadPaid());
         return true;

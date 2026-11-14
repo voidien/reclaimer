@@ -228,8 +228,11 @@ public final class BlackHoleLook {
         out.addVertex(pose, c.x + offset.x, c.y + offset.y, c.z + offset.z).setColor(colour[0], colour[1], colour[2], Mth.clamp(alpha, 0f, 1f));
     }
 
-    /** Light that adds up, as glowing gas does: vanilla's own states (its lightning's blend), no texture, both faces, drawn over the world by depth. */
-    private static final class Glow extends RenderType {
+    /**
+     * Light that adds up, as glowing gas does: vanilla's own states (its lightning's blend), no texture, both faces, drawn over the world
+     * by depth. The far disc and ring ({@link BlackHoleFar}) draw with it too.
+     */
+    static final class Glow extends RenderType {
         static final RenderType TYPE = create("void_reclaimer_black_hole_glow", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
                 com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, 1536, false, true, CompositeState.builder()
                         .setShaderState(POSITION_COLOR_SHADER)

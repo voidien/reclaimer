@@ -744,6 +744,8 @@ public final class ModCommands {
                                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "range")))))
                                 .then(Commands.literal("goto")
                                         .executes(ctx -> com.voidreclaimer.debug.BlackHoleDebug.go(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("find").executes(ctx -> com.voidreclaimer.debug.BlackHoleDebug.find(ctx.getSource())))
+                                .then(Commands.literal("forget").executes(ctx -> com.voidreclaimer.debug.BlackHoleDebug.forget(ctx.getSource())))
                                 .then(Commands.literal("mass")
                                         .then(Commands.argument("mass", DoubleArgumentType.doubleArg(0.1, 10.0))
                                                 .executes(ctx -> com.voidreclaimer.debug.BlackHoleDebug.mass(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "mass"))))))
