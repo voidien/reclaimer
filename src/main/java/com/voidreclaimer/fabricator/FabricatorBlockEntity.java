@@ -687,29 +687,34 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             tag.put(STOCK, savedOrders());
         }
         if (!unreadOutput.isEmpty()) {
-            ListTag kept = new ListTag();
-            unreadOutput.forEach(item -> kept.add(item.copy()));
-            tag.put(UNREAD_OUTPUT, kept);
+            // What a job took and could not be read may be of any kind, like the rest kept unread: written as the lists above are.
+            tag.put(UNREAD_OUTPUT, ModCodecs.listOf(unreadOutput.stream().map(Tag::copy).toList()));
         }
     }
 
-    /** The standing orders as saved, with what can't be read after the rest. */
-    private ListTag savedOrders() {
-        ListTag saved = new ListTag();
+    /**
+     * The standing orders as saved, with what can't be read after the rest. What can't be read may be of any kind, not only a compound
+     * (a string where an order was), which a plain list can't hold beside the orders: {@link ModCodecs#listOf} writes it.
+     */
+    private Tag savedOrders() {
+        List<Tag> saved = new ArrayList<>();
         for (StockOrder order : orders) {
             StockOrder.CODEC.encodeStart(NbtOps.INSTANCE, order)
                     .resultOrPartial(error -> LOGGER.error("A Fabricator stock order at {} can't be saved and is lost: {}", worldPosition, error))
                     .ifPresent(saved::add);
         }
         unreadOrders.forEach(order -> saved.add(order.copy()));
-        return saved;
+        return ModCodecs.listOf(saved);
     }
 
-    /** The queue as saved, with what can't be read after the rest; for the client ({@code shown}), the jobs alone, without it. */
-    private ListTag savedJobs(HolderLookup.Provider registries, boolean shown) {
+    /**
+     * The queue as saved, with what can't be read after the rest (written as {@link #savedOrders} is); for the client ({@code shown}),
+     * the jobs alone, without it.
+     */
+    private Tag savedJobs(HolderLookup.Provider registries, boolean shown) {
         // Each job on its own: one that can't be written is lost alone, and said, not the whole queue in silence.
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        ListTag saved = new ListTag();
+        List<Tag> saved = new ArrayList<>();
         for (FabricatorJob job : jobs) {
             FabricatorJob.CODEC.encodeStart(ops, shown ? job.withoutUnread() : job)
                     .resultOrPartial(error -> LOGGER.error("A Fabricator job at {} can't be saved and is lost: {}", worldPosition, error))
@@ -718,7 +723,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (!shown) {
             unreadJobs.forEach(job -> saved.add(job.copy()));
         }
-        return saved;
+        return ModCodecs.listOf(saved);
     }
 
     @Override
@@ -727,11 +732,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         output.deserializeNBT(registries, tag.getCompound(OUTPUT));
         unreadOutput.clear();
         unreadOutput.addAll(unreadableInOutput(tag.getCompound(OUTPUT), registries));
-        ListTag kept = tag.getList(UNREAD_OUTPUT, Tag.TAG_COMPOUND);
-        for (int i = 0; i < kept.size(); i++) {
-            // Kept as saved here; the server's next tick puts what can be read again into the output (bringBackReadable).
-            unreadOutput.add(kept.getCompound(i).copy());
-        }
+        // Kept as saved here, of whatever kind; the server's next tick puts what can be read again into the output (bringBackReadable).
+        unreadOutput.addAll(ModCodecs.entriesOf(tag.get(UNREAD_OUTPUT)));
         unreadRoom = true;
         unreadSeen = Math.max(0, tag.getInt(UNREAD_HELD));
         stored = Math.max(0, tag.getInt(ENERGY));
