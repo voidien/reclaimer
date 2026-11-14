@@ -489,6 +489,9 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - `n1114b-module-room`: every fresh module is as much G-force room as a section with no resistance (half its share of the health under plating), so cheap modules such as Running Lights soak G-force up like armour and a Ship's buffer about doubles. Default: as built. Other way: weight a module's room by its mass or its recipe against its section's, or cap a socket's modules at a share of the section's room. `crash.wearsFirst` is off by default, so crashes are unchanged either way.
 - **(a) What is pulled:** items, XP, falling blocks and storm rocks. Mobs, helper drones, parked shells and wrecks are not, so a parked shell or a wreck never drifts into a black hole on its own. Default: as built. Alternative: mobs too, or parked shells and wrecks too (a shell parked in reach would then be lost unless moved).
 - **(b) A thing on a vessel's deck is not pulled on its own:** it falls with its vessel. Default: as built. Alternative: none (it is the same pull, so it only matters for a vessel an anchor holds still: then a loose item on its deck would slide toward the hole).
+- **Which Dyson parts take which kind (taken alone, `n1114l-reprice-dyson-which`):** a Mk III core is two cells and two boards; the railgun and its catcher are motors, a cell and plates. No superconductor. Reversible: change the `Take` on a line of `ModRecipeProvider` and run `runData`.
+- **Which machines (taken alone, `n1114k-reprice-machines-which`):** the four above, by what each is: a pad and a controller are circuit boards, a Mk II core is a power cell and a board, a Mk II tracker adds a motor and a board. Left for later or never: everything at Diversified or earlier (the first-hour rule, the owner's call to change), and the cheap blocks. Reversible: change the `Take` on a line of `ModRecipeProvider` and run `runData`.
+- **Which Shuttle sections take which kind (taken alone, `n1114j-reprice-shuttle-which`):** the same as the Ship's (`n1114i-reprice-ship-which`), by what each is. Reversible: change the `Take` on a line of `ModRecipeProvider` and run `runData`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -6630,6 +6633,94 @@ Tests: `BlackHoleLooseGameTests.aBlackHolePullsTheLooseThingsItsTagNames`: an it
 - Not tested: an item lying on a vessel's deck, or in its plot, is left to its vessel. It uses the edge's own check (`BlackHoleShips.aboard`), which the edge's tests cover.
 - Not built: the dust clouds' bend toward a black hole, also in the 11-08 danger list. Clouds come from noise, so a bend changes where dust lies near every black hole: it wants its own PR and a look at how clouds are drawn on the Dust Sensor.
 - The client pulls a loose thing only by the black hole it was last told of (from 1.5 times its reach); the server corrects anything else the way it corrects a drifting item.
+
+## Black holes: a test of what the edge leaves alone (2026-11-14)
+A test-only PR that closes three of the four cases in PR 7's known issue "The left-alone cases for a body's mirror, a carried entity, a player's mount and an entity in a ship's plot have no GameTest of their own". The new GameTest `BlackHoleLooseGameTests.whatTheEdgeLeavesAloneIsNotTaken` (batch `black_hole_pull`) puts four things a few blocks inside the edge of the black hole nearest spawn, below its middle on -x +z, clear of the other tests' sides: a cow a test player rides (the player is tagged `NO_BLACK_HOLE`, so only the cow's own rule is tested), a Drone body's mirror (`HostRole.MIRROR`), an emerald item another mod carries (`CarriedEntities.FLAG`) and a coal item nothing carries. Once the edge has taken the coal, and 10 ticks after, the other three are still alive and the player still rides the cow.
+
+The fourth case, an entity in a ship's plot, has no test: a plot lies where Sable puts it, never by a black hole a test can choose.
+
+The first draft checked only that each was not removed, and two faults got through it: a living thing the edge kills is dying for a second before it is removed. It now checks that each is alive.
+
+Fault checks, 3 of 3 caught (`tools/fault.py`, cold, all in `blackhole/BlackHoleLoose.java`): the rider rule off in `leftAlone` (the edge took the cow a player rides: dying); the mirror rule off in `ignores` (the edge took the body's mirror: dying); `CarriedEntities.isCarried` off in `ignores` (the edge took the item another mod carries: DISCARDED). The first two were caught only once the test checked each was alive.
+
+## Known issues
+- An entity in a ship's plot that the edge leaves alone still has no GameTest of its own (see above).
+
+## A body's stuck-in-blocks guards get their own tests (2026-11-14)
+A test-only PR that closes three of the four cases in the known issue of "A body takes no melee, drowning or suffocation" (2026-11-12, i028): "The held-frame, carried, creative and flight-tracker guards have no test of their own". Three new GameTests in `BodyHarmGameTests`, at X 268,250 to 268,350 beside the others:
+- `aCarriedBodyIsNotMovedOut`: a body stuck in stone with `CarriedEntities.FLAG` set stays where it is for two seconds of `BodyHarm.relieve`.
+- `aCreativeBodyIsNotMovedOut`: the same for a body in creative.
+- `aBodyMovedOutStartsItsFlightRecordAgain`: a stuck body with two flight positions recorded is moved out by one `relieve`, and its `FlightTracker` then holds none, so the speed check cannot read the move as flight and pull it back.
+
+The carried and creative tests share a helper, `leftWhereItIs`, as the seated one could; the seated test is unchanged.
+
+The fourth case, a body held in a ship's frame, still has no test of its own: it needs a Sable ship.
+
+Fault checks, 3 of 3 caught (`tools/fault.py`, cold, all in `body/BodyHarm.java`), each by the assertion meant for it: `CarriedEntities.isCarried` off in `relieve` (a carried body is moved 3 blocks); `isCreative` off (a creative body is moved 3 blocks); the `FLIGHT_TRACKER` clear after the move taken out (2 positions kept from inside the stone). All 8 of `BodyHarmGameTests` pass.
+
+## Known issues
+- A body held in a ship's frame that `BodyHarm.relieve` leaves alone still has no GameTest of its own.
+
+## Components, step 4f: the Dyson tier 2 parts take components (2026-11-14)
+The tenth components PR, after step 4e. The same rule (`ComponentPrices.swap`: a component replaces dust at the dust it costs to make): the three Replicator recipes that open at `void_reclaimer:dyson_tier_2` and had no components.
+
+| recipe | takes | dust before (M/Si/I/C) | dust now |
+|---|---|---|---|
+| `solar_core_mk3` | 2 power cells, 2 circuits | 180/130/80/100 | 136/98/80/80 |
+| `cargo_railgun` | 2 motors, power cell, 4 plates | 160/80/40/80 | 114/68/40/70 |
+| `railgun_catcher` | motor, power cell, 2 plates | 120/60/30/60 | 88/50/30/50 |
+
+No superconductor: the safe default (only Core Mk III and the Ion Drive take one so far). Nothing saved changes: old worlds read the new recipes at once.
+
+Left alone on purpose: recipes with Void Alloy or other inputs of their own (`launcher_coil`, `filter_cartridge`, `relic_scanner`), the Titan sections and Core Mk IV, the remote shells (priced by `ShellPrices`), and the hand-built Gravity Generator and Artificial Mass.
+
+Tests: `ComponentPricesTest` (a table over the three, at the Dyson tier 2 milestone) and the GameTest `theDysonPartsTakeTheirComponentsAndPayTheRestInDust`.
+
+## Components, step 4e: the machines at Expansion and Starship take components (2026-11-14)
+The ninth of the components PRs (`docs/design/plans.md`, build order step 5), after step 4d. The same rule (`ComponentPrices.swap`: a component replaces dust at the dust it costs to make), now on the machine blocks that open at Expansion or Starship and had no components yet: the Charging Pad, Solar Core Mk II, the Launch Controller, and (a Fabricator recipe) the Solar Tracker Mk II. Nothing saved changes: old worlds read the new recipes at once.
+
+| recipe | takes | dust before (M/Si/I/C) | dust now |
+|---|---|---|---|
+| `charging_pad` (Expansion) | circuit | 15/10/5/15 | 11/2/5/15 |
+| `solar_core_mk2` (Expansion) | power cell, circuit | 60/45/20/30 | 38/29/20/20 |
+| `launch_controller` (Starship, `massDriver` toggle) | 2 circuits, power cell | 90/65/20/70 | 64/41/20/60 |
+| `fabricator/solar_tracker_mk2` (a Solar Sail gates it) | motor, circuit | 40/60/0/20 | 26/50/0/20 |
+
+The Solar Tracker Mk II is the Fabricator's own recipe, not a Replicator's: its components come after its tracker, sail and andesite alloy (new `ModRecipeProvider.fabricating(..., base, Take, ...)`, which keeps the recipe's lack of a milestone). The Launch Controller keeps its `massDriver` config toggle (new `machineRecipe(..., base, Take, toggle, milestone)`).
+
+Left alone on purpose: every machine at Diversified or earlier (Electrolyzer, Cloud Siphon, Spinner, Holo Projector, Sky Sensor, Cloud Collector, Heater, Fabricator and the rest), by the first-hour rule that nothing before Expansion takes a component (`ComponentPricesTest`), and the Fabricator's recipes open from First Dust (Solar Tracker, Solar Panel, Steam Turbine, Electron Tube, Crushing Wheel) for the same reason. Also left: the cheap blocks (Iris Hatch, Portal Frame and Igniter), the old parts (Runaway Thruster and the rest, each behind its own milestone), and the Dyson tier 2 parts, which are the next PR.
+
+Tests: `ComponentPricesTest` (a table over the three Replicator recipes, with their own milestones; and the Mk II tracker's JSON: its items first, then a motor and a circuit, the dust, no milestone) and the GameTest `theMachinesTakeTheirComponentsAndPayTheRestInDust` (the Launch Controller: dust, a circuit short refuses with nothing taken, a full set queues; the Mk II tracker's recipe takes a motor and a circuit on top of its tracker).
+
+## Components, step 4d (second half): the Shuttle's sections and Core Kit take components (2026-11-14)
+The eighth of the components PRs (`docs/design/plans.md`, build order step 5), after the Ship's half of step 4d. The same rule (`ComponentPrices.swap`: a component replaces dust at the dust it costs to make), now on the Shuttle's eight sections and its Core Kit, which open at the Starship. The machines come in the next PR. Nothing saved changes: old worlds read the new recipes at once.
+
+| recipe | takes | dust before (M/Si/I/C) | dust now |
+|---|---|---|---|
+| `shuttle_hull` | 6 plates, power cell | 100/75/50/65 | 70/67/50/55 |
+| `shuttle_nose` | 2 plates, circuit | 20/15/10/14 | 12/7/10/14 |
+| `shuttle_windshield` | 2 plates, circuit | 24/18/12/16 | 16/10/12/16 |
+| `shuttle_dome` | circuit | 20/15/10/14 | 16/7/10/14 |
+| `shuttle_ridge` | 3 plates | 16/12/8/11 | 10/12/8/11 |
+| `shuttle_aft` | motor, 2 plates | 28/22/14/20 | 14/20/14/20 |
+| `shuttle_strut` | 2 plates | 10/8/5/7 | 6/8/5/7 |
+| `shuttle_nacelle` | motor, 2 plates | 30/22/14/20 | 16/20/14/20 |
+| `shuttle_core_kit` | 10 plates, power cell, 2 circuits | 130/98/64/85 | 84/74/64/75 |
+
+The Core Kit (hull, windshield and nose in one job) takes what its three sections take, so it stays 14 Metallic, 10 Silicate, 8 Ice and 10 Carbon cheaper than the three made singly, as before. The same split as the Ship's: structure takes plates, engines take motors, the windshield, nose and dome take circuits, and the hull a power cell. No section takes a superconductor.
+
+Left alone: the Shuttle's remote shells, which are priced by config (`ShellPrices`).
+
+Tests: `ComponentPricesTest` (a table over the nine recipes through the shared `assertPriced`, and the kit takes the sum of its three sections' takes and costs no more dust than they do), the GameTest `theShuttlesSectionsAndKitTakeTheirComponentsAndPayTheRestInDust` (the hull's and the kit's dust, a circuit short refuses the kit with nothing taken, a full set queues and takes exactly its components), and `StarshipGameTests` now gives the shuttle hull its components.
+
+## A slow spin at an unlocked Helm keeps turning (i042) (2026-11-14)
+A test-only PR that closes i042 ("slow spins stop by themselves": a ship under about 8 to 13 degrees a second once stopped dead about 2 s after the last torque, even with the RCS lock off). The new GameTest `ShipKeeperGameTests.aSlowSpinAtAnUnlockedHelmKeepsTurning` builds a 5 x 5 deck at X 4,800 with a Helm and a charged Reaction Wheel Gyroscope, seats a pilot with the dampener and the RCS lock off and no key held, and spins the deck at 0.2 radians a second (11 degrees) about its up. Ten seconds later it has turned 2.0000 of 2.0000 radians. The gyroscope could stop that spin in under a second, so a Helm that held the turn would show.
+
+What it measured: Sable no longer puts a piloted ship to sleep at these speeds. The keeper (`ship/motion/ShipKeeper`) gave nothing back at 0.2 rad/s, and at 0.05 rad/s neither (0.4993 of 0.5 radians turned) with a pilot seated, though it does on a bare deck (`aSlowSpinKeepsTurning`). So at a Helm the spin is kept by Sable staying awake, not by the keeper.
+
+Fault checks (`tools/fault.py`, cold): the Helm steering as if the lock were on (`steer` without its idle-and-unlocked return, and `true` for the lock in the `AimController.Request`) was **caught**: the gyroscope stopped the spin, 0.11 of 2.0 radians. Telling only the keeper to let the turn rest (`holdTurn` ignoring the lock) was **not caught**, as expected now: a piloted ship isn't put to sleep, so the keeper's rest has nothing to act on.
+
+`docs/approved-ideas.md`: i042 removed from "Build it".
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
