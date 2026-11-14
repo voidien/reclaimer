@@ -1109,7 +1109,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.tree.runs", "Runs: %s");
         add("screen.void_reclaimer.fabricator.tree.takes", "Takes: %s");
         add("screen.void_reclaimer.fabricator.tree.makes", "Makes: %s");
-        add("screen.void_reclaimer.fabricator.tree.cost", "Costs %s energy, %s dust, %s");
+        add("screen.void_reclaimer.fabricator.tree.cost", "Costs %s energy, %s dust, %s s");
         add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
         add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
         add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");
