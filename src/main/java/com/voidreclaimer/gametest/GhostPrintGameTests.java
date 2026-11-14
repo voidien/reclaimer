@@ -274,6 +274,34 @@ public final class GhostPrintGameTests {
         helper.succeed();
     }
 
+    /**
+     * A pack decides where the rule is wrong (i016): a block in {@code #void_reclaimer:used_near_ghosts} is used, near the ghost or in one of its
+     * cells, though it does nothing a click could see; one in {@code #void_reclaimer:printed_near_ghosts} is printed on, block entity, use and
+     * menu or not; one in both is used. The test pack puts a wet sponge and a note block in the first, and the note block, a barrel and a loom in
+     * the second. An untagged block with a menu is still used.
+     */
+    @GameTest(template = "empty")
+    public static void aPackTagDecidesWhatAClickNearAGhostDoes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = new BlockPos(196_108, 300, 8);
+        MonolithBlockEntity ghost = new MonolithBlockEntity(origin, ModBlocks.DATA_MONOLITH.get().defaultBlockState());
+        BlockPos away = origin.above(1_000);
+        BlockPos cell = origin.offset(Monoliths.shape(level).cells().get(0));
+        var sponge = Blocks.WET_SPONGE.defaultBlockState();
+        helper.assertTrue(GhostPrint.usedByHand(level, away, sponge, ghost), "a wet sponge in the used tag would be printed on");
+        helper.assertFalse(GhostPrint.clickPrints(level, away, sponge, ghost), "a click on a wet sponge in the used tag would print");
+        helper.assertTrue(GhostPrint.usedByHand(level, cell, sponge, ghost), "a wet sponge in the used tag, in a ghost's cell, would be printed on");
+        helper.assertTrue(GhostPrint.usedByHand(level, away, Blocks.NOTE_BLOCK.defaultBlockState(), ghost), "a note block in both tags would be printed on");
+        for (var block : java.util.List.of(Blocks.BARREL, Blocks.LOOM)) {
+            helper.assertFalse(GhostPrint.usedByHand(level, away, block.defaultBlockState(), ghost), block + " in the printed tag would be used");
+            helper.assertTrue(GhostPrint.clickPrints(level, away, block.defaultBlockState(), ghost), "a click on " + block + " in the printed tag would not print");
+        }
+        helper.assertFalse(GhostPrint.usedByHand(level, cell, Blocks.BARREL.defaultBlockState(), ghost), "a barrel in the printed tag, in a ghost's cell, would be used");
+        helper.assertFalse(GhostPrint.clickPrints(level, away, Blocks.CRAFTING_TABLE.defaultBlockState(), ghost), "a click on an untagged crafting table would print");
+        helper.assertTrue(GhostPrint.clickPrints(level, away, Blocks.STONE.defaultBlockState(), ghost), "a click on untagged stone would not print");
+        helper.succeed();
+    }
+
     /** A wrong block stops its own cell and not the rest, is found, and costs the tool nothing once nothing else is left to print. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBlockInAGhostsWayIsFound(GameTestHelper helper) {

@@ -25,6 +25,16 @@ public final class ModBlocks {
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
     /**
+     * Blocks an empty-handed right-click near a Nanite Swarm ghost always uses, never printing on them ({@code nanite/GhostPrint}): for a
+     * block the rule gets wrong, one whose use the rule can't see. Wins over {@link #PRINTED_NEAR_GHOSTS}. Empty by default.
+     */
+    public static final TagKey<Block> USED_NEAR_GHOSTS = BlockTags.create(VoidReclaimer.id("used_near_ghosts"));
+    /**
+     * Blocks a right-click near a Nanite Swarm ghost always prints on, never using them, whatever use, block entity or menu they have
+     * ({@code nanite/GhostPrint}). Empty by default.
+     */
+    public static final TagKey<Block> PRINTED_NEAR_GHOSTS = BlockTags.create(VoidReclaimer.id("printed_near_ghosts"));
+    /**
      * Blocks a Create Display Link can read as a "Device readout" (name, stored energy and tank), through {@code compat.create.DeviceDisplaySource}.
      * Ours with a Forge Energy buffer or a tank are in it by default; a pack or an addon adds any mod's block that has one.
      */
