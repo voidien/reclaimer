@@ -86,6 +86,45 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void squareIsOnTheShipKindFromItsFifthLogTheLots() {
+        FoundScripts.Script square = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/5/square.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), square.kind());
+        assertEquals(5, square.order(), "log 5 of the ship kind is The Lots, which the program's comment names");
+    }
+
+    @Test
+    void squareFindsItsPeripheralsByTheirRealTypesAndCallsOnlyWhatTheyOffer() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/5/square.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:holo_projector\")") && read(CC + "HoloPeripheral.java").contains("VoidReclaimer.id(\"holo_projector\").toString()"), "the Holo Projector's type");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:charging_pad\")") && read(CC + "ChargingPadPeripheral.java").contains("VoidReclaimer.id(\"charging_pad\").toString()"), "the Charging Pad's type");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:sky_sensor\")") && read(CC + "SkySensorPeripheral.java").contains("super(level, pos, \"sky_sensor\")"), "the Sky Sensor's type");
+        assertTrue(program.contains("peripheral.find(\"energy_storage\")"), "any energy store, by CC's own type");
+
+        Set<String> board = all(Pattern.compile("\\bboard\\.(\\w+)\\("), program);
+        assertTrue(board.contains("setLines"), "the pattern still finds the program's board calls: " + board);
+        assertSubset(board, offered(CC + "HoloPeripheral.java"), "square.lua calls what a Holo Projector lacks");
+        Set<String> pad = all(Pattern.compile("\\bpad\\.(\\w+)\\("), program);
+        assertTrue(pad.contains("getDrones"), "the pattern still finds the program's pad calls: " + pad);
+        assertSubset(pad, offered(CC + "ChargingPadPeripheral.java"), "square.lua calls what a Charging Pad lacks");
+        Set<String> sky = all(Pattern.compile("\\bsky\\.(\\w+)\\("), program);
+        assertTrue(sky.contains("getWeather"), "the pattern still finds the program's sky calls: " + sky);
+        assertSubset(sky, offered(CC + "SkySensorPeripheral.java"), "square.lua calls what a Sky Sensor lacks");
+    }
+
+    @Test
+    void squareReadsOnlyKeysTheDroneAndTheWeatherTablesHave() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/5/square.lua");
+        Set<String> drone = all(Pattern.compile("\\bdrone\\.(\\w+)"), program);
+        assertTrue(drone.containsAll(Set.of("id", "status")), "the pattern still finds the program's drone keys: " + drone);
+        assertSubset(drone, all(Pattern.compile("table\\.put\\(\"(\\w+)\""), read(CC + "ChargingPadPeripheral.java")), "square.lua reads keys a drone's table lacks");
+        Set<String> weather = all(Pattern.compile("\\bnow\\.(\\w+)"), program);
+        assertTrue(weather.containsAll(Set.of("state", "id", "secondsLeft")), "the pattern still finds the program's weather keys: " + weather);
+        assertSubset(weather, all(Pattern.compile("out\\.put\\(\"(\\w+)\""), read(CC + "SkyReadings.java")), "square.lua reads keys a weather reading lacks");
+        assertTrue(read(CC + "SkyReadings.java").contains("\"calm\""), "the program's 'calm' state is the one the sensor reports");
+        assertTrue(program.contains("\"working\"") && read("src/main/java/com/voidreclaimer/helper/HelperStatus.java").toLowerCase(java.util.Locale.ROOT).contains("working"), "the status the program counts is one a drone reports");
+    }
+
+    @Test
     void shelterFindsTheSensorAndTheDoorsByTheirRealTypes() throws IOException {
         String program = read(SCRIPTS + "void_reclaimer/ship/4/shelter.lua");
         assertTrue(program.contains("peripheral.find(\"void_reclaimer:sky_sensor\")"), "it finds the Sky Sensor by type");

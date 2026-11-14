@@ -27,6 +27,7 @@ class LuaProgramsTest {
     private static final String FOUND = "src/main/resources/data/void_reclaimer/found_scripts/void_reclaimer/";
     private static final String SHELTER_FILE = FOUND + "ship/4/shelter.lua";
     private static final String ADVISORY_FILE = FOUND + "mind/1/advisory.lua";
+    private static final String SQUARE_FILE = FOUND + "ship/5/square.lua";
     private static final String ROLL_CALL_FILE = FOUND + "mind/2/roll-call.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
@@ -378,6 +379,106 @@ class LuaProgramsTest {
                 """);
         assertNull(none.error());
         assertEquals(List.of("ERR: shelter: no Sky Sensor on this network"), none.out());
+    }
+
+    /**
+     * A Holo Projector that notes each board written in the output, two energy stores, two Charging Pads that reach three drones between them (one is in
+     * reach of both) and a Sky Sensor with a weather table to change; the {@code sleep} stand-in notes itself, then runs the next scripted step, and
+     * with none left is Ctrl+T. A test removes what it does not want from {@code __stores}, {@code __pads} and {@code __sky}.
+     */
+    private static final String SQUARE = """
+            __stores = { { energy = 20000, capacity = 50000 }, { energy = 5000, capacity = 10000 } }
+            __drones = {
+              a = { id = "a1", status = "working" }, b = { id = "b2", status = "idle" }, c = { id = "c3", status = "working" },
+            }
+            __reach = { { "a", "b" }, { "b", "c" } }
+            __weather = { state = "calm", id = "void_reclaimer:solar_storm", secondsLeft = 0 }
+            __sky = { getWeather = function() return __weather end }
+            __board = { setLines = function(lines) __out[#__out + 1] = "board: " .. table.concat(lines, " | ") end }
+            peripheral.find = function(kind)
+              if kind == "void_reclaimer:holo_projector" then return __board end
+              if kind == "void_reclaimer:sky_sensor" then return __sky end
+              if kind == "energy_storage" then
+                local wrapped = {}
+                for i, store in ipairs(__stores) do
+                  wrapped[i] = { getEnergy = function() return store.energy end, getEnergyCapacity = function() return store.capacity end }
+                end
+                return unpack(wrapped)
+              end
+              if kind == "void_reclaimer:charging_pad" then
+                local pads = {}
+                for i, keys in ipairs(__reach) do
+                  pads[i] = { getDrones = function()
+                    local list = {}
+                    for _, key in ipairs(keys) do list[#list + 1] = __drones[key] end
+                    return list
+                  end }
+                end
+                return unpack(pads)
+              end
+            end
+            __steps = {}
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              step()
+            end
+            """;
+
+    private static LuaRun.Result square(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + SQUARE + setup, "square.lua", Files.readString(ROOT.resolve(SQUARE_FILE)), args);
+    }
+
+    @Test
+    void squareWritesTheBoardAndWritesAgainOnlyWhenANumberChanges() throws IOException {
+        LuaRun.Result result = square("""
+                __steps = {
+                  function() end,
+                  function() __stores[1].energy = 19620 end,
+                  function() __weather.state = "warning"; __weather.secondsLeft = 90 end,
+                  function() __weather.state = "active"; __weather.secondsLeft = 45 end,
+                }
+                """);
+        assertTrue(result.error() != null && result.error().startsWith("Terminated"), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+        assertEquals(List.of(
+                "Writing the board every 5 seconds. Hold Ctrl+T to stop.",
+                "board: THE SQUARE | Power  25,000 of 60,000 FE | Drones 3 in reach, 2 working | Sky    calm",
+                "sleep 5",
+                "sleep 5",
+                "board: THE SQUARE | Power  24,620 of 60,000 FE | Drones 3 in reach, 2 working | Sky    calm",
+                "sleep 5",
+                "board: THE SQUARE | Power  24,620 of 60,000 FE | Drones 3 in reach, 2 working | Sky    solar storm warning, 1 minute left",
+                "sleep 5",
+                "board: THE SQUARE | Power  24,620 of 60,000 FE | Drones 3 in reach, 2 working | Sky    solar storm active, 45 seconds left",
+                "sleep 5"), result.out(), "a drone two pads reach is counted once, and a tick that changes nothing writes nothing");
+    }
+
+    @Test
+    void squareLeavesOffWhatItDoesNotFindAndSaysWhenThereIsNothingToCount() throws IOException {
+        LuaRun.Result power = square("__reach = {}; __sky = nil");
+        assertEquals("board: THE SQUARE | Power  25,000 of 60,000 FE", power.out().get(1));
+        LuaRun.Result drones = square("__stores = {}; __sky = nil");
+        assertEquals("board: THE SQUARE | Drones 3 in reach, 2 working", drones.out().get(1));
+        LuaRun.Result sky = square("__stores = {}; __reach = {}");
+        assertEquals("board: THE SQUARE | Sky    calm", sky.out().get(1));
+        LuaRun.Result nothing = square("__stores = {}; __reach = {}; __sky = nil");
+        assertEquals("board: THE SQUARE | Nothing here to count.", nothing.out().get(1));
+    }
+
+    @Test
+    void squareWritesEveryFiveSecondsOrTheNumberOfSecondsItIsGiven() throws IOException {
+        assertEquals(List.of("Writing the board every 5 seconds. Hold Ctrl+T to stop.", "board: THE SQUARE | Power  25,000 of 60,000 FE | Drones 3 in reach, 2 working | Sky    calm", "sleep 5"), square("").out());
+        assertEquals("sleep 30", square("", "30").out().get(2));
+        assertEquals("sleep 1", square("", "0").out().get(2), "a nonsense interval is held to a second");
+        assertEquals("Writing the board every 1 second. Hold Ctrl+T to stop.", square("", "0").out().get(0));
+    }
+
+    @Test
+    void squareSaysSoWhenThereIsNoHoloProjector() throws IOException {
+        LuaRun.Result result = square("__board = nil");
+        assertNull(result.error());
+        assertEquals(List.of("ERR: square: no Holo Projector on this network"), result.out());
     }
 
     /** Two energy stores, whose contents the {@code sleep} stand-in moves by a scripted step each time the program sleeps; an empty script is Ctrl+T. */
