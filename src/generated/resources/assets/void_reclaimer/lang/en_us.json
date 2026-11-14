@@ -2795,7 +2795,7 @@
   "void_reclaimer.configuration.trickle": "Trickle",
   "void_reclaimer.configuration.trickle.tooltip": "Dust per second collected at full density while not moving.\nDefault: 0.1",
   "void_reclaimer.configuration.tugMostBlocks": "Tug most blocks",
-  "void_reclaimer.configuration.tugMostBlocks.tooltip": "The most blocks of rock an Asteroid Tug can grab: a bigger rock stays where it is.\nDefault: 500",
+  "void_reclaimer.configuration.tugMostBlocks.tooltip": "The most blocks of rock an Asteroid Tug can grab: a bigger rock stays where it is.\nDefault: 8000",
   "void_reclaimer.configuration.unfoldSeconds": "Unfold seconds",
   "void_reclaimer.configuration.unfoldSeconds.tooltip": "How long a capsule takes to open.\nDefault: 3",
   "void_reclaimer.configuration.vesselSensorRange": "Vessel sensor range",
