@@ -1846,6 +1846,7 @@
   "screen.void_reclaimer.fabricator.full": "Done, but the output is full",
   "screen.void_reclaimer.fabricator.ghost": "A ghost: right-click to clear",
   "screen.void_reclaimer.fabricator.grid": "Grid",
+  "screen.void_reclaimer.fabricator.in_storage": "%s (+%s in storage)",
   "screen.void_reclaimer.fabricator.job": "Each job: %s energy, %s s",
   "screen.void_reclaimer.fabricator.lay_out": "Lay out a recipe: click a cell with an item on the cursor",
   "screen.void_reclaimer.fabricator.list": "List",
