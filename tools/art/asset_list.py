@@ -264,6 +264,8 @@ for k, (d, c) in {'silicate': ('sandy tan porous space rock', '#D9B38C'),
 block('scaffold', 'block/scaffold.png', 'light andesite metal scaffold grid with open gaps')
 block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowing cyan core window in the center',
       tile='no', notes='All six faces use this one texture now (cube_all).')
+block('vessel_sensor', 'block/vessel_sensor.png', 'dark violet-grey sensor block with an orange-red ring in the middle',
+      tile='no', notes='Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it.')
 block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
       tile='no', notes='All six faces use this one texture now.')
 block('sky_sensor', 'block/sky_sensor.png', 'blue-grey steel sensor block with a cyan glass lens ring in the middle',

@@ -1,0 +1,59 @@
+package com.voidreclaimer.compat.cc;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+class VesselReadingsTest {
+    private static final Vec3 SENSOR = new Vec3(100.5, 64.5, -20.5);
+
+    private static VesselReadings.Contact vessel(String id, String name, Vec3 at, Vec3 velocity) {
+        return new VesselReadings.Contact(id, name, at, velocity, new Vec3(3, 1, 5), 120.0);
+    }
+
+    @Test
+    void aContactIsAnOffsetFromTheSensorWithItsSpeedSizeAndMass() {
+        Vec3 at = SENSOR.add(30, -4, 10);
+        List<Map<String, Object>> out = VesselReadings.contacts(List.of(vessel("a", "Tug", at, new Vec3(3, 0, 4))), SENSOR, 512);
+        assertEquals(1, out.size());
+        Map<String, Object> tug = out.get(0);
+        assertEquals("a", tug.get("id"));
+        assertEquals("Tug", tug.get("name"));
+        assertEquals(30.0, (Double) tug.get("x"), 1e-9);
+        assertEquals(-4.0, (Double) tug.get("y"), 1e-9);
+        assertEquals(10.0, (Double) tug.get("z"), 1e-9);
+        assertEquals(3.0, (Double) tug.get("vx"), 1e-9);
+        assertEquals(4.0, (Double) tug.get("vz"), 1e-9);
+        assertEquals(5.0, (Double) tug.get("speed"), 1e-9);
+        assertEquals(Math.sqrt(30 * 30 + 16 + 100), (Double) tug.get("distance"), 1e-9);
+        assertEquals(3.0, (Double) tug.get("sizeX"), 1e-9);
+        assertEquals(1.0, (Double) tug.get("sizeY"), 1e-9);
+        assertEquals(5.0, (Double) tug.get("sizeZ"), 1e-9);
+        assertEquals(120.0, (Double) tug.get("mass"), 1e-9);
+    }
+
+    @Test
+    void contactsComeNearestFirstAndOnlyThoseInRange() {
+        List<VesselReadings.Contact> all = List.of(
+                vessel("far", "Far", SENSOR.add(0, 0, 300), Vec3.ZERO),
+                vessel("edge", "Edge", SENSOR.add(100, 0, 0), Vec3.ZERO),
+                vessel("near", "Near", SENSOR.add(0, 7, 0), Vec3.ZERO),
+                vessel("beyond", "Beyond", SENSOR.add(100.01, 0, 0), Vec3.ZERO));
+        List<Map<String, Object>> out = VesselReadings.contacts(all, SENSOR, 100);
+        assertEquals(List.of("near", "edge"), out.stream().map(table -> table.get("id")).toList());
+        assertTrue(VesselReadings.contacts(all, SENSOR, 5).isEmpty());
+    }
+
+    @Test
+    void twoAtTheSameDistanceKeepAFixedOrderAndAnUnnamedVesselHasAnEmptyName() {
+        Vec3 east = SENSOR.add(10, 0, 0);
+        Vec3 west = SENSOR.add(-10, 0, 0);
+        List<Map<String, Object>> out = VesselReadings.contacts(List.of(vessel("b", "", east, Vec3.ZERO), vessel("a", "", west, Vec3.ZERO)), SENSOR, 50);
+        assertEquals(List.of("a", "b"), out.stream().map(table -> table.get("id")).toList());
+        assertEquals("", out.get(0).get("name"));
+    }
+}
