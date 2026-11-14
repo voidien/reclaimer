@@ -59,7 +59,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int STATUS_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
     private static final int COLUMN_WIDTH = 3 * FabricatorMenu.STEP;
     private static final int TOGGLE_X = 66;
-    private static final int TOGGLE_WIDTH = 42;
+    /** Wide enough for the longest label the toggle shows ("Patterns", 43 px) with a button's two pixels of margin a side: a wider label is clipped, and scrolls. */
+    private static final int TOGGLE_WIDTH = 50;
     private static final int SEARCH_X = TOGGLE_X + TOGGLE_WIDTH + 4;
     // The Grid, in the list's place: a 3 x 3 of ghost cells, what they lay out, and its buttons.
     private static final int GRID_X = LIST_X + 10;
@@ -517,6 +518,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         renderTooltip(graphics, mouseX, mouseY);
     }
 
+    /** {@code text} cut to {@code width}, with an ellipsis where it was cut (as the Replicator's lists do). */
+    private String cut(String text, int width) {
+        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("...")) + "...";
+    }
+
     /** What the tree takes from the shelf: each item with how many, as one line of words. */
     private static String words(java.util.Map<String, Long> counts) {
         List<String> parts = new ArrayList<>();
@@ -532,7 +538,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int x = leftPos + LIST_X + 4;
         int y = topPos + LIST_Y + 4;
         graphics.renderItem(treeIcon, x, y);
-        graphics.drawString(font, font.plainSubstrByWidth(treeIcon.getHoverName().getString(), TREE_LESS_X - 28), x + 20, y + 4, Kit.TEXT, false);
+        graphics.drawString(font, cut(treeIcon.getHoverName().getString(), TREE_LESS_X - 28), x + 20, y + 4, Kit.TEXT, false);
         graphics.drawCenteredString(font, Integer.toString(treeCount), leftPos + LIST_X + (TREE_LESS_X + 14 + TREE_MORE_X) / 2, y + 4, Kit.TEXT);
         int textWidth = LIST_WIDTH - 12;
         List<Component> lines = new ArrayList<>();
@@ -580,9 +586,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         if (shown.isEmpty()) {
             // The Patterns tab with nothing typed says how to save one; otherwise nothing is there, or nothing matches the search.
             boolean nothingSaved = patternsOn && savedIds.isEmpty() && (search == null || search.getValue().isBlank());
-            graphics.drawString(font, Component.translatable(nothingSaved ? "screen.void_reclaimer.fabricator.patterns.empty"
+            // Wrapped to the list's width: a sentence on one line ran out over the queue.
+            graphics.drawWordWrap(font, Component.translatable(nothingSaved ? "screen.void_reclaimer.fabricator.patterns.empty"
                             : all.isEmpty() ? "screen.void_reclaimer.fabricator.no_recipes" : "screen.void_reclaimer.fabricator.no_match"),
-                    x + 6, y + 6, Kit.DIM, false);
+                    x + 6, y + 6, LIST_WIDTH - 12, Kit.DIM);
         }
         List<Component> hover = null;
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
@@ -681,8 +688,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int x0 = leftPos + LIST_X + 1;
         int y0 = topPos + LIST_Y;
         if (storageShown.isEmpty()) {
-            graphics.drawString(font, Component.translatable(storageSeen.kinds() == 0 ? "screen.void_reclaimer.fabricator.storage.empty" : "screen.void_reclaimer.fabricator.no_match"),
-                    x0 + 5, y0 + 6, Kit.DIM, false);
+            graphics.drawWordWrap(font, Component.translatable(storageSeen.kinds() == 0 ? "screen.void_reclaimer.fabricator.storage.empty" : "screen.void_reclaimer.fabricator.no_match"),
+                    x0 + 5, y0 + 6, LIST_WIDTH - 12, Kit.DIM);
         }
         int hovered = storageIndexAt(mouseX, mouseY);
         for (int cell = 0; cell < ROWS * STORAGE_COLUMNS; cell++) {
