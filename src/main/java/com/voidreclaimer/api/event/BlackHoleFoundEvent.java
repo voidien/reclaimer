@@ -11,12 +11,14 @@ import net.neoforged.bus.api.Event;
 /**
  * A black hole has been found for the first time in its level, and stays known for good (black holes Phase 3, the owner's answers of
  * 2026-11-14): it shows as a HUD mark from then on. On the game bus and the server side, once for each black hole; told only, nothing to
- * change. {@link #getHow()} says how it was found: {@link #REACHED} by a body coming within its pull, {@link #COMMAND} by the debug command;
- * the later ways (a sensor, a probe, a log) add their own ids, and an addon's own way may use its own.
+ * change. {@link #getHow()} says how it was found: {@link #REACHED} by a body coming within its pull, {@link #SENSED} by a Gravimeter's
+ * full mark, {@link #COMMAND} by the debug command; the later ways (a probe, a log) add their own ids, and an addon's own way may use its own.
  */
 public final class BlackHoleFoundEvent extends Event {
     /** A body came within its pull. */
     public static final ResourceLocation REACHED = VoidReclaimer.id("reached");
+    /** A Gravimeter came within its full mark's range ({@code blackhole/Gravimeter}). */
+    public static final ResourceLocation SENSED = VoidReclaimer.id("sensed");
     /** {@code /void_reclaimer debug blackhole find}. */
     public static final ResourceLocation COMMAND = VoidReclaimer.id("command");
 
@@ -56,12 +58,12 @@ public final class BlackHoleFoundEvent extends Event {
         return edge;
     }
 
-    /** How it was found: {@link #REACHED}, {@link #COMMAND} or a later way's id. */
+    /** How it was found: {@link #REACHED}, {@link #SENSED}, {@link #COMMAND} or a later way's id. */
     public ResourceLocation getHow() {
         return how;
     }
 
-    /** Who found it, when someone did: the body that came within its pull, or the command's player; null otherwise. */
+    /** Who found it, when someone did: the body that came within its pull, the Gravimeter's player, or the command's player; null otherwise. */
     @Nullable
     public Entity getFinder() {
         return finder;
