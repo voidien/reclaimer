@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 29 | 4 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 141 | 130 | 0 | 3 | 8 | 0 |
+| Blocks | 144 | 133 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -282,7 +282,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (141)
+### Blocks (144)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -399,6 +399,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | docking_clamp_face | `block/docking_clamp_face.png` | 16x16 | no | placeholder | docking clamp face: square steel collar with four yellow and black clamp jaws |  |
 | docking_clamp_side | `block/docking_clamp_side.png` | 16x16 | no | placeholder | steel casing with a yellow and black hazard band |  |
 | docking_clamp_back | `block/docking_clamp_back.png` | 16x16 | no | placeholder | plain steel back plate with four bolts |  |
+| asteroid_tug_face | `block/asteroid_tug_face.png` | 16x16 | no | placeholder | asteroid tug face: rust-tinted steel collar with heavy grapple jaws |  |
+| asteroid_tug_side | `block/asteroid_tug_side.png` | 16x16 | no | placeholder | rust-tinted steel casing with a hazard band |  |
+| asteroid_tug_back | `block/asteroid_tug_back.png` | 16x16 | no | placeholder | rust-tinted steel back plate with four bolts |  |
 | holo_projector_top | `block/holo_projector_top.png` | 16x16 | no | placeholder | dark plate with a round cyan glowing lens array |  |
 | holo_projector_side | `block/holo_projector_side.png` | 16x16 | no | placeholder | dark steel casing with a thin cyan strip |  |
 | holo_projector_bottom | `block/holo_projector_bottom.png` | 16x16 | no | placeholder | plain dark steel base plate |  |

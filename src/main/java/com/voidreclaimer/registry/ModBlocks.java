@@ -117,6 +117,11 @@ public final class ModBlocks {
             com.voidreclaimer.station.DockingClampBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
 
+    /** Built into a ship, grabs the rock its face touches while powered, and tows it. */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidTugBlock> ASTEROID_TUG = BLOCKS.registerBlock("asteroid_tug",
+            com.voidreclaimer.asteroid.AsteroidTugBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
+
     /** Where a player leaves the main body to run a shell. */
     public static final DeferredBlock<com.voidreclaimer.link.UplinkSeatBlock> UPLINK_SEAT = BLOCKS.registerBlock("uplink_seat",
             com.voidreclaimer.link.UplinkSeatBlock::new,

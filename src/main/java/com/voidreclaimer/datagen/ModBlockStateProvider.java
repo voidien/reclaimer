@@ -103,6 +103,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var clamp = models().cubeBottomTop("docking_clamp", modLoc("block/docking_clamp_side"), modLoc("block/docking_clamp_back"), modLoc("block/docking_clamp_face"));
         directionalBlock(ModBlocks.DOCKING_CLAMP.get(), clamp);
         simpleBlockItem(ModBlocks.DOCKING_CLAMP.get(), clamp);
+        var tug = models().cubeBottomTop("asteroid_tug", modLoc("block/asteroid_tug_side"), modLoc("block/asteroid_tug_back"), modLoc("block/asteroid_tug_face"));
+        directionalBlock(ModBlocks.ASTEROID_TUG.get(), tug);
+        simpleBlockItem(ModBlocks.ASTEROID_TUG.get(), tug);
         var gravity = models().cubeBottomTop("gravity_generator", modLoc("block/gravity_generator_side"), modLoc("block/gravity_generator_back"), modLoc("block/gravity_generator_face"));
         var gravityLit = models().cubeBottomTop("gravity_generator_lit", modLoc("block/gravity_generator_side"), modLoc("block/gravity_generator_back"), modLoc("block/gravity_generator_face_lit"));
         directionalBlock(ModBlocks.GRAVITY_GENERATOR.get(), state -> state.getValue(com.voidreclaimer.station.GravityGeneratorBlock.LIT) ? gravityLit : gravity);
