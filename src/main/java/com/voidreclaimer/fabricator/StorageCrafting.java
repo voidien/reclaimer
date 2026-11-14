@@ -115,4 +115,72 @@ public final class StorageCrafting {
         }
         return needs.stream().filter(need -> need.missing() > 0).toList();
     }
+
+    /**
+     * Whether a computer may use the pattern for recipe {@code id}: it has reached no milestone and learned no recipe, so one of ours
+     * behind a milestone, and any crafting recipe in a world that limits crafting to known recipes, is out of its reach.
+     */
+    private static boolean computerMay(ServerLevel level, ResourceLocation id) {
+        RecipeHolder<FabricatingRecipe> own = Fabricator.fabricating(level, id);
+        if (own != null) {
+            return own.value().milestone().isEmpty();
+        }
+        return !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING);
+    }
+
+    private static List<ResourceLocation> savedRecipes(FabricatorBlockEntity fabricator) {
+        return fabricator.savedPatterns().stream().map(SavedPattern::recipe).toList();
+    }
+
+    /**
+     * What a tree of {@code count} of {@code item} would come to for a computer: planned from the Fabricator's saved patterns over what the
+     * storage touching it holds, the patterns a computer may use ({@link #computerMay}). Changes nothing, and does not look at the queue
+     * or the dust sources, which {@link #queueTree} asks.
+     */
+    public static TreeRecipes.Quote quoteTree(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation item, long count) {
+        return TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, id), pool(level, fabricator).stacks(), item, count);
+    }
+
+    /**
+     * Queues the tree as ONE job, as a player's is ({@link Fabricator#queueTree}), but paid as a computer pays: from the storage touching
+     * the Fabricator alone, the dust from the sources touching it or aboard its ship, and no body energy; the job has no owner. The queue's
+     * room is checked first, then the dust, then addons (asked as for a player's job, with NeoForge's fake player), then the payment, and
+     * nothing is taken when any step fails.
+     */
+    public static Fabricator.TreeOutcome queueTree(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation item, long count) {
+        PayPool pool = pool(level, fabricator);
+        TreeRecipes.Quote quote = TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, id), pool.stacks(), item, count);
+        if (quote instanceof TreeRecipes.Quote.Cannot cannot) {
+            return new Fabricator.TreeOutcome.Cannot(cannot.why());
+        }
+        if (quote instanceof TreeRecipes.Quote.NoRoom) {
+            return new Fabricator.TreeOutcome.NoRoom();
+        }
+        if (!(quote instanceof TreeRecipes.Quote.Ready ready)) {
+            return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_ITEMS);
+        }
+        FabricatorRules.Result check = FabricatorRules.check(true, true, fabricator.jobs().size(), Config.FABRICATOR_QUEUE.get(), true, false, 0f, 0f);
+        if (check != FabricatorRules.Result.QUEUED) {
+            return new Fabricator.TreeOutcome.Refused(check);
+        }
+        List<com.voidreclaimer.api.dust.DustSource> sources = ready.dust().isFree() ? List.of() : DustLinks.around(level, fabricator.getBlockPos());
+        if (!DustPay.canPay(sources, ready.dust())) {
+            return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_DUST);
+        }
+        List<ItemStack> asked = Fabricator.asked(FakePlayerFactory.getMinecraft(level), fabricator, ready.root(), ready.results());
+        if (asked == null) {
+            return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.REFUSED);
+        }
+        var paidDust = DustPay.pay(sources, ready.dust());
+        if (paidDust == null) {
+            return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_DUST);
+        }
+        List<ItemStack> fromStorage = pool.storagePart(ready.pay());
+        if (!pool.take(ready.pay(), Fabricator.spillAt(level, fabricator))) {
+            DustPay.unpay(sources, paidDust);
+            return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_ITEMS);
+        }
+        fabricator.add(new FabricatorJob(ready.root(), asked, ready.pay().items(), Optional.empty(), ready.dust(), 0, ready.ticks(), fromStorage));
+        return new Fabricator.TreeOutcome.Queued(asked.get(0), ready.plan());
+    }
 }

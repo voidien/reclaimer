@@ -1932,4 +1932,70 @@ public final class CCPeripheralGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A computer plans and queues a whole tree (step 3, trees): {@code planTree} says what it would take and make, {@code queueTree} queues
+     * it as one job paid from the storage touching the Fabricator, with no owner and no body energy, and a cancel puts what the storage paid
+     * back into it. What it can't plan answers {@code false}, why and a detail; a world that limits crafting to known recipes puts every
+     * crafting pattern out of a computer's reach; a count below one raises an error.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aComputerPlansAndQueuesATree(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(604_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "planTree", "queueTree");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            net.minecraft.world.Container chest = (net.minecraft.world.Container) level.getBlockEntity(pos.east());
+            chest.clearContent();
+            chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 2));
+            lua.savePattern(fabricator, "oak_planks");
+            lua.savePattern(fabricator, "chest");
+            var log = net.minecraft.world.item.Items.OAK_LOG;
+            var gamerule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_LIMITED_CRAFTING);
+            boolean limitedWas = gamerule.get();
+            try {
+                // The plan: three runs (two of planks, one chest), taking the two logs, making the chest.
+                Object[] plan = lua.planTree(fabricator, "minecraft:chest", java.util.Optional.empty()).getResult();
+                helper.assertTrue(plan.length == 2 && Boolean.TRUE.equals(plan[0]) && plan[1] instanceof Map<?, ?> table && ((Number) table.get("runs")).longValue() == 3
+                                && ((List<?>) table.get("steps")).size() == 2 && ((Number) table.get("ticks")).intValue() == 3 * com.voidreclaimer.Config.FABRICATOR_CRAFT_TICKS.get()
+                                && ((List<?>) table.get("takes")).toString().contains("minecraft:oak_log") && ((List<?>) table.get("makes")).toString().contains("minecraft:chest"),
+                        "planTree: " + Arrays.toString(plan));
+                helper.assertTrue(chest.countItem(log) == 2 && fabricator.jobs().isEmpty(), "planning took something");
+                // What can't be planned says why.
+                Object[] none = lua.planTree(fabricator, "minecraft:diamond", java.util.Optional.empty()).getResult();
+                helper.assertTrue(none.length == 3 && Boolean.FALSE.equals(none[0]) && "no_pattern".equals(none[1]) && none[2] instanceof Map<?, ?> detail
+                        && "minecraft:diamond".equals(detail.get("name")) && ((Number) detail.get("missing")).longValue() == 1, "a tree with no pattern: " + Arrays.toString(none));
+                boolean threw = false;
+                try {
+                    lua.queueTree(fabricator, "minecraft:chest", java.util.Optional.of(0));
+                } catch (LuaException e) {
+                    threw = true;
+                }
+                helper.assertTrue(threw, "a count below one did not raise an error");
+                // A world that limits crafting to known recipes: a computer has learned none, so it has no pattern to use.
+                gamerule.set(true, level.getServer());
+                Object[] limited = lua.planTree(fabricator, "minecraft:chest", java.util.Optional.empty()).getResult();
+                gamerule.set(limitedWas, level.getServer());
+                helper.assertTrue(limited.length == 3 && Boolean.FALSE.equals(limited[0]) && "no_pattern".equals(limited[1]), "limited crafting: " + Arrays.toString(limited));
+                // Queued: one job with no owner, the logs out of the chest.
+                Object[] queued = lua.queueTree(fabricator, "chest", java.util.Optional.empty()).getResult();
+                helper.assertTrue(queued.length == 2 && Boolean.TRUE.equals(queued[0]) && ((Number) queued[1]).longValue() == 3, "queueTree: " + Arrays.toString(queued));
+                helper.assertTrue(fabricator.jobs().size() == 1 && fabricator.jobs().get(0).owner().isEmpty() && fabricator.jobs().get(0).recipe().equals(net.minecraft.resources.ResourceLocation.withDefaultNamespace("chest"))
+                                && chest.countItem(log) == 0, "one job with no owner, and the logs paid: jobs " + fabricator.jobs().size() + ", logs " + chest.countItem(log));
+                // No logs left: refused, and nothing queued behind the one job.
+                Object[] noLogs = lua.queueTree(fabricator, "chest", java.util.Optional.empty()).getResult();
+                helper.assertTrue(noLogs.length == 3 && Boolean.FALSE.equals(noLogs[0]) && fabricator.jobs().size() == 1, "a second tree with no logs: " + Arrays.toString(noLogs));
+                // A computer's cancel puts what the storage paid back into it.
+                helper.assertTrue(lua.cancel(fabricator, 1) && chest.countItem(log) == 2 && fabricator.jobs().isEmpty(), "cancel: logs " + chest.countItem(log));
+            } finally {
+                gamerule.set(limitedWas, level.getServer());
+            }
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
 }
