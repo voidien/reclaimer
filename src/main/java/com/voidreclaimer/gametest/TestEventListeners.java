@@ -383,6 +383,19 @@ public final class TestEventListeners {
         }
     }
 
+    /** A black hole's inner band leaves a body tagged {@link #NO_BODY_TIDES} whole (BodyWornByBlackHoleEvent cancelled), and wears one tagged {@link #DOUBLE_BODY_TIDES} twice as much. */
+    public static final String NO_BODY_TIDES = "vr_test_no_body_tides";
+    public static final String DOUBLE_BODY_TIDES = "vr_test_double_body_tides";
+
+    @SubscribeEvent
+    static void onBodyWornByBlackHole(com.voidreclaimer.api.event.BodyWornByBlackHoleEvent event) {
+        if (event.getPlayer().getTags().contains(NO_BODY_TIDES)) {
+            event.setCanceled(true);
+        } else if (event.getPlayer().getTags().contains(DOUBLE_BODY_TIDES)) {
+            event.setAmount(event.getAmount() * 2f);
+        }
+    }
+
     /** A black hole's edge leaves a tagged test player alone (BlackHoleCrossedEvent cancelled), and each crossing it is told of tags it with {@link #BLACK_HOLE_TOLD}. */
     public static final String NO_BLACK_HOLE = "vr_test_no_black_hole";
     public static final String BLACK_HOLE_TOLD = "vr_test_black_hole_told";

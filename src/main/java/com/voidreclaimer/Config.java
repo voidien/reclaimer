@@ -302,6 +302,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEARS;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEAR_HARDNESS;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_DAMPENER_HOLD;
+    public static final ModConfigSpec.DoubleValue BLACK_HOLE_BODY_WEAR;
     public static final ModConfigSpec.IntValue GRAVIMETER_RANGE;
     public static final ModConfigSpec.IntValue GRAVIMETER_MARK_RANGE;
     public static final ModConfigSpec.DoubleValue GRAVIMETER_ENERGY;
@@ -970,6 +971,7 @@ public final class Config {
         BLACK_HOLE_TEARS = BUILDER.comment("How many tears a black hole's inner band makes in a vessel a second at its edge, a tear breaking one block no harder than tearHardness, the nearest first: fewer the shallower the vessel's deepest block lies, none at the band's outer side. 0 breaks none.").defineInRange("tearsPerSecond", 20.0, 0.0, 1_000.0);
         BLACK_HOLE_TEAR_HARDNESS = BUILDER.comment("How hard a block the inner band breaks for one tear: a harder one costs its hardness over this, so it holds longer and the blocks behind it wait for it. 1.5 is stone's: light alloy and hull plate cost one tear, armored plate over five. 0 makes every block cost one.").defineInRange("tearHardness", 1.5, 0.0, 1_000.0);
         BLACK_HOLE_DAMPENER_HOLD = BUILDER.comment("A body whose inertial dampener is on is held against a black hole's pull weaker than this share of its thrust, its thrusters spending the pull's worth to cancel it; a stronger pull draws it in, dampener or not. 0 holds against none.").defineInRange("dampenerHoldShare", 0.25, 0.0, 1.0);
+        BLACK_HOLE_BODY_WEAR = BUILDER.comment("How much a black hole's inner band wears every section and module of a body in it a second at its edge, as a share of a new part's condition: less the shallower the body lies, none at the band's outer side. It can wear a part right out, but thruster modules and the last section that can still move the body keep 1%. 0 wears none.").defineInRange("bodyWearPerSecond", 0.05, 0.0, 1.0);
         GRAVIMETER_RANGE = BUILDER.comment("How far off a Gravimeter feels the nearest black hole, its bearing shown at the HUD's edge, in blocks.").defineInRange("gravimeterRange", 30_000, 0, 1_000_000);
         GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
         GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);
