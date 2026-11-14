@@ -276,6 +276,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_ORDERS;
     public static final ModConfigSpec.IntValue FABRICATOR_STOCK_TICKS;
     public static final ModConfigSpec.IntValue FABRICATOR_PATTERNS;
+    public static final ModConfigSpec.IntValue FABRICATOR_BODY_DUST_RANGE;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -845,6 +846,7 @@ public final class Config {
         FABRICATOR_STOCK_ORDERS = BUILDER.comment("Standing orders one Fabricator can hold: each keeps so many of what a recipe makes in the storage touching it, and queues a job when there are fewer. 0: no Fabricator auto-crafts.").defineInRange("stockOrders", 16, 0, 256);
         FABRICATOR_STOCK_TICKS = BUILDER.comment("Ticks between the checks of a Fabricator's standing orders (20 = once a second).").defineInRange("stockTicks", 20, 1, 1200);
         FABRICATOR_PATTERNS = BUILDER.comment("Patterns one Fabricator can save: recipes it may plan a whole tree of crafts from. Kept on the block and sent to the screen. 0: none can be saved.").defineInRange("patterns", 64, 0, 512);
+        FABRICATOR_BODY_DUST_RANGE = BUILDER.comment("How close a player has to stand to a Fabricator for a job nobody queued by hand (a computer's, or a standing order's) to take its dust from the player's reserve: the body they wear, or the shell they are in (the owner's answer of 2026-11-14: \"If I am near it, it can pull from a body or shell\"). Dust tanks pay first. In blocks; 0: a Fabricator never takes dust from a player.").defineInRange("bodyDustRange", 8, 0, 64);
         BUILDER.pop();
 
         BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");
