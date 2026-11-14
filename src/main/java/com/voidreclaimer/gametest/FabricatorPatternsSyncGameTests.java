@@ -46,8 +46,10 @@ public class FabricatorPatternsSyncGameTests {
             FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
             helper.assertTrue(fabricator.savePattern(STICK, 8) && fabricator.savePattern(BOWL, 8), "the patterns were refused");
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
-            player.openMenu(fabricator);
-            FabricatorMenu menu = (FabricatorMenu) player.containerMenu;
+            // Not opened with openMenu: opening adds the player as a listener, which broadcasts at once, and the patterns are sent then,
+            // before this test asks (as they are to a real player). The menu is the player's open one all the same.
+            FabricatorMenu menu = new FabricatorMenu(1, player.getInventory(), fabricator);
+            player.containerMenu = menu;
             FabricatorPatternsPayload first = menu.patternsUpdate();
             helper.assertTrue(first != null && first.pos().equals(pos) && first.recipes().equals(List.of(STICK, BOWL)) && first.unread() == 0,
                     "the screen should be sent both patterns as it opens: " + first);
