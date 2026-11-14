@@ -7,9 +7,11 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Art and Ponder
 
+- (n1112y-ponder-drone-hover) **A Ponder scene for the helper drones themselves (your answer, 2026-11-14):** nothing in Ponder teaches what a drone does yet; a drone that flies in, docks and charges fits there. The Charging Pad's scene keeps its hovering drone.
 
 ### Balance, design and lore
 
+- (n1112y-log-diversified-title) **Log 0004's title becomes "Log 0004: Variety" (your answer, 2026-11-14):** the words are yours already (2ea62c6e); only the title is left from the old text.
 - (n1114b-module-room) **Cheap modules soak up G-force like armour (your answer, 2026-11-14):** weight a module's share of the G-force by its mass or recipe against its section's.
 
 ### Debug tools
@@ -35,6 +37,8 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Ships and stations
 
+- (n1113h-i099-share) **A ship battery block (your answer, 2026-11-14):** it feeds Forge Energy to everything it touches, the other half of i099 (touching thrusters already pass charge on, 1cc2ed23). A new block: its CC peripheral in the same PR (the `new-block` skill).
+- (n1113h-i046-aboard) **The Uplink links from a parked ship again (your answer, 2026-11-14):** today a body aboard any ship is refused (88068fc6); refuse only on a moving ship.
 - (n1114c-bh-idle-falls) **Black holes: an idle body is held against a weak pull (your answer, 2026-11-14):** under a quarter of the body's thrust ("Less than 1/4") it is held; stronger, it falls. This is the weak-pull exception to the 11-13 answer that the dampener does not hold a body against a pull.
 - (n1114c-bh-fall-cap) **Black holes: no top-speed cap on a fall (your answer):** near a black hole a body's fall is not capped at its top speed, and the server's speed check widens to match (flight validation: the reviewer).
 - (n1114d-bh-no-marker) **Black holes: a death marker at the hole (your answer):** a body gone into a black hole leaves a death marker at the black hole, labelled as such.
@@ -47,7 +51,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i066) **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
 - (i084) Gravity: send the server's field list to clients in a payload, to settle the view-distance and non-ticking-chunk gaps and ship-pose lag together.
 - (i089) Sable spike: frame rates were measured with software rendering only. `scene heavy` and a photo-mode shot (its facts now start with the frame rate) on your own machine would give real numbers in a minute.
-- (i100) The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship. **Not built for now (2026-11-13):** the way in is Propulsion's own CC control (`AbstractThrusterBlockEntity.setControlMode(PERIPHERAL)` and `setDigitalInput(0..1)`, MIT, public), but Propulsion saves both `ControlMode` and `DigitalInput` with the block. A Helm that switched a thruster over would leave it firing at its last throttle after a crash or a save mid-flight, until something set it back; doing it safely needs a saved list of the thrusters the Helm took, put back on load, or a mixin into Propulsion's `read`. Your call (Running page row `n1113j-i100-not-built`).
+- (i100) The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship. **Not built for now (2026-11-13):** the way in is Propulsion's own CC control (`AbstractThrusterBlockEntity.setControlMode(PERIPHERAL)` and `setDigitalInput(0..1)`, MIT, public), but Propulsion saves both `ControlMode` and `DigitalInput` with the block. A Helm that switched a thruster over would leave it firing at its last throttle after a crash or a save mid-flight, until something set it back; doing it safely needs a saved list of the thrusters the Helm took, put back on load, or a mixin into Propulsion's `read`. Your call (Running page row `n1113j-i100-not-built`). **Your answer (2026-11-14, `n1113j-i100-not-built`):** build it later, with our own saved list of the thrusters a Helm takes over, each reset as it loads; it touches only our own save data, so the reviewer and a full CI after.
 - (i113) **The sweep's `fast()` counts spin:** a long spinning ship's tips can pass through walls unswept today.
 - (i150) **A touch test in place of `STOP_SHARE`** (the reviewer's): after the step, check whether a hull block's box, grown by a little and a tick at its speed now, overlaps the block met. A ship braked to a stop 0.3 short isn't touching. It needs no Sable callbacks and would remove the known limit.
 
@@ -57,6 +61,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### UI and HUD
 
+- (n1113g-i016-click-rule) **Block tags for clicks near a ghost (your answer, 2026-11-14):** one tag marks blocks that are always used, one blocks that always print, so a datapack can fix any block the rule (2c83fc9e) gets wrong; in `docs/design/extension-points.md` with a GameTest.
 
 ### Workflow and tools
 
