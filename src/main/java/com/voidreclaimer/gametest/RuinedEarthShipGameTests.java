@@ -393,6 +393,106 @@ public final class RuinedEarthShipGameTests {
     }
 
     /**
+     * The wind pulls a heavy hull less, by its mass (i041, the owner's answer of 2026-11-14): a small stone platform and a big one, one above
+     * the other so they stand in the same wind (it has no height in it), start from rest and drift for {@link #DRIFT_TICKS}; the big one's speed
+     * along the small one's is the share its mass gives it of theirs ({@code earth.windVesselMass}). A lull too still to read is tried again,
+     * both hulls put back where they were.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHeavyHullDriftsLessThanALightOne(GameTestHelper helper) {
+        BlockPos light = new BlockPos(108_000, 200, 3_000);
+        BlockPos heavy = light.above(30);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = earth(server);
+        earth.setChunkForced(light.getX() >> 4, light.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            prepare(server, earth, light);
+            clearArea(server, earth, heavy);
+            List<String> log = new ArrayList<>(command(server, earth, light, "sable spawn platform 1 minecraft:stone"));
+            helper.runAfterDelay(1, () -> {
+                nameShip(server, earth, light);
+                log.addAll(command(server, earth, heavy, "sable spawn platform 4 minecraft:stone"));
+                helper.runAfterDelay(1, () -> {
+                    var small = AeronauticsGameTests.shipNamed(earth, light);
+                    var big = nearestOther(earth, heavy, small);
+                    if (small == null || big == null) {
+                        removeShip(server, earth, light);
+                        if (big != null) {
+                            big.setName(HEAVY_NAME);
+                            command(server, earth, heavy, "sable remove @e[name=" + HEAVY_NAME + ",limit=1]");
+                        }
+                        helper.fail("lost a hull: " + small + ", " + big + "; setup: " + log);
+                        return;
+                    }
+                    big.setName(HEAVY_NAME);
+                    driftBoth(helper, server, earth, light, heavy, small, big, 0);
+                });
+            });
+        });
+    }
+
+    private static final String HEAVY_NAME = "vr_test_108000_heavy";
+
+    private static dev.ryanhcode.sable.sublevel.ServerSubLevel nearestOther(ServerLevel earth, BlockPos pos, Object not) {
+        dev.ryanhcode.sable.sublevel.ServerSubLevel nearest = null;
+        double best = 8.0 * 8.0;
+        for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(earth).getAllSubLevels()) {
+            var at = ship.logicalPose().position();
+            double distance = Vec3.atCenterOf(pos).distanceToSqr(at.x(), at.y(), at.z());
+            if (ship != not && !ship.isRemoved() && distance < best) {
+                best = distance;
+                nearest = ship;
+            }
+        }
+        return nearest;
+    }
+
+    private static void driftBoth(GameTestHelper helper, MinecraftServer server, ServerLevel earth, BlockPos light, BlockPos heavy,
+                                  dev.ryanhcode.sable.sublevel.ServerSubLevel small, dev.ryanhcode.sable.sublevel.ServerSubLevel big, int tries) {
+        var smallAt = new org.joml.Vector3d(small.logicalPose().position());
+        var smallFacing = new org.joml.Quaterniond(small.logicalPose().orientation());
+        var bigAt = new org.joml.Vector3d(big.logicalPose().position());
+        var bigFacing = new org.joml.Quaterniond(big.logicalPose().orientation());
+        helper.runAfterDelay(DRIFT_TICKS, () -> {
+            var smallBody = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(small);
+            var bigBody = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(big);
+            var a = smallBody.getLinearVelocity(new org.joml.Vector3d());
+            var b = bigBody.getLinearVelocity(new org.joml.Vector3d());
+            double lightMass = small.getMassTracker() == null ? 0.0 : small.getMassTracker().getMass();
+            double heavyMass = big.getMassTracker() == null ? 0.0 : big.getMassTracker().getMass();
+            double lightSpeed = Math.hypot(a.x, a.z);
+            if (lightSpeed < 0.05 && tries < 4) {
+                for (var body : List.of(smallBody, bigBody)) {
+                    body.addLinearAndAngularVelocity(body.getLinearVelocity(new org.joml.Vector3d()).negate(), body.getAngularVelocity(new org.joml.Vector3d()).negate());
+                }
+                smallBody.teleport(smallAt, smallFacing);
+                bigBody.teleport(bigAt, bigFacing);
+                driftBoth(helper, server, earth, light, heavy, small, big, tries + 1);
+                return;
+            }
+            removeShip(server, earth, light);
+            command(server, earth, heavy, "sable remove @e[name=" + HEAVY_NAME + ",limit=1]");
+            double full = Config.EARTH_WIND_VESSEL_MASS.get();
+            double expected = Math.min(1.0, full / heavyMass) / Math.min(1.0, full / lightMass);
+            double along = (b.x * a.x + b.z * a.z) / (lightSpeed * lightSpeed);
+            String seen = String.format(Locale.ROOT, "masses %.1f and %.1f (full pull up to %.1f), light hull at %.3f b/s, heavy at %.2f of it, expected %.2f, %d lulls",
+                    lightMass, heavyMass, full, lightSpeed, along, expected, tries);
+            VoidReclaimer.LOGGER.info("aHeavyHullDriftsLessThanALightOne: {}", seen);
+            if (lightSpeed < 0.05) {
+                helper.fail("the wind was too still to read five times: " + seen);
+            } else if (heavyMass < 2.0 * lightMass) {
+                helper.fail("the big platform is not twice the small one's mass: " + seen);
+            } else if (along > (1.0 + expected) / 2.0) {
+                helper.fail("the heavy hull drifted nearly as fast as the light one: " + seen);
+            } else if (along < expected / 2.0) {
+                helper.fail("the heavy hull drifted far slower than its mass says: " + seen);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * A hull that lands on Earth's ground goes to sleep there (i119, 2026-11-12): the wind's nudge every tick must not keep it
      * awake for ever, or it never comes to rest ({@code ShipRestedEvent}) and Sable simulates it for good. Asleep is speeds of
      * exactly nothing, as Sable leaves them.
