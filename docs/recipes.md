@@ -198,15 +198,15 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `probe_casing` | Probe Casing | blocks | 30 / 20 / 0 / 10 | 30 s |  |  |  |
 | `probe_launcher` | Probe Launcher | blocks | 200 / 120 / 60 / 120 | 180 s |  |  |  |
 | `relay` | Relay | blocks | 60 / 45 / 30 / 60 | 90 s |  |  |  |
-| `sensor_card` | Sensor Card | blocks | 10 / 10 / 0 / 5 | 15 s |  |  |  |
+| `sensor_card` | Sensor Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit |  |  |
 | `station_core` | Station Core | blocks | 80 / 60 / 40 / 100 | 120 s |  |  |  |
 | `terraforming_spire` | Terraforming Spire | blocks | 60 / 50 / 40 / 50 | 60 s |  |  |  |
-| `ion_drive` | Ion Drive | modules | 90 / 70 / 50 / 60 | 120 s |  | 3 | Ship up |
-| `signal_mapper` | Signal Mapper | modules | 30 / 30 / 10 / 20 | 60 s |  | 1 |  |
+| `ion_drive` | Ion Drive | modules | 34 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 3 | Ship up |
+| `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
 | `ship_cargo_bay` | Cargo Bay | parts | 24 / 20 / 10 / 14 | 60 s |  | 3 |  |
-| `core_mk3` | Core Mk III | parts | 120 / 90 / 50 / 70 | 180 s |  | 3 |  |
+| `core_mk3` | Core Mk III | parts | 66 / 38 / 30 / 40 | 180 s | 1 #void_reclaimer:components/superconductor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 3 |  |
 | `ship_dorsal_spine` | Dorsal Spine | parts | 28 / 22 / 12 / 18 | 60 s |  | 3 |  |
-| `dust_compressor_mk2` | Dust Compressor Mk II | parts | 140 / 140 / 90 / 90 | 180 s |  | 3 |  |
+| `dust_compressor_mk2` | Dust Compressor Mk II | parts | 104 / 122 / 90 / 80 | 180 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 3 |  |
 | `ship_engine_nacelle` | Engine Nacelle | parts | 30 / 20 / 10 / 24 | 70 s |  | 3 |  |
 | `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 70 / 50 / 30 / 60 | 140 s |  | 3 |  |
 | `filter_cartridge` | Filter Cartridge x4 | parts | 6 / 2 / 2 / 6 | 20 s |  |  |  |
@@ -215,12 +215,12 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `ship_core_kit` | Frigate Core Kit x3 | parts | 150 / 114 / 74 / 102 | 300 s |  | 3 |  |
 | `ship_keel` | Frigate Keel | parts | 120 / 90 / 60 / 80 | 240 s |  | 3 |  |
 | `ship_wing` | Frigate Wing | parts | 18 / 14 / 8 / 12 | 45 s |  | 3 |  |
-| `gyro_stabiliser` | Gyro Stabiliser | parts | 80 / 60 / 40 / 60 | 150 s |  | 3 | Ship up |
+| `gyro_stabiliser` | Gyro Stabiliser | parts | 56 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 3 | Ship up |
 | `ship_hardpoint` | Hardpoint | parts | 12 / 8 / 6 / 10 | 40 s |  | 3 |  |
-| `hull_plating_mk2` | Hull Plating Mk II | parts | 120 / 60 / 30 / 20 | 150 s |  | 3 |  |
+| `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 3 |  |
 | `ship_hull_segment` | Hull Segment | parts | 20 / 16 / 10 / 14 | 50 s |  | 3 |  |
 | `ship_hull_segment_mk2` | Hull Segment Mk II | parts | 50 / 40 / 25 / 35 | 120 s |  | 3 |  |
-| `landing_module` | Landing Module | parts | 40 / 30 / 20 / 20 | 60 s |  | 1 |  |
+| `landing_module` | Landing Module | parts | 26 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 1 |  |
 | `ship_rcs_cluster` | RCS Cluster | parts | 14 / 10 / 8 / 12 | 40 s |  | 3 |  |
 | `ship_sensor_mast` | Sensor Mast | parts | 14 / 10 / 8 / 12 | 40 s |  | 3 |  |
 | `shuttle_aft` | Shuttle Aft Section | parts | 28 / 22 / 14 / 20 | 70 s |  | 3 |  |
@@ -232,8 +232,8 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `shuttle_ridge` | Shuttle Ridge | parts | 16 / 12 / 8 / 11 | 45 s |  | 3 |  |
 | `shuttle_strut` | Shuttle Strut | parts | 10 / 8 / 5 / 7 | 30 s |  | 3 |  |
 | `shuttle_windshield` | Shuttle Windshield | parts | 24 / 18 / 12 / 16 | 60 s |  | 3 |  |
-| `toxic_air_filter` | Toxic Air Filter | parts | 40 / 30 / 30 / 20 | 90 s |  | 1 |  |
-| `uplink_module` | Uplink Module | parts | 60 / 40 / 40 / 30 | 90 s |  | 2 | Ship up |
+| `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
+| `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 2 | Ship up |
 | `ship_ventral_fin` | Ventral Fin | parts | 16 / 12 / 8 / 10 | 45 s |  | 3 |  |
 | `ship_shell_parts` | Remote Shell: Frigate | tools | 950 / 700 / 380 / 585 | 780 s |  |  |  |
 | `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 490 / 365 / 200 / 280 | 390 s |  |  |  |

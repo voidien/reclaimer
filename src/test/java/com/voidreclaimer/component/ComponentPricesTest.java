@@ -120,26 +120,79 @@ class ComponentPricesTest {
         assertEquals(20f, dust(cost, DustKinds.CARBON));
     }
 
+    /** Every generated Replicator recipe that has inputs, by file name. */
+    private static Map<String, JsonObject> replicatorRecipesWithInputs() throws Exception {
+        Map<String, JsonObject> all = new java.util.TreeMap<>();
+        java.nio.file.Path dir = java.nio.file.Path.of(ComponentPricesTest.class.getResource("/data/void_reclaimer/recipe/replicator").toURI());
+        try (var files = java.nio.file.Files.list(dir)) {
+            for (java.nio.file.Path file : files.toList()) {
+                try (Reader in = java.nio.file.Files.newBufferedReader(file)) {
+                    JsonObject recipe = JsonParser.parseReader(in).getAsJsonObject();
+                    if (recipe.has("inputs")) {
+                        all.put(file.getFileName().toString(), recipe);
+                    }
+                }
+            }
+        }
+        return all;
+    }
+
+    /** Whether the recipe takes a component of this kind (by its tag, `void_reclaimer:components/<kind>`). */
+    private static boolean takes(JsonObject recipe, String kind) {
+        for (JsonElement element : recipe.getAsJsonArray("inputs")) {
+            JsonObject ingredient = element.getAsJsonObject().getAsJsonObject("ingredient");
+            if (ingredient.has("tag") && ingredient.get("tag").getAsString().equals("void_reclaimer:components/" + kind)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The first hour stays dust only (a default taken alone): nothing a player can make before Expansion asks for a component. */
     @Test
     void noRecipeBeforeExpansionTakesAComponent() throws Exception {
         List<String> early = List.of("void_reclaimer:awakening", "void_reclaimer:first_dust", "void_reclaimer:first_structure", "void_reclaimer:diversified");
-        java.nio.file.Path dir = java.nio.file.Path.of(ComponentPricesTest.class.getResource("/data/void_reclaimer/recipe/replicator").toURI());
-        try (var files = java.nio.file.Files.list(dir)) {
-            for (java.nio.file.Path file : files.toList()) {
-                JsonObject recipe;
-                try (Reader in = java.nio.file.Files.newBufferedReader(file)) {
-                    recipe = JsonParser.parseReader(in).getAsJsonObject();
-                }
-                if (!recipe.has("inputs") || !early.contains(recipe.get("milestone").getAsString())) {
-                    continue;
-                }
-                for (JsonElement element : recipe.getAsJsonArray("inputs")) {
-                    JsonObject ingredient = element.getAsJsonObject().getAsJsonObject("ingredient");
-                    assertTrue(!ingredient.has("tag") || !ingredient.get("tag").getAsString().startsWith("void_reclaimer:components/"),
-                            file.getFileName() + " opens at " + recipe.get("milestone").getAsString() + " and takes a component");
-                }
+        for (var entry : replicatorRecipesWithInputs().entrySet()) {
+            JsonObject recipe = entry.getValue();
+            if (!early.contains(recipe.get("milestone").getAsString())) {
+                continue;
+            }
+            for (ResourceLocation kind : ComponentKinds.BUILTIN.keySet()) {
+                assertTrue(!takes(recipe, kind.getPath()), entry.getKey() + " opens at " + recipe.get("milestone").getAsString() + " and takes a " + kind.getPath());
             }
         }
+    }
+
+    /** A superconductor is made at the Starship, so no recipe that takes one can open before it (or it would be locked behind a thing not yet makeable). */
+    @Test
+    void noRecipeTakesASuperconductorBeforeTheStarship() throws Exception {
+        List<String> before = List.of("void_reclaimer:awakening", "void_reclaimer:first_dust", "void_reclaimer:first_structure", "void_reclaimer:diversified", "void_reclaimer:expansion");
+        int takers = 0;
+        for (var entry : replicatorRecipesWithInputs().entrySet()) {
+            JsonObject recipe = entry.getValue();
+            if (!takes(recipe, "superconductor")) {
+                continue;
+            }
+            takers++;
+            assertTrue(!before.contains(recipe.get("milestone").getAsString()), entry.getKey() + " takes a superconductor at " + recipe.get("milestone").getAsString());
+        }
+        assertTrue(takers >= 2, "the Ion Drive and Core Mk III take a superconductor, found " + takers);
+    }
+
+    @Test
+    void theIonDriveTakesAMotorAndASuperconductorAndPaysTheRest() throws Exception {
+        JsonObject drive = recipe("replicator/ion_drive");
+        Map<String, Integer> taken = new java.util.TreeMap<>();
+        for (JsonElement element : drive.getAsJsonArray("inputs")) {
+            JsonObject input = element.getAsJsonObject();
+            taken.put(input.getAsJsonObject("ingredient").get("tag").getAsString(), input.get("count").getAsInt());
+        }
+        assertEquals(Map.of("void_reclaimer:components/motor", 1, "void_reclaimer:components/superconductor", 1), taken);
+        JsonObject cost = drive.getAsJsonObject("cost");
+        // 90 / 70 / 50 / 60 before, less a motor (10, 2) and a superconductor (46, 44, 20, 30).
+        assertEquals(34f, dust(cost, DustKinds.METALLIC));
+        assertEquals(24f, dust(cost, DustKinds.SILICATE));
+        assertEquals(30f, dust(cost, DustKinds.ICE));
+        assertEquals(30f, dust(cost, DustKinds.CARBON));
     }
 }

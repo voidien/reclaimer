@@ -153,6 +153,53 @@ public final class ComponentGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Starship's parts take the later kinds (step 4b): the Ion Drive a motor and a superconductor on top of 34 / 24 / 30 / 30 dust, Core Mk III a
+     * superconductor, a circuit and 2 plates on top of 66 / 38 / 30 / 40. A power cell is no superconductor, and a plate short refuses the core.
+     */
+    @GameTest(template = "empty")
+    public static void theStarshipsPartsTakeSuperconductorsAndPayTheRestInDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var driveId = VoidReclaimer.id("replicator/ion_drive");
+        var coreId = VoidReclaimer.id("replicator/core_mk3");
+        var drive = (ReplicatorRecipe) recipes.byKey(driveId).orElseThrow().value();
+        var core = (ReplicatorRecipe) recipes.byKey(coreId).orElseThrow().value();
+        helper.assertTrue(drive.cost().get(DustKinds.METALLIC) == 34f && drive.cost().get(DustKinds.SILICATE) == 24f
+                && drive.cost().get(DustKinds.ICE) == 30f && drive.cost().get(DustKinds.CARBON) == 30f, "the drive's dust is " + drive.cost());
+        helper.assertTrue(core.cost().get(DustKinds.METALLIC) == 66f && core.cost().get(DustKinds.SILICATE) == 38f
+                && core.cost().get(DustKinds.ICE) == 30f && core.cost().get(DustKinds.CARBON) == 40f, "the core's dust is " + core.cost());
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        player.setData(ModAttachments.DUST, DustData.of(34, 24, 30, 30));
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
+        player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
+        player.getInventory().add(new ItemStack(ModMaterials.SUPERCONDUCTOR.get()));
+        helper.assertTrue(Replicator.queue(player, driveId) == ReplicatorLogic.QueueResult.LOCKED, "a superconductor opened the drive before the Starship");
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.STARSHIP));
+        removeAll(player, ModMaterials.SUPERCONDUCTOR.get());
+        player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get()));
+        helper.assertTrue(Replicator.queue(player, driveId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a power cell paid a superconductor");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 1 && player.getData(ModAttachments.DUST).total() == 118f,
+                "a refused drive took something: " + player.getData(ModAttachments.DUST));
+        player.getInventory().add(new ItemStack(ModMaterials.SUPERCONDUCTOR.get()));
+        helper.assertTrue(Replicator.queue(player, driveId) == ReplicatorLogic.QueueResult.QUEUED, "a drive with its motor and superconductor");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 1 && player.getInventory().countItem(ModMaterials.MOTOR.get()) == 0
+                && player.getInventory().countItem(ModMaterials.SUPERCONDUCTOR.get()) == 0, "the drive took the wrong components");
+
+        player.getInventory().clearContent();
+        player.setData(ModAttachments.DUST, DustData.of(66, 38, 30, 40));
+        player.getInventory().add(new ItemStack(ModMaterials.SUPERCONDUCTOR.get()));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get()));
+        helper.assertTrue(Replicator.queue(player, coreId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a core with a plate short");
+        player.getInventory().add(new ItemStack(ModMaterials.PLATE.get()));
+        helper.assertTrue(Replicator.queue(player, coreId) == ReplicatorLogic.QueueResult.QUEUED, "a core with its components");
+        helper.assertTrue(player.getInventory().isEmpty(), "the core left components in the inventory");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
     private static void removeAll(ServerPlayer player, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
