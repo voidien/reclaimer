@@ -162,6 +162,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:crash_proof` | Block tag | Blocks no crash breaks |
 | `void_reclaimer:village_clears` | Block tag | Ground a Monolith's villagers dig away to build a house (Earth's own: dirt, stone, sand, gravel, Ashen Slag); anything else in the way they build round |
 | `void_reclaimer:space_weather` | Synced datapack registry | A kind of bad weather: where, how often, how long, what shelters a body and what it does |
+| `void_reclaimer:black_hole_kind` | Synced datapack registry (`api.blackhole.BlackHoleKind`) | A kind of black hole (`docs/design/plans.md`, "Black holes and the Matter Extractor"): `radius` (the edge, in blocks), `weight` (how often a placed one is this kind; 0 never places it), `pull` (a share of the usual pull for its size, 1 by default: a starter Drone just escapes at three radii), and in edge radii `inner_band` (2: hull blocks break), `working_band` (10: an extractor works) and `reach` (20: no pull beyond), in that order outwards. Built in: `small` (8), `medium` (24), `large` (64). Phase 1 loads them; placement, pull and yield come in later phases |
 | `void_reclaimer:weather_exposure_type` | Code registry | What shelters a body: `everywhere`, `open_sky`, `sun_line` built in |
 | `void_reclaimer:weather_effect_type` | Code registry | What weather does each second: `wear`, `damage`, `energy`, `rocks` built in |
 | `SpaceWeatherEvent` | Event | `Warning` (cancellable), `Started`, `Ended`, and `Exposed` (cancellable, with a share a part can reduce) |

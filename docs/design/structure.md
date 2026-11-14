@@ -27,6 +27,7 @@ src/main/java/com/voidreclaimer/
 ├── tether/                       Phase 4: Tether Anchor leash and recall
 ├── core/                         Phase 4: Backup Cores, respawn choice, death marker
 ├── weather/                      Space weather: the clock, the runner, the built-in exposures and effects
+├── blackhole/                    Black holes: the built-in kinds (later: where they lie, their pull, the Matter Extractor)
 ├── hint/                         One-time hint cards: the built-in conditions and hints
 ├── codex/                        The Codex's pages: the built-in ones and which a player has
 ├── api/                          public API: registry keys, registry element types, extension interfaces, events
