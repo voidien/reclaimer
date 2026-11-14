@@ -328,6 +328,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - A "Condition 63%" line on any worn part item's tooltip: a removed worn module won't stack with new ones and shows no reason why.
 - A `TestPlayers` helper that wears every part, sections and modules, to a condition, for tests that need a worn body.
 - **The Replicator's description box cuts a long description** after four lines with no way to scroll it (the Asteroid Tug's stops at "if it is no more"); only hovering the row shows the whole text. A scroll on the box, or a smaller font there, would let it be read where it sits. Seen while checking the tug's new number, 2026-11-13.
+- The death screen's line chosen by `#void_reclaimer:leaves_no_wreck`, so a death that leaves nothing says so instead of "Restoring from the last backup".
+- No reviewer read this PR (rule 9: a test and docs only).
+- The dust clouds' bend toward a black hole as its own PR (see the known issue), with the Dust Sensor's cloud marks bent the same way.
+- No reviewer read this PR (rule 9: no saves, links or networking touched).
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -483,6 +487,8 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - `n1114b-repair-per-section`: repair stays per section and mends the modules on it together, at the summed cost; no separate button per module. Other way: a Repair line per worn module in the Body tab (a new packet).
 - `n1114b-module-wear-gforce-only`: only G-force (and a crash with `crash.wearsFirst`) wears modules; thrust and tool use still wear the section, as before. Other way: a thruster module wears with thrust, a tool module with use.
 - `n1114b-module-room`: every fresh module is as much G-force room as a section with no resistance (half its share of the health under plating), so cheap modules such as Running Lights soak G-force up like armour and a Ship's buffer about doubles. Default: as built. Other way: weight a module's room by its mass or its recipe against its section's, or cap a socket's modules at a share of the section's room. `crash.wearsFirst` is off by default, so crashes are unchanged either way.
+- **(a) What is pulled:** items, XP, falling blocks and storm rocks. Mobs, helper drones, parked shells and wrecks are not, so a parked shell or a wreck never drifts into a black hole on its own. Default: as built. Alternative: mobs too, or parked shells and wrecks too (a shell parked in reach would then be lost unless moved).
+- **(b) A thing on a vessel's deck is not pulled on its own:** it falls with its vessel. Default: as built. Alternative: none (it is the same pull, so it only matters for a vessel an anchor holds still: then a loose item on its deck would slide toward the hole).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -6602,6 +6608,28 @@ It found one real clash: `DebugReadoutGameTests.theLogisticsOverlayListsAStopped
 
 ## The Asteroid Tug takes rocks of up to 8,000 blocks (2026-11-13)
 The owner's answer on the Running page (`n1113z-tug-cap`, "8,000"), after the bench (`bigRockTowBench`) towed rocks of 512 to 8,000 blocks with no slip and no cost worth measuring: `asteroids.tugMostBlocks` is now 8,000 by default (was 500), and the tug's Replicator description says "about 8,000 blocks". A world whose config file already holds 500 keeps it. Test: `TugDescriptionTest` (the description names the config's default; a fault setting the default back to 500 was caught). Seen in the test client: the row's tooltip reads "no more than about 8,000 blocks".
+
+## Black holes: an item on a vessel's deck is tested, and the HUD and death checks seen in the game (2026-11-14)
+A test-only follow-up to Black holes Phase 2, PR 10. `BlackHoleLooseGameTests.anItemOnAVesselsDeckIsLeftToItsVessel`: a 5 x 5 iron deck 3.5 edge radii out on +x -z, an emerald lying on it. Sable tracks the item as standing on the deck (checked after 5 ticks), and over 30 ticks, while the black hole pulls the deck some 14 blocks, the item moves under 0.75 blocks across it (0.28 measured). With the aboard skip taken out of `BlackHoleGravity.pullLoose` it slides 1.88 blocks (the deck's friction holds it back), and the test fails. This closes PR 10's known issue "an item lying on a vessel's deck is left to its vessel: not tested"; an item in a ship's plot is still covered only by the edge's own tests.
+
+`docs/debug-commands.md`: `/vrphoto blackhole <out> <edge>` now says `out` is the distance to the edge, not to the middle.
+
+**Client checks of Phase 2, done 2026-11-14 in the test client (`tools/client-test/quick.sh`), all as designed:**
+- PR 8 (the HUD rows), closing its known issue that the smallest GUI and the Helm were not seen: at 320 x 240 the body's row reads "HOLE 124 b" in amber and "HOLE 40 b" in red; at 427 and 480 wide the middle forms ("NO RETURN IN 76 b", "NO RETURN: EDGE 40 b") show, at 640 wide the full forms; all fit. At a Helm only the pilot's row shows ("HOLE 100 b", amber) and the body's row is hidden.
+- PR 4 (leaves nothing), closing its known issue that the messages were not seen: a main body's death reads "Dev crossed a black hole's edge" and respawn works. A shell hurt by `void_reclaimer:black_hole` (`link spawn drone`, `link force`, `/damage @s 1000 void_reclaimer:black_hole`) puts "Shell gone for good, and all it carried. Nothing is left to salvage. [Placeholder, lore text pending.]" in chat, the mind goes home, and no death screen shows.
+
+## Known issues
+- The death screen's placeholder line says "Restoring from the last backup" after a black hole death too, which leaves nothing to restore (see "Ideas").
+
+## A black hole pulls loose items and storm rocks (2026-11-14)
+Black holes Phase 2, PR 10, a follow-up the phase's PRs had left out: the owner's answers of 2026-11-08 say a black hole pulls "loose items and storm rocks" as well as bodies and vessels, and only bodies and vessels were pulled. Now the loose things `#void_reclaimer:pulled_by_black_holes` names (items, XP orbs, falling blocks and storm rocks, `void_reclaimer:debris_rock`) fall toward the black hole by the same pull as a body (`blackhole/BlackHoleGravity.pullLoose`, from `space/ZeroGravity.update` each tick), so they fall in and the edge takes them (PR 7). On both sides, as a Gravity Generator's pull on items is, since both sides move them; a living thing a pack adds to the tag is pulled on the server alone. One aboard a vessel (on its deck, seated or held in its frame) or in a ship's plot is left alone, since it falls with its vessel, as a body in a ship's frame does. Players' bodies keep their own pull in their flight, and a body's mirror is never pulled. The tag is a new extension point (`docs/design/extension-points.md`).
+
+Tests: `BlackHoleLooseGameTests.aBlackHolePullsTheLooseThingsItsTagNames`: an item, XP, a storm rock and a snowball (the GameTest pack adds snowballs to the tag) 3.5 edge radii out all fall in by over a block in 30 ticks; an egg and an armour stand, which the tag does not name, do not move.
+
+## Known issues
+- Not tested: an item lying on a vessel's deck, or in its plot, is left to its vessel. It uses the edge's own check (`BlackHoleShips.aboard`), which the edge's tests cover.
+- Not built: the dust clouds' bend toward a black hole, also in the 11-08 danger list. Clouds come from noise, so a bend changes where dust lies near every black hole: it wants its own PR and a look at how clouds are drawn on the Dust Sensor.
+- The client pulls a loose thing only by the black hole it was last told of (from 1.5 times its reach); the server corrects anything else the way it corrects a drifting item.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
