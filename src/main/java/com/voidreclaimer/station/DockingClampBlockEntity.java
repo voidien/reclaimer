@@ -220,6 +220,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         super.onLoad();
         if (level instanceof ServerLevel) {
             LOADED.add(this);
+            if (keptRock != null) {
+                TowedRocks.keep(keptRock, worldPosition);
+            }
         }
     }
 
@@ -229,6 +232,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         super.clearRemoved();
         if (level instanceof ServerLevel) {
             LOADED.add(this);
+            if (keptRock != null) {
+                TowedRocks.keep(keptRock, worldPosition);
+            }
         }
     }
 
@@ -237,6 +243,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     public void setRemoved() {
         RockJoints.drop(rockJoint);
         rockJoint = null;
+        if (keptRock != null && level instanceof ServerLevel) {
+            TowedRocks.unkeep(keptRock, worldPosition);
+        }
         super.setRemoved();
     }
 
@@ -280,7 +289,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         boolean powered = level.hasNeighborSignal(pos);
         if (clamp.isHolding()) {
-            if (!powered && clamp.dockedByPower) {
+            if (clamp.keptRock != null && TowedRocks.gone(clamp.keptRock)) {
+                // The kept rock's ship was removed for good, by a command or an addon: it will never load again.
+                clamp.forgetRock();
+                clamp.set(Status.LOST);
+            } else if (!powered && clamp.dockedByPower) {
                 clamp.release();
             } else if (clamp.keptRock != null && !clamp.rockJointHolds()) {
                 clamp.keepAgain(server);
@@ -392,6 +405,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         dockedByPower = false;
         setChanged();
         set(Status.KEPT);
+        TowedRocks.keep(keptRock, worldPosition);
         TowedRocks.anchored(server, keptRock);
         return Status.KEPT;
     }
@@ -422,6 +436,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     private void forgetRock() {
         RockJoints.drop(rockJoint);
         rockJoint = null;
+        if (keptRock != null && level instanceof ServerLevel) {
+            TowedRocks.unkeep(keptRock, worldPosition);
+        }
         keptRock = null;
         keptBlocks = 0;
         dockedByPower = false;

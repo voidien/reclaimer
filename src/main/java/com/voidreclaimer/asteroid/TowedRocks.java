@@ -3,13 +3,18 @@ package com.voidreclaimer.asteroid;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -27,11 +32,19 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * The rocks Asteroid Tugs hold now, by their ships' ids: no block of one is mined while it is towed (the owner's answers on the tug,
  * 2026-11-02), by a body's drill, a turtle or a Create drill. A tug tells this list as it loads holding a rock, takes one, lets one go and
  * unloads, so a rock whose tug is not loaded is not held here and can be mined. Kept by nothing: tugs fill it again as they load.
+ * <p>
+ * It also knows the rocks loaded Docking Clamps keep as ships (those are anchored, so they can be mined), and which held or kept rocks'
+ * ships Sable removed for good, not only unloaded ({@link #gone}): their tug or clamp reads "lost" and lets go, rather than holding a
+ * ship that will never load again.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class TowedRocks {
     /** Each held rock's ship, with the tugs holding it (their blocks, as longs, in their own ships' plots). */
     private static final Map<UUID, Set<Long>> HELD = new HashMap<>();
+    /** Each rock a loaded Docking Clamp keeps as a ship, with the clamps keeping it (their blocks, as longs, in their own ships' plots). */
+    private static final Map<UUID, Set<Long>> KEPT = new HashMap<>();
+    /** Held or kept rocks whose ships were removed for good since their holders last looked. */
+    private static final Set<UUID> GONE = ConcurrentHashMap.newKeySet();
 
     private TowedRocks() {}
 
@@ -44,6 +57,49 @@ public final class TowedRocks {
         if (tugs != null && tugs.remove(tug.asLong()) && tugs.isEmpty()) {
             HELD.remove(rock);
         }
+        forgetIfFree(rock);
+    }
+
+    /** A Docking Clamp at {@code clamp} keeps {@code rock} as a ship: as it keeps one, and as it loads keeping one. */
+    public static void keep(UUID rock, BlockPos clamp) {
+        KEPT.computeIfAbsent(rock, id -> new HashSet<>()).add(clamp.asLong());
+    }
+
+    /** The clamp at {@code clamp} keeps {@code rock} no more: it let it go, lost it, was broken or unloaded. */
+    public static void unkeep(UUID rock, BlockPos clamp) {
+        Set<Long> clamps = KEPT.get(rock);
+        if (clamps != null && clamps.remove(clamp.asLong()) && clamps.isEmpty()) {
+            KEPT.remove(rock);
+        }
+        forgetIfFree(rock);
+    }
+
+    /** Whether the held or kept rock with ship id {@code rock} was removed for good: its holder lets it go as lost. */
+    public static boolean gone(UUID rock) {
+        return GONE.contains(rock);
+    }
+
+    private static void forgetIfFree(UUID rock) {
+        if (!HELD.containsKey(rock) && !KEPT.containsKey(rock)) {
+            GONE.remove(rock);
+        }
+    }
+
+    /** Called when the mod is constructed: Sable says which ships are removed for good, and which only unload. */
+    public static void init() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel) {
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
+                        UUID id = ship.getUniqueId();
+                        if (reason == SubLevelRemovalReason.REMOVED && (HELD.containsKey(id) || KEPT.containsKey(id))) {
+                            GONE.add(id);
+                        }
+                    }
+                });
+            }
+        });
     }
 
     /** Whether a tug holds the ship with this id now. */
@@ -103,5 +159,7 @@ public final class TowedRocks {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         HELD.clear();
+        KEPT.clear();
+        GONE.clear();
     }
 }

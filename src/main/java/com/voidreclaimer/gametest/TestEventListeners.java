@@ -743,6 +743,27 @@ public final class TestEventListeners {
     /** Every grab and letting go ({@code RockTowEvent}) of tugs on ships whose names start {@code vr_test_}, in order, for the tests to read. */
     public static final java.util.List<com.voidreclaimer.api.event.RockTowEvent> ROCK_TOWS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** The Spire whose pulse cost the listener changes ({@code SpirePulseCostEvent}), and how: "refuse" cancels, "free" takes nothing. Set by the test. */
+    static volatile net.minecraft.core.BlockPos SPIRE_COST_AT;
+    static volatile String SPIRE_COST_MODE = "";
+    /** Every pulse cost asked at {@link #SPIRE_COST_AT}, in order. */
+    static final java.util.List<com.voidreclaimer.api.event.SpirePulseCostEvent> SPIRE_COSTS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onSpirePulseCost(com.voidreclaimer.api.event.SpirePulseCostEvent event) {
+        if (!event.getSpire().equals(SPIRE_COST_AT)) {
+            return;
+        }
+        SPIRE_COSTS.add(event);
+        if ("refuse".equals(SPIRE_COST_MODE)) {
+            event.setCanceled(true);
+        } else if ("free".equals(SPIRE_COST_MODE)) {
+            event.setCatalysts(0);
+            event.setWater(0);
+            event.setSlurry(0);
+        }
+    }
+
     @SubscribeEvent
     static void onRockGrab(com.voidreclaimer.api.event.RockTowEvent.Grab event) {
         if (testShip(event.getLevel(), event.getTug())) {

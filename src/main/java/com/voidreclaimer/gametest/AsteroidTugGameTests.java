@@ -274,6 +274,46 @@ public final class AsteroidTugGameTests {
         });
     }
 
+    /**
+     * A rock whose ship is removed for good (a command, an addon) is lost: its tug, and a clamp keeping it as a ship, let it go and read
+     * "lost", rather than holding a ship that will never load again. The tug tells a listener the let-go was a loss.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "asteroid_tug")
+    public static void aRockRemovedForGoodIsLostByItsTugAndItsClamp(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos towedAt = AREA.offset(0, 0, 80);
+        BlockPos keptAt = AREA.offset(60, 0, 80);
+        NaniteGameTests.inEntityTickingArea(helper, space, towedAt, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, keptAt, 2, () -> {
+            Rig towing = rig(helper, space, towedAt, "vr_test_tow_gone");
+            helper.assertTrue(towing.tug().grab() == Status.HOLDING, "the grab: " + towing.tug().status());
+            UUID towed = towing.tug().rock();
+            DockingClampBlockEntity clamp = clampStation(helper, space, keptAt).clamp();
+            clamp.setKeepRocks(true);
+            Rig keeping = rig(helper, space, keptAt, "vr_test_tow_gone_kept");
+            helper.assertTrue(keeping.tug().grab() == Status.HOLDING, "the second grab: " + keeping.tug().status());
+            helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.KEPT, "the clamp didn't keep the rock: " + clamp.status());
+            UUID kept = clamp.keptRock();
+            SubLevelContainer ships = SubLevelContainer.getContainer(space);
+            for (UUID rock : new UUID[] {towed, kept}) {
+                if (ships.getSubLevel(rock) instanceof ServerSubLevel ship) {
+                    ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                }
+            }
+            helper.runAfterDelay(15, () -> {
+                helper.assertTrue(!towing.tug().isHolding() && towing.tug().status() == Status.LOST && !TowedRocks.isTowed(towed),
+                        "the tug of a rock removed for good: " + towing.tug().status() + (towing.tug().isHolding() ? ", still holding" : ""));
+                List<RockTowEvent> told = tows(towing.ship());
+                helper.assertTrue(!told.isEmpty() && told.get(told.size() - 1) instanceof RockTowEvent.LetGo letGo && letGo.isLost() && towed.equals(letGo.getRock()),
+                        "told of the loss: " + told);
+                helper.assertTrue(!clamp.isHolding() && clamp.status() == DockingClampBlockEntity.Status.LOST && clamp.keptRock() == null,
+                        "the clamp keeping a rock removed for good: " + clamp.status() + (clamp.isHolding() ? ", still holding" : ""));
+                helper.assertTrue(!TowedRocks.gone(towed) && !TowedRocks.gone(kept), "a lost rock is still on the list of gone ones");
+                helper.succeed();
+            });
+        }));
+    }
+
     private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
 
     /**
