@@ -51,7 +51,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
     static final float MIN_HEALTH = 2f;
     static final float MIN_BUDGET = 0.1f;
 
-    /** Stats of an installed section or module with its effectiveness (1, or less for a worn section, see {@link Wear}). */
+    /** Stats of an installed section or module with its effectiveness (1, or less for a worn section or module, see {@link Wear}). */
     public record Installed<T>(T stats, float efficiency) {}
 
     /** All parts at full effectiveness. */
@@ -62,8 +62,8 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
     }
 
     /**
-     * Sections' contributions (except mass and rows) scale with their effectiveness; so do the thrusters mounted on
-     * them (a module's effectiveness is its section's).
+     * Sections' contributions (except mass and rows) scale with their effectiveness; so do the modules mounted on them
+     * (a module's effectiveness is its own condition's times its section's, {@link Wear#effect}).
      */
     public static BodyStats computeWorn(ResourceKey<SizeClass> sizeKey, SizeClass size, List<Installed<SectionStats>> sections,
                                         List<Installed<ModuleStats>> modules) {

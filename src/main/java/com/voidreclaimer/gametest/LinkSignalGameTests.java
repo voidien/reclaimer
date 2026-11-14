@@ -157,6 +157,8 @@ public final class LinkSignalGameTests {
                         var section = shielded.section(mount.socket());
                         Bodies.store(player, shielded.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
                         helper.assertTrue(com.voidreclaimer.link.IonShields.of(player) == 0.0, "a broken section still shields");
+                        Bodies.store(player, shielded.withModule(mount, com.voidreclaimer.body.Wear.withCondition(shielded.module(mount), 0f)));
+                        helper.assertTrue(com.voidreclaimer.link.IonShields.of(player) == 0.0, "a shield worn right out on a sound section still shields");
                     })
                     .thenWaitUntil(() -> helper.assertTrue(player.getData(ModAttachments.LINK_LOSING) > 0, "the storm took nothing from a broken shield"))
                     .thenExecute(() -> {

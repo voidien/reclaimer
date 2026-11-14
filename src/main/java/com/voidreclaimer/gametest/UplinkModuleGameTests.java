@@ -166,8 +166,11 @@ public final class UplinkModuleGameTests {
             BodyData.Mount mount = utilityMount(player);
             Bodies.store(player, Bodies.view(player).data().withModule(mount, new ItemStack(ModItems.UPLINK_MODULE.get())));
             helper.assertTrue(BodyUplink.has(player), "a sound Uplink did not count");
-            Bodies.store(player, Bodies.data(player).withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(Bodies.data(player).section(mount.socket()), 0f)));
+            BodyData sound = Bodies.data(player);
+            Bodies.store(player, sound.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(sound.section(mount.socket()), 0f)));
             helper.assertTrue(!BodyUplink.has(player), "a worn-out Uplink counted");
+            Bodies.store(player, sound.withModule(mount, com.voidreclaimer.body.Wear.withCondition(sound.module(mount), 0f)));
+            helper.assertTrue(!BodyUplink.has(player), "an Uplink worn right out on a sound section counted");
             TestPlayers.remove(player);
             helper.succeed();
         });

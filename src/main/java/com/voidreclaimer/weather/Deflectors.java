@@ -24,7 +24,7 @@ public final class Deflectors {
         ModuleStats.Deflector best = null;
         for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
             ModuleStats module = Parts.module(entry.getValue());
-            if (module != null && module.deflector().isPresent() && Wear.efficiency(Wear.condition(body.section(entry.getKey().socket()))) > 0f
+            if (module != null && module.deflector().isPresent() && Wear.effect(body, entry.getKey()) > 0f
                     && (best == null || module.deflector().get().energyPerRock() < best.energyPerRock())) {
                 best = module.deflector().get();
             }

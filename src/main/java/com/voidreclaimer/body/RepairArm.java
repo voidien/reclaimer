@@ -51,13 +51,13 @@ public final class RepairArm {
         return body instanceof BodyHost host ? host : null;
     }
 
-    /** The socket of {@code body}'s most worn section, or null if none is worn. */
+    /** The socket of {@code body}'s most worn section, counting the modules on it ({@link Wear#lowest}), or null if none is worn. */
     @Nullable
     public static String mostWorn(BodyData body) {
         String worst = null;
         float lowest = 1f;
         for (Map.Entry<String, ItemStack> section : body.sections().entrySet()) {
-            float condition = Wear.condition(section.getValue());
+            float condition = Wear.lowest(body, section.getKey());
             if (condition < lowest) {
                 lowest = condition;
                 worst = section.getKey();
@@ -82,8 +82,7 @@ public final class RepairArm {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.repair_arm.nothing"), true);
             return false;
         }
-        ItemStack section = body.section(socket);
-        DustCost cost = Wear.repairCost(player.serverLevel().getRecipeManager(), section);
+        DustCost cost = Wear.repairCost(player.serverLevel().getRecipeManager(), body, socket);
         DustData dust = player.getData(ModAttachments.DUST);
         if (!cost.canAfford(dust)) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.body.repair_dust"), true);
@@ -91,7 +90,7 @@ public final class RepairArm {
         }
         player.setData(ModAttachments.DUST, cost.takeFrom(dust));
         player.syncData(ModAttachments.DUST);
-        shell.wear(body.withSection(socket, Wear.withCondition(section, 1f)));
+        shell.wear(Wear.mended(body, socket));
         return true;
     }
 }

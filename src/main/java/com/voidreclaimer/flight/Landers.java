@@ -30,7 +30,7 @@ public final class Landers {
         ModuleStats.Lander best = null;
         for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
             ModuleStats module = Parts.module(entry.getValue());
-            if (module != null && module.lander().isPresent() && Wear.efficiency(Wear.condition(body.section(entry.getKey().socket()))) > 0f
+            if (module != null && module.lander().isPresent() && Wear.effect(body, entry.getKey()) > 0f
                     && (best == null || module.lander().get().brakeHeight() > best.brakeHeight())) {
                 best = module.lander().get();
             }

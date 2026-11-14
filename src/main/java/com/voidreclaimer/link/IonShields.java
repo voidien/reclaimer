@@ -25,7 +25,7 @@ public final class IonShields {
         double best = 0.0;
         for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
             ModuleStats module = Parts.module(entry.getValue());
-            if (module != null && module.ionShield().isPresent() && Wear.efficiency(Wear.condition(body.section(entry.getKey().socket()))) > 0f) {
+            if (module != null && module.ionShield().isPresent() && Wear.effect(body, entry.getKey()) > 0f) {
                 best = Math.max(best, module.ionShield().get().share());
             }
         }

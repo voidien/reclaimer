@@ -58,13 +58,16 @@ public final class CrashGameTests {
     }
 
     /**
-     * Wears every section of {@code player}'s body to half its condition, where wear stops ({@link Wear#FULL_EFFECT}), so a crash takes
-     * its health at once (G-force, step 3c: a crash wears a fresh body first).
+     * Wears every section and module of {@code player}'s body to half its condition, where wear stops ({@link Wear#FULL_EFFECT}), so a
+     * crash takes its health at once (G-force, step 3c: a crash wears a fresh body first).
      */
     static void wornToHalf(ServerPlayer player) {
         BodyData body = Bodies.data(player);
         for (String socket : body.sections().keySet()) {
             body = body.withSection(socket, Wear.withCondition(body.section(socket), Wear.FULL_EFFECT));
+        }
+        for (BodyData.Mount mount : body.modules().keySet()) {
+            body = body.withModule(mount, Wear.withCondition(body.module(mount), Wear.FULL_EFFECT));
         }
         Bodies.store(player, body);
     }
@@ -220,6 +223,10 @@ public final class CrashGameTests {
             BodyCrash.heard(player, new Vec3(0.0, 0.0, top(player)));
             helper.assertTrue(player.isAlive(), "the plating did not save it");
             helper.assertTrue(Math.abs(player.getHealth() - (player.getMaxHealth() - plated)) < 0.01f, "it has " + player.getHealth() + " left");
+            // Plating worn right out adds nothing to the body's health, so it takes nothing off what harm goes by either.
+            Bodies.store(player, Bodies.data(player).withModule(mount, Wear.withCondition(Bodies.data(player).module(mount), 0f)));
+            helper.assertTrue(Math.abs(Bodies.healthUnderPlating(player) - plated) < 0.01f,
+                    "worn-out plating moved the health under it from " + plated + " to " + Bodies.healthUnderPlating(player));
         });
     }
 

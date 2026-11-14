@@ -249,12 +249,18 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         }
     }
 
-    /** A worn section's own colour; otherwise by kind. A held Blueprint's wanted sockets keep theirs and pulse instead. */
+    /** A worn section's or module's own colour; otherwise by kind. A held Blueprint's wanted sockets keep theirs and pulse instead. */
     private static int markerColour(BodyView view, BoneProbe.Point point) {
         if (point.kind() == BoneProbe.Kind.SOCKET) {
-            var section = view.data().section(point.socket());
+            var section = view.data().sections().getOrDefault(point.socket(), net.minecraft.world.item.ItemStack.EMPTY);
             float condition = section.isEmpty() ? 1f : Wear.condition(section);
             return condition < 1f ? Wear.tint(condition) : MARKER_SOCKET;
+        }
+        if (point.mount() != null) {
+            float condition = Wear.condition(view.data().modules().getOrDefault(point.mount(), net.minecraft.world.item.ItemStack.EMPTY));
+            if (condition < 1f) {
+                return Wear.tint(condition);
+            }
         }
         return MARKER_MOUNT;
     }

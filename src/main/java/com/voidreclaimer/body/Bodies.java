@@ -216,10 +216,12 @@ public final class Bodies {
     /** How much of a body's health is the hull under its plating: harm goes by a share of this, so plating soaks a hit up instead of growing it. */
     public static float healthUnderPlating(LivingEntity entity) {
         float plating = 0f;
-        for (ItemStack module : data(entity).modules().values()) {
-            ModuleStats stats = Parts.module(module);
+        BodyData body = data(entity);
+        for (Map.Entry<BodyData.Mount, ItemStack> module : body.modules().entrySet()) {
+            ModuleStats stats = Parts.module(module.getValue());
             if (stats != null && stats.plating().isPresent()) {
-                plating += stats.plating().get().health();
+                // Worn plating adds less to the body's health (BodyStats.computeWorn), so it takes less away here too.
+                plating += stats.plating().get().health() * Wear.effect(body, module.getKey());
             }
         }
         return Math.max(entity.getMaxHealth() - plating, 1f);
@@ -247,8 +249,7 @@ public final class Bodies {
         for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
             ModuleStats module = Parts.module(entry.getValue());
             if (module != null) {
-                ItemStack host = body.sections().getOrDefault(entry.getKey().socket(), ItemStack.EMPTY);
-                modules.add(new BodyStats.Installed<>(module, Wear.efficiency(Wear.condition(host))));
+                modules.add(new BodyStats.Installed<>(module, Wear.effect(body, entry.getKey())));
             }
         }
         return BodyStats.computeWorn(chassis.sizeClass(), size, sections, modules);
@@ -426,15 +427,14 @@ public final class Bodies {
         return BodyRules.Check.OK;
     }
 
-    /** Repairs the section in {@code socket} to full condition, paying {@link Wear#repairCost} from the dust reserve. */
+    /** Repairs the section in {@code socket} and the modules on it to full condition, paying {@link Wear#repairCost} from the dust reserve. */
     public static boolean repair(ServerPlayer player, String socket) {
         BodyData body = data(player);
-        ItemStack section = body.section(socket);
-        if (section.isEmpty() || Wear.condition(section) >= 1f) {
+        if (body.section(socket).isEmpty() || Wear.lowest(body, socket) >= 1f) {
             reply(player, "message.void_reclaimer.body.not_worn");
             return false;
         }
-        DustCost cost = Wear.repairCost(player.serverLevel().getRecipeManager(), section);
+        DustCost cost = Wear.repairCost(player.serverLevel().getRecipeManager(), body, socket);
         DustData dust = player.getData(ModAttachments.DUST);
         if (!cost.canAfford(dust)) {
             reply(player, "message.void_reclaimer.body.repair_dust");
@@ -442,7 +442,7 @@ public final class Bodies {
         }
         player.setData(ModAttachments.DUST, cost.takeFrom(dust));
         player.syncData(ModAttachments.DUST);
-        store(player, body.withSection(socket, Wear.withCondition(section, 1f)));
+        store(player, Wear.mended(body, socket));
         return true;
     }
 
