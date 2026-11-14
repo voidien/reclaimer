@@ -140,6 +140,47 @@ public final class DustField {
         return DustBend.shown(bend.at(fieldPoint), fieldPoint);
     }
 
+    /**
+     * How far from {@code from}, inside {@code cloud}, its edge lies the way {@code way} (a unit vector) goes, as the dust is seen: the
+     * field's own {@code radius − distance} away from black holes. Near one the way out is bent, so the edge is found along the way, to
+     * a hundredth of a block, no farther than {@link #EDGE_SEARCH} times the field's own distance (the bend stretches a cloud along the
+     * way in by about three times at the most). 0 when {@code from} is not inside.
+     */
+    public double edgeAhead(DustCloud cloud, Vec3 from, Vec3 way) {
+        double own = cloud.radius() - read(from).distanceTo(cloud.center());
+        if (!(own > 0.0)) {
+            return 0.0;
+        }
+        if (bend == DustBend.Source.NONE) {
+            return own;
+        }
+        double in = 0.0;
+        double out = own;
+        while (inside(cloud, from.add(way.scale(out)))) {
+            in = out;
+            out *= 2.0;
+            if (out > own * EDGE_SEARCH) {
+                return own * EDGE_SEARCH;
+            }
+        }
+        while (out - in > 0.01) {
+            double mid = (in + out) * 0.5;
+            if (inside(cloud, from.add(way.scale(mid)))) {
+                in = mid;
+            } else {
+                out = mid;
+            }
+        }
+        return (in + out) * 0.5;
+    }
+
+    /** How many times the field's own distance {@link #edgeAhead} looks for a bent edge. */
+    static final double EDGE_SEARCH = 8.0;
+
+    private boolean inside(DustCloud cloud, Vec3 at) {
+        return read(at).distanceTo(cloud.center()) <= cloud.radius();
+    }
+
     public long seed() {
         return seed;
     }
