@@ -391,6 +391,7 @@ Older ones, 2026-11-07 to 2026-11-12, are in `docs/history/decisions-2026-11-07-
 - **How the mode is set:** a use with an empty hand toggles it (sneak-use still docks and lets go), and CC. Default taken; a wrench or a screen would do as well. Row `n1113z-clamp-keep-toggle` on the Running page.
 - **Only rocks are kept a ship;** a vessel at a clamp set to keep rocks still docks as blocks. Default taken, so a ship's pilot and the portal keep working as they do. Row `n1113z-clamp-keep-rocks-only`.
 - **No event for a kept rock yet,** rather than reusing `ShipDockedEvent`, whose contract says the blocks are in the station's plot. Row `n1113z-clamp-keep-event`.
+- **The tug's limit stays 500 blocks.** Default kept; the numbers above say 8,000 is cheap. Row `n1113z-tug-cap` on the Running page.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -5910,6 +5911,54 @@ The owner's answer of 2026-11-11 is that the Lua we ship is tested on CC's VM wi
 ### Decisions pending (for the owner; defaults taken alone)
 - **Cobalt comes through CC's jar, not as its own dependency.** There is no standalone Cobalt artifact in the repositories we use; this reuses the `createJar` and `extractCreateLibs` pattern. If CC changes its nested jars, the unit tests fail to compile on a missing class and the fix is in `build.gradle`.
 - **What the stand-ins are not.** They are not CC's `peripheral`, `os`, `term` or `textutils`: they only return what a test says, so a program that calls a CC function no stand-in has fails with "attempt to call nil", which is the cue to add the stand-in. A computer running a program in the game is still `CCProgramGameTests`' job, one program at a time.
+
+## 2026-11-13: Asteroid tug, PR 5: a bench tows bigger rocks (`AsteroidTugBench`)
+The owner's answers on the tug (2026-11-02): "up to about 500 blocks, then test bigger". This measures it; the limit stays 500 until the owner chooses (a balance call).
+
+- **`bigRockTowBench`** (`gametest/AsteroidTugBench`, run only when named: `tools/gametest.sh main bigRockTowBench`): a tug on a ship of 28 blocks (27 iron and the tug) grabs a cube of metallic rock of 512, 1,000, 2,197, 4,096 and 8,000 blocks (`asteroids.tugMostBlocks` raised for the run), waits 5 ticks for the joint, then sets the two drifting at 2 blocks a second for 220 ticks. Each size is a `TUGBENCH` line. In `docs/debug-commands.md`.
+- **Measured on the Omen (2026-11-13):**
+
+  | Rock | Grab (fill + make it a ship) | Tick while towing, mean / max | Sable physics, mean / max | Went | Slipped on the ship |
+  |---|---|---|---|---|---|
+  | 512 | 44.6 ms | 0.88 / 3.69 ms | 0.19 / 1.37 ms | 22.00 blocks | 0.000 |
+  | 1,000 | 33.2 ms | 0.70 / 2.97 ms | 0.20 / 2.42 ms | 22.00 | 0.000 |
+  | 2,197 | 66.9 ms | 0.66 / 4.22 ms | 0.24 / 3.66 ms | 22.00 | 0.000 |
+  | 4,096 | 104.6 ms | 0.46 / 1.64 ms | 0.16 / 1.27 ms | 22.00 | 0.000 |
+  | 8,000 | 122.9 ms | 0.52 / 6.14 ms | 0.21 / 5.61 ms | 22.00 | 0.000 |
+
+  The joint held every rock, a ship of 28 blocks against a rock 285 times its block count. Towing costs nothing measurable at any size; the grab is one hitch of up to about an eighth of a second (making the rock a ship), once.
+- **Found:** a ship given a speed in the same tick a Sable joint is made to it does not move at all; five ticks later it does (the first run measured 0.00 blocks for every size). Tug PR 4's test found the same.
+- **The full CI's counter** (`HANDOFF.md`): CI #8 ran green on 2ac78f7d (886 s, 32 restart tests in 2 lanes), after CI #7 on fadcc173 (880 s); neither had been written in, so the line said 424949e0 and the count had run to 14. Now it names 2ac78f7d, counting the two code merges since (080f9e5c, d2a5a9f5). d2a5a9f5's "saved data" flag was the method name `fieldOf`, not a codec field.
+- Docs: `docs/design/plans.md` (the tug: bigger rocks measured).
+
+## CC item 9: the cortex spike, what CC's API allows (2026-11-13)
+The item asks first: does CC's API support a computer living in a body module, to run the AI's own Lua on its body's data? Nothing is built; this is what the jars say, for the owner to read before any code (the item's own rule). Checked by `javap` on CC: Tweaked 1.21.1-1.120.2 (`cc-tweaked-1.21.1-common-api`, `-core-api`, the full jar).
+
+**Answer: no, not as a computer of our own; yes, as an upgrade of CC's pocket computer.**
+
+- **Nothing in the public API creates a computer.** `dan200.computercraft.api.ComputerCraftAPI` has mounts (`createSaveDirMount`, `createResourceMount`), registrations (`registerGenericSource`, `registerMediaProvider`, `registerAPIFactory`, `registerBundledRedstoneProvider`, `registerRefuelHandler`) and the wireless network, and nothing that makes or owns a computer. A computer is `shared.computer.core.ServerComputer` (made through `ServerContext`, registered in `ServerComputerRegistry`): internal classes, not API, with no promise they stay. A body module with its own computer would mean calling them (or reflection) and following CC's releases by hand.
+- **What the API does give, and fits:** a **pocket upgrade** (`api.pocket.IPocketUpgrade`, data-driven like our turtle upgrades): `createPeripheral(IPocketAccess)` puts a peripheral on a pocket computer, `update` ticks it, `onRightClick` reacts. `IPocketAccess` hands over `getLevel()`, `getPosition()` and **`getEntity()`, the holder**, so a `void_reclaimer:cortex` peripheral can read a body's data attachments (energy, dust, position, the nearest cloud) and offers no flight input, since nothing it has can reach that. The pocket computer is CC's own item: it runs while carried (the holder types in `shared.pocket.core.PocketHolder` are a player, another entity, a dropped item and a lectern), it has CC's terminal, files and `help`, and the shipped programs (`survey`, `vessels`, `dock`) run on it as they are.
+- **A global `body` Lua API is the other API route** (`registerAPIFactory(ILuaAPIFactory)`, `IComputerSystem` with level, position, label and components), but it reaches every computer, not just a module's: it would need a gate (a pocket computer with the upgrade, found through the `POCKET` component) to keep the "cortex" meaning, and then it is the same as the upgrade with a worse place for the data.
+
+### Decisions pending (for the owner; nothing is built)
+- **Build the cortex as a pocket upgrade** (the safest and smallest: the same size as the Prospecting Turtle step, a type and a peripheral, no CC internals), with the body module as the item that carries the upgrade, or drop the idea of "a module with its own computer". Recommended: the pocket upgrade. The other way: call CC's internals for a real module computer (breaks when CC changes; the item's "never on flight input" rule then rests on our code alone).
+- **Not checked, by design (a run is a later step):** whether a pocket computer inside a parked Remote Shell's inventory ticks (item 16 wants a parked shell running a script): `PocketHolder.EntityHolder` suggests any entity that ticks its inventory, but it was read from class names only. A GameTest that gives a Husk-like entity a pocket computer would settle it.
+
+## CC item 18, part 2: the Sky readout, a Display Link source for the Sky Sensor (2026-11-13)
+A Display Link beside a Sky Sensor sends three lines to any Create display board (or the Holo Projector): the dust cloud around it, the weather of its dimension and the Dyson Sphere's tier. The same facts the sensor's computer peripheral tells, for players without CC.
+
+- **`compat/create/SkyDisplaySource`** (new, `create:display_source` entry `void_reclaimer:sky`, registered in `HoloDisplaySetup.SOURCES` and offered for the Sky Sensor block with `DisplaySource.BY_BLOCK.add`): the lines of `SkyReadings.lines`, as Components, once a second (`getPassiveRefreshTicks` 20, because a weather warning counts down in seconds).
+- **`compat/cc/SkyReadings`** (now public; still no CC class in it): `lines(sample, weather, dyson)` builds the three lines, `Cloud <kind> <density>` or `Clear space`, `Weather calm` or `Weather <name> in <n> s` (a warning) or `Weather <name> <n> s left` (here), and `Dyson tier <n>`. `sampleAt(level, pos)` and `weatherOf(level)` are the lookups the peripheral did inline, moved so the peripheral and the source read the sky the same way (a sensor on a vessel reads the cloud at the vessel's place in the world).
+- **Lang:** the source's name ("Sky Readout"), datagen.
+- Tests: `SkyReadingsTest` (the lines through a cloud, a warning and a storm, and through a clear calm sky; a cloud at zero density is clear space), `DisplaySourceGameTests.aSkyReadoutGoesToADisplayLink` (a real Display Link beside a Sky Sensor: the sensor offers the source; the link sends the cloud line, `Weather calm`, then the warning's `in 2 s`, then the storm's `s left`, then `Dyson tier 2` after the sphere grows).
+- Docs: `docs/design/extension-points.md` (the entry), `docs/design/plans.md` (Holo Projector section), the item's line in `docs/design/ships-and-stations.md`.
+
+- **Fault checks (`tools/fault.py`, all 4 caught):** the Dyson line's `"Dyson tier "` made `"Dyson "` and the storm's `" s left"` made `" s"` (`SkyReadingsTest`, which names the line that differs); the registration `DisplaySource.BY_BLOCK.add(ModBlocks.SKY_SENSOR.get(), SKY.get())` removed (`DisplaySourceGameTests`: "a Sky Sensor does not offer the Sky readout to a Display Link"); `getPassiveRefreshTicks` 20 made 100 (the same test). `DisplaySourceGameTests` passes (2 tests); `runData` leaves no diff.
+
+### Decisions pending (for the owner; defaults taken alone)
+- **Three short text lines**, not a table of numbers: the cloud line says the kind's short name and a whole-percent density, the weather line its short name and seconds. The other way: separate sources for cloud, weather and Dyson, so a board shows only the one it wants; or Create's own percent-or-bar base for the density and the shell's progress.
+- **The weather's name is its id's path** (`ion_storm`), as the Holo readouts name a cloud's kind, not a translated name. The other way: a lang key per weather, which a datapack's own weather would have to bring.
+- **The Dyson line is the tier only.** The shell's progress and the sunlight that is left are in the computer's table; the Holo `dyson` readout already shows the counters. Add them if boards want them.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
