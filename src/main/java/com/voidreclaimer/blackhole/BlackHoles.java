@@ -7,6 +7,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.blackhole.BlackHoleKind;
+import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
 import com.voidreclaimer.registry.ModCodecs;
 import com.voidreclaimer.space.ModDimensions;
@@ -23,13 +24,16 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The black holes of a level: where they lie ({@link BlackHoleField}, from the seed), and what the level remembers of each, its mass and
  * the kind it was when that was first written, so a datapack that changes the kinds' weights later doesn't turn a black hole someone has
- * found into another. Only deep space has them.
+ * found into another, and whether it has been found (black holes Phase 3): a found black hole stays known for good and shows as a HUD
+ * mark. Only deep space has them.
  */
 public final class BlackHoles {
     private static final String NAME = VoidReclaimer.MOD_ID + "_black_holes";
@@ -70,14 +74,22 @@ public final class BlackHoles {
         }
     }
 
-    /** A row the level keeps for one black hole. */
-    record Row(int regionX, int regionZ, ResourceLocation kind, double mass) {
+    /**
+     * A row the level keeps for one black hole. {@code found} came with Phase 3: a save from before it reads as not found, so a black hole
+     * met before then is found again the next time a body comes within its pull.
+     */
+    record Row(int regionX, int regionZ, ResourceLocation kind, double mass, boolean found) {
         static final Codec<Row> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("region_x").forGetter(Row::regionX),
                 Codec.INT.fieldOf("region_z").forGetter(Row::regionZ),
                 ModCodecs.ID.fieldOf("kind").forGetter(Row::kind),
-                Codec.DOUBLE.fieldOf("mass").forGetter(Row::mass)
+                Codec.DOUBLE.fieldOf("mass").forGetter(Row::mass),
+                Codec.BOOL.optionalFieldOf("found", false).forGetter(Row::found)
         ).apply(instance, Row::new));
+
+        Row withFound(boolean now) {
+            return new Row(regionX, regionZ, kind, mass, now);
+        }
     }
 
     static final class Data extends SavedData {
@@ -144,9 +156,68 @@ public final class BlackHoles {
      */
     public static void remember(ServerLevel level, Hole hole) {
         Data data = data(level);
-        if (data.rows.putIfAbsent(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), hole.mass())) == null) {
+        if (data.rows.putIfAbsent(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), hole.mass(), false)) == null) {
             data.setDirty();
         }
+    }
+
+    /**
+     * Finds {@code hole} for good, writing its row first if the level has none ({@link #remember}), and tells addons
+     * ({@link BlackHoleFoundEvent}) the first time. Returns whether it was newly found; one found already is left as it is.
+     */
+    public static boolean find(ServerLevel level, Hole hole, ResourceLocation how, @Nullable Entity finder) {
+        remember(level, hole);
+        Data data = data(level);
+        long key = hole.spot().key();
+        Row row = data.rows.get(key);
+        if (row.found()) {
+            return false;
+        }
+        data.rows.put(key, row.withFound(true));
+        data.setDirty();
+        NeoForge.EVENT_BUS.post(new BlackHoleFoundEvent(level, hole.centre(), hole.kindId(), hole.edge(), how, finder));
+        return true;
+    }
+
+    /** Whether the black hole at {@code spot} has been found. */
+    public static boolean found(ServerLevel level, BlackHoleField.Spot spot) {
+        Row row = data(level).rows.get(spot.key());
+        return row != null && row.found();
+    }
+
+    /** Makes the black hole at {@code spot} not found again, keeping its row (its kind and mass): {@code debug blackhole forget}. */
+    public static boolean unfind(ServerLevel level, BlackHoleField.Spot spot) {
+        Data data = data(level);
+        Row row = data.rows.get(spot.key());
+        if (row == null || !row.found()) {
+            return false;
+        }
+        data.rows.put(spot.key(), row.withFound(false));
+        data.setDirty();
+        return true;
+    }
+
+    /**
+     * Every found black hole of the level whose kind is still there and whose region the seed still puts one in, in no set order. A row
+     * whose kind is gone, or whose region the config no longer fills, is kept as saved but not shown.
+     */
+    public static List<Hole> foundHoles(ServerLevel level) {
+        BlackHoleField field = fieldOf(level);
+        if (field == null) {
+            return List.of();
+        }
+        List<Hole> out = new ArrayList<>();
+        for (Row row : data(level).rows.values()) {
+            if (!row.found()) {
+                continue;
+            }
+            BlackHoleField.Spot spot = field.in(row.regionX(), row.regionZ());
+            Hole hole = spot == null ? null : of(level, spot);
+            if (hole != null) {
+                out.add(hole);
+            }
+        }
+        return out;
     }
 
     /** Whether the level keeps a row for the black hole at {@code spot}. */
@@ -165,7 +236,8 @@ public final class BlackHoles {
     /** Sets a black hole's mass, against its kind's; the row keeps its kind from then on. */
     public static void setMass(ServerLevel level, Hole hole, double mass) {
         Data data = data(level);
-        data.rows.put(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), mass));
+        Row old = data.rows.get(hole.spot().key());
+        data.rows.put(hole.spot().key(), new Row(hole.spot().regionX(), hole.spot().regionZ(), hole.kindId(), mass, old != null && old.found()));
         data.setDirty();
     }
 }

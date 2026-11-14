@@ -1,4 +1,5 @@
 {
   "radius": 8.0,
+  "sight": 4000.0,
   "weight": 55
 }

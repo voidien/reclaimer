@@ -41,7 +41,8 @@ class ComponentPricesTest {
             // A recipe of dust alone (the plate) has no inputs at all.
             for (JsonElement element : recipe.has("inputs") ? recipe.getAsJsonArray("inputs") : new com.google.gson.JsonArray()) {
                 JsonObject input = element.getAsJsonObject();
-                JsonObject ingredient = input.getAsJsonObject("ingredient");
+                // An ingredient that is a list of items (a motor's Create part: a Shaft or an Andesite Alloy) is no component.
+                JsonObject ingredient = input.get("ingredient").isJsonObject() ? input.getAsJsonObject("ingredient") : new JsonObject();
                 if (ingredient.has("tag") && ingredient.get("tag").getAsString().startsWith("void_reclaimer:components/")) {
                     ResourceLocation taken = ResourceLocation.fromNamespaceAndPath("void_reclaimer", ingredient.get("tag").getAsString().substring("void_reclaimer:components/".length()));
                     amount += ComponentPrices.equivalent(taken).get(dust) * input.get("count").getAsInt();
@@ -50,6 +51,25 @@ class ComponentPricesTest {
             total.add(dust, amount / recipe.getAsJsonObject("result").get("count").getAsInt());
         }
         return total.build();
+    }
+
+    /** A motor takes a Create part besides its plates, copper and redstone: a Shaft or an Andesite Alloy, one of them (the owner's answer of 2026-11-14). */
+    @Test
+    void aMotorTakesACreatePart() throws Exception {
+        JsonObject motor = recipe("fabricator/motor");
+        java.util.Set<String> serves = null;
+        for (JsonElement element : motor.getAsJsonArray("inputs")) {
+            JsonObject input = element.getAsJsonObject();
+            if (input.get("ingredient").isJsonArray()) {
+                serves = new java.util.TreeSet<>();
+                for (JsonElement item : input.getAsJsonArray("ingredient")) {
+                    serves.add(item.getAsJsonObject().get("item").getAsString());
+                }
+                assertEquals(1, input.get("count").getAsInt(), "one Create part");
+            }
+        }
+        assertEquals(java.util.Set.of("create:andesite_alloy", "create:shaft"), serves, "the motor's Create part: a Shaft or an Andesite Alloy");
+        assertEquals(4, motor.getAsJsonArray("inputs").size(), "plates, copper, redstone and the Create part");
     }
 
     @Test
