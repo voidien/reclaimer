@@ -27,7 +27,9 @@ public final class StorageCrafting {
 
     /** The row a computer's job is paid from: the storage touching {@code fabricator}, no body. */
     private static PayPool pool(ServerLevel level, FabricatorBlockEntity fabricator) {
-        return PayPool.of(List.of(), StorageLinks.around(level, fabricator.getBlockPos()), Config.FABRICATOR_STORAGE_SLOTS.get());
+        // A Fabricator set to pay from the body alone has no storage for a computer to pay from.
+        return PayPool.of(List.of(), fabricator.pay().usesStorage() ? StorageLinks.around(level, fabricator.getBlockPos()) : List.of(),
+                Config.FABRICATOR_STORAGE_SLOTS.get());
     }
 
     /**

@@ -53,6 +53,38 @@ public final class FabricatorPeripheral implements GenericPeripheral {
         return ListeningComputers.stop(fabricator, computer);
     }
 
+    /** Where a job's items are paid from: {@code both} (the storage first, then a body: the default), {@code storage} or {@code body}. */
+    @LuaFunction(mainThread = true)
+    public final String getPayMode(FabricatorBlockEntity fabricator) {
+        return fabricator.pay().getSerializedName();
+    }
+
+    /** Sets {@link #getPayMode}: {@code both}, {@code storage} or {@code body}. A computer's jobs are paid from the storage alone, so {@code body} leaves it none. */
+    @LuaFunction(mainThread = true)
+    public final void setPayMode(FabricatorBlockEntity fabricator, String mode) throws LuaException {
+        com.voidreclaimer.fabricator.PayFrom parsed = com.voidreclaimer.fabricator.PayFrom.byName(mode);
+        if (!parsed.getSerializedName().equals(mode)) {
+            throw new LuaException("Not a pay mode: " + mode + " (both, storage or body)");
+        }
+        fabricator.setPay(parsed);
+    }
+
+    /** Where what a job makes goes: {@code slots} (the output slots: the default) or {@code storage} (into the storage, the slots when it is full). */
+    @LuaFunction(mainThread = true)
+    public final String getOutputMode(FabricatorBlockEntity fabricator) {
+        return fabricator.outputTo().getSerializedName();
+    }
+
+    /** Sets {@link #getOutputMode}: {@code slots} or {@code storage}. */
+    @LuaFunction(mainThread = true)
+    public final void setOutputMode(FabricatorBlockEntity fabricator, String mode) throws LuaException {
+        com.voidreclaimer.fabricator.OutputTo parsed = com.voidreclaimer.fabricator.OutputTo.byName(mode);
+        if (!parsed.getSerializedName().equals(mode)) {
+            throw new LuaException("Not an output mode: " + mode + " (slots or storage)");
+        }
+        fabricator.setOutputTo(parsed);
+    }
+
     /** The queue, the job being worked first: one {recipe, name, count, progress} each, progress from 0 to 1. */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getJobs(FabricatorBlockEntity fabricator) {
