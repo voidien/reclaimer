@@ -2572,6 +2572,8 @@
   "void_reclaimer.configuration.padFePerTick.tooltip": "Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.\nDefault: 10",
   "void_reclaimer.configuration.padRange": "Pad range",
   "void_reclaimer.configuration.padRange.tooltip": "How close to a Charging Pad a drone charges from it, in blocks.\nDefault: 8.0",
+  "void_reclaimer.configuration.patterns": "Patterns",
+  "void_reclaimer.configuration.patterns.tooltip": "Patterns one Fabricator can save: recipes it may plan a whole tree of crafts from. Kept on the block and sent to the screen. 0: none can be saved.\nDefault: 64",
   "void_reclaimer.configuration.pause": "Pause",
   "void_reclaimer.configuration.pause.tooltip": "Ticks a drone waits when there is nothing to take or no room to give.\nDefault: 40",
   "void_reclaimer.configuration.perThrustMinute": "Per thrust minute",
