@@ -1,5 +1,6 @@
 package com.voidreclaimer.blackhole;
 
+import com.voidreclaimer.space.FieldHeight;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.Config;
@@ -111,7 +112,8 @@ public final class BlackHoles {
         registry.entrySet().forEach(entry -> kinds.add(new BlackHoleField.Weighted(entry.getKey().location(), entry.getValue().weight())));
         Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
         return new BlackHoleField(level.getSeed(), spawn, Config.BLACK_HOLE_CLEARANCE.get(), Config.BLACK_HOLE_REGION.get(),
-                Config.BLACK_HOLE_REGION.get() / 10, Config.BLACK_HOLE_HEIGHT_RANGE.get(), kinds);
+                Config.BLACK_HOLE_REGION.get() / 10, Config.BLACK_HOLE_HEIGHT_RANGE.get(),
+                level.getMinBuildHeight() + FieldHeight.MARGIN, level.getMaxBuildHeight() - 1 - FieldHeight.MARGIN, kinds);
     }
 
     /** The black hole at {@code spot} as the level knows it, or null if its kind is gone. */

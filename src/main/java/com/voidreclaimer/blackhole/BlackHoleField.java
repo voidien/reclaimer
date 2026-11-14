@@ -1,5 +1,6 @@
 package com.voidreclaimer.blackhole;
 
+import com.voidreclaimer.space.FieldHeight;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -41,6 +42,8 @@ public final class BlackHoleField {
     private final int region;
     private final int margin;
     private final int heightRange;
+    private final int floor;
+    private final int ceiling;
     private final List<Weighted> kinds;
     private final int total;
 
@@ -54,12 +57,20 @@ public final class BlackHoleField {
      * @param kinds       the kinds that can be placed; sorted by id here, so the order they came in changes nothing
      */
     public BlackHoleField(long worldSeed, Vec3 spawn, double clearance, int region, int margin, int heightRange, List<Weighted> kinds) {
+        this(worldSeed, spawn, clearance, region, margin, heightRange, Integer.MIN_VALUE, Integer.MAX_VALUE, kinds);
+    }
+
+    /** As above, never lower than {@code floor} or higher than {@code ceiling} ({@link FieldHeight}). */
+    public BlackHoleField(long worldSeed, Vec3 spawn, double clearance, int region, int margin, int heightRange, int floor, int ceiling,
+            List<Weighted> kinds) {
         this.seed = worldSeed ^ SALT;
         this.spawn = spawn;
         this.clearance = clearance;
         this.region = region;
         this.margin = Mth.clamp(margin, 0, (region - 1) / 2);
         this.heightRange = heightRange;
+        this.floor = floor;
+        this.ceiling = ceiling;
         List<Weighted> sorted = new ArrayList<>();
         for (Weighted kind : kinds) {
             if (kind.weight() > 0) {
@@ -89,7 +100,7 @@ public final class BlackHoleField {
         int span = region - 2 * margin;
         double x = (double) regionX * region + margin + random.nextInt(span) + 0.5;
         double z = (double) regionZ * region + margin + random.nextInt(span) + 0.5;
-        double y = Mth.floor(spawn.y) + random.nextInt(2 * heightRange + 1) - heightRange + 0.5;
+        double y = FieldHeight.pick(random, Mth.floor(spawn.y), heightRange, floor, ceiling) + 0.5;
         int pick = random.nextInt(total);
         ResourceLocation kind = kinds.get(kinds.size() - 1).kind();
         for (Weighted weighted : kinds) {

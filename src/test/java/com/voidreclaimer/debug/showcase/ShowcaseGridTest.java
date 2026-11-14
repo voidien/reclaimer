@@ -38,7 +38,8 @@ class ShowcaseGridTest {
         // The scenes sit at x 20 000 and beyond, the GameTests at x 12 000 to 400 000; the showcase stays at negative x.
         assertTrue(last.maxX() < 0 && GRID.hub().getX() < 0, "the showcase reaches " + last.maxX());
         assertTrue(GRID.origin().getY() - ShowcaseGrid.BELOW > -2032 && GRID.origin().getY() + ShowcaseGrid.ABOVE < 2031, "inside deep space's height");
-        assertTrue(GRID.origin().getY() - ShowcaseGrid.BELOW > 64 + 160, "above every wreck, which lie within 160 of spawn's height");
+        assertTrue(GRID.origin().getY() - ShowcaseGrid.BELOW > 64 + 160, "above every wreck of a world whose relics.heightRange is 160 (the setting before 2026-11-13, which the dev worlds keep); "
+                + "in a newer world a wreck can lie in a slot, and the builder clears its slots first");
     }
 
     @Test
