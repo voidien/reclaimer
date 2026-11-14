@@ -12,7 +12,10 @@ import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModEntities;
+import com.voidreclaimer.weather.DebrisRock;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
@@ -25,7 +28,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.entity.projectile.ThrownEgg;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -153,6 +159,61 @@ public final class BlackHoleLooseGameTests {
                     })
                     .thenWaitUntil(() -> helper.assertTrue(item.isRemoved(), "the edge did not take the item once it was no longer spared"))
                     .thenExecute(helper::succeed);
+        });
+    }
+
+    /**
+     * A black hole pulls the loose things {@code #void_reclaimer:pulled_by_black_holes} names toward its middle (the owner's answer of
+     * 2026-11-08: loose items and storm rocks): an item, XP, a storm rock, and a snowball, which the GameTest pack adds. An egg the tag does
+     * not name and an armour stand, a living thing it does not name, stay where they were. All lie 3.5 edge radii out on -x -z, level with
+     * the middle, clear of the other tests' sides.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "black_hole_pull")
+    public static void aBlackHolePullsTheLooseThingsItsTagNames(GameTestHelper helper) {
+        BlackHoles.Hole hole = hole(helper);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        double out = 3.5 * hole.edge() / Math.sqrt(2.0);
+        Vec3 p = hole.centre().add(-out, 0, -out);
+        helper.assertTrue(p.distanceTo(hole.centre()) < hole.reach(), "the test's spot is beyond the black hole's reach");
+        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(p), 3, () -> {
+            ItemEntity item = new ItemEntity(space, p.x, p.y, p.z, new ItemStack(Items.DIAMOND), 0, 0, 0);
+            space.addFreshEntity(item);
+            ExperienceOrb orb = new ExperienceOrb(space, p.x + 2, p.y, p.z, 3);
+            space.addFreshEntity(orb);
+            DebrisRock rock = DebrisRock.launch(space, p.add(0, 0, 2), Vec3.ZERO);
+            Snowball snowball = new Snowball(space, p.x, p.y + 2, p.z);
+            snowball.setDeltaMovement(Vec3.ZERO);
+            space.addFreshEntity(snowball);
+            ThrownEgg egg = new ThrownEgg(space, p.x, p.y - 2, p.z);
+            egg.setDeltaMovement(Vec3.ZERO);
+            space.addFreshEntity(egg);
+            ArmorStand stand = new ArmorStand(space, p.x - 2, p.y, p.z);
+            space.addFreshEntity(stand);
+            Map<Entity, Vec3> pulled = new LinkedHashMap<>();
+            for (Entity entity : List.of(item, orb, rock, snowball)) {
+                pulled.put(entity, entity.position());
+            }
+            Map<Entity, Vec3> still = new LinkedHashMap<>();
+            for (Entity entity : List.<Entity>of(egg, stand)) {
+                still.put(entity, entity.position());
+            }
+            helper.startSequence()
+                    .thenIdle(30)
+                    .thenExecute(() -> {
+                        try {
+                            pulled.forEach((entity, from) -> {
+                                helper.assertFalse(entity.isRemoved(), entity + " was gone before it was looked at");
+                                double fell = from.distanceTo(hole.centre()) - entity.position().distanceTo(hole.centre());
+                                helper.assertTrue(fell > 1.0, "the black hole pulled " + entity + " in by " + fell + " blocks in 30 ticks");
+                            });
+                            still.forEach((entity, from) -> helper.assertTrue(entity.position().distanceTo(from) < 0.1,
+                                    "the black hole moved " + entity + ", which its tag does not name, by " + entity.position().distanceTo(from)));
+                        } finally {
+                            pulled.keySet().forEach(Entity::discard);
+                            still.keySet().forEach(Entity::discard);
+                        }
+                        helper.succeed();
+                    });
         });
     }
 

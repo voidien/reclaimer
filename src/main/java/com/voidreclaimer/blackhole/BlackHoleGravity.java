@@ -2,12 +2,18 @@ package com.voidreclaimer.blackhole;
 
 import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.network.BlackHoleNearPayload;
+import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -34,6 +40,26 @@ public final class BlackHoleGravity {
         }
         BlackHoleNearPayload hole = clientHole.get();
         return hole.near() ? perTick(new Vec3(hole.x(), hole.y(), hole.z()), hole.edge(), hole.strength(), hole.reach(), at) : Vec3.ZERO;
+    }
+
+    /**
+     * One tick of a black hole's pull on {@code entity}, if it is one of the loose things {@code #void_reclaimer:pulled_by_black_holes} names
+     * (items, XP, falling blocks and storm rocks: the owner's answer of 2026-11-08), so they fall in and the edge takes them
+     * ({@link BlackHoleLoose}). On either side, as a Gravity Generator pulls items, since both sides move them; a living thing a pack adds is
+     * pulled on the server alone, which moves it. A player flies by its own pull ({@link #perTick}, in its flight), a body's mirror stays
+     * where it is, and one aboard a vessel or in a ship's plot falls with its vessel, which the pull already takes ({@link BlackHolePull}).
+     */
+    public static void pullLoose(Entity entity) {
+        if (entity instanceof Player || !entity.getType().is(ModTags.PULLED_BY_BLACK_HOLES)
+                || entity instanceof LivingEntity && entity.level().isClientSide()
+                || entity instanceof BodyHost host && host.role() == HostRole.MIRROR) {
+            return;
+        }
+        Vec3 pull = perTick(entity);
+        if (pull.lengthSqr() == 0.0 || BlackHoleShips.aboard(entity) || Ships.shipAt(entity.level(), entity.blockPosition()) != null) {
+            return;
+        }
+        entity.addDeltaMovement(pull);
     }
 
     /**

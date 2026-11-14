@@ -87,6 +87,12 @@ public final class ModTags {
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_GRAVITY_FIELDS =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_gravity_fields"));
     /**
+     * Entities a black hole pulls besides players' bodies and vessels (black holes Phase 2, {@code blackhole/BlackHoleGravity.pullLoose}): loose
+     * items, XP, falling blocks and storm rocks, the owner's answer of 2026-11-08. A pack adds its own, a living thing too.
+     */
+    public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_BLACK_HOLES =
+            TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_black_holes"));
+    /**
      * Entities a black hole's edge leaves alone though they cross it (black holes Phase 2, {@code blackhole/BlackHoleLoose}): markers, the
      * display and interaction entities a build is made of, a Helm's seat (its ship decides), and a railgun's cargo crate, whose own saved rows
      * must end with it. A pack adds its own.
