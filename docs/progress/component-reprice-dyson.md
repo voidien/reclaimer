@@ -1,4 +1,4 @@
-# Components, step 4f: the Dyson tier 2 parts take components
+## Components, step 4f: the Dyson tier 2 parts take components
 
 The tenth components PR, after step 4e. The same rule (`ComponentPrices.swap`: a component replaces dust at the dust it costs to make): the three Replicator recipes that open at `void_reclaimer:dyson_tier_2` and had no components.
 
