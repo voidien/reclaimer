@@ -49,6 +49,14 @@ class FabricatorSwitchLangTest {
     }
 
     @Test
+    void thePatternsTabAndItsStarsHaveTheirWords() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (String key : new String[] {"patterns", "patterns.empty", "pattern.save", "pattern.forget", "pattern.off", "pattern.full", "pattern.unread"}) {
+            assertTrue(lang.has("screen.void_reclaimer.fabricator." + key), "no line for " + key);
+        }
+    }
+
+    @Test
     void aTooltipSaysWhatAClickDoes() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
         for (PayFrom mode : PayFrom.values()) {
