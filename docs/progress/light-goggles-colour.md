@@ -1,0 +1,5 @@
+## Ship lights: the goggles' colour line gets a test (2026-11-14)
+A test-only PR that closes half of a known issue of the coloured ship lights (i008, 2026-11-12): "The goggles' 'Colour:' line has no test, and neither has the color handler". `HullGameTests.aDyeColoursAShipLight` now reads each light's goggles lines (`addMachineLines`) as it goes: a white light names no colour, a red one names red, a recoloured one follows to blue, and a dyed Light Strip names its own colour (yellow) while the lamp beside it keeps lime. The helper `goggleColour` returns the lang key the "Colour:" line names, or null when there is none. Nothing in the game changed.
+
+- Fault-checked (`tools/fault.py`, 3 of 3 caught, each by the assertion meant for it): the white test inverted (a white light named white), the colour name fixed to red (the blue check failed), and the line's key renamed (the red check found no line).
+- Still untested: the client's color handler (which dye it asks for, and that both blocks are registered with it). It runs only on a client, so no GameTest reaches it.
