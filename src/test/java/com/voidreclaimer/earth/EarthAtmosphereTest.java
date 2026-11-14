@@ -15,6 +15,32 @@ class EarthAtmosphereTest {
     }
 
     @Test
+    void thinAirGivesBackTheDragItWouldNotHaveTaken() {
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(0.09, 1.0, 0.05), 1e-12, "full air gives nothing back");
+        assertEquals(Math.exp(0.045), EarthAtmosphere.dragGiveBack(0.09, 0.5, 1.0), 1e-12);
+        // Twenty steps of Sable's drag and the give-back: half the drag in half the air, as measured at 9% a second.
+        double speed = 5.0;
+        for (int step = 0; step < 20; step++) {
+            speed *= Math.exp(-0.09 * 0.05) * EarthAtmosphere.dragGiveBack(0.09, 0.5, 0.05);
+        }
+        assertEquals(5.0 * Math.exp(-0.045), speed, 1e-9);
+        assertEquals(Math.exp(0.09), EarthAtmosphere.dragGiveBack(0.09, 0.0, 1.0), 1e-12, "no air gives back all of it");
+        assertEquals(Math.exp(0.09), EarthAtmosphere.dragGiveBack(0.09, -3.0, 1.0), 1e-12, "a share under 0 counts as none");
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(0.09, 7.0, 1.0), 1e-12, "a share over 1 counts as full");
+    }
+
+    @Test
+    void noDragOrNoTimeGivesNothingBack() {
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(0.0, 0.5, 1.0));
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(-0.1, 0.5, 1.0));
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(Double.NaN, 0.5, 1.0));
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(Double.POSITIVE_INFINITY, 0.5, 1.0));
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(0.09, Double.NaN, 1.0));
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(0.09, 0.5, 0.0));
+        assertEquals(1.0, EarthAtmosphere.dragGiveBack(0.09, 0.5, Double.NaN));
+    }
+
+    @Test
     void everyRestoredSectorThinsTheDrizzle() {
         SectorMap map = SectorMap.NONE;
         float last = EarthAtmosphere.drizzle(map, 0, 0);

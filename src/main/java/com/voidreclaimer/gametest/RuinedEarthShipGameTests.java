@@ -190,6 +190,117 @@ public final class RuinedEarthShipGameTests {
         });
     }
 
+    /** Ticks a hull of {@link #thinAirHoldsAVesselBackLess} coasts for after its push: five seconds. */
+    private static final int COAST_TICKS = 100;
+
+    /**
+     * Earth's thin air holds a vessel back less (the owner's answer of 2026-11-14, i041): the same stone hull, wind off, given
+     * {@link #COAST_SPEED} blocks a second and its fall taken off each tick as a balloon would, loses speed at Earth's full drag a second
+     * in a healed planet's air and at that drag times the thin air's share in a ruined one's ({@code earth/EarthDrag}). Its own batch,
+     * since the air is the whole planet's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "earthDrag")
+    public static void thinAirHoldsAVesselBackLess(GameTestHelper helper) {
+        ServerLevel earth = earth(helper.getLevel().getServer());
+        SectorMap before = SectorMap.of(earth);
+        SectorMap healed = SectorMap.NONE;
+        for (int sector = 0; sector < Sectors.COUNT; sector++) {
+            healed = healed.with(sector);
+        }
+        SectorMap all = healed;
+        double wind = Config.EARTH_WIND_SPEED.get();
+        Runnable undo = () -> {
+            EarthRestoration.set(earth, before);
+            Config.EARTH_WIND_SPEED.set(wind);
+        };
+        Config.EARTH_WIND_SPEED.set(0.0);
+        EarthRestoration.set(earth, SectorMap.NONE);
+        double thinShare = com.voidreclaimer.earth.EarthAir.share(earth);
+        coastRate(helper, earth, new BlockPos(112_000, 200, 3_000), undo, thin -> {
+            EarthRestoration.set(earth, all);
+            coastRate(helper, earth, new BlockPos(114_000, 200, 3_000), undo, full -> {
+                undo.run();
+                double drag = com.voidreclaimer.earth.EarthDrag.drag();
+                String seen = String.format(Locale.ROOT, "drag %.4f a second in thin air (%.2f of full) and %.4f in full air; Earth's drag %.4f",
+                        thin, thinShare, full, drag);
+                helper.assertTrue(drag > 0.0, "no drag was read from the dimension_physics files; " + seen);
+                helper.assertTrue(thinShare < 0.99, "the test's ruined air is full; " + seen);
+                helper.assertTrue(Math.abs(full - drag) < 0.01, "full air holds a vessel back by Earth's drag; " + seen);
+                helper.assertTrue(Math.abs(thin - drag * thinShare) < 0.01, "thin air holds it back by its share of that; " + seen);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Builds the five-stone cross hull at {@code pos}, pushes it west at {@link #COAST_SPEED} and gives {@code rate} the drag a second it measured. */
+    private static void coastRate(GameTestHelper helper, ServerLevel earth, BlockPos pos, Runnable undo, java.util.function.DoubleConsumer rate) {
+        MinecraftServer server = earth.getServer();
+        for (int chunks = -3; chunks <= 1; chunks++) {
+            earth.setChunkForced((pos.getX() >> 4) + chunks, pos.getZ() >> 4, true);
+        }
+        Runnable unforce = () -> {
+            for (int chunks = -3; chunks <= 1; chunks++) {
+                earth.setChunkForced((pos.getX() >> 4) + chunks, pos.getZ() >> 4, false);
+            }
+        };
+        helper.runAfterDelay(5, () -> {
+            prepare(server, earth, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            List<String> log = new ArrayList<>();
+            cross(server, earth, pos, false, log);
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " minecraft:stone"));
+            helper.runAfterDelay(10, () -> {
+                log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, earth, pos);
+                    whenAboardTicksAsBuilt(helper, earth, pos, SETTLE_TICKS, () -> {
+                        var ship = AeronauticsGameTests.shipNamed(earth, pos);
+                        if (ship == null) {
+                            unforce.run();
+                            undo.run();
+                            helper.fail("no hull at " + pos + "; setup: " + log);
+                            return;
+                        }
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                        body.addLinearAndAngularVelocity(new org.joml.Vector3d(-COAST_SPEED, 0, 0), new org.joml.Vector3d());
+                        double start = -body.getLinearVelocity(new org.joml.Vector3d()).x;
+                        coastTick(helper, ship, 0, () -> {
+                            double end = -body.getLinearVelocity(new org.joml.Vector3d()).x;
+                            removeShip(server, earth, pos);
+                            unforce.run();
+                            if (!(start > 0.0) || !(end > 0.0)) {
+                                undo.run();
+                                helper.fail("the hull at " + pos + " went from " + start + " to " + end + " blocks a second west");
+                                return;
+                            }
+                            rate.accept(Math.log(start / end) / (COAST_TICKS / 20.0));
+                        }, () -> {
+                            unforce.run();
+                            undo.run();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** One tick of a coast: takes off the hull's fall and spin, as a balloon would, for {@link #COAST_TICKS} ticks. */
+    private static void coastTick(GameTestHelper helper, dev.ryanhcode.sable.sublevel.ServerSubLevel ship, int ticks, Runnable then, Runnable undo) {
+        if (ship.isRemoved()) {
+            undo.run();
+            helper.fail("the hull was removed after " + ticks + " ticks of its coast");
+            return;
+        }
+        if (ticks >= COAST_TICKS) {
+            then.run();
+            return;
+        }
+        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+        org.joml.Vector3d velocity = body.getLinearVelocity(new org.joml.Vector3d());
+        body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, -velocity.y, 0), body.getAngularVelocity(new org.joml.Vector3d()).negate());
+        helper.runAfterDelay(1, () -> coastTick(helper, ship, ticks + 1, then, undo));
+    }
+
     /** Ticks each case of {@link #aPropellerSpeedBench} is watched for. */
     private static final int SPEED_BENCH_TICKS = 600;
     /** The speed along x, blocks a second, a coasting case of {@link #aPropellerSpeedBench} starts at. */
@@ -359,12 +470,15 @@ public final class RuinedEarthShipGameTests {
         });
     }
 
-    /** A free hull over Earth is carried the way the wind blows (while it falls); nothing drifts in deep space. */
+    /**
+     * A free hull over Earth is carried the way the wind blows (while it falls); nothing drifts in deep space. At the spot of
+     * {@link #windiest} for the drift's ticks, so a lull never decides it.
+     */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aFreeHullDriftsWithTheWindOverEarth(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(97_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
+        BlockPos pos = windiest(earth.getGameTime(), DRIFT_TICKS + 20);
         earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         helper.runAfterDelay(5, () -> {
             prepare(server, earth, pos);
@@ -383,13 +497,41 @@ public final class RuinedEarthShipGameTests {
                     Vec3 wind = EarthWind.field(where.x, where.z, earth.getGameTime(), EarthWind.maxSpeedPerSecond());
                     Vec3 sideways = new Vec3(velocity.x, 0, velocity.z);
                     if (sideways.length() < DRIFTING || sideways.dot(wind) <= 0) {
-                        helper.fail("the hull is not carried by the wind: moving " + sideways + " in wind " + wind + "; " + info);
+                        helper.fail("the hull is not carried by the wind: moving " + sideways + " in wind " + wind + " at " + pos + "; " + info);
                     } else {
                         helper.succeed();
                     }
                 });
             });
         });
+    }
+
+    /**
+     * Of an 8 by 8 grid of spots 64 blocks apart from (97_000, 200, 3_000), the one whose wind is strongest at its stillest over the
+     * {@code ticks} ticks from {@code from}. The wind is a pure function of place and time ({@link EarthWind#field}), so a test can choose
+     * a spot where it surely blows instead of reading whatever lull it starts in: a hull heavier than {@code earth.windVesselMass} reaches
+     * only part of the wind's speed in {@link #DRIFT_TICKS} (i041), and in a 0.335 b/s lull one drifted at 0.093 b/s, under
+     * {@link #DRIFTING} (2026-11-14). Over any start, some spot of the grid keeps at least 1 b/s (two thirds of the default top speed)
+     * for 60 ticks. The grid's cleared boxes reach no other test's.
+     */
+    static BlockPos windiest(long from, int ticks) {
+        BlockPos best = null;
+        double strongest = -1.0;
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                BlockPos spot = new BlockPos(97_000 + 64 * i, 200, 3_000 + 64 * j);
+                double weakest = Double.MAX_VALUE;
+                for (int t = 0; t < ticks; t++) {
+                    Vec3 wind = EarthWind.field(spot.getX() + 0.5, spot.getZ() + 0.5, from + t, EarthWind.maxSpeedPerSecond());
+                    weakest = Math.min(weakest, wind.horizontalDistance());
+                }
+                if (weakest > strongest) {
+                    strongest = weakest;
+                    best = spot;
+                }
+            }
+        }
+        return best;
     }
 
     /**
@@ -495,11 +637,13 @@ public final class RuinedEarthShipGameTests {
     /**
      * A hull that lands on Earth's ground goes to sleep there (i119, 2026-11-12): the wind's nudge every tick must not keep it
      * awake for ever, or it never comes to rest ({@code ShipRestedEvent}) and Sable simulates it for good. Asleep is speeds of
-     * exactly nothing, as Sable leaves them.
+     * exactly nothing, as Sable leaves them. Clear of every other test's cleared box: at (98_008, 200, 3_008) it lay inside
+     * {@link #ourPropellerPushesItsShipInEarthsAir}'s (98_000, 200, 3_000, cleared 10 blocks each way), whose clearing took its floor
+     * away whenever the two ran in one batch and the propeller's came second, and the hull fell through to y -806 (2026-11-14).
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aLandedHullSleepsOnEarth(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(98_008, 200, 3_008);
+        BlockPos pos = new BlockPos(98_008, 200, 6_008);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
         earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);

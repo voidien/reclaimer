@@ -61,6 +61,7 @@ public final class WarmRuns {
             "com.voidreclaimer.asteroid.TowedRocks",
             "com.voidreclaimer.blackhole.BlackHoleEdge",
             "com.voidreclaimer.blackhole.BlackHoleShips",
+            "com.voidreclaimer.blackhole.BlackHoleSight",
             "com.voidreclaimer.blackhole.BlackHoleTides",
             "com.voidreclaimer.blackhole.BlackHoleWatch",
             "com.voidreclaimer.compat.cc.CCEventBridge",

@@ -158,17 +158,27 @@ public final class Fabricator {
 
     /** {@code storage} (what the containers touching a Fabricator hold) and then {@link #slots}: the row a screen counts a job's items over. */
     public static List<ItemStack> slots(Inventory inventory, List<ItemStack> storage) {
-        List<ItemStack> slots = new ArrayList<>(storage);
-        slots.addAll(slots(inventory));
+        return slots(inventory, storage, PayFrom.BOTH);
+    }
+
+    /** The same, of what {@code pay} lets a Fabricator pay from: the storage and then the body, or only one of them. */
+    public static List<ItemStack> slots(Inventory inventory, List<ItemStack> storage, PayFrom pay) {
+        List<ItemStack> slots = new ArrayList<>(pay.usesStorage() ? storage : List.of());
+        if (pay.usesBody()) {
+            slots.addAll(slots(inventory));
+        }
         return slots;
     }
 
     /**
      * The row a job at {@code fabricator} is paid from: the slots of the storage touching the Fabricator ({@link StorageLinks}), then the
-     * body's, so what the storage holds is spent first and the body's pockets stay for flying.
+     * body's, so what the storage holds is spent first and the body's pockets stay for flying; one of the two alone when the Fabricator's
+     * {@link PayFrom} says so.
      */
     public static PayPool pool(ServerPlayer player, FabricatorBlockEntity fabricator) {
-        return PayPool.of(slots(player.getInventory()), StorageLinks.around(player.level(), fabricator.getBlockPos()), Config.FABRICATOR_STORAGE_SLOTS.get());
+        PayFrom pay = fabricator.pay();
+        return PayPool.of(pay.usesBody() ? slots(player.getInventory()) : List.of(),
+                pay.usesStorage() ? StorageLinks.around(player.level(), fabricator.getBlockPos()) : List.of(), Config.FABRICATOR_STORAGE_SLOTS.get());
     }
 
     /** Where what a payment took from storage and could not put back goes: on the ground by the Fabricator, never lost. */
@@ -286,9 +296,15 @@ public final class Fabricator {
     /** {@link #predict}, the Fabricator's storage counting as well: {@code stored} is what the containers touching it hold ({@link StorageLinks#stacks}). */
     public static FabricatorRules.Result predict(net.minecraft.world.entity.player.Player player, java.util.function.Predicate<RecipeHolder<?>> known,
                                                  int queued, ResourceLocation id, List<ItemStack> stored) {
+        return predict(player, known, queued, id, stored, PayFrom.BOTH);
+    }
+
+    /** {@link #predict}, over what a Fabricator set to {@code pay} would pay from (the storage, the body, or both). */
+    public static FabricatorRules.Result predict(net.minecraft.world.entity.player.Player player, java.util.function.Predicate<RecipeHolder<?>> known,
+                                                 int queued, ResourceLocation id, List<ItemStack> stored, PayFrom pay) {
         Level level = player.level();
         EnergyData energy = player.getData(ModAttachments.ENERGY);
-        List<ItemStack> inventory = slots(player.getInventory(), stored);
+        List<ItemStack> inventory = slots(player.getInventory(), stored, pay);
         RecipeHolder<FabricatingRecipe> own = fabricating(level, id);
         if (own != null) {
             FabricatingRecipe recipe = own.value();
@@ -369,6 +385,7 @@ public final class Fabricator {
             return FabricatorRules.Result.REFUSED;
         }
         payment = new Payment(payment.plan(), results);
+        List<ItemStack> fromStorage = pool.storagePart(payment.plan());
         if (!pool.take(payment.plan(), spillAt(player, fabricator))) {
             if (tell) {
                 tell(player, FabricatorRules.Result.MISSING_ITEMS, ItemStack.EMPTY, 0);
@@ -380,7 +397,7 @@ public final class Fabricator {
         // The recipe is learned now; the crafting stat and triggers wait for the item itself (credit), so a cancel can't farm them.
         player.awardRecipes(List.<RecipeHolder<?>>of(holder));
         fabricator.add(new FabricatorJob(id, payment.results(), payment.plan().items(), java.util.Optional.of(player.getUUID()),
-                com.voidreclaimer.replicator.DustCost.NONE, 0, Config.FABRICATOR_CRAFT_TICKS.get()));
+                com.voidreclaimer.replicator.DustCost.NONE, 0, Config.FABRICATOR_CRAFT_TICKS.get(), fromStorage));
         if (tell) {
             tell(player, result, made, 1);
         }
@@ -478,6 +495,7 @@ public final class Fabricator {
             }
             return FabricatorRules.Result.REFUSED;
         }
+        List<ItemStack> fromStorage = pool.storagePart(plan);
         if (!pool.take(plan, spillAt(player, fabricator))) {
             if (tell) {
                 tell(player, FabricatorRules.Result.MISSING_ITEMS, ItemStack.EMPTY, 0);
@@ -487,7 +505,7 @@ public final class Fabricator {
         player.setData(ModAttachments.DUST, recipe.cost().takeFrom(dust));
         player.syncData(ModAttachments.DUST);
         Energy.consume(player, recipe.energy());
-        fabricator.add(new FabricatorJob(holder.id(), results, plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks()));
+        fabricator.add(new FabricatorJob(holder.id(), results, plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks(), fromStorage));
         if (tell) {
             tell(player, result, results.get(0), 1);
         }
@@ -532,7 +550,10 @@ public final class Fabricator {
                 owner, made, new net.minecraft.world.SimpleContainer(job.paid().stream().map(ItemStack::copy).toArray(ItemStack[]::new))));
     }
 
-    /** Cancels job {@code index} and gives what it took back to {@code player}; what doesn't fit drops at their feet. */
+    /**
+     * Cancels job {@code index} and gives what it took back to where it came from: what the storage paid goes back into the storage,
+     * and the rest, with whatever the storage has no room for now, to {@code player}; what doesn't fit drops at their feet.
+     */
     public static boolean cancel(ServerPlayer player, FabricatorBlockEntity fabricator, int index) {
         if (index < 0 || index >= fabricator.jobs().size()) {
             return false;
@@ -544,8 +565,8 @@ public final class Fabricator {
             return false;
         }
         FabricatorJob job = fabricator.remove(index);
-        for (ItemStack paid : job.paid()) {
-            player.getInventory().placeItemBackInInventory(paid.copy());
+        for (ItemStack back : fabricator.giveBack(job)) {
+            player.getInventory().placeItemBackInInventory(back);
         }
         // What it took that can't be read (its mod gone) can't go into a body: it waits with the output, as saved, for its mod.
         fabricator.keepUnread(job.unreadPaid());

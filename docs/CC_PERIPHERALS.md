@@ -630,8 +630,10 @@ Standing orders have two limits to know. Two orders for recipes that undo each o
 |---|---|
 | `getJobs()` | the queue, the job being worked first: one `{recipe, name, count, progress}` each, `progress` from 0 to 1 |
 | `getQueueLimit()` | how many jobs its queue holds at most |
+| `getPayMode()`, `setPayMode(mode)` | where a job's items are paid from: `both` (the storage first, then a body: the default), `storage` or `body`. A computer's own jobs are paid from the storage alone, so `body` leaves it nothing to pay from |
+| `getOutputMode()`, `setOutputMode(mode)` | where what a job makes goes: `slots` (its nine output slots: the default) or `storage` (every few ticks the slots are emptied into the storage touching it, or aboard its ship; they fill only when that has no room) |
 | `getOutput()` | its nine output slots: slot number to `{name, count}`, empty slots left out |
-| `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them) and puts what it took into the output, as a computer has no body to give it back to; `false`, with nothing changed, when that wouldn't fit or the job took dust from a body (only its owner cancels that one); a job paid from dust sources has its dust put back into the first with room for all of it, and is refused when none has. An index with no job raises an error |
+| `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them): what the storage paid goes back into the storage touching the Fabricator or aboard its ship, as far as it has room, and the rest (a body's items, and what the storage has no room for) into the output, as a computer has no body to give it back to; `false`, with nothing changed, unless the output could hold all of what the job took, or when the job took dust from a body (only its owner cancels that one); a job paid from dust sources has its dust put back into the first with room for all of it, and is refused when none has. An index with no job raises an error |
 | `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
 | `craft(recipe, count)` | queues `count` jobs (1 when left out, at least 1) of the recipe, paying from the storage touching it. Returns how many it queued, and, when that is fewer than asked, why it stopped (a reason above). Nothing is paid for a job it did not queue |
 | `canCraft(recipe)` | `true` when `craft` would queue it now, else `false` and the reason; nothing is paid and addons are not asked |
@@ -652,6 +654,15 @@ Events, after `listen()`:
 | Event | Values after the block's name | When |
 |---|---|---|
 | `vr_fabricator_done` | the recipe's id; what went into the output, a list of `{name, count}` | a job finishes and its items are in the output |
+
+## Dust Tank (`DustTankPeripheral`)
+Read-only: dust goes in and out by hand, or to a Fabricator.
+
+| Function | Returns |
+|---|---|
+| `getDust()` | what it holds: dust kind id to amount (`void_reclaimer:metallic = 12.5`), kinds it holds none of left out |
+| `getTotal()` | all it holds, every kind together |
+| `getCapacity()` | the most it holds of each kind (`dust.tankCapacity`) |
 
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.

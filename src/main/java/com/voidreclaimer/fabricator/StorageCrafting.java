@@ -27,7 +27,9 @@ public final class StorageCrafting {
 
     /** The row a computer's job is paid from: the storage touching {@code fabricator}, no body. */
     private static PayPool pool(ServerLevel level, FabricatorBlockEntity fabricator) {
-        return PayPool.of(List.of(), StorageLinks.around(level, fabricator.getBlockPos()), Config.FABRICATOR_STORAGE_SLOTS.get());
+        // A Fabricator set to pay from the body alone has no storage for a computer to pay from.
+        return PayPool.of(List.of(), fabricator.pay().usesStorage() ? StorageLinks.around(level, fabricator.getBlockPos()) : List.of(),
+                Config.FABRICATOR_STORAGE_SLOTS.get());
     }
 
     /**
@@ -87,11 +89,13 @@ public final class StorageCrafting {
         if (paidDust == null) {
             return FabricatorRules.Result.MISSING_DUST;
         }
+        // What the storage pays, noted before the pool is taken from: a cancel gives each item back to where it came from.
+        List<ItemStack> fromStorage = pool.storagePart(plan);
         if (!pool.take(plan, Fabricator.spillAt(level, fabricator))) {
             DustPay.unpay(sources, paidDust);
             return FabricatorRules.Result.MISSING_ITEMS;
         }
-        fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks));
+        fabricator.add(new FabricatorJob(id, asked, plan.items(), Optional.empty(), cost, 0, ticks, fromStorage));
         return FabricatorRules.Result.QUEUED;
     }
 

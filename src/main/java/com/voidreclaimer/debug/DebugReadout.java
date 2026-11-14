@@ -181,6 +181,7 @@ public final class DebugReadout {
         if (level.dimension().equals(RuinedEarth.DIMENSION)) {
             lines.add("  air " + two(com.voidreclaimer.earth.EarthAir.share(level)) + " of full, pressure here "
                     + two(dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData.getAirPressure(level, new org.joml.Vector3d(at.x, at.y, at.z))));
+            lines.add("  drag " + two(com.voidreclaimer.earth.EarthDrag.dragNow(level)) + " a second, of " + two(com.voidreclaimer.earth.EarthDrag.drag()) + " in full air");
             lines.add("  sky era " + EarthSky.get(level.getServer()) + ", " + com.voidreclaimer.earth.EarthRestoration.map(level.getServer()).count() + " of 16 sectors restored");
         }
         return lines;

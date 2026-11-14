@@ -1785,4 +1785,65 @@ public final class CCPeripheralGameTests {
             helper.succeed();
         });
     }
+
+    /** A computer reads and sets where a Fabricator pays a job from and where what it makes goes; a word it does not know is an error. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aComputerSetsWhereAFabricatorPaysAndPutsItsOutput(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(285_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "getPayMode", "setPayMode", "getOutputMode", "setOutputMode");
+            try {
+                helper.assertTrue("both".equals(lua.getPayMode(fabricator)) && "slots".equals(lua.getOutputMode(fabricator)),
+                        "a new Fabricator reads " + lua.getPayMode(fabricator) + " and " + lua.getOutputMode(fabricator));
+                lua.setPayMode(fabricator, "storage");
+                lua.setOutputMode(fabricator, "storage");
+                helper.assertTrue("storage".equals(lua.getPayMode(fabricator)) && "storage".equals(lua.getOutputMode(fabricator)), "the modes did not change");
+                lua.setPayMode(fabricator, "body");
+                helper.assertTrue(fabricator.pay() == com.voidreclaimer.fabricator.PayFrom.BODY, "body was not set");
+                boolean refused = false;
+                try {
+                    lua.setPayMode(fabricator, "nonsense");
+                } catch (LuaException expected) {
+                    refused = true;
+                }
+                boolean refusedOutput = false;
+                try {
+                    lua.setOutputMode(fabricator, "both");
+                } catch (LuaException expected) {
+                    refusedOutput = true;
+                }
+                helper.assertTrue(refused && refusedOutput && fabricator.pay() == com.voidreclaimer.fabricator.PayFrom.BODY, "a word it does not know was taken");
+            } catch (LuaException e) {
+                helper.fail("a valid mode was refused: " + e.getMessage());
+                return;
+            }
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /** The Dust Tank is a read-only peripheral: what it holds by kind id, its total, and the most it holds of a kind. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theDustTankIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_520, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.DustTankPeripheral();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var tank = place(level, pos, ModBlocks.DUST_TANK.get(), com.voidreclaimer.dust.DustTankBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Dust Tank", "getDust", "getTotal", "getCapacity");
+            helper.assertTrue(lua.getDust(tank).isEmpty() && lua.getTotal(tank) == 0.0, "a new tank reads empty: " + lua.getDust(tank));
+            tank.dustSource().give(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC, 12.5f, com.voidreclaimer.dust.DustKinds.ICE, 3f), false);
+            var dust = lua.getDust(tank);
+            helper.assertTrue(dust.size() == 2 && dust.get(com.voidreclaimer.dust.DustKinds.METALLIC.toString()) == 12.5
+                    && dust.get(com.voidreclaimer.dust.DustKinds.ICE.toString()) == 3.0, "getDust: " + dust);
+            helper.assertTrue(lua.getTotal(tank) == 15.5, "getTotal: " + lua.getTotal(tank));
+            helper.assertTrue(lua.getCapacity(tank) == com.voidreclaimer.Config.DUST_TANK_CAPACITY.get(), "getCapacity: " + lua.getCapacity(tank));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
 }

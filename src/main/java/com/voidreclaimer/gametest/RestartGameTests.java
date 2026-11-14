@@ -1200,4 +1200,35 @@ public final class RestartGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * A found black hole is saved with its level (black holes Phase 3): found before a restart, it is found after it, and every player of
+     * the level is told of it. Its row is written and saved first, as one met before Phase 3 was, so the finding alone must mark the data
+     * to be saved again. A black hole eleven regions east of spawn, which no other test uses.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aFoundBlackHoleOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 11);
+        helper.assertTrue(hole != null, "no black hole eleven regions east of spawn");
+        com.voidreclaimer.blackhole.BlackHoles.forget(space, hole.spot());
+        com.voidreclaimer.blackhole.BlackHoles.remember(space, hole);
+        // Written to disk, so nothing is waiting to be saved but what the finding marks.
+        space.getDataStorage().save();
+        helper.assertTrue(com.voidreclaimer.blackhole.BlackHoles.find(space, hole, com.voidreclaimer.api.event.BlackHoleFoundEvent.COMMAND, null), "it was found already");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aFoundBlackHoleOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.blackhole.BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 11);
+        helper.assertTrue(hole != null, "no black hole eleven regions east of spawn");
+        boolean found = com.voidreclaimer.blackhole.BlackHoles.found(space, hole.spot());
+        boolean told = BlackHoleKnownGameTests.has(com.voidreclaimer.blackhole.BlackHoleWatch.known(space), hole);
+        com.voidreclaimer.blackhole.BlackHoles.forget(space, hole.spot());
+        helper.assertTrue(found, "the black hole found before the restart is not found after it");
+        helper.assertTrue(told, "the level's players are not told of the black hole found before the restart");
+        helper.succeed();
+    }
 }
