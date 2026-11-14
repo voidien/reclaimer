@@ -32,7 +32,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * NBT a saved computer has ({@code ComputerId}, and {@code On}, so it turns itself on). The startup file runs the program in the real shell
  * with the terminal redirected into a window, and writes what the window shows to {@code out.txt}, which the test reads back through the
  * same mount. The peripheral is the real block beside the computer, found by the real {@code peripheral.find}, and every table it returns
- * is converted to Lua by CC's own code.
+ * is converted to Lua by CC's own code. The old scripts found on data cores run the same way: the shipped file is copied from the data packs into the
+ * computer's folder (the disk path is {@code CCDataDiskGameTests}'), and a program that never ends by itself is stopped after a few seconds.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -40,13 +41,21 @@ public final class CCRealComputerGameTests {
     /** The computers' ids: a computer's folder in the save is {@code computercraft/computer/<id>}. High, so they are no computers a player made. */
     private static final int SURVEY_COMPUTER = 5_226_000;
     private static final int VESSELS_COMPUTER = 5_226_001;
+    private static final int ROLL_CALL_COMPUTER = 5_226_002;
+    private static final int ADVISORY_COMPUTER = 5_226_003;
 
-    /** Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}. */
-    private static String startup(String command) {
+    /**
+     * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}.
+     * A program that never ends on its own (a monitor) is stopped after {@code seconds}, when that is above 0.
+     */
+    private static String startup(String command, int seconds) {
+        String run = seconds > 0
+                ? "parallel.waitForAny(function() shell.run(\"%s\") end, function() sleep(%d) end)".formatted(command, seconds)
+                : "shell.run(\"%s\")".formatted(command);
         return """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
                 local previous = term.redirect(window)
-                local ok, result = pcall(shell.run, "%s")
+                local ok, result = pcall(function() %s end)
                 term.redirect(previous)
                 local file = fs.open("out.txt", "w")
                 file.writeLine(tostring(ok) .. " " .. tostring(result))
@@ -55,7 +64,7 @@ public final class CCRealComputerGameTests {
                 end
                 file.writeLine("END")
                 file.close()
-                """.formatted(command);
+                """.formatted(run);
     }
 
     private CCRealComputerGameTests() {}
@@ -70,14 +79,33 @@ public final class CCRealComputerGameTests {
         }
     }
 
+    private static void write(WritableMount folder, String name, String text) throws IOException {
+        try (SeekableByteChannel out = folder.openFile(name, Set.of(StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))) {
+            out.write(ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)));
+        }
+    }
+
     /** Puts the computer, with its program and its peripheral blocks around it, in place and turns it on. */
     private static WritableMount startComputer(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String command) throws IOException {
+        return startComputer(helper, level, computerAt, id, command, 0);
+    }
+
+    /**
+     * The same, for a program that is not in the ROM but a found script (a path under {@code found_scripts/} of ours): the shipped file, read from
+     * the data packs as the archive reads it, is copied into the computer's folder under its own name, and the program is stopped after
+     * {@code seconds} if it never ends.
+     */
+    private static WritableMount startComputer(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String command, int seconds, String... foundScripts) throws IOException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
         }
-        try (SeekableByteChannel out = folder.openFile("startup.lua", Set.of(StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))) {
-            out.write(ByteBuffer.wrap(startup(command).getBytes(StandardCharsets.UTF_8)));
+        write(folder, "startup.lua", startup(command, seconds));
+        for (String script : foundScripts) {
+            ResourceLocation file = ResourceLocation.fromNamespaceAndPath(VoidReclaimer.MOD_ID, "found_scripts/" + script);
+            try (var in = level.getServer().getResourceManager().getResourceOrThrow(file).open()) {
+                write(folder, script.substring(script.lastIndexOf('/') + 1), new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
         }
         Block computer = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "computer_normal"));
         helper.assertTrue(computer != Blocks.AIR, "CC's Computer block is not registered");
@@ -166,6 +194,68 @@ public final class CCRealComputerGameTests {
                 helper.assertTrue(lines.get(0).startsWith("0 vessels in reach (") && lines.get(0).endsWith(" blocks), nearest first"), "the count line: " + lines.get(0));
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(sensorAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * The found script {@code roll-call} (the mind kind's second log), run as shipped by a real computer with a real Relay beside it: the roll
+     * names the Relay, which has no power, and says it is dark. The script never ends by itself, so the computer stops it after four seconds.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerRunsRollCallBesideARealRelay(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(523_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos relayAt = computerAt.east();
+            level.setBlock(relayAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, level, computerAt, ROLL_CALL_COMPUTER, "roll-call", 4, "void_reclaimer/mind/2/roll-call.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.size() == 4, "roll-call printed " + lines.size() + " lines, not the roll, the Relay, the count and the listening line: " + lines);
+                helper.assertTrue(lines.get(0).equals("Roll call: 1 relay."), "the roll: " + lines.get(0));
+                helper.assertTrue(lines.get(1).matches("\\w+ \\([0-9a-f]{8}\\): dark, 0 of \\d+ FE"), "the Relay's line: " + lines.get(1));
+                helper.assertTrue(lines.get(2).equals("0 of 1 answer."), "the count: " + lines.get(2));
+                helper.assertTrue(lines.get(3).equals("Listening. Hold Ctrl+T to stop."), "the listening line: " + lines.get(3));
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(relayAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /**
+     * The found script {@code advisory} (the mind kind's first log), run as shipped beside a real energy store (a Relay is one, which CC offers as
+     * {@code energy_storage}): it counts the store, and each measurement says the store is steady. An interval of one second and a stop after
+     * three give it two.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
+    public static void aRealComputerRunsAdvisoryBesideARealEnergyStore(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(523_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos relayAt = computerAt.east();
+            level.setBlock(relayAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, level, computerAt, ADVISORY_COMPUTER, "advisory 1", 3, "void_reclaimer/mind/1/advisory.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.size() >= 3, "advisory printed " + lines.size() + " lines: " + lines);
+                helper.assertTrue(lines.get(0).equals("Counting 1 store. Hold Ctrl+T to stop."), "the first line: " + lines.get(0));
+                helper.assertTrue(lines.get(1).matches("0 of [0-9,]+ FE\\."), "the first measurement: " + lines.get(1));
+                helper.assertTrue(lines.get(2).matches("0 of [0-9,]+ FE, steady\\."), "the next measurement: " + lines.get(2));
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(relayAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });
     }
