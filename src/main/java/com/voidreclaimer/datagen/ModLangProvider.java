@@ -1103,6 +1103,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.pattern.off", "Patterns are switched off");
         add("screen.void_reclaimer.fabricator.pattern.full", "Patterns are full: %s of %s");
         add("screen.void_reclaimer.fabricator.pattern.unread", "%s of them can't be read, and still count");
+        add("screen.void_reclaimer.fabricator.tree.hint", "Right-click: plan a whole tree of crafts");
+        add("screen.void_reclaimer.fabricator.tree.queue", "Queue");
+        add("screen.void_reclaimer.fabricator.tree.back", "Back");
+        add("screen.void_reclaimer.fabricator.tree.runs", "Runs: %s");
+        add("screen.void_reclaimer.fabricator.tree.takes", "Takes: %s");
+        add("screen.void_reclaimer.fabricator.tree.makes", "Makes: %s");
+        add("screen.void_reclaimer.fabricator.tree.cost", "Costs %s energy, %s dust, %s");
         add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
         add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
         add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");
