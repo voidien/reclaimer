@@ -31,6 +31,7 @@ class LuaProgramsTest {
     private static final String SQUARE_FILE = FOUND + "ship/5/square.lua";
     private static final String ROLL_CALL_FILE = FOUND + "mind/2/roll-call.lua";
     private static final String MANIFEST_FILE = FOUND + "ship/7/manifest.lua";
+    private static final String DISPATCH_FILE = FOUND + "ship/7/dispatch.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -783,5 +784,124 @@ class LuaProgramsTest {
         LuaRun.Result result = manifest("__reach = {}");
         assertNull(result.error());
         assertEquals(List.of("ERR: manifest: no Charging Pad on this network"), result.out());
+    }
+
+    /**
+     * Two Cargo Railguns (one with two crates in its hold, one with no energy), a Catcher and a chest. A gun's {@code fire} notes itself and takes a
+     * crate from its hold; the {@code sleep} stand-in notes itself, then is Ctrl+T, and the arrival events come from {@code __events}.
+     */
+    private static final String DISPATCH = """
+            __holds = { gun_a = 2 }
+            local function gun(name)
+              local g = {}
+              function g.canFire()
+                if name == "gun_b" then return false, "no_energy" end
+                if __holds[name] == 0 then return false, "empty" end
+                return true
+              end
+              function g.fire()
+                __holds[name] = __holds[name] - 1
+                __out[#__out + 1] = "fire " .. name
+                return true
+              end
+              function g.getTarget() return { x = 10, y = 20, z = -30 } end
+              return g
+            end
+            local catcher = {
+              listen = function() __out[#__out + 1] = "listen catcher_1" end,
+              stopListening = function() __out[#__out + 1] = "stop catcher_1" end,
+            }
+            local devices = { gun_b = gun("gun_b"), catcher_1 = catcher, gun_a = gun("gun_a"), chest_1 = {} }
+            local types = { gun_a = "void_reclaimer:railgun", gun_b = "void_reclaimer:railgun", catcher_1 = "void_reclaimer:railgun", chest_1 = "minecraft:chest" }
+            peripheral.getNames = function() return { "gun_b", "chest_1", "catcher_1", "gun_a" } end
+            peripheral.getType = function(name) return types[name] end
+            peripheral.wrap = function(name) return devices[name] end
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              error("Terminated", 0)
+            end
+            """;
+
+    private static LuaRun.Result dispatch(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + EVENTS + DISPATCH + setup, "dispatch.lua", Files.readString(ROOT.resolve(DISPATCH_FILE)), args);
+    }
+
+    @Test
+    void dispatchFiresOneCrateAtATimeWaitsForTheCatcherAndKeepsTheCount() throws IOException {
+        LuaRun.Result result = dispatch("""
+                __events = {
+                  { "key", "x" },
+                  { "vr_railgun_arrived", "chest_1", true },
+                  { "vr_railgun_arrived", "catcher_1", true },
+                  { "vr_railgun_arrived", "catcher_1", false },
+                }
+                """);
+        assertNull(result.error(), "Ctrl+T ends it quietly");
+        assertEquals(List.of(
+                "Dispatching from 2 guns to 1 catcher. Hold Ctrl+T to stop.",
+                "listen catcher_1",
+                "fire gun_a",
+                "gun_a fired at 10, 20, -30.",
+                "catcher_1 caught it. 1 sent, 1 caught.",
+                "gun_b waits: it has no energy.",
+                "fire gun_a",
+                "gun_a fired at 10, 20, -30.",
+                "It came down beside catcher_1, or was knocked off course. 2 sent, 1 caught.",
+                "gun_a waits: its hold is empty.",
+                "sleep 5",
+                "stop catcher_1",
+                "Stopped. 2 sent, 1 caught."), result.out(), "another event and a chest's arrival are ignored; a gun that stays stuck says why once");
+    }
+
+    @Test
+    void dispatchIgnoresATimerThatIsNotItsOwnWhileItWaitsForACrate() throws IOException {
+        LuaRun.Result result = dispatch("""
+                __holds.gun_a = 1
+                __events = { { "timer", 2 }, { "vr_railgun_arrived", "catcher_1", true } }
+                """);
+        assertNull(result.error());
+        assertTrue(result.out().contains("catcher_1 caught it. 1 sent, 1 caught."), "another timer went off first and did not end the wait: " + result.out());
+        assertTrue(result.out().stream().noneMatch(line -> line.startsWith("No word")), "no word of it was said: " + result.out());
+    }
+
+    @Test
+    void dispatchGivesUpOnACrateAfterAMinute() throws IOException {
+        LuaRun.Result result = dispatch("""
+                __holds.gun_a = 1
+                __events = { { "timer", 1 } }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(
+                "Dispatching from 2 guns to 1 catcher. Hold Ctrl+T to stop.",
+                "listen catcher_1",
+                "fire gun_a",
+                "gun_a fired at 10, 20, -30.",
+                "No word of it after 60 seconds. 1 sent, 0 caught.",
+                "gun_b waits: it has no energy.",
+                "gun_a waits: its hold is empty.",
+                "sleep 5",
+                "stop catcher_1",
+                "Stopped. 1 sent, 0 caught."), result.out());
+    }
+
+    @Test
+    void dispatchAsksAgainAfterTheNumberOfSecondsItIsGivenAtLeastOne() throws IOException {
+        assertEquals("sleep 20", dispatch("__holds.gun_a = 0", "20").out().get(4));
+        assertEquals("sleep 1", dispatch("__holds.gun_a = 0", "0").out().get(4), "a nonsense interval is held to a second");
+        assertEquals("sleep 5", dispatch("__holds.gun_a = 0", "soon").out().get(4), "words are not a number");
+    }
+
+    @Test
+    void dispatchSaysSoWhenThereIsNoGunOrNoCatcher() throws IOException {
+        LuaRun.Result noGun = dispatch("""
+                peripheral.getNames = function() return { "catcher_1", "chest_1" } end
+                """);
+        assertNull(noGun.error());
+        assertEquals(List.of("ERR: dispatch: no Cargo Railgun on this network"), noGun.out());
+        LuaRun.Result noCatcher = dispatch("""
+                peripheral.getNames = function() return { "gun_a", "chest_1" } end
+                """);
+        assertNull(noCatcher.error());
+        assertEquals(List.of("ERR: dispatch: no Railgun Catcher on this network"), noCatcher.out());
     }
 }
