@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-190 rows, with the 16 envelope colours as one and shells at the default price. 96 open in survival today.
+191 rows, with the 16 envelope colours as one and shells at the default price. 96 open in survival today.
 
 ## Replicator
 
@@ -202,6 +202,7 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `sensor_card` | Sensor Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit |  |  |
 | `station_core` | Station Core | blocks | 54 / 36 / 40 / 90 | 120 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit |  |  |
 | `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell |  |  |
+| `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy | 1 |  |
 | `ion_drive` | Ion Drive | modules | 34 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 3 | Ship up |
 | `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
 | `ship_cargo_bay` | Cargo Bay | parts | 16 / 12 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |

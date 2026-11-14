@@ -300,6 +300,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_CLEARANCE;
     public static final ModConfigSpec.IntValue BLACK_HOLE_HEIGHT_RANGE;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_TEARS;
+    public static final ModConfigSpec.IntValue GRAVIMETER_RANGE;
+    public static final ModConfigSpec.IntValue GRAVIMETER_MARK_RANGE;
+    public static final ModConfigSpec.DoubleValue GRAVIMETER_ENERGY;
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
@@ -962,6 +965,9 @@ public final class Config {
         BLACK_HOLE_CLEARANCE = BUILDER.comment("No black hole lies this near spawn, across the plane, in blocks.").defineInRange("clearance", 5_000.0, 0.0, 1_000_000.0);
         BLACK_HOLE_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a black hole lies, in blocks, never nearer than 64 to the level's floor or ceiling: the default reaches all of deep space's height.").defineInRange("heightRange", 4_064, 0, 4_064);
         BLACK_HOLE_TEARS = BUILDER.comment("How many of a vessel's blocks a black hole's inner band breaks a second at its edge, the nearest first: fewer the shallower the vessel's deepest block lies, none at the band's outer side. 0 breaks none.").defineInRange("tearsPerSecond", 20.0, 0.0, 1_000.0);
+        GRAVIMETER_RANGE = BUILDER.comment("How far off a Gravimeter feels the nearest black hole, its bearing shown at the HUD's edge, in blocks.").defineInRange("gravimeterRange", 30_000, 0, 1_000_000);
+        GRAVIMETER_MARK_RANGE = BUILDER.comment("Within this many blocks a Gravimeter's reading becomes a full mark with the kind and the distance, and finds the black hole for good.").defineInRange("gravimeterMarkRange", 5_000, 0, 1_000_000);
+        GRAVIMETER_ENERGY = BUILDER.comment("Energy a Gravimeter drains a second while it is fitted.").defineInRange("gravimeterEnergy", 0.2, 0.0, 100.0);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");

@@ -3,7 +3,9 @@ package com.voidreclaimer.blackhole;
 import com.voidreclaimer.space.FieldHeight;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -126,6 +128,33 @@ public final class BlackHoleField {
             }
         }
         spots.sort(Comparator.comparingDouble(spot -> Math.hypot(spot.centre().x - x, spot.centre().z - z)));
+        return spots;
+    }
+
+    /**
+     * The black holes of the regions the straight line from {@code from} to {@code to} passes over and of the regions round them, each once:
+     * every one whose edge the line could cross, since an edge is far narrower than a region. Walked in half-region steps, so a long shot
+     * looks at a narrow strip of regions, not the whole square round it.
+     */
+    public List<Spot> along(Vec3 from, Vec3 to) {
+        List<Spot> spots = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (region / 2.0)));
+        for (int step = 0; step <= steps; step++) {
+            double share = step / (double) steps;
+            int rx = regionOf(from.x + (to.x - from.x) * share);
+            int rz = regionOf(from.z + (to.z - from.z) * share);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (seen.add(key(rx + dx, rz + dz))) {
+                        Spot spot = in(rx + dx, rz + dz);
+                        if (spot != null) {
+                            spots.add(spot);
+                        }
+                    }
+                }
+            }
+        }
         return spots;
     }
 
