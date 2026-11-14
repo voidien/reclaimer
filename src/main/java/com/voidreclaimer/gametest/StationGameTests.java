@@ -895,6 +895,94 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * The Fabricator's links through the clamp (the owner's answer of 2026-11-14, Fabricator Step 3): a docked vessel's blocks join the
+     * station, so its chest and its Dust Tank are aboard the station and count for a Fabricator there, as every container aboard does
+     * ({@code fabricator/StorageLinks}, {@code DustLinks}); let go, the vessel takes them with it and they count no more.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aDockedVesselsStorageCountsForTheStationsFabricator(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(119_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        String visitorName = "vr_test_" + pos.getX();
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            // The visitor: a stone, a chest with a diamond and a Dust Tank in a row, two cells clear of the clamp's face.
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 5) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 6) + " minecraft:chest");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 7) + " void_reclaimer:dust_tank");
+            BlockPos chestAt = pos.south(6);
+            if (space.getBlockEntity(chestAt) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) {
+                chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            }
+            com.voidreclaimer.api.dust.DustSource tank = space.getCapability(com.voidreclaimer.api.dust.DustSources.BLOCK, pos.south(7), null);
+            helper.assertTrue(tank != null && tank.give(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC, 10f), false),
+                    "the visitor's tank took no dust");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("Docked storage");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, visitorName);
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    String before = reach(space, "Docked storage");
+                    helper.assertTrue("diamond false, dust false".equals(before), "before docking the station's Fabricator reached " + before);
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    Vector3d at = new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9);
+                    body.teleport(at, new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, "Docked storage");
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
+                        // Past the 20 ticks the storage aboard a ship is remembered for.
+                        helper.runAfterDelay(25, () -> {
+                            String docked = reach(space, "Docked storage");
+                            var holding = clampOf(space, "Docked storage");
+                            helper.assertTrue(holding != null && holding.release() == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED,
+                                    "the clamp did not let go: " + (holding == null ? "no clamp" : holding.status()));
+                            helper.runAfterDelay(25, () -> {
+                                String released = reach(space, "Docked storage");
+                                remove(server, space, pos, "Docked storage");
+                                remove(server, space, pos, visitorName);
+                                helper.assertTrue("diamond true, dust true".equals(docked), "with the vessel docked the station's Fabricator reached " + docked);
+                                helper.assertTrue("diamond false, dust false".equals(released), "with the vessel let go the station's Fabricator reached " + released);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** What a Fabricator at the named station's core would reach: whether any linked storage holds a diamond, and whether any dust source holds dust. */
+    private static String reach(ServerLevel space, String name) {
+        StationCoreBlockEntity core = coreOf(space, name);
+        if (core == null) {
+            return "no station";
+        }
+        BlockPos at = core.getBlockPos();
+        boolean diamond = false;
+        for (net.neoforged.neoforge.items.IItemHandler handler : com.voidreclaimer.fabricator.StorageLinks.around(space, at)) {
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                diamond |= handler.getStackInSlot(slot).is(net.minecraft.world.item.Items.DIAMOND);
+            }
+        }
+        boolean dust = false;
+        for (com.voidreclaimer.api.dust.DustSource source : com.voidreclaimer.fabricator.DustLinks.around(space, at)) {
+            dust |= source.held().total() > 0f;
+        }
+        return "diamond " + diamond + ", dust " + dust;
+    }
+
     /** A clamp broken while it holds a ship lets the ship go, by its name, instead of leaving it part of the station. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void breakingAClampLetsItsShipGo(GameTestHelper helper) {
