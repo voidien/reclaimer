@@ -245,6 +245,45 @@ public final class ComponentGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Starship's blocks take their components (step 4c): the Relay two circuits and a power cell on top of 34 / 21 / 30 / 50 dust, and the
+     * Helm, whose recipe also names the player's keys, two circuits on top of 32 / 14 / 20 / 50. A circuit short refuses either, with nothing taken.
+     */
+    @GameTest(template = "empty")
+    public static void theStarshipsBlocksTakeTheirComponentsAndPayTheRestInDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var relayId = VoidReclaimer.id("replicator/relay");
+        var helmId = VoidReclaimer.id("replicator/helm");
+        var relay = (ReplicatorRecipe) recipes.byKey(relayId).orElseThrow().value();
+        var helm = (ReplicatorRecipe) recipes.byKey(helmId).orElseThrow().value();
+        helper.assertTrue(relay.cost().get(DustKinds.METALLIC) == 34f && relay.cost().get(DustKinds.SILICATE) == 21f
+                && relay.cost().get(DustKinds.ICE) == 30f && relay.cost().get(DustKinds.CARBON) == 50f, "the relay's dust is " + relay.cost());
+        helper.assertTrue(helm.cost().get(DustKinds.METALLIC) == 32f && helm.cost().get(DustKinds.SILICATE) == 14f
+                && helm.cost().get(DustKinds.ICE) == 20f && helm.cost().get(DustKinds.CARBON) == 50f, "the helm's dust is " + helm.cost());
+        helper.assertTrue(helm.description().isPresent(), "the helm lost its description of keys");
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.STARSHIP));
+        player.setData(ModAttachments.DUST, DustData.of(34, 21, 30, 50));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get()));
+        helper.assertTrue(Replicator.queue(player, relayId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a relay with a circuit short");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 1 && player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 1
+                && player.getData(ModAttachments.DUST).total() == 135f, "a refused relay took something: " + player.getData(ModAttachments.DUST));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        helper.assertTrue(Replicator.queue(player, relayId) == ReplicatorLogic.QueueResult.QUEUED, "a relay with its components");
+        helper.assertTrue(player.getInventory().isEmpty(), "the relay left components in the inventory");
+
+        player.setData(ModAttachments.DUST, DustData.of(32, 14, 20, 50));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        helper.assertTrue(Replicator.queue(player, helmId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a helm with a circuit short");
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        helper.assertTrue(Replicator.queue(player, helmId) == ReplicatorLogic.QueueResult.QUEUED, "a helm with its circuits");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
     private static void removeAll(ServerPlayer player, net.minecraft.world.item.Item item) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {

@@ -4,8 +4,8 @@
   "cost": {
     "void_reclaimer:carbon": 50.0,
     "void_reclaimer:ice": 20.0,
-    "void_reclaimer:metallic": 40.0,
-    "void_reclaimer:silicate": 30.0
+    "void_reclaimer:metallic": 32.0,
+    "void_reclaimer:silicate": 14.0
   },
   "description": {
     "translate": "replicator.void_reclaimer.description.helm",
@@ -51,6 +51,14 @@
       }
     ]
   },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:starship",
   "result": {
     "count": 1,

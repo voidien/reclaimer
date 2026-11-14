@@ -2,11 +2,31 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:blocks",
   "cost": {
-    "void_reclaimer:carbon": 120.0,
+    "void_reclaimer:carbon": 110.0,
     "void_reclaimer:ice": 60.0,
-    "void_reclaimer:metallic": 200.0,
-    "void_reclaimer:silicate": 120.0
+    "void_reclaimer:metallic": 154.0,
+    "void_reclaimer:silicate": 108.0
   },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/motor"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:starship",
   "result": {
     "count": 1,
