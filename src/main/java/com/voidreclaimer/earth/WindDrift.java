@@ -17,7 +17,8 @@ import org.joml.Vector3dc;
 /**
  * Drifts every ship over ruined Earth with the wind, once per server tick: the ship's horizontal velocity moves a
  * fraction of the way toward the wind's each tick (the same coupling as the body's, {@link FlightPhysics#WIND_COUPLING}),
- * so a free hull ends up carried at wind speed and a powered one feels a steady lean. Sable has a wind hook of its own
+ * so a free hull ends up carried at wind speed and a powered one feels a steady lean. A vessel heavier than
+ * {@code earth.windShipMass} feels less of it, by its mass ({@link FlightPhysics#windShare}, i041), so a heavy ship barely drifts. Sable has a wind hook of its own
  * ({@code SubLevelHelper.registerWindProvider}), but nothing in Sable, Aeronautics or Propulsion reads it, so the push
  * is applied here through the rigid body. Deep space has no wind.
  */
@@ -36,6 +37,7 @@ public final class WindDrift {
         if (container == null) {
             return;
         }
+        double fullMass = com.voidreclaimer.Config.EARTH_WIND_SHIP_MASS.get();
         for (ServerSubLevel ship : container.getAllSubLevels()) {
             if (ship.isRemoved()) {
                 continue;
@@ -51,7 +53,8 @@ public final class WindDrift {
                 // Nearly still in the wind: something holds it. A push every tick would keep a landed ship awake for good (i119).
                 continue;
             }
-            Vector3d nudge = new Vector3d((wind.x - velocity.x) * FlightPhysics.WIND_COUPLING, 0.0, (wind.z - velocity.z) * FlightPhysics.WIND_COUPLING);
+            double coupling = FlightPhysics.WIND_COUPLING * FlightPhysics.windShare(ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass(), fullMass);
+            Vector3d nudge = new Vector3d((wind.x - velocity.x) * coupling, 0.0, (wind.z - velocity.z) * coupling);
             body.addLinearAndAngularVelocity(nudge, new Vector3d());
         }
     }

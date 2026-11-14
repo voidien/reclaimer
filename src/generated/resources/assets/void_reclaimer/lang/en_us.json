@@ -2841,6 +2841,8 @@
   "void_reclaimer.configuration.wearsFirst.tooltip": "Whether a crash wears a body's sections and modules before it takes health, as G-force does: its frame first, then its other sections and its modules in a random order, each down to half its condition (gforce.wearPerHarm). Off, a crash takes health at once. A debris rock always takes health.",
   "void_reclaimer.configuration.weather": "Weather",
   "void_reclaimer.configuration.weather.tooltip": "Space weather. Each kind is a datapack file in void_reclaimer/space_weather.",
+  "void_reclaimer.configuration.windShipMass": "Wind ship mass",
+  "void_reclaimer.configuration.windShipMass.tooltip": "A vessel up to this mass, in the units vessels are weighed in (a stone block is 2), drifts with the full wind over ruined Earth; a heavier one feels the wind's pull fall with its mass (twice this mass, half the pull), so a light hull drifts and a heavy ship barely. A very large number gives every vessel the full pull, as before 2026-11-14.\nDefault: 20.0",
   "void_reclaimer.configuration.windSpeed": "Wind speed",
   "void_reclaimer.configuration.windSpeed.tooltip": "Top speed of the wind over ruined Earth, in blocks per second; it drifts vessels and the flying body (the dampener holds). 0 switches it off.\nDefault: 1.5",
   "void_reclaimer.configuration.wiredPlateFeBuffer": "Wired plate FE buffer",
