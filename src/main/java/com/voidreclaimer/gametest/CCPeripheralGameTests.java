@@ -1070,6 +1070,41 @@ public final class CCPeripheralGameTests {
     }
 
     /**
+     * A computer listening to a Docking Clamp hears vr_rock_kept with the rock's blocks when the clamp keeps a rock as a ship, and
+     * vr_rock_let_go with why when it lets go; nothing for a broken clamp, which has no computer left (the owner's answer of 2026-11-13,
+     * {@code n1113z-clamp-keep-event}). The events are posted as the clamp posts them; AsteroidTugGameTests has the clamp post them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void listeningComputersHearAClampKeepAndLetGoOfARock(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_400, 80, 200);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            place(level, pos, ModBlocks.DOCKING_CLAMP.get(), com.voidreclaimer.station.DockingClampBlockEntity.class);
+            Lookup atClamp = Lookup.whole(level, pos);
+            TestComputer listening = new TestComputer("back");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(atClamp.call(listening, "listen")[0]), "the clamp's listen() did not answer true");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            java.util.UUID rock = java.util.UUID.randomUUID();
+            var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            bus.post(new com.voidreclaimer.api.event.RockKeptEvent.Kept(level, pos, null, rock, 27));
+            bus.post(new com.voidreclaimer.api.event.RockKeptEvent.LetGo(level, pos, null, rock, com.voidreclaimer.api.event.RockKeptEvent.LetGo.Reason.RELEASED));
+            bus.post(new com.voidreclaimer.api.event.RockKeptEvent.LetGo(level, pos, null, rock, com.voidreclaimer.api.event.RockKeptEvent.LetGo.Reason.BROKEN));
+            helper.assertTrue(listening.events.size() == 2, "the clamp's computer got " + describe(listening));
+            Object[] kept = listening.events.get(0);
+            Object[] letGo = listening.events.get(1);
+            helper.assertTrue(kept.length == 3 && com.voidreclaimer.compat.cc.CCEventBridge.ROCK_KEPT.equals(kept[0]) && "vr_rock_kept".equals(kept[0])
+                    && "back".equals(kept[1]) && Integer.valueOf(27).equals(kept[2]), "the keeping reads " + describe(listening));
+            helper.assertTrue(letGo.length == 3 && "vr_rock_let_go".equals(letGo[0]) && "back".equals(letGo[1]) && "released".equals(letGo[2]), "the letting go reads " + describe(listening));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
      * CC events, PR 2: a computer listening to a Cargo Railgun gets vr_railgun_fired when it fires, with its Catcher's place and how
      * many stacks went, and one listening to the Catcher gets vr_railgun_arrived when the crate is caught. A shot an addon refused
      * queues nothing, and neither end hears the other's event.

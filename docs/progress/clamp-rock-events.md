@@ -1,0 +1,10 @@
+## A clamp tells addons and computers when it keeps or lets go of a rock (2026-11-13)
+The owner's answer on the Running page (`n1113z-clamp-keep-event`, "Add an event and a computer message (next PR)"): `api.event.RockKeptEvent`, told only, with `Kept` (the clamp, its station, the rock, its blocks) when a Docking Clamp set to keep rocks takes one as a ship, and `LetGo` with a reason (`RELEASED` by redstone, a hand or a computer; `LOST` when the rock's ship is removed for good, went to another level or drifted off while unloaded; `BROKEN` when the clamp is broken), a fixed set listed in `extension-points.md`. A computer listening to the clamp hears `vr_rock_kept` (blocks) and `vr_rock_let_go` (`"released"` or `"lost"`); a broken clamp has no computer left to tell. An unload is no let-go: the clamp keeps the rock and joins it again on load, as before. The CC part touches `compat/cc/CCEventBridge` with the T14's agreement.
+
+Tests: `AsteroidTugGameTests` (kept with its blocks and station, released, lost, and the new `aBrokenClampLetsItsKeptRockGoAndSaysSo`), `CCPeripheralGameTests.listeningComputersHearAClampKeepAndLetGoOfARock`; each seen to fail with its post, its reason or its computer message taken out (`tools/fault.py`).
+
+## Decisions pending (for the owner)
+- **Told only.** The keeping can't be called off by an addon (the tug's grab can). Default: told only, like `ShipDockedEvent`, since a cancel would need its own answer for the tug that has just let go. Other way: a cancellable `Keep` before the joint is made. Running page row `n1114a-rock-kept-told-only`.
+
+## Ideas for the owner
+- **A fastTest check for listeners on abstract events.** This PR's first test run died at start-up: a `@SubscribeEvent` on the abstract `RockKeptEvent` (in `TestEventListeners`) is refused by NeoForge ("Cannot register listeners for abstract class"), and the whole GameTest server ends with no summary. A unit test that reads every `@SubscribeEvent` method's parameter type and fails on an abstract one would catch it in seconds, before a server boots. Small, in the style of `DebugCommandsListedTest`.

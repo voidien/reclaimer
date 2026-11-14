@@ -4,6 +4,7 @@ import com.simibubi.create.foundation.utility.BlockHelper;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.RockTowEvent;
 import com.voidreclaimer.asteroid.AsteroidTugBlock;
 import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
@@ -246,6 +247,9 @@ public final class AsteroidTugGameTests {
             helper.assertTrue(kept == DockingClampBlockEntity.Status.KEPT && !clamp.isDocked() && id.equals(clamp.keptRock()) && clamp.keptBlocks() == 27
                     && clamp.rockJointHolds(), "the clamp kept the rock: " + kept + ", " + clamp.keptBlocks() + " blocks" + (clamp.isDocked() ? ", docked as blocks" : ""));
             helper.assertTrue(!rock.isRemoved(), "the kept rock is no ship any more");
+            List<RockKeptEvent> told = keeps(clamp);
+            helper.assertTrue(told.size() == 1 && told.get(0) instanceof RockKeptEvent.Kept keptEvent && id.equals(keptEvent.getRock()) && keptEvent.getBlocks() == 27
+                    && base.station().getUniqueId().equals(keptEvent.getStation()), "told of the keeping: " + told);
             helper.assertTrue(!rig.tug().isHolding() && rig.tug().status() == Status.ANCHORED && !TowedRocks.isTowed(id),
                     "the tug once the rock was kept: " + rig.tug().status() + (rig.tug().isHolding() ? ", still holding" : ""));
             Vec3 heldAt = onShip(base.station(), rock);
@@ -267,6 +271,9 @@ public final class AsteroidTugGameTests {
                 helper.assertTrue(letGo == DockingClampBlockEntity.Status.RELEASED && clamp.keptRock() == null && !clamp.rockJointHolds() && !clamp.isHolding(),
                         "letting go: " + letGo);
                 helper.assertTrue(!rock.isRemoved(), "the rock let go is no ship any more");
+                List<RockKeptEvent> after = keeps(clamp);
+                helper.assertTrue(after.size() == 2 && after.get(1) instanceof RockKeptEvent.LetGo letGoEvent && id.equals(letGoEvent.getRock())
+                        && letGoEvent.getReason() == RockKeptEvent.LetGo.Reason.RELEASED, "told of the letting go: " + after);
                 ShipSpeed.set(base.station(), new Vec3(0.0, 0.0, -8.0));
                 helper.runAfterDelay(20, () -> {
                     double apart = onShip(base.station(), rock).distanceTo(heldAt);
@@ -275,6 +282,29 @@ public final class AsteroidTugGameTests {
                 });
             });
             });
+        });
+    }
+
+    /** A clamp broken while it keeps a rock lets the rock go, still a ship, and tells addons it was broken (no computer is left to tell). */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "asteroid_tug")
+    public static void aBrokenClampLetsItsKeptRockGoAndSaysSo(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(240, 0, 80);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            DockingClampBlockEntity clamp = clampStation(helper, space, pos).clamp();
+            clamp.setKeepRocks(true);
+            Rig rig = rig(helper, space, pos, "vr_test_tow_keep_broken");
+            helper.assertTrue(rig.tug().grab() == Status.HOLDING, "the grab: " + rig.tug().status());
+            helper.assertTrue(clamp.dock() == DockingClampBlockEntity.Status.KEPT, "the clamp didn't keep the rock: " + clamp.status());
+            UUID id = clamp.keptRock();
+            BlockPos at = clamp.getBlockPos();
+            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            List<RockKeptEvent> told = TestEventListeners.ROCK_KEEPS.stream().filter(event -> event.getLevel() == space && event.getClamp().equals(at)).toList();
+            helper.assertTrue(told.size() == 2 && told.get(1) instanceof RockKeptEvent.LetGo broken && id.equals(broken.getRock())
+                    && broken.getReason() == RockKeptEvent.LetGo.Reason.BROKEN, "told of a broken clamp's let-go: " + told);
+            helper.assertTrue(SubLevelContainer.getContainer(space).getSubLevel(id) instanceof ServerSubLevel rock && !rock.isRemoved(), "the rock is no ship any more");
+            helper.succeed();
         });
     }
 
@@ -313,6 +343,9 @@ public final class AsteroidTugGameTests {
                 helper.assertTrue(!clamp.isHolding() && clamp.status() == DockingClampBlockEntity.Status.LOST && clamp.keptRock() == null,
                         "the clamp keeping a rock removed for good: " + clamp.status() + (clamp.isHolding() ? ", still holding" : ""));
                 helper.assertTrue(!TowedRocks.gone(towed) && !TowedRocks.gone(kept), "a lost rock is still on the list of gone ones");
+                List<RockKeptEvent> keptTold = keeps(clamp);
+                helper.assertTrue(!keptTold.isEmpty() && keptTold.get(keptTold.size() - 1) instanceof RockKeptEvent.LetGo lost && kept.equals(lost.getRock())
+                        && lost.getReason() == RockKeptEvent.LetGo.Reason.LOST, "the clamp told of the loss: " + keptTold);
                 helper.succeed();
             });
         }));
@@ -422,6 +455,11 @@ public final class AsteroidTugGameTests {
     }
 
     private record Station(ServerSubLevel station, DockingClampBlockEntity clamp) {}
+
+    /** What {@code clamp} told of the rocks it kept and let go ({@code RockKeptEvent}), in order. */
+    private static List<RockKeptEvent> keeps(DockingClampBlockEntity clamp) {
+        return TestEventListeners.ROCK_KEEPS.stream().filter(event -> event.getLevel() == clamp.getLevel() && event.getClamp().equals(clamp.getBlockPos())).toList();
+    }
 
     /**
      * A station of a hull block at {@code pos} + 6 and a Docking Clamp west of it, its face on the far side of {@link #rig}'s rock. Built

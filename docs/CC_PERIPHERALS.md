@@ -309,6 +309,8 @@ Events, after `listen()`:
 |---|---|---|
 | `vr_docked` | the ship's name, or `""` for a ship never named | the clamp has docked a ship, by redstone, a hand or a computer |
 | `vr_undocked` | the ship's name, or `""` | the clamp has let its ship go. A clamp that is broken lets its ship go too, but has no computer left to tell |
+| `vr_rock_kept` | how many blocks the rock has | the clamp, set to keep rocks, has taken one as a ship (not docked: no `vr_docked`) |
+| `vr_rock_let_go` | why: `"released"` (redstone, a hand or a computer) or `"lost"` (the rock's ship was removed, or drifted off while unloaded) | the clamp has let its kept rock go, which stays a ship. A broken clamp lets go too, with no computer left to tell |
 
 ```lua
 -- Greets each ship that docks, on a monitor.

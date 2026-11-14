@@ -12,6 +12,7 @@ import com.voidreclaimer.api.event.RailgunFiredEvent;
 import com.voidreclaimer.api.event.RelayPowerEvent;
 import com.voidreclaimer.api.event.SectorRestoredEvent;
 import com.voidreclaimer.api.event.ShipCrashEvent;
+import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipHitEvent;
 import com.voidreclaimer.api.event.ShipRestedEvent;
@@ -110,6 +111,11 @@ public final class CCEventBridge {
     public static final String DOCKED = "vr_docked";
     /** A Docking Clamp let its ship go: the ship's name, or an empty string. Not told for a clamp that was broken: it has no computer left. */
     public static final String UNDOCKED = "vr_undocked";
+
+    /** A Docking Clamp set to keep rocks took one as a ship: how many blocks it has. */
+    public static final String ROCK_KEPT = "vr_rock_kept";
+    /** A Docking Clamp let its kept rock go: why, {@code "released"} or {@code "lost"}. Not told for a clamp that was broken. */
+    public static final String ROCK_LET_GO = "vr_rock_let_go";
 
     /** A Relay has gone dark: why, which is always {@link #UNPOWERED} today. */
     public static final String RELAY_OFFLINE = "vr_relay_offline";
@@ -325,6 +331,18 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onShipUndocked(ShipUndockedEvent event) {
         ListeningComputers.queue(event.getLevel(), event.getClamp(), UNDOCKED, event.getName());
+    }
+
+    @SubscribeEvent
+    static void onRockKept(RockKeptEvent.Kept event) {
+        ListeningComputers.queue(event.getLevel(), event.getClamp(), ROCK_KEPT, event.getBlocks());
+    }
+
+    @SubscribeEvent
+    static void onRockLetGo(RockKeptEvent.LetGo event) {
+        if (event.getReason() != RockKeptEvent.LetGo.Reason.BROKEN) {
+            ListeningComputers.queue(event.getLevel(), event.getClamp(), ROCK_LET_GO, event.getReason().name().toLowerCase(java.util.Locale.ROOT));
+        }
     }
 
     @SubscribeEvent

@@ -1,5 +1,6 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
 import com.voidreclaimer.asteroid.RockJoints;
@@ -302,7 +303,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (clamp.isHolding()) {
             if (clamp.keptRock != null && (clamp.keptElsewhere() || TowedRocks.gone(clamp.keptRock))) {
                 // The kept rock's ship was removed for good, by a command or an addon: it will never load again.
-                clamp.forgetRock();
+                clamp.forgetRock(RockKeptEvent.LetGo.Reason.LOST);
                 clamp.set(Status.LOST);
             } else if (!powered && clamp.dockedByPower) {
                 clamp.release();
@@ -423,6 +424,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         set(Status.KEPT);
         TowedRocks.keep(keptRock, worldPosition);
         TowedRocks.anchored(server, keptRock);
+        NeoForge.EVENT_BUS.post(new RockKeptEvent.Kept(server, worldPosition, station.getUniqueId(), keptRock, keptBlocks));
         return Status.KEPT;
     }
 
@@ -440,7 +442,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             return;
         }
         if (!rockStillHere(station, rock)) {
-            forgetRock();
+            forgetRock(RockKeptEvent.LetGo.Reason.LOST);
             set(Status.LOST);
             return;
         }
@@ -477,12 +479,14 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
     }
 
-    /** Drops the kept rock's joint and forgets it: the rock stays a ship, moving as it was. */
-    private void forgetRock() {
+    /** Drops the kept rock's joint and forgets it, telling addons and computers {@code why}: the rock stays a ship, moving as it was. */
+    private void forgetRock(RockKeptEvent.LetGo.Reason why) {
         RockJoints.drop(rockJoint);
         rockJoint = null;
-        if (keptRock != null && level instanceof ServerLevel) {
+        if (keptRock != null && level instanceof ServerLevel server) {
             TowedRocks.unkeep(keptRock, worldPosition);
+            ServerSubLevel station = Ships.shipAt(server, worldPosition);
+            NeoForge.EVENT_BUS.post(new RockKeptEvent.LetGo(server, worldPosition, station == null ? null : station.getUniqueId(), keptRock, why));
         }
         keptRock = null;
         keptBlocks = 0;
@@ -498,7 +502,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             return set(Status.FAILED);
         }
         if (keptRock != null) {
-            forgetRock();
+            forgetRock(RockKeptEvent.LetGo.Reason.RELEASED);
             return set(Status.RELEASED);
         }
         if (!isDocked()) {
@@ -518,7 +522,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
      */
     void releaseAsItGoes(ServerLevel server) {
         if (keptRock != null) {
-            forgetRock();
+            forgetRock(RockKeptEvent.LetGo.Reason.BROKEN);
         }
         if (!isDocked()) {
             return;

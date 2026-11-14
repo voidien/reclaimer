@@ -781,6 +781,19 @@ public final class TestEventListeners {
         }
     }
 
+    /** Every rock a clamp kept or let go ({@code RockKeptEvent}), in order; a test reads those of its own clamp by the clamp's place. */
+    public static final java.util.List<com.voidreclaimer.api.event.RockKeptEvent> ROCK_KEEPS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onRockKept(com.voidreclaimer.api.event.RockKeptEvent.Kept event) {
+        ROCK_KEEPS.add(event);
+    }
+
+    @SubscribeEvent
+    static void onRockLetGo(com.voidreclaimer.api.event.RockKeptEvent.LetGo event) {
+        ROCK_KEEPS.add(event);
+    }
+
     private static boolean testShip(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
         return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");
