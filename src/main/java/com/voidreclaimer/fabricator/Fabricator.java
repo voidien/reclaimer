@@ -707,20 +707,25 @@ public final class Fabricator {
                     queued.made().getHoverName(), queued.plan().runs());
             case TreeOutcome.Refused refused -> Component.translatable("message.void_reclaimer.fabricator." + refused.reason().name().toLowerCase(Locale.ROOT));
             case TreeOutcome.NoRoom noRoom -> Component.translatable("message.void_reclaimer.fabricator.tree.no_room");
-            case TreeOutcome.Cannot cannot -> switch (cannot.why()) {
-                case TreePlanner.Result.NoPattern none -> Component.translatable("message.void_reclaimer.fabricator.tree.no_pattern", itemName(none.item()), none.missing());
-                case TreePlanner.Result.Cycle loop -> Component.translatable("message.void_reclaimer.fabricator.tree.cycle", itemName(loop.item()));
-                case TreePlanner.Result.TooBig big -> Component.translatable("message.void_reclaimer.fabricator.tree.too_big", TreeRecipes.MOST_RUNS);
-                case TreePlanner.Result.BadRequest bad -> Component.translatable("message.void_reclaimer.fabricator.tree.bad_request");
-                // A planned tree is a Ready quote and never gets here.
-                case TreePlanner.Result.Planned planned -> Component.translatable("message.void_reclaimer.fabricator.tree.bad_request");
-            };
+            case TreeOutcome.Cannot cannot -> cannotText(cannot.why());
         };
         player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
     }
 
+    /** Why a tree can't be planned, in words: what a player is told, and what the screen's tree panel shows. */
+    public static Component cannotText(TreePlanner.Result why) {
+        return switch (why) {
+            case TreePlanner.Result.NoPattern none -> Component.translatable("message.void_reclaimer.fabricator.tree.no_pattern", itemName(none.item()), none.missing());
+            case TreePlanner.Result.Cycle loop -> Component.translatable("message.void_reclaimer.fabricator.tree.cycle", itemName(loop.item()));
+            case TreePlanner.Result.TooBig big -> Component.translatable("message.void_reclaimer.fabricator.tree.too_big", TreeRecipes.MOST_RUNS);
+            case TreePlanner.Result.BadRequest bad -> Component.translatable("message.void_reclaimer.fabricator.tree.bad_request");
+            // A planned tree is a Ready quote and never gets here.
+            case TreePlanner.Result.Planned planned -> Component.translatable("message.void_reclaimer.fabricator.tree.bad_request");
+        };
+    }
+
     /** An item's name from the id the planner uses, or the id itself when no item has it. */
-    static Component itemName(String id) {
+    public static Component itemName(String id) {
         ResourceLocation key = ResourceLocation.tryParse(id);
         return key == null ? Component.literal(id)
                 : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key).map(item -> item.getDescription()).orElse(Component.literal(id));
