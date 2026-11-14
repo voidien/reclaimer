@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -74,6 +75,54 @@ public final class OreProspector {
             }
         }
         return nearest.values().stream().sorted(Comparator.comparingDouble(mark -> mark.at().distToCenterSqr(from))).toList();
+    }
+
+    /**
+     * Every block of any ore within {@code range} of {@code from}, nearest first, at most {@code limit} of them (a Survey Scanner's list, where a
+     * prospector marks one a kind). Sections are visited nearest first, and once {@code limit} are kept the visit stops at the first section that
+     * lies farther than the farthest kept, so a long list in a small cluster opens few sections.
+     */
+    public static List<Mark> survey(ServerLevel level, Vec3 from, int range, int limit) {
+        if (limit <= 0) {
+            return List.of();
+        }
+        double reach = (double) range * range;
+        Comparator<Mark> nearestFirst = Comparator.<Mark>comparingDouble(mark -> mark.at().distToCenterSqr(from)).thenComparingLong(mark -> mark.at().asLong());
+        PriorityQueue<Mark> kept = new PriorityQueue<>(nearestFirst.reversed());
+        for (Spot spot : spots(level, from, range)) {
+            if (kept.size() >= limit && spot.near() >= kept.peek().at().distToCenterSqr(from)) {
+                break;
+            }
+            if (spot.section().getStates().maybeHas(state -> state.is(ModBlocks.PROSPECTED))) {
+                keepNearest(spot, from, reach, limit, nearestFirst, kept);
+            }
+        }
+        List<Mark> out = new ArrayList<>(kept);
+        out.sort(nearestFirst);
+        return out;
+    }
+
+    private static void keepNearest(Spot spot, Vec3 from, double reach, int limit, Comparator<Mark> nearestFirst, PriorityQueue<Mark> kept) {
+        BlockPos origin = spot.at().origin();
+        for (int y = 0; y < SectionPos.SECTION_SIZE; y++) {
+            for (int z = 0; z < SectionPos.SECTION_SIZE; z++) {
+                for (int x = 0; x < SectionPos.SECTION_SIZE; x++) {
+                    BlockState state = spot.section().getBlockState(x, y, z);
+                    if (state.is(ModBlocks.PROSPECTED)) {
+                        BlockPos pos = origin.offset(x, y, z);
+                        if (pos.distToCenterSqr(from) <= reach) {
+                            Mark mark = new Mark(pos, state.getBlock());
+                            if (kept.size() < limit) {
+                                kept.add(mark);
+                            } else if (nearestFirst.compare(mark, kept.peek()) < 0) {
+                                kept.poll();
+                                kept.add(mark);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static boolean closerCould(Mark best, Vec3 from, double near) {

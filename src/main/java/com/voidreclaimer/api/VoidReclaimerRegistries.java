@@ -50,6 +50,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.relic.RelicShape>> RELIC_SHAPE = key("relic_shape");
     /** Synced datapack registry: what a Data Monolith is raised from. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.monolith.MonolithShape>> MONOLITH_SHAPE = key("monolith_shape");
+    /** Synced datapack registry: kinds of black hole, by size, pull and bands. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.blackhole.BlackHoleKind>> BLACK_HOLE_KIND = key("black_hole_kind");
     /** Synced datapack registry: kinds of bad weather. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.weather.SpaceWeather>> SPACE_WEATHER = key("space_weather");
     /** Synced datapack registry: one-time hint cards, each shown to a player once. */

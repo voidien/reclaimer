@@ -1,0 +1,8 @@
+{
+  "radius": 4.0,
+  "weight": 0,
+  "pull": 0.5,
+  "inner_band": 1.5,
+  "working_band": 6.0,
+  "reach": 12.0
+}

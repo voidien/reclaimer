@@ -142,6 +142,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue PULSE_COOLDOWN_SECONDS;
     public static final ModConfigSpec.DoubleValue PULSE_RANGE;
     public static final ModConfigSpec.DoubleValue HUM_RANGE;
+    public static final ModConfigSpec.IntValue VESSEL_SENSOR_RANGE;
     public static final ModConfigSpec.BooleanValue STARTER_DUST_ENABLED;
     public static final ModConfigSpec.DoubleValue STARTER_METALLIC;
     public static final ModConfigSpec.DoubleValue STARTER_SILICATE;
@@ -285,6 +286,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.DoubleValue MACHINE_ORE_SHARE;
     public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
+    public static final ModConfigSpec.IntValue SURVEY_LIMIT;
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
@@ -672,11 +674,12 @@ public final class Config {
                 .define("acidDrizzle", true);
         BUILDER.pop();
 
-        BUILDER.comment("Dust Sensor.").push("sensor");
+        BUILDER.comment("Dust Sensor and Vessel Sensor.").push("sensor");
         PULSE_ENERGY_COST = BUILDER.comment("Energy per sensor pulse.").defineInRange("pulseEnergyCost", 5.0, 0.0, 1000.0);
         PULSE_COOLDOWN_SECONDS = BUILDER.comment("Seconds between pulses.").defineInRange("pulseCooldown", 10, 0, 600);
         PULSE_RANGE = BUILDER.comment("How far a pulse can detect a cloud, in blocks.").defineInRange("pulseRange", 2048.0, 64.0, 16384.0);
         HUM_RANGE = BUILDER.comment("Range of the directional hum, in blocks from a cloud's edge.").defineInRange("humRange", 512.0, 16.0, 4096.0);
+        VESSEL_SENSOR_RANGE = BUILDER.comment("How far a Vessel Sensor block reaches, in blocks: the vessels it lists to a computer.").defineInRange("vesselSensorRange", 512, 16, 8192);
         BUILDER.pop();
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");
@@ -900,6 +903,7 @@ public final class Config {
         MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
                 .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
+        SURVEY_LIMIT = BUILDER.comment("How many ore blocks a Survey Scanner lists at most, nearest first, within the Ore Prospector's range.").defineInRange("surveyLimit", 64, 1, 512);
         BUILDER.pop();
 
         BUILDER.comment("The Cargo Railgun: fires a crate at a Railgun Catcher.").push("railgun");

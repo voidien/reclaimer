@@ -70,8 +70,10 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELIC_LOCKER.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
         dropSelf(ModBlocks.TERRAFORMING_SPIRE.get());
+        dropSelf(ModBlocks.VESSEL_SENSOR.get());
         dropSelf(ModBlocks.TETHER_ANCHOR.get());
         dropSelf(ModBlocks.SKY_SENSOR.get());
+        dropSelf(ModBlocks.SURVEY_SCANNER.get());
         dropSelf(ModBlocks.BACKUP_CORE.get());
         // Its tanks go with it (machine/ElectrolyzerBlockEntity, the tanks component).
         add(ModBlocks.ELECTROLYZER.get(), block -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(block,

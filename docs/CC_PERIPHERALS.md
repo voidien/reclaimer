@@ -652,6 +652,24 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `getPin()` | `x, y, z`: the offset the readout is pinned to, or nil |
 | `getSize()` | `8, 48`: how many lines and characters fit |
 
+## Vessel Sensor (`VesselSensorPeripheral`)
+A block with no power and no setup: the CC track's item 10, a radar for vessels. It has no block entity, so CC finds it through the block
+capability, as with the Sky Sensor. Read-only. It lists the vessels of its dimension within `getRange()` blocks, nearest first. The vessel the
+sensor is built into is left out, and a sensor on a vessel reads from the vessel's place in the world. A vessel that has docked is part of the
+station it docked with and no longer a vessel of its own, so the sensor lists the station; a Docking Clamp's own peripheral tells what is docked.
+
+| Function | Returns |
+|---|---|
+| `scan()` | the vessels in reach, nearest first, as a list of `{ id, name, x, y, z, vx, vy, vz, speed, distance, sizeX, sizeY, sizeZ, mass }`: `id` is Sable's id for the vessel and `name` its name (empty with none); `x`, `y`, `z` are blocks from the sensor to the vessel's position (x east, y up, z south); `vx`, `vy`, `vz` and `speed` are blocks a second in the same axes; `sizeX`, `sizeY`, `sizeZ` are the vessel's bounding box in the world's axes, in blocks; `mass` is its mass. A sensor in a vessel's plot with no vessel reads an empty list |
+| `getRange()` | how far `scan()` reaches, the config `vesselSensorRange` (512) |
+
+```lua
+local radar = peripheral.wrap("top")
+for _, v in ipairs(radar.scan()) do
+  print(v.name, string.format("%.0f blocks, %.1f b/s", v.distance, v.speed))
+end
+```
+
 ## Sky Sensor (`SkySensorPeripheral`)
 A block with no power and no setup: the CC track's item 7. It has no block entity, so CC finds it through the block capability, as with the
 Tether Anchor. Read-only, and every reading is of the sky the player could learn by looking: the cloud the sensor sits in (not the
@@ -681,6 +699,25 @@ while true do
   if event == "vr_weather_warning" then
     print("coming: " .. id .. " in " .. sky.getWeather().secondsLeft .. " s")
   end
+end
+```
+
+## Survey Scanner (`SurveyScannerPeripheral`)
+A block with no power and no setup: the CC track's item 12, the Ore Prospector's reading as a block. It has no block entity, so CC finds it
+through the block capability, as with the Sky Sensor. It reads the real blocks, through any rock, in chunks that are loaded, as the module
+does, but lists every ore block and every rich rock block in reach, nearest first, where the module (and the Prospecting Turtle) marks the
+nearest block of each ore. Pair it with Drilling Turtles for a mining loop.
+
+| Function | Returns |
+|---|---|
+| `scan()` | the ore blocks within `getRange()` blocks, nearest first, at most `getLimit()` of them, as a list of `{ x, y, z, block, distance }`: `x`, `y`, `z` are blocks from the scanner (x east, y up, z south), `block` is the block's id and `distance` its middle's distance from the scanner's. A mined block is gone from the next scan. On a vessel it is the world around the vessel's place; a scanner in a vessel's plot with no vessel reads an empty list |
+| `getRange()` | how far `scan()` reaches, the config `prospectorRange` (128) |
+| `getLimit()` | how many blocks `scan()` lists at most, the config `surveyLimit` (64) |
+
+```lua
+local scanner = peripheral.wrap("top")
+for _, ore in ipairs(scanner.scan()) do
+  print(ore.block, ore.x, ore.y, ore.z, string.format("%.1f", ore.distance))
 end
 ```
 

@@ -222,6 +222,10 @@ public final class ModBlocks {
             com.voidreclaimer.display.HoloProjectorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 5));
 
+    /** Lists the vessels in reach, nearest first, for a CC: Tweaked computer: name, place, speed, size. Plain block, no power. */
+    public static final DeferredBlock<Block> VESSEL_SENSOR = BLOCKS.registerSimpleBlock("vessel_sensor",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+
     /** Leash point and recall target for the AI. */
     public static final DeferredBlock<TetherAnchorBlock> TETHER_ANCHOR = BLOCKS.registerBlock("tether_anchor", TetherAnchorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(1.5f).sound(SoundType.COPPER).lightLevel(state -> 4));
@@ -229,6 +233,10 @@ public final class ModBlocks {
     /** Reads the sky for a CC: Tweaked computer: the dust cloud here, space weather on the way, the Dyson Sphere's tier. Plain block, no power. */
     public static final DeferredBlock<Block> SKY_SENSOR = BLOCKS.registerSimpleBlock("sky_sensor",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+
+    /** Lists the ore in reach, nearest first, for a CC: Tweaked computer: the Ore Prospector's reading as a block. Plain block, no power. */
+    public static final DeferredBlock<Block> SURVEY_SCANNER = BLOCKS.registerSimpleBlock("survey_scanner",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(2.0f, 6.0f).sound(SoundType.COPPER));
 
     /** Respawn point picked on the death screen. */
     public static final DeferredBlock<BackupCoreBlock> BACKUP_CORE = BLOCKS.registerBlock("backup_core", BackupCoreBlock::new,

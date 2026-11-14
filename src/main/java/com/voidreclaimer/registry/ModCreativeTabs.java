@@ -24,8 +24,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SALVAGE_TOOL.get());
                 output.accept(ModItems.NANITE_SWARM.get());
                 output.accept(ModItems.BODY_BLUEPRINT.get());
+                output.accept(ModItems.VESSEL_SENSOR.get());
                 output.accept(ModItems.TETHER_ANCHOR.get());
                 output.accept(ModItems.SKY_SENSOR.get());
+                output.accept(ModItems.SURVEY_SCANNER.get());
                 output.accept(ModItems.BACKUP_CORE.get());
                 // Sections, by chassis, then modules.
                 for (var item : ModItems.ITEMS.getEntries()) {
