@@ -31,6 +31,12 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
                 .add(com.voidreclaimer.registry.ModMaterials.MOTOR.get()).addOptional(net.minecraft.resources.ResourceLocation.parse("createaddition:electric_motor"));
         tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.CIRCUIT))
                 .add(com.voidreclaimer.registry.ModMaterials.CIRCUIT.get()).addOptional(net.minecraft.resources.ResourceLocation.parse("tfmg:circuit_board"));
+        // A power cell: our own, and the capacitors of Crafts & Additions and TFMG, which hold a charge. Nothing stands in for a superconductor.
+        tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.POWER_CELL))
+                .add(com.voidreclaimer.registry.ModMaterials.POWER_CELL.get()).addOptional(net.minecraft.resources.ResourceLocation.parse("createaddition:capacitor"))
+                .addOptional(net.minecraft.resources.ResourceLocation.parse("tfmg:capacitor_item"));
+        tag(com.voidreclaimer.component.ComponentKinds.tag(com.voidreclaimer.component.ComponentKinds.SUPERCONDUCTOR))
+                .add(com.voidreclaimer.registry.ModMaterials.SUPERCONDUCTOR.get());
         tag(ModTags.AIR_FILTERS).add(ModItems.FILTER_CARTRIDGE.get());
         tag(ModTags.ION_SHIELD_UPGRADES).add(ModItems.ION_SHIELD_UPGRADE.get());
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());

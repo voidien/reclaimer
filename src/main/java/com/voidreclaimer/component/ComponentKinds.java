@@ -25,6 +25,8 @@ public final class ComponentKinds {
     public static final ResourceLocation PLATE = VoidReclaimer.id("plate");
     public static final ResourceLocation MOTOR = VoidReclaimer.id("motor");
     public static final ResourceLocation CIRCUIT = VoidReclaimer.id("circuit");
+    public static final ResourceLocation POWER_CELL = VoidReclaimer.id("power_cell");
+    public static final ResourceLocation SUPERCONDUCTOR = VoidReclaimer.id("superconductor");
 
     /** The built-in kinds, exactly as datagen writes them; also used by unit tests. */
     public static final Map<ResourceLocation, ComponentKind> BUILTIN = builtin();
@@ -79,10 +81,13 @@ public final class ComponentKinds {
 
     private static Map<ResourceLocation, ComponentKind> builtin() {
         Map<ResourceLocation, ComponentKind> map = new LinkedHashMap<>();
-        // Tier 1: open from the start (Fabricator at Awakening). Power cells and superconductors follow in their own kinds.
+        // Tier 1: open from the start (Fabricator at Awakening). A power cell is tier 2 and a superconductor tier 3: later machines and parts
+        // ask for them, and wrecks hold them deeper in. Each recipe keeps its own milestone, whatever its kind's tier.
         map.put(PLATE, new ComponentKind(VoidReclaimer.id("plate"), 1, 0));
         map.put(MOTOR, new ComponentKind(VoidReclaimer.id("motor"), 1, 1));
         map.put(CIRCUIT, new ComponentKind(VoidReclaimer.id("circuit"), 1, 2));
+        map.put(POWER_CELL, new ComponentKind(VoidReclaimer.id("power_cell"), 2, 3));
+        map.put(SUPERCONDUCTOR, new ComponentKind(VoidReclaimer.id("superconductor"), 3, 4));
         return Collections.unmodifiableMap(map);
     }
 }

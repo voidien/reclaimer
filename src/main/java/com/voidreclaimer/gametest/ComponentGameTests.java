@@ -37,6 +37,9 @@ public final class ComponentGameTests {
         helper.assertTrue(new ItemStack(ModMaterials.PLATE.get()).is(ComponentKinds.tag(ComponentKinds.PLATE)), "our plate is not in its own tag");
         helper.assertTrue(new ItemStack(ModMaterials.MOTOR.get()).is(ComponentKinds.tag(ComponentKinds.MOTOR)), "our motor is not in its own tag");
         helper.assertTrue(new ItemStack(ModMaterials.CIRCUIT.get()).is(ComponentKinds.tag(ComponentKinds.CIRCUIT)), "our circuit is not in its own tag");
+        helper.assertTrue(new ItemStack(ModMaterials.POWER_CELL.get()).is(ComponentKinds.tag(ComponentKinds.POWER_CELL)), "our power cell is not in its own tag");
+        helper.assertTrue(new ItemStack(ModMaterials.SUPERCONDUCTOR.get()).is(ComponentKinds.tag(ComponentKinds.SUPERCONDUCTOR)), "our superconductor is not in its own tag");
+        helper.assertTrue(kinds.get(ComponentKinds.POWER_CELL).tier() == 2 && kinds.get(ComponentKinds.SUPERCONDUCTOR).tier() == 3, "the later kinds are not tiers 2 and 3");
         helper.succeed();
     }
 
@@ -54,6 +57,10 @@ public final class ComponentGameTests {
         helper.assertFalse(ComponentKinds.counts(new ItemStack(com.simibubi.create.AllItems.STURDY_SHEET.get()), ComponentKinds.PLATE), "a Sturdy Sheet is a plate");
         helper.assertTrue(ComponentKinds.counts(stack("createaddition:electric_motor"), ComponentKinds.MOTOR), "a Crafts & Additions motor is not a motor");
         helper.assertTrue(ComponentKinds.counts(stack("tfmg:circuit_board"), ComponentKinds.CIRCUIT), "a TFMG circuit board is not a circuit");
+        helper.assertTrue(ComponentKinds.counts(stack("createaddition:capacitor"), ComponentKinds.POWER_CELL), "a Crafts & Additions capacitor is not a power cell");
+        helper.assertTrue(ComponentKinds.counts(stack("tfmg:capacitor_item"), ComponentKinds.POWER_CELL), "a TFMG capacitor is not a power cell");
+        helper.assertTrue(ComponentKinds.kindsOf(access, new ItemStack(ModMaterials.SUPERCONDUCTOR.get())).equals(List.of(ComponentKinds.SUPERCONDUCTOR)),
+                "a superconductor counts as " + ComponentKinds.kindsOf(access, new ItemStack(ModMaterials.SUPERCONDUCTOR.get())));
         helper.assertTrue(ComponentKinds.kindsOf(access, new ItemStack(Items.STONE)).isEmpty(), "stone counts as a component");
         helper.assertTrue(ComponentKinds.kindsOf(access, ItemStack.EMPTY).isEmpty(), "nothing counts as a component");
         helper.succeed();

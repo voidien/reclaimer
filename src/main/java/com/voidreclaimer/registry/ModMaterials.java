@@ -25,6 +25,8 @@ public final class ModMaterials {
     public static final DeferredItem<Item> PLATE = add("plate", "Plate");
     public static final DeferredItem<Item> MOTOR = add("motor", "Motor");
     public static final DeferredItem<Item> CIRCUIT = add("circuit", "Circuit");
+    public static final DeferredItem<Item> POWER_CELL = add("power_cell", "Power Cell");
+    public static final DeferredItem<Item> SUPERCONDUCTOR = add("superconductor", "Superconductor");
     // Ice nebula
     public static final DeferredItem<Item> RAW_ICE_SHARDS = add("raw_ice_shards", "Raw Ice Shards");
     public static final DeferredItem<Item> CRUSHED_CRYO_ICE = add("crushed_cryo_ice", "Crushed Cryo-Ice");

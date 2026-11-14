@@ -49,14 +49,13 @@ class ComponentKindTest {
     }
 
     @Test
-    void theShippedKindsAreTierOneAndInOrder() {
+    void theShippedKindsRiseByTierAndAreInOrder() {
         List<ComponentKinds.Entry> entries = ComponentKinds.BUILTIN.entrySet().stream()
                 .map(e -> new ComponentKinds.Entry(e.getKey(), e.getValue())).sorted(ComponentKinds.ORDER).toList();
-        assertEquals(List.of(ComponentKinds.PLATE, ComponentKinds.MOTOR, ComponentKinds.CIRCUIT), entries.stream().map(ComponentKinds.Entry::id).toList());
-        entries.forEach(entry -> {
-            assertEquals(1, entry.kind().tier());
-            assertEquals(entry.id(), entry.kind().item(), "a shipped kind's item has the kind's own name");
-        });
+        assertEquals(List.of(ComponentKinds.PLATE, ComponentKinds.MOTOR, ComponentKinds.CIRCUIT, ComponentKinds.POWER_CELL, ComponentKinds.SUPERCONDUCTOR),
+                entries.stream().map(ComponentKinds.Entry::id).toList());
+        assertEquals(List.of(1, 1, 1, 2, 3), entries.stream().map(entry -> entry.kind().tier()).toList(), "plates, motors and circuits are tier 1, a power cell 2, a superconductor 3");
+        entries.forEach(entry -> assertEquals(entry.id(), entry.kind().item(), "a shipped kind's item has the kind's own name"));
     }
 
     @Test

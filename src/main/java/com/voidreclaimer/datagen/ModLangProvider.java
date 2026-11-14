@@ -75,6 +75,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("component.void_reclaimer.plate", "Plate");
         add("component.void_reclaimer.motor", "Motor");
         add("component.void_reclaimer.circuit", "Circuit");
+        add("component.void_reclaimer.power_cell", "Power Cell");
+        add("component.void_reclaimer.superconductor", "Superconductor");
 
         add("key.void_reclaimer.sensor_pulse", "Dust Sensor Pulse");
         add("key.void_reclaimer.orbit_camera", "Orbit Camera (toggle, third person)");

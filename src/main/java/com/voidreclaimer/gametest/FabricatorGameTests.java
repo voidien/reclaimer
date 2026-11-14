@@ -821,6 +821,53 @@ public class FabricatorGameTests {
     }
 
     /**
+     * The later components open by tier (the owner's answers of 2026-11-05): a power cell at Expansion, from plates, a circuit and redstone;
+     * a superconductor at Starship, from a power cell, two circuits and gold, where a Crafts & Additions capacitor serves as the power cell.
+     * Before its milestone a recipe is locked and takes nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1000)
+    public static void thePowerCellAndTheSuperconductorOpenWithTheirMilestones(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(280_100, 80, 0);
+        var plate = com.voidreclaimer.registry.ModMaterials.PLATE.get();
+        var circuit = com.voidreclaimer.registry.ModMaterials.CIRCUIT.get();
+        var cell = com.voidreclaimer.registry.ModMaterials.POWER_CELL.get();
+        var superconductor = com.voidreclaimer.registry.ModMaterials.SUPERCONDUCTOR.get();
+        var capacitor = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("createaddition:capacitor"));
+        withFabricator(helper, pos, List.of(new ItemStack(plate, 2), new ItemStack(circuit, 3), new ItemStack(Items.REDSTONE, 4), new ItemStack(capacitor),
+                new ItemStack(Items.GOLD_INGOT, 2)), (level, fabricator, player) -> {
+            var cellRecipe = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/power_cell"));
+            var superRecipe = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/superconductor"));
+            helper.assertTrue(cellRecipe != null && cellRecipe.value().milestone().equals(java.util.Optional.of(com.voidreclaimer.replicator.Milestones.EXPANSION)),
+                    "the power cell opens at " + (cellRecipe == null ? "nothing" : cellRecipe.value().milestone()));
+            helper.assertTrue(superRecipe != null && superRecipe.value().milestone().equals(java.util.Optional.of(com.voidreclaimer.replicator.Milestones.STARSHIP)),
+                    "the superconductor opens at " + (superRecipe == null ? "nothing" : superRecipe.value().milestone()));
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(40, 40, 40, 40));
+            EnergyData energy = player.getData(ModAttachments.ENERGY);
+            player.setData(ModAttachments.ENERGY, new EnergyData(energy.capacity(), energy.capacity(), false));
+            Result early = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/power_cell"));
+            helper.assertTrue(early == Result.LOCKED && carried(player, plate) == 2 && carried(player, Items.REDSTONE) == 4,
+                    "a power cell before Expansion: " + early + ", plates " + carried(player, plate) + ", redstone " + carried(player, Items.REDSTONE));
+            com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.Replicator.data(player).withUnlocked(com.voidreclaimer.replicator.Milestones.EXPANSION));
+            Result made = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/power_cell"));
+            helper.assertTrue(made == Result.QUEUED && carried(player, plate) == 0 && carried(player, circuit) == 2 && carried(player, Items.REDSTONE) == 0,
+                    "a power cell at Expansion: " + made + ", plates " + carried(player, plate) + ", circuits " + carried(player, circuit) + ", redstone " + carried(player, Items.REDSTONE));
+            Result late = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/superconductor"));
+            helper.assertTrue(late == Result.LOCKED && carried(player, capacitor) == 1 && carried(player, Items.GOLD_INGOT) == 2,
+                    "a superconductor before Starship: " + late + ", capacitors " + carried(player, capacitor) + ", gold " + carried(player, Items.GOLD_INGOT));
+            com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.Replicator.data(player).withUnlocked(com.voidreclaimer.replicator.Milestones.STARSHIP));
+            player.setData(ModAttachments.ENERGY, new EnergyData(energy.capacity(), energy.capacity(), false));
+            Result forged = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/superconductor"));
+            helper.assertTrue(forged == Result.QUEUED && carried(player, capacitor) == 0 && carried(player, circuit) == 0 && carried(player, Items.GOLD_INGOT) == 0,
+                    "a superconductor at Starship, a capacitor for its power cell: " + forged + ", capacitors " + carried(player, capacitor) + ", circuits "
+                            + carried(player, circuit) + ", gold " + carried(player, Items.GOLD_INGOT));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, cell) == 1 && inOutput(fabricator, superconductor) == 1,
+                            "out: " + inOutput(fabricator, cell) + " power cells, " + inOutput(fabricator, superconductor) + " superconductors"))
+                    .thenExecute(() -> done(helper, level, pos, player));
+        });
+    }
+
+    /**
      * The Grid's pattern (the owner's answers of 2026-11-04): three ghost ingots laid in a V pick the bucket recipe; making it is
      * paid from the body, and the ghosts stay. The pattern is saved, is no item (a broken Fabricator drops only what jobs took), takes a
      * ghost of one whatever the cursor holds, and is set only from that Fabricator's open screen. Lua reads it and its recipe.

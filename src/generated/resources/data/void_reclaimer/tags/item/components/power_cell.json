@@ -1,0 +1,13 @@
+{
+  "values": [
+    "void_reclaimer:power_cell",
+    {
+      "id": "createaddition:capacitor",
+      "required": false
+    },
+    {
+      "id": "tfmg:capacitor_item",
+      "required": false
+    }
+  ]
+}
