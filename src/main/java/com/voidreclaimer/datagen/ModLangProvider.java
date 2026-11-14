@@ -1075,6 +1075,26 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.no_match", "Nothing matches");
         add("screen.void_reclaimer.fabricator.makes", "%s x%s");
         add("screen.void_reclaimer.fabricator.takes", "%s x %s (you have %s)");
+        add("screen.void_reclaimer.fabricator.in_storage", "%s (+%s in storage)");
+        add("screen.void_reclaimer.fabricator.pay.both", "Pay: both");
+        add("screen.void_reclaimer.fabricator.pay.storage", "Pay: storage");
+        add("screen.void_reclaimer.fabricator.pay.body", "Pay: body");
+        add("screen.void_reclaimer.fabricator.pay.tip.both", "Pays from the storage first, then the body.\nClick to pay from the storage alone.");
+        add("screen.void_reclaimer.fabricator.pay.tip.storage", "Pays from the storage alone: what the body carries is never touched.\nClick to pay from the body alone.");
+        add("screen.void_reclaimer.fabricator.pay.tip.body", "Pays from the body alone: the storage is left alone.\nClick to pay from the storage first, then the body.");
+        add("screen.void_reclaimer.fabricator.storage", "Storage");
+        add("screen.void_reclaimer.fabricator.storage.empty", "No storage touches this Fabricator, or it is empty");
+        add("screen.void_reclaimer.fabricator.storage.count", "%s in storage");
+        add("screen.void_reclaimer.fabricator.storage.take", "Click: take a stack");
+        add("screen.void_reclaimer.fabricator.storage.take_one", "Right-click: take one");
+        add("screen.void_reclaimer.fabricator.storage.take_quick", "Shift-click: take it to your inventory");
+        add("screen.void_reclaimer.fabricator.storage.put", "Click with an item held: put it in");
+        add("screen.void_reclaimer.fabricator.storage.more", "%s more kinds are not shown");
+        add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
+        add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
+        add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");
+        add("screen.void_reclaimer.fabricator.output.tip.storage", "Puts what it makes into the storage, and into its output slots when the storage is full.\nClick to put it into its output slots.");
+
         add("screen.void_reclaimer.fabricator.click", "Click to make one, shift-click to fill the queue");
         add("screen.void_reclaimer.fabricator.missing", "You haven't what this takes");
         add("screen.void_reclaimer.fabricator.cancel", "%s: click to cancel");

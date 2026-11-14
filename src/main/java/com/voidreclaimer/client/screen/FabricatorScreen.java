@@ -6,7 +6,9 @@ import com.voidreclaimer.fabricator.Fabricator;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.fabricator.StorageView;
 import com.voidreclaimer.network.FabricatorActionPayload;
+import com.voidreclaimer.network.FabricatorStorageActionPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -42,7 +44,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int LIST_Y = 20;
     private static final int LIST_WIDTH = 168;
     private static final int ROW = 18;
-    private static final int ROWS = 6;
+    private static final int ROWS = 5;
+    // The two switches, in the band the list's sixth row left: where the Fabricator pays from, and where what it makes goes.
+    private static final int SWITCH_Y = LIST_Y + ROWS * ROW + 4;
+    private static final int SWITCH_HEIGHT = 14;
+    private static final int SWITCH_WIDTH = (LIST_WIDTH - 4) / 2;
     private static final int SCROLL_WIDTH = 4;
     private static final int QUEUE_X = FabricatorMenu.OUTPUT_X;
     private static final int QUEUE_Y = 30;
@@ -52,7 +58,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int STATUS_Y = QUEUE_Y + 3 * FabricatorMenu.STEP + 4;
     private static final int COLUMN_WIDTH = 3 * FabricatorMenu.STEP;
     private static final int TOGGLE_X = 66;
-    private static final int TOGGLE_WIDTH = 34;
+    private static final int TOGGLE_WIDTH = 42;
     private static final int SEARCH_X = TOGGLE_X + TOGGLE_WIDTH + 4;
     // The Grid, in the list's place: a 3 x 3 of ghost cells, what they lay out, and its buttons.
     private static final int GRID_X = LIST_X + 10;
@@ -87,9 +93,26 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private List<ItemStack> shownPattern;
     @javax.annotation.Nullable
     private List<FabricatorJob> shownJobs;
+    // The Storage tab, in the list's place: every item the storage holds, nine to a row, with its count.
+    private static final int STORAGE_COLUMNS = 9;
+    /** Whether the Storage tab shows in the list's place. Never together with the Grid. */
+    private boolean storageOn;
+    /** The storage's kinds the search lets through, with the count each is drawn with, made again when the server sends another view or the search changes. */
+    private List<StorageView.Entry> storageShown = List.of();
+    private String[] storageCounts = new String[0];
+    private StorageView.View storageSeen = StorageView.View.EMPTY;
+    private String storageSearch = "";
+    private int storageScroll;
     private KitButton toggle;
     private KitButton make;
     private KitButton clear;
+    private KitButton paySwitch;
+    private KitButton outputSwitch;
+    /** What the two switches' words and tooltips were last made for: they are made again only when the block says another. */
+    @javax.annotation.Nullable
+    private com.voidreclaimer.fabricator.PayFrom shownPay;
+    @javax.annotation.Nullable
+    private com.voidreclaimer.fabricator.OutputTo shownOutput;
     /** The pattern last read from the block, and the recipe it lays out: looked up again only when the pattern changes. */
     private List<ItemStack> laid = List.of();
     @javax.annotation.Nullable
@@ -129,12 +152,21 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         for (int slot = 0; slot < ROWS; slot++) {
             rows.add(addRenderableWidget(new FabricatorRow(slot, leftPos + LIST_X, topPos + LIST_Y + slot * ROW)));
         }
-        toggle = addRenderableWidget(KitButton.of(Component.empty(), button -> setGrid(!gridOn), leftPos + TOGGLE_X, topPos + 4, TOGGLE_WIDTH, 12));
+        toggle = addRenderableWidget(KitButton.of(Component.empty(), button -> cycleView(), leftPos + TOGGLE_X, topPos + 4, TOGGLE_WIDTH, 12));
         make = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.make"), button -> makePattern(),
                 leftPos + BUTTON_X, topPos + RESULT_Y - 8, BUTTON_WIDTH, 14));
         clear = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.clear"),
                 button -> PacketDistributor.sendToServer(com.voidreclaimer.network.FabricatorPatternPayload.clearAll(menu.pos())),
                 leftPos + BUTTON_X, topPos + RESULT_Y + 10, BUTTON_WIDTH, 14));
+        paySwitch = addRenderableWidget(KitButton.of(Component.empty(),
+                button -> PacketDistributor.sendToServer(FabricatorActionPayload.pay(menu.pos(), pay().next())),
+                leftPos + LIST_X, topPos + SWITCH_Y, SWITCH_WIDTH, SWITCH_HEIGHT));
+        outputSwitch = addRenderableWidget(KitButton.of(Component.empty(),
+                button -> PacketDistributor.sendToServer(FabricatorActionPayload.output(menu.pos(), outputTo().next())),
+                leftPos + LIST_X + SWITCH_WIDTH + 4, topPos + SWITCH_Y, SWITCH_WIDTH, SWITCH_HEIGHT));
+        shownPay = null;
+        shownOutput = null;
+        showSwitches();
         showMode();
         // Crafting recipes, then our own the player has opened (a locked one appears once its milestone is reached).
         List<RecipeHolder<?>> list = new ArrayList<>(Fabricator.recipes(minecraft.level));
@@ -151,17 +183,34 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         recount(true);
     }
 
-    /** Shows the Grid or the list, and the widgets that go with each. The next Fabricator screen opens as this one is left. */
-    private void setGrid(boolean on) {
-        grid = on;
-        gridOn = on;
+    /** The list, then the Grid, then the Storage tab, then the list again. */
+    private void cycleView() {
+        if (gridOn) {
+            setView(false, true);
+        } else {
+            setView(!storageOn, false);
+        }
+    }
+
+    /**
+     * Shows the Grid, the Storage tab or the list, and the widgets that go with each. The next Fabricator screen opens on the list or the
+     * Grid as this one is left. The server sends the storage's contents only while the tab is open.
+     */
+    private void setView(boolean showGrid, boolean showStorage) {
+        grid = showGrid;
+        gridOn = showGrid;
+        if (storageOn != showStorage) {
+            storageOn = showStorage;
+            PacketDistributor.sendToServer(showStorage ? FabricatorStorageActionPayload.open(menu.pos()) : FabricatorStorageActionPayload.close(menu.pos()));
+        }
         showMode();
     }
 
-    /** The widgets that go with the Grid or with the list, whichever this screen shows. */
+    /** The widgets that go with the list, the Grid or the Storage tab, whichever this screen shows. */
     private void showMode() {
         boolean on = gridOn;
-        toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.list" : "screen.void_reclaimer.fabricator.grid"));
+        toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.storage" : storageOn ? "screen.void_reclaimer.fabricator.list"
+                : "screen.void_reclaimer.fabricator.grid"));
         search.visible = !on;
         if (on && search.isFocused()) {
             search.setFocused(false);
@@ -175,7 +224,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The row widgets over the rows the list shows, and none while the Grid is up. */
     private void showRows() {
         for (FabricatorRow row : rows) {
-            row.visible = !gridOn && scroll + row.slot < shown.size();
+            row.visible = !gridOn && !storageOn && scroll + row.slot < shown.size();
         }
     }
 
@@ -215,6 +264,37 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.jobs() : List.of();
     }
 
+    /** Where the block puts what it makes, from its last update: the output slots until it is known. */
+    private com.voidreclaimer.fabricator.OutputTo outputTo() {
+        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.outputTo() : com.voidreclaimer.fabricator.OutputTo.SLOTS;
+    }
+
+    /** The two switches say what the block is set to now, and their tooltips what a click does: made again only when that changes. */
+    private void showSwitches() {
+        com.voidreclaimer.fabricator.PayFrom pay = pay();
+        if (pay != shownPay) {
+            shownPay = pay;
+            paySwitch.setMessage(Component.translatable("screen.void_reclaimer.fabricator.pay." + pay.getSerializedName()));
+            paySwitch.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.void_reclaimer.fabricator.pay.tip." + pay.getSerializedName())));
+        }
+        com.voidreclaimer.fabricator.OutputTo output = outputTo();
+        if (output != shownOutput) {
+            shownOutput = output;
+            outputSwitch.setMessage(Component.translatable("screen.void_reclaimer.fabricator.output." + output.getSerializedName()));
+            outputSwitch.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.void_reclaimer.fabricator.output.tip." + output.getSerializedName())));
+        }
+    }
+
+    /** What the block pays its jobs from, from its last update: both until it is known. */
+    private com.voidreclaimer.fabricator.PayFrom pay() {
+        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pay() : com.voidreclaimer.fabricator.PayFrom.BOTH;
+    }
+
+    /** How many stacks at the start of the row {@link Fabricator#slots} makes are the storage's, for what the Fabricator pays from. */
+    private int storageSlots(com.voidreclaimer.fabricator.PayFrom pay) {
+        return pay.usesStorage() ? menu.storage().size() : 0;
+    }
+
     /** The pattern the block has, from its last update. */
     private List<ItemStack> pattern() {
         if (shownPattern != null) {
@@ -228,7 +308,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
      * and sorts the list again.
      */
     private void recount(boolean force) {
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage());
+        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay());
         com.voidreclaimer.dust.DustData dust = minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
         int now = dust.hashCode();
         for (ItemStack stack : inventory) {
@@ -316,9 +396,12 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         frameJobs = jobs();
+        showSwitches();
         super.render(graphics, mouseX, mouseY, partialTick);
         if (gridOn) {
             renderGrid(graphics, mouseX, mouseY);
+        } else if (storageOn) {
+            renderStorage(graphics, mouseX, mouseY);
         } else {
             renderList(graphics, mouseX, mouseY);
         }
@@ -373,6 +456,99 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
     }
 
+    /** The kinds of the storage the search lets through, worked out again only when the server sent another view or the search changed. */
+    private void refreshStorage() {
+        StorageView.View now = menu.view();
+        String raw = search == null ? "" : search.getValue();
+        if (now == storageSeen && raw.equals(storageSearch)) {
+            return;
+        }
+        storageSeen = now;
+        storageSearch = raw;
+        String typed = raw.trim().toLowerCase(Locale.ROOT);
+        List<StorageView.Entry> list = new ArrayList<>();
+        for (StorageView.Entry entry : now.entries()) {
+            if (typed.isEmpty() || entry.stack().getHoverName().getString().toLowerCase(Locale.ROOT).contains(typed)
+                    || net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.stack().getItem()).getPath().contains(typed)) {
+                list.add(entry);
+            }
+        }
+        storageShown = list;
+        storageCounts = new String[list.size()];
+        for (int i = 0; i < storageCounts.length; i++) {
+            storageCounts[i] = StorageView.countText(list.get(i).count());
+        }
+        storageScroll = Mth.clamp(storageScroll, 0, storageMaxScroll());
+    }
+
+    private int storageMaxScroll() {
+        return Math.max(0, (storageShown.size() + STORAGE_COLUMNS - 1) / STORAGE_COLUMNS - ROWS);
+    }
+
+    /** Which of the Storage tab's kinds is under the mouse, or -1. */
+    private int storageIndexAt(double mouseX, double mouseY) {
+        double dx = mouseX - (leftPos + LIST_X + 1);
+        double dy = mouseY - (topPos + LIST_Y);
+        if (dx < 0 || dy < 0) {
+            return -1;
+        }
+        int col = (int) (dx / ROW);
+        int row = (int) (dy / ROW);
+        if (col >= STORAGE_COLUMNS || row >= ROWS) {
+            return -1;
+        }
+        int index = (storageScroll + row) * STORAGE_COLUMNS + col;
+        return index < storageShown.size() ? index : -1;
+    }
+
+    /** The Storage tab: every item the storage holds, most first, with what it holds of each; a tooltip says what the clicks do. */
+    private void renderStorage(GuiGraphics graphics, int mouseX, int mouseY) {
+        refreshStorage();
+        int x0 = leftPos + LIST_X + 1;
+        int y0 = topPos + LIST_Y;
+        if (storageShown.isEmpty()) {
+            graphics.drawString(font, Component.translatable(storageSeen.kinds() == 0 ? "screen.void_reclaimer.fabricator.storage.empty" : "screen.void_reclaimer.fabricator.no_match"),
+                    x0 + 5, y0 + 6, Kit.DIM, false);
+        }
+        int hovered = storageIndexAt(mouseX, mouseY);
+        for (int cell = 0; cell < ROWS * STORAGE_COLUMNS; cell++) {
+            int index = storageScroll * STORAGE_COLUMNS + cell;
+            if (index >= storageShown.size()) {
+                break;
+            }
+            ItemStack stack = storageShown.get(index).stack();
+            int cx = x0 + (cell % STORAGE_COLUMNS) * ROW;
+            int cy = y0 + (cell / STORAGE_COLUMNS) * ROW;
+            if (index == hovered) {
+                graphics.fill(cx, cy, cx + ROW, cy + ROW, Kit.ROW);
+            }
+            graphics.renderItem(stack, cx + 1, cy + 1);
+            graphics.renderItemDecorations(font, stack, cx + 1, cy + 1, storageCounts[index]);
+        }
+        int kinds = (storageShown.size() + STORAGE_COLUMNS - 1) / STORAGE_COLUMNS;
+        if (kinds > ROWS) {
+            int track = ROWS * ROW;
+            int thumb = Math.max(8, track * ROWS / kinds);
+            int top = y0 + (track - thumb) * storageScroll / Math.max(1, kinds - ROWS);
+            int sx = leftPos + LIST_X + LIST_WIDTH - SCROLL_WIDTH;
+            graphics.fill(sx, y0, sx + SCROLL_WIDTH, y0 + track, Kit.OUTLINE);
+            graphics.fill(sx, top, sx + SCROLL_WIDTH, top + thumb, Kit.RIM);
+        }
+        if (hovered >= 0) {
+            StorageView.Entry entry = storageShown.get(hovered);
+            List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, entry.stack()));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.count", String.format(Locale.ROOT, "%,d", entry.count())).withColor(Kit.ACCENT));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take").withColor(Kit.DIM));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take_one").withColor(Kit.DIM));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take_quick").withColor(Kit.DIM));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.put").withColor(Kit.DIM));
+            if (storageSeen.truncated()) {
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.more", storageSeen.kinds() - storageSeen.entries().size()).withColor(Kit.CAUTION));
+            }
+            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+        }
+    }
+
     /** The Grid: the ghost cells, what they lay out, and its name or how to begin. */
     private void renderGrid(GuiGraphics graphics, int mouseX, int mouseY) {
         List<ItemStack> pattern = pattern();
@@ -424,14 +600,20 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         List<Component> lines = new ArrayList<>();
         ItemStack result = holder.value().getResultItem(minecraft.level.registryAccess());
         lines.add(result.getCount() > 1 ? Component.translatable("screen.void_reclaimer.fabricator.makes", result.getHoverName(), result.getCount()) : result.getHoverName());
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage());
+        com.voidreclaimer.fabricator.PayFrom pay = pay();
+        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay);
+        int storageSlots = storageSlots(pay);
         com.voidreclaimer.fabricator.FabricatingRecipe own = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe fabricating ? fabricating : null;
-        List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, own)
-                : holder.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, crafting) : List.of();
+        List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, storageSlots, own)
+                : holder.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, storageSlots, crafting) : List.of();
         for (Fabricator.Need need : needs) {
             ItemStack[] items = need.ingredient().getItems();
             Component what = items.length == 0 ? Component.literal("?") : items[0].getHoverName();
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, need.held()).withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
+            // What the body holds, and what the storage does beside it: "3 (+12 in storage)".
+            Component have = need.inStorage() > 0
+                    ? Component.translatable("screen.void_reclaimer.fabricator.in_storage", need.inBody(), need.inStorage())
+                    : Component.literal(Integer.toString(need.held()));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, have).withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
         }
         if (own != null) {
             var access = minecraft.level.registryAccess();
@@ -529,16 +711,31 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 }
             }
         }
+        if (storageOn && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
+            refreshStorage();
+            if (!menu.getCarried().isEmpty()) {
+                // An item on the cursor goes into the storage, wherever in the tab it is dropped.
+                PacketDistributor.sendToServer(FabricatorStorageActionPayload.put(menu.pos()));
+                return true;
+            }
+            int index = storageIndexAt(mouseX, mouseY);
+            if (index >= 0) {
+                ItemStack kind = storageShown.get(index).stack();
+                int amount = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? 1 : kind.getMaxStackSize();
+                PacketDistributor.sendToServer(FabricatorStorageActionPayload.take(menu.pos(), kind, amount, Screen.hasShiftDown()));
+                return true;
+            }
+        }
         int x = leftPos + LIST_X;
         int y = topPos + LIST_Y;
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
-        for (int i = scroll; !gridOn && i < Math.min(shown.size(), scroll + ROWS); i++) {
+        for (int i = scroll; !gridOn && !storageOn && i < Math.min(shown.size(), scroll + ROWS); i++) {
             if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, rowWidth, ROW)) {
                 queue(shown.get(i));
                 return true;
             }
         }
-        if (!gridOn && shown.size() > ROWS && inside(mouseX, mouseY, x + LIST_WIDTH - SCROLL_WIDTH, y, SCROLL_WIDTH, ROWS * ROW)) {
+        if (!gridOn && !storageOn && shown.size() > ROWS && inside(mouseX, mouseY, x + LIST_WIDTH - SCROLL_WIDTH, y, SCROLL_WIDTH, ROWS * ROW)) {
             scroll = Mth.clamp((int) Math.round((mouseY - y) / (ROWS * ROW) * (shown.size() - ROWS)), 0, shown.size() - ROWS);
             return true;
         }
@@ -556,6 +753,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (storageOn && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
+            storageScroll = Mth.clamp(storageScroll - (int) Math.signum(scrollY), 0, storageMaxScroll());
+            return true;
+        }
         if (!gridOn && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
             scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, shown.size() - ROWS));
             return true;
@@ -673,6 +874,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             if (recipe != null && inside(mouseX, mouseY, rx - 1, ry - 1, ROW, ROW)) {
                 return new ReplicatorScreen.ItemHit(recipe.value().getResultItem(minecraft.level.registryAccess()), rx, ry, 16, 16);
             }
+        } else if (storageOn) {
+            int index = storageIndexAt(mouseX, mouseY);
+            if (index >= 0) {
+                int cell = index - storageScroll * STORAGE_COLUMNS;
+                return new ReplicatorScreen.ItemHit(storageShown.get(index).stack(), leftPos + LIST_X + 2 + (cell % STORAGE_COLUMNS) * ROW,
+                        topPos + LIST_Y + 1 + (cell / STORAGE_COLUMNS) * ROW, 16, 16);
+            }
         } else {
             int x = leftPos + LIST_X;
             int y = topPos + LIST_Y;
@@ -709,6 +917,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 rects.add(new GuiLayout.Rect("ghost " + cell, leftPos + GRID_X + (cell % 3) * ROW - 1, topPos + GRID_Y + (cell / 3) * ROW - 1, ROW, ROW));
             }
             rects.add(new GuiLayout.Rect("result", leftPos + RESULT_X - 1, topPos + RESULT_Y - 1, ROW, ROW));
+        }
+        if (storageOn) {
+            rects.add(new GuiLayout.Rect("storage cells", leftPos + LIST_X + 1, topPos + LIST_Y, STORAGE_COLUMNS * ROW, ROWS * ROW));
         }
         if (!gridOn) {
             rects.add(new GuiLayout.Rect("scroll", leftPos + LIST_X + LIST_WIDTH - SCROLL_WIDTH, topPos + LIST_Y, SCROLL_WIDTH, ROWS * ROW));
