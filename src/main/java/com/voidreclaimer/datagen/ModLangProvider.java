@@ -1472,6 +1472,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.bio_engine.text_2", "It burns Purified Water or, better, Bio-Nutrient Slurry, piped in");
         add("void_reclaimer.ponder.bio_engine.text_3", "As a thruster does, it needs a turning shaft, and redstone or a Helm opens its throttle");
         add("void_reclaimer.ponder.bio_engine.text_4", "It only fires on ruined Earth, where there is air to burn its fuel with");
+        add("void_reclaimer.display_source.device", "Device Readout");
+        add("void_reclaimer.display_source.device.none", "No reading");
+        add("void_reclaimer.display_target.holo_projector", "Holo Projector");
         add("void_reclaimer.ponder.holo_projector.header", "Showing Words with a Holo Projector");
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");

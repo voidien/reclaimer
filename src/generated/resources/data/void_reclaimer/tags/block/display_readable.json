@@ -1,0 +1,30 @@
+{
+  "values": [
+    "void_reclaimer:bio_engine",
+    "void_reclaimer:terraforming_spire",
+    "void_reclaimer:chemical_thruster",
+    "void_reclaimer:ion_thruster",
+    "void_reclaimer:reaction_wheel_gyroscope",
+    "void_reclaimer:rcs_thruster",
+    "void_reclaimer:station_anchor",
+    "void_reclaimer:data_monolith",
+    "void_reclaimer:cargo_railgun",
+    "void_reclaimer:railgun_catcher",
+    "void_reclaimer:probe_launcher",
+    "void_reclaimer:shield_pylon",
+    "void_reclaimer:heater",
+    "void_reclaimer:fabricator",
+    "void_reclaimer:charging_pad",
+    "void_reclaimer:gravity_generator",
+    "void_reclaimer:artificial_mass",
+    "void_reclaimer:relay",
+    "void_reclaimer:hull_lamp",
+    "void_reclaimer:light_strip",
+    "void_reclaimer:wired_hull_plate",
+    "void_reclaimer:wired_conduit",
+    "void_reclaimer:electrolyzer",
+    "void_reclaimer:cloud_siphon",
+    "void_reclaimer:solar_panel",
+    "void_reclaimer:monolith_stone"
+  ]
+}
