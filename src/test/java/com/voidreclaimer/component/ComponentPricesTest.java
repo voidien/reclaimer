@@ -1,0 +1,145 @@
+package com.voidreclaimer.component;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.replicator.DustCost;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The reprice's arithmetic (the owner's answers of 2026-11-05: dust stays the raw stuff, components stand in for it), held to the
+ * Fabricator's own recipes and to the generated Replicator recipes that take components.
+ */
+class ComponentPricesTest {
+    private static JsonObject recipe(String path) throws Exception {
+        try (Reader in = new InputStreamReader(ComponentPricesTest.class.getResourceAsStream("/data/void_reclaimer/recipe/" + path + ".json"), StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(in).getAsJsonObject();
+        }
+    }
+
+    private static float dust(JsonObject cost, ResourceLocation kind) {
+        return cost == null || !cost.has(kind.toString()) ? 0f : cost.get(kind.toString()).getAsFloat();
+    }
+
+    /** What a Fabricator recipe stands for in dust, read from its JSON: its own dust, and the dust of every component it takes, over what it makes. */
+    private static DustCost standsFor(String kind) throws Exception {
+        JsonObject recipe = recipe("fabricator/" + kind);
+        DustCost.Builder total = DustCost.builder();
+        for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
+            float amount = dust(recipe.getAsJsonObject("cost"), dust);
+            // A recipe of dust alone (the plate) has no inputs at all.
+            for (JsonElement element : recipe.has("inputs") ? recipe.getAsJsonArray("inputs") : new com.google.gson.JsonArray()) {
+                JsonObject input = element.getAsJsonObject();
+                JsonObject ingredient = input.getAsJsonObject("ingredient");
+                if (ingredient.has("tag") && ingredient.get("tag").getAsString().startsWith("void_reclaimer:components/")) {
+                    ResourceLocation taken = ResourceLocation.fromNamespaceAndPath("void_reclaimer", ingredient.get("tag").getAsString().substring("void_reclaimer:components/".length()));
+                    amount += ComponentPrices.equivalent(taken).get(dust) * input.get("count").getAsInt();
+                }
+            }
+            total.add(dust, amount / recipe.getAsJsonObject("result").get("count").getAsInt());
+        }
+        return total.build();
+    }
+
+    @Test
+    void theEquivalentsAgreeWithTheFabricatorsRecipes() throws Exception {
+        for (ResourceLocation kind : ComponentKinds.BUILTIN.keySet()) {
+            DustCost expected = standsFor(kind.getPath());
+            for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
+                assertEquals(expected.get(dust), ComponentPrices.equivalent(kind).get(dust), 1.0E-4f, kind.getPath() + " in " + dust.getPath());
+            }
+        }
+    }
+
+    @Test
+    void everyBuiltInKindHasAnEquivalent() {
+        assertEquals(ComponentKinds.BUILTIN.keySet(), ComponentPrices.EQUIVALENT.keySet());
+    }
+
+    @Test
+    void aPackKindWithNoEquivalentTakesNoDust() {
+        assertTrue(ComponentPrices.equivalent(ResourceLocation.fromNamespaceAndPath("pack", "widget")).isFree());
+    }
+
+    @Test
+    void aSwapTakesTheComponentsDustOffTheBase() {
+        DustCost base = DustCost.of(40, 30, 10, 20);
+        // A motor (10 Metallic, 2 Silicate), a circuit (4, 8) and two plates (2 each): 18 Metallic and 10 Silicate.
+        DustCost left = ComponentPrices.swap(base, ComponentPrices.Take.none().motors(1).circuits(1).plates(2));
+        assertEquals(22f, left.get(DustKinds.METALLIC));
+        assertEquals(20f, left.get(DustKinds.SILICATE));
+        assertEquals(10f, left.get(DustKinds.ICE));
+        assertEquals(20f, left.get(DustKinds.CARBON));
+    }
+
+    @Test
+    void aSwapOfNothingChangesNothing() {
+        DustCost base = DustCost.of(40, 30, 10, 20);
+        DustCost left = ComponentPrices.swap(base, ComponentPrices.Take.none());
+        for (ResourceLocation dust : DustKinds.BUILTIN.keySet()) {
+            assertEquals(base.get(dust), left.get(dust), dust.getPath());
+        }
+    }
+
+    @Test
+    void aTakeTooBigForTheRecipeIsRefused() {
+        // A circuit stands for 8 Silicate and the recipe has 6.
+        assertThrows(IllegalArgumentException.class, () -> ComponentPrices.swap(DustCost.of(8, 6, 2, 4), ComponentPrices.Take.none().circuits(1)));
+    }
+
+    @Test
+    void aTakeOfZeroIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> ComponentPrices.Take.none().plates(0));
+    }
+
+    @Test
+    void theMechTorsoTakesItsComponentsAndPaysTheRest() throws Exception {
+        JsonObject torso = recipe("replicator/mech_torso");
+        Map<String, Integer> taken = new java.util.TreeMap<>();
+        for (JsonElement element : torso.getAsJsonArray("inputs")) {
+            JsonObject input = element.getAsJsonObject();
+            taken.put(input.getAsJsonObject("ingredient").get("tag").getAsString(), input.get("count").getAsInt());
+        }
+        assertEquals(Map.of("void_reclaimer:components/motor", 1, "void_reclaimer:components/circuit", 1, "void_reclaimer:components/plate", 2), taken);
+        JsonObject cost = torso.getAsJsonObject("cost");
+        // 40 / 30 / 10 / 20 before, less a motor, a circuit and two plates.
+        assertEquals(22f, dust(cost, DustKinds.METALLIC));
+        assertEquals(20f, dust(cost, DustKinds.SILICATE));
+        assertEquals(10f, dust(cost, DustKinds.ICE));
+        assertEquals(20f, dust(cost, DustKinds.CARBON));
+    }
+
+    /** The first hour stays dust only (a default taken alone): nothing a player can make before Expansion asks for a component. */
+    @Test
+    void noRecipeBeforeExpansionTakesAComponent() throws Exception {
+        List<String> early = List.of("void_reclaimer:awakening", "void_reclaimer:first_dust", "void_reclaimer:first_structure", "void_reclaimer:diversified");
+        java.nio.file.Path dir = java.nio.file.Path.of(ComponentPricesTest.class.getResource("/data/void_reclaimer/recipe/replicator").toURI());
+        try (var files = java.nio.file.Files.list(dir)) {
+            for (java.nio.file.Path file : files.toList()) {
+                JsonObject recipe;
+                try (Reader in = java.nio.file.Files.newBufferedReader(file)) {
+                    recipe = JsonParser.parseReader(in).getAsJsonObject();
+                }
+                if (!recipe.has("inputs") || !early.contains(recipe.get("milestone").getAsString())) {
+                    continue;
+                }
+                for (JsonElement element : recipe.getAsJsonArray("inputs")) {
+                    JsonObject ingredient = element.getAsJsonObject().getAsJsonObject("ingredient");
+                    assertTrue(!ingredient.has("tag") || !ingredient.get("tag").getAsString().startsWith("void_reclaimer:components/"),
+                            file.getFileName() + " opens at " + recipe.get("milestone").getAsString() + " and takes a component");
+                }
+            }
+        }
+    }
+}

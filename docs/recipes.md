@@ -96,22 +96,22 @@ Gather 200 dust of one kind
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `iris_hatch` | Iris Hatch x4 | blocks | 6 / 2 / 0 / 2 | 30 s |  |  |  |
-| `survey_scanner` | Survey Scanner | blocks | 40 / 30 / 20 / 30 | 60 s |  |  |  |
-| `uplink_seat` | Uplink Seat | blocks | 40 / 30 / 20 / 40 | 60 s |  |  |  |
-| `mining_laser` | Mining Laser | modules | 50 / 40 / 30 / 40 | 120 s |  | 2 | Mech up |
-| `ore_prospector` | Ore Prospector | modules | 40 / 30 / 20 / 30 | 90 s |  | 1 |  |
-| `rcs_jets` | RCS Jets | modules | 30 / 20 / 10 / 20 | 60 s |  | 2 |  |
+| `survey_scanner` | Survey Scanner | blocks | 36 / 22 / 20 / 30 | 60 s | 1 #void_reclaimer:components/circuit |  |  |
+| `uplink_seat` | Uplink Seat | blocks | 36 / 22 / 20 / 40 | 60 s | 1 #void_reclaimer:components/circuit |  |  |
+| `mining_laser` | Mining Laser | modules | 28 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 2 | Mech up |
+| `ore_prospector` | Ore Prospector | modules | 36 / 22 / 20 / 30 | 90 s | 1 #void_reclaimer:components/circuit | 1 |  |
+| `rcs_jets` | RCS Jets | modules | 20 / 18 / 10 / 20 | 60 s | 1 #void_reclaimer:components/motor | 2 |  |
 | `relic_scanner` | Relic Scanner | modules | 120 / 120 / 60 / 120 | 180 s | 4 Void Alloy | 1 |  |
-| `repair_arm` | Repair Arm | modules | 40 / 30 / 20 / 30 | 90 s |  | 2 |  |
-| `storm_scanner` | Storm Scanner | modules | 30 / 30 / 20 / 40 | 90 s |  | 2 |  |
-| `tractor_beam` | Tractor Beam | modules | 30 / 40 / 30 / 30 | 90 s |  | 2 |  |
-| `afterburner` | Afterburner | parts | 50 / 30 / 20 / 30 | 90 s |  | 2 |  |
-| `core_mk2` | Core Mk II | parts | 40 / 30 / 10 / 20 | 90 s |  | 2 |  |
-| `deflector` | Deflector | parts | 60 / 40 / 30 / 40 | 120 s |  | 2 | Mech up |
-| `dust_compressor_mk1` | Dust Compressor Mk I | parts | 60 / 60 / 40 / 40 | 90 s |  | 2 |  |
-| `ion_shield_upgrade` | Ion Shield Upgrade | parts | 30 / 20 / 30 / 30 | 90 s |  |  |  |
-| `ion_shielding` | Ion Shielding | parts | 50 / 30 / 40 / 40 | 120 s |  | 2 |  |
-| `mech_core_kit` | Mech Core Kit x3 | parts | 48 / 36 / 12 / 24 | 150 s |  | 2 |  |
+| `repair_arm` | Repair Arm | modules | 26 / 20 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 2 |  |
+| `storm_scanner` | Storm Scanner | modules | 26 / 22 / 20 / 40 | 90 s | 1 #void_reclaimer:components/circuit | 2 |  |
+| `tractor_beam` | Tractor Beam | modules | 12 / 32 / 30 / 20 | 90 s | 1 #void_reclaimer:components/power_cell | 2 |  |
+| `afterburner` | Afterburner | parts | 36 / 28 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 2 |  |
+| `core_mk2` | Core Mk II | parts | 32 / 22 / 10 / 20 | 90 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 2 |  |
+| `deflector` | Deflector | parts | 42 / 32 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 2 | Mech up |
+| `dust_compressor_mk1` | Dust Compressor Mk I | parts | 42 / 50 / 40 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
+| `ion_shield_upgrade` | Ion Shield Upgrade | parts | 26 / 12 / 30 / 30 | 90 s | 1 #void_reclaimer:components/circuit |  |  |
+| `ion_shielding` | Ion Shielding | parts | 32 / 22 / 40 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 2 |  |
+| `mech_core_kit` | Mech Core Kit x3 | parts | 30 / 26 / 12 / 24 | 150 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
 | `mech_foot` | Mech Foot | parts | 3 / 2 / 1 / 1 | 15 s |  | 2 |  |
 | `mech_forearm` | Mech Forearm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
 | `mech_forearm_mk2` | Mech Forearm Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
@@ -121,14 +121,14 @@ Gather 200 dust of one kind
 | `mech_shin` | Mech Shin | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
 | `mech_shin_mk2` | Mech Shin Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
 | `mech_thigh` | Mech Thigh | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `mech_torso` | Mech Torso | parts | 40 / 30 / 10 / 20 | 120 s |  | 2 |  |
+| `mech_torso` | Mech Torso | parts | 22 / 20 / 10 / 20 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
 | `mech_upper_arm` | Mech Upper Arm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `rotor_arm_mk2` | Rotor Arm Mk II | parts | 15 / 5 / 5 / 5 | 40 s |  | 2 |  |
+| `rotor_arm_mk2` | Rotor Arm Mk II | parts | 5 / 3 / 5 / 5 | 40 s | 1 #void_reclaimer:components/motor | 2 |  |
 | `solar_core_mk2` | Solar Core Mk II | parts | 60 / 45 / 20 / 30 | 120 s |  | 2 |  |
-| `storage_mk2` | Storage Pod Mk II | parts | 20 / 20 / 10 / 0 | 60 s |  | 2 |  |
-| `thruster_mk2` | Thruster Mk II | parts | 30 / 10 / 0 / 10 | 60 s |  | 2 | Mech up |
+| `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 2 |  |
+| `thruster_mk2` | Thruster Mk II | parts | 20 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 2 | Mech up |
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 15 / 10 / 5 / 15 | 30 s |  |  |  |
-| `helper_drone` | Helper Drone | tools | 60 / 40 / 10 / 40 | 90 s |  |  |  |
+| `helper_drone` | Helper Drone | tools | 46 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
 | `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |
 | `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |
 

@@ -4,9 +4,29 @@
   "cost": {
     "void_reclaimer:carbon": 24.0,
     "void_reclaimer:ice": 12.0,
-    "void_reclaimer:metallic": 48.0,
-    "void_reclaimer:silicate": 36.0
+    "void_reclaimer:metallic": 30.0,
+    "void_reclaimer:silicate": 26.0
   },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/motor"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:expansion",
   "results": [
     {

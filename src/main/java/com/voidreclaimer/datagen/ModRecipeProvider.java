@@ -4,6 +4,8 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.api.replicator.ReplicatorCategory;
 import com.voidreclaimer.component.ComponentKinds;
+import com.voidreclaimer.component.ComponentPrices;
+import com.voidreclaimer.component.ComponentPrices.Take;
 import com.voidreclaimer.link.ShellPrices;
 import com.voidreclaimer.machine.ConfigChoiceCondition;
 import com.voidreclaimer.machine.ConfigCondition;
@@ -59,7 +61,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "asteroid_tug", ModItems.ASTEROID_TUG.get(), 1, DustCost.of(50, 40, 10, 60), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "uplink_seat", ModItems.UPLINK_SEAT.get(), 1, DustCost.of(40, 30, 20, 40), 60,
+        replicator(output, "uplink_seat", ModItems.UPLINK_SEAT.get(), 1, DustCost.of(40, 30, 20, 40), Take.none().circuits(1), 60,
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), 90,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
@@ -119,7 +121,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "sky_sensor", ModItems.SKY_SENSOR.get(), 1, DustCost.of(15, 20, 5, 10), 40,
                 ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // Placeholder price and milestone: the Ore Prospector's reading as a block, so it opens with the Ore Prospector (Expansion) and costs about what it does.
-        replicator(output, "survey_scanner", ModItems.SURVEY_SCANNER.get(), 1, DustCost.of(40, 30, 20, 30), 60,
+        replicator(output, "survey_scanner", ModItems.SURVEY_SCANNER.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().circuits(1), 60,
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         // First Structure is a Backup Core on a platform, so the core opens before it.
         replicator(output, "backup_core", ModItems.BACKUP_CORE.get(), 1, DustCost.of(30, 20, 10, 10), 60,
@@ -188,7 +190,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         machineRecipe(output, "cloud_siphon", ModItems.CLOUD_SIPHON.get(), DustCost.of(35, 25, 20, 25), "cloudSiphon");
         machineRecipe(output, "spinner", ModItems.SPINNER.get(), DustCost.of(25, 15, 0, 15), "spinner");
         // Helper Drone (ferry); placeholder price.
-        replicator(output, "helper_drone", ModItems.HELPER_DRONE.get(), 1, DustCost.of(60, 40, 10, 40), 90, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
+        replicator(output, "helper_drone", ModItems.HELPER_DRONE.get(), 1, DustCost.of(60, 40, 10, 40), Take.none().motors(1).circuits(1), 90, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // Basin heat without a Blaze (the owner's answer of 2026-11-02), at First Dust: melting ice for water is one of the first chains. Placeholder price.
         replicator(output, "heater", ModItems.HEATER.get(), 1, DustCost.of(20, 15, 5, 20), 45, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         // Crafting in space, where there is no crafting table: First Dust for a small price (the owner's answers of 2026-11-04). Placeholder price.
@@ -211,21 +213,21 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "brass_trim", ModItems.BRASS_TRIM.get(), 1, DustCost.of(5, 0, 0, 0), 10, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "running_lights", ModItems.RUNNING_LIGHTS.get(), 1, DustCost.of(8, 4, 0, 4), 20, parts, Milestones.DIVERSIFIED);
         replicator(output, "cogwheel_crown", ModItems.COGWHEEL_CROWN.get(), 1, DustCost.of(8, 0, 0, 4), 15, parts, Milestones.DIVERSIFIED);
-        replicator(output, "core_mk2", ModItems.CORE_MK2.get(), 1, DustCost.of(40, 30, 10, 20), 90, parts, Milestones.EXPANSION);
-        replicator(output, "thruster_mk2", ModItems.THRUSTER_MK2.get(), 1, DustCost.of(30, 10, 0, 10), 60, parts, Milestones.EXPANSION);
-        replicator(output, "storage_mk2", ModItems.STORAGE_MK2.get(), 1, DustCost.of(20, 20, 10, 0), 60, parts, Milestones.EXPANSION);
-        replicator(output, "dust_compressor_mk1", ModItems.DUST_COMPRESSOR_MK1.get(), 1, DustCost.of(60, 60, 40, 40), 90, parts, Milestones.EXPANSION);
+        replicator(output, "core_mk2", ModItems.CORE_MK2.get(), 1, DustCost.of(40, 30, 10, 20), Take.none().plates(2).circuits(1), 90, parts, Milestones.EXPANSION);
+        replicator(output, "thruster_mk2", ModItems.THRUSTER_MK2.get(), 1, DustCost.of(30, 10, 0, 10), Take.none().motors(1), 60, parts, Milestones.EXPANSION);
+        replicator(output, "storage_mk2", ModItems.STORAGE_MK2.get(), 1, DustCost.of(20, 20, 10, 0), Take.none().plates(4), 60, parts, Milestones.EXPANSION);
+        replicator(output, "dust_compressor_mk1", ModItems.DUST_COMPRESSOR_MK1.get(), 1, DustCost.of(60, 60, 40, 40), Take.none().motors(1).circuits(1).plates(2), 90, parts, Milestones.EXPANSION);
         replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), 180, parts, Milestones.STARSHIP);
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
         replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), 90, parts, Milestones.STARSHIP);
         replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         replicator(output, "wreck_finder", ModItems.WRECK_FINDER.get(), 1, DustCost.of(20, 20, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
-        replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
-        replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
-        replicator(output, "mining_laser", ModItems.MINING_LASER.get(), 1, DustCost.of(50, 40, 30, 40), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);
-        replicator(output, "repair_arm", ModItems.REPAIR_ARM.get(), 1, DustCost.of(40, 30, 20, 30), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
-        replicator(output, "storm_scanner", ModItems.STORM_SCANNER.get(), 1, DustCost.of(30, 30, 20, 40), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        replicator(output, "mining_laser", ModItems.MINING_LASER.get(), 1, DustCost.of(50, 40, 30, 40), Take.none().cells(1).circuits(1), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        replicator(output, "repair_arm", ModItems.REPAIR_ARM.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().motors(1).circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        replicator(output, "storm_scanner", ModItems.STORM_SCANNER.get(), 1, DustCost.of(30, 30, 20, 40), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         oldPart(output, "runaway_thruster", ModItems.RUNAWAY_THRUSTER.get(), DustCost.of(120, 40, 40, 80), 120, Milestones.PART_RUNAWAY_THRUSTER, 2);
         oldPart(output, "ark_cell", ModItems.ARK_CELL.get(), DustCost.of(80, 120, 40, 120), 150, Milestones.PART_ARK_CELL, 3);
         oldPart(output, "cargo_hold", ModItems.CARGO_HOLD.get(), DustCost.of(160, 60, 40, 60), 120, Milestones.PART_CARGO_HOLD, 2);
@@ -242,11 +244,11 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(), voidAlloy(1)), null);
         output.accept(VoidReclaimer.id("replicator/relic_scanner"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.RELIC_SCANNER.get())), DustCost.of(120, 120, 60, 120), 180 * 20,
                 ReplicatorCategories.MODULES, Milestones.EXPANSION, Optional.empty(), Optional.empty(), voidAlloy(4)), null);
-        replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
-        replicator(output, "deflector", ModItems.DEFLECTOR.get(), 1, DustCost.of(60, 40, 30, 40), 120, parts, Milestones.EXPANSION);
+        replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        replicator(output, "deflector", ModItems.DEFLECTOR.get(), 1, DustCost.of(60, 40, 30, 40), Take.none().cells(1), 120, parts, Milestones.EXPANSION);
         replicator(output, "gyro_stabiliser", ModItems.GYRO_STABILISER.get(), 1, DustCost.of(80, 60, 40, 60), 150, parts, Milestones.STARSHIP);
-        replicator(output, "ion_shielding", ModItems.ION_SHIELDING.get(), 1, DustCost.of(50, 30, 40, 40), 120, parts, Milestones.EXPANSION);
-        replicator(output, "ion_shield_upgrade", ModItems.ION_SHIELD_UPGRADE.get(), 1, DustCost.of(30, 20, 30, 30), 90, parts, Milestones.EXPANSION);
+        replicator(output, "ion_shielding", ModItems.ION_SHIELDING.get(), 1, DustCost.of(50, 30, 40, 40), Take.none().cells(1), 120, parts, Milestones.EXPANSION);
+        replicator(output, "ion_shield_upgrade", ModItems.ION_SHIELD_UPGRADE.get(), 1, DustCost.of(30, 20, 30, 30), Take.none().circuits(1), 90, parts, Milestones.EXPANSION);
         replicator(output, "toxic_air_filter", ModItems.TOXIC_AIR_FILTER.get(), 1, DustCost.of(40, 30, 30, 20), 90, parts, Milestones.STARSHIP);
         replicator(output, "filter_cartridge", ModItems.FILTER_CARTRIDGE.get(), 4, DustCost.of(6, 2, 2, 6), 20, parts, Milestones.STARSHIP);
         // A placeholder price (the owner's answer of 2026-11-10): the real one is the owner's to set.
@@ -257,7 +259,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), 150, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk3", ModItems.HULL_PLATING_MK3.get(), 1, DustCost.of(300, 160, 80, 60), 300, parts, TITAN_UNLOCK);
-        replicator(output, "afterburner", ModItems.AFTERBURNER.get(), 1, DustCost.of(50, 30, 20, 30), 90, parts, Milestones.EXPANSION);
+        replicator(output, "afterburner", ModItems.AFTERBURNER.get(), 1, DustCost.of(50, 30, 20, 30), Take.none().motors(1).plates(2), 90, parts, Milestones.EXPANSION);
 
         // Drone sections: the hull costs what the Drone frame did; limbs are cheap spares.
         replicator(output, "drone_hull", ModItems.DRONE_HULL.get(), 1, DustCost.of(20, 10, 0, 0), 60, parts, Milestones.FIRST_DUST);
@@ -266,10 +268,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "tool_claw", ModItems.TOOL_CLAW.get(), 1, DustCost.of(5, 3, 0, 0), 15, parts, Milestones.FIRST_DUST);
         replicator(output, "body_blueprint", ModItems.BODY_BLUEPRINT.get(), 1, DustCost.of(2, 3, 0, 0), 10, ReplicatorCategories.TOOLS,
                 Milestones.FIRST_DUST);
-        replicator(output, "rotor_arm_mk2", ModItems.ROTOR_ARM_MK2.get(), 1, DustCost.of(15, 5, 5, 5), 40, parts, Milestones.EXPANSION);
+        replicator(output, "rotor_arm_mk2", ModItems.ROTOR_ARM_MK2.get(), 1, DustCost.of(15, 5, 5, 5), Take.none().motors(1), 40, parts, Milestones.EXPANSION);
 
         // Mech sections: a whole Mech costs about what the Mech frame did.
-        replicator(output, "mech_torso", ModItems.MECH_TORSO.get(), 1, DustCost.of(40, 30, 10, 20), 120, parts, Milestones.EXPANSION);
+        replicator(output, "mech_torso", ModItems.MECH_TORSO.get(), 1, DustCost.of(40, 30, 10, 20), Take.none().motors(1).circuits(1).plates(2), 120, parts, Milestones.EXPANSION);
         replicator(output, "mech_head", ModItems.MECH_HEAD.get(), 1, DustCost.of(8, 6, 2, 4), 30, parts, Milestones.EXPANSION);
         replicator(output, "mech_pelvis", ModItems.MECH_PELVIS.get(), 1, DustCost.of(8, 6, 2, 4), 30, parts, Milestones.EXPANSION);
         replicator(output, "mech_upper_arm", ModItems.MECH_UPPER_ARM.get(), 1, DustCost.of(4, 3, 1, 2), 20, parts, Milestones.EXPANSION);
@@ -287,7 +289,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 new ItemStack(ModItems.ROTOR_ARM.get()), new ItemStack(ModItems.ROTOR_ARM.get()), new ItemStack(ModItems.ROTOR_ARM.get())),
                 DustCost.of(40, 20, 0, 0), 80, parts, Milestones.FIRST_DUST);
         kit(output, "mech_core_kit", List.of(new ItemStack(ModItems.MECH_TORSO.get()), new ItemStack(ModItems.MECH_PELVIS.get()),
-                new ItemStack(ModItems.MECH_HEAD.get())), DustCost.of(48, 36, 12, 24), 150, parts, Milestones.EXPANSION);
+                new ItemStack(ModItems.MECH_HEAD.get())), DustCost.of(48, 36, 12, 24),
+                Take.none().motors(1).circuits(1).plates(2), 150, parts, Milestones.EXPANSION);
 
         // Ship sections (tier 3), unlocked by the Starship milestone. Placeholder prices: a whole Ship costs several times a Mech.
         ResourceKey<Milestone> starship = Milestones.STARSHIP;
@@ -389,6 +392,14 @@ public final class ModRecipeProvider extends RecipeProvider {
                             ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
         ReplicatorRecipe recipe = new ReplicatorRecipe(results, cost, seconds * 20, category, milestone,
                 Optional.of(Component.translatable("recipe.void_reclaimer." + name)));
+        output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
+    }
+
+    /** A kit whose sections take components: {@code base} less what they stand for is its dust, as {@code replicator} with a {@link Take}. */
+    private static void kit(RecipeOutput output, String name, List<ItemStack> results, DustCost base, Take take, int seconds,
+                            ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
+        ReplicatorRecipe recipe = new ReplicatorRecipe(results, ComponentPrices.swap(base, take), seconds * 20, category, milestone,
+                Optional.of(Component.translatable("recipe.void_reclaimer." + name)), Optional.empty(), componentInputs(take));
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
     }
 
@@ -600,6 +611,23 @@ public final class ModRecipeProvider extends RecipeProvider {
                                    ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
         ReplicatorRecipe recipe = new ReplicatorRecipe(new ItemStack(result, count), cost, seconds * 20, category, milestone);
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
+    }
+
+    /**
+     * A recipe repriced in components (the owner's answers of 2026-11-05: "used by everything"): {@code base} is what it cost in dust
+     * alone, {@code take} the components it takes now, and its dust is {@code base} less what they stand for ({@link ComponentPrices}).
+     * A component is any item in its kind's tag, so a stand-in serves.
+     */
+    private static void replicator(RecipeOutput output, String name, ItemLike result, int count, DustCost base, Take take, int seconds,
+                                   ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
+        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result, count)), ComponentPrices.swap(base, take), seconds * 20, category, milestone,
+                Optional.empty(), Optional.empty(), componentInputs(take));
+        output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
+    }
+
+    /** What a recipe takes as items for its components: each kind's tag and count. */
+    private static List<SizedIngredient> componentInputs(Take take) {
+        return take.counts().entrySet().stream().map(entry -> SizedIngredient.of(ComponentKinds.tag(entry.getKey()), entry.getValue())).toList();
     }
 
     /**
