@@ -1090,6 +1090,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.storage.take_quick", "Shift-click: take it to your inventory");
         add("screen.void_reclaimer.fabricator.storage.put", "Click with an item held: put it in");
         add("screen.void_reclaimer.fabricator.storage.more", "%s more kinds are not shown");
+        add("screen.void_reclaimer.fabricator.patterns", "Patterns");
+        add("screen.void_reclaimer.fabricator.patterns.empty", "No patterns saved: click a star by a recipe");
+        add("screen.void_reclaimer.fabricator.pattern.save", "Save as a pattern");
+        add("screen.void_reclaimer.fabricator.pattern.forget", "Forget this pattern");
+        add("screen.void_reclaimer.fabricator.pattern.off", "Patterns are switched off");
+        add("screen.void_reclaimer.fabricator.pattern.full", "Patterns are full: %s of %s");
+        add("screen.void_reclaimer.fabricator.pattern.unread", "%s of them can't be read, and still count");
         add("screen.void_reclaimer.fabricator.output.slots", "Out: slots");
         add("screen.void_reclaimer.fabricator.output.storage", "Out: storage");
         add("screen.void_reclaimer.fabricator.output.tip.slots", "Puts what it makes into its output slots.\nClick to put it into the storage.");

@@ -97,6 +97,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int STORAGE_COLUMNS = 9;
     /** Whether the Storage tab shows in the list's place. Never together with the Grid. */
     private boolean storageOn;
+    /** Whether the Patterns tab shows: the list, with only the recipes this Fabricator has saved a pattern for. Never with the Grid or the Storage tab. */
+    private boolean patternsOn;
+    /** The width of the star at a list row's right end, which saves the recipe as a pattern or forgets it: a click on it, not on the rest of the row. */
+    private static final int STAR_WIDTH = 12;
+    /** The patterns the menu last said the block holds, and the ids of them: made again when the server sends another list. */
+    private List<net.minecraft.resources.ResourceLocation> patternsSeen = List.of();
+    private java.util.Set<net.minecraft.resources.ResourceLocation> savedIds = java.util.Set.of();
     /** The storage's kinds the search lets through, with the count each is drawn with, made again when the server sends another view or the search changes. */
     private List<StorageView.Entry> storageShown = List.of();
     private String[] storageCounts = new String[0];
@@ -183,25 +190,32 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         recount(true);
     }
 
-    /** The list, then the Grid, then the Storage tab, then the list again. */
+    /** The list, then the Grid, then the Storage tab, then the Patterns tab, then the list again. */
     private void cycleView() {
         if (gridOn) {
-            setView(false, true);
+            setView(false, true, false);
+        } else if (storageOn) {
+            setView(false, false, true);
         } else {
-            setView(!storageOn, false);
+            setView(!patternsOn, false, false);
         }
     }
 
     /**
-     * Shows the Grid, the Storage tab or the list, and the widgets that go with each. The next Fabricator screen opens on the list or the
-     * Grid as this one is left. The server sends the storage's contents only while the tab is open.
+     * Shows the Grid, the Storage tab, the Patterns tab or the list, and the widgets that go with each. The next Fabricator screen opens
+     * on the list or the Grid as this one is left. The server sends the storage's contents only while its tab is open.
      */
-    private void setView(boolean showGrid, boolean showStorage) {
+    private void setView(boolean showGrid, boolean showStorage, boolean showPatterns) {
         grid = showGrid;
         gridOn = showGrid;
         if (storageOn != showStorage) {
             storageOn = showStorage;
             PacketDistributor.sendToServer(showStorage ? FabricatorStorageActionPayload.open(menu.pos()) : FabricatorStorageActionPayload.close(menu.pos()));
+        }
+        if (patternsOn != showPatterns) {
+            patternsOn = showPatterns;
+            scroll = 0;
+            sort();
         }
         showMode();
     }
@@ -209,8 +223,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The widgets that go with the list, the Grid or the Storage tab, whichever this screen shows. */
     private void showMode() {
         boolean on = gridOn;
-        toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.storage" : storageOn ? "screen.void_reclaimer.fabricator.list"
-                : "screen.void_reclaimer.fabricator.grid"));
+        // The button says where it goes next: the list goes to the Grid, the Grid to Storage, Storage to Patterns, Patterns to the list.
+        toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.storage" : storageOn ? "screen.void_reclaimer.fabricator.patterns"
+                : patternsOn ? "screen.void_reclaimer.fabricator.list" : "screen.void_reclaimer.fabricator.grid"));
         search.visible = !on;
         if (on && search.isFocused()) {
             search.setFocused(false);
@@ -342,6 +357,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         String typed = search == null ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
         List<RecipeHolder<?>> list = new ArrayList<>();
         for (RecipeHolder<?> holder : all) {
+            // The Patterns tab is the list with only the recipes this Fabricator has a pattern for.
+            if (patternsOn && !savedIds.contains(holder.id())) {
+                continue;
+            }
             if (typed.isEmpty() || names.get(holder).contains(typed)) {
                 list.add(holder);
             }
@@ -365,6 +384,12 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (menu.patterns() != patternsSeen) {
+            // The server sent another list of saved patterns: the stars, and the Patterns tab's rows, follow it.
+            patternsSeen = menu.patterns();
+            savedIds = java.util.Set.copyOf(patternsSeen);
+            sort();
+        }
         if (minecraft.player.tickCount % RECOUNT_TICKS == 0) {
             recount(false);
         }
@@ -413,7 +438,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int x = leftPos + LIST_X;
         int y = topPos + LIST_Y;
         if (shown.isEmpty()) {
-            graphics.drawString(font, Component.translatable(all.isEmpty() ? "screen.void_reclaimer.fabricator.no_recipes" : "screen.void_reclaimer.fabricator.no_match"),
+            // The Patterns tab with nothing typed says how to save one; otherwise nothing is there, or nothing matches the search.
+            boolean nothingSaved = patternsOn && savedIds.isEmpty() && (search == null || search.getValue().isBlank());
+            graphics.drawString(font, Component.translatable(nothingSaved ? "screen.void_reclaimer.fabricator.patterns.empty"
+                            : all.isEmpty() ? "screen.void_reclaimer.fabricator.no_recipes" : "screen.void_reclaimer.fabricator.no_match"),
                     x + 6, y + 6, Kit.DIM, false);
         }
         List<Component> hover = null;
@@ -423,6 +451,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             int rowY = y + (i - scroll) * ROW;
             boolean can = affordable.contains(holder);
             boolean over = inside(mouseX, mouseY, x, rowY, rowWidth, ROW);
+            boolean saved = savedIds.contains(holder.id());
+            boolean overStar = over && mouseX >= x + rowWidth - STAR_WIDTH;
             if (over) {
                 graphics.fill(x, rowY, x + rowWidth, rowY + ROW, Kit.ROW);
             }
@@ -437,10 +467,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 // Greyed: a dark veil over the icon, and the name dimmed.
                 graphics.fill(x + 1, rowY + 1, x + 17, rowY + 17, 0x9A1E182F);
             }
-            String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24);
+            String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24 - STAR_WIDTH);
             graphics.drawString(font, name, x + 21, rowY + 5, can ? Kit.TEXT : Kit.DIM, false);
+            if (saved || over) {
+                // The star saves the recipe as a pattern, or forgets it: filled when it is saved, hollow when the mouse is on the row.
+                graphics.drawString(font, saved ? "★" : "☆", x + rowWidth - STAR_WIDTH + 3, rowY + 5, saved ? Kit.ACCENT : overStar ? Kit.TEXT : Kit.DIM, false);
+            }
             if (over) {
-                hover = tooltip(holder, can);
+                hover = overStar ? starTooltip(saved) : tooltip(holder, can);
             }
         }
         if (shown.size() > ROWS) {
@@ -634,6 +668,36 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return lines;
     }
 
+    /**
+     * What a click on a row's star does: forgets the pattern, or saves one; or why it can't, which the server would refuse (patterns off,
+     * or as many as the most, those that can't be read counted too).
+     */
+    private List<Component> starTooltip(boolean saved) {
+        if (saved) {
+            return List.of(Component.translatable("screen.void_reclaimer.fabricator.pattern.forget").withColor(Kit.ACCENT));
+        }
+        int most = Config.FABRICATOR_PATTERNS.get();
+        int held = menu.patterns().size() + menu.unreadPatterns();
+        if (most == 0) {
+            return List.of(Component.translatable("screen.void_reclaimer.fabricator.pattern.off").withColor(Kit.CAUTION));
+        }
+        if (held >= most) {
+            List<Component> lines = new ArrayList<>();
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.pattern.full", held, most).withColor(Kit.CAUTION));
+            if (menu.unreadPatterns() > 0) {
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.pattern.unread", menu.unreadPatterns()).withColor(Kit.DIM));
+            }
+            return lines;
+        }
+        return List.of(Component.translatable("screen.void_reclaimer.fabricator.pattern.save").withColor(Kit.ACCENT));
+    }
+
+    /** Saves the recipe as a pattern, or forgets its pattern: the server checks it again and the star follows what it says. */
+    private void togglePattern(RecipeHolder<?> holder) {
+        PacketDistributor.sendToServer(savedIds.contains(holder.id()) ? FabricatorActionPayload.forgetPattern(menu.pos(), holder.id())
+                : FabricatorActionPayload.savePattern(menu.pos(), holder.id()));
+    }
+
     private void renderQueue(GuiGraphics graphics, int mouseX, int mouseY) {
         List<FabricatorJob> jobs = frameJobs;
         Component hover = null;
@@ -731,7 +795,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
         for (int i = scroll; !gridOn && !storageOn && i < Math.min(shown.size(), scroll + ROWS); i++) {
             if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, rowWidth, ROW)) {
-                queue(shown.get(i));
+                if (mouseX >= x + rowWidth - STAR_WIDTH) {
+                    togglePattern(shown.get(i));
+                } else {
+                    queue(shown.get(i));
+                }
                 return true;
             }
         }
