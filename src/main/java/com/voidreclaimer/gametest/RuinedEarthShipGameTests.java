@@ -192,6 +192,8 @@ public final class RuinedEarthShipGameTests {
 
     /** Ticks each case of {@link #aPropellerSpeedBench} is watched for. */
     private static final int SPEED_BENCH_TICKS = 600;
+    /** The speed along x, blocks a second, a coasting case of {@link #aPropellerSpeedBench} starts at. */
+    private static final double COAST_SPEED = 5.0;
 
     /**
      * Measures only (i041: thrust 96 at 64 rpm moved a 120.8 mass balloon ship 0.7 blocks a second): the cross hull with Aeronautics'
@@ -200,9 +202,11 @@ public final class RuinedEarthShipGameTests {
      * wind off: the motor still (nothing should move it), 64, 128 and 256 rpm, then at 64 rpm three heavier ships: a tail of five more stone
      * blocks behind the motor (in the propeller's intake), a column of five on top (out of it), the cross's arms of iron blocks, and those
      * arms with a block of 5 x 3 x 2 iron on top (about the mass of the T14's balloon ship). Last, the light hull, the iron one and the
-     * heavy one again at 64 rpm with the wind on (its own drift is up to half a block a second either way, and turns over the minute). Run it with {@code tools/gametest.sh aero aPropellerSpeedBench}.
+     * heavy one again at 64 rpm with the wind on (its own drift is up to half a block a second either way, and turns over the minute). Then
+     * two coasts with the wind off and the motor still: the light hull and the heavy one started at {@link #COAST_SPEED} blocks a second,
+     * to show how Earth's air slows each with no push. Run it with {@code tools/gametest.sh aero aPropellerSpeedBench}.
      */
-    @GameTest(template = "empty", timeoutTicks = 9000, batch = "propeller_bench")
+    @GameTest(template = "empty", timeoutTicks = 11000, batch = "propeller_bench")
     public static void aPropellerSpeedBench(GameTestHelper helper) {
         BlockPos pos = new BlockPos(104_000, 200, 9_000);
         ServerLevel earth = earth(helper.getLevel().getServer());
@@ -210,9 +214,11 @@ public final class RuinedEarthShipGameTests {
         for (int chunks = -48; chunks <= 2; chunks++) {
             earth.setChunkForced((pos.getX() >> 4) + chunks, pos.getZ() >> 4, true);
         }
-        // rpm, blocks behind the motor, blocks on top, stone arms (0), iron arms (1) or iron arms and an iron block on top (2), wind on (1) or off (0)
-        int[][] cases = {{0, 0, 0, 0, 0}, {64, 0, 0, 0, 0}, {128, 0, 0, 0, 0}, {256, 0, 0, 0, 0}, {64, 5, 0, 0, 0}, {64, 0, 5, 0, 0},
-                {64, 0, 0, 1, 0}, {64, 0, 0, 2, 0}, {64, 0, 0, 0, 1}, {64, 0, 0, 1, 1}, {64, 0, 0, 2, 1}};
+        // rpm, blocks behind the motor, blocks on top, stone arms (0), iron arms (1) or iron arms and an iron block on top (2), wind on (1)
+        // or off (0), started at rest (0) or coasting at COAST_SPEED (1)
+        int[][] cases = {{0, 0, 0, 0, 0, 0}, {64, 0, 0, 0, 0, 0}, {128, 0, 0, 0, 0, 0}, {256, 0, 0, 0, 0, 0}, {64, 5, 0, 0, 0, 0}, {64, 0, 5, 0, 0, 0},
+                {64, 0, 0, 1, 0, 0}, {64, 0, 0, 2, 0, 0}, {64, 0, 0, 0, 1, 0}, {64, 0, 0, 1, 1, 0}, {64, 0, 0, 2, 1, 0},
+                {0, 0, 0, 0, 0, 1}, {0, 0, 0, 2, 0, 1}};
         double wind = Config.EARTH_WIND_SPEED.get();
         Runnable undo = () -> {
             Config.EARTH_WIND_SPEED.set(wind);
@@ -236,8 +242,9 @@ public final class RuinedEarthShipGameTests {
         boolean iron = cases[index][3] >= 1;
         boolean heavy = cases[index][3] == 2;
         boolean windy = cases[index][4] == 1;
+        boolean coast = cases[index][5] == 1;
         Config.EARTH_WIND_SPEED.set(windy ? wind : 0.0);
-        String tail = behind + " behind, " + top + " on top" + (heavy ? ", iron arms and block" : iron ? ", iron arms" : "") + (windy ? ", wind " + wind : ", no wind");
+        String tail = behind + " behind, " + top + " on top" + (heavy ? ", iron arms and block" : iron ? ", iron arms" : "") + (windy ? ", wind " + wind : ", no wind") + (coast ? ", coasting from " + COAST_SPEED : "");
         prepare(server, earth, pos);
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         List<String> log = new ArrayList<>();
@@ -275,6 +282,9 @@ public final class RuinedEarthShipGameTests {
                     double startX = ship.logicalPose().position().x();
                     double startY = ship.logicalPose().position().y();
                     StringBuilder speeds = new StringBuilder();
+                    if (coast) {
+                        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(-COAST_SPEED, 0, 0), new org.joml.Vector3d());
+                    }
                     speedTick(helper, earth, pos, ship, 0, speeds, undo, () -> {
                         double went = ship.logicalPose().position().x() - startX;
                         double sank = startY - ship.logicalPose().position().y();
