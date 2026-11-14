@@ -2282,6 +2282,8 @@
   "void_reclaimer.configuration.crash.tooltip": "Crashes: a body flying into something.",
   "void_reclaimer.configuration.cycleTicks": "Cycle ticks",
   "void_reclaimer.configuration.cycleTicks.tooltip": "Ticks per cycle at 64 RPM; faster rotation shortens it in proportion.\nDefault: 60",
+  "void_reclaimer.configuration.dampenerHoldShare": "Dampener hold share",
+  "void_reclaimer.configuration.dampenerHoldShare.tooltip": "A body whose inertial dampener is on is held against a black hole's pull weaker than this share of its thrust, its thrusters spending the pull's worth to cancel it; a stronger pull draws it in, dampener or not. 0 holds against none.\nDefault: 0.25",
   "void_reclaimer.configuration.decodeSeconds": "Decode seconds",
   "void_reclaimer.configuration.decodeSeconds.tooltip": "How long a lit Monolith takes to decode a log, in seconds.\nDefault: 300",
   "void_reclaimer.configuration.denseCoreRadius": "Dense core radius",
