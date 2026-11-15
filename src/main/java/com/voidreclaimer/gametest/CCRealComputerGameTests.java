@@ -1,8 +1,13 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.BlackHoleFoundEvent;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.OrbitMath;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
 import java.io.IOException;
@@ -23,8 +28,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
 /**
  * The programs we ship in CC: Tweaked's ROM, run by a real computer (the owner's answer of 2026-11-11: shipped Lua is tested in a GameTest
@@ -46,6 +53,7 @@ public final class CCRealComputerGameTests {
     private static final int ROLL_CALL_COMPUTER = 5_226_002;
     private static final int ADVISORY_COMPUTER = 5_226_003;
     private static final int DOCK_COMPUTER = 5_226_004;
+    private static final int ORBIT_KEEPER_COMPUTER = 5_226_005;
 
     /**
      * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}.
@@ -336,6 +344,69 @@ public final class CCRealComputerGameTests {
                     helper.succeed();
                 }
             }
+        });
+    }
+
+    /**
+     * The found script {@code orbit-keeper} (the mind kind's third log), run as shipped by a real computer beside a real Helm on a real vessel
+     * (the owner's answer of 2026-11-14, n1113v: the real-computer tests extend to the found scripts). {@code HeldDecks}' ship stands still
+     * half of a found black hole's reach out, so it falls straight in (a ship sent round at the speed of a circle leaves the few chunks a
+     * test keeps loaded within a second, and its computer stops ticking), a computer is set on it beside the Helm and turned on with
+     * {@code orbit-keeper 1}, which looks every second and is stopped after four. What the real Helm reads, the real computer's Lua gets through
+     * CC's own conversion, and the keeper says it: the black hole's kind, a closest pass of nothing, a farthest pass where the vessel is,
+     * and the warning that the closest pass is inside the edge.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_computer")
+    public static void aRealComputerRunsTheOrbitKeeperAboardAVesselRoundAFoundBlackHole(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = null;
+        for (int regions = 41; regions <= 49 && hole == null; regions += 2) {
+            hole = BlackHoleKnownGameTests.eastOfSpawn(space, regions);
+        }
+        helper.assertTrue(hole != null, "no black hole 41 to 49 regions east of spawn");
+        BlackHoles.Hole found = hole;
+        BlockPos pos = BlockPos.containing(found.centre().add(found.reach() / 2, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            BlackHoles.forget(space, found.spot());
+            helper.assertTrue(BlackHoles.find(space, found, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
+            var middle = deck.ship().logicalPose().position();
+            double distance = found.centre().distanceTo(new Vec3(middle.x(), middle.y(), middle.z()));
+            BlockPos helmAt = null;
+            for (BlockPos block : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity) {
+                    helmAt = block.immutable();
+                }
+            }
+            helper.assertTrue(helmAt != null, "no Helm aboard");
+            BlockPos computerAt = helmAt.north();
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, space, computerAt, ORBIT_KEEPER_COMPUTER, "orbit-keeper 1", 4, "void_reclaimer/mind/3/orbit-keeper.lua");
+            } catch (IOException e) {
+                deck.remove(space);
+                BlackHoles.forget(space, found.spot());
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.get(0).equals("Watching the orbit every 1 second. Hold Ctrl+T to stop."), "the first line: " + lines);
+                // The lines are longer than the test's 100-column window, so CC's print wraps them at a space: they are joined to read whole.
+                String said = String.join(" ", lines);
+                java.util.regex.Matcher orbit = java.util.regex.Pattern.compile(
+                        "Round the (small|medium|large) black hole: closest pass (\\d+) blocks \\((\\d+) (?:clear of|inside) the edge\\), farthest (\\d+), a lap in").matcher(said);
+                helper.assertTrue(orbit.find(), "the keeper did not say the orbit a real Helm reads (a vessel at rest half a reach out): " + lines);
+                double closest = Double.parseDouble(orbit.group(2));
+                double farthest = Double.parseDouble(orbit.group(4));
+                helper.assertTrue(closest < 0.3 * distance, "a vessel falling straight in has a closest pass near nothing, not " + closest + " of " + distance + " blocks: " + lines);
+                helper.assertTrue(farthest > 0.75 * distance && farthest < 1.25 * distance, "the farthest pass " + farthest + " is not near the " + distance + " blocks the vessel stands out: " + lines);
+                helper.assertTrue(said.contains("Careful: the closest pass is inside the edge"), "the keeper did not warn of a closest pass inside the edge: " + lines);
+                deck.remove(space);
+                BlackHoles.forget(space, found.spot());
+                space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
         });
     }
 }
