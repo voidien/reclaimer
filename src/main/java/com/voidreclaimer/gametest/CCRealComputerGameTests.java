@@ -531,6 +531,7 @@ public final class CCRealComputerGameTests {
             HoloProjectorBlockEntity projector = HoloGameTests.place(level, projectorAt);
             helper.assertTrue(level.getBlockEntity(siphonAt) instanceof CloudSiphonBlockEntity, "the siphon has no block entity");
             CloudSiphonBlockEntity siphon = (CloudSiphonBlockEntity) level.getBlockEntity(siphonAt);
+            siphon.tick(); // Create attaches a block to the kinetic network on its first tick, which resets its speed
             siphon.setSpeed(64f);
             siphon.inventory().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 12));
             siphon.inventory().setStackInSlot(2, new ItemStack(Items.ICE, 3));
@@ -542,6 +543,7 @@ public final class CCRealComputerGameTests {
                 return;
             }
             helper.succeedWhen(() -> {
+                siphon.setSpeed(64f); // a block with no source may lose its speed, so it is given again each tick
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("The Furnaces: 3 machines, 1 turning. Writing the board every 1 second. Hold Ctrl+T to stop.")),
                         "furnaces printed " + lines + ": no change should have been said once, and the first line says what it found");
