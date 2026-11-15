@@ -13,8 +13,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Debug tools
 
-- (n1115c-jei-by-id) **`/vrphoto jei <item id>` (your answer, 2026-11-15):** a client command that opens JEI's recipes for that exact item, so `jei_shots.py` no longer takes the first match of a name search (3 of its 26 shots showed another item with the same words).
-- (n1114y-picker-which-shells) **More shells in the working Shell Picker (your answer, 2026-11-15):** `debug screen shell_picker` sets down enough shells of yours for a second page, not two.
 - (n1115c-debug-held-why) **`debug held` names what holds a body:** a gravity field, the Mag Boots or a ship's spin (today a spin's hold reads as a field's). Your answer (2026-11-15): build it in a session you attend.
 - (i036) Art for the globes (from the holo-displays work). The pin half was built on 2026-11-13: CC `pin(x, y, z)`.
 - ~~(i072) `/vrphoto screen` working version~~ **Closed (your answer, 2026-11-15, `n1114y-i072-monolith`):** built as `debug screen NAME [pos]` (`debug/DebugMenus`); the Monolith's working screen is the debug village route, and the Backup Core's screen has no menu.
@@ -52,13 +50,9 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### UI and HUD
 
-- (n1115c-energy-commas) **Commas in the goggles' energy line (your answer, 2026-11-15):** "15,000 / 20,000 FE" on every block that shares the line, as the Artificial Mass screen already writes it.
-- (n1115c-death-screen-marks) **The HUD's marks hide while the death screen is up (your answer, 2026-11-15):** the screen is see-through, and a black hole's label sat under the AI's line.
-- (n1115c-button-label-fit) **A label too long for its button (your answer, 2026-11-15):** it shrinks down to three quarters of its size, then is cut with "...".
 
 ### Workflow and tools
 
-- (n1115c-land-bump) **`land.sh` bumps the full CI's counter itself (your answer, 2026-11-15)** when a landing is mended by hand, so the count no longer reads one low after a missed `ci_due.py --bump`.
 
 ## Waiting on the owner
 
