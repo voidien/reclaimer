@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.cc.CCEventBridge;
 import com.voidreclaimer.compat.cc.VesselSensorPeripheral;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
@@ -8,6 +9,8 @@ import com.voidreclaimer.station.VesselSensorBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.PeripheralCapability;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -184,5 +187,81 @@ public final class CCVesselSensorGameTests {
         } catch (LuaException e) {
             return e.getMessage();
         }
+    }
+
+    /** The events {@code computer} was given about the vessel {@code id}, each {@code {event, side, id, ...}}. */
+    private static List<Object[]> about(CCPeripheralGameTests.TestComputer computer, String id) {
+        return computer.events.stream().filter(event -> event.length > 2 && id.equals(event[2])).toList();
+    }
+
+    /**
+     * The owner's answer of 2026-11-14, "a {@code listen()} event for vessels coming into range": a listening sensor checks once a second for a
+     * scan's energy and tells its computer of a vessel that came into reach (its id, name and distance) and of one that is gone (id and name),
+     * not of the one that was there when it began to listen; a computer that stopped listening is told nothing; and a sensor without the
+     * energy for a check says so once, not at every check.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "cc_vessel_sensor")
+    public static void aListeningVesselSensorTellsOfVesselsComingAndGoing(GameTestHelper helper) {
+        BlockPos sensorPos = new BlockPos(526_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, sensorPos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HeldDecks.Deck there = HeldDecks.build(level, sensorPos.west(8), 1, new Quaterniond(), (l, top) -> {});
+            level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            helper.assertTrue(charge(level, sensorPos), "the Vessel Sensor takes no Forge Energy");
+            BlockPos emptyPos = sensorPos.north(3);
+            level.setBlock(emptyPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            VesselSensorPeripheral sensor = new VesselSensorPeripheral(level, sensorPos);
+            VesselSensorPeripheral empty = new VesselSensorPeripheral(level, emptyPos);
+            CCPeripheralGameTests.TestComputer computer = new CCPeripheralGameTests.TestComputer("top");
+            CCPeripheralGameTests.TestComputer starved = new CCPeripheralGameTests.TestComputer("left");
+            int full = sensor.getEnergy();
+            helper.assertTrue(sensor.listen(computer) && !sensor.listen(computer), "listen answers true once, then false");
+            helper.assertTrue(empty.listen(starved), "listening to a sensor with no energy");
+            helper.assertTrue(sensor.getEnergy() == full, "listening took " + (full - sensor.getEnergy()) + " FE: only the checks take energy");
+            String thereId = there.ship().getUniqueId().toString();
+
+            helper.runAfterDelay(45, () -> {
+                helper.assertTrue(about(computer, thereId).isEmpty(), "the vessel that was in reach when the computer began to listen was told: " + about(computer, thereId).stream().map(Arrays::toString).toList());
+                int spent = full - sensor.getEnergy();
+                helper.assertTrue(spent >= 2 * sensor.getScanCost() && spent % sensor.getScanCost() == 0,
+                        "in 45 ticks the checks took " + spent + " FE, not two or more scans' worth (" + sensor.getScanCost() + " each)");
+                helper.assertTrue(starved.events.size() == 1 && CCEventBridge.VESSEL_SENSOR_UNPOWERED.equals(starved.events.get(0)[0])
+                                && Integer.valueOf(sensor.getScanCost()).equals(starved.events.get(0)[2]) && Integer.valueOf(0).equals(starved.events.get(0)[3]),
+                        "a sensor with no energy tells, once, what a check takes and what it has: " + starved.events.stream().map(Arrays::toString).toList());
+
+                HeldDecks.Deck comes = HeldDecks.build(level, sensorPos.east(12), 1, new Quaterniond(), (l, top) -> {});
+                String comesId = comes.ship().getUniqueId().toString();
+                helper.runAfterDelay(45, () -> {
+                    List<Object[]> entered = about(computer, comesId);
+                    var at = comes.ship().logicalPose().position();
+                    double away = Vec3.atCenterOf(sensorPos).distanceTo(new Vec3(at.x(), at.y(), at.z()));
+                    helper.assertTrue(entered.size() == 1 && CCEventBridge.VESSEL_ENTERED.equals(entered.get(0)[0]) && "top".equals(entered.get(0)[1])
+                                    && comes.ship().getName().equals(entered.get(0)[3]) && entered.get(0)[4] instanceof Double d && Math.abs(d - away) < 0.5,
+                            "the vessel that came in is told once, with its name and distance (" + away + "): " + entered.stream().map(Arrays::toString).toList());
+
+                    SubLevelContainer.getContainer(level).removeSubLevel(there.ship(), SubLevelRemovalReason.REMOVED);
+                    helper.runAfterDelay(45, () -> {
+                        List<Object[]> left = about(computer, thereId);
+                        helper.assertTrue(left.size() == 1 && CCEventBridge.VESSEL_LEFT.equals(left.get(0)[0]) && there.ship().getName().equals(left.get(0)[3]),
+                                "the vessel that is gone is told once, with its name: " + left.stream().map(Arrays::toString).toList());
+                        helper.assertTrue(about(computer, comesId).size() == 1, "the vessel that stayed is told again");
+                        helper.assertTrue(starved.events.size() == 1, "the sensor with no energy told it again: " + starved.events.size() + " events");
+
+                        helper.assertTrue(sensor.stopListening(computer) && !sensor.stopListening(computer), "stopListening answers true once, then false");
+                        int quiet = computer.events.size();
+                        int left0 = sensor.getEnergy();
+                        SubLevelContainer.getContainer(level).removeSubLevel(comes.ship(), SubLevelRemovalReason.REMOVED);
+                        helper.runAfterDelay(45, () -> {
+                            helper.assertTrue(computer.events.size() == quiet, "a computer that stopped listening was told " + (computer.events.size() - quiet) + " events");
+                            helper.assertTrue(sensor.getEnergy() == left0, "a sensor nobody listens to took " + (left0 - sensor.getEnergy()) + " FE");
+                            empty.stopListening(starved);
+                            level.removeBlock(sensorPos, false);
+                            level.removeBlock(emptyPos, false);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
     }
 }

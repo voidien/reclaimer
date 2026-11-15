@@ -2944,6 +2944,8 @@
   "void_reclaimer.configuration.tugMostBlocks.tooltip": "The most blocks of rock an Asteroid Tug can grab: a bigger rock stays where it is.\nDefault: 8000",
   "void_reclaimer.configuration.unfoldSeconds": "Unfold seconds",
   "void_reclaimer.configuration.unfoldSeconds.tooltip": "How long a capsule takes to open.\nDefault: 3",
+  "void_reclaimer.configuration.vesselSensorCheckTicks": "Vessel sensor check ticks",
+  "void_reclaimer.configuration.vesselSensorCheckTicks.tooltip": "Ticks between a listening Vessel Sensor's checks for vessels coming into or leaving its reach. Each check takes a scan's Forge Energy; 20 is a check a second.\nDefault: 20",
   "void_reclaimer.configuration.vesselSensorFeBuffer": "Vessel sensor FE buffer",
   "void_reclaimer.configuration.vesselSensorFeBuffer.tooltip": "Forge Energy a Vessel Sensor holds.\nDefault: 4000",
   "void_reclaimer.configuration.vesselSensorFePerScan": "Vessel sensor FE per scan",

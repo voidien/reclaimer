@@ -134,6 +134,12 @@ public final class CCEventBridge {
     public static final String RELAY_ONLINE = "vr_relay_online";
     /** Why a Relay went dark: it ran out of Forge Energy. The only reason there is; a script should still read it. */
     public static final String UNPOWERED = "unpowered";
+    /** A vessel came within a listening Vessel Sensor's reach: its id, its name (empty with none) and how far away it is ({@link VesselSensorWatch}). */
+    public static final String VESSEL_ENTERED = "vr_vessel_entered";
+    /** A vessel went out of a listening Vessel Sensor's reach, docked (and so is part of a station) or is gone: its id and its name. */
+    public static final String VESSEL_LEFT = "vr_vessel_left";
+    /** A listening Vessel Sensor could not pay for a check: what a check takes and what it has, in Forge Energy. Told once until a check goes through. */
+    public static final String VESSEL_SENSOR_UNPOWERED = "vr_vessel_sensor_unpowered";
 
     /** The crashes of this tick that are still to tell, by ship, in the order they began. The server's thread only. */
     private static final Map<UUID, Crash> CRASHES = new LinkedHashMap<>();
