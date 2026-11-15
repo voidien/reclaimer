@@ -1,6 +1,7 @@
 {
-  "type": "computercraft:tool",
+  "type": "void_reclaimer:fuelled_tool",
   "adjective": {"translate": "upgrade.void_reclaimer.mechanical_drill.adjective"},
   "item": "void_reclaimer:mechanical_drill",
-  "breakable": "void_reclaimer:needs_drill"
+  "breakable": "void_reclaimer:needs_drill",
+  "fuel": 1
 }

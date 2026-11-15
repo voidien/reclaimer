@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.Drilling;
+import com.voidreclaimer.compat.cc.FuelledToolUpgrade;
 import com.voidreclaimer.compat.cc.ProspectorTurtleUpgrade;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
@@ -36,8 +37,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * CC track, item 3: turtle upgrades. A real CC: Tweaked turtle (its block, its upgrade registry, its own {@code dig}) carries our Mechanical Drill and
- * mines asteroid rock, which a turtle's pickaxe cannot, and a player holding the same item in hand digs nothing; one that carries our Ore Prospector
- * has a peripheral that scans the ore round it.
+ * mines asteroid rock, which a turtle's pickaxe cannot, burning fuel for each block it digs, and a player holding the same item in hand digs nothing;
+ * one that carries our Ore Prospector has a peripheral that scans the ore round it.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -94,6 +95,8 @@ public final class CCTurtleGameTests {
             helper.assertTrue(pickaxe != null, "CC has no diamond pickaxe turtle upgrade, so there is nothing to compare the drill with");
             helper.assertTrue(ItemStack.isSameItem(drill.value().getCraftingItem(), new ItemStack(ModItems.MECHANICAL_DRILL.get())),
                     "the upgrade's item is not the Mechanical Drill: " + drill.value().getCraftingItem());
+            helper.assertTrue(drill.value() instanceof FuelledToolUpgrade fuelled && fuelled.fuel() == 1,
+                    "the drill's upgrade is not a fuelled tool at 1 fuel a block: " + drill.value());
 
             ITurtleAccess turtle;
             try {
@@ -102,6 +105,7 @@ public final class CCTurtleGameTests {
                 helper.fail("no CC turtle to test with: " + e);
                 return;
             }
+            helper.assertTrue(turtle.isFuelNeeded(), "the test turtle needs no fuel (CC's need_fuel is off), so the drill's cost cannot be seen");
             BlockPos rock = pos.north();
 
             // A pickaxe turtle cannot touch asteroid rock: it reads as an unbreakable block.
@@ -111,11 +115,20 @@ public final class CCTurtleGameTests {
             helper.assertFalse(withPickaxe.isSuccess(), "a pickaxe turtle dug asteroid rock");
             helper.assertTrue(level.getBlockState(rock).is(ModTags.NEEDS_DRILL), "the pickaxe turtle's dig changed the rock");
 
-            // The drill's turtle breaks it, and the rock comes out whole into its inventory.
+            // With no fuel the drill digs nothing: a new turtle has none.
             turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(drill));
+            helper.assertTrue(turtle.getFuelLevel() == 0, "a new turtle has fuel: " + turtle.getFuelLevel());
+            TurtleCommandResult unfuelled = drill.value().useTool(turtle, TurtleSide.RIGHT, TurtleVerb.DIG, Direction.NORTH);
+            helper.assertFalse(unfuelled.isSuccess(), "a drill turtle with no fuel dug asteroid rock");
+            helper.assertTrue("Out of fuel".equals(unfuelled.getErrorMessage()), "the empty turtle is not told it is out of fuel: " + unfuelled.getErrorMessage());
+            helper.assertTrue(level.getBlockState(rock).is(ModTags.NEEDS_DRILL), "the empty drill turtle's dig changed the rock");
+
+            // Fuelled, the drill's turtle breaks it for one fuel, and the rock comes out whole into its inventory.
+            turtle.setFuelLevel(10);
             TurtleCommandResult withDrill = drill.value().useTool(turtle, TurtleSide.RIGHT, TurtleVerb.DIG, Direction.NORTH);
             helper.assertTrue(withDrill.isSuccess(), "a drill turtle cannot dig asteroid rock: " + withDrill.getErrorMessage());
             helper.assertTrue(level.getBlockState(rock).isAir(), "the rock is still there after the drill turtle dug it");
+            helper.assertTrue(turtle.getFuelLevel() == 9, "digging a block did not cost the turtle 1 fuel: 10 became " + turtle.getFuelLevel());
             ItemStack kind = new ItemStack(asteroidRock());
             helper.assertTrue(holding(turtle, level, pos, kind) >= 1, "the rock did not come out whole to the turtle");
 
@@ -127,6 +140,12 @@ public final class CCTurtleGameTests {
             helper.assertTrue(oreDug.isSuccess(), "a drill turtle cannot dig asteroid ore: " + oreDug.getErrorMessage());
             helper.assertTrue(level.getBlockState(ore).isAir(), "the ore is still there after the drill turtle dug it");
             helper.assertTrue(everything(turtle, level, pos) > before, "the ore gave the turtle nothing");
+            helper.assertTrue(turtle.getFuelLevel() == 8, "digging the ore did not cost the turtle 1 fuel: 9 became " + turtle.getFuelLevel());
+
+            // A dig that breaks nothing costs nothing.
+            TurtleCommandResult intoAir = drill.value().useTool(turtle, TurtleSide.RIGHT, TurtleVerb.DIG, Direction.NORTH);
+            helper.assertFalse(intoAir.isSuccess(), "the drill turtle dug air");
+            helper.assertTrue(turtle.getFuelLevel() == 8, "a dig that broke nothing cost fuel: 8 became " + turtle.getFuelLevel());
 
             // The same item in a player's hand is no tool: the drill is a module of a body.
             ServerPlayer player = TestPlayers.join(helper);
