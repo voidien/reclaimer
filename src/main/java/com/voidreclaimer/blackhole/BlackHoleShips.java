@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -140,16 +141,29 @@ public final class BlackHoleShips {
      * {@link BlackHoleLoose}), so an addon that spares the vessel spares them.
      */
     static boolean aboard(Entity entity) {
+        return vesselOf(entity) != null;
+    }
+
+    /**
+     * The vessel {@code entity} is aboard, as {@link #aboard} counts it: the one whose Helm it sits at, the one it stands on or rides
+     * something on, or the one whose frame holds it; null when it is aboard none. A Helm's computer hears a black hole its vessel's crew
+     * found ({@code compat/cc/CCEventBridge}).
+     */
+    @Nullable
+    public static SubLevel vesselOf(Entity entity) {
         Level level = entity.level();
-        if (entity.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) != null) {
-            return true;
+        if (entity.getVehicle() instanceof HelmSeat seat) {
+            SubLevel seated = Ships.shipAt(level, seat.helmPos());
+            if (seated != null) {
+                return seated;
+            }
         }
         SubLevel standing = Sable.HELPER.getTrackingOrVehicleSubLevel(entity);
         if (standing != null && !standing.isRemoved()) {
-            return true;
+            return standing;
         }
         Hold hold = Holds.of(entity);
-        return hold != null && Holds.ship(level, hold.ship) != null;
+        return hold == null ? null : Holds.ship(level, hold.ship);
     }
 
     /** Whether {@code entity} is aboard {@code ship}, as {@link #aboard} counts it. */
