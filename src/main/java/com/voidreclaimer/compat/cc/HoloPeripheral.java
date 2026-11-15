@@ -119,7 +119,7 @@ public final class HoloPeripheral implements GenericPeripheral {
     /**
      * {@code setMode(mode[, subject])}: shows a registered mode from now on, as {@code setSource} chooses a readout (a bare id means
      * ours); the subject is the mode's own setting, handed to an addon's mode as it is. A built-in mode is set up as its own function
-     * sets it: {@code "model"} needs a model id, {@code "globe"} a globe's name, {@code "map"} takes {@code "network"} or nothing,
+     * sets it: {@code "model"} needs a model id, {@code "globe"} a globe's name, {@code "map"} takes {@code "network"}, {@code "contacts"} or nothing,
      * and the others no subject. {@code true}, or {@code false} and why: {@code "unknown_mode"}, {@code "bad_subject"},
      * {@code "unknown_globe"}.
      */
@@ -142,6 +142,8 @@ public final class HoloPeripheral implements GenericPeripheral {
         if (id.equals(HoloDisplay.Mode.MAP)) {
             if (what.equals(HoloDisplay.NETWORK)) {
                 holo.setNetworkMap();
+            } else if (what.equals(HoloDisplay.CONTACTS)) {
+                holo.setContactMap();
             } else if (what.isEmpty()) {
                 holo.setMap();
             } else {
@@ -195,6 +197,16 @@ public final class HoloPeripheral implements GenericPeripheral {
         holo.setNetworkMap();
     }
 
+    /**
+     * Shows a map of what a Vessel Sensor sees: its reach and the vessels in it, those holding others at their Docking Clamps in green. It
+     * reads the sensor {@code pin} points at, or else the nearest, and each picture takes one scan's energy from it; unpowered, the reach goes
+     * dark and no vessel is drawn. It needs no computer to keep going.
+     */
+    @LuaFunction(mainThread = true)
+    public final void setContactMap(HoloProjectorBlockEntity holo) {
+        holo.setContactMap();
+    }
+
     /** The model shown, or nil when it is showing something else. */
     @Nullable
     @LuaFunction(mainThread = true)
@@ -222,7 +234,7 @@ public final class HoloPeripheral implements GenericPeripheral {
     /**
      * Pins the readout to the block at this offset from the projector ({@code x, y, z}): a kind that reads the nearest such
      * block reads that one only, and shows nothing while it is not there; {@code device} reads it in place of the projector's
-     * neighbours. Kept through every change of readout until {@code unpin()}. {@code true}, or {@code false, "out_of_reach"} for
+     * neighbours; a contact map reads the Vessel Sensor there. Kept through every change of readout until {@code unpin()}. {@code true}, or {@code false, "out_of_reach"} for
      * the projector itself or a block further than the readout range.
      */
     @LuaFunction(mainThread = true)

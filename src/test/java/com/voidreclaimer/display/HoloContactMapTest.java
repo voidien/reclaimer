@@ -1,0 +1,66 @@
+package com.voidreclaimer.display;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class HoloContactMapTest {
+    private static final HoloContactMap.Colours COLOURS = new HoloContactMap.Colours(1, 2, 3, 4, 5);
+    private static final int RADIUS = 640;
+
+    private static int at(byte[] image, double east, double south) {
+        return image[HoloMapImage.pixel(south, RADIUS) * HoloMapImage.SIZE + HoloMapImage.pixel(east, RADIUS)];
+    }
+
+    @Test
+    void theMapShowsAllOfTheSensorsReachWhereverTheSensorIs() {
+        assertEquals(564, HoloContactMap.radius(new HoloContactMap.Sensor(0.0, 0.0, 512.0, true), 512.0));
+        // A sensor 8 blocks south of the projector: the reach's far edge is 8 further.
+        assertEquals(572, HoloContactMap.radius(new HoloContactMap.Sensor(3.0, 8.0, 512.0, true), 512.0));
+        assertEquals(564, HoloContactMap.radius(null, 512.0));
+        // The shortest reach the config allows still gets a map that shows a vessel as more than a pixel off the middle.
+        assertEquals(HoloContactMap.SMALLEST_RADIUS, HoloContactMap.radius(new HoloContactMap.Sensor(0.0, 0.0, 16.0, true), 16.0));
+    }
+
+    @Test
+    void vesselsInReachAreMarkedAndOneHoldingOthersStandsOut() {
+        byte[] image = HoloContactMap.draw(new HoloContactMap.Sensor(0.0, 0.0, 500.0, true),
+                List.of(new HoloContactMap.Contact(300.0, 0.0, false), new HoloContactMap.Contact(0.0, -300.0, true)), RADIUS, COLOURS);
+        assertEquals(1, at(image, 0.0, 0.0));
+        assertEquals(2, at(image, 300.0, 0.0));
+        assertEquals(3, at(image, 0.0, -300.0));
+        assertEquals(4, at(image, -300.0, 300.0));
+        assertEquals(0, at(image, 600.0, 600.0));
+    }
+
+    @Test
+    void aVesselHoldingOthersIsNeverHiddenUnderAPlainOne() {
+        byte[] image = HoloContactMap.draw(new HoloContactMap.Sensor(0.0, 0.0, 500.0, true),
+                List.of(new HoloContactMap.Contact(200.0, 200.0, true), new HoloContactMap.Contact(201.0, 200.0, false)), RADIUS, COLOURS);
+        assertEquals(3, at(image, 200.0, 200.0));
+    }
+
+    @Test
+    void anUnpoweredSensorsReachIsDarkAndShowsNoVessel() {
+        byte[] image = HoloContactMap.draw(new HoloContactMap.Sensor(0.0, 0.0, 500.0, false), List.of(new HoloContactMap.Contact(300.0, 0.0, false)), RADIUS, COLOURS);
+        assertEquals(5, at(image, 300.0, 0.0));
+        assertEquals(5, at(image, -300.0, 300.0));
+        assertEquals(1, at(image, 0.0, 0.0));
+    }
+
+    @Test
+    void withNoSensorOnlyTheProjectorIsMarked() {
+        byte[] image = HoloContactMap.draw(null, List.of(new HoloContactMap.Contact(300.0, 0.0, false)), RADIUS, COLOURS);
+        assertEquals(1, at(image, 0.0, 0.0));
+        assertEquals(0, at(image, 300.0, 0.0));
+        assertEquals(0, at(image, -300.0, 300.0));
+    }
+
+    @Test
+    void theReachIsCentredOnTheSensorNotTheProjector() {
+        byte[] image = HoloContactMap.draw(new HoloContactMap.Sensor(-200.0, 0.0, 300.0, true), List.of(), RADIUS, COLOURS);
+        assertEquals(4, at(image, -450.0, 0.0));
+        assertEquals(0, at(image, 250.0, 0.0));
+    }
+}

@@ -43,6 +43,14 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     public static final HoloNetworkMap.Colours NETWORK_COLOURS = new HoloNetworkMap.Colours(
             MapColor.SNOW.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.DIAMOND.getPackedId(MapColor.Brightness.HIGH) & 0xFF,
             MapColor.STONE.getPackedId(MapColor.Brightness.NORMAL) & 0xFF, MapColor.COLOR_BLUE.getPackedId(MapColor.Brightness.LOW) & 0xFF);
+    /**
+     * How a contact map draws: the projector, a vessel (gold, as the client marks a ship on a map off a ship), a vessel holding others at its
+     * clamps, the sensor's reach, and that reach when the sensor had no energy for the picture.
+     */
+    public static final HoloContactMap.Colours CONTACT_COLOURS = new HoloContactMap.Colours(
+            MapColor.SNOW.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.GOLD.getPackedId(MapColor.Brightness.HIGH) & 0xFF,
+            MapColor.EMERALD.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.COLOR_BLUE.getPackedId(MapColor.Brightness.LOW) & 0xFF,
+            MapColor.COLOR_GRAY.getPackedId(MapColor.Brightness.LOW) & 0xFF);
 
     private HoloDisplay display = HoloDisplay.EMPTY;
     @Nullable
@@ -55,8 +63,8 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     private byte[] mapImage = new byte[0];
     private int mapRadius;
     /**
-     * The block its readout reads, as an offset from the projector (so it holds on a ship and wherever the pair is moved), or
-     * null for the nearest of the kind. Saved, and sent for the goggles' line.
+     * The block its readout (or contact map) reads, as an offset from the projector (so it holds on a ship and wherever the pair is moved),
+     * or null for the nearest of the kind. Saved, and sent for the goggles' line.
      */
     @Nullable
     private Vec3i pin;
@@ -237,6 +245,12 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         refresh();
     }
 
+    /** Shows a map of what the pinned (or else the nearest) Vessel Sensor sees and draws its first picture at once, for a scan's energy. */
+    public void setContactMap() {
+        apply(display.withContactMap());
+        refresh();
+    }
+
     /** Shows a map of the blocks around the projector and draws its first picture at once. */
     public void setMap() {
         apply(display.withMap());
@@ -258,18 +272,69 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         if (level == null || level.isClientSide()) {
             return;
         }
-        boolean network = display.showsNetwork();
-        List<HoloNetworkMap.Node> relays = network ? relays() : List.of();
-        Vec3 here = network ? worldSpot() : Vec3.ZERO;
-        int radius = network ? HoloNetworkMap.radius(relays, here.x, here.z) : Config.HOLO_MAP_RADIUS.get();
-        byte[] image = network ? HoloNetworkMap.draw(relays, here.x, here.z, radius, com.voidreclaimer.link.Signal.relayRange(level.getServer()), NETWORK_COLOURS)
-                : HoloMapImage.compose((x, y) -> mapPixel(level, worldPosition.getX() + HoloMapImage.offset(x, radius), worldPosition.getZ() + HoloMapImage.offset(y, radius)));
-        if (radius != mapRadius || !Arrays.equals(image, mapImage)) {
-            mapImage = image;
-            mapRadius = radius;
+        MapPicture picture = display.showsNetwork() ? networkPicture() : display.showsContacts() ? contactPicture() : blockPicture();
+        if (picture.radius() != mapRadius || !Arrays.equals(picture.image(), mapImage)) {
+            mapImage = picture.image();
+            mapRadius = picture.radius();
             syncs++;
             ((ServerLevel) level).sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** A map's picture and how far it reaches. */
+    private record MapPicture(int radius, byte[] image) {}
+
+    /** The top blocks round the projector. */
+    private MapPicture blockPicture() {
+        int radius = Config.HOLO_MAP_RADIUS.get();
+        return new MapPicture(radius,
+                HoloMapImage.compose((x, y) -> mapPixel(level, worldPosition.getX() + HoloMapImage.offset(x, radius), worldPosition.getZ() + HoloMapImage.offset(y, radius))));
+    }
+
+    /** The level's relays, zoomed out to them all. */
+    private MapPicture networkPicture() {
+        List<HoloNetworkMap.Node> relays = relays();
+        Vec3 here = worldSpot();
+        int radius = HoloNetworkMap.radius(relays, here.x, here.z);
+        return new MapPicture(radius, HoloNetworkMap.draw(relays, here.x, here.z, radius, com.voidreclaimer.link.Signal.relayRange(level.getServer()), NETWORK_COLOURS));
+    }
+
+    /**
+     * What the Vessel Sensor sees, for one scan's energy a picture: its reach and the vessels in it, or the reach dark when it cannot pay; with
+     * no sensor, the projector's mark alone. Offsets are from the projector in its own level's axes, so on a ship they are in the ship's axes
+     * and the picture, which turns with the ship, points where each vessel really is.
+     */
+    private MapPicture contactPicture() {
+        ServerLevel server = (ServerLevel) level;
+        double range = Config.VESSEL_SENSOR_RANGE.get();
+        com.voidreclaimer.station.VesselSensorBlockEntity sensor = contactSensor();
+        Vec3 from = sensor == null ? null : com.voidreclaimer.ship.Ships.worldCentre(server, sensor.getBlockPos());
+        if (from == null) {
+            int radius = HoloContactMap.radius(null, range);
+            return new MapPicture(radius, HoloContactMap.draw(null, List.of(), radius, CONTACT_COLOURS));
+        }
+        Vec3 middle = Vec3.atCenterOf(worldPosition);
+        Vec3 offset = Vec3.atCenterOf(sensor.getBlockPos()).subtract(middle);
+        HoloContactMap.Sensor seen = new HoloContactMap.Sensor(offset.x, offset.z, range, sensor.spendScan());
+        var ship = com.voidreclaimer.ship.Ships.shipAt(server, worldPosition);
+        List<HoloContactMap.Contact> contacts = !seen.powered() ? List.of()
+                : com.voidreclaimer.station.VesselContacts.inReach(server, sensor.getBlockPos(), from).stream().map(contact -> {
+                    Vec3 at = ship == null ? contact.at() : ship.logicalPose().transformPositionInverse(contact.at());
+                    return new HoloContactMap.Contact(at.x - middle.x, at.z - middle.z, !contact.docked().isEmpty());
+                }).toList();
+        int radius = HoloContactMap.radius(seen, range);
+        return new MapPicture(radius, HoloContactMap.draw(seen, contacts, radius, CONTACT_COLOURS));
+    }
+
+    /** The Vessel Sensor a contact map reads: the pinned block if it is one (nothing if not, as a readout), else the nearest in reach. */
+    @Nullable
+    private com.voidreclaimer.station.VesselSensorBlockEntity contactSensor() {
+        if (pin == null) {
+            return ReadoutKinds.nearest(level, worldPosition, com.voidreclaimer.station.VesselSensorBlockEntity.class);
+        }
+        BlockPos at = pinned();
+        LevelChunk chunk = at == null ? null : level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
+        return chunk != null && chunk.getBlockEntities().get(at) instanceof com.voidreclaimer.station.VesselSensorBlockEntity sensor ? sensor : null;
     }
 
     private List<HoloNetworkMap.Node> relays() {

@@ -128,8 +128,9 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `source <source>` | Shows a data source |
 | `billboard <on>` | Turns to face the viewer, or not |
 | `model <id>`, `body`, `ship`, `map`, `network`, `globe <globe>` | What it shows |
+| `contacts` | A map of what the pinned (or else the nearest) Vessel Sensor sees: its reach and the vessels in it, gold, or green for one holding others at its clamps; one scan's energy a picture, the reach dark without it. As the CC `setContactMap` |
 | `mode <id> [setting]` | Shows any mode of `void_reclaimer:holo_mode` by id, an addon's too, with its setting; an id nothing registered is kept and does nothing, as a gone addon's mode would |
-| `pin <dx> <dy> <dz>`, `unpin` | Pins its readout to the block at that offset from it, as the CC `pin` does (refused for itself or past `holo.sourceRange`), or back to the nearest |
+| `pin <dx> <dy> <dz>`, `unpin` | Pins its readout (or contact map) to the block at that offset from it, as the CC `pin` does (refused for itself or past `holo.sourceRange`), or back to the nearest |
 | `clear` | Clears it |
 
 ### Readouts

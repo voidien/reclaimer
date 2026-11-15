@@ -508,6 +508,7 @@
   "goggles.void_reclaimer.helm.vessel": "Vessel: %s",
   "goggles.void_reclaimer.helm.vessel_unnamed": "Vessel: unnamed",
   "goggles.void_reclaimer.holo.body": "Showing: the viewer's own body",
+  "goggles.void_reclaimer.holo.contacts": "Showing: the vessels a Vessel Sensor sees",
   "goggles.void_reclaimer.holo.empty": "Empty: a program or a Display Link writes to it",
   "goggles.void_reclaimer.holo.globe": "Showing: the globe %s",
   "goggles.void_reclaimer.holo.globe_dyson": "Showing: the Dyson Sphere globe",

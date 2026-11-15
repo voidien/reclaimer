@@ -68,8 +68,8 @@ public final class HoloNetworkMap {
         return false;
     }
 
-    /** A small cross at the place, so that one relay on a 64 pixel map can be seen. What falls off the map is left out. */
-    private static void mark(byte[] image, double east, double south, int radius, int colour) {
+    /** A small cross at the place, so that one relay (or vessel) on a 64 pixel map can be seen. What falls off the map is left out. */
+    static void mark(byte[] image, double east, double south, int radius, int colour) {
         int x = HoloMapImage.pixel(east, radius);
         int y = HoloMapImage.pixel(south, radius);
         if (x >= 0 && y >= 0) {

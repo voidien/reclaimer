@@ -46,7 +46,10 @@ public final class HoloGoggles {
         } else if (mode.equals(HoloDisplay.Mode.SHIP)) {
             MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.ship");
         } else if (mode.equals(HoloDisplay.Mode.MAP)) {
-            MachineGoggles.say(lines, ChatFormatting.AQUA, display.showsNetwork() ? "holo.network" : "holo.map");
+            MachineGoggles.say(lines, ChatFormatting.AQUA, display.showsNetwork() ? "holo.network" : display.showsContacts() ? "holo.contacts" : "holo.map");
+            if (display.showsContacts() && pin != null) {
+                MachineGoggles.say(lines, ChatFormatting.GRAY, "holo.pinned", pin.getX(), pin.getY(), pin.getZ());
+            }
         } else {
             MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.mode", modeName(mode));
         }
