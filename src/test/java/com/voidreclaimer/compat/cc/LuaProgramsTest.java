@@ -1582,4 +1582,131 @@ class LuaProgramsTest {
                 "ERR: the-count: the bag is full and nothing takes from it: put a chest under the turtle"), result.out(),
                 "what is already in the bag is not counted again, and a bag that cannot take the rest of the siphon's output ends the count");
     }
+
+    private static final String FURNACES_FILE = FOUND + "ship/2/furnaces.lua";
+
+    /** Two siphons, an Electrolyzer and a Spinner, found in that order; a test changes what the machines read, or breaks one, between two looks. */
+    private static final String FURNACES = """
+            __machines = {
+              { kind = "void_reclaimer:cloud_siphon", name = "void_reclaimer:cloud_siphon_0", speed = 64, density = 0.62,
+                items = { { name = "void_reclaimer:metallic_grains", count = 10 }, { name = "void_reclaimer:raw_ice_shards", count = 4 } } },
+              { kind = "void_reclaimer:cloud_siphon", name = "void_reclaimer:cloud_siphon_1", speed = 32, density = 0.5, items = {} },
+              { kind = "void_reclaimer:electrolyzer", name = "void_reclaimer:electrolyzer_0", speed = 128, progress = 0.42 },
+              { kind = "void_reclaimer:spinner", name = "void_reclaimer:spinner_0", speed = 0, progress = 0 },
+            }
+            __board = { setLines = function(lines) __out[#__out + 1] = "board: " .. table.concat(lines, " | ") end }
+            peripheral.getName = function(device) return device.__name end
+            peripheral.find = function(kind)
+              if kind == "void_reclaimer:holo_projector" then return __board end
+              local list = {}
+              for _, m in ipairs(__machines) do
+                if m.kind == kind then
+                  list[#list + 1] = {
+                    __name = m.name,
+                    getSpeed = function()
+                      if m.broken then error("The peripheral has been detached", 0) end
+                      return m.speed
+                    end,
+                    getDensity = function() return m.density end,
+                    getItems = function() return m.items end,
+                    getProgress = function() return m.progress end,
+                  }
+                end
+              end
+              return unpack(list)
+            end
+            __steps = {}
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              step()
+            end
+            """;
+
+    private static LuaRun.Result furnaces(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + FURNACES + setup, "furnaces.lua", Files.readString(ROOT.resolve(FURNACES_FILE)), args);
+    }
+
+    private static final String SIPHON_1 = "Siphon 1  64 rpm, density 0.62, 14 waiting";
+    private static final String SIPHON_2 = "Siphon 2  32 rpm, density 0.50, 0 waiting";
+
+    @Test
+    void furnacesWritesTheBoardAndSaysOnceWhenAMachineStopsStartsAgainJoinsOrGoes() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = {
+                  function() end,
+                  function() __machines[2].speed = 0 end,
+                  function() __machines[2].speed = -32 end,
+                  function() __machines[4].speed = 64; __machines[4].progress = 0.17 end,
+                  function() table.remove(__machines, 3) end,
+                  function()
+                    table.insert(__machines, 3, { kind = "void_reclaimer:cloud_siphon", name = "void_reclaimer:cloud_siphon_2", speed = 16, density = 0.3, items = { { count = 2 } } })
+                  end,
+                }
+                """);
+        assertTrue(ctrlT(result), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+        assertEquals(List.of(
+                "The Furnaces: 4 machines, 3 turning. Writing the board every 5 seconds. Hold Ctrl+T to stop.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "sleep 5",
+                "Siphon 2 has stopped.",
+                "board: THE FURNACES | 2 of 4 turning | " + SIPHON_1 + " | Siphon 2  still | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "Siphon 2 is turning again.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "Spinner 1 is turning again.",
+                "board: THE FURNACES | 4 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  17%, 64 rpm",
+                "sleep 5",
+                "Electrolyzer 1 is gone.",
+                "board: THE FURNACES | 3 of 3 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Spinner 1  17%, 64 rpm",
+                "sleep 5",
+                "Siphon 3 is on the network, turning.",
+                "board: THE FURNACES | 4 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Siphon 3  16 rpm, density 0.30, 2 waiting | Spinner 1  17%, 64 rpm",
+                "sleep 5"), result.out(), "a look that changes nothing writes nothing, a shaft turning the other way is turning, and a new machine takes the next number");
+    }
+
+    @Test
+    void furnacesLeavesOutAMachineThatGoesWhileItIsBeingReadAndSaysItIsGone() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = { function() __machines[1].broken = true end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                "The Furnaces: 4 machines, 3 turning. Writing the board every 5 seconds. Hold Ctrl+T to stop.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "Siphon 1 is gone.",
+                "board: THE FURNACES | 2 of 3 turning | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5"), result.out());
+    }
+
+    @Test
+    void furnacesSaysSoOnTheBoardWhenEveryMachineIsGone() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = { function() __machines = {} end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of("Siphon 1 is gone.", "Siphon 2 is gone.", "Electrolyzer 1 is gone.", "Spinner 1 is gone.", "board: THE FURNACES | Nothing here to count.", "sleep 5"),
+                result.out().subList(3, 9));
+    }
+
+    @Test
+    void furnacesNeedsAProjectorAndAtLeastOneMachineToStart() throws IOException {
+        assertEquals(List.of("ERR: furnaces: no Holo Projector on this network"), furnaces("__board = nil").out());
+        assertEquals(List.of("ERR: furnaces: no Cloud Siphon, Electrolyzer or Spinner on this network"), furnaces("__machines = {}").out());
+    }
+
+    @Test
+    void furnacesLooksEveryFiveSecondsOrTheNumberOfSecondsItIsGiven() throws IOException {
+        assertEquals("sleep 5", furnaces("").out().get(2));
+        LuaRun.Result thirty = furnaces("", "30");
+        assertEquals("sleep 30", thirty.out().get(2));
+        assertTrue(thirty.out().get(0).contains("every 30 seconds"), thirty.out().get(0));
+        LuaRun.Result nonsense = furnaces("", "0");
+        assertEquals("sleep 1", nonsense.out().get(2), "a nonsense interval is held to a second");
+        assertTrue(nonsense.out().get(0).contains("every 1 second."), nonsense.out().get(0));
+    }
 }
