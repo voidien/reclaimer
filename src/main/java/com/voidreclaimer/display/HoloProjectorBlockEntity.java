@@ -45,12 +45,17 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
             MapColor.STONE.getPackedId(MapColor.Brightness.NORMAL) & 0xFF, MapColor.COLOR_BLUE.getPackedId(MapColor.Brightness.LOW) & 0xFF);
     /**
      * How a contact map draws: the projector, a vessel (gold, as the client marks a ship on a map off a ship), a vessel holding others at its
-     * clamps, the sensor's reach, and that reach when the sensor had no energy for the picture.
+     * clamps, the sensor's reach, and that reach when the sensor had no energy for the picture. A vessel's mark is a map colour's brightest
+     * shade above the projector, its middle one level with it and its darker one below, as a vanilla map shades higher land brighter.
      */
     public static final HoloContactMap.Colours CONTACT_COLOURS = new HoloContactMap.Colours(
-            MapColor.SNOW.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.GOLD.getPackedId(MapColor.Brightness.HIGH) & 0xFF,
-            MapColor.EMERALD.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.COLOR_BLUE.getPackedId(MapColor.Brightness.LOW) & 0xFF,
-            MapColor.COLOR_GRAY.getPackedId(MapColor.Brightness.LOW) & 0xFF);
+            MapColor.SNOW.getPackedId(MapColor.Brightness.HIGH) & 0xFF, shades(MapColor.GOLD), shades(MapColor.EMERALD),
+            MapColor.COLOR_BLUE.getPackedId(MapColor.Brightness.LOW) & 0xFF, MapColor.COLOR_GRAY.getPackedId(MapColor.Brightness.LOW) & 0xFF);
+
+    private static HoloContactMap.Shades shades(MapColor colour) {
+        return new HoloContactMap.Shades(colour.getPackedId(MapColor.Brightness.HIGH) & 0xFF, colour.getPackedId(MapColor.Brightness.NORMAL) & 0xFF,
+                colour.getPackedId(MapColor.Brightness.LOW) & 0xFF);
+    }
 
     private HoloDisplay display = HoloDisplay.EMPTY;
     @Nullable
@@ -323,7 +328,7 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         List<HoloContactMap.Contact> contacts = !seen.powered() ? List.of()
                 : com.voidreclaimer.station.VesselContacts.inReach(server, sensor.getBlockPos(), from).stream().map(contact -> {
                     Vec3 at = ship == null ? contact.at() : ship.logicalPose().transformPositionInverse(contact.at());
-                    return new HoloContactMap.Contact(at.x - middle.x, at.z - middle.z, !contact.docked().isEmpty());
+                    return new HoloContactMap.Contact(at.x - middle.x, at.z - middle.z, at.y - middle.y, !contact.docked().isEmpty());
                 }).toList();
         int radius = HoloContactMap.radius(seen, range);
         return new MapPicture(radius, HoloContactMap.draw(seen, contacts, radius, CONTACT_COLOURS));
