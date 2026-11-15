@@ -14,6 +14,7 @@ tools/client-test/quick.sh window       # your own game in a real window: a meth
 tools/client-test/quick.sh swap         # compile and replace the changed classes in the running game
 tools/client-test/quick.sh reload       # copy changed assets and lang in and reload them; GeckoLib models included
 tools/client-test/quick.sh shot NAME    # build/client-shots/NAME.png
+tools/client-test/quick.sh crop NAME 400x200+880+520   # just the part you check (NAME-crop.png): read that, not the whole shot (~1,200 tokens each read)
 tools/client-test/quick.sh cmd "/gamemode survival"
 tools/client-test/quick.sh photo NAME   # four views joined into build/client-shots/NAME.png, with the facts
 tools/client-test/quick.sh compare A B  # what changed between two shots: pixels, where, and a marked picture

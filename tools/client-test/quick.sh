@@ -10,6 +10,7 @@
 #   tools/client-test/quick.sh photo NAME [d]  four views (see PhotoScript) joined into build/client-shots/NAME.png, facts printed
 #   tools/client-test/quick.sh ponder ITEM [s] [n]  play an item's Ponder scene, a shot every s seconds (3), n of them (12), on one sheet
 #   tools/client-test/quick.sh compare A B     how two shots differ: changed pixels, where, and a picture marking them (build/client-shots/compare.png)
+#   tools/client-test/quick.sh crop NAME WxH+X+Y [OUT]  a part of a shot, to read at a fraction of the whole one's cost (build/client-shots/OUT.png, NAME-crop by default)
 #   tools/client-test/quick.sh gui             with a screen open: print its buttons, click regions and overlaps (F6 outlines them on screen)
 #   tools/client-test/quick.sh test NAME       run a GameTest in the live client and print its result, to watch it: the method name, any case
 #   tools/client-test/quick.sh gclick X Y      left click at GUI coordinates (the window is 1280x720 at GUI scale 3)
@@ -189,6 +190,12 @@ reload)
 shot)
     mkdir -p "$SHOTS"
     import -window root "$SHOTS/$2.png" && echo "$ROOT/$SHOTS/$2.png"
+    ;;
+crop)
+    # A whole 1280x720 shot costs about 1,200 tokens to read, and stays in the conversation; the HUD corner being checked is a tenth of that.
+    [[ -f "$SHOTS/$2.png" && "${3:-}" =~ ^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$ ]] || { echo "usage: quick.sh crop NAME WxH+X+Y [OUT]  (a shot in $SHOTS)"; exit 2; }
+    # ImageMagick 7 warns on every `convert`: `magick` where it is installed.
+    $(command -v magick || echo convert) "$SHOTS/$2.png" -crop "$3" +repage "$SHOTS/${4:-$2-crop}.png" && echo "$ROOT/$SHOTS/${4:-$2-crop}.png"
     ;;
 cmd)
     mark=$(stat -c %s "$LOG")
