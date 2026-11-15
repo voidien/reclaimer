@@ -462,6 +462,101 @@ public final class RestartGameTests {
         stillAWreck(helper, KILLED_SPOT, KILLED_PLAYER);
     }
 
+    private static final BlockPos FRESH_SCRAP_SPOT = new BlockPos(82_800, 80, 0);
+    private static final UUID FRESH_SCRAP_PLAYER = UUID.nameUUIDFromBytes("vr_fresh_scrap_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** The parts a shell built as a starter body carries, every one issued: what its wreck has to give back. */
+    private static int starterParts() {
+        com.voidreclaimer.body.BodyData starter = Bodies.starter();
+        return starter.sections().size() + starter.modules().size();
+    }
+
+    private static int issuedIn(ServerPlayer player, BodyHost wreck) {
+        int issued = 0;
+        for (int i = 0; i < wreck.items().size(); i++) {
+            var stack = net.minecraft.world.item.ItemStack.parseOptional(player.registryAccess(), wreck.items().getCompound(i));
+            issued += com.voidreclaimer.body.IssuedParts.issued(stack) ? 1 : 0;
+        }
+        return issued;
+    }
+
+    /**
+     * A shell scrapped while its wake's copy is still in the outbox, before any save has seen it there: its chunk never held it, so after a
+     * crash the outbox alone brings it back. The scrap puts the wreck in the outbox, marked as made, so it comes back as the wreck it was,
+     * with the parts its starter body was issued; the wake's own copy would come back made a wreck again as a main body's is, and leave
+     * them out ({@code Outboxes.rebuild}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellScrappedBeforeAnySaveKeepsItsIssuedPartsAfterACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, FRESH_SCRAP_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, FRESH_SCRAP_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, FRESH_SCRAP_SPOT.getX() + 0.5, FRESH_SCRAP_SPOT.getY(), FRESH_SCRAP_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.hasChangedDimension();
+            player.getInventory().clearContent();
+            BodyHost linked = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.starter(), player.getUUID());
+            helper.assertTrue(Links.link(player, linked) == Links.Result.LINKED, "no link");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            LinkState woken = Links.state(player);
+            helper.assertTrue(woken.outboxes().size() == 1 && !woken.outboxes().get(0).made(), "the wake left no unmade copy in the outbox: " + woken.outboxes());
+            UUID id = woken.outboxes().get(0).shell();
+            helper.assertTrue(space.getEntity(id) instanceof BodyHost, "the woken shell is not in the world");
+            BodyHost shell = (BodyHost) space.getEntity(id);
+            player.setShiftKeyDown(true);
+            shell.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(shell.role() == HostRole.WRECK, "it did not become a wreck");
+            int issued = issuedIn(player, shell);
+            helper.assertTrue(issued == starterParts(), "the scrapped shell's wreck holds " + issued + " issued parts, not its starter body's " + starterParts());
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellScrappedBeforeAnySaveKeepsItsIssuedPartsAfterACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer[] owner = new ServerPlayer[1];
+        UUID[] wreckId = new UUID[1];
+        String[] outbox = new String[1];
+        force(space, FRESH_SCRAP_SPOT, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.areEntitiesLoaded(chunk(FRESH_SCRAP_SPOT)), "the shell's chunk did not load"))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    var copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(FRESH_SCRAP_SPOT).inflate(48.0));
+                    helper.assertTrue(copies.isEmpty(), "the chunk held " + copies.size() + " copies before the owner came, so the outbox had nothing to bring back");
+                    ServerPlayer player = TestPlayers.joinAs(helper, FRESH_SCRAP_PLAYER);
+                    owner[0] = player;
+                    LinkState state = Links.state(player);
+                    var wrecks = state.shells().stream().filter(LinkState.KnownShell::wrecked).toList();
+                    helper.assertTrue(state.shells().size() == 1 && wrecks.size() == 1, "the list does not hold one wreck: " + state.shells());
+                    wreckId[0] = wrecks.get(0).shell();
+                    outbox[0] = state.outbox(wreckId[0]).map(copy -> "link number " + copy.epoch() + (copy.made() ? ", made" : ", not made")).orElse("none");
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    ServerPlayer player = owner[0];
+                    var copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(FRESH_SCRAP_SPOT).inflate(48.0));
+                    helper.assertTrue(copies.size() == 1, copies.size() + " copies after the owner came");
+                    helper.assertTrue(space.getEntity(wreckId[0]) instanceof BodyHost, "the wreck is lost");
+                    BodyHost wreck = (BodyHost) space.getEntity(wreckId[0]);
+                    String role = String.valueOf(wreck.role());
+                    int issued = issuedIn(player, wreck);
+                    boolean stillWreck = Links.state(player).known(wreckId[0]).filter(LinkState.KnownShell::wrecked).isPresent();
+                    wreck.discard();
+                    force(space, FRESH_SCRAP_SPOT, false);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(role.equals(String.valueOf(HostRole.WRECK)), "the list says wreck and it came back as a " + role);
+                    helper.assertTrue(issued == starterParts(), "the wreck came back from the outbox (" + outbox[0] + ") with " + issued
+                            + " issued parts, not the " + starterParts() + " its starter body was given");
+                    helper.assertTrue(stillWreck, "the list stopped saying wreck");
+                })
+                .thenSucceed();
+    }
+
     private static final BlockPos GONE_SPOT = new BlockPos(80_200, 80, 0);
     private static final UUID GONE_PLAYER = UUID.nameUUIDFromBytes("vr_gone_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
