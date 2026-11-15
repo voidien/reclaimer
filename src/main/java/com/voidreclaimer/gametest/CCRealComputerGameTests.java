@@ -371,8 +371,13 @@ public final class CCRealComputerGameTests {
      * {@code orbit-keeper 1}, which looks every second and is stopped after four. What the real Helm reads, the real computer's Lua gets through
      * CC's own conversion, and the keeper says it: the black hole's kind, a closest pass of nothing, a farthest pass where the vessel is,
      * and the warning that the closest pass is inside the edge.
+     *
+     * <p>It has a batch of its own (2026-11-15): a computer's program runs in real time, but a test's timeout counts game ticks, and the GameTest
+     * server ticks as fast as it can (800 ticks in three seconds). Beside the dock test's computer, which keeps CC's computer thread busy for
+     * longer, this one did not finish its four seconds before its 800 ticks were gone, three runs in three when the real-computer tests were run
+     * alone (the full suite, whose other tests slow the ticks, passed); alone it takes 150 ticks.
      */
-    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_computer")
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_orbit")
     public static void aRealComputerRunsTheOrbitKeeperAboardAVesselRoundAFoundBlackHole(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlackHoles.Hole hole = null;
