@@ -90,7 +90,7 @@ public final class CCRealComputerGameTests {
 
     private CCRealComputerGameTests() {}
 
-    private static String read(WritableMount mount, String name) throws IOException {
+    static String read(WritableMount mount, String name) throws IOException {
         try (SeekableByteChannel channel = mount.openForRead(name)) {
             ByteBuffer into = ByteBuffer.allocate((int) channel.size());
             while (into.hasRemaining() && channel.read(into) >= 0) {
@@ -103,6 +103,14 @@ public final class CCRealComputerGameTests {
     static void write(WritableMount folder, String name, String text) throws IOException {
         try (SeekableByteChannel out = folder.openFile(name, Set.of(StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))) {
             out.write(ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)));
+        }
+    }
+
+    /** Copies the found script at {@code script} (a path under {@code found_scripts/} of ours) from the data packs into {@code folder}, under its own name. */
+    static void copyFoundScript(ServerLevel level, WritableMount folder, String script) throws IOException {
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(VoidReclaimer.MOD_ID, "found_scripts/" + script);
+        try (var in = level.getServer().getResourceManager().getResourceOrThrow(file).open()) {
+            write(folder, script.substring(script.lastIndexOf('/') + 1), new String(in.readAllBytes(), StandardCharsets.UTF_8));
         }
     }
 
@@ -123,10 +131,7 @@ public final class CCRealComputerGameTests {
         }
         write(folder, "startup.lua", startup(command, seconds));
         for (String script : foundScripts) {
-            ResourceLocation file = ResourceLocation.fromNamespaceAndPath(VoidReclaimer.MOD_ID, "found_scripts/" + script);
-            try (var in = level.getServer().getResourceManager().getResourceOrThrow(file).open()) {
-                write(folder, script.substring(script.lastIndexOf('/') + 1), new String(in.readAllBytes(), StandardCharsets.UTF_8));
-            }
+            copyFoundScript(level, folder, script);
         }
         Block computer = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "computer_normal"));
         helper.assertTrue(computer != Blocks.AIR, "CC's Computer block is not registered");
