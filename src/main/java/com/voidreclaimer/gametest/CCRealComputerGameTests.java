@@ -4,7 +4,9 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.compat.cc.ListeningComputers;
+import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.hull.HullDoors;
+import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -30,6 +32,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -62,6 +66,7 @@ public final class CCRealComputerGameTests {
     private static final int DOCK_COMPUTER = 5_226_004;
     private static final int ORBIT_KEEPER_COMPUTER = 5_226_005;
     private static final int SHELTER_COMPUTER = 5_226_006;
+    private static final int FURNACES_COMPUTER = 5_226_007;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -73,6 +78,45 @@ public final class CCRealComputerGameTests {
         String run = seconds > 0
                 ? "parallel.waitForAny(function() shell.run(\"%s\") end, function() sleep(%d) end)".formatted(command, seconds)
                 : "shell.run(\"%s\")".formatted(command);
+        return wrapped(run);
+    }
+
+    /**
+     * The same, for a program that never ends on its own, stopped once the Lua condition {@code until} holds: asked each tick, whenever the
+     * program yields. A stop after so many seconds counts game ticks (CC's timers do), which the GameTest server runs as fast as it can,
+     * while the program runs on CC's own thread in real time: under load the ticks were gone before the program had done what the test
+     * reads (2026-11-15). A stop on what the program has done waits for it, and the test's own timeout is the bound. The condition may call
+     * {@code lines(path)}, how many lines a file holds (0 for none).
+     */
+    static String startupUntil(String command, String until) {
+        return wrapped("""
+                local function lines(path)
+                  if not fs.exists(path) then return 0 end
+                  local file, count = fs.open(path, "r"), 0
+                  while file.readLine() do count = count + 1 end
+                  file.close()
+                  return count
+                end
+                parallel.waitForAny(function() shell.run("%s") end, function() repeat sleep(0.05) until %s end)""".formatted(command, until));
+    }
+
+    /** How long each tick holds the server thread while a test waits on a real computer: see {@link #pace}. */
+    private static final long PACE_MILLIS = 3;
+
+    /**
+     * Gives a real computer real time while a test waits on it: called once a tick from the test's wait, it holds the server thread
+     * {@link #PACE_MILLIS}. The GameTest server ticks unthrottled (601 ticks in 418 ms beside a busy machine), and each call a turtle
+     * makes waits for a tick and then for CC's thread, so a test's timeout in ticks can pass in less real time than the program needs.
+     */
+    static void pace() {
+        try {
+            Thread.sleep(PACE_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static String wrapped(String run) {
         return """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
                 local previous = term.redirect(window)
@@ -501,6 +545,58 @@ public final class CCRealComputerGameTests {
                         }
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * The found script {@code furnaces} (the ship kind's second log, "The Furnaces"), run as shipped by a real computer with a real Cloud Siphon,
+     * Electrolyzer and Spinner and a real Holo Projector beside it. Only the siphon's shaft is given a speed (a lone block has no network to turn
+     * it) and its output is filled by hand: what the program asks of the three real peripherals ({@code getSpeed}, {@code getDensity},
+     * {@code getItems}, {@code getProgress}) comes back through CC's own calls, and the board it writes is read from the real projector. It looks
+     * every second, and the computer stops it after four.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_furnaces")
+    public static void aRealComputerRunsFurnacesBesideRealMachinesAndWritesTheBoardOnARealProjector(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(525_208, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos siphonAt = computerAt.east();
+            BlockPos electrolyzerAt = computerAt.west();
+            BlockPos spinnerAt = computerAt.north();
+            BlockPos projectorAt = computerAt.south();
+            level.setBlock(siphonAt, ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
+            level.setBlock(electrolyzerAt, ModBlocks.ELECTROLYZER.get().defaultBlockState(), 3);
+            level.setBlock(spinnerAt, ModBlocks.SPINNER.get().defaultBlockState(), 3);
+            HoloProjectorBlockEntity projector = HoloGameTests.place(level, projectorAt);
+            helper.assertTrue(level.getBlockEntity(siphonAt) instanceof CloudSiphonBlockEntity, "the siphon has no block entity");
+            CloudSiphonBlockEntity siphon = (CloudSiphonBlockEntity) level.getBlockEntity(siphonAt);
+            siphon.tick(); // Create attaches a block to the kinetic network on its first tick, which resets its speed
+            siphon.setSpeed(64f);
+            siphon.inventory().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 12));
+            siphon.inventory().setStackInSlot(2, new ItemStack(Items.ICE, 3));
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, level, computerAt, FURNACES_COMPUTER, "furnaces 1", 4, "void_reclaimer/ship/2/furnaces.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                siphon.setSpeed(64f); // a block with no source may lose its speed, so it is given again each tick
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("The Furnaces: 3 machines, 1 turning. Writing the board every 1 second. Hold Ctrl+T to stop.")),
+                        "furnaces printed " + lines + ": no change should have been said once, and the first line says what it found");
+                List<String> board = projector.display().texts();
+                helper.assertTrue(board.size() == 5, "the board is not the heading, the count and three machines: " + board);
+                helper.assertTrue(board.get(0).equals("THE FURNACES") && board.get(1).equals("1 of 3 turning"), "the board's heading and count: " + board);
+                // A siphon inside a cloud makes more in the seconds the test runs, so the 15 put there are the least it holds.
+                java.util.regex.Matcher siphonLine = java.util.regex.Pattern.compile("Siphon 1  64 rpm, density \\d\\.\\d\\d, (\\d+) waiting").matcher(board.get(2));
+                helper.assertTrue(siphonLine.matches() && Integer.parseInt(siphonLine.group(1)) >= 15, "the siphon's line: " + board.get(2));
+                helper.assertTrue(board.get(3).equals("Electrolyzer 1  still") && board.get(4).equals("Spinner 1  still"), "the other two stand still: " + board);
+                for (BlockPos at : new BlockPos[] {computerAt, siphonAt, electrolyzerAt, spinnerAt, projectorAt}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
         });
     }
 

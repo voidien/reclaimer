@@ -142,6 +142,61 @@ class Due(unittest.TestCase):
         self.assertIn("due now: this merge changes a restart test (RestartGameTests.java)", line)
         self.assertIn("Code merges since: 3.", handoff)
 
+    # A restart pair can live in any GameTest class (seven held them on 2026-11-15): helm-restart-hold's, in AeronauticsGameTests,
+    # once said "not due".
+    SHIP_TESTS = ("class ShipGameTests {\n"
+                  "    public static void aShipFlies(GameTestHelper helper) {\n"
+                  "        int speed = 1;\n"
+                  "    }\n"
+                  "\n"
+                  "    public static void aShipKeepsItsSpeedAfterRestart(GameTestHelper helper) {\n"
+                  "        int speed = 1;\n"
+                  "    }\n"
+                  "}\n")
+
+    def ship_tests(self):
+        self.write(JAVA + "gametest/ShipGameTests.java", self.SHIP_TESTS)
+        self.commit("ship tests")
+        self.git("branch", "-f", "base")
+
+    def test_a_restart_pair_in_another_class_is_due_now(self):
+        self.write(JAVA + "gametest/ShipGameTests.java", "class ShipGameTests {\n"
+                   "    public static void aShipKeepsItsSpeedBeforeRestart(GameTestHelper helper) {\n"
+                   "    }\n"
+                   "}\n")
+        self.commit("restart pair")
+        line, handoff = self.run_tool("--bump")
+        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java)", line)
+        self.assertIn("Code merges since: 3.", handoff)
+
+    def test_a_change_inside_a_restart_tests_body_is_due_now(self):
+        self.ship_tests()
+        self.write(JAVA + "gametest/ShipGameTests.java", self.SHIP_TESTS.replace("        int speed = 1;\n    }\n}", "        int speed = 2;\n    }\n}"))
+        self.commit("restart body")
+        line, _ = self.run_tool()
+        self.assertIn("due now: this merge changes a restart test (ShipGameTests.java)", line)
+
+    def test_a_change_beside_a_restart_test_is_not_due(self):
+        self.ship_tests()
+        self.write(JAVA + "gametest/ShipGameTests.java", self.SHIP_TESTS.replace("        int speed = 1;\n    }\n\n", "        int speed = 2;\n    }\n\n", 1))
+        self.commit("other test")
+        line, _ = self.run_tool()
+        self.assertIn("not due: no game code changed", line)
+
+    def test_a_restart_test_listed_in_the_workflow_is_due_now(self):
+        self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n")
+        self.commit("workflow")
+        self.git("branch", "-f", "base")
+        self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n          - aShipKeepsItsSpeed\n")
+        self.commit("listed")
+        line, _ = self.run_tool()
+        self.assertIn("due now: this merge changes a restart test (build.yml)", line)
+        self.write(".github/workflows/build.yml", "jobs:\n  restart:\n    # Each on its own machine.\n    strategy:\n      matrix:\n        test:\n          - aLinkOutlivesACrash\n          - aShipKeepsItsSpeed\n")
+        self.commit("a comment")
+        self.git("branch", "-f", "base", "HEAD~1")
+        line, _ = self.run_tool()
+        self.assertIn("not due", line)
+
     def test_a_save_word_in_a_gametest_is_not_saved_data(self):
         self.write(JAVA + "gametest/BodyGameTests.java", "class BodyGameTests { CompoundTag tag; }\n")
         self.commit("test")
