@@ -21,7 +21,7 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 
-/** {@code /void_reclaimer holo <pos> line|scale|source|billboard|model|mode|body|globe|ship|map|pin|unpin|clear}: writes to a Holo Projector without a computer, for checks. */
+/** {@code /void_reclaimer holo <pos> line|scale|source|billboard|model|mode|body|globe|ship|map|network|contacts|pin|unpin|clear}: writes to a Holo Projector without a computer, for checks. */
 final class HoloCommand {
     private static final SimpleCommandExceptionType NOT_A_PROJECTOR =
             new SimpleCommandExceptionType(Component.translatable("commands.void_reclaimer.holo.not_a_projector"));
@@ -83,6 +83,10 @@ final class HoloCommand {
                 }))
                 .then(Commands.literal("network").executes(ctx -> {
                     projector(ctx).setNetworkMap();
+                    return Command.SINGLE_SUCCESS;
+                }))
+                .then(Commands.literal("contacts").executes(ctx -> {
+                    projector(ctx).setContactMap();
                     return Command.SINGLE_SUCCESS;
                 }))
                 .then(Commands.literal("pin").then(Commands.argument("dx", IntegerArgumentType.integer())
