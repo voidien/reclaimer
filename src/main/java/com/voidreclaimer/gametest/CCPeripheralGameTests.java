@@ -1674,6 +1674,73 @@ public final class CCPeripheralGameTests {
     }
 
     /**
+     * CC events, PR 2: a computer listening to a Railgun Catcher hears vr_railgun_arrived with {@code false} for a crate sent to it that
+     * is knocked off course on the way ({@code RailgunFlights.knock}, what a storm does), and the Catcher takes nothing. The crate
+     * drifts as a crate from where it was hit.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCatchersComputerHearsOfACrateKnockedOffCourse(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_400, 80, 600);
+        BlockPos far = pos.south(20);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            java.util.function.Supplier<List<com.voidreclaimer.railgun.RailgunFlight>> flights = () -> com.voidreclaimer.railgun.RailgunFlights.of(level).stream()
+                    .filter(flight -> flight.link().catcher().pos().equals(far)).toList();
+            Runnable clear = () -> {
+                for (var flight : flights.get()) {
+                    net.minecraft.world.entity.Entity crate = level.getEntity(flight.id());
+                    if (crate != null) {
+                        crate.discard();
+                    }
+                    com.voidreclaimer.railgun.RailgunFlights.forget(level, flight.id());
+                }
+                for (BlockPos at : List.of(pos, far)) {
+                    if (level.getBlockEntity(at) instanceof net.minecraft.world.Clearable holds) {
+                        holds.clearContent();
+                    }
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    level.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(at).inflate(16))
+                            .forEach(net.minecraft.world.entity.Entity::discard);
+                }
+            };
+            clear.run();
+            var gun = place(level, pos, ModBlocks.CARGO_RAILGUN.get(), com.voidreclaimer.railgun.CargoRailgunBlockEntity.class);
+            var catcher = place(level, far, ModBlocks.RAILGUN_CATCHER.get(), com.voidreclaimer.railgun.RailgunCatcherBlockEntity.class);
+            TestComputer byCatcher = new TestComputer("back");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(Lookup.whole(level, far).call(byCatcher, "listen")[0]), "the Catcher's listen() did not answer true");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            gun.setTarget(new com.voidreclaimer.railgun.SensorLink(net.minecraft.core.GlobalPos.of(level.dimension(), far), net.minecraft.world.phys.Vec3.atCenterOf(far)), null);
+            gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            gun.crate().setItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 40));
+            String answer = gun.fire();
+            helper.assertTrue(answer == null, "the railgun answered " + answer);
+            List<com.voidreclaimer.railgun.RailgunFlight> sent = flights.get();
+            helper.assertTrue(sent.size() == 1, "not one crate on its way to the Catcher: " + sent.size());
+            java.util.UUID id = sent.get(0).id();
+            com.voidreclaimer.railgun.RailgunFlights.knock(level, id);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(!byCatcher.events.isEmpty(), "the Catcher's computer has heard nothing"))
+                    .thenExecute(() -> {
+                        String heard = describe(byCatcher);
+                        boolean drifting = level.getEntity(id) instanceof com.voidreclaimer.railgun.CargoCrate;
+                        int load = catcher.load();
+                        com.voidreclaimer.compat.cc.ListeningComputers.stop(level, far, byCatcher);
+                        clear.run();
+                        Object[] arrived = byCatcher.events.get(0);
+                        helper.assertTrue(byCatcher.events.size() == 1 && arrived.length == 3 && "vr_railgun_arrived".equals(arrived[0])
+                                && "back".equals(arrived[1]) && Boolean.FALSE.equals(arrived[2]), "a crate knocked off course was told as " + heard);
+                        helper.assertTrue(load == 0, "the Catcher holds " + load + " stacks of a crate knocked off course");
+                        helper.assertTrue(drifting, "no crate drifts from where it was hit");
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
      * CC events, PR 3: a computer listening to a Probe Launcher gets vr_probe_fired when it fires, with the target and the payload. A
      * shot an addon refused queues nothing.
      */
