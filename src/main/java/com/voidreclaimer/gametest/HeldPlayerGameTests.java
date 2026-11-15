@@ -985,6 +985,46 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A mob that brakes its own fall lands as slowly as it really came down (the review of 2026-11-11, {@code Hold.sweptDown}): a chicken
+     * flaps, and vanilla takes four tenths off its speed down each tick it is in the air, along the world's up, which is the deck's up
+     * here. Its ten-block fall begun at 10 b/s posts no hard landing, or one far slower than a cow's on the same fall, which posts one.
+     * Without the cap the landing speed would be worked out from the fall's height and air time alone, as for a client's claim, and the
+     * chicken would land as hard as the cow.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_mob_braking_push")
+    public static void aMobThatBrakesItsFallLandsAsSlowlyAsItCame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_800, 230, 9_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                TestEventListeners.SHIP_PUSH_LOG.clear();
+                var chicken = net.minecraft.world.entity.EntityType.CHICKEN.create(space);
+                chicken.addTag(TestEventListeners.LOG_SHIP_PUSH);
+                mobLandsOn(helper, space, deck, chicken, 0.5, () -> {
+                    List<double[]> byChicken = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
+                    TestEventListeners.SHIP_PUSH_LOG.clear();
+                    var cow = net.minecraft.world.entity.EntityType.COW.create(space);
+                    cow.addTag(TestEventListeners.LOG_SHIP_PUSH);
+                    mobLandsOn(helper, space, deck, cow, 0.5, () -> {
+                        List<double[]> byCow = List.copyOf(TestEventListeners.SHIP_PUSH_LOG);
+                        TestEventListeners.SHIP_PUSH_LOG.clear();
+                        deck.remove(space);
+                        String facts = "a chicken's 10-block fall begun at 10 b/s posted " + byChicken.stream().map(java.util.Arrays::toString).toList()
+                                + ", a cow's " + byCow.stream().map(java.util.Arrays::toString).toList() + " (pushing speed, landing speed, 1 for a landing, in blocks a tick)";
+                        VoidReclaimer.LOGGER.info("Braking mob: {}", facts);
+                        helper.assertTrue(byCow.size() == 1 && byCow.get(0)[2] == 1.0, "the cow's hard landing posted no one landing, so the test shows nothing: " + facts);
+                        double cowSpeed = byCow.get(0)[1];
+                        helper.assertTrue(byChicken.isEmpty() || (byChicken.size() == 1 && byChicken.get(0)[1] < 0.5 * cowSpeed),
+                                "a chicken that braked its fall landed nearly as hard as a cow that did not: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A shell parked in a ship's field lands hard as a mob does, and pushes the deck with its body's mass (the owner's answers of
      * 2026-11-11): a shell is a {@code BodyHost}, which lives but is no mob, so without a rule of its own in {@code ShipPush.landingMass}
      * it would weigh nothing, as an armour stand does. A Drone shell's ten-block fall begun at 10 b/s moves a sleeping deck along its own
