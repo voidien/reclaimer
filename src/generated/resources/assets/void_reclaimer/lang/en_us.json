@@ -2651,6 +2651,8 @@
   "void_reclaimer.configuration.prospectorPing.tooltip": "Ore Prospector: ping faster as a vein comes closer.",
   "void_reclaimer.configuration.prospectorRange": "Prospector range",
   "void_reclaimer.configuration.prospectorRange.tooltip": "How far an Ore Prospector reaches, in blocks, in chunks that are loaded.\nDefault: 128",
+  "void_reclaimer.configuration.prospectorTurtleFuel": "Prospector turtle fuel",
+  "void_reclaimer.configuration.prospectorTurtleFuel.tooltip": "Turtle fuel a Prospecting Turtle's scan costs. 0 makes it free; so does CC's need_fuel set to false.\nDefault: 10",
   "void_reclaimer.configuration.pulseCooldown": "Pulse cooldown",
   "void_reclaimer.configuration.pulseCooldown.tooltip": "Seconds between pulses.\nDefault: 10",
   "void_reclaimer.configuration.pulseEnergyCost": "Pulse energy cost",

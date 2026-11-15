@@ -7,6 +7,7 @@ import com.voidreclaimer.compat.cc.ProspectorTurtleUpgrade;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModTags;
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
@@ -38,7 +39,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * CC track, item 3: turtle upgrades. A real CC: Tweaked turtle (its block, its upgrade registry, its own {@code dig}) carries our Mechanical Drill and
  * mines asteroid rock, which a turtle's pickaxe cannot, burning fuel for each block it digs, and a player holding the same item in hand digs nothing;
- * one that carries our Ore Prospector has a peripheral that scans the ore round it.
+ * one that carries our Ore Prospector has a peripheral that scans the ore round it, for fuel too.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -167,7 +168,31 @@ public final class CCTurtleGameTests {
         return null;
     }
 
-    /** A turtle with the Ore Prospector on its side has the peripheral, which marks the nearest ore of each kind in blocks from the turtle, and forgets a mined one. */
+    /** What {@code scan()} threw, or null if it gave a list. */
+    @javax.annotation.Nullable
+    private static String refused(ProspectorTurtleUpgrade.Peripheral scanner) {
+        try {
+            scanner.scan();
+            return null;
+        } catch (LuaException e) {
+            return e.getMessage();
+        }
+    }
+
+    /** What {@code scan()} gave; a refusal fails the test. */
+    private static List<Map<String, Object>> scanned(GameTestHelper helper, ProspectorTurtleUpgrade.Peripheral scanner) {
+        try {
+            return scanner.scan();
+        } catch (LuaException e) {
+            helper.fail("the prospector refused a scan it had the fuel for: " + e.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * A turtle with the Ore Prospector on its side has the peripheral, which marks the nearest ore of each kind in blocks from the turtle, and
+     * forgets a mined one; each scan burns the turtle's fuel, and one short of it is refused.
+     */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTurtleWithTheOreProspectorScansTheOreAroundIt(GameTestHelper helper) {
         BlockPos pos = new BlockPos(521_000, 80, 0);
@@ -195,8 +220,16 @@ public final class CCTurtleGameTests {
                     "the turtle's left is not the Ore Prospector's peripheral: " + peripheral);
             ProspectorTurtleUpgrade.Peripheral scanner = (ProspectorTurtleUpgrade.Peripheral) peripheral;
             helper.assertTrue(scanner.getRange() > 0, "the prospector reaches nowhere");
+            helper.assertTrue(turtle.isFuelNeeded(), "the test turtle needs no fuel (CC's need_fuel is off), so the scan's cost cannot be seen");
+            int cost = scanner.getScanFuel();
+            helper.assertTrue(cost == com.voidreclaimer.Config.PROSPECTOR_TURTLE_FUEL.get() && cost > 0, "a scan's cost is not the config's: " + cost);
 
-            List<Map<String, Object>> scan = scanner.scan();
+            // A new turtle has no fuel, so its scan is refused and costs nothing.
+            helper.assertTrue("Out of fuel".equals(refused(scanner)), "a turtle with no fuel was not refused its scan: " + refused(scanner));
+            turtle.setFuelLevel(2 * cost + cost / 2);
+
+            List<Map<String, Object>> scan = scanned(helper, scanner);
+            helper.assertTrue(turtle.getFuelLevel() == cost + cost / 2, "a scan did not burn " + cost + " fuel: " + turtle.getFuelLevel() + " left");
             Map<String, Object> iron = markAt(scan, "void_reclaimer:asteroid_iron_ore", 0, 0, -2);
             Map<String, Object> gold = markAt(scan, "void_reclaimer:asteroid_gold_ore", 3, 1, 0);
             helper.assertTrue(iron != null && gold != null, "the scan misses the ore beside the turtle: " + scan);
@@ -206,7 +239,12 @@ public final class CCTurtleGameTests {
 
             // It reads the real blocks: a vein that has been mined is gone from the scan.
             level.setBlock(pos.north(2), Blocks.AIR.defaultBlockState(), 3);
-            helper.assertTrue(markAt(scanner.scan(), "void_reclaimer:asteroid_iron_ore", 0, 0, -2) == null, "the mined ore is still on the scan");
+            helper.assertTrue(markAt(scanned(helper, scanner), "void_reclaimer:asteroid_iron_ore", 0, 0, -2) == null, "the mined ore is still on the scan");
+            helper.assertTrue(turtle.getFuelLevel() == cost / 2, "the second scan did not burn " + cost + " fuel: " + turtle.getFuelLevel() + " left");
+
+            // Short of a whole scan's fuel, it is refused, and what fuel is left stays.
+            helper.assertTrue("Out of fuel".equals(refused(scanner)), "a turtle short of a scan's fuel was not refused: " + refused(scanner));
+            helper.assertTrue(turtle.getFuelLevel() == cost / 2, "a refused scan burnt fuel: " + turtle.getFuelLevel() + " left");
 
             level.removeBlock(pos, false);
             helper.succeed();
