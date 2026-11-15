@@ -437,6 +437,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A held Ctrl+T in a real computer is not tested end to end.** If CC's classes were on the compile classpath, a GameTest could queue `terminate` while a real `ledger` is inside a real `list`, and show that a real computer ends it. It would need CC's common jar on the test side, which the GameTests deliberately avoid; the owner's call.
 - None new.
 - The Station Core has two methods named `list`, ours (`StationPeripheral.list`) and CC's inventory one (the known issue of 2026-11-12). Both read the whole chest (`core.chest()`), so a test of which one a script reaches would only pin whichever CC puts last. Say which one should answer, and the other can be renamed or dropped, with a test.
+- None new.
+- None new.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -8285,6 +8287,35 @@ Two more "not tested" lines in `PROGRESS.md` that later tests answer, so they ne
 - **Seen to fail** (`tools/fault.py`): `TowedRocks.onBreak` without its cancel: "a turtle dug a towed rock: its dig said \"true nil\", and the block is Block{minecraft:air}". Let go, the dig answers `true nil`. The test logs both answers ("Towed rock:").
 - Docs: `docs/design/plans.md`, the tug PR 2 line, names the test.
 - No game code changed.
+
+## A command cleared a tick before a dock tells no `docked` end (2026-11-15, tests only)
+- Closes part of the known issue of "CC: `approachDock()`" (2026-11-12): "No GameTest ... for a command ended a tick before a dock telling nothing".
+- `AeronauticsGameTests.aCommandClearedTheTickBeforeADockTellsNoDockedEnd` (aero suite, rig at 396,000 / 200 / 3,000): the `approachDock` rig, its clamp powered. Each tick the test reads the approach's distance from the Helm's readout; once the hull is at most a tick from the clamp's cell at the speed it closes, the script clears its command (`clearAutopilot`). The vessel coasts on, and from the clear the test asks the clamp to dock each tick (`DockingClampBlockEntity.dock`, as a computer on the clamp can). The test checks that the clamp took the vessel, that the clear came first and was kept, that the dock came within the two ticks a Helm's last word of flying counts (`DockingAutopilots.FRESH`), so the dock would have counted as the command's end, and that the game bus was told one end, `approachDock cleared`, and no `docked`. It logs what it saw ("Cleared before the dock").
+- **Why the test docks the clamp itself:** a powered clamp looks for a ship only when the game's time is a multiple of `LOOK_TICKS` (5), so left to itself the dock comes anywhere up to five ticks after the hull reaches the cell, by when the run began. The first version left it to the clamp: two cold runs docked two ticks after the clear, the third, on the same path to the hundredth (0.179 at the 64th watched tick down to 0.031 at the 69th), five ticks after, past `FRESH`, so the guard was never asked.
+- **Measured** (cold run): the hull closed about 0.03 blocks a tick at the end (0.147 at the 65th watched tick, 0.031 at the 69th, 0.005 at the 70th); the script cleared at the 70th, the test's own `dock()` took the vessel at the 71st, a tick on, and the game bus was told only `approachDock cleared`.
+- **Seen to fail** (`tools/fault.py`): the guard in `DockingAutopilots.onShipDocked` that the command still stands (`script.autopilot() != null`) left out, the end then named `approachDock`, failed with "a command cleared 1 ticks before the dock: the game bus was told [approachDock cleared, approachDock docked], not its clear alone". With the dock left to the clamp's own look, the same fault was not asked: that run docked five ticks after the clear, past `FRESH`.
+- Docs: `docs/design/ships-and-stations.md`, the `approachDock` "Done" line, names the test.
+- No game code changed.
+
+## Known issues
+- Still no GameTest for a second clamp in range.
+
+## Known issues that later tests already cover (2026-11-15)
+The same line's first part, "No GameTest for the `refused` and `out_of_range` ends on a real ship", is answered by later aero tests on the real rig: `aScriptsApproachDockIsRefusedByATakenCellAndGivenAgainDocks` (`refused`, then `docked`), `aScriptsApproachDockEndsWhenItsClampIsGone` and `aScriptsApproachDockEndsWhenItsClampTakesAnotherVessel` (`out_of_range`). The station turned or moving is the `station-turned-dock` note's.
+- "CC item 2, PR H" (2026-11-11): "No GameTest for a pilot taking the seat under `matchVelocity` telling nothing". Since n1112l (2026-11-12) a pilot taking the chair is told: the command ends `pilot` and its match goes with it. `anotherComputersMatchVelocityKeepsItsMatchUntilAPilotSits` checks this under `matchVelocity` and `aPilotTakingTheSeatEndsAScriptsCommandAndTellsOfIt` checks it for any command. The line's second half is `aRefusedMatchVelocityKeepsTheMatchItHad` (2026-11-15).
+
+## `approachDock()` docks at a turned station and at a drifting one (2026-11-15, tests only)
+- Closes part of the known issue of "CC: `approachDock()`" (2026-11-12): "No GameTest ... for a station that is turned or moves". It also does the in-game check that section still owes, "the same at a station that drifts", on the GameTest server.
+- The `approachDock` rig (`AeronauticsGameTests`) takes a hook run once on the station's ship, five ticks after the station is assembled and before the watch begins (a new overload; the others pass none). A test that finds no station ship, or two, fails there.
+- `aScriptsApproachDockDocksAtATurnedStation` (X 394,000): the station is turned 30 degrees about the up, so the clamp no longer looks along a world axis. `aScriptsApproachDockDocksAtADriftingStation` (X 395,000): the station drifts north, away from the vessel and along its approach, at 2 blocks a second (`ShipSpeed.set`, `Vec3(0, 0, -2)`). North because the rig's forced chunks run along z; 2 blocks a second because a hold blind to the clamp's own velocity would then trail the cell by about 2 blocks and never reach it. Each checks that the command was kept, the clamp took the vessel within 600 ticks, and the game bus was told one end, `approachDock docked`. Each logs where the clamp stood as the watch began and at the end ("Dock at a station").
+- **Measured** (cold runs, both passed): the turned station's clamp stood at 394,000.75 / 200.50 / 2,991.43, its face 30.0 degrees off south, and took the vessel after 71 watched ticks. The drifting station's face was 0.0 degrees off south; it took the vessel after 86 watched ticks, and its clamp went from 395,000.50 / 200.50 / 2,991.40 to 395,000.50 / 200.50 / 2,931.50 over the 600-tick watch, the station keeping its drift with the vessel on its clamp. Each ended `approachDock docked`, the command kept to the last. A drift of a quarter of a block a second east was tried first: too slow, since the hold's lag stayed inside the clamp's reach and the face-velocity fault below went uncaught.
+- The rig also checks the clamp's face as the watch begins: within 2 degrees of 30 off south for the turned station and of 0 for the drifting one, so the hook really turned the station and the drift did not.
+- **Seen to fail** (`tools/fault.py`), two faults, both caught: `DockingApproach.dock` ignoring the station's turn (`new Quaterniond()` for its orientation) failed with "the clamp of a station turned 30 degrees did not take the ship"; the clamp's face velocity read as zero failed with "the clamp of a station drifting north at 2 blocks a second did not take the ship".
+- Docs: `docs/design/ships-and-stations.md`, the `approachDock` "Done" line, names the tests.
+- No game code changed.
+
+## Known issues
+- Still no GameTest for a second clamp in range. (A command ended a tick before a dock is `cleared-before-dock`'s.)
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
