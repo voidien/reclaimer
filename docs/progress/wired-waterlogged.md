@@ -7,6 +7,8 @@ Docs: `docs/design/ships-and-stations.md` (the Wired Conduit entry said "Not wat
 
 Tests: `WiredWaterGameTests.wiredBlocksCanBeWaterlogged` (a plate and a conduit placed in air are dry and in a water source are waterlogged, through the block's own `getStateForPlacement`; a waterlogged conduit holds a water source and keeps its arms toward wired neighbours; a dry plate has no fluid).
 
+Faults (`tools/fault.py`, 4 of 4 caught): a plate placed in water not waterlogged; a conduit's own placement state forgetting the water; a waterlogged block holding no fluid; a conduit's neighbour update dropping the water.
+
 Not built: "pull as well as push" (the other half of that line).
 
 ## Decisions pending (for the owner)
