@@ -405,9 +405,25 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /** Whether the chosen design can be queued now: what the Replicate button and the Replicate key both ask. */
     private boolean canReplicate(LocalPlayer player, ReplicatorData data) {
-        return selected != null && data.isUnlocked(selected.value().milestone())
-                && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
-                && com.voidreclaimer.replicator.RecipeInputs.plan(com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()), selected.value().inputs()) != null;
+        if (selected == null || !data.isUnlocked(selected.value().milestone()) || data.queueFull()) {
+            return false;
+        }
+        com.voidreclaimer.replicator.ReplicatorPrices.Chosen price = pricing(selected.value(), player);
+        return price.recipe().cost().canAfford(player.getData(ModAttachments.DUST)) && price.plan() != null;
+    }
+
+    /**
+     * The price the Replicator would take for {@code recipe} from {@code player} now (the owner's answer of 2026-11-15, "One row with two
+     * prices"): the cheaper of its two prices the body can pay, as the server decides it from the same dust and inventory.
+     */
+    private static com.voidreclaimer.replicator.ReplicatorPrices.Chosen pricing(ReplicatorRecipe recipe, LocalPlayer player) {
+        return com.voidreclaimer.replicator.ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST),
+                com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()));
+    }
+
+    /** {@code recipe} as it would be paid now: its dust-only price as a recipe of its own when that is the price the body pays. */
+    private ReplicatorRecipe priced(ReplicatorRecipe recipe) {
+        return pricing(recipe, minecraft.player).recipe();
     }
 
     @Override
@@ -578,7 +594,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 if (more != null) {
                     graphics.drawString(font, more, x + 24 + font.width(shownName), rowY + 2, Kit.TEXT, false);
                 }
-                List<Component> hover = drawCost(graphics, recipe, dust, x + 24, rowY + 12, mouseX, mouseY);
+                List<Component> hover = drawCost(graphics, priced(recipe), dust, x + 24, rowY + 12, mouseX, mouseY);
                 if (hover != null) {
                     costHover = hover;
                 }
@@ -644,7 +660,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = selected.value().inputs();
         int room = inputs.isEmpty() ? DETAIL_LINES : INPUT_DETAIL_LINES;
         // Why it can't be queued, first and in caution amber (docs/design/ui.md, "Why not"); the description has the lines left.
-        Component why = whyNot(selected.value(), data);
+        boolean plain = pricing(selected.value(), minecraft.player).dustOnly();
+        Component why = whyNot(priced(selected.value()), data);
+        if (plain) {
+            // The recipe has components that would make it cheaper, and the body pays the dust alone: say so, and show them dim.
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.two_prices"), x, y, Kit.DIM, false);
+            y += 9;
+            room--;
+        }
         if (why != null) {
             List<net.minecraft.util.FormattedCharSequence> lines = font.split(why, LIST_WIDTH - 12);
             int shown = Math.min(lines.size(), WHY_LINES);
@@ -673,7 +696,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int held = com.voidreclaimer.replicator.RecipeInputs.held(com.voidreclaimer.replicator.RecipeInputs.slots(minecraft.player.getInventory()), inputs.get(i));
             Kit.slot(graphics, inputX - 1, inputY - 1, false);
             graphics.renderItem(shown[0], inputX, inputY);
-            graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, held >= needed ? Kit.TEXT : Kit.CAUTION, false);
+            graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, plain ? Kit.DIM : held >= needed ? Kit.TEXT : Kit.CAUTION, false);
         }
     }
 
@@ -1287,8 +1310,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 line = RecipeRows.narration(scroll + slot, recipes.size(), null, false, List.of(), 0, Milestones.hint(access, recipe.milestone()));
             } else {
                 List<Component> cost = new ArrayList<>();
-                for (ResourceLocation kind : DustKinds.ordered(access, recipe.cost().amounts().keySet())) {
-                    cost.add(Component.translatable(RecipeRows.COST, Mth.ceil(recipe.cost().get(kind)), DustKinds.name(access, kind)));
+                ReplicatorRecipe price = priced(recipe);
+                for (ResourceLocation kind : DustKinds.ordered(access, price.cost().amounts().keySet())) {
+                    cost.add(Component.translatable(RecipeRows.COST, Mth.ceil(price.cost().get(kind)), DustKinds.name(access, kind)));
                 }
                 Component name = recipe.results().size() > 1
                         ? recipe.displayName().copy().append(" +" + (recipe.results().size() - 1)) : recipe.displayName();

@@ -34,10 +34,15 @@ final class DustCostRow {
     }
 
     static void draw(GuiGraphics graphics, RegistryAccess access, Font font, DustCost cost) {
-        int x = 0;
+        draw(graphics, access, font, cost, 0, Y);
+    }
+
+    /** As above, from {@code left} on a text line at {@code top}: a second price goes under the first. */
+    static void draw(GuiGraphics graphics, RegistryAccess access, Font font, DustCost cost, int left, int top) {
+        int x = left;
         for (ResourceLocation kind : kinds(access, cost)) {
-            DustIcons.draw(graphics, access, kind, x, Y - 1, 1f);
-            graphics.drawString(font, Integer.toString(Mth.ceil(cost.get(kind))), x + DustIcons.SIZE + 1, Y, TEXT, false);
+            DustIcons.draw(graphics, access, kind, x, top - 1, 1f);
+            graphics.drawString(font, Integer.toString(Mth.ceil(cost.get(kind))), x + DustIcons.SIZE + 1, top, TEXT, false);
             x += STEP;
         }
     }
@@ -48,7 +53,12 @@ final class DustCostRow {
      * @param numberWidth the drawn width of the number of the cost at an index
      */
     static int costAt(double mouseX, double mouseY, int count, IntUnaryOperator numberWidth) {
-        if (mouseY < Y - 2 || mouseY >= Y + DustIcons.SIZE + 1 || mouseX < 0) {
+        return costAt(mouseX, mouseY, count, numberWidth, Y);
+    }
+
+    /** As above, for a row whose text line is at {@code top}, with {@code mouseX} counted from the row's first icon. */
+    static int costAt(double mouseX, double mouseY, int count, IntUnaryOperator numberWidth, int top) {
+        if (mouseY < top - 2 || mouseY >= top + DustIcons.SIZE + 1 || mouseX < 0) {
             return -1;
         }
         int index = (int) (mouseX / STEP);
@@ -63,6 +73,11 @@ final class DustCostRow {
      * for reading up, so it leaves out what you hold, which the screen shows where you make the thing.
      */
     static void tooltip(ITooltipBuilder tooltip, DustCost cost, double mouseX, double mouseY) {
+        tooltip(tooltip, cost, mouseX, mouseY, Y);
+    }
+
+    /** As above, for a row whose text line is at {@code top}, with {@code mouseX} counted from the row's first icon. */
+    static void tooltip(ITooltipBuilder tooltip, DustCost cost, double mouseX, double mouseY, int top) {
         var player = Minecraft.getInstance().player;
         if (player == null) {
             return;
@@ -70,7 +85,7 @@ final class DustCostRow {
         RegistryAccess access = player.registryAccess();
         List<ResourceLocation> kinds = kinds(access, cost);
         Font font = Minecraft.getInstance().font;
-        int index = costAt(mouseX, mouseY, kinds.size(), i -> font.width(Integer.toString(Mth.ceil(cost.get(kinds.get(i))))));
+        int index = costAt(mouseX, mouseY, kinds.size(), i -> font.width(Integer.toString(Mth.ceil(cost.get(kinds.get(i))))), top);
         if (index < 0) {
             return;
         }
