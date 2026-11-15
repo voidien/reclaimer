@@ -3422,6 +3422,73 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * PROGRESS 3720, "no GameTest ... for a command ended a tick before a dock telling nothing": the {@code approachDock} rig, its clamp
+     * powered, and the script clears its command once the hull is at most a tick from the clamp's cell at the speed it closes. The
+     * vessel coasts in, and from the clear on the test asks the clamp to dock each tick ({@code DockingClampBlockEntity.dock}, as a
+     * computer on the clamp can), since the clamp's own look comes only every {@code LOOK_TICKS} of the game's time and would put the
+     * dock anywhere up to five ticks on, by when the run began. So the clamp takes it within the two ticks a Helm's last word of flying
+     * counts ({@code DockingAutopilots.FRESH}), but the command had already ended, told as {@code cleared}: the dock tells no
+     * {@code docked} end of its own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aCommandClearedTheTickBeforeADockTellsNoDockedEnd(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(396_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] tick = {0};
+        int[] clearedAt = {-1};
+        int[] dockedAt = {-1};
+        boolean[] cleared = new boolean[1];
+        java.util.Deque<String> distances = new java.util.ArrayDeque<>();
+        double[] last = {Double.NaN};
+        approachDock(helper, pos, true, 600, said, kept, (rig, clamp) -> {
+            tick[0]++;
+            if (clamp != null && clamp.isDocked()) {
+                if (dockedAt[0] < 0) {
+                    dockedAt[0] = tick[0];
+                }
+                return;
+            }
+            if (clearedAt[0] < 0) {
+                var approach = rig.helm().readout().approach();
+                if (approach == null) {
+                    return;
+                }
+                double distance = approach.distance();
+                double step = last[0] - distance;
+                last[0] = distance;
+                distances.addLast(String.format("%d:%.3f", tick[0], distance));
+                if (distances.size() > 6) {
+                    distances.removeFirst();
+                }
+                if (!(step > 0 && distance <= step)) {
+                    return;
+                }
+                cleared[0] = rig.peripheral().clearAutopilot(rig.helm(), rig.computer());
+                clearedAt[0] = tick[0];
+            }
+            if (clamp != null && clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED) {
+                dockedAt[0] = tick[0];
+            }
+        }, (docked, ended) -> {
+            String how = "cleared " + cleared[0] + " at tick " + clearedAt[0] + ", docked at " + dockedAt[0] + ", the last distances " + distances;
+            VoidReclaimer.LOGGER.info("Cleared before the dock: {}, ended {}", how, ended);
+            if (!docked) {
+                helper.fail("the clamp did not take the ship (" + how + "); " + said[1]);
+            } else if (clearedAt[0] < 0 || !cleared[0]) {
+                helper.fail("the script did not clear its command before the dock: " + how + ", ended " + ended);
+            } else if (dockedAt[0] - clearedAt[0] > 2) {
+                // DockingAutopilots.FRESH: a dock later than that is no command's end whatever the guard says, and proves nothing here.
+                helper.fail("the dock came " + (dockedAt[0] - clearedAt[0]) + " ticks after the clear, not within the two a Helm's word counts: " + how);
+            } else if (!ended.equals(List.of("approachDock cleared"))) {
+                helper.fail("a command cleared " + (dockedAt[0] - clearedAt[0]) + " ticks before the dock: the game bus was told " + ended + ", not its clear alone; " + how);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * n1112n, the docked vessel's own computer hears of the dock: docking moves the Helm and its computer into the station, where
      * CC starts the computer again with nothing listening. The end {@code approachDock docked} says where the Helm went
      * ({@code getMovedTo}), a Helm stands there, and the first computer to call {@code listen()} on it within ten seconds is
