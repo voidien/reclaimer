@@ -39,6 +39,12 @@ public final class ModBlocks {
      * Ours with a Forge Energy buffer or a tank are in it by default; a pack or an addon adds any mod's block that has one.
      */
     public static final TagKey<Block> DISPLAY_READABLE = BlockTags.create(VoidReclaimer.id("display_readable"));
+    /**
+     * Blocks a Create Display Link can read as a "Machine readout" (the Helm's state, a machine's progress), through
+     * {@code compat.create.MachineDisplaySource}. Ours that a Holo Projector has a readout for are in it by default; a block of a pack or an
+     * addon in it says "No reading", since the source reads only our own machines.
+     */
+    public static final TagKey<Block> DISPLAY_MACHINES = BlockTags.create(VoidReclaimer.id("display_machines"));
 
     /** Cheap, light silicate build block; the first thing the AI can build in the void. */
     /** Our airship cloth. Aeronautics goes by the tag {@code aeronautics:envelope}: that is what holds its gas and weighs next to nothing. */

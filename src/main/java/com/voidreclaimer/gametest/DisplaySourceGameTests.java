@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -149,6 +150,67 @@ public final class DisplaySourceGameTests {
                 level.setData(ModAttachments.WEATHER, WeatherState.NONE);
                 level.setBlock(sensor, Blocks.AIR.defaultBlockState(), 3);
             }
+            helper.succeed();
+        });
+    }
+
+    /** Sets {@code at} to {@code block}, links a Display Link above it to the projector and sends the Machine readout once. */
+    private static void sendMachine(ServerLevel level, GameTestHelper helper, BlockPos at, Block block, BlockPos projectorAt) {
+        level.setBlock(at, block.defaultBlockState(), 3);
+        helper.assertTrue(DisplaySource.getAll(level, at).contains(HoloDisplaySetup.MACHINE.get()),
+                block.getName().getString() + " does not offer the Machine readout to a Display Link: " + DisplaySource.getAll(level, at));
+        DisplayLinkBlockEntity link = linkAbove(level, at, projectorAt);
+        link.activeSource = HoloDisplaySetup.MACHINE.get();
+        link.updateGatheredData();
+    }
+
+    /**
+     * The Machine readout (the Helm's state, a machine's progress): a Helm, a Chemical Thruster, a Spinner and an Electrolyzer offer it to a
+     * Display Link, and what the link sends is that machine's own Holo readout (the first line names it); the Electrolyzer offers the Device
+     * readout beside it, since a block can offer several. A Heater (in the device tag only) and a Sky Sensor do not offer it, and a block of the
+     * tag that no readout reads (a pack's) says "No reading".
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "display_machine")
+    public static void aMachineReadoutGoesToADisplayLink(GameTestHelper helper) {
+        BlockPos helm = new BlockPos(522_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, helm, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos projectorAt = helm.east(3);
+            HoloProjectorBlockEntity projector = HoloGameTests.place(level, projectorAt);
+
+            sendMachine(level, helper, helm, ModBlocks.HELM.get(), projectorAt);
+            helper.assertTrue(projector.display().text(0).equals("HELM") && projector.display().text(1).equals("Not aboard a ship"),
+                    "the Helm's lines: " + projector.display().texts());
+
+            sendMachine(level, helper, helm.south(6), ModBlocks.CHEMICAL_THRUSTER.get(), projectorAt);
+            helper.assertTrue(projector.display().text(0).equals("THRUSTER") && projector.display().text(1).startsWith("Throttle ")
+                    && projector.display().text(3).startsWith("Fuel "), "the thruster's lines: " + projector.display().texts());
+
+            sendMachine(level, helper, helm.south(12), ModBlocks.SPINNER.get(), projectorAt);
+            helper.assertTrue(projector.display().text(0).equals("SPINNER") && projector.display().text(1).startsWith("Cycle "),
+                    "the Spinner's lines: " + projector.display().texts());
+
+            BlockPos electrolyzer = helm.south(18);
+            sendMachine(level, helper, electrolyzer, ModBlocks.ELECTROLYZER.get(), projectorAt);
+            helper.assertTrue(projector.display().text(0).equals("ELECTROLYZER") && projector.display().text(1).startsWith("Cycle "),
+                    "the Electrolyzer's lines: " + projector.display().texts());
+            helper.assertTrue(DisplaySource.getAll(level, electrolyzer).contains(HoloDisplaySetup.DEVICE.get()),
+                    "the Electrolyzer lost the Device readout: " + DisplaySource.getAll(level, electrolyzer));
+
+            BlockPos heater = helm.south(24);
+            level.setBlock(heater, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            helper.assertTrue(!DisplaySource.getAll(level, heater).contains(HoloDisplaySetup.MACHINE.get()),
+                    "a Heater offers the Machine readout: " + DisplaySource.getAll(level, heater));
+            BlockPos sensor = helm.south(30);
+            level.setBlock(sensor, ModBlocks.SKY_SENSOR.get().defaultBlockState(), 3);
+            helper.assertTrue(!DisplaySource.getAll(level, sensor).contains(HoloDisplaySetup.MACHINE.get()),
+                    "a Sky Sensor offers the Machine readout: " + DisplaySource.getAll(level, sensor));
+            // Asked for directly (a pack put the block in the tag): no machine readout reads a Sky Sensor.
+            DisplayLinkBlockEntity none = linkAbove(level, sensor, projectorAt);
+            var reading = HoloDisplaySetup.MACHINE.get().provideText(new DisplayLinkContext(level, none), null);
+            helper.assertTrue(reading.size() == 1 && reading.get(0).getContents() instanceof TranslatableContents key
+                    && key.getKey().equals("void_reclaimer.display_source.machine.none"), "no reading: " + reading);
+            helper.assertTrue(HoloDisplaySetup.MACHINE.get().getPassiveRefreshTicks() == 20, "the readout does not refresh once a second");
             helper.succeed();
         });
     }
