@@ -51,6 +51,12 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
         next.active = canTurn(spectator, menu.page(), menu.pages(), true);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        StationAnchorScreen.nameTooltip(graphics, font, title, nameRoom(), mouseX - leftPos, mouseY - topPos, mouseX, mouseY);
+    }
+
+    /** The room the station's name has: the page buttons sit right of it when there is more than one page. */
+    private int nameRoom() {
+        return WIDTH - 2 * StationCoreMenu.SLOT_X - (menu.pages() > 1 ? 2 * BUTTON + 6 : 0);
     }
 
     /**
@@ -83,8 +89,7 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         // The page buttons sit right of the name, clear of the slots line, which grows to "512 slots, page 19 of 19".
-        int room = WIDTH - 2 * StationCoreMenu.SLOT_X - (menu.pages() > 1 ? 2 * BUTTON + 6 : 0);
-        graphics.drawString(font, StationAnchorScreen.fit(font, title.getString(), room), StationCoreMenu.SLOT_X, 6, Kit.ACCENT, false);
+        graphics.drawString(font, StationAnchorScreen.fit(font, title.getString(), nameRoom()), StationCoreMenu.SLOT_X, 6, Kit.ACCENT, false);
         Component slots = menu.pages() > 1 ? Component.translatable(KEY + "slots_paged", menu.openSlots(), menu.page() + 1, menu.pages())
                 : Component.translatable(KEY + "slots", menu.openSlots());
         graphics.drawString(font, slots, StationCoreMenu.SLOT_X, PAGE_Y, Kit.TEXT, false);

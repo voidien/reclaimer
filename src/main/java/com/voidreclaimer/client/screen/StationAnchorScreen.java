@@ -70,6 +70,29 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
             boolean assembled = menu.state() != AnchorRules.NOT_A_STATION;
             graphics.renderTooltip(font, font.split(StationAnchorBlock.status(assembled, title, menu.maxBlocks()), 190), mouseX, mouseY);
         }
+        nameTooltip(graphics, font, title, nameRoom(), x, y, mouseX, mouseY);
+    }
+
+    /** The room the station's name has, left of the hold switch. */
+    private static int nameRoom() {
+        return WIDTH - StationAnchorMenu.SLOT_X - SWITCH_WIDTH - 4 - StationAnchorMenu.SLOT_X;
+    }
+
+    /**
+     * Whether the mouse, at {@code x}, {@code y} inside the screen, is over a name drawn at {@code left}, {@code top} and cut to
+     * {@code shown} pixels of its whole {@code whole}: only a cut name has more to show.
+     */
+    static boolean overCutName(int x, int y, int left, int top, int shown, int whole) {
+        return whole > shown && x >= left && x < left + shown && y >= top - 1 && y < top + 9;
+    }
+
+    /** The whole name of a station, as a tooltip, while the mouse is over its name cut to {@code room} at the top left. */
+    static void nameTooltip(GuiGraphics graphics, net.minecraft.client.gui.Font font, Component title, int room,
+            int x, int y, int mouseX, int mouseY) {
+        String name = title.getString();
+        if (overCutName(x, y, StationAnchorMenu.SLOT_X, 6, font.width(fit(font, name, room)), font.width(name))) {
+            graphics.renderTooltip(font, font.split(title, 190), mouseX, mouseY);
+        }
     }
 
     private Component holdText() {
@@ -138,7 +161,7 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         int right = WIDTH - StationAnchorMenu.SLOT_X;
-        graphics.drawString(font, fit(font, title.getString(), right - SWITCH_WIDTH - 4 - StationAnchorMenu.SLOT_X), StationAnchorMenu.SLOT_X, 6, Kit.ACCENT, false);
+        graphics.drawString(font, fit(font, title.getString(), nameRoom()), StationAnchorMenu.SLOT_X, 6, Kit.ACCENT, false);
         graphics.drawString(font, Component.translatable(KEY + "reserve"), StationAnchorMenu.SLOT_X, RESERVE_Y, Kit.DIM, false);
         Component label = Component.translatable(KEY + "reserve");
         Component amount = reserveAmount(font, menu.reserve(), menu.capacity(), right - (StationAnchorMenu.SLOT_X + font.width(label) + LABEL_GAP));

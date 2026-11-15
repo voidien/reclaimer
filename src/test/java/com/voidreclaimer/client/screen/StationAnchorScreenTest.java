@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.StationAnchorMenu;
@@ -23,5 +25,15 @@ class StationAnchorScreenTest {
         assertEquals(1000, StationAnchorMenu.thousandths(1.0));
         assertEquals(2, StationAnchorMenu.thousandths(0.0016), "rounded, not cut");
         assertEquals(1000, StationAnchorMenu.thousandths(2.0), "held to 1");
+    }
+
+    @Test
+    void aCutNameShowsWholeOnlyUnderTheMouseAndOnlyWhenCut() {
+        // A name at 8, 6 cut to 100 of its 180 pixels.
+        assertTrue(StationAnchorScreen.overCutName(8, 6, 8, 6, 100, 180));
+        assertTrue(StationAnchorScreen.overCutName(107, 14, 8, 6, 100, 180), "the last pixel of the line under it");
+        assertFalse(StationAnchorScreen.overCutName(108, 6, 8, 6, 100, 180), "right of the cut name, over the switch");
+        assertFalse(StationAnchorScreen.overCutName(50, 15, 8, 6, 100, 180), "under the line");
+        assertFalse(StationAnchorScreen.overCutName(50, 6, 8, 6, 100, 100), "a name shown whole has nothing more to show");
     }
 }
