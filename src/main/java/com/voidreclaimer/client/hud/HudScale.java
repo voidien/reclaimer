@@ -15,9 +15,16 @@ public record HudScale(int drawn, int gui) {
     public static final int MAX = 6;
     /** The corners at the GUI scale. */
     public static final HudScale NONE = new HudScale(1, 1);
-    /** The top left corner's size in its frame: the pinned objective's width, and the dust meter's four built-in rows with it under them. */
+    /** The dust meter's rows with the built-in dust kinds; a datapack can add more. */
+    static final int BUILT_IN_KINDS = 4;
+    /** The top left corner's size in its frame: the pinned objective's width, and the dust meter's built-in rows with it under them. */
     static final int TOP_LEFT_WIDTH = PinnedObjectiveLayout.X + PinnedObjectiveLayout.WIDTH;
-    static final int TOP_LEFT_HEIGHT = DustMeterLayer.bottom(4) + PinnedObjectiveLayout.GAP + PinnedObjectiveLayout.HEIGHT;
+    static final int TOP_LEFT_HEIGHT = topLeftHeight(BUILT_IN_KINDS);
+
+    /** The top left corner's height in its frame with {@code kinds} rows in the dust meter and the pinned objective under them. */
+    static int topLeftHeight(int kinds) {
+        return DustMeterLayer.bottom(Math.max(0, kinds)) + PinnedObjectiveLayout.GAP + PinnedObjectiveLayout.HEIGHT;
+    }
 
     /** The corners' scale for the setting {@code setting} (0 to {@link #MAX}, 0 following it) at the GUI scale {@code guiScale}. */
     public static HudScale of(int guiScale, int setting) {
@@ -32,7 +39,15 @@ public record HudScale(int drawn, int gui) {
      * {@link #fitted}.
      */
     public static HudScale topLeft(int guiScale, int setting, int guiWidth, int guiHeight) {
-        return fitted(guiScale, setting, TOP_LEFT_WIDTH, TOP_LEFT_HEIGHT, guiWidth / 2, guiHeight / 2);
+        return topLeft(guiScale, setting, guiWidth, guiHeight, BUILT_IN_KINDS);
+    }
+
+    /**
+     * {@link #topLeft(int, int, int, int)} with {@code kinds} rows in the dust meter: a datapack's extra dust kinds make the meter
+     * taller, so it grows less to stay in its quarter.
+     */
+    public static HudScale topLeft(int guiScale, int setting, int guiWidth, int guiHeight, int kinds) {
+        return fitted(guiScale, setting, TOP_LEFT_WIDTH, topLeftHeight(kinds), guiWidth / 2, guiHeight / 2);
     }
 
     /** The top right corner's scale (the signal bars and the map under them): see {@link #fitted}. */

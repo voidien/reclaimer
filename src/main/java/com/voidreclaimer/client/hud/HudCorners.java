@@ -12,10 +12,12 @@ import net.minecraft.client.gui.LayeredDraw;
 public final class HudCorners {
     private HudCorners() {}
 
-    /** The top left corner's scale this frame: the dust meter and the pinned objective. */
+    /** The top left corner's scale this frame: the dust meter, with as many rows as there are dust kinds, and the pinned objective. */
     public static HudScale topLeftScale() {
-        Window window = Minecraft.getInstance().getWindow();
-        return HudScale.topLeft(guiScale(window), ClientConfig.HUD_SCALE.get(), window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        Minecraft mc = Minecraft.getInstance();
+        Window window = mc.getWindow();
+        int kinds = mc.player == null ? HudScale.BUILT_IN_KINDS : DustMeterLayer.rows(mc.player);
+        return HudScale.topLeft(guiScale(window), ClientConfig.HUD_SCALE.get(), window.getGuiScaledWidth(), window.getGuiScaledHeight(), kinds);
     }
 
     /** The top right corner's scale this frame: the signal bars and the map. */
