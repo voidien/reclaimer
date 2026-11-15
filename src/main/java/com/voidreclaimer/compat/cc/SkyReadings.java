@@ -48,10 +48,11 @@ public final class SkyReadings {
 
     /**
      * What a Display Link shows for a Sky Sensor, one short line each: the cloud (its kind and density, or clear space), the weather (calm,
-     * or its name and the seconds until it starts or ends) and the Dyson Sphere's tier. The same facts as the three tables above.
+     * or its name and the seconds until it starts or ends), the Dyson Sphere's tier and how much of its shell is built (the owner's answer
+     * of 2026-11-14, worded as the Holo Projector's Dyson page words it). The same facts as the three tables above.
      */
     public static List<String> lines(DustField.Sample sample, WeatherState weather, DysonSphereData dyson) {
-        List<String> out = new ArrayList<>(3);
+        List<String> out = new ArrayList<>(4);
         out.add((Boolean) cloud(sample).get("inside")
                 ? "Cloud " + sample.cloud().kind().getPath() + " " + Readouts.percent(sample.density())
                 : "Clear space");
@@ -63,6 +64,7 @@ public final class SkyReadings {
             default -> "Weather calm";
         });
         out.add("Dyson tier " + dyson.tier());
+        out.add("Dyson shell " + Readouts.percent(dyson.shellProgress()));
         return out;
     }
 
