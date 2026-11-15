@@ -1,0 +1,12 @@
+## The last twelve placeholder lore lines, written (2026-11-15)
+- Twelve lines in the lang still began or ended with `[Placeholder, lore text pending.]`, the death screen's among them (seen in tonight's client checks). The owner's answer of 2026-11-06 is that Claude writes the placeholder lines (`docs/design/ui.md`, "Lore"). They are now in the AI's voice, as the finished logs are (first person, short, concrete), and each log still says what it opens:
+  - The death screen: "Signal lost. The body is gone; I am not. Restoring from the last backup."
+  - A shell lost: "... Its contents stay in the wreck, where I can go back for them." Gone for good: "... Nothing is left to salvage, not even a signal to follow." Its signal lost: "... The shell stays where it is, waiting for a voice it can hear."
+  - Starship: the drafts line, then "A thing that size does not drift; it goes where it is pointed." Earthfall: unchanged but for the marker.
+  - First Green: "One sector of the old world is green again. Soil that was ash holds roots, and something small moved in it that I did not make. The Bio Engine is drafted."
+  - Restoration: "Every sector answers. Grass where the ash was, water running where it should, air that holds a hull up without being asked. Only the sky is still wrong, and the pylons that could shut it are drafted." Its old placeholder said "The rain only falls now", which the Climate Shield's log after it ("The rain is only rain now") contradicted, and it said nothing of the pylons it opens.
+  - Dyson tiers 1 to 4 ("First Launches", "Dense Swarm", "Structural Lattice", "Complete Shell"), each was "Dyson Sphere sky tier N reached.": the first satellites and the fifty more tier 2 needs; the power for the railgun and the portal; the lattice that carries the Titan and Core Mk IV; the closed shell, "more power than one machine should hold, and I am still one machine".
+- Lang only (`datagen/ModLangProvider`, generated `en_us.json`). Docs: `docs/design/replicator-and-tools.md` (the death screen's line), `docs/design/machines-and-materials.md` (where placeholder lore goes now).
+
+## Decisions pending (for the owner)
+- The twelve lines are mine, written alone: three rows on the Running Decisions page (the death screen and shell messages; the four Earth and Starship logs; the four Dyson tier logs). Each can be kept, rewritten in your words, or changed line by line in the notes.

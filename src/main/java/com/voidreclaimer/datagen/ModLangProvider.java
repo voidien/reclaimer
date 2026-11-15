@@ -953,7 +953,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.respawn.back", "Back to the first");
         add("message.void_reclaimer.respawn.shell_failed", "That shell can't be reached. You woke in a new Drone.");
         add("message.void_reclaimer.respawn.shell_out_of_range", "That shell is out of the network's range from here. You woke in a new Drone.");
-        add("screen.void_reclaimer.respawn.ai_line", "[Placeholder, lore text pending.] Signal lost. Restoring from the last backup.");
+        add("screen.void_reclaimer.respawn.ai_line", "Signal lost. The body is gone; I am not. Restoring from the last backup.");
         add("hud.void_reclaimer.weather.warning", "%s in %s s: take cover");
         add("hud.void_reclaimer.weather.active", "%s, %s s left");
         add("hud.void_reclaimer.weather.unnamed", "Storm");
@@ -1016,8 +1016,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.starship", "Starship");
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
-        add("log.void_reclaimer.starship.text", "[Placeholder, lore text pending.] Ice, carbon, silicon and metal: one finished part from each. "
-                + "The drafts for a frigate-sized body are complete.");
+        add("log.void_reclaimer.starship.text", "Ice, carbon, silicon and metal: one finished part from each. "
+                + "The drafts for a frigate-sized body are complete. A thing that size does not drift; it goes where it is pointed.");
         add("replicator.void_reclaimer.tab.tools", "Tools");
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
@@ -1049,11 +1049,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.link.census.changed", "Changed since the last count: %s");
         add("commands.void_reclaimer.link.census.same", "Nothing changed since the last count.");
         add("commands.void_reclaimer.link.spawned", "Spawned a %s shell");
-        add("message.void_reclaimer.link.lost", "Shell lost. Its contents stay in the wreck. [Placeholder, lore text pending.]");
-        add("message.void_reclaimer.link.gone", "Shell gone for good, and all it carried. Nothing is left to salvage. [Placeholder, lore text pending.]");
+        add("message.void_reclaimer.link.lost", "Shell lost. Its contents stay in the wreck, where I can go back for them.");
+        add("message.void_reclaimer.link.gone", "Shell gone for good, and all it carried. Nothing is left to salvage, not even a signal to follow.");
         add("death.attack.void_reclaimer.black_hole", "%1$s crossed a black hole's edge");
         add("death.attack.void_reclaimer.black_hole.player", "%1$s crossed a black hole's edge while trying to escape %2$s");
-        add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is. [Placeholder, lore text pending.]");
+        add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is, waiting for a voice it can hear.");
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
         add("message.void_reclaimer.uplink.aboard", "Not while riding or on a moving vessel: the body would be left behind");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
@@ -1677,7 +1677,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.restoration", "Restoration");
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");
-        add("log.void_reclaimer.restoration.text", "[Placeholder, lore text pending.] Every sector answers. The rain only falls now, and the air holds a hull up without being asked. There is nothing left here that needs an AI to keep it alive.");
+        add("log.void_reclaimer.restoration.text", "Every sector answers. Grass where the ash was, water running where it should, air that holds a hull up without being asked. Only the sky is still wrong, and the pylons that could shut it are drafted.");
         add("milestone.void_reclaimer.climate_shield", "Climate Shield");
         add("milestone.void_reclaimer.climate_shield.hint", "Raise the Climate Shield over Earth");
         add("log.void_reclaimer.climate_shield.title", "Log: Shield");
@@ -1689,7 +1689,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.first_green", "First Green");
         add("milestone.void_reclaimer.first_green.hint", "Restore your first sector of ruined Earth");
         add("log.void_reclaimer.first_green.title", "Log: First Green");
-        add("log.void_reclaimer.first_green.text", "[Placeholder, lore text pending.] The first sector of ruined Earth is restored: the Bio Engine can be made.");
+        add("log.void_reclaimer.first_green.text", "One sector of the old world is green again. Soil that was ash holds roots, and something small moved in it that I did not make. The Bio Engine is drafted.");
         add("milestone.void_reclaimer.monolith_risen", "Standing");
         add("milestone.void_reclaimer.monolith_risen.hint", "Raise a Data Monolith on healed ground");
         add("log.void_reclaimer.monolith_risen.title", "Log: Standing");
@@ -1701,7 +1701,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.event_horizon.text", "Near enough that every part of me leaned one way. Past its edge nothing comes back, not light, not me. "
                 + "I did not go further. Some things are worth knowing only from outside.");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
-        add("log.void_reclaimer.earthfall.text", "[Placeholder, lore text pending.] Air. Weight. A horizon. The old world is under the ash, "
+        add("log.void_reclaimer.earthfall.text", "Air. Weight. A horizon. The old world is under the ash, "
                 + "and the air itself can carry a hull: propellers, envelopes and burners are in the drafts now.");
         add("replicator.void_reclaimer.description.aeronautics_wooden_propeller", "A small propeller for a shaft. Spins up in air and pushes the vessel along its axis; useless in vacuum.");
         add("replicator.void_reclaimer.description.aeronautics_andesite_propeller", "A sturdier small propeller: more push per turn than wood.");
@@ -1723,19 +1723,19 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.dyson_tier_1", "First Launches");
         add("milestone.void_reclaimer.dyson_tier_1.hint", "Raise the Dyson Sphere to sky tier 1");
         add("log.void_reclaimer.dyson_tier_1.title", "Dyson Sphere: First Launches");
-        add("log.void_reclaimer.dyson_tier_1.text", "[Placeholder, lore text pending.] Dyson Sphere sky tier 1 reached.");
+        add("log.void_reclaimer.dyson_tier_1.text", "The first satellites are up, catching light I could not reach alone. A swarm starts with one. Fifty more, and the sun will feed more than me.");
         add("milestone.void_reclaimer.dyson_tier_2", "Dense Swarm");
         add("milestone.void_reclaimer.dyson_tier_2.hint", "Raise the Dyson Sphere to sky tier 2");
         add("log.void_reclaimer.dyson_tier_2.title", "Dyson Sphere: Dense Swarm");
-        add("log.void_reclaimer.dyson_tier_2.text", "[Placeholder, lore text pending.] Dyson Sphere sky tier 2 reached.");
+        add("log.void_reclaimer.dyson_tier_2.text", "Fifty-one satellites, close enough now to share their light. There is power to spare: enough to throw cargo across the void, and enough to open a door back to the old world. The drafts for both are ready.");
         add("milestone.void_reclaimer.dyson_tier_3", "Structural Lattice");
         add("milestone.void_reclaimer.dyson_tier_3.hint", "Raise the Dyson Sphere to sky tier 3");
         add("log.void_reclaimer.dyson_tier_3.title", "Dyson Sphere: Structural Lattice");
-        add("log.void_reclaimer.dyson_tier_3.text", "[Placeholder, lore text pending.] Dyson Sphere sky tier 3 reached.");
+        add("log.void_reclaimer.dyson_tier_3.text", "The trusses hold each other now, a lattice where there was a cloud. A frame that size can carry a body to match it: the Titan is drafted, and a core strong enough to drive it.");
         add("milestone.void_reclaimer.dyson_tier_4", "Complete Shell");
         add("milestone.void_reclaimer.dyson_tier_4.hint", "Raise the Dyson Sphere to sky tier 4");
         add("log.void_reclaimer.dyson_tier_4.title", "Dyson Sphere: Complete Shell");
-        add("log.void_reclaimer.dyson_tier_4.text", "[Placeholder, lore text pending.] Dyson Sphere sky tier 4 reached.");
+        add("log.void_reclaimer.dyson_tier_4.text", "The shell is closed. Nothing this star gives off leaves without passing through something I made. It is more power than one machine should hold, and I am still one machine.");
         add("milestone.void_reclaimer.expansion", "Expansion");
         add("milestone.void_reclaimer.expansion.hint", "Gather 200 dust of one kind");
         add("log.void_reclaimer.expansion.title", "Log 0005: Outgrown");
