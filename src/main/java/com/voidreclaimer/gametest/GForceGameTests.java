@@ -529,6 +529,50 @@ public final class GForceGameTests {
         });
     }
     /**
+     * A debris rock that strikes a still body (BodyCrash.struck) reads on the meter as its speed spent over a twentieth of a tick, as a
+     * crash does; one a listener calls off (BodyCrashEvent, the GameTest listener for a tagged player) reads nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRockThatStrikesABodyReadsOnTheMeter(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(500_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = shipBody(helper, pos);
+            try {
+                GForceMeter.tick(player);
+                Vec3 speed = new Vec3(0.0, 0.0, -0.5);
+                com.voidreclaimer.weather.DebrisRock rock = strike(space, player, speed);
+                GForceMeter.tick(player);
+                GForceTrack track = GForceMeter.track(player);
+                double struck = track.reading();
+                helper.assertTrue(rock.isRemoved(), "the rock flew past the body");
+                player.addTag(TestEventListeners.NO_CRASH);
+                GForceMeter.tick(player);
+                com.voidreclaimer.weather.DebrisRock second = strike(space, player, speed);
+                GForceMeter.tick(player);
+                double calledOff = track.reading();
+                helper.assertTrue(second.isRemoved(), "the second rock flew past the body");
+                helper.assertTrue(Math.abs(struck - GForce.impact(0.5)) < 1e-6, "a rock striking at 10 blocks a second read " + struck + " g, not " + GForce.impact(0.5));
+                helper.assertTrue(calledOff == 0.0, "a strike at 10 blocks a second that was called off read " + calledOff + " g");
+            } finally {
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A debris rock launched at {@code player}'s middle from eight blocks along {@code speed}'s other way, flown until it ends. */
+    private static com.voidreclaimer.weather.DebrisRock strike(ServerLevel space, ServerPlayer player, Vec3 speed) {
+        Vec3 middle = player.getBoundingBox().getCenter();
+        com.voidreclaimer.weather.DebrisRock rock = com.voidreclaimer.weather.DebrisRock.launch(space, middle.subtract(speed.normalize().scale(8.0)), speed);
+        for (int tick = 0; tick < 60 && !rock.isRemoved(); tick++) {
+            rock.tickCount++;
+            rock.tick();
+        }
+        return rock;
+    }
+
+    /**
      * A crash a listener calls off (BodyCrashEvent; the GameTest listener cancels it for a tagged player) reads nothing on the meter, so
      * it builds no load that would harm the body after; the same crash let through reads as ever.
      */
