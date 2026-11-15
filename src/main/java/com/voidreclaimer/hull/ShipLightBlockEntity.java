@@ -164,7 +164,7 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
     @Override
     public void addMachineLines(List<Component> lines) {
         lines.add(state());
-        lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+        lines.add(com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()));
         lines.add(Component.translatable("goggles.void_reclaimer.ship_light.use", energyPerTick()).withStyle(ChatFormatting.GRAY));
         if (color() != DyeColor.WHITE) {
             lines.add(Component.translatable("goggles.void_reclaimer.ship_light.colour", Component.translatable("color.minecraft." + color().getName())).withStyle(ChatFormatting.GRAY));

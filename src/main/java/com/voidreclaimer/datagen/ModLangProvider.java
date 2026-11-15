@@ -1497,7 +1497,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
-        add("goggles.void_reclaimer.energy", "Energy: %s / %s FE");
+        add(com.voidreclaimer.energy.EnergyLine.KEY, "Energy: %s / %s FE");
         add("goggles.void_reclaimer.water", "Water");
         add("goggles.void_reclaimer.oxygen", "Oxygen");
         add("goggles.void_reclaimer.hydrogen", "Hydrogen");

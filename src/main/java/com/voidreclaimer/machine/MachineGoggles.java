@@ -35,7 +35,7 @@ public final class MachineGoggles {
     }
 
     /** Lines Jade draws itself, from a block's energy, fluid and item capabilities, which every machine giving one of these has. */
-    private static final java.util.Set<String> JADE_DRAWS = java.util.Set.of("goggles.void_reclaimer.energy", "goggles.void_reclaimer.tank", "goggles.void_reclaimer.items");
+    private static final java.util.Set<String> JADE_DRAWS = java.util.Set.of(com.voidreclaimer.energy.EnergyLine.KEY, "goggles.void_reclaimer.tank", "goggles.void_reclaimer.items");
 
     /** A readout's lines for Jade: all but those Jade already draws (energy, tanks and items), so nothing shows twice. */
     public static List<Component> forJade(Readout readout) {
