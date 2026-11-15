@@ -3377,6 +3377,60 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * PROGRESS 3754, "no GameTest ... for a second clamp in range": the rig, its clamp powered, and a second station built six blocks
+     * west of the first before the command is given, its clamp powered and facing south as the first's does, so both are free, ready
+     * and well inside the docking range. The command takes the nearer clamp ({@code DockingApproach.nearestClamp}), keeps it, and that
+     * clamp takes the vessel, told once; the second holds nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockTakesTheNearerOfTwoClamps(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(397_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String second = "vr_test_" + pos.getX() + "_dock_west";
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        String[] built = {"not built"};
+        // In the rig's forced chunk column (x - 8 to x + 7), five blocks clear of the first station.
+        int x = pos.getX() - 6, y = pos.getY(), z = pos.getZ();
+        approachDock(helper, pos, true, 600, stationShip -> {
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z - 11) + " void_reclaimer:station_core[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z - 10) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z - 9) + " void_reclaimer:docking_clamp[facing=south]");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z - 9) + " minecraft:redstone_block");
+            var core = (com.voidreclaimer.station.StationCoreBlockEntity) space.getBlockEntity(new BlockPos(x, y, z - 11));
+            core.setStationName(second);
+            var result = com.voidreclaimer.station.StationAssembly.assemble(core);
+            var near = StationGameTests.clampOf(space, "vr_test_" + pos.getX() + "_dock");
+            var far = StationGameTests.clampOf(space, second);
+            Vec3 nearFront = near == null ? null : com.voidreclaimer.ship.Ships.worldCentre(space, near.front());
+            Vec3 farFront = far == null ? null : com.voidreclaimer.ship.Ships.worldCentre(space, far.front());
+            Vec3 bow = new Vec3(pos.getX() + 2.5, pos.getY() + 0.5, pos.getZ() - 4.0);
+            built[0] = result + String.format(java.util.Locale.ROOT, ", the first clamp's cell %.2f and the second's %.2f from the bow's middle",
+                    nearFront == null ? Double.NaN : nearFront.distanceTo(bow), farFront == null ? Double.NaN : farFront.distanceTo(bow));
+        }, said, kept, null, (docked, ended) -> {
+            var far = StationGameTests.clampOf(space, second);
+            boolean farHolds = far != null && far.isHolding();
+            StationGameTests.remove(server, space, pos, second);
+            VoidReclaimer.LOGGER.info("Two clamps: second station {}; docked {}, ended {}, the second clamp {}; {}", built[0], docked, ended,
+                    far == null ? "gone" : farHolds ? "holds something" : "holds nothing", said[1]);
+            if (!built[0].startsWith("ASSEMBLED") || far == null) {
+                helper.fail("the second station was not built: " + built[0] + ", its clamp " + far);
+            } else if (!kept[1] || !"{command=approachDock}".equals(said[0])) {
+                helper.fail("with two clamps in range approachDock was kept " + kept[1] + ", and the Helm said " + said[0] + " (" + built[0] + ")");
+            } else if (farHolds) {
+                helper.fail("the further clamp took the vessel, not the nearer: " + built[0] + "; " + said[1]);
+            } else if (!docked) {
+                helper.fail("the nearer of two clamps did not take the ship (" + built[0] + "); " + said[1]);
+            } else if (!ended.equals(List.of("approachDock docked"))) {
+                helper.fail("the ship docked with a second clamp in range, the game bus was told " + ended);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * The rig, its clamp powered, with {@code station} done to the station's ship before the watch: the clamp's face looks
      * {@code turned} degrees off south in the world as the watch begins, and the clamp takes the vessel, told once.
      */
