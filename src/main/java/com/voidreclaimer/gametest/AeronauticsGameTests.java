@@ -2000,8 +2000,8 @@ public final class AeronauticsGameTests {
         holdShip(helper, pos, holdsOn, charge, HOLD_TICKS, act, then);
     }
 
-    /** The same, looked at {@code ticks} after {@code act}. */
-    private static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, int charge, int ticks, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
+    /** The same, looked at {@code ticks} after {@code act}. Open to the package: {@code CCRealComputerGameTests} docks this ship with a real computer. */
+    static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, int charge, int ticks, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
                                  java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);

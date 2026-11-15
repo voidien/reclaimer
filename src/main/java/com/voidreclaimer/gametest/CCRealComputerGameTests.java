@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.space.ModDimensions;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
 import java.io.IOException;
@@ -17,6 +18,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -43,6 +45,7 @@ public final class CCRealComputerGameTests {
     private static final int VESSELS_COMPUTER = 5_226_001;
     private static final int ROLL_CALL_COMPUTER = 5_226_002;
     private static final int ADVISORY_COMPUTER = 5_226_003;
+    private static final int DOCK_COMPUTER = 5_226_004;
 
     /**
      * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}.
@@ -259,6 +262,80 @@ public final class CCRealComputerGameTests {
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(relayAt, Blocks.AIR.defaultBlockState(), 3);
             });
+        });
+    }
+
+    /**
+     * The ROM's {@code dock}, run by a real computer aboard a real vessel (the owner's answer of 2026-11-14, n1113v): the test ship of
+     * {@code AeronauticsGameTests.holdShip}, its pilot up, stands with its bow four blocks south of a station's powered Docking Clamp, the
+     * rig of {@code approachDock}'s tests but lined up already. The computer is set on the ship beside the Helm and turned on with
+     * {@code dock} as its startup: nothing else gives the Helm a command, so the dock is the program's. When the clamp takes the vessel the
+     * computer moves into the station with the Helm, CC starts it again, and its startup runs {@code dock} once more, which now finds the
+     * Helm docked and says at which station: that is the line the test reads, and the game bus was told {@code approachDock docked} once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1_000, batch = "cc_real_computer")
+    public static void aRealComputerAboardDocksItsVesselAndSaysWhereWhenItStartsAgain(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(372_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String station = "vr_test_" + pos.getX() + "_dock";
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        WritableMount[] folder = new WritableMount[1];
+        java.util.UUID[] ship = new java.util.UUID[1];
+        String[] failed = new String[1];
+        AeronauticsGameTests.holdShip(helper, pos, false, 8000, 600, (player, sub) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            BlockPos helmAt = seat.helmPos().immutable();
+            ship[0] = sub.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> ship[0].equals(event.getShip()));
+            player.stopRiding();
+            // The bow's face is at z - 4: the clamp at z - 9 looks south at the cell z - 8, as in approachDock's rig.
+            AeronauticsGameTests.command(server, space, pos, "setblock " + x + " " + y + " " + (z - 11) + " void_reclaimer:station_core[facing=north]");
+            AeronauticsGameTests.command(server, space, pos, "setblock " + x + " " + y + " " + (z - 10) + " minecraft:stone");
+            AeronauticsGameTests.command(server, space, pos, "setblock " + x + " " + y + " " + (z - 9) + " void_reclaimer:docking_clamp[facing=south]");
+            AeronauticsGameTests.command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z - 9) + " minecraft:redstone_block");
+            var core = (com.voidreclaimer.station.StationCoreBlockEntity) space.getBlockEntity(pos.north(11));
+            core.setStationName(station);
+            if (com.voidreclaimer.station.StationAssembly.assemble(core) != com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED) {
+                failed[0] = "the station did not assemble";
+                return;
+            }
+            // On the ship, in front of the Helm: the cell above the hull's second block, which the rig leaves empty.
+            try {
+                folder[0] = startComputer(helper, space, helmAt.north(), DOCK_COMPUTER, "dock");
+            } catch (IOException e) {
+                failed[0] = "setting up the computer: " + e;
+            }
+        }, log -> {
+            var clamp = StationGameTests.clampOf(space, station);
+            boolean docked = clamp != null && clamp.isDocked();
+            List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> ship[0] != null && ship[0].equals(event.getShip()))
+                    .map(event -> event.getCommand() + " " + event.getReason()).toList();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> ship[0] != null && ship[0].equals(event.getShip()));
+            String out = null;
+            try {
+                out = folder[0] != null && folder[0].exists("out.txt") ? read(folder[0], "out.txt") : null;
+            } catch (IOException e) {
+                failed[0] = "reading the computer's folder: " + e;
+            }
+            StationGameTests.remove(server, space, pos, station);
+            if (failed[0] != null) {
+                helper.fail(failed[0]);
+            } else if (!docked || !ended.equals(List.of("approachDock docked"))) {
+                helper.fail("the clamp took the vessel " + docked + ", the game bus was told " + ended + "; the computer wrote " + out);
+            } else if (out == null || !out.endsWith("END\n")) {
+                helper.fail("docked, the computer started again has not finished dock: " + out);
+            } else {
+                List<String> lines = out.lines().toList();
+                List<String> printed = lines.subList(1, lines.size() - 1).stream().filter(line -> !line.isEmpty()).toList();
+                if (!lines.get(0).startsWith("true")) {
+                    helper.fail("the shell did not run dock: " + lines.get(0));
+                } else if (!printed.equals(List.of("Docked at " + station + "."))) {
+                    helper.fail("dock, run again on the docked vessel, printed " + printed);
+                } else {
+                    helper.succeed();
+                }
+            }
         });
     }
 }
