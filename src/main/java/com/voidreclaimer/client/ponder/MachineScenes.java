@@ -374,6 +374,89 @@ final class MachineScenes {
         scene.idle(80);
     }
 
+    /**
+     * The drone at {@code link} flying in a straight line from {@code from} to {@code to} over {@code ticks} ticks, turned the way it goes. The
+     * level keeps where it was a tick ago, so it glides between the steps; a real drone steers round what is in the way.
+     */
+    private static void fly(CreateSceneBuilder scene, ElementLink<EntityElement> link, Vec3 from, Vec3 to, int ticks) {
+        float yaw = com.voidreclaimer.helper.HelperSteering.yaw(from, to, 0f);
+        for (int i = 1; i <= ticks; i++) {
+            Vec3 at = from.lerp(to, (double) i / ticks);
+            scene.world().modifyEntity(link, entity -> {
+                entity.setPos(at.x, at.y, at.z);
+                entity.setYRot(yaw);
+                entity.yRotO = yaw;
+            });
+            scene.idle(1);
+        }
+    }
+
+    /** Structure {@code ponder/helper_drone.nbt}: two chests, and a Charging Pad between them. */
+    static void helperDrone(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("helper_drone", "Ferrying Items with a Helper Drone");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos source = util.grid().at(1, 1, 1);
+        BlockPos destination = util.grid().at(3, 1, 3);
+        BlockPos pad = util.grid().at(3, 1, 1);
+        scene.world().showSection(util.select().position(source), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(destination), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(70).text("A Helper Drone carries items from one inventory to another on its own").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(source));
+        scene.idle(80);
+
+        net.minecraft.world.item.ItemStack item = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HELPER_DRONE.get());
+        scene.overlay().showControls(util.vector().topOf(source), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick().whileSneaking().withItem(item);
+        scene.overlay().showText(60).text("Sneak-use the drone on the inventory to take from").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(source, Direction.WEST));
+        scene.idle(70);
+        scene.overlay().showControls(util.vector().topOf(destination), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick().whileSneaking().withItem(item);
+        scene.overlay().showText(60).text("Then on the inventory to bring to")
+                .placeNearTarget().pointAt(util.vector().blockSurface(destination, Direction.WEST));
+        scene.idle(70);
+
+        Vec3 overSource = util.vector().topOf(source).add(0, 0.6, 0);
+        Vec3 overDestination = util.vector().topOf(destination).add(0, 0.6, 0);
+        scene.overlay().showControls(util.vector().topOf(source), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick().withItem(item);
+        scene.idle(10);
+        ElementLink<EntityElement> drone = drone(scene, overSource);
+        scene.overlay().showText(60).text("Use it to let it go").attachKeyFrame().placeNearTarget().pointAt(overSource);
+        scene.idle(70);
+
+        net.minecraft.world.item.ItemStack load = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 16);
+        scene.overlay().showControls(overSource.add(0, 0.4, 0), net.createmod.catnip.math.Pointing.DOWN, 20).withItem(load);
+        scene.overlay().showText(80).text("It takes a load of one kind, flies it over and comes back for more, and waits a while when there is nothing to take or no room")
+                .attachKeyFrame().placeNearTarget().pointAt(overDestination);
+        scene.idle(25);
+        fly(scene, drone, overSource, overDestination, 30);
+        scene.overlay().showControls(overDestination.add(0, 0.4, 0), net.createmod.catnip.math.Pointing.DOWN, 20).withItem(load);
+        scene.idle(25);
+        fly(scene, drone, overDestination, overSource, 30);
+        scene.idle(15);
+
+        scene.world().showSection(util.select().position(pad), Direction.DOWN);
+        scene.idle(15);
+        Vec3 overPad = util.vector().topOf(pad).add(-0.3, 0.75, 0.3);
+        scene.overlay().showText(90).text("It charges in sunlight; low on charge, it flies to the nearest Charging Pad or Station Core in reach, and goes back to work once charged")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(pad));
+        fly(scene, drone, overSource, overPad, 30);
+        scene.idle(70);
+
+        scene.overlay().showText(80).text("Sneak-use the drone on asteroid rock instead to mine near it, or in the open to gather a dust cloud's dust for you")
+                .attachKeyFrame().placeNearTarget().pointAt(overPad);
+        scene.idle(90);
+
+        scene.overlay().showControls(overPad, net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(70).text("Right-click a drone to read what it is doing; sneak-use it with an empty hand to take it back")
+                .attachKeyFrame().placeNearTarget().pointAt(overPad);
+        scene.idle(80);
+    }
+
     /** Structure {@code ponder/backup_core.nbt}: one Backup Core. */
     static void backupCore(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

@@ -16,6 +16,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Probe Launcher | `probe_launcher` | Firing a Probe Launcher |
 | Relay | `relay` | Carrying a Signal with Relays |
 | Charging Pad | `charging_pad` | Charging Helper Drones |
+| Helper Drone (the item) | `helper_drone` | Ferrying Items with a Helper Drone |
 | Backup Core | `backup_core` | Coming Back with a Backup Core |
 | Uplink Seat | `uplink_seat` | Running a Remote Shell from an Uplink Seat |
 | Cargo Railgun, and the Railgun Catcher (`railgun_catcher`) | `cargo_railgun` | Sending Cargo by Railgun |
