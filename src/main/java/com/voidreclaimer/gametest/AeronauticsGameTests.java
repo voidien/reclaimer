@@ -3839,6 +3839,62 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * The reviewer's list of n1112l ("{@code pilot} told from a script's own call while a pilot sits"): a player takes the chair and,
+     * in the same tick, before the Helm's own tick has seen them, the script gives another command. That call is refused, and it is
+     * the call that tells of the old command's end: {@code pilot}, once, on the game bus and to the listening computer; the tick
+     * after tells nothing more.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsCallUnderANewPilotTellsThePilotEndOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(377_000, 200, 3_000);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        java.util.UUID[] id = new java.util.UUID[1];
+        String[] said = new String[4];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> {
+                peripheral.listen(helm, computer);
+                try {
+                    said[0] = String.valueOf(peripheral.faceDirection(helm, computer, 0, 0, -1));
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    said[0] = "refused: " + e.getMessage();
+                }
+                helper.runAfterDelay(5, () -> {
+                    said[1] = String.valueOf(helm.seat(player));
+                    // The same tick: the Helm has not ticked since the player sat.
+                    said[2] = peripheral.faceVelocity(helm, computer) + " " + endsOf(id[0]);
+                    helper.runAfterDelay(5, () -> {
+                        said[3] = peripheral.getAutopilot(helm) + " " + (helm.script() != null);
+                        peripheral.stopListening(helm, computer);
+                        player.stopRiding();
+                    });
+                });
+            });
+        }, log -> {
+            List<String> ended = endsOf(id[0]);
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            if (!"true".equals(said[0]) || !"true".equals(said[1])) {
+                helper.fail("at an empty Helm faceDirection was kept " + said[0] + "; the player sat " + said[1]);
+            } else if (!"false [faceDirection pilot]".equals(said[2])) {
+                helper.fail("a script's faceVelocity in the tick a pilot sat answered, and the bus had been told, " + said[2]);
+            } else if (!"null true".equals(said[3])) {
+                helper.fail("five ticks on the command and whether the Helm has a script read " + said[3]);
+            } else if (!ended.equals(List.of("faceDirection pilot"))) {
+                helper.fail("a script's call in the tick a pilot sat, then the Helm's own ticks: the game bus was told " + ended);
+            } else if (!endsHeard(computer).equals(ended)) {
+                helper.fail("a script's call in the tick a pilot sat: the listening computer heard " + CCPeripheralGameTests.describe(computer));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * n1112l, every end is told: a Helm that loses its script (its computer cut off) ends the command {@code script_lost}, once.
      * The lost computer hears nothing; another that listens to the Helm does.
      */
