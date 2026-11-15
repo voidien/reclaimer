@@ -2,20 +2,26 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
+import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.station.StationAssembly;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
 import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.upgrades.UpgradeData;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.io.IOException;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -27,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -284,5 +291,123 @@ public final class CCRealTurtleGameTests {
                 clear(level, at);
             });
         });
+    }
+
+    private static final int TOW_TURTLE = 5_227_010;
+    private static final BlockPos TOW_AREA = new BlockPos(527_000, 230, 3_500);
+
+    /**
+     * A real turtle with the drill, standing on a rock a tug holds, can't dig it: CC digs through the game's own break, whose event
+     * {@code TowedRocks} cancels (the owner's answers on the tug: no mining while towed). Once the tug lets the rock go, the same turtle digs
+     * the same block. The turtle stands on the rock's own ship, beside the middle of its far face, so what it faces is the rock and nothing else.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_tow")
+    public static void aRealTurtleCantDigARockATugHoldsTillItIsLetGo(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, TOW_AREA, 2, () -> {
+            AsteroidTugGameTests.Rig rig = AsteroidTugGameTests.rig(helper, space, TOW_AREA, "vr_test_tow_turtle");
+            helper.assertTrue(rig.tug().grab() == AsteroidTugBlockEntity.Status.HOLDING, "the grab: " + rig.tug().status());
+            ServerSubLevel rock = (ServerSubLevel) SubLevelContainer.getContainer(space).getSubLevel(rig.tug().rock());
+            List<BlockPos> blocks = StationAssembly.blocksOf(space, rock);
+            helper.assertTrue(blocks.size() == 27, "the held rock has " + blocks.size() + " blocks, not 27");
+            int east = blocks.stream().mapToInt(BlockPos::getX).max().orElseThrow();
+            int middleY = (blocks.stream().mapToInt(BlockPos::getY).min().orElseThrow() + blocks.stream().mapToInt(BlockPos::getY).max().orElseThrow()) / 2;
+            int middleZ = (blocks.stream().mapToInt(BlockPos::getZ).min().orElseThrow() + blocks.stream().mapToInt(BlockPos::getZ).max().orElseThrow()) / 2;
+            BlockPos faced = new BlockPos(east, middleY, middleZ);
+            BlockPos at = faced.east();
+            helper.assertTrue(TowedRocks.isTowed(space, faced), "the block the turtle faces, " + faced + ", doesn't read as towed");
+            BlockState rockBlock = space.getBlockState(faced);
+            WritableMount folder;
+            try {
+                folder = ComputerCraftAPI.createSaveDirMount(space.getServer(), "computer/" + TOW_TURTLE, 1_000_000L);
+                for (String old : List.of("held.txt", "free.txt", "go")) {
+                    if (folder.exists(old)) {
+                        folder.delete(old);
+                    }
+                }
+                // Each dig's answer goes to a file of its own; the second waits for the test to say the tug has let go.
+                folder = startWith(helper, space, at, Direction.WEST, TOW_TURTLE, """
+                        local function note(path, ok, why)
+                          local file = fs.open(path, "w")
+                          file.write(tostring(ok) .. " " .. tostring(why))
+                          file.close()
+                        end
+                        note("held.txt", turtle.dig())
+                        repeat sleep(0.05) until fs.exists("go")
+                        note("free.txt", turtle.dig())
+                        """, true);
+            } catch (IOException | ReflectiveOperationException e) {
+                helper.fail("setting up the turtle: " + e);
+                return;
+            }
+            WritableMount computer = folder;
+            String[] held = {null};
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(has(computer, "held.txt"), "the turtle has not dug yet");
+                    })
+                    .thenExecute(() -> {
+                        try {
+                            held[0] = CCRealComputerGameTests.read(computer, "held.txt");
+                        } catch (IOException e) {
+                            helper.fail("reading held.txt: " + e);
+                        }
+                        helper.assertTrue(space.getBlockState(faced).equals(rockBlock) && held[0].startsWith("false "),
+                                "a turtle dug a towed rock: its dig said \"" + held[0] + "\", and the block is " + space.getBlockState(faced));
+                        helper.assertTrue(rig.tug().release() == AsteroidTugBlockEntity.Status.RELEASED && !TowedRocks.isTowed(space, faced),
+                                "let go, the rock still reads as towed");
+                        try {
+                            CCRealComputerGameTests.write(computer, "go", "");
+                        } catch (IOException e) {
+                            helper.fail("writing go: " + e);
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(has(computer, "free.txt"), "the turtle has not dug the rock let go");
+                    })
+                    .thenExecute(() -> {
+                        String free;
+                        try {
+                            free = CCRealComputerGameTests.read(computer, "free.txt");
+                        } catch (IOException e) {
+                            helper.fail("reading free.txt: " + e);
+                            return;
+                        }
+                        helper.assertTrue(free.startsWith("true ") && space.getBlockState(faced).isAir(), "let go, the rock can't be dug by a turtle: its dig said \""
+                                + free + "\", and the block is " + space.getBlockState(faced) + " (held, it said \"" + held[0] + "\")");
+                        com.voidreclaimer.VoidReclaimer.LOGGER.info("Towed rock: held, the turtle's dig said \"{}\"; let go, \"{}\"", held[0], free);
+                        removeTowShips(space);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** Whether the computer's folder holds {@code name} yet; a folder that can't be read doesn't. */
+    private static boolean has(WritableMount folder, String name) {
+        try {
+            return folder.exists(name);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    @AfterBatch(batch = "cc_real_tow")
+    public static void afterTow(ServerLevel level) {
+        ShipSpeedLimitGameTests.sweepRestore();
+        removeTowShips(level.getServer().getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE));
+    }
+
+    /** Every ship near {@link #TOW_AREA}: the tug's and the rock it held, with the turtle on it. */
+    private static void removeTowShips(ServerLevel space) {
+        var ships = SubLevelContainer.getContainer(space);
+        for (ServerSubLevel ship : List.copyOf(ships.getAllSubLevels())) {
+            var where = ship.logicalPose().position();
+            if (Math.abs(where.x() - TOW_AREA.getX()) < 200 && Math.abs(where.z() - TOW_AREA.getZ()) < 200) {
+                ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+            }
+        }
     }
 }
