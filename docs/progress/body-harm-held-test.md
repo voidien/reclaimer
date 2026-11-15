@@ -1,4 +1,0 @@
-## A held body stuck in blocks gets its own test (2026-11-14)
-A test-only PR that closes the last case of the known issue from "A body's stuck-in-blocks guards get their own tests" (2026-11-14): "A body held in a ship's frame that `BodyHarm.relieve` leaves alone still has no GameTest of its own". `BodyHarmGameTests.aHeldBodyIsNotMovedOut` (main suite, at X 268,400 beside the others) holds a body in the world's own frame (`Holds.holdInWorld`, which needs no ship and answers `Holds.isHeld` as a ship's frame does) inside a stone cube, runs `relieve` for two seconds and checks the body has not moved; it lets the hold go before the body is removed.
-- Fault-checked (`tools/fault.py`, 1 of 1 caught): with `Holds.isHeld` taken out of `relieve`'s guards, the held body was moved 3 blocks out of the stone ("a held body is not moved: (268400.5, 80.0, 0.5) to (268397.5, 80.0, 0.5)").
-- No reviewer read this PR (rule 9: a test and its note only).

@@ -1,8 +1,0 @@
-## Black holes: the Dust Sensor's hum and pulse follow the bend (2026-11-14)
-- A fix of the dust bend's known issue (`bh3-dust-bend`, `bh3-bend-edge`): near a black hole the hum's strength and the pulse's echo (its strength, its aim error and its delay) now go by how far the cloud is on the way to it as it is seen, not by the field's own distance. New pure `DustField.surfaceAhead(cloud, from)`: away from black holes the field's own surface distance, exactly as before; near one a halving search along the line from `from` to the cloud's centre as seen (which is inside), to a hundredth of a block. 0 inside.
-- `client/input/ClientSensorController` (the hum) and `dust/SensorPulse.computeEcho` (the pulse, on the server) use it; the target is still found in the field's own space (`nearest`).
-- Tests: `DustBendTest.theWayToACloudIsMeasuredAsTheDustIsSeen` (exact away from holes, 0 inside; straight in from outside the near side lies where the field's radius 380 is shown; from 200 points round a bent cloud, just short of the distance is out and just past it is in) and `thePulsesEchoIsTimedByTheWayAsTheDustIsSeen` (beside a large black hole the echo's delay is the one for that distance, from 100 points, and differs from the field's own in more than 5). Faults: 3 of 3 caught (`surfaceAhead` giving the field's own distance near a hole, its search looking only near the start, the pulse keeping the field's own distance). The hum, client-side, is not under a test.
-- Not heard or seen in a client.
-
-## Known issues
-- `debug cloud`'s distance near a black hole is still the field's own (it is a debug readout; the bend's own debug readout is one of the earlier ideas).
