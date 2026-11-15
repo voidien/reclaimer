@@ -2171,7 +2171,7 @@
   "void_reclaimer.configuration.anchorFeUpkeep": "Anchor FE upkeep",
   "void_reclaimer.configuration.anchorFeUpkeep.tooltip": "Forge Energy a Station Anchor uses each tick it holds its station. 0 holds for free. Placeholder.\nDefault: 10",
   "void_reclaimer.configuration.anchorLowReserve": "Anchor low reserve",
-  "void_reclaimer.configuration.anchorLowReserve.tooltip": "The share of its reserve below which a holding Station Anchor warns its owner in chat, once each time it falls that low. 0 never warns. Placeholder.\nDefault: 0.25",
+  "void_reclaimer.configuration.anchorLowReserve.tooltip": "The share of its reserve below which a holding Station Anchor warns its owner with a toast, once each time it falls that low; its screen's reserve bar turns amber there too. 0 never warns. Placeholder.\nDefault: 0.25",
   "void_reclaimer.configuration.anchorMaxBlocks": "Anchor max blocks",
   "void_reclaimer.configuration.anchorMaxBlocks.tooltip": "Most blocks a Station Anchor, the small starter station core, will assemble into one station. Placeholder.\nDefault: 2000",
   "void_reclaimer.configuration.anchorOverDrain": "Anchor over drain",
