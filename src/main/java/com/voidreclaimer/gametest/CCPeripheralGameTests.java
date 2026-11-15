@@ -620,7 +620,10 @@ public final class CCPeripheralGameTests {
         });
     }
 
-    /** The Gravity Generator is a peripheral: a script reads it and sets its mode, radius and strength, kept in range. */
+    /**
+     * The Gravity Generator is a peripheral: a script reads it and sets its mode, radius and strength, kept in range, and its shape and
+     * box: a box's sides are kept in range too, and it pays by its volume (the owner's answers of 2026-11-10), its height included.
+     */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theGravityGeneratorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(290_800, 80, 0);
@@ -629,7 +632,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.GravityGeneratorPeripheral();
             var generator = place(level, pos, ModBlocks.GRAVITY_GENERATOR.get(), com.voidreclaimer.station.GravityGeneratorBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Gravity Generator", "isOnline", "isPowered", "getMode", "setMode", "getRadius", "setRadius",
-                    "getMaxRadius", "getStrength", "setStrength", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+                    "getMaxRadius", "getStrength", "setStrength", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getShape", "setShape", "getBox", "setBox");
             helper.assertTrue(!lua.isOnline(generator) && !lua.isPowered(generator) && "plane".equals(lua.getMode(generator)),
                     "a new generator reads online " + lua.isOnline(generator) + ", mode " + lua.getMode(generator));
             try {
@@ -648,6 +651,34 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(lua.getEnergyCapacity(generator) == com.voidreclaimer.Config.GRAVITY_FE_BUFFER.get(), "the buffer reads " + lua.getEnergyCapacity(generator));
             generator.energy().receiveEnergy(500, false);
             helper.assertTrue(lua.getEnergy(generator) == 500, "the energy reads " + lua.getEnergy(generator));
+            // The box shape: a script swaps it, sets its sides (kept to 1 up to the largest radius), and pays by its volume.
+            try {
+                lua.setMode(generator, "plane");
+                helper.assertTrue("sphere".equals(lua.getShape(generator)) && "box".equals(lua.setShape(generator, "BOX")) && generator.boxShape(),
+                        "setShape did not make a box: " + lua.getShape(generator));
+                lua.setShape(generator, "cube");
+                helper.fail("setShape took an unknown shape");
+            } catch (dan200.computercraft.api.lua.LuaException expected) {
+                helper.assertTrue(generator.boxShape(), "a refused shape changed the box back to a sphere");
+            }
+            helper.assertTrue(lua.setBox(generator, 4, 6, 12).equals(java.util.Map.of("width", 4, "height", 6, "depth", 12)), "setBox(4, 6, 12) gave " + lua.getBox(generator));
+            int largest = lua.getMaxRadius(generator);
+            helper.assertTrue(lua.setBox(generator, 0, 100_000, 5).equals(java.util.Map.of("width", 1, "height", largest, "depth", 5)),
+                    "setBox out of range gave " + lua.getBox(generator) + ", the largest " + largest);
+            // At full strength, so the steps are not lost in the rounding of a weak field's small cost.
+            lua.setStrength(generator, 1.0);
+            lua.setBox(generator, 4, 4, 4);
+            int small = lua.getEnergyUse(generator);
+            lua.setBox(generator, 8, 4, 8);
+            int wide = lua.getEnergyUse(generator);
+            lua.setBox(generator, 8, 8, 8);
+            int tall = lua.getEnergyUse(generator);
+            helper.assertTrue(small < wide && wide < tall, "a box's use: 4 x 4 x 4 " + small + " FE/t, 8 x 4 x 8 " + wide + ", 8 x 8 x 8 " + tall);
+            try {
+                helper.assertTrue("sphere".equals(lua.setShape(generator, "sphere")) && !generator.boxShape(), "setShape did not make a sphere again");
+            } catch (dan200.computercraft.api.lua.LuaException unexpected) {
+                helper.fail("setShape refused sphere: " + unexpected.getMessage());
+            }
             level.removeBlock(pos, false);
             helper.succeed();
         });
