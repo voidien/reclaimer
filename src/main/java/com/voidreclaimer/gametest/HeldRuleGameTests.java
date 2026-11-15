@@ -294,6 +294,66 @@ public final class HeldRuleGameTests {
     }
 
     /**
+     * A case where a leaning body's turned square at its eyes and a square across its face's axis give different answers to the wall
+     * check (PROGRESS 1985): for the one check, its feet are put along its box's up until its eyes stand a little short of the next
+     * block along the axis, so a square across the axis, 0.5E-6 thick, stays in its own block, while the turned square's furthest
+     * corner reaches half its reach into the next. A block of iron where that corner is, is a wall its eyes are in; with none it is
+     * in none. The feet go back and the iron goes before anything ticks. {@code facts[0]} says what was seen, {@code facts[1]} what
+     * was wrong. The face's way must be a positive one (east here).
+     */
+    private static boolean turnedWallTells(ServerLevel space, Entity pig, Hold hold, String[] facts) {
+        Direction.Axis axis = hold.up.getAxis();
+        Vec3 up = Holds.boxUp(hold);
+        Vec3 feet = hold.feet;
+        double across = pig.getBbWidth() * 0.8 / 2.0;
+        // How far past the eyes along the axis the turned square reaches: its furthest corner, the square standing at nought.
+        com.voidreclaimer.body.BodyBoxes.Box square = new com.voidreclaimer.body.BodyBoxes.Box("eyes", new org.joml.Vector3d(),
+                new org.joml.Vector3d(across, 0.5E-6, across), com.voidreclaimer.space.hold.TurnedSweep.turnTo(up));
+        double reach = com.voidreclaimer.body.BodyBoxes.corners(square).stream().mapToDouble(corner -> corner.get(axis)).max().orElse(0.0);
+        double before = feet.add(up.scale(pig.getEyeHeight())).get(axis);
+        double target = Math.floor(before) + 1.0 - reach / 2.0;
+        if (target < before) {
+            target += 1.0;
+        }
+        // Lifted, never pushed into the ball.
+        double lift = (target - before) / up.get(axis);
+        Vec3 eyes = feet.add(up.scale(lift + pig.getEyeHeight()));
+        Vec3 corner = com.voidreclaimer.body.BodyBoxes.corners(new com.voidreclaimer.body.BodyBoxes.Box("eyes", new org.joml.Vector3d(eyes.x, eyes.y, eyes.z),
+                square.half(), square.turn())).stream().max(java.util.Comparator.comparingDouble(at -> at.get(axis))).orElseThrow();
+        BlockPos wall = BlockPos.containing(corner);
+        BlockPos own = BlockPos.containing(eyes);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        if (reach < 0.05) {
+            wrong.add("the turned square reaches only " + reach + " along the axis: the pig hardly leans");
+        }
+        if (net.minecraft.util.Mth.floor(eyes.get(axis) + 0.5E-6) != own.get(axis) || wall.get(axis) != own.get(axis) + 1) {
+            wrong.add("the axis's square would reach the iron too, or the corner is not in the next block: eyes " + eyes + " in " + own + ", corner " + corner + " in " + wall);
+        }
+        boolean free = space.getBlockState(wall).isAir();
+        hold.feet = feet.add(up.scale(lift));
+        Boolean open = Holds.inWall(pig);
+        Boolean walled = null;
+        if (free) {
+            space.setBlock(wall, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            walled = Holds.inWall(pig);
+            space.setBlock(wall, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        } else {
+            wrong.add("the block where the corner is was not air: " + space.getBlockState(wall));
+        }
+        hold.feet = feet;
+        if (!Boolean.FALSE.equals(open)) {
+            wrong.add("with no iron its eyes were in a wall (" + open + ")");
+        }
+        if (free && !Boolean.TRUE.equals(walled)) {
+            wrong.add("its eyes were not in the iron its turned square reaches (" + walled + ")");
+        }
+        facts[0] = String.format(Locale.ROOT, "lifted %.4f along its box's up %s, eyes %.4f along the axis (block %d), the turned square reaching %.4f past them to %.4f (block %d); "
+                + "with no iron in a wall %s, with iron %s", lift, up, eyes.get(axis), own.get(axis), reach, corner.get(axis), wall.get(axis), open, walled);
+        facts[1] = String.join("; ", wrong);
+        return wrong.isEmpty();
+    }
+
+    /**
      * A pig dropped beside a ball of iron five blocks across, a point field's generator at its middle (plan step 3.2c), is held to the
      * ball's side, not its top, and comes to rest on it leaning along its exact up off that side's axis, and stays. Let go, its
      * world-upright box would stand half in the ball, so it is lifted clear along the up its box stands along, not the side's axis.
@@ -343,6 +403,8 @@ public final class HeldRuleGameTests {
                         space.setBlock(eyes, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
                         Boolean walled = Holds.inWall(pig);
                         space.setBlock(eyes, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        String[] turnedWall = new String[2];
+                        boolean turnedRight = turnedWallTells(space, pig, hold, turnedWall);
                         // Let go, its world-upright box would stand half in the ball's side: it is lifted clear along the up its box
                         // stands along, off the face's axis, not along east.
                         Vec3 up = deck.ship().logicalPose().transformNormal(Holds.boxUp(hold)).normalize();
@@ -359,6 +421,8 @@ public final class HeldRuleGameTests {
                         helper.assertTrue(box.isEmpty(), "a leaning pig's box and eyes are not along its exact up: " + box + " (" + facts + ")");
                         helper.assertTrue(Boolean.FALSE.equals(open) && Boolean.TRUE.equals(walled),
                                 "a leaning pig's eyes are in a wall with none there (" + open + ") or not in the block put on them (" + walled + ")");
+                        VoidReclaimer.LOGGER.info("Point ball: turned wall: {}", turnedWall[0]);
+                        helper.assertTrue(turnedRight, "a leaning pig's wall check is not its turned square's: " + turnedWall[0] + "; " + turnedWall[1]);
                         helper.assertTrue(lift.length() > 0.1 && offUp < 1.0E-3,
                                 "a leaning pig let go off a ball's side was not lifted clear along its box's up: " + lifted + " (" + facts + ")");
                         helper.succeed();
