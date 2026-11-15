@@ -222,16 +222,19 @@ public final class CCRealComputerGameTests {
     }
 
     /**
-     * The found script {@code roll-call} (the mind kind's second log), run as shipped by a real computer with a real Relay beside it: the roll
-     * names the Relay, which has no power, and says it is dark. The script never ends by itself, so the computer stops it after four seconds.
+     * The found script {@code roll-call} (the mind kind's second log), run as shipped by a real computer with a real Relay beside it and a real
+     * Uplink Seat on its other side: the roll names the Relay, which has no power, and says it is dark and unshielded; then the seat, free and
+     * unshielded. The script never ends by itself, so the computer stops it after four seconds.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
-    public static void aRealComputerRunsRollCallBesideARealRelay(GameTestHelper helper) {
+    public static void aRealComputerRunsRollCallBesideARealRelayAndARealSeat(GameTestHelper helper) {
         BlockPos computerAt = new BlockPos(523_000, 80, 0);
         NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos relayAt = computerAt.east();
+            BlockPos seatAt = computerAt.west();
             level.setBlock(relayAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
+            level.setBlock(seatAt, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3);
             WritableMount folder;
             try {
                 folder = startComputer(helper, level, computerAt, ROLL_CALL_COMPUTER, "roll-call", 4, "void_reclaimer/mind/2/roll-call.lua");
@@ -241,13 +244,16 @@ public final class CCRealComputerGameTests {
             }
             helper.succeedWhen(() -> {
                 List<String> lines = printed(helper, folder);
-                helper.assertTrue(lines.size() == 4, "roll-call printed " + lines.size() + " lines, not the roll, the Relay, the count and the listening line: " + lines);
+                helper.assertTrue(lines.size() == 6, "roll-call printed " + lines.size() + " lines, not the roll, the Relay, the count, the seat and the listening line: " + lines);
                 helper.assertTrue(lines.get(0).equals("Roll call: 1 relay."), "the roll: " + lines.get(0));
-                helper.assertTrue(lines.get(1).matches("\\w+ \\([0-9a-f]{8}\\): dark, 0 of \\d+ FE"), "the Relay's line: " + lines.get(1));
+                helper.assertTrue(lines.get(1).matches("\\w+ \\([0-9a-f]{8}\\): dark, unshielded, 0 of \\d+ FE"), "the Relay's line: " + lines.get(1));
                 helper.assertTrue(lines.get(2).equals("0 of 1 answer."), "the count: " + lines.get(2));
-                helper.assertTrue(lines.get(3).equals("Listening. Hold Ctrl+T to stop."), "the listening line: " + lines.get(3));
+                helper.assertTrue(lines.get(3).equals("1 Uplink Seat on the network:"), "the seats' heading: " + lines.get(3));
+                helper.assertTrue(lines.get(4).matches("\\w+ \\([0-9a-f]{8}\\): free, reaches \\d+ blocks, unshielded"), "the seat's line: " + lines.get(4));
+                helper.assertTrue(lines.get(5).equals("Listening. Hold Ctrl+T to stop."), "the listening line: " + lines.get(5));
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(relayAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(seatAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });
     }
@@ -365,8 +371,13 @@ public final class CCRealComputerGameTests {
      * {@code orbit-keeper 1}, which looks every second and is stopped after four. What the real Helm reads, the real computer's Lua gets through
      * CC's own conversion, and the keeper says it: the black hole's kind, a closest pass of nothing, a farthest pass where the vessel is,
      * and the warning that the closest pass is inside the edge.
+     *
+     * <p>It has a batch of its own (2026-11-15): a computer's program runs in real time, but a test's timeout counts game ticks, and the GameTest
+     * server ticks as fast as it can (800 ticks in three seconds). Beside the dock test's computer, which keeps CC's computer thread busy for
+     * longer, this one did not finish its four seconds before its 800 ticks were gone, three runs in three when the real-computer tests were run
+     * alone (the full suite, whose other tests slow the ticks, passed); alone it takes 150 ticks.
      */
-    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_computer")
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_orbit")
     public static void aRealComputerRunsTheOrbitKeeperAboardAVesselRoundAFoundBlackHole(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlackHoles.Hole hole = null;

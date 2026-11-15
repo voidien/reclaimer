@@ -704,7 +704,10 @@ class LuaProgramsTest {
                 lastBurn("turtle.back = function() return false end", "3").out());
     }
 
-    /** Two Relays (one lit and shielded, one dark) and a chest, each call that changes something noted in the output. */
+    /**
+     * Two Relays (one lit and shielded, one dark) and a chest, each call that changes something noted in the output; and two Uplink Seats
+     * ({@code __seats}, which a test changes through an event's {@code act}) that a test lists in {@code peripheral.getNames} when it wants them.
+     */
     private static final String ROLL_CALL = """
             local function relay(name, id, on, range, shielded, energy)
               local r = {}
@@ -718,12 +721,38 @@ class LuaProgramsTest {
               function r.stopListening() __out[#__out + 1] = "stop " .. name end
               return r
             end
+            __seats = {
+              seat_a = { id = "cccccccc-3333", who = "", range = 512.4, shielded = true },
+              seat_b = { id = "dddddddd-4444", who = "Ana", range = 128, shielded = false },
+            }
+            local function seat(name)
+              local s = __seats[name]
+              local o = {}
+              function o.getSeatId() return s.id end
+              function o.isOccupied() return s.who ~= "" end
+              function o.getOccupant() return s.who end
+              function o.getRange() return s.range end
+              function o.isShielded() return s.shielded end
+              return o
+            end
             local devices = {
               relay_b = relay("relay_b", "bbbbbbbb-1111", false, 0, false, 0),
               relay_a = relay("relay_a", "aaaaaaaa-2222", true, 512.4, true, 4000),
+              seat_a = seat("seat_a"),
+              seat_b = seat("seat_b"),
               chest_1 = {},
             }
-            local types = { relay_a = "void_reclaimer:relay", relay_b = "void_reclaimer:relay", chest_1 = "minecraft:chest" }
+            local types = {
+              relay_a = "void_reclaimer:relay", relay_b = "void_reclaimer:relay", chest_1 = "minecraft:chest",
+              seat_a = "void_reclaimer:uplink_seat", seat_b = "void_reclaimer:uplink_seat",
+            }
+            -- An event may carry an act: something that changes in the world as it arrives.
+            os.pullEvent = function()
+              local event = table.remove(__events, 1)
+              if not event then error("Terminated", 0) end
+              if event.act then event.act() end
+              return unpack(event)
+            end
             peripheral.getNames = function() return { "relay_b", "chest_1", "relay_a" } end
             peripheral.getType = function(name) return types[name] end
             peripheral.wrap = function(name) return devices[name] end
@@ -748,13 +777,66 @@ class LuaProgramsTest {
         assertEquals(List.of(
                 "Roll call: 2 relays.",
                 "relay_a (aaaaaaaa): lit, reaches 512 blocks, shielded, 4000 of 10000 FE",
-                "relay_b (bbbbbbbb): dark, 0 of 10000 FE",
+                "relay_b (bbbbbbbb): dark, unshielded, 0 of 10000 FE",
                 "1 of 2 answer.",
                 "listen relay_a", "listen relay_b",
                 "Listening. Hold Ctrl+T to stop.",
                 "relay_b answers again. 2 of 2 answer.",
                 "relay_a went dark (unpowered). 1 of 2 answer.",
                 "stop relay_a", "stop relay_b"), result.out(), "a second offline event for a dark relay, another event and a chest are all ignored");
+    }
+
+    @Test
+    void rollCallSaysUnshieldedOutrightForALitRelayToo() throws IOException {
+        LuaRun.Result result = rollCall("""
+                devices.relay_a = relay("relay_a", "aaaaaaaa-2222", true, 64, false, 10000)
+                """);
+        assertNull(result.error());
+        assertEquals("relay_a (aaaaaaaa): lit, reaches 64 blocks, unshielded, 10000 of 10000 FE", result.out().get(1));
+        assertEquals("relay_b (bbbbbbbb): dark, unshielded, 0 of 10000 FE", result.out().get(2));
+    }
+
+    @Test
+    void rollCallAlsoCallsEachSeatAndSaysAgainOnlyTheOnesThatChangedWhenARelayChanges() throws IOException {
+        LuaRun.Result result = rollCall("""
+                peripheral.getNames = function() return { "seat_b", "relay_b", "seat_a", "relay_a", "chest_1" } end
+                __events = {
+                  { "vr_relay_offline", "relay_a", "unpowered", act = function() __seats.seat_a.range = 0 end },
+                  { "vr_relay_online", "relay_b", act = function() __seats.seat_b.who = "" end },
+                  { "key", "x", act = function() __seats.seat_a.who = "Bo" end },
+                  { "vr_relay_online", "relay_b" },
+                  { "vr_relay_offline", "relay_b", "out of fuel" },
+                }
+                """);
+        assertNull(result.error(), "Ctrl+T ends it quietly");
+        assertEquals(List.of(
+                "Roll call: 2 relays.",
+                "relay_a (aaaaaaaa): lit, reaches 512 blocks, shielded, 4000 of 10000 FE",
+                "relay_b (bbbbbbbb): dark, unshielded, 0 of 10000 FE",
+                "1 of 2 answer.",
+                "2 Uplink Seats on the network:",
+                "seat_a (cccccccc): free, reaches 512 blocks, shielded",
+                "seat_b (dddddddd): linked to Ana, reaches 128 blocks, unshielded",
+                "listen relay_a", "listen relay_b",
+                "Listening. Hold Ctrl+T to stop.",
+                "relay_a went dark (unpowered). 0 of 2 answer.",
+                "seat_a (cccccccc): free, reaches 0 blocks, shielded",
+                "relay_b answers again. 1 of 2 answer.",
+                "seat_b (dddddddd): free, reaches 128 blocks, unshielded",
+                "relay_b went dark (out of fuel). 0 of 2 answer.",
+                "seat_a (cccccccc): linked to Bo, reaches 0 blocks, shielded",
+                "stop relay_a", "stop relay_b"), result.out(),
+                "a seat is called once, said again only when a relay's change finds it changed, and a change nobody saw is said at the next one");
+    }
+
+    @Test
+    void rollCallNamesOneSeatInTheSingular() throws IOException {
+        LuaRun.Result result = rollCall("""
+                peripheral.getNames = function() return { "relay_a", "seat_b" } end
+                """);
+        assertNull(result.error());
+        assertTrue(result.out().contains("1 Uplink Seat on the network:"), result.out().toString());
+        assertTrue(result.out().contains("seat_b (dddddddd): linked to Ana, reaches 128 blocks, unshielded"), result.out().toString());
     }
 
     @Test

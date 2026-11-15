@@ -2897,6 +2897,80 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * The known issue of n1112l ("No GameTest sets {@code helmHoldArrived} or {@code helmHoldDamping} in a running server"), the
+     * first: with {@code ship.helmHoldArrived} at its most, a block, the rig's ship sent to a spot six blocks north asks for no more
+     * speed once it is a block off, so 150 ticks on it rests short of the spot, where by the code's own number it would be on it
+     * ({@code aScriptsHoldPositionTakesTheShipToASpot}). In a batch of its own, since every Helm reads the number.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helmHoldArrived")
+    public static void theServersArrivedDistanceLetsAScriptsHoldRestShort(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[3];
+        double[] speed = {Double.NaN};
+        double before = com.voidreclaimer.Config.HELM_HOLD_ARRIVED.get();
+        com.voidreclaimer.Config.HELM_HOLD_ARRIVED.set(1.0);
+        autopilotShip(helper, new BlockPos(378_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
+            at[0] = helm.worldSpot();
+            at[1] = at[0].add(0, 0, -6);
+            try {
+                peripheral.setDampener(helm, computer, false);
+                return peripheral.holdPosition(helm, computer, java.util.Optional.of(at[1].x), java.util.Optional.of(at[1].y), java.util.Optional.of(at[1].z));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("holdPosition(x, y, z) was refused: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> {
+            at[2] = helm.worldSpot();
+            speed[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d()).length();
+        }, helm -> {
+            com.voidreclaimer.Config.HELM_HOLD_ARRIVED.set(before);
+            // How far short of the spot, along the way north it came.
+            double shortOf = at[2] == null || at[1] == null ? Double.NaN : at[2].z - at[1].z;
+            if (at[1] == null || at[2] == null) {
+                helper.fail("the Helm was never read");
+            } else if (!(shortOf > 0.25 && shortOf < 1.25) || speed[0] > 0.1) {
+                helper.fail(String.format("with the hold's arrival at a block, sent 6 blocks north, 150 ticks on the Helm is %.3f blocks short of its spot, going %.3f", shortOf, speed[0]));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The same known issue, the second: with {@code ship.helmHoldDamping} at its most, 64, the rig's ship sent to a spot six blocks
+     * north closes on it sixteen times more gently than by the code's own number, so 150 ticks on it is on its way, nearer by half a
+     * block or more and still more than two blocks off, where by the code's own number it would be on it. In a batch of its own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helmHoldDamping")
+    public static void theServersDampingSlowsAScriptsHold(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[3];
+        double before = com.voidreclaimer.Config.HELM_HOLD_DAMPING.get();
+        com.voidreclaimer.Config.HELM_HOLD_DAMPING.set(64.0);
+        autopilotShip(helper, new BlockPos(379_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
+            at[0] = helm.worldSpot();
+            at[1] = at[0].add(0, 0, -6);
+            try {
+                peripheral.setDampener(helm, computer, false);
+                return peripheral.holdPosition(helm, computer, java.util.Optional.of(at[1].x), java.util.Optional.of(at[1].y), java.util.Optional.of(at[1].z));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("holdPosition(x, y, z) was refused: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> at[2] = helm.worldSpot(), helm -> {
+            com.voidreclaimer.Config.HELM_HOLD_DAMPING.set(before);
+            double left = at[2] == null || at[1] == null ? Double.NaN : at[2].distanceTo(at[1]);
+            if (at[1] == null || at[2] == null) {
+                helper.fail("the Helm was never read");
+            } else if (!(left > 2.0 && left < 5.5)) {
+                helper.fail(String.format("with the hold's damping at 64, sent 6 blocks north, 150 ticks on the Helm is %.3f blocks off its spot", left));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR G: {@code holdPosition(x, y, z)} takes a ship to a spot. The rig's ship is told to hold a spot six blocks north
      * and two east of its Helm, its script's dampener off (the command's own hold must do it): 150 ticks on the Helm is within half a
      * block of it and the ship is still, and on the way the Helm was never more than a quarter block past it. Not three numbers, or one that is no number, is an error.
@@ -3832,6 +3906,62 @@ public final class AeronauticsGameTests {
                 helper.fail("a pilot took the seat under a command, the game bus was told " + ended);
             } else if (!endsHeard(computer).equals(ended)) {
                 helper.fail("a pilot took the seat under a command, the listening computer heard " + CCPeripheralGameTests.describe(computer));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The reviewer's list of n1112l ("{@code pilot} told from a script's own call while a pilot sits"): a player takes the chair and,
+     * in the same tick, before the Helm's own tick has seen them, the script gives another command. That call is refused, and it is
+     * the call that tells of the old command's end: {@code pilot}, once, on the game bus and to the listening computer; the tick
+     * after tells nothing more.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsCallUnderANewPilotTellsThePilotEndOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(377_000, 200, 3_000);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        java.util.UUID[] id = new java.util.UUID[1];
+        String[] said = new String[4];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> {
+                peripheral.listen(helm, computer);
+                try {
+                    said[0] = String.valueOf(peripheral.faceDirection(helm, computer, 0, 0, -1));
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    said[0] = "refused: " + e.getMessage();
+                }
+                helper.runAfterDelay(5, () -> {
+                    said[1] = String.valueOf(helm.seat(player));
+                    // The same tick: the Helm has not ticked since the player sat.
+                    said[2] = peripheral.faceVelocity(helm, computer) + " " + endsOf(id[0]);
+                    helper.runAfterDelay(5, () -> {
+                        said[3] = peripheral.getAutopilot(helm) + " " + (helm.script() != null);
+                        peripheral.stopListening(helm, computer);
+                        player.stopRiding();
+                    });
+                });
+            });
+        }, log -> {
+            List<String> ended = endsOf(id[0]);
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            if (!"true".equals(said[0]) || !"true".equals(said[1])) {
+                helper.fail("at an empty Helm faceDirection was kept " + said[0] + "; the player sat " + said[1]);
+            } else if (!"false [faceDirection pilot]".equals(said[2])) {
+                helper.fail("a script's faceVelocity in the tick a pilot sat answered, and the bus had been told, " + said[2]);
+            } else if (!"null true".equals(said[3])) {
+                helper.fail("five ticks on the command and whether the Helm has a script read " + said[3]);
+            } else if (!ended.equals(List.of("faceDirection pilot"))) {
+                helper.fail("a script's call in the tick a pilot sat, then the Helm's own ticks: the game bus was told " + ended);
+            } else if (!endsHeard(computer).equals(ended)) {
+                helper.fail("a script's call in the tick a pilot sat: the listening computer heard " + CCPeripheralGameTests.describe(computer));
             } else {
                 helper.succeed();
             }
