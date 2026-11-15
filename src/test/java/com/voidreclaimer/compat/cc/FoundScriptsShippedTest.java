@@ -181,6 +181,34 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void theCountIsOnTheShipKindFromItsFirstLogTheCount() {
+        FoundScripts.Script count = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/1/the-count.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), count.kind());
+        assertEquals(1, count.order(), "log 1 of the ship kind is The Count, which the program's comment names");
+    }
+
+    @Test
+    void theCountCallsOnlyTheTurtleFunctionsCcDocuments() throws IOException {
+        // CC's own turtle API is in a jar the unit tests do not load, so these are its documented functions, by name
+        Set<String> turtle = Set.of("getItemCount", "getItemDetail", "select", "suck", "drop", "dropDown", "dropUp");
+        String program = read(SCRIPTS + "void_reclaimer/ship/1/the-count.lua");
+        Set<String> called = all(Pattern.compile("\\bturtle\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("getItemCount", "getItemDetail", "select", "suck", "dropDown")), "the pattern still finds the program's turtle calls: " + called);
+        assertSubset(called, turtle, "the-count.lua calls what a turtle lacks");
+    }
+
+    @Test
+    void theCountFindsTheSiphonByItsRealTypeAndCallsOnlyWhatASiphonOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/1/the-count.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:cloud_siphon\")"), "it finds the siphon by type");
+        assertTrue(read("src/main/java/com/voidreclaimer/registry/ModBlockEntities.java").contains("BLOCK_ENTITIES.register(\"cloud_siphon\""), "the siphon's block entity, which names its peripheral's type, is void_reclaimer:cloud_siphon");
+        Set<String> called = all(Pattern.compile("\\bsiphon\\.(\\w+)\\("), program);
+        assertTrue(called.containsAll(Set.of("getItems", "getDensity", "getSpeed")), "the pattern still finds the program's siphon calls: " + called);
+        Set<String> siphon = all(Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public final [\\w<>, ]+ (\\w+)\\(CloudSiphonBlockEntity "), read(CC + "MachinePeripheral.java"));
+        assertSubset(called, siphon, "the-count.lua calls what a Cloud Siphon lacks");
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
