@@ -3003,6 +3003,8 @@
   "void_reclaimer.configuration.z.tooltip": "Default: 0",
   "void_reclaimer.display_source.device": "Device Readout",
   "void_reclaimer.display_source.device.none": "No reading",
+  "void_reclaimer.display_source.machine": "Machine Readout",
+  "void_reclaimer.display_source.machine.none": "No reading",
   "void_reclaimer.display_source.sky": "Sky Readout",
   "void_reclaimer.display_target.holo_projector": "Holo Projector",
   "void_reclaimer.ponder.assembly.header": "Making Parts by Sequenced Assembly",

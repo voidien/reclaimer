@@ -141,6 +141,11 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
             }
         });
         tag(ModBlocks.DISPLAY_READABLE).add(ModBlocks.MONOLITH_STONE.get());
+        // What a Display Link reads as a machine: each block a Holo Projector's machine readout reads (ReadoutKinds: helm, thruster, siphon,
+        // electrolyzer, spinner, launch_complex, spire, backup_core).
+        tag(ModBlocks.DISPLAY_MACHINES).add(ModBlocks.HELM.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(),
+                ModBlocks.CLOUD_SIPHON.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.LAUNCH_CONTROLLER.get(),
+                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.BACKUP_CORE.get());
         // What a Fabricator counts as storage, and nothing it never does (a pack fills the second).
         tag(com.voidreclaimer.registry.ModTags.LINKED_STORAGE).add(ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.RELIC_LOCKER.get())
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "chests"))
