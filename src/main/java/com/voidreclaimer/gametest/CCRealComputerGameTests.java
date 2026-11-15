@@ -3,11 +3,16 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.compat.cc.ListeningComputers;
+import com.voidreclaimer.hull.HullDoors;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
+import com.voidreclaimer.weather.SpaceWeatherTicker;
+import com.voidreclaimer.weather.WeatherState;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
 import java.io.IOException;
@@ -27,7 +32,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -54,6 +61,9 @@ public final class CCRealComputerGameTests {
     private static final int ADVISORY_COMPUTER = 5_226_003;
     private static final int DOCK_COMPUTER = 5_226_004;
     private static final int ORBIT_KEEPER_COMPUTER = 5_226_005;
+    private static final int SHELTER_COMPUTER = 5_226_006;
+    /** The GameTest pack's storm: two seconds of warning, then three of storm. */
+    private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
     /**
      * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}.
@@ -407,6 +417,74 @@ public final class CCRealComputerGameTests {
                 BlackHoles.forget(space, found.spot());
                 space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
+        });
+    }
+
+    /**
+     * The found script {@code shelter} (the ship kind's fourth log, "The Rain"), run as shipped by a real computer beside a real Sky Sensor and
+     * two real Hull Doors, one open and one shut (the owner's answer of 2026-11-14, n1113v: the real-computer tests extend to the found scripts,
+     * and {@code shelter} to a Sky Sensor). The doors stand against the computer's own sides, so no wired modems are needed. Once the computer
+     * listens ({@link ListeningComputers#count}) the test starts the GameTest pack's storm: the warning reaches the real program as
+     * {@code vr_weather_warning} through CC's own event queue, and the program shuts the door it finds open and leaves the shut one alone. The
+     * storm is run to its end, and the program opens again the one door it shut, not the other. The test has a batch of its own, as the Sky
+     * Sensor's weather test has, since a storm belongs to the level and every test of a batch lives in it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_shelter")
+    public static void aRealComputerRunsShelterShutsTheOpenDoorForAStormAndOpensItWhenItEnds(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(524_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+            BlockPos skyAt = computerAt.east();
+            BlockPos openDoor = computerAt.west();
+            BlockPos shutDoor = computerAt.north();
+            level.setBlock(skyAt, ModBlocks.SKY_SENSOR.get().defaultBlockState(), 3);
+            for (BlockPos lower : new BlockPos[] {openDoor, shutDoor}) {
+                level.setBlock(lower.below(), Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(lower, ModBlocks.HULL_DOOR.get().defaultBlockState(), 3);
+                level.setBlock(lower.above(), ModBlocks.HULL_DOOR.get().defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 3);
+            }
+            helper.assertTrue(HullDoors.setOpen(level, openDoor, true), "the first door would not open");
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, level, computerAt, SHELTER_COMPUTER, "shelter", 10, "void_reclaimer/ship/4/shelter.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(ListeningComputers.count(level, skyAt) == 1, "the computer does not listen to the Sky Sensor yet"))
+                    // The program reads the weather just after it listens: a warning inside that gap would be heard twice.
+                    .thenIdle(20)
+                    .thenExecute(() -> {
+                        helper.assertTrue(HullDoors.isOpen(level, openDoor) && !HullDoors.isOpen(level, shutDoor),
+                                "the doors are not as the test set them: the first open " + HullDoors.isOpen(level, openDoor) + ", the second open " + HullDoors.isOpen(level, shutDoor));
+                        helper.assertTrue(SpaceWeatherTicker.start(level, STORM), "no such weather");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(!HullDoors.isOpen(level, openDoor), "the program has not shut the open door for the warning"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(!HullDoors.isOpen(level, shutDoor), "the door that was shut before the warning stands open");
+                        // The warning's two seconds and the storm's three; the server's own clock may have run some of them.
+                        for (int second = 0; second < 5; second++) {
+                            SpaceWeatherTicker.second(level);
+                        }
+                        helper.assertTrue(SpaceWeatherTicker.of(level).weather().isEmpty(), "the storm did not end: " + SpaceWeatherTicker.of(level));
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(HullDoors.isOpen(level, openDoor), "the program has not opened the door it shut when the storm ended"))
+                    .thenExecute(() -> helper.assertTrue(!HullDoors.isOpen(level, shutDoor), "the program opened the door that was shut before the storm"))
+                    // The program is stopped after ten seconds; then the computer writes what its window shows.
+                    .thenWaitUntil(() -> {
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.equals(List.of("Watching the sky. Hold Ctrl+T to stop.", "Sheltering: 1 doors shut", "Clear: 1 doors open")),
+                                "shelter printed " + lines);
+                    })
+                    .thenExecute(() -> {
+                        level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+                        for (BlockPos at : new BlockPos[] {computerAt, skyAt, openDoor, openDoor.above(), shutDoor, shutDoor.above()}) {
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenSucceed();
         });
     }
 }
