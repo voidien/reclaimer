@@ -209,6 +209,25 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void ledgerIsOnTheShipKindFromItsThirdLogTheForestTrade() {
+        FoundScripts.Script ledger = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/3/ledger.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), ledger.kind());
+        assertEquals(3, ledger.order(), "log 3 of the ship kind is The Forest Trade, which the program's comment names");
+    }
+
+    @Test
+    void ledgerFindsInventoriesByCcsOwnTypeAndCallsOnlyWhatAnInventoryOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/3/ledger.lua");
+        assertTrue(program.contains("peripheral.find(\"inventory\")"), "it finds every chest and other inventory by CC's own generic type");
+        // CC's own inventory peripheral is in a jar the unit tests do not load, so these are its documented methods and stack keys, by name
+        Set<String> called = all(Pattern.compile("\\bstore\\.(\\w+)"), program);
+        assertTrue(called.contains("list"), "the pattern still finds the program's inventory calls: " + called);
+        assertSubset(called, Set.of("size", "list", "getItemDetail", "getItemLimit", "pushItems", "pullItems"), "ledger.lua calls what an inventory lacks");
+        assertEquals(Set.of("name", "count"), all(Pattern.compile("\\bstack\\.(\\w+)"), program), "a stack in list() has a name and a count");
+        assertTrue(program.contains("peripheral.getName(store)"), "it names a store as CC does, so a store that came or went is told from the names");
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
@@ -333,5 +352,41 @@ class FoundScriptsShippedTest {
         String helm = read(CC + "HelmPeripheral.java");
         assertTrue(helm.contains("{\"surge\", \"sway\", \"heave\"}") && helm.contains("out.put(\"speed\""), "getVelocity gives surge and speed");
         assertTrue(helm.contains("out.put(\"fuel\"") && helm.contains("out.put(\"energy\"") && helm.contains("\"forward\""), "getSupplies gives fuel and energy, getTranslation forward");
+    }
+
+    @Test
+    void furnacesIsOnTheShipKindFromItsSecondLogTheFurnaces() {
+        FoundScripts.Script furnaces = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/2/furnaces.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), furnaces.kind());
+        assertEquals(2, furnaces.order(), "log 2 of the ship kind is The Furnaces, which the program's comment names");
+    }
+
+    @Test
+    void furnacesFindsEachMachineByItsRealTypeAndCallsOnlyWhatThatMachineOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/2/furnaces.lua");
+        String entities = read("src/main/java/com/voidreclaimer/registry/ModBlockEntities.java");
+        for (String type : List.of("cloud_siphon", "electrolyzer", "spinner")) {
+            assertTrue(program.contains("\"void_reclaimer:" + type + "\""), "it finds a " + type + " by type");
+            assertTrue(entities.contains("BLOCK_ENTITIES.register(\"" + type + "\""), "the block entity, which names the peripheral's type, is void_reclaimer:" + type);
+        }
+        assertTrue(program.contains("\"void_reclaimer:holo_projector\"") && read(CC + "HoloPeripheral.java").contains("setLines"), "it writes the board with the projector's setLines");
+        Set<String> called = all(Pattern.compile("\\bdevice\\.(\\w+)\\("), program);
+        assertEquals(Set.of("getSpeed", "getDensity", "getItems", "getProgress"), called, "the pattern still finds the program's machine calls");
+        String machines = read(CC + "MachinePeripheral.java");
+        for (String machine : List.of("CloudSiphonBlockEntity", "ElectrolyzerBlockEntity", "SpinnerBlockEntity")) {
+            Set<String> offers = all(Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public final [\\w<>, ]+ (\\w+)\\(" + machine + " "), machines);
+            assertTrue(offers.contains("getSpeed"), "a " + machine + " gives its shaft's speed: " + offers);
+        }
+        assertSubset(Set.of("getDensity", "getItems"), all(Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public final [\\w<>, ]+ (\\w+)\\(CloudSiphonBlockEntity "), machines), "a Cloud Siphon lacks what furnaces.lua calls on it");
+        for (String machine : List.of("ElectrolyzerBlockEntity", "SpinnerBlockEntity")) {
+            assertSubset(Set.of("getProgress"), all(Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public final [\\w<>, ]+ (\\w+)\\(" + machine + " "), machines), "a " + machine + " lacks what furnaces.lua calls on it");
+        }
+    }
+
+    @Test
+    void furnacesReadsOnlyTheItemKeyTheSiphonsItemsHave() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/2/furnaces.lua");
+        assertEquals(Set.of("count"), all(Pattern.compile("\\bitem\\.(\\w+)"), program), "the pattern still finds the program's item keys");
+        assertTrue(read(CC + "LuaValues.java").contains("item.put(\"count\""), "an item in getItems has a count");
     }
 }
