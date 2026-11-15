@@ -223,6 +223,79 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * A broken Anchor lets its station go at once ({@code StationAnchorBlock.onRemove}, {@code letGoRemoved}): addons hear
+     * {@code ShipLetGoEvent}, not as an empty reserve's, and the station drifts with the next push, held by nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_broken")
+    public static void aBrokenAnchorLetsItsStationGo(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(6_600, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                boolean held = anchor.holds();
+                space.destroyBlock(anchor.getBlockPos(), false);
+                helper.runAfterDelay(2, () -> {
+                    push(deck, 1.0, 0.0);
+                    helper.runAfterDelay(10, () -> {
+                        double drift = speed(deck);
+                        List<String> events = eventsOf(deck);
+                        String id = deck.ship().getUniqueId().toString();
+                        String facts = String.format(Locale.ROOT, "held before %s, drifting at %.3f after, events %s", held, drift, events);
+                        deck.remove(space);
+                        helper.assertTrue(held, "the charged Anchor did not take hold first: " + facts);
+                        helper.assertTrue(events.equals(List.of("anchored " + id, "let_go " + id)), "breaking the Anchor was not told as a let-go: " + facts);
+                        helper.assertTrue(drift > 0.9, "the station was still held with its Anchor broken: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A held station set down lets go as its Anchor's block leaves the plot, once: the copy of the Anchor set down in the world
+     * remembers the station but stays quiet ({@code AnchorHold.toldLetGo}), and holds nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_set_down")
+    public static void aHeldStationSetDownLetsGoOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(6_800, 230, 0);
+        withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                boolean held = anchor.holds();
+                String id = deck.ship().getUniqueId().toString();
+                StationAssembly.Result result = StationAssembly.disassemble(anchor);
+                helper.runAfterDelay(20, () -> {
+                    List<String> events = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                    StationAnchorBlockEntity down = null;
+                    for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                        if (space.getBlockEntity(at) instanceof StationAnchorBlockEntity found) {
+                            down = found;
+                        }
+                    }
+                    boolean downHolds = down != null && down.holds();
+                    String facts = String.format(Locale.ROOT, "held before %s, set down %s, the copy in the world %s, holds %s, events %s", held, result,
+                            down == null ? "missing" : "at " + down.getBlockPos().toShortString(), downHolds, events);
+                    if (result != StationAssembly.Result.DISASSEMBLED) {
+                        deck.remove(space);
+                    }
+                    for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                        if (!space.getBlockState(at).isAir()) {
+                            space.setBlock(at.immutable(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                    helper.assertTrue(held, "the charged Anchor did not take hold first: " + facts);
+                    helper.assertTrue(result == StationAssembly.Result.DISASSEMBLED && down != null, "the station was not set down with its Anchor: " + facts);
+                    helper.assertTrue(events.equals(List.of("anchored " + id, "let_go " + id)), "setting the station down was not told as one let-go: " + facts);
+                    helper.assertTrue(!downHolds, "the Anchor set down in the world still holds: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A hit the reserve can't pay for: it pays what it has and the deck keeps the speed of the energy left (half the cost paid leaves
      * 0.71 of the speed), the empty Anchor lets go, and with charge again it takes hold on its own and stops the deck where it is.
      */
