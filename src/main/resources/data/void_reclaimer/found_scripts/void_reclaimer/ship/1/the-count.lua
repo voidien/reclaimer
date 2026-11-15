@@ -37,14 +37,17 @@ if not siphon then
   return
 end
 
--- What the turtle holds: each item's id to how many, and the total.
+-- What the turtle holds: each item's id to how many, and the total. getItemDetail costs the turtle a tick a call and
+-- getItemCount nothing, so only a slot with something in it is asked what it is.
 local function bag()
   local items, total = {}, 0
   for slot = 1, 16 do
-    local stack = turtle.getItemDetail(slot)
-    if stack then
-      items[stack.name] = (items[stack.name] or 0) + stack.count
-      total = total + stack.count
+    if turtle.getItemCount(slot) > 0 then
+      local stack = turtle.getItemDetail(slot)
+      if stack then
+        items[stack.name] = (items[stack.name] or 0) + stack.count
+        total = total + stack.count
+      end
     end
   end
   return items, total

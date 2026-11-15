@@ -154,13 +154,13 @@ public final class CCDataDiskGameTests {
                 helper.assertTrue(drive != null, "the disk drive offers no peripheral");
                 drive.attach(computer);
 
-                // Two ship logs decoded: a core of that kind lists a README and those two logs, in order.
+                // Two ship logs decoded: a core of that kind lists a README and those two logs, in order, then the program the first log came with.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP));
                 Mount core = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
                 helper.assertTrue(core != null, "the drive gave the computer no mount for a data core: " + computer.mounted);
                 List<String> files = names(core);
-                helper.assertTrue(files.size() == 3 && files.get(0).equals("README.txt") && files.get(1).equals("log-01.txt")
-                        && files.get(2).equals("log-02.txt"), "the core's files are " + files);
+                helper.assertTrue(files.size() == 4 && files.get(0).equals("README.txt") && files.get(1).equals("log-01.txt")
+                        && files.get(2).equals("log-02.txt") && files.get(3).equals("the-count.lua"), "the core's files are " + files);
                 String first = read(core, "log-01.txt");
                 helper.assertTrue(first.contains("The Count") && !first.startsWith("log."), "the first log reads: " + first);
                 helper.assertTrue(read(core, "log-02.txt").contains("The Furnaces"), "the second log reads: " + read(core, "log-02.txt"));
@@ -180,9 +180,9 @@ public final class CCDataDiskGameTests {
 
                 // A log decoded since is on the disk after it is put back in; before that the drive keeps what it had.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.SHIP).with(Relics.SHIP).with(Relics.SHIP));
-                helper.assertTrue(names(core).size() == 3, "the disk changed under the computer: " + names(core));
+                helper.assertTrue(names(core).size() == 4, "the disk changed under the computer: " + names(core));
                 Mount again = insert((Container) entity, drive, computer, carrying(ModItems.DATA_CORE.get(), Relics.SHIP));
-                helper.assertTrue(again != null && names(again).size() == 4, "put back, the disk lists " + (again == null ? "nothing" : names(again)));
+                helper.assertTrue(again != null && names(again).size() == 5, "put back, the disk lists " + (again == null ? "nothing" : names(again)));
 
                 // Another kind holds its own logs, and a shard is a disk like a core.
                 earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(Relics.MIND));

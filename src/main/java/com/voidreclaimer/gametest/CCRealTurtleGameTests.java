@@ -209,8 +209,8 @@ public final class CCRealTurtleGameTests {
      * CC track, item 11: the found script {@code the-count} (the ship kind's first log), run as shipped by a plain turtle facing a real Cloud Siphon
      * with a real chest under it. The siphon's output is filled by hand: no shaft turns it, so what the program asks of the real peripheral
      * ({@code getItems}, {@code getDensity}, {@code getSpeed}) and what CC's own {@code turtle.suck} takes through the siphon's item capability and
-     * {@code turtle.dropDown} gives the chest is what is tested. {@code the-count 2} is stopped after five seconds: two counts, the first with all
-     * of it, the second short of everything because the shaft is still.
+     * {@code turtle.dropDown} gives the chest is what is tested. {@code the-count 1} is stopped after eight seconds: the first count has all of it,
+     * and each after it is empty because the shaft is still.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_count")
     public static void aRealTurtleCountsWhatACloudSiphonMadeIntoTheChestBelowIt(GameTestHelper helper) {
@@ -227,7 +227,7 @@ public final class CCRealTurtleGameTests {
             siphon.inventory().setStackInSlot(2, new ItemStack(ice, 3));
             WritableMount folder;
             try {
-                folder = start(helper, level, at, Direction.NORTH, COUNTING_TURTLE, "the-count 2", 5, false, "void_reclaimer/ship/1/the-count.lua");
+                folder = start(helper, level, at, Direction.NORTH, COUNTING_TURTLE, "the-count 1", 8, false, "void_reclaimer/ship/1/the-count.lua");
                 if (folder.exists("count.log")) {
                     folder.delete("count.log");
                 }
@@ -237,12 +237,16 @@ public final class CCRealTurtleGameTests {
             }
             helper.succeedWhen(() -> {
                 List<String> lines = CCRealComputerGameTests.printed(helper, folder);
-                helper.assertTrue(lines.size() == 3, "the-count printed " + lines.size() + " lines, not its start and two counts: " + lines);
-                helper.assertTrue(lines.get(0).equals("The Count: every 2 seconds. Hold Ctrl+T to stop."), "its start: " + lines.get(0));
-                helper.assertTrue(lines.get(1).startsWith("Count 1: 15 in 2 s (metallic_grains 12, raw_ice_shards 3). Density ") && lines.get(1).endsWith(", shaft 0 rpm."),
+                // A turn takes the turtle game time (each call that reads the world waits for a tick), so how many counts fit in eight seconds is not
+                // fixed: at least two, the first with all of it and each after it empty with the shaft still.
+                helper.assertTrue(lines.size() >= 3, "the-count printed " + lines.size() + " lines, not its start and at least two counts: " + lines);
+                helper.assertTrue(lines.get(0).equals("The Count: every 1 seconds. Hold Ctrl+T to stop."), "its start: " + lines.get(0));
+                helper.assertTrue(lines.get(1).startsWith("Count 1: 15 in 1 s (metallic_grains 12, raw_ice_shards 3). Density ") && lines.get(1).endsWith(", shaft 0 rpm."),
                         "the first count: " + lines.get(1));
-                helper.assertTrue(lines.get(2).startsWith("Count 2: 0 in 2 s. Density ") && lines.get(2).endsWith(", shaft 0 rpm. Nothing came in: the shaft is still."),
-                        "the second count: " + lines.get(2));
+                for (int count = 2; count < lines.size(); count++) {
+                    helper.assertTrue(lines.get(count).startsWith("Count " + count + ": 0 in 1 s. Density ")
+                            && lines.get(count).endsWith(", shaft 0 rpm. Nothing came in: the shaft is still."), "count " + count + ": " + lines.get(count));
+                }
                 Container chest = (Container) level.getBlockEntity(at.below());
                 int metallicIn = 0;
                 int iceIn = 0;
@@ -259,8 +263,8 @@ public final class CCRealTurtleGameTests {
                     helper.assertTrue(held(access(level.getBlockEntity(at))) == 0, "the turtle's bag is not empty: it kept some of what it took");
                     String ledger = CCRealComputerGameTests.read(folder, "count.log");
                     List<String> written = ledger.lines().toList();
-                    helper.assertTrue(written.size() == 2 && written.get(0).startsWith("Day ") && written.get(0).contains(". Count 1: 15 in 2 s")
-                            && written.get(1).contains(". Count 2: 0 in 2 s"), "/count.log reads: " + ledger);
+                    helper.assertTrue(written.size() == lines.size() - 1 && written.stream().allMatch(line -> line.startsWith("Day ")) && written.get(0).endsWith(lines.get(1))
+                            && written.get(1).endsWith(lines.get(2)), "/count.log reads: " + ledger);
                 } catch (IOException | ReflectiveOperationException e) {
                     helper.fail("reading the ledger: " + e);
                 }
