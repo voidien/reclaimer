@@ -61,8 +61,9 @@ def hits(base, head="HEAD"):
     return out
 
 
-def decide(files, found, count):
-    """The line to print, and whether the counter moves."""
+def decide(files, found, count, own=None):
+    """The line to print, and whether the counter moves. `own` is the branch's own count, when it sets one (a reset after a
+    full CI): a merge with no game code then says that count, not main's."""
     game = [f for f in files if GAME.search(f) and not TESTS.search(f)]
     restart = [f for f in files if RESTART.search(f)]
     after = count + 1 if game else count
@@ -73,6 +74,8 @@ def decide(files, found, count):
         more = f" and {len(found) - 1} more file{'s' if len(found) > 2 else ''}" if len(found) > 1 else ""
         return f"Full CI: due now: this merge may touch {kind} ({name}: {word}{more}).", bool(game), after
     if not game:
+        if own is not None and own < count:
+            return f"Full CI: not due: no game code changed; this merge sets the count back to {own} of {EVERY}.", False, own
         return f"Full CI: not due: no game code changed ({count} of {EVERY} game-code merges).", False, after
     if after >= EVERY:
         return f"Full CI: due now: {after} of {EVERY} game-code merges.", True, after
@@ -138,7 +141,7 @@ def main(argv):
         print("Full CI: HANDOFF.md has no \"Code merges since: N.\" line, so nothing is counted.")
         return 0
     files = [f for f in git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines() if f]
-    line, moves, after = decide(files, hits(base), int(counted.group(1)))
+    line, moves, after = decide(files, hits(base), int(counted.group(1)), int(counter.group(1)))
     if bump and moves:
         handoff.write_text(text[:counter.start()] + f"Code merges since: {after}." + text[counter.end():])
     print(line)
