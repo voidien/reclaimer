@@ -5,9 +5,12 @@ import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.body.BodyHarm;
 import com.voidreclaimer.flight.FlightTracker;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.space.hold.HoldRule;
+import com.voidreclaimer.space.hold.Holds;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -172,6 +175,38 @@ public class BodyHarmGameTests {
         BlockPos pos = new BlockPos(268_250, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> leftWhereItIs(helper, pos, "a carried body",
                 player -> player.getPersistentData().putBoolean(CarriedEntities.FLAG, true)));
+    }
+
+    /**
+     * A body held in a frame is left where it is, stuck or not: the hold moves it, and lifts it clear of blocks itself ({@code Holds}). Held here in the world's
+     * own frame, which needs no ship; a hold in a ship's frame answers {@code Holds.isHeld} the same way.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aHeldBodyIsNotMovedOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(268_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2));
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                Holds.holdInWorld(player, Direction.UP, 0.08, HoldRule.axis(Direction.UP));
+                helper.assertTrue(Holds.isHeld(player), "the body is held in the world's frame");
+                helper.assertTrue(player.isInWall() && !level.noCollision(player), "the held body starts inside stone");
+                Vec3 at = player.position();
+                for (int tick = 0; tick < 2 * BodyHarm.RELIEF_TICKS; tick++) {
+                    BodyHarm.relieve(player);
+                    player.tickCount++;
+                }
+                helper.assertTrue(player.position().distanceToSqr(at) < 1.0E-6, "a held body is not moved: " + at + " to " + player.position());
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                Holds.release(player);
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
+        });
     }
 
     /** A creative body is left where it is, stuck or not: it goes through blocks as it likes. */
