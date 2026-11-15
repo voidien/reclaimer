@@ -32,6 +32,7 @@ class LuaProgramsTest {
     private static final String ROLL_CALL_FILE = FOUND + "mind/2/roll-call.lua";
     private static final String MANIFEST_FILE = FOUND + "ship/7/manifest.lua";
     private static final String DISPATCH_FILE = FOUND + "ship/7/dispatch.lua";
+    private static final String ORBIT_KEEPER_FILE = FOUND + "mind/3/orbit-keeper.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -986,5 +987,233 @@ class LuaProgramsTest {
                 """);
         assertNull(noCatcher.error());
         assertEquals(List.of("ERR: dispatch: no Railgun Catcher on this network"), noCatcher.out());
+    }
+
+    /**
+     * A Helm for the orbit keeper. {@code __orbit} is the orbit it tells (nil for none), {@code __velocity} its speed along the Helm's axes, and
+     * {@code __pilot}, {@code __control}, {@code __fuel} and {@code __parked} are its state. Every call that flies or lets go is written into the
+     * output as {@code helm: ...}, in order with what the program says. {@code sleep} runs the next scripted step in {@code __steps} (a function
+     * that changes the stand-ins) and, with none left, is Ctrl+T.
+     */
+    private static final String ORBIT_KEEPER = """
+            __steps = {}
+            __control = true
+            __parked = false
+            __fuel = 100
+            __orbit = { kind = "void_reclaimer:small", x = 0, y = 0, z = 0, edge = 100, reach = 400, distance = 300, speed = 4,
+              radialSpeed = 0, circularSpeed = 4, escapeSpeed = 5.7, bound = true, eccentricity = 0.2, periapsis = 240,
+              semiMajorAxis = 300, apoapsis = 360, period = 72 }
+            __velocity = { surge = 4, sway = 0, heave = 0, speed = 4 }
+            local function note(name)
+              return function(...)
+                local parts = { name }
+                for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
+                __out[#__out + 1] = "helm: " .. table.concat(parts, " ")
+              end
+            end
+            __helm = {
+              isOnShip = function() return true end,
+              isParked = function() return __parked end,
+              getPilot = function() return __pilot end,
+              getThrusterCount = function() return 4 end,
+              getTranslation = function() return { forward = 1, back = 1, right = 1, left = 1, up = 1, down = 1 } end,
+              getSupplies = function() return { fuel = __fuel, fuelCapacity = 100, energy = 0, energyCapacity = 0 } end,
+              hasControl = function() return __control end,
+              getOrbit = function() return __orbit end,
+              getVelocity = function() return __velocity end,
+              setInput = note("setInput"), setDampener = note("setDampener"), faceVelocity = note("faceVelocity"),
+              clearAutopilot = note("clearAutopilot"), clearInput = note("clearInput"),
+            }
+            __devices["void_reclaimer:helm"] = __helm
+            function sleep()
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              step()
+            end
+            """;
+
+    private static final String KEEPER_FIRST = "Watching the orbit every 5 seconds. Hold Ctrl+T to stop.";
+    private static final String KEEPER_ORBIT = "Round the small black hole: closest pass 240 blocks (140 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.";
+
+    private static LuaRun.Result orbitKeeper(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + ORBIT_KEEPER + setup, "orbit-keeper.lua", Files.readString(ROOT.resolve(ORBIT_KEEPER_FILE)), args);
+    }
+
+    private static boolean ctrlT(LuaRun.Result result) {
+        return result.error() != null && result.error().startsWith("Terminated");
+    }
+
+    @Test
+    void orbitKeeperSaysTheOrbitWhenItChangesAndIsQuietWhenItDoesNot() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                __steps = { function() end, function() __orbit.periapsis = 259.6; __orbit.apoapsis = 340.4; __orbit.period = 65.4 end }
+                """);
+        assertTrue(ctrlT(result), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+        assertEquals(List.of(
+                KEEPER_FIRST,
+                KEEPER_ORBIT,
+                "Round the small black hole: closest pass 260 blocks (160 clear of the edge), farthest 340, a lap in 1 minute 5 seconds."), result.out());
+    }
+
+    @Test
+    void orbitKeeperWarnsOnceWhenTheClosestPassComesNearTheEdgeAndSaysWhenItIsClearAgain() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                __orbit.periapsis = 140
+                __steps = { function() end, function() __orbit.periapsis = 200 end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                KEEPER_FIRST,
+                "Round the small black hole: closest pass 140 blocks (40 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
+                "Careful: the closest pass is only 40 blocks beyond the edge, and the edge keeps what crosses it.",
+                "Round the small black hole: closest pass 200 blocks (100 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
+                "The closest pass is clear of the edge again."), result.out());
+    }
+
+    @Test
+    void orbitKeeperTellsAnOrbitThatIsNotBoundFallingPastOrLeavingAndWarnsOnlyOfTheFirst() throws IOException {
+        String unbound = "__orbit.bound = false; __orbit.semiMajorAxis = nil; __orbit.apoapsis = nil; __orbit.period = nil; __orbit.periapsis = 120; __orbit.speed = 6.1; __orbit.escapeSpeed = 5.2\n";
+        LuaRun.Result falling = orbitKeeper(unbound + "__orbit.radialSpeed = -3");
+        assertTrue(ctrlT(falling), falling.error());
+        assertEquals(List.of(
+                KEEPER_FIRST,
+                "Falling past the small black hole, not bound: closest pass 120 blocks (20 clear of the edge).",
+                "Careful: the closest pass is only 20 blocks beyond the edge, and the edge keeps what crosses it."), falling.out());
+        assertEquals(List.of(
+                KEEPER_FIRST,
+                "Leaving the small black hole: not bound, flying out at 6.1 blocks a second against an escape speed of 5.2."),
+                orbitKeeper(unbound + "__orbit.radialSpeed = 2").out(), "an orbit that is leaving has passed its closest point: no warning");
+    }
+
+    @Test
+    void orbitKeeperSaysOnceThatNothingPullsAndTheOrbitAgainWhenSomethingDoes() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                local held = __orbit
+                __orbit = nil
+                __steps = { function() end, function() __orbit = held end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(KEEPER_FIRST, "Clear of every pull.", KEEPER_ORBIT), result.out());
+    }
+
+    @Test
+    void orbitKeeperBurnWaitsForTheNoseAndTheFarSideThenBurnsUntilTheClosestPassIsClearAndLetsGo() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                __orbit.periapsis = 120
+                __velocity.surge = 1                                             -- the far side of the lap, the nose off the way it goes
+                __steps = {
+                  function() __velocity.surge = 3.9; __orbit.distance = 200 end, -- the nose on it now, but the near side
+                  function() __orbit.distance = 295 end,                         -- both: it burns
+                  function() __orbit.periapsis = 155 end,                        -- past near (150 blocks), short of the target (160)
+                  function() __orbit.periapsis = 165 end,                        -- clear
+                  function() end,
+                }
+                """, "burn");
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                KEEPER_FIRST + " It will burn to lift the closest pass.",
+                "Round the small black hole: closest pass 120 blocks (20 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
+                "Careful: the closest pass is only 20 blocks beyond the edge, and the edge keeps what crosses it.",
+                "helm: setDampener false",
+                "helm: faceVelocity",
+                "helm: setInput 0 0 0 0 0 0",
+                "helm: faceVelocity",
+                "helm: setInput 0 0 0 0 0 0",
+                "helm: faceVelocity",
+                "helm: setInput 1 0 0 0 0 0",
+                "helm: faceVelocity",
+                "helm: setInput 1 0 0 0 0 0",
+                "helm: faceVelocity",
+                "helm: clearAutopilot",
+                "helm: clearInput",
+                "Closest pass lifted from 120 to 165 blocks in 1 second of burning. The Helm is let go.",
+                "Round the small black hole: closest pass 165 blocks (65 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
+                "The closest pass is clear of the edge again."), result.out());
+    }
+
+    @Test
+    void orbitKeeperLetsGoOfTheHelmWhenCtrlTEndsAFlownBurn() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                __orbit.periapsis = 120
+                __steps = { function() end }
+                """, "burn");
+        assertTrue(ctrlT(result), "Ctrl+T still ends the program: " + result.error());
+        List<String> out = result.out();
+        assertEquals(List.of("helm: clearAutopilot", "helm: clearInput"), out.subList(out.size() - 2, out.size()), "the Helm is let go before the program ends");
+        assertTrue(out.stream().noneMatch(line -> line.startsWith("Closest pass lifted")), out.toString());
+    }
+
+    @Test
+    void orbitKeeperBurnGivesUpWhenTheClosestPassWillNotRiseAndDoesNotTryAgainUntilItIsClear() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                __orbit.periapsis = 120
+                for i = 1, 400 do __steps[i] = function() end end
+                """, "burn");
+        assertTrue(ctrlT(result), result.error());
+        List<String> out = result.out();
+        assertEquals(1, out.stream().filter("helm: setDampener false"::equals).count(), "one burn, not one a round");
+        assertEquals(180, out.stream().filter("helm: setInput 1 0 0 0 0 0"::equals).count(), "90 seconds of burning, half a second at a time");
+        assertTrue(out.contains("The burn stopped: the closest pass was still low after 1 minute 30 seconds of burning. The closest pass is 120 blocks."
+                + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
+    }
+
+    @Test
+    void orbitKeeperBurnSaysOnceWhyItCannotBurnAndFliesNothing() throws IOException {
+        LuaRun.Result pilot = orbitKeeper("""
+                __orbit.periapsis = 120
+                __pilot = "Ada"
+                __steps = { function() end, function() end }
+                """, "burn");
+        assertTrue(ctrlT(pilot), pilot.error());
+        assertEquals(1, pilot.out().stream().filter("It cannot burn: a pilot sits at the Helm."::equals).count(), "said once, not every round");
+        assertTrue(pilot.out().stream().noneMatch(line -> line.startsWith("helm:")), "it flew nothing: " + pilot.out());
+        assertTrue(orbitKeeper("__orbit.periapsis = 120; __fuel = 0", "burn").out().contains("It cannot burn: the thrusters have no fuel or power."));
+    }
+
+    @Test
+    void orbitKeeperRefusesWithoutAHelmOnAShipAndOnAWordItDoesNotKnow() throws IOException {
+        LuaRun.Result none = LuaRun.run(PERIPHERALS, "orbit-keeper.lua", Files.readString(ROOT.resolve(ORBIT_KEEPER_FILE)));
+        assertNull(none.error());
+        assertEquals(List.of("ERR: orbit-keeper: no Helm found. Put this computer beside one, or on its wired network."), none.out());
+        assertEquals(List.of("ERR: orbit-keeper: this Helm is not built into a ship, so it has no orbit to keep."),
+                orbitKeeper("__helm.isOnShip = function() return false end").out());
+        assertEquals(List.of("ERR: orbit-keeper: I do not know \"fly\". Use: orbit-keeper [burn] [seconds]"), orbitKeeper("", "fly").out());
+    }
+
+    @Test
+    void orbitKeeperLooksEveryFiveSecondsOrTheNumberGivenAndSaysWhenTheParkingHoldIsOn() throws IOException {
+        assertEquals("Watching the orbit every 10 seconds. Hold Ctrl+T to stop.", orbitKeeper("", "10").out().get(0));
+        assertEquals("Watching the orbit every 1 second. Hold Ctrl+T to stop.", orbitKeeper("", "0").out().get(0), "a nonsense interval is held to a second");
+        assertEquals("The Helm's parking hold is on: it holds the vessel still while nobody sits, and that stops an orbit. helm.setParked(false) turns it off.",
+                orbitKeeper("__parked = true").out().get(1));
+    }
+
+    @Test
+    void orbitKeeperBurnEndsWhenAPilotOrAClampTakesTheHelmBack() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                __orbit.periapsis = 120
+                __steps = { function() __control = false end, function() end }
+                """, "burn");
+        assertTrue(ctrlT(result), result.error());
+        List<String> out = result.out();
+        assertEquals(1, out.stream().filter("helm: setInput 1 0 0 0 0 0"::equals).count(), "it pushed once, before the Helm was taken back");
+        assertTrue(out.contains("The burn stopped: it lost the Helm (a pilot sat down, or a clamp took the vessel). The closest pass is 120 blocks."
+                + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
+        assertTrue(out.contains("helm: clearInput"), "it still lets go");
+    }
+
+    @Test
+    void orbitKeeperBurnGivesUpWhenTheFarSideOfTheLapDoesNotComeInTenMinutes() throws IOException {
+        LuaRun.Result result = orbitKeeper("""
+                __orbit.periapsis = 120
+                __orbit.distance = 200
+                for i = 1, 1400 do __steps[i] = function() end end
+                """, "burn");
+        assertTrue(ctrlT(result), result.error());
+        List<String> out = result.out();
+        assertEquals(0, out.stream().filter("helm: setInput 1 0 0 0 0 0"::equals).count(), "it never pushed on the near side");
+        assertEquals(1200, out.stream().filter("helm: setInput 0 0 0 0 0 0"::equals).count(), "ten minutes, half a second at a time");
+        assertTrue(out.contains("The burn stopped: the far side of the lap did not come in 10 minutes 0 seconds. The closest pass is 120 blocks."
+                + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
     }
 }

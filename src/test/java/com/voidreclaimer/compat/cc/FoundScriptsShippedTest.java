@@ -266,4 +266,34 @@ class FoundScriptsShippedTest {
         assertTrue(peripheral.contains("\"x\"") && peripheral.contains("\"y\"") && peripheral.contains("\"z\""), "getTarget gives x, y and z");
         assertTrue(read(CC + "CCEventBridge.java").contains("\"vr_railgun_arrived\"") && program.contains("\"vr_railgun_arrived\""), "the Catcher's arrival event is the one the bridge sends");
     }
+
+    @Test
+    void orbitKeeperIsOnTheMindKindFromItsThirdLogTheWatch() {
+        FoundScripts.Script keeper = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/3/orbit-keeper.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), keeper.kind());
+        assertEquals(3, keeper.order(), "log 3 of the mind kind is Watch, which the program's comment names");
+    }
+
+    @Test
+    void orbitKeeperFindsTheHelmByItsRealTypeAndCallsOnlyWhatItOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/mind/3/orbit-keeper.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:helm\")") && read(CC + "HelmPeripheral.java").contains("VoidReclaimer.id(\"helm\").toString()"), "the Helm's type is void_reclaimer:helm");
+        Set<String> called = all(Pattern.compile("\\bhelm\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("getOrbit", "getVelocity", "setInput", "setDampener", "faceVelocity", "clearAutopilot", "clearInput", "hasControl", "isParked")),
+                "the pattern still finds the program's Helm calls: " + called);
+        assertSubset(called, offered(CC + "HelmPeripheral.java"), "orbit-keeper.lua calls what a Helm lacks");
+    }
+
+    @Test
+    void orbitKeeperReadsOnlyKeysTheOrbitAndTheHelmTablesHave() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/mind/3/orbit-keeper.lua");
+        Set<String> orbit = all(Pattern.compile("\\b(?:o|now)\\.(\\w+)"), program);
+        assertTrue(orbit.containsAll(Set.of("kind", "edge", "bound", "radialSpeed", "periapsis", "apoapsis", "period", "semiMajorAxis", "distance", "speed", "escapeSpeed")),
+                "the pattern still finds the program's orbit keys: " + orbit);
+        assertSubset(orbit, all(Pattern.compile("out\\.put\\(\"(\\w+)\""), read(CC + "OrbitReadings.java")), "orbit-keeper.lua reads keys the Helm's orbit table lacks");
+        assertEquals(Set.of("speed", "surge"), all(Pattern.compile("\\bv\\.(\\w+)"), program), "the pattern still finds the program's velocity keys");
+        String helm = read(CC + "HelmPeripheral.java");
+        assertTrue(helm.contains("{\"surge\", \"sway\", \"heave\"}") && helm.contains("out.put(\"speed\""), "getVelocity gives surge and speed");
+        assertTrue(helm.contains("out.put(\"fuel\"") && helm.contains("out.put(\"energy\"") && helm.contains("\"forward\""), "getSupplies gives fuel and energy, getTranslation forward");
+    }
 }
