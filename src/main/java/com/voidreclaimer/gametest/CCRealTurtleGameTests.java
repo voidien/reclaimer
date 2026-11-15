@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
@@ -21,6 +22,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -61,11 +64,23 @@ public final class CCRealTurtleGameTests {
      * as its startup program. Returns the computer's folder, where its output lands.
      */
     private static WritableMount start(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String command) throws IOException, ReflectiveOperationException {
+        return start(helper, level, at, facing, id, command, 0, true);
+    }
+
+    /**
+     * The same, stopped after {@code seconds} if the program never ends (when above 0), with the prospector and the drill only if {@code tools} (a
+     * plain turtle otherwise), and with the found scripts at {@code foundScripts} (paths under {@code found_scripts/}) copied into its folder.
+     */
+    private static WritableMount start(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String command, int seconds, boolean tools, String... foundScripts)
+            throws IOException, ReflectiveOperationException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
         }
-        CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup(command, 0));
+        CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup(command, seconds));
+        for (String script : foundScripts) {
+            CCRealComputerGameTests.copyFoundScript(level, folder, script);
+        }
         helper.assertTrue(turtleBlock() != Blocks.AIR, "CC's Turtle block is not registered");
         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(at, turtleBlock().defaultBlockState(), 3);
@@ -77,14 +92,18 @@ public final class CCRealTurtleGameTests {
         entity.loadWithComponents(saved, level.registryAccess());
         entity.setChanged();
         ITurtleAccess turtle = access(entity);
-        Holder.Reference<ITurtleUpgrade> prospector = upgrade(level, VoidReclaimer.id("ore_prospector"));
-        Holder.Reference<ITurtleUpgrade> drill = upgrade(level, VoidReclaimer.id("mechanical_drill"));
-        helper.assertTrue(prospector != null && drill != null, "CC has no turtle upgrade for the Ore Prospector or the Mechanical Drill: the datapack entries are not loaded");
-        turtle.setUpgrade(TurtleSide.LEFT, UpgradeData.ofDefault(prospector));
-        turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(drill));
+        if (tools) {
+            Holder.Reference<ITurtleUpgrade> prospector = upgrade(level, VoidReclaimer.id("ore_prospector"));
+            Holder.Reference<ITurtleUpgrade> drill = upgrade(level, VoidReclaimer.id("mechanical_drill"));
+            helper.assertTrue(prospector != null && drill != null, "CC has no turtle upgrade for the Ore Prospector or the Mechanical Drill: the datapack entries are not loaded");
+            turtle.setUpgrade(TurtleSide.LEFT, UpgradeData.ofDefault(prospector));
+            turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(drill));
+        }
         turtle.setDirection(facing);
         turtle.setFuelLevel(FUEL);
-        helper.assertTrue(turtle.isFuelNeeded(), "the test turtle needs no fuel (CC's need_fuel is off), so the fuel the program counts cannot be seen");
+        if (tools) {
+            helper.assertTrue(turtle.isFuelNeeded(), "the test turtle needs no fuel (CC's need_fuel is off), so the fuel the program counts cannot be seen");
+        }
         helper.assertTrue(turtle.getDirection() == facing, "the turtle faces " + turtle.getDirection() + ", not " + facing);
         return folder;
     }
@@ -179,6 +198,73 @@ public final class CCRealTurtleGameTests {
                 } catch (ReflectiveOperationException e) {
                     helper.fail("the turtle's access: " + e);
                 }
+                clear(level, at);
+            });
+        });
+    }
+
+    private static final int COUNTING_TURTLE = 5_227_002;
+
+    /**
+     * CC track, item 11: the found script {@code the-count} (the ship kind's first log), run as shipped by a plain turtle facing a real Cloud Siphon
+     * with a real chest under it. The siphon's output is filled by hand: no shaft turns it, so what the program asks of the real peripheral
+     * ({@code getItems}, {@code getDensity}, {@code getSpeed}) and what CC's own {@code turtle.suck} takes through the siphon's item capability and
+     * {@code turtle.dropDown} gives the chest is what is tested. {@code the-count 2} is stopped after five seconds: two counts, the first with all
+     * of it, the second short of everything because the shaft is still.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_count")
+    public static void aRealTurtleCountsWhatACloudSiphonMadeIntoTheChestBelowIt(GameTestHelper helper) {
+        BlockPos at = new BlockPos(525_008, 80, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(at.north(), ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
+            level.setBlock(at.below(), Blocks.CHEST.defaultBlockState(), 3);
+            Item metallic = BuiltInRegistries.ITEM.get(VoidReclaimer.id("metallic_grains"));
+            Item ice = BuiltInRegistries.ITEM.get(VoidReclaimer.id("raw_ice_shards"));
+            helper.assertTrue(level.getBlockEntity(at.north()) instanceof CloudSiphonBlockEntity, "the siphon has no block entity");
+            CloudSiphonBlockEntity siphon = (CloudSiphonBlockEntity) level.getBlockEntity(at.north());
+            siphon.inventory().setStackInSlot(0, new ItemStack(metallic, 12));
+            siphon.inventory().setStackInSlot(2, new ItemStack(ice, 3));
+            WritableMount folder;
+            try {
+                folder = start(helper, level, at, Direction.NORTH, COUNTING_TURTLE, "the-count 2", 5, false, "void_reclaimer/ship/1/the-count.lua");
+                if (folder.exists("count.log")) {
+                    folder.delete("count.log");
+                }
+            } catch (IOException | ReflectiveOperationException e) {
+                helper.fail("setting up the turtle: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                List<String> lines = CCRealComputerGameTests.printed(helper, folder);
+                helper.assertTrue(lines.size() == 3, "the-count printed " + lines.size() + " lines, not its start and two counts: " + lines);
+                helper.assertTrue(lines.get(0).equals("The Count: every 2 seconds. Hold Ctrl+T to stop."), "its start: " + lines.get(0));
+                helper.assertTrue(lines.get(1).startsWith("Count 1: 15 in 2 s (metallic_grains 12, raw_ice_shards 3). Density ") && lines.get(1).endsWith(", shaft 0 rpm."),
+                        "the first count: " + lines.get(1));
+                helper.assertTrue(lines.get(2).startsWith("Count 2: 0 in 2 s. Density ") && lines.get(2).endsWith(", shaft 0 rpm. Nothing came in: the shaft is still."),
+                        "the second count: " + lines.get(2));
+                Container chest = (Container) level.getBlockEntity(at.below());
+                int metallicIn = 0;
+                int iceIn = 0;
+                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                    ItemStack stack = chest.getItem(slot);
+                    metallicIn += stack.is(metallic) ? stack.getCount() : 0;
+                    iceIn += stack.is(ice) ? stack.getCount() : 0;
+                }
+                helper.assertTrue(metallicIn == 12 && iceIn == 3, "the chest holds " + metallicIn + " metallic grains and " + iceIn + " ice shards, not 12 and 3");
+                for (int slot = 0; slot < siphon.inventory().getSlots(); slot++) {
+                    helper.assertTrue(siphon.inventory().getStackInSlot(slot).isEmpty(), "the siphon still holds something in slot " + slot);
+                }
+                try {
+                    helper.assertTrue(held(access(level.getBlockEntity(at))) == 0, "the turtle's bag is not empty: it kept some of what it took");
+                    String ledger = CCRealComputerGameTests.read(folder, "count.log");
+                    List<String> written = ledger.lines().toList();
+                    helper.assertTrue(written.size() == 2 && written.get(0).startsWith("Day ") && written.get(0).contains(". Count 1: 15 in 2 s")
+                            && written.get(1).contains(". Count 2: 0 in 2 s"), "/count.log reads: " + ledger);
+                } catch (IOException | ReflectiveOperationException e) {
+                    helper.fail("reading the ledger: " + e);
+                }
+                level.setBlock(at.below(), Blocks.AIR.defaultBlockState(), 3);
                 clear(level, at);
             });
         });
