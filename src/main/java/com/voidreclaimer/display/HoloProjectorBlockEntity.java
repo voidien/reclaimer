@@ -291,12 +291,15 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
                 HoloMapImage.compose((x, y) -> mapPixel(level, worldPosition.getX() + HoloMapImage.offset(x, radius), worldPosition.getZ() + HoloMapImage.offset(y, radius))));
     }
 
-    /** The level's relays, zoomed out to them all. */
+    /**
+     * The level's relays, zoomed out to them all. As on the contact map, places are measured from the projector in its own level's axes, so
+     * on a ship each relay is turned into the ship's plot and the picture, which turns with the ship, points where the relay really is.
+     */
     private MapPicture networkPicture() {
+        Vec3 middle = Vec3.atCenterOf(worldPosition);
         List<HoloNetworkMap.Node> relays = relays();
-        Vec3 here = worldSpot();
-        int radius = HoloNetworkMap.radius(relays, here.x, here.z);
-        return new MapPicture(radius, HoloNetworkMap.draw(relays, here.x, here.z, radius, com.voidreclaimer.link.Signal.relayRange(level.getServer()), NETWORK_COLOURS));
+        int radius = HoloNetworkMap.radius(relays, middle.x, middle.z);
+        return new MapPicture(radius, HoloNetworkMap.draw(relays, middle.x, middle.z, radius, com.voidreclaimer.link.Signal.relayRange(level.getServer()), NETWORK_COLOURS));
     }
 
     /**
@@ -337,16 +340,14 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         return chunk != null && chunk.getBlockEntities().get(at) instanceof com.voidreclaimer.station.VesselSensorBlockEntity sensor ? sensor : null;
     }
 
+    /** The level's relays where they are, in the axes of the ship the projector stands on if it is on one. */
     private List<HoloNetworkMap.Node> relays() {
-        return com.voidreclaimer.link.Relays.of((ServerLevel) level).relays().stream()
-                .map(relay -> new HoloNetworkMap.Node(relay.position().x, relay.position().z, relay.lit())).toList();
-    }
-
-    /** Where the projector is in the world: on a ship that is not where its block is. */
-    private Vec3 worldSpot() {
-        Vec3 middle = Vec3.atCenterOf(worldPosition);
-        var ship = com.voidreclaimer.ship.Ships.shipAt((ServerLevel) level, worldPosition);
-        return ship == null ? middle : ship.logicalPose().transformPosition(middle);
+        ServerLevel server = (ServerLevel) level;
+        var ship = com.voidreclaimer.ship.Ships.shipAt(server, worldPosition);
+        return com.voidreclaimer.link.Relays.of(server).relays().stream().map(relay -> {
+            Vec3 at = ship == null ? relay.position() : ship.logicalPose().transformPositionInverse(relay.position());
+            return new HoloNetworkMap.Node(at.x, at.z, relay.lit());
+        }).toList();
     }
 
     /** The top block of a column as a packed map colour; 0 for nothing there or a chunk that is not loaded. */
