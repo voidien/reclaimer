@@ -69,6 +69,7 @@ public final class WarmRuns {
             "com.voidreclaimer.compat.cc.ListeningComputers",
             "com.voidreclaimer.core.BackupCores",
             "com.voidreclaimer.debug.DebugAttractor",
+            "com.voidreclaimer.debug.DebugMenus",
             "com.voidreclaimer.debug.Speedway",
             "com.voidreclaimer.debug.showcase.ShowcaseBuilder",
             "com.voidreclaimer.link.BodyUplink",
