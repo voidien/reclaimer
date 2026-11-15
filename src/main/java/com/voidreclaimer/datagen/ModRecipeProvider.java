@@ -408,8 +408,8 @@ public final class ModRecipeProvider extends RecipeProvider {
     /** A kit whose sections take components: {@code base} less what they stand for is its dust, as {@code replicator} with a {@link Take}. */
     private static void kit(RecipeOutput output, String name, List<ItemStack> results, DustCost base, Take take, int seconds,
                             ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
-        ReplicatorRecipe recipe = new ReplicatorRecipe(results, ComponentPrices.swap(base, take), seconds * 20, category, milestone,
-                Optional.of(Component.translatable("recipe.void_reclaimer." + name)), Optional.empty(), componentInputs(take));
+        ReplicatorRecipe recipe = twoPrices(new ReplicatorRecipe(results, ComponentPrices.swap(base, take), seconds * 20, category, milestone,
+                Optional.of(Component.translatable("recipe.void_reclaimer." + name)), Optional.empty(), componentInputs(take)), base, take);
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
     }
 
@@ -424,8 +424,8 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     /** As above, repriced in components: {@code base} is the price in dust alone and {@code take} the components it takes now. */
     private static void machineRecipe(RecipeOutput output, String name, ItemLike result, DustCost base, Take take, String toggle, ResourceKey<Milestone> milestone) {
-        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result)), ComponentPrices.swap(base, take), 60 * 20, ReplicatorCategories.BLOCKS, milestone,
-                Optional.empty(), Optional.empty(), componentInputs(take));
+        ReplicatorRecipe recipe = twoPrices(new ReplicatorRecipe(List.of(new ItemStack(result)), ComponentPrices.swap(base, take), 60 * 20, ReplicatorCategories.BLOCKS, milestone,
+                Optional.empty(), Optional.empty(), componentInputs(take)), base, take);
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null, new ConfigCondition(toggle));
     }
 
@@ -654,9 +654,17 @@ public final class ModRecipeProvider extends RecipeProvider {
      */
     private static void replicator(RecipeOutput output, String name, ItemLike result, int count, DustCost base, Take take, int seconds,
                                    ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
-        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result, count)), ComponentPrices.swap(base, take), seconds * 20, category, milestone,
-                Optional.empty(), Optional.empty(), componentInputs(take));
+        ReplicatorRecipe recipe = twoPrices(new ReplicatorRecipe(List.of(new ItemStack(result, count)), ComponentPrices.swap(base, take), seconds * 20, category, milestone,
+                Optional.empty(), Optional.empty(), componentInputs(take)), base, take);
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
+    }
+
+    /**
+     * The recipe with its second price (the owner's answer of 2026-11-15, "One row with two prices"): when it takes components, the dust alone
+     * it cost before ({@code base}), for a body that holds none of them. A recipe that takes none has the one price.
+     */
+    private static ReplicatorRecipe twoPrices(ReplicatorRecipe recipe, DustCost base, Take take) {
+        return take.counts().isEmpty() ? recipe : recipe.withDustOnly(base);
     }
 
     /** What a recipe takes as items for its components: each kind's tag and count. */
@@ -679,7 +687,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.resources.ResourceLocation id = VoidReclaimer.id("replicator/" + name);
         Component description = Component.translatable(ReplicatorRecipe.descriptionKey(id), (Object[]) java.util.Arrays.stream(keys)
                 .map(Component::keybind).toArray(Component[]::new));
-        output.accept(id, new ReplicatorRecipe(List.of(new ItemStack(result)), ComponentPrices.swap(base, take), seconds * 20, category, milestone,
-                Optional.empty(), Optional.of(description), componentInputs(take)), null);
+        output.accept(id, twoPrices(new ReplicatorRecipe(List.of(new ItemStack(result)), ComponentPrices.swap(base, take), seconds * 20, category, milestone,
+                Optional.empty(), Optional.of(description), componentInputs(take)), base, take), null);
     }
 }

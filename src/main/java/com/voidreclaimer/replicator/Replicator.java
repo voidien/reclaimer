@@ -55,11 +55,21 @@ public final class Replicator {
                 .orElse(null);
     }
 
+    /** Queues {@code id} at the cheaper of its prices the player can pay ({@link ReplicatorPrices}), taking the items a price takes. */
     public static ReplicatorLogic.QueueResult queue(ServerPlayer player, ResourceLocation id) {
+        return queue(player, id, true);
+    }
+
+    /**
+     * As above; with {@code takeItems} false the player's items are not looked at, so a recipe with two prices is paid in dust alone (what a
+     * blueprint does: it spends dust and never takes a player's items for them).
+     */
+    public static ReplicatorLogic.QueueResult queue(ServerPlayer player, ResourceLocation id, boolean takeItems) {
         ReplicatorRecipe recipe = recipe(player, id);
-        List<ItemStack> inventory = RecipeInputs.slots(player.getInventory());
-        RecipeInputs.Plan plan = recipe == null ? RecipeInputs.NOTHING : RecipeInputs.plan(inventory, recipe.inputs());
-        ReplicatorLogic.Queued queued = ReplicatorLogic.queue(data(player), player.getData(ModAttachments.DUST), id, recipe,
+        List<ItemStack> inventory = takeItems ? RecipeInputs.slots(player.getInventory()) : List.of();
+        ReplicatorPrices.Chosen chosen = recipe == null ? null : ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST), inventory);
+        RecipeInputs.Plan plan = chosen == null ? RecipeInputs.NOTHING : chosen.plan();
+        ReplicatorLogic.Queued queued = ReplicatorLogic.queue(data(player), player.getData(ModAttachments.DUST), id, chosen == null ? null : chosen.recipe(),
                 plan == null ? null : plan.items(), currentBody(player), player.getRandom().nextInt());
         if (queued.result() == ReplicatorLogic.QueueResult.QUEUED) {
             plan.take(inventory);

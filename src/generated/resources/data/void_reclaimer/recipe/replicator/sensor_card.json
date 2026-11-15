@@ -6,6 +6,11 @@
     "void_reclaimer:metallic": 6.0,
     "void_reclaimer:silicate": 2.0
   },
+  "dust_only": {
+    "void_reclaimer:carbon": 5.0,
+    "void_reclaimer:metallic": 10.0,
+    "void_reclaimer:silicate": 10.0
+  },
   "inputs": [
     {
       "count": 1,

@@ -7,6 +7,12 @@
     "void_reclaimer:metallic": 70.0,
     "void_reclaimer:silicate": 67.0
   },
+  "dust_only": {
+    "void_reclaimer:carbon": 65.0,
+    "void_reclaimer:ice": 50.0,
+    "void_reclaimer:metallic": 100.0,
+    "void_reclaimer:silicate": 75.0
+  },
   "inputs": [
     {
       "count": 6,

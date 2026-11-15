@@ -40,9 +40,13 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
  * @param milestone milestone that unlocks the recipe
  * @param title     name shown instead of the first result's (kits)
  * @param inputs    items taken from the inventory when the job is queued (refunded if cancelled), as well as the dust
+ * @param dustOnly  a second price for a recipe that takes {@code inputs}: dust alone, nothing else, paid when the body holds none of the
+ *                  items (the owner's answer of 2026-11-15, "One row with two prices"). Absent for a recipe with one price, which is every
+ *                  recipe a pack wrote before this field and any it does not opt in. {@link ReplicatorPrices} picks the cheaper price the body can pay
  */
 public record ReplicatorRecipe(List<ItemStack> results, DustCost cost, int ticks, ResourceKey<ReplicatorCategory> category,
-                               ResourceKey<Milestone> milestone, Optional<Component> title, Optional<Component> description, List<SizedIngredient> inputs) implements Recipe<ReplicatorInput> {
+                               ResourceKey<Milestone> milestone, Optional<Component> title, Optional<Component> description, List<SizedIngredient> inputs,
+                               Optional<DustCost> dustOnly) implements Recipe<ReplicatorInput> {
 
     public static final MapCodec<ReplicatorRecipe> CODEC = RecordCodecBuilder.<ReplicatorRecipe>mapCodec(instance -> instance.group(
             ItemStack.STRICT_CODEC.optionalFieldOf("result").forGetter(r -> r.results.size() == 1 ? Optional.of(r.results.get(0)) : Optional.empty()),
@@ -53,10 +57,13 @@ public record ReplicatorRecipe(List<ItemStack> results, DustCost cost, int ticks
             ModCodecs.key(VoidReclaimerRegistries.MILESTONE).fieldOf("milestone").forGetter(ReplicatorRecipe::milestone),
             ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(ReplicatorRecipe::title),
             ComponentSerialization.CODEC.optionalFieldOf("description").forGetter(ReplicatorRecipe::description),
-            SizedIngredient.NESTED_CODEC.listOf().optionalFieldOf("inputs", List.of()).forGetter(ReplicatorRecipe::inputs)
-    ).apply(instance, (single, list, cost, ticks, category, milestone, title, description, inputs) -> new ReplicatorRecipe(
-            list.orElseGet(() -> single.map(List::of).orElse(List.of())), cost, ticks, category, milestone, title, description, inputs)))
-            .validate(recipe -> recipe.results.isEmpty() ? DataResult.error(() -> "a Replicator recipe needs a result") : DataResult.success(recipe));
+            SizedIngredient.NESTED_CODEC.listOf().optionalFieldOf("inputs", List.of()).forGetter(ReplicatorRecipe::inputs),
+            DustCost.CODEC.optionalFieldOf("dust_only").forGetter(ReplicatorRecipe::dustOnly)
+    ).apply(instance, (single, list, cost, ticks, category, milestone, title, description, inputs, dustOnly) -> new ReplicatorRecipe(
+            list.orElseGet(() -> single.map(List::of).orElse(List.of())), cost, ticks, category, milestone, title, description, inputs, dustOnly)))
+            .validate(recipe -> recipe.results.isEmpty() ? DataResult.error(() -> "a Replicator recipe needs a result")
+                    : recipe.dustOnly.isPresent() && recipe.inputs.isEmpty() ? DataResult.error(() -> "a Replicator recipe with no inputs has one price, so it has no dust_only")
+                    : DataResult.success(recipe));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> RESULTS = ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list());
     private static final StreamCodec<io.netty.buffer.ByteBuf, ResourceKey<ReplicatorCategory>> CATEGORY =
@@ -66,6 +73,7 @@ public record ReplicatorRecipe(List<ItemStack> results, DustCost cost, int ticks
     private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Component>> TEXT =
             ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC);
     private static final StreamCodec<RegistryFriendlyByteBuf, List<SizedIngredient>> INPUTS = SizedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<io.netty.buffer.ByteBuf, Optional<DustCost>> DUST_ONLY = ByteBufCodecs.optional(DustCost.STREAM_CODEC);
 
     /** Written by hand: {@code StreamCodec.composite} stops at six fields. */
     public static final StreamCodec<RegistryFriendlyByteBuf, ReplicatorRecipe> STREAM_CODEC = StreamCodec.of(
@@ -78,22 +86,44 @@ public record ReplicatorRecipe(List<ItemStack> results, DustCost cost, int ticks
                 TEXT.encode(buf, recipe.title);
                 TEXT.encode(buf, recipe.description);
                 INPUTS.encode(buf, recipe.inputs);
+                DUST_ONLY.encode(buf, recipe.dustOnly);
             },
             buf -> new ReplicatorRecipe(RESULTS.decode(buf), DustCost.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
-                    CATEGORY.decode(buf), MILESTONE.decode(buf), TEXT.decode(buf), TEXT.decode(buf), INPUTS.decode(buf)));
+                    CATEGORY.decode(buf), MILESTONE.decode(buf), TEXT.decode(buf), TEXT.decode(buf), INPUTS.decode(buf), DUST_ONLY.decode(buf)));
 
     public ReplicatorRecipe {
         results = results.stream().map(ItemStack::copy).toList();
         inputs = List.copyOf(inputs);
     }
 
+    /** A recipe with one price, the dust and the {@code inputs} it takes. */
+    public ReplicatorRecipe(List<ItemStack> results, DustCost cost, int ticks, ResourceKey<ReplicatorCategory> category,
+                            ResourceKey<Milestone> milestone, Optional<Component> title, Optional<Component> description, List<SizedIngredient> inputs) {
+        this(results, cost, ticks, category, milestone, title, description, inputs, Optional.empty());
+    }
+
     public ReplicatorRecipe(List<ItemStack> results, DustCost cost, int ticks, ResourceKey<ReplicatorCategory> category,
                             ResourceKey<Milestone> milestone, Optional<Component> title) {
-        this(results, cost, ticks, category, milestone, title, Optional.empty(), List.of());
+        this(results, cost, ticks, category, milestone, title, Optional.empty(), List.of(), Optional.empty());
     }
 
     public ReplicatorRecipe(ItemStack result, DustCost cost, int ticks, ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
-        this(List.of(result), cost, ticks, category, milestone, Optional.empty(), Optional.empty(), List.of());
+        this(List.of(result), cost, ticks, category, milestone, Optional.empty(), Optional.empty(), List.of(), Optional.empty());
+    }
+
+    /** This recipe with a second price, dust alone ({@code dustOnly}); the recipe must take items, or it has one price. */
+    public ReplicatorRecipe withDustOnly(DustCost dustOnly) {
+        return new ReplicatorRecipe(results, cost, ticks, category, milestone, title, description, inputs, Optional.of(dustOnly));
+    }
+
+    /** The second price as a recipe of its own: the dust alone, no items, and no second price. Itself when there is none. */
+    public ReplicatorRecipe asDustOnly() {
+        return dustOnly.map(price -> new ReplicatorRecipe(results, price, ticks, category, milestone, title, description, List.of(), Optional.empty())).orElse(this);
+    }
+
+    /** What a body with no items to spare pays in dust: the second price when there is one, else the only one (a recipe that takes items has none to give). */
+    public Optional<DustCost> priceInDustAlone() {
+        return dustOnly.or(() -> inputs.isEmpty() ? Optional.of(cost) : Optional.empty());
     }
 
     /**

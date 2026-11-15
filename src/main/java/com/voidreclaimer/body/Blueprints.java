@@ -97,16 +97,16 @@ public final class Blueprints {
             Optional<RecipeHolder<ReplicatorRecipe>> recipe = recipes.stream()
                     .filter(h -> h.value().count(entry.getKey()) > 0)
                     .filter(h -> Replicator.data(player).isUnlocked(h.value().milestone()))
-                    // A blueprint spends dust; it never takes a player's items for them.
-                    .filter(h -> h.value().inputs().isEmpty())
+                    // A blueprint spends dust; it never takes a player's items for them: a recipe that takes items is paid in dust alone at its second price.
+                    .filter(h -> h.value().priceInDustAlone().isPresent())
                     // Cheapest per wanted part, so a missing hull queues the hull, not a whole kit.
-                    .min(Comparator.comparingDouble(h -> h.value().cost().total() / h.value().count(entry.getKey())));
+                    .min(Comparator.comparingDouble(h -> h.value().priceInDustAlone().get().total() / h.value().count(entry.getKey())));
             if (recipe.isEmpty()) {
                 continue;
             }
             int perJob = recipe.get().value().count(entry.getKey());
             for (int made = 0; made < entry.getValue(); made += perJob) {
-                if (Replicator.queue(player, recipe.get().id()) != ReplicatorLogic.QueueResult.QUEUED) {
+                if (Replicator.queue(player, recipe.get().id(), false) != ReplicatorLogic.QueueResult.QUEUED) {
                     break;
                 }
                 queued++;
