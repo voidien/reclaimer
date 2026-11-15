@@ -925,6 +925,54 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A shell parked in a ship's field lands hard as a mob does, and pushes the deck with its body's mass (the owner's answers of
+     * 2026-11-11): a shell is a {@code BodyHost}, which lives but is no mob, so without a rule of its own in {@code ShipPush.landingMass}
+     * it would weigh nothing, as an armour stand does. A Drone shell's ten-block fall begun at 10 b/s moves a sleeping deck along its own
+     * down, and a cow's after it moves it on by as much as the cow's mass against the Drone's says.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_shell_landing_push")
+    public static void aShellsHardLandingPushesTheDeckByItsBodysMass(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(319_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                Vec3 down = deck.ship().logicalPose().transformNormal(new Vec3(0, -1, 0));
+                double before = speedAlong(deck, down);
+                var shell = com.voidreclaimer.link.BodyHost.spawn(space, deck.world(deck.local(0.5, 10.0, 0.5)), com.voidreclaimer.link.HostRole.SHELL,
+                        Bodies.preset(BuiltinBodies.DRONE), null);
+                double shellMass = Bodies.stats(shell).mass();
+                mobLandsOn(helper, space, deck, shell, 0.5, () -> {
+                    double afterShell = speedAlong(deck, down);
+                    var cow = net.minecraft.world.entity.EntityType.COW.create(space);
+                    double cowMass = com.voidreclaimer.ship.ShipPushMath.mobMass(cow.getBbWidth(), cow.getBbHeight(), Config.MOB_PUSH_MASS.get());
+                    mobLandsOn(helper, space, deck, cow, 0.5, () -> {
+                        double afterCow = speedAlong(deck, down);
+                        double deckMass = deck.ship().getMassTracker().getMass();
+                        double byShell = afterShell - before;
+                        double byCow = afterCow - afterShell;
+                        // The pushes' masses as ShipPush gives them: the same fall, so the same push speed, and the deck's speed goes by the mass.
+                        double shellPush = com.voidreclaimer.ship.ShipPushMath.pushMass(shellMass * Config.BODY_PUSH_MASS.get(), deckMass, Config.BODY_PUSH_MOST.get());
+                        double cowPush = com.voidreclaimer.ship.ShipPushMath.pushMass(cowMass * Config.BODY_PUSH_MASS.get(), deckMass, Config.BODY_PUSH_MOST.get());
+                        double ratio = byCow > 0.0 ? byShell / byCow : Double.NaN;
+                        String facts = String.format(Locale.ROOT, "the deck's speed along its down: %.4f b/s more after a Drone shell's 10-block fall begun at 10 b/s "
+                                + "(mass %.3f, push mass %.3f), %.4f more after a cow's (mass %.3f, push mass %.3f), a ratio of %.3f where the masses say %.3f; "
+                                + "the deck's mass %.1f", byShell, shellMass, shellPush, byCow, cowMass, cowPush, ratio, shellPush / cowPush, deckMass);
+                        VoidReclaimer.LOGGER.info("HOLD shell landing: {}", facts);
+                        deck.remove(space);
+                        helper.assertTrue(shellMass > 0.0 && cowPush > 0.0, "nothing to weigh: " + facts);
+                        helper.assertTrue(byShell > 1.0e-4, "a shell's hard landing did not push the deck: " + facts);
+                        helper.assertTrue(byCow > 1.0e-4, "a cow's hard landing did not push the deck: " + facts);
+                        helper.assertTrue(ratio > 0.5 * shellPush / cowPush && ratio < 2.0 * shellPush / cowPush,
+                                "a shell did not push by its body's mass: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * {@code body} falls ten blocks onto {@code deck} through its own ticks, already going down at {@code entry} blocks a tick as it
      * is held, and is taken away once it has landed; {@code then} runs after.
      */
