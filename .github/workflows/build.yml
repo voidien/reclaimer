@@ -122,6 +122,7 @@ jobs:
           - aHeldPigOutlivesARestart
           - aFoundBlackHoleOutlivesARestart
           - aSpillOutlivesACrash
+          - aHelmsScriptSettingsOutliveACrash
     steps:
       - uses: actions/checkout@v7
 
