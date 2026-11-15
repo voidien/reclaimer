@@ -1310,4 +1310,58 @@ public final class RestartGameTests {
                         + ", the player has " + dust.amounts());
         helper.succeed();
     }
+
+    private static final BlockPos HELM_SPOT = new BlockPos(75_800, 80, 0);
+    /** Set to coast on a lost script, and parked. */
+    private static final BlockPos COASTING_HELM = HELM_SPOT;
+    /** Flown by a script when the save is made. */
+    private static final BlockPos FLOWN_HELM = HELM_SPOT.east(3);
+    /** Untouched. */
+    private static final BlockPos PLAIN_HELM = HELM_SPOT.east(6);
+
+    /**
+     * The Helm's saved settings (CC item 2, PR C, the restart test its plan asked for): the setting to coast on a lost script and
+     * the parking switch come back as set, and a script flying at the save is gone after it, so that Helm comes back holding its
+     * vessel as one whose script was lost. Saved, then crashed on the same tick: no tick of the Helm runs between.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmsScriptSettingsOutliveACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, HELM_SPOT, 1, () -> {
+            var helm = com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState();
+            for (BlockPos pos : new BlockPos[] {COASTING_HELM, FLOWN_HELM, PLAIN_HELM}) {
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos, helm, 3);
+            }
+            var coasting = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(COASTING_HELM);
+            coasting.setCoastOnScriptLoss(true);
+            coasting.setParked(true);
+            var flown = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(FLOWN_HELM);
+            new com.voidreclaimer.compat.cc.HelmPeripheral().setDampener(flown, new CCPeripheralGameTests.TestComputer("top"), true);
+            helper.assertTrue(flown.script() != null && !flown.holdsAfterScriptLoss(), "the test computer did not take the Helm");
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmsScriptSettingsOutliveACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var coasting = space.getChunk(COASTING_HELM).getBlockEntity(COASTING_HELM);
+        var flown = space.getChunk(FLOWN_HELM).getBlockEntity(FLOWN_HELM);
+        var plain = space.getChunk(PLAIN_HELM).getBlockEntity(PLAIN_HELM);
+        if (!(coasting instanceof com.voidreclaimer.ship.HelmBlockEntity a) || !(flown instanceof com.voidreclaimer.ship.HelmBlockEntity b)
+                || !(plain instanceof com.voidreclaimer.ship.HelmBlockEntity c)) {
+            helper.fail("a Helm did not come back: " + coasting + ", " + flown + ", " + plain);
+            return;
+        }
+        helper.assertTrue(a.coastsOnScriptLoss() && a.parked() && !a.holdsAfterScriptLoss(),
+                "the Helm set to coast came back coasting " + a.coastsOnScriptLoss() + ", parked " + a.parked() + ", holding " + a.holdsAfterScriptLoss());
+        helper.assertTrue(b.script() == null && b.holdsAfterScriptLoss() && !b.coastsOnScriptLoss() && !b.parked(),
+                "the Helm a script flew at the save came back with script " + b.script() + ", holding " + b.holdsAfterScriptLoss()
+                        + ", coasting " + b.coastsOnScriptLoss() + ", parked " + b.parked());
+        helper.assertTrue(!c.coastsOnScriptLoss() && !c.parked() && !c.holdsAfterScriptLoss(),
+                "the untouched Helm came back coasting " + c.coastsOnScriptLoss() + ", parked " + c.parked() + ", holding " + c.holdsAfterScriptLoss());
+        helper.succeed();
+    }
 }
