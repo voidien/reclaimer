@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -388,5 +389,62 @@ class FoundScriptsShippedTest {
         String program = read(SCRIPTS + "void_reclaimer/ship/2/furnaces.lua");
         assertEquals(Set.of("count"), all(Pattern.compile("\\bitem\\.(\\w+)"), program), "the pattern still finds the program's item keys");
         assertTrue(read(CC + "LuaValues.java").contains("item.put(\"count\""), "an item in getItems has a count");
+    }
+
+    @Test
+    void bridgeIsOnTheShipKindFromItsFifthLogTheLotsBesideSquare() {
+        FoundScripts.Script bridge = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/5/bridge.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), bridge.kind());
+        assertEquals(5, bridge.order(), "log 5 of the ship kind is The Lots, which the program's comment names");
+    }
+
+    @Test
+    void bridgeOnlyReadsTheHelmAndCallsOnlyWhatTheHelmAndTheProjectorOffer() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/5/bridge.lua");
+        String helmSource = read(CC + "HelmPeripheral.java");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:helm\")") && helmSource.contains("VoidReclaimer.id(\"helm\").toString()"), "the Helm's type is void_reclaimer:helm");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:holo_projector\")") && read(CC + "HoloPeripheral.java").contains("VoidReclaimer.id(\"holo_projector\").toString()"), "the Holo Projector's type");
+        Set<String> called = all(Pattern.compile("\\bhelm\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("isOnShip", "isDocked", "getDockedTo", "getPilot", "getInput", "isHoldingAfterScriptLoss", "isParked", "getVesselName",
+                        "getVelocity", "getAttitude", "getThrusterCount", "getSupplies", "getAutopilot", "getBlackHoles", "getOrbit", "getApproach")),
+                "the pattern still finds the program's Helm calls: " + called);
+        assertSubset(called, offered(CC + "HelmPeripheral.java"), "bridge.lua calls what a Helm lacks");
+        assertTrue(called.stream().allMatch(name -> name.startsWith("get") || name.startsWith("is")),
+                "the board only reads: it never sets, clears, listens or flies, so a pilot, an autopilot or another program keeps the Helm: " + called);
+        Set<String> board = all(Pattern.compile("\\bboard\\.(\\w+)"), program);
+        assertEquals(Set.of("getSize", "setLines"), board, "the pattern still finds the program's projector calls");
+        assertSubset(board, offered(CC + "HoloPeripheral.java"), "bridge.lua calls what a Holo Projector lacks");
+    }
+
+    @Test
+    void bridgeReadsOnlyKeysTheHelmsTablesHave() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/5/bridge.lua");
+        Set<String> given = all(Pattern.compile("(?:out|row)\\.put\\(\"(\\w+)\""), read(CC + "HelmPeripheral.java"));
+        given.addAll(all(Pattern.compile("out\\.put\\(\"(\\w+)\""), read(CC + "OrbitReadings.java")));
+        given.addAll(all(Pattern.compile("\\{\"pitch\", \"roll\", \"(heading)\"\\}"), read(CC + "HelmPeripheral.java"))); // getAttitude names its keys in an array
+        Map<String, Set<String>> keys = Map.of(
+                "speed", Set.of("speed"),
+                "attitude", Set.of("heading"),
+                "have", Set.of("fuel", "fuelCapacity", "energy", "energyCapacity"),
+                "command", Set.of("command", "x", "y", "z"),
+                "hole", Set.of("distance", "kind", "reach"),
+                "now", Set.of("bound", "period", "radialSpeed", "periapsis", "edge"),
+                "way", Set.of("station", "distance", "ready", "powered", "faceClear"));
+        for (Map.Entry<String, Set<String>> table : keys.entrySet()) {
+            assertEquals(table.getValue(), all(Pattern.compile("\\b" + table.getKey() + "\\.(\\w+)"), program), "the pattern still finds the keys bridge.lua reads from " + table.getKey());
+            assertSubset(table.getValue(), given, "bridge.lua reads keys a Helm's " + table.getKey() + " table lacks");
+        }
+        String helm = read(CC + "HelmPeripheral.java");
+        assertTrue(helm.contains("{\"pitch\", \"roll\", \"heading\"}") && helm.contains("out.put(\"speed\""), "getAttitude gives heading and getVelocity gives speed");
+    }
+
+    @Test
+    void bridgeCallsOnlyWhatTheVrModuleHasAndTheModuleIsInTheRomWhereRequireLooksForIt() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/5/bridge.lua");
+        String module = read("src/main/resources/data/computercraft/lua/rom/modules/main/vr.lua");
+        assertTrue(program.contains("require \"vr\""), "bridge.lua loads the library by the name a program uses");
+        Set<String> used = all(Pattern.compile("\\bvr\\.(\\w+)"), program);
+        assertTrue(used.containsAll(Set.of("plural", "group", "howLong", "percent")), "the pattern still finds the library calls: " + used);
+        assertSubset(used, all(Pattern.compile("function vr\\.(\\w+)\\("), module), "bridge.lua calls what the vr module lacks");
     }
 }
