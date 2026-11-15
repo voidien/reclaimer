@@ -2,16 +2,11 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.VesselContacts;
 import com.voidreclaimer.station.VesselSensorBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IComputerAccess;
-import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3d;
 
 /**
  * Vessel Sensor (CC: Tweaked, track item 10), attached through CC's block capability like the Sky Sensor. It runs on Forge Energy, a scan at a
@@ -53,45 +47,7 @@ public final class VesselSensorPeripheral extends SpawnTravelPeripherals.AtBlock
                     block == null ? 0 : block.storedEnergy()));
         }
         Vec3 from = Ships.worldCentre(level, pos);
-        return from == null ? List.of() : VesselReadings.contacts(inReach(server, pos, from), from, getRange());
-    }
-
-    /**
-     * The vessels of {@code server}'s dimension within {@link Config#VESSEL_SENSOR_RANGE} blocks of {@code from}, the world place of the
-     * sensor at {@code pos}, less the vessel the sensor is built into; what {@link #scan()} lists, and what a listening sensor checks
-     * ({@link VesselSensorWatch}). It takes no energy.
-     */
-    static List<VesselReadings.Contact> inReach(ServerLevel server, BlockPos pos, Vec3 from) {
-        SubLevelContainer container = SubLevelContainer.getContainer(server);
-        if (container == null) {
-            return List.of();
-        }
-        int range = Config.VESSEL_SENSOR_RANGE.get();
-        ServerSubLevel own = Ships.shipAt(server, pos);
-        // What each vessel has docked, from the clamps aboard it: a clamp knows the name of the vessel it took in.
-        Map<ServerSubLevel, List<String>> docked = new HashMap<>();
-        for (DockingClampBlockEntity clamp : DockingClampBlockEntity.loaded(server)) {
-            ServerSubLevel holder = clamp.isDocked() ? Ships.shipAt(server, clamp.getBlockPos()) : null;
-            if (holder != null) {
-                docked.computeIfAbsent(holder, ship -> new ArrayList<>()).add(clamp.dockedName());
-            }
-        }
-        List<VesselReadings.Contact> contacts = new ArrayList<>();
-        for (var sub : container.getAllSubLevels()) {
-            if (sub instanceof ServerSubLevel ship && !ship.isRemoved() && ship != own) {
-                var at = ship.logicalPose().position();
-                Vec3 where = new Vec3(at.x(), at.y(), at.z());
-                if (where.distanceTo(from) <= range) {
-                    RigidBodyHandle body = RigidBodyHandle.of(ship);
-                    Vector3d speed = body == null || !body.isValid() ? new Vector3d() : body.getLinearVelocity(new Vector3d());
-                    var box = ship.boundingBox();
-                    contacts.add(new VesselReadings.Contact(ship.getUniqueId().toString(), ship.getName() == null ? "" : ship.getName(), where,
-                            new Vec3(speed.x, speed.y, speed.z), new Vec3(box.maxX() - box.minX(), box.maxY() - box.minY(), box.maxZ() - box.minZ()),
-                            ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass(), docked.getOrDefault(ship, List.of())));
-                }
-            }
-        }
-        return contacts;
+        return from == null ? List.of() : VesselReadings.contacts(VesselContacts.inReach(server, pos, from), from, getRange());
     }
 
     /**

@@ -3,6 +3,7 @@ package com.voidreclaimer.compat.cc;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.station.VesselContacts;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.world.phys.Vec3;
@@ -11,8 +12,8 @@ import org.junit.jupiter.api.Test;
 class VesselReadingsTest {
     private static final Vec3 SENSOR = new Vec3(100.5, 64.5, -20.5);
 
-    private static VesselReadings.Contact vessel(String id, String name, Vec3 at, Vec3 velocity) {
-        return new VesselReadings.Contact(id, name, at, velocity, new Vec3(3, 1, 5), 120.0);
+    private static VesselContacts.Contact vessel(String id, String name, Vec3 at, Vec3 velocity) {
+        return new VesselContacts.Contact(id, name, at, velocity, new Vec3(3, 1, 5), 120.0);
     }
 
     @Test
@@ -39,7 +40,7 @@ class VesselReadingsTest {
     /** The owner's answer of 2026-11-14, "a docked flag from the clamp": a station tells what is docked at it; a vessel with nothing does not. */
     @Test
     void aContactTellsWhatIsDockedAtIt() {
-        VesselReadings.Contact station = new VesselReadings.Contact("s", "Base", SENSOR.add(10, 0, 0), Vec3.ZERO, new Vec3(9, 3, 9), 900.0,
+        VesselContacts.Contact station = new VesselContacts.Contact("s", "Base", SENSOR.add(10, 0, 0), Vec3.ZERO, new Vec3(9, 3, 9), 900.0,
                 List.of("Tug", ""));
         List<Map<String, Object>> out = VesselReadings.contacts(List.of(station, vessel("v", "Free", SENSOR.add(20, 0, 0), Vec3.ZERO)), SENSOR, 512);
         assertEquals(2, out.size());
@@ -51,7 +52,7 @@ class VesselReadingsTest {
 
     @Test
     void contactsComeNearestFirstAndOnlyThoseInRange() {
-        List<VesselReadings.Contact> all = List.of(
+        List<VesselContacts.Contact> all = List.of(
                 vessel("far", "Far", SENSOR.add(0, 0, 300), Vec3.ZERO),
                 vessel("edge", "Edge", SENSOR.add(100, 0, 0), Vec3.ZERO),
                 vessel("near", "Near", SENSOR.add(0, 7, 0), Vec3.ZERO),
