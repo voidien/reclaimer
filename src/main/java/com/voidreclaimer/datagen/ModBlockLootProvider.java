@@ -38,13 +38,9 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.CHARGING_PAD.get());
         dropSelf(ModBlocks.HEATER.get());
         dropSelf(ModBlocks.FABRICATOR.get());
-        // Its dust goes with it (dust/DustTankBlockEntity, the held_dust component).
-        add(ModBlocks.DUST_TANK.get(), block -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(block,
-                net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
-                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(block)
-                                .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
-                                        net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
-                                        .include(com.voidreclaimer.registry.ModDataComponents.HELD_DUST.get()))))));
+        // Not its dust: broken, the tank lets that out where it stood (dust/DustSpills). Copied here too, an explosion or a drill, which make
+        // the loot before the block goes, would give it twice.
+        dropSelf(ModBlocks.DUST_TANK.get());
         ModBlocks.HULL.values().forEach(set -> {
             dropSelf(set.block().get());
             add(set.slab().get(), createSlabItemTable(set.slab().get()));

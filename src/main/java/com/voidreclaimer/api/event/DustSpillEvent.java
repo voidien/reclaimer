@@ -1,0 +1,59 @@
+package com.voidreclaimer.api.event;
+
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
+
+/**
+ * A Dust Tank holding dust has been broken, and its dust is about to spill as a small saved puff where it stood, for a body to gather
+ * as it would a cloud's; on the game bus and the server side. Change the dust that spills ({@link #setDust}), or cancel to spill none:
+ * the tank is emptied either way, so dust a listener keeps out of the puff is lost unless it puts it somewhere itself.
+ */
+public class DustSpillEvent extends Event implements ICancellableEvent {
+    private final ServerLevel level;
+    private final BlockPos pos;
+    private final Vec3 at;
+    private Map<ResourceLocation, Float> dust;
+
+    public DustSpillEvent(ServerLevel level, BlockPos pos, Vec3 at, Map<ResourceLocation, Float> dust) {
+        this.level = level;
+        this.pos = pos.immutable();
+        this.at = at;
+        this.dust = Map.copyOf(dust);
+    }
+
+    public ServerLevel getLevel() {
+        return level;
+    }
+
+    /** Where the tank stood, in its own coordinates: in a ship's plot when it was aboard one. */
+    public BlockPos getPos() {
+        return pos;
+    }
+
+    /** Where the puff's middle will be in the world: the tank's middle, carried out of the plot when it was aboard a ship. */
+    public Vec3 getAt() {
+        return at;
+    }
+
+    /** The dust that will spill, per kind id; kinds no mod here knows included. Unmodifiable. */
+    public Map<ResourceLocation, Float> getDust() {
+        return dust;
+    }
+
+    /** Sets the dust that will spill; amounts that are not positive finite numbers are dropped. */
+    public void setDust(Map<ResourceLocation, Float> dust) {
+        Map<ResourceLocation, Float> kept = new HashMap<>();
+        dust.forEach((kind, amount) -> {
+            if (kind != null && amount != null && Float.isFinite(amount) && amount > 0f) {
+                kept.put(kind, amount);
+            }
+        });
+        this.dust = Map.copyOf(kept);
+    }
+}

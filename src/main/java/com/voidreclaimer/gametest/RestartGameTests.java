@@ -1231,4 +1231,55 @@ public final class RestartGameTests {
         helper.assertTrue(told, "the level's players are not told of the black hole found before the restart");
         helper.succeed();
     }
+
+    private static final BlockPos DUST_SPILL_SPOT = new BlockPos(76_300, 80, 0);
+    private static final BlockPos GATHERED_SPILL_SPOT = DUST_SPILL_SPOT.east(20);
+    private static final UUID SPILL_GATHERER = new UUID(0x5B111L, 0x5B111L);
+
+    /**
+     * A tank's spill reaches the disk as it breaks: a crash right after must find it. And dust a player gathered from a spill whose file
+     * has not been saved since stays in the spill on the disk: a crash then must not cost the dust both places.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSpillOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, DUST_SPILL_SPOT, 2, () -> {
+            Vec3 gathered = Vec3.atCenterOf(GATHERED_SPILL_SPOT);
+            com.voidreclaimer.dust.DustSpills.spill(space, GATHERED_SPILL_SPOT, gathered,
+                    new com.voidreclaimer.dust.DustData(java.util.Map.of(com.voidreclaimer.dust.DustKinds.ICE, 50f)));
+            ServerPlayer player = TestPlayers.joinAs(helper, SPILL_GATHERER);
+            player.teleportTo(space, gathered.x, gathered.y, gathered.z, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.addTag(TestEventListeners.NO_DUST);
+            player.setPos(gathered.x, gathered.y - player.getBbHeight() / 2.0, gathered.z);
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.EMPTY);
+            for (int i = 0; i < 4; i++) {
+                player.doTick();
+            }
+            helper.assertTrue(player.getData(ModAttachments.DUST).get(com.voidreclaimer.dust.DustKinds.ICE) > 0f, "the player gathered nothing from the spill");
+
+            space.setBlock(DUST_SPILL_SPOT, com.voidreclaimer.registry.ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+            var tank = (com.voidreclaimer.dust.DustTankBlockEntity) space.getBlockEntity(DUST_SPILL_SPOT);
+            helper.assertTrue(tank.dustSource().give(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC, 80f), false), "the tank took no dust");
+            space.destroyBlock(DUST_SPILL_SPOT, false);
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSpillOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Vec3 broken = Vec3.atCenterOf(DUST_SPILL_SPOT);
+        Vec3 gathered = Vec3.atCenterOf(GATHERED_SPILL_SPOT);
+        var spills = com.voidreclaimer.dust.DustSpills.of(space);
+        var tank = spills.stream().filter(spill -> spill.holds(broken, 0.01)).findFirst();
+        var full = spills.stream().filter(spill -> spill.holds(gathered, 0.01)).findFirst();
+        com.voidreclaimer.dust.DustSpills.forget(space, broken);
+        com.voidreclaimer.dust.DustSpills.forget(space, gathered);
+        helper.assertTrue(tank.isPresent() && tank.get().dust().get(com.voidreclaimer.dust.DustKinds.METALLIC) == 80f,
+                "the broken tank's spill did not reach the disk: " + spills);
+        helper.assertTrue(full.isPresent() && full.get().dust().get(com.voidreclaimer.dust.DustKinds.ICE) == 50f,
+                "the spill on the disk lacks dust the player's file never got: " + spills);
+        helper.succeed();
+    }
 }

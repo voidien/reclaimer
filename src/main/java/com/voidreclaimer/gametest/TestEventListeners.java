@@ -493,6 +493,21 @@ public final class TestEventListeners {
         }
     }
 
+    /** A Dust Tank broken at a place in {@link #SPILLS_HALVED} spills half its dust (DustSpillEvent.setDust); at one in {@link #SPILLS_STOPPED}, none (cancelled). */
+    public static final java.util.Set<net.minecraft.core.BlockPos> SPILLS_HALVED = ConcurrentHashMap.newKeySet();
+    public static final java.util.Set<net.minecraft.core.BlockPos> SPILLS_STOPPED = ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onDustSpill(com.voidreclaimer.api.event.DustSpillEvent event) {
+        if (SPILLS_STOPPED.contains(event.getPos())) {
+            event.setCanceled(true);
+        } else if (SPILLS_HALVED.contains(event.getPos())) {
+            java.util.Map<net.minecraft.resources.ResourceLocation, Float> half = new java.util.HashMap<>();
+            event.getDust().forEach((kind, amount) -> half.put(kind, amount / 2f));
+            event.setDust(half);
+        }
+    }
+
     /** G-force harms nothing. */
     public static final String NO_G_FORCE = "vr_test_no_g_force";
     /** A tagged test player's G-force harm is set to a tenth of its health each tick it is harmed (GForceEvent.setHarm). */

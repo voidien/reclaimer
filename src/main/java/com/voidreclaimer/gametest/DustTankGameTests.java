@@ -5,11 +5,14 @@ import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.dust.DustSpill;
+import com.voidreclaimer.dust.DustSpills;
 import com.voidreclaimer.dust.DustTankBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,8 +33,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
 
-/** The Dust Tank: a body stores its dust there and takes it back by hand, a Fabricator draws on it, and broken, its item keeps the dust. */
+/** The Dust Tank: a body stores its dust there and takes it back by hand, a Fabricator draws on it, and broken, it spills its dust for a body to gather. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class DustTankGameTests {
@@ -140,29 +144,186 @@ public class DustTankGameTests {
         });
     }
 
-    /** Broken, the tank's item keeps its dust, a kind no mod knows too; placed again from it, the tank holds it again. An empty tank's item keeps nothing. */
+    /**
+     * Broken, the tank spills its dust where it stood, a kind no mod knows too, and its item keeps none, so it stacks with a new one. An
+     * empty tank spills nothing, nor does one a command replaces; an item from before tanks spilled still brings its dust back.
+     */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aBrokenTankKeepsItsDust(GameTestHelper helper) {
+    public static void aBrokenTankSpillsItsDust(GameTestHelper helper) {
         BlockPos pos = new BlockPos(289_000, 80, 0);
+        Vec3 middle = Vec3.atCenterOf(pos);
         ServerLevel level = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, level, pos, 1, () -> {
-            DustTankBlockEntity tank = placeTank(level, pos);
-            Map<ResourceLocation, Float> held = Map.of(DustKinds.METALLIC, 70f, DustKinds.ICE, 12.5f, UNKNOWN, 3f);
-            helper.assertTrue(tank.dustSource().give(held, false), "the tank took no dust");
-            ItemStack dropped = breakAndPickUp(level, pos);
-            helper.assertTrue(!dropped.isEmpty(), "no Dust Tank dropped");
-            DustData kept = dropped.get(ModDataComponents.HELD_DUST.get());
-            helper.assertTrue(kept != null && kept.amounts().equals(new DustData(held).amounts()), "the dropped tank kept " + (kept == null ? null : kept.amounts()));
+            try {
+                DustTankBlockEntity tank = placeTank(level, pos);
+                Map<ResourceLocation, Float> held = Map.of(DustKinds.METALLIC, 70f, DustKinds.ICE, 12.5f, UNKNOWN, 3f);
+                helper.assertTrue(tank.dustSource().give(held, false), "the tank took no dust");
+                // Through the path an explosion or a drill takes too: the loot is made before the block goes.
+                ItemStack dropped = breakAndPickUp(level, pos);
+                helper.assertTrue(!dropped.isEmpty() && !dropped.has(ModDataComponents.HELD_DUST.get())
+                        && ItemStack.isSameItemSameComponents(dropped, new ItemStack(ModItems.DUST_TANK.get())), "the broken tank's item kept its dust: " + dropped.getComponents());
+                List<DustSpill> here = spillsAt(level, middle);
+                helper.assertTrue(here.size() == 1 && here.get(0).centre().equals(middle) && here.get(0).dust().amounts().equals(new DustData(held).amounts()),
+                        "the tank spilled " + here);
 
-            DustTankBlockEntity again = placeTank(level, pos);
-            again.applyComponentsFromItemStack(dropped);
-            helper.assertTrue(again.held().amounts().equals(new DustData(held).amounts()), "placed again it holds " + again.held().amounts());
+                placeTank(level, pos);
+                breakAndPickUp(level, pos);
+                helper.assertTrue(spillsAt(level, middle).size() == 1 && spillsAt(level, middle).get(0).dust().amounts().equals(new DustData(held).amounts()),
+                        "breaking an empty tank changed the spills: " + spillsAt(level, middle));
 
-            again.dustSource().take(again.held().amounts(), false);
-            ItemStack empty = breakAndPickUp(level, pos);
-            helper.assertTrue(!empty.isEmpty() && !empty.has(ModDataComponents.HELD_DUST.get()), "an empty tank's item kept dust: " + empty.getComponents());
-            helper.assertTrue(ItemStack.isSameItemSameComponents(empty, new ItemStack(ModItems.DUST_TANK.get())), "an empty tank's item does not stack with a new one");
-            helper.succeed();
+                placeTank(level, pos).dustSource().give(Map.of(DustKinds.SILICATE, 5f), false);
+                var server = level.getServer();
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withPermission(4).withSuppressedOutput(),
+                        "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " minecraft:air");
+                helper.assertTrue(level.getBlockState(pos).isAir(), "the command left the tank");
+                helper.assertTrue(spillsAt(level, middle).get(0).dust().get(DustKinds.SILICATE) == 0f, "a tank a command replaced spilled: " + spillsAt(level, middle));
+
+                // A Create contraption takes its blocks as a piston moves them (Contraption.removeBlocksFromWorld, flags 122): the tank goes along whole.
+                placeTank(level, pos).dustSource().give(Map.of(DustKinds.SILICATE, 7f), false);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_MOVE_BY_PISTON | net.minecraft.world.level.block.Block.UPDATE_ALL);
+                helper.assertTrue(spillsAt(level, middle).get(0).dust().get(DustKinds.SILICATE) == 0f, "a tank a contraption took spilled: " + spillsAt(level, middle));
+
+                ItemStack old = new ItemStack(ModItems.DUST_TANK.get());
+                old.set(ModDataComponents.HELD_DUST.get(), new DustData(held));
+                DustTankBlockEntity again = placeTank(level, pos);
+                again.applyComponentsFromItemStack(old);
+                helper.assertTrue(again.held().amounts().equals(new DustData(held).amounts()), "placed from an item that kept its dust it holds " + again.held().amounts());
+                again.dustSource().take(again.held().amounts(), false);
+                helper.succeed();
+            } finally {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                DustSpills.forget(level, middle);
+            }
+        });
+    }
+
+    /**
+     * A body inside a spill gathers it: dust in the body is dust gone from the spill, kinds no mod knows stay, a full reserve takes no more,
+     * a body outside gets none and none of it counts toward a milestone. Gathered whole, the row goes once the player's file is saved.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyGathersASpill(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(288_200, 80, 0);
+        Vec3 middle = Vec3.atCenterOf(pos);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, middle.x, middle.y, middle.z);
+            try {
+                player.addTag(TestEventListeners.NO_DUST);
+                player.setPos(middle.x, middle.y - player.getBbHeight() / 2.0, middle.z);
+                player.setData(ModAttachments.DUST, DustData.EMPTY);
+                DustData ledger = player.getData(ModAttachments.DUST_COLLECTED);
+                DustSpills.spill(level, pos, middle, new DustData(Map.of(DustKinds.METALLIC, 100f, UNKNOWN, 2f)));
+                for (int i = 0; i < 4; i++) {
+                    player.doTick();
+                }
+                float body = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+                DustSpill spill = spillsAt(level, middle).get(0);
+                helper.assertTrue(body > 0f && Math.abs(body + spill.dust().get(DustKinds.METALLIC) - 100f) < 1.0E-3f,
+                        "the body has " + body + " Metallic and the spill " + spill.dust().amounts() + ", of 100");
+                helper.assertTrue(spill.dust().get(UNKNOWN) == 2f && player.getData(ModAttachments.DUST).get(UNKNOWN) == 0f, "a kind no mod knows was gathered");
+                helper.assertTrue(player.getData(ModAttachments.DUST_COLLECTED).equals(ledger), "gathering a spill counted toward milestones: " + player.getData(ModAttachments.DUST_COLLECTED).amounts());
+
+                float reserve = DustData.capacity(player);
+                player.setData(ModAttachments.DUST, DustData.of(reserve, 0f, 0f, 0f));
+                float left = spill.dust().get(DustKinds.METALLIC);
+                player.doTick();
+                helper.assertTrue(spillsAt(level, middle).get(0).dust().get(DustKinds.METALLIC) == left, "a full reserve took dust from the spill");
+
+                player.setData(ModAttachments.DUST, DustData.EMPTY);
+                player.setPos(middle.x + DustSpills.radius() + 1.0, middle.y - player.getBbHeight() / 2.0, middle.z);
+                player.doTick();
+                helper.assertTrue(player.getData(ModAttachments.DUST).total() == 0f, "a body outside the spill gathered " + player.getData(ModAttachments.DUST).amounts());
+
+                DustSpills.forget(level, middle);
+                DustSpills.spill(level, pos, middle, new DustData(Map.of(DustKinds.SILICATE, 0.3f)));
+                player.setPos(middle.x, middle.y - player.getBbHeight() / 2.0, middle.z);
+                for (int i = 0; i < 20 && !spillsAt(level, middle).get(0).empty(); i++) {
+                    player.doTick();
+                }
+                helper.assertTrue(Math.abs(player.getData(ModAttachments.DUST).get(DustKinds.SILICATE) - 0.3f) < 1.0E-5f, "the body gathered " + player.getData(ModAttachments.DUST).amounts() + " of 0.3");
+                helper.assertTrue(spillsAt(level, middle).size() == 1, "the gathered spill's row went before the player's file had the dust");
+                level.getServer().getPlayerList().saveAll();
+                helper.assertTrue(spillsAt(level, middle).isEmpty(), "the gathered spill stayed after the player's file was saved: " + spillsAt(level, middle));
+                helper.succeed();
+            } finally {
+                player.removeTag(TestEventListeners.NO_DUST);
+                TestPlayers.remove(player);
+                DustSpills.forget(level, middle);
+            }
+        });
+    }
+
+    /**
+     * A ship that takes a tank aboard takes its dust with it, and spills none where it stood; broken aboard, the tank spills where the
+     * ship has it in the world.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTankAboardAShipSpillsWhereTheShipIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(288_400, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        Map<ResourceLocation, Float> held = Map.of(DustKinds.CARBON, 40f);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(level, pos, 1, new Quaterniond().rotateY(Math.toRadians(35)), (at, top) -> placeTank(at, top.east()).dustSource().give(held, false));
+            Vec3 where = null;
+            try {
+                helper.assertTrue(DustSpills.of(level).stream().noneMatch(spill -> spill.centre().distanceTo(Vec3.atCenterOf(pos)) < 16.0),
+                        "taking the tank aboard spilled it: " + DustSpills.of(level));
+                BlockPos aboard = null;
+                for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(level, deck.ship())) {
+                    if (level.getBlockEntity(at) instanceof DustTankBlockEntity tank) {
+                        aboard = at.immutable();
+                        helper.assertTrue(tank.held().amounts().equals(new DustData(held).amounts()), "the tank aboard holds " + tank.held().amounts());
+                    }
+                }
+                helper.assertTrue(aboard != null, "no tank aboard the ship");
+                // Off the deck's middle, so the ship's turn has moved it from where it was taken aboard. The block's going shifts the ship's
+                // middle of mass as it spills, by a few thousandths of a block.
+                where = deck.ship().logicalPose().transformPosition(Vec3.atCenterOf(aboard));
+                helper.assertTrue(where.distanceTo(Vec3.atCenterOf(pos.above().east())) > 0.1, "the turned ship has the tank where it was taken aboard: " + where);
+                level.destroyBlock(aboard, false);
+                List<DustSpill> spills = spillsAt(level, where);
+                Vec3 at = where;
+                helper.assertTrue(spills.size() == 1 && spills.get(0).centre().distanceTo(at) < 0.05 && spills.get(0).dust().amounts().equals(new DustData(held).amounts()),
+                        "broken aboard, the tank spilled " + spills + "; the ship has it at " + at);
+                helper.succeed();
+            } finally {
+                deck.remove(level);
+                if (where != null) {
+                    DustSpills.forget(level, where);
+                }
+            }
+        });
+    }
+
+    /** {@code DustSpillEvent}: a listener halves a spill, or cancels it, and the tank is emptied either way. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theSpillEventChangesOrStopsASpill(GameTestHelper helper) {
+        BlockPos halved = new BlockPos(288_600, 80, 0);
+        BlockPos stopped = halved.east(8);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, halved, 1, () -> {
+            TestEventListeners.SPILLS_HALVED.add(halved);
+            TestEventListeners.SPILLS_STOPPED.add(stopped);
+            try {
+                placeTank(level, halved).dustSource().give(Map.of(DustKinds.METALLIC, 40f, UNKNOWN, 6f), false);
+                DustTankBlockEntity tank = placeTank(level, stopped);
+                tank.dustSource().give(Map.of(DustKinds.METALLIC, 40f), false);
+                level.destroyBlock(halved, false);
+                level.destroyBlock(stopped, false);
+                List<DustSpill> half = spillsAt(level, Vec3.atCenterOf(halved));
+                helper.assertTrue(half.size() == 1 && half.get(0).dust().amounts().equals(Map.of(DustKinds.METALLIC, 20f, UNKNOWN, 3f)), "the halved spill holds " + half);
+                helper.assertTrue(spillsAt(level, Vec3.atCenterOf(stopped)).isEmpty(), "a cancelled spill spilled " + spillsAt(level, Vec3.atCenterOf(stopped)));
+                helper.assertTrue(tank.held().total() == 0f, "the tank whose spill was cancelled still holds " + tank.held().amounts());
+                helper.succeed();
+            } finally {
+                TestEventListeners.SPILLS_HALVED.remove(halved);
+                TestEventListeners.SPILLS_STOPPED.remove(stopped);
+                level.setBlock(halved, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(stopped, Blocks.AIR.defaultBlockState(), 3);
+                DustSpills.forget(level, Vec3.atCenterOf(halved));
+                DustSpills.forget(level, Vec3.atCenterOf(stopped));
+            }
         });
     }
 
@@ -191,7 +352,12 @@ public class DustTankGameTests {
         });
     }
 
-    private static DustTankBlockEntity placeTank(ServerLevel level, BlockPos pos) {
+    /** The spills that hold {@code point}. */
+    static List<DustSpill> spillsAt(ServerLevel level, Vec3 point) {
+        return DustSpills.of(level).stream().filter(spill -> spill.holds(point, DustSpills.radius())).toList();
+    }
+
+    static DustTankBlockEntity placeTank(ServerLevel level, BlockPos pos) {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
         return (DustTankBlockEntity) level.getBlockEntity(pos);
