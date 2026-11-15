@@ -73,11 +73,17 @@ public final class CCRealTurtleGameTests {
      */
     private static WritableMount start(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String command, int seconds, boolean tools, String... foundScripts)
             throws IOException, ReflectiveOperationException {
+        return startWith(helper, level, at, facing, id, CCRealComputerGameTests.startup(command, seconds), tools, foundScripts);
+    }
+
+    /** The same, with {@code startup} as the turtle's {@code startup.lua} ({@link CCRealComputerGameTests#startupUntil}, for one). */
+    private static WritableMount startWith(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String startup, boolean tools, String... foundScripts)
+            throws IOException, ReflectiveOperationException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
         }
-        CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup(command, seconds));
+        CCRealComputerGameTests.write(folder, "startup.lua", startup);
         for (String script : foundScripts) {
             CCRealComputerGameTests.copyFoundScript(level, folder, script);
         }
@@ -209,8 +215,12 @@ public final class CCRealTurtleGameTests {
      * CC track, item 11: the found script {@code the-count} (the ship kind's first log), run as shipped by a plain turtle facing a real Cloud Siphon
      * with a real chest under it. The siphon's output is filled by hand: no shaft turns it, so what the program asks of the real peripheral
      * ({@code getItems}, {@code getDensity}, {@code getSpeed}) and what CC's own {@code turtle.suck} takes through the siphon's item capability and
-     * {@code turtle.dropDown} gives the chest is what is tested. {@code the-count 1} is stopped after eight seconds: the first count has all of it,
-     * and each after it is empty because the shaft is still.
+     * {@code turtle.dropDown} gives the chest is what is tested. {@code the-count 1} is stopped once {@code /count.log} holds two counts: the first
+     * has all of it, and each after it is empty because the shaft is still.
+     *
+     * <p>Stopped by what it has done, not after eight seconds (2026-11-15): CC's {@code sleep(8)} is 160 game ticks, and in a verify that ran
+     * both suites at once those went by in about a tenth of a second, before the turtle's calls (each a tick and then a turn of CC's thread)
+     * had made a second count ("the-count printed 2 lines"). The wait also paces the server ({@link CCRealComputerGameTests#pace}).
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_count")
     public static void aRealTurtleCountsWhatACloudSiphonMadeIntoTheChestBelowIt(GameTestHelper helper) {
@@ -227,7 +237,8 @@ public final class CCRealTurtleGameTests {
             siphon.inventory().setStackInSlot(2, new ItemStack(ice, 3));
             WritableMount folder;
             try {
-                folder = start(helper, level, at, Direction.NORTH, COUNTING_TURTLE, "the-count 1", 8, false, "void_reclaimer/ship/1/the-count.lua");
+                folder = startWith(helper, level, at, Direction.NORTH, COUNTING_TURTLE, CCRealComputerGameTests.startupUntil("the-count 1", "lines(\"count.log\") >= 2"),
+                        false, "void_reclaimer/ship/1/the-count.lua");
                 if (folder.exists("count.log")) {
                     folder.delete("count.log");
                 }
@@ -236,9 +247,10 @@ public final class CCRealTurtleGameTests {
                 return;
             }
             helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
                 List<String> lines = CCRealComputerGameTests.printed(helper, folder);
-                // A turn takes the turtle game time (each call that reads the world waits for a tick), so how many counts fit in eight seconds is not
-                // fixed: at least two, the first with all of it and each after it empty with the shaft still.
+                // Stopped at a yield once the ledger has two counts; a count prints and writes its line with no yield between, so the screen has
+                // at least the start and two counts: the first with all of it and each after it empty with the shaft still.
                 helper.assertTrue(lines.size() >= 3, "the-count printed " + lines.size() + " lines, not its start and at least two counts: " + lines);
                 helper.assertTrue(lines.get(0).equals("The Count: every 1 seconds. Hold Ctrl+T to stop."), "its start: " + lines.get(0));
                 helper.assertTrue(lines.get(1).startsWith("Count 1: 15 in 1 s (metallic_grains 12, raw_ice_shards 3). Density ") && lines.get(1).endsWith(", shaft 0 rpm."),

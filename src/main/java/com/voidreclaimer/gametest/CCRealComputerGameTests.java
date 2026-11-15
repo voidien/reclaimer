@@ -78,6 +78,45 @@ public final class CCRealComputerGameTests {
         String run = seconds > 0
                 ? "parallel.waitForAny(function() shell.run(\"%s\") end, function() sleep(%d) end)".formatted(command, seconds)
                 : "shell.run(\"%s\")".formatted(command);
+        return wrapped(run);
+    }
+
+    /**
+     * The same, for a program that never ends on its own, stopped once the Lua condition {@code until} holds: asked each tick, whenever the
+     * program yields. A stop after so many seconds counts game ticks (CC's timers do), which the GameTest server runs as fast as it can,
+     * while the program runs on CC's own thread in real time: under load the ticks were gone before the program had done what the test
+     * reads (2026-11-15). A stop on what the program has done waits for it, and the test's own timeout is the bound. The condition may call
+     * {@code lines(path)}, how many lines a file holds (0 for none).
+     */
+    static String startupUntil(String command, String until) {
+        return wrapped("""
+                local function lines(path)
+                  if not fs.exists(path) then return 0 end
+                  local file, count = fs.open(path, "r"), 0
+                  while file.readLine() do count = count + 1 end
+                  file.close()
+                  return count
+                end
+                parallel.waitForAny(function() shell.run("%s") end, function() repeat sleep(0.05) until %s end)""".formatted(command, until));
+    }
+
+    /** How long each tick holds the server thread while a test waits on a real computer: see {@link #pace}. */
+    private static final long PACE_MILLIS = 3;
+
+    /**
+     * Gives a real computer real time while a test waits on it: called once a tick from the test's wait, it holds the server thread
+     * {@link #PACE_MILLIS}. The GameTest server ticks unthrottled (601 ticks in 418 ms beside a busy machine), and each call a turtle
+     * makes waits for a tick and then for CC's thread, so a test's timeout in ticks can pass in less real time than the program needs.
+     */
+    static void pace() {
+        try {
+            Thread.sleep(PACE_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static String wrapped(String run) {
         return """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
                 local previous = term.redirect(window)
