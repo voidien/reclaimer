@@ -444,7 +444,7 @@ public class HullGameTests {
 
     /**
      * A wired hull plate carries power (i007): a cable at one end of a run of plates lights a lamp that touches the far end and one on top of a
-     * middle plate, and a lamp past a gap gets none. Power runs down the run, never back.
+     * middle plate, and a lamp past a gap gets none. Power runs down the run, never back. A client is told a plate's charge.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aRunOfWiredPlatesCarriesPowerToTheLampsItTouches(GameTestHelper helper) {
@@ -473,6 +473,9 @@ public class HullGameTests {
                 helper.assertTrue(sideLamp.isLit(), "the lamp on a middle plate should shine: " + stored + ", the lamp holds " + sideLamp.storedEnergy());
                 helper.assertTrue(!gapLamp.isLit() && gapLamp.storedEnergy() == 0, "a lamp past a gap gets nothing: " + gapLamp.storedEnergy());
                 helper.assertTrue(stored.get(0) >= stored.get(7), "power runs down the run, not back: " + stored);
+                // Create's goggles read the client's copy, which is told the charge (the known issue of 2026-11-14).
+                var told = run.get(0).getUpdateTag(level.registryAccess());
+                helper.assertTrue(stored.get(0) > 0 && told.getInt("energy") == stored.get(0), "the client is not told the plate's charge: " + told + ", it holds " + stored.get(0));
                 BlockPos.betweenClosed(start, gap).forEach(p -> level.removeBlock(p, false));
                 helper.succeed();
             });

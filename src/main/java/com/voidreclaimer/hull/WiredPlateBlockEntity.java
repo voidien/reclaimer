@@ -11,6 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -26,9 +27,15 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  */
 public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, SharedCharge {
     private static final String ENERGY = "energy";
+    /** How often a plate may tell the clients near it its charge, for the goggles, in ticks. */
+    private static final int REFRESH_TICKS = 20;
+    /** The change in charge, in FE, worth telling them. */
+    private static final int SHOWN_STEP = 100;
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
+    /** What the clients were last told, in {@link #SHOWN_STEP}s, so an unchanged plate tells them nothing. */
+    private int sent = -1;
 
     public WiredPlateBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIRED_PLATE.get(), pos, state);
@@ -64,6 +71,14 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
         // Plates step at different ticks, by where they are, so a hull's worth never works on the same tick.
         if (WirePower.stepsNow(level.getGameTime(), pos)) {
             plate.share(level, pos);
+        }
+        // Create's goggles read the client's copy. Once a second at most, at a tick of its own by where it is, like the steps.
+        if (Math.floorMod(level.getGameTime() + pos.getX() + pos.getY() + pos.getZ(), REFRESH_TICKS) == 0) {
+            int shown = plate.stored / SHOWN_STEP;
+            if (shown != plate.sent) {
+                plate.sent = shown;
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
         }
     }
 
@@ -132,6 +147,16 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
     public void addMachineLines(List<Component> lines) {
         lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("goggles.void_reclaimer.wired_plate.rate", energyPerStep()).withStyle(ChatFormatting.GRAY));
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
