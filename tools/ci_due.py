@@ -16,7 +16,9 @@ and on the last 100 merges these two words fired on 4, each a real save change.
 tools/land.sh lands. A branch that landed between the two from the same main wrote the same "N+1" line, and git merges two
 identical changes cleanly, so the second landing came out one short (824ce6dc and 7a4cd620 both wrote 9 on 2026-11-14, when
 the true count was 10). So the count in the merge is main's at the landing plus this branch's own step (its counter less
-its merge base's). It prints the tree to merge on the first line and, when the count changed, the line to say on the second.
+its merge base's), or, for a branch that did not move the counter at all (main merged in by hand, taking main's HANDOFF.md),
+main's plus one when it changes game code. It prints the tree to merge on the first line and, when the count changed, the line
+to say on the second.
 """
 import os
 import pathlib
@@ -95,10 +97,14 @@ def land(tree, head, main):
     """The tree to merge and the line to say (None when the merge already had the right count)."""
     base = git("merge-base", main, head).strip()
     before, mine, now, merged = (count_in(rev) for rev in (base, head, main, tree))
-    # A branch that did not move the count (or set it back to 0 after a full CI) is merged as git merged it.
-    if None in (before, mine, now, merged) or mine <= before:
+    # A branch that set the count back (to 0 after a full CI) is merged as git merged it.
+    if None in (before, mine, now, merged) or mine < before:
         return tree, None
-    want = now + (mine - before)
+    files = [f for f in git("diff", "--name-only", "--no-renames", base, head).splitlines() if f]
+    # A branch that did not count itself (a landing mended by hand: main merged in and main's HANDOFF.md taken, with no
+    # --bump after it, as happened once on 2026-11-14) counts here, once, when it changes game code.
+    counted = mine > before
+    want = now + (mine - before if counted else int(any(GAME.search(f) and not TESTS.search(f) for f in files)))
     if merged == want:
         return tree, None
     text = git("show", f"{tree}:HANDOFF.md")
@@ -111,9 +117,9 @@ def land(tree, head, main):
         git("read-tree", tree, env=env)
         git("update-index", "--cacheinfo", f"{mode},{blob},HANDOFF.md", env=env)
         tree = git("write-tree", env=env).strip()
-    files = [f for f in git("diff", "--name-only", "--no-renames", base, head).splitlines() if f]
     line = decide(files, hits(base, head), now)[0]
-    return tree, f"{line} Counted again at the landing: main moved to {now} during the checks, so {merged} became {want}."
+    why = f"main moved to {now} during the checks" if counted else "the branch had not counted itself (mended by hand?)"
+    return tree, f"{line} Counted again at the landing: {why}, so {merged} became {want}."
 
 
 def main(argv):

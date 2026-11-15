@@ -195,6 +195,33 @@ class Due(unittest.TestCase):
         self.assertEqual(merged, tree)
         self.assertIsNone(line)
 
+    # A landing mended by hand: main ("other", at 4) merged into the branch, main's HANDOFF.md taken, no --bump after it.
+    def mended_landing(self, path, text):
+        self.git("checkout", "-q", "-b", "other")
+        self.write(JAVA + "body/Other.java", "class Other {}\n")
+        self.write("HANDOFF.md", "Full CI ... Code merges since: 4.\n")
+        self.commit("other")
+        self.git("checkout", "-q", "main")
+        self.write(path, text)
+        self.commit("mine")
+        self.git("merge", "-q", "--no-edit", "other")
+        tree = subprocess.run(["git", "merge-tree", "--write-tree", "other", "main"], capture_output=True, text=True, check=True).stdout.strip()
+        done = subprocess.run([sys.executable, str(TOOL), "--land", tree, "main", "other"], capture_output=True, text=True, check=True)
+        lines = done.stdout.strip().splitlines()
+        return tree, lines[0], lines[1] if len(lines) > 1 else None
+
+    def test_a_game_code_landing_mended_by_hand_counts_itself(self):
+        merged, tree, line = self.mended_landing(JAVA + "body/Body.java", "class Body { int speed; }\n")
+        self.assertEqual("Full CI ... Code merges since: 4.\n", self.show(merged, "HANDOFF.md"))
+        self.assertEqual("Full CI ... Code merges since: 5.\n", self.show(tree, "HANDOFF.md"))
+        self.assertIn("not due: 5 of 10", line)
+        self.assertIn("had not counted itself", line)
+
+    def test_a_docs_landing_mended_by_hand_is_kept_as_merged(self):
+        merged, tree, line = self.mended_landing("docs/notes.md", "words\n")
+        self.assertEqual(merged, tree)
+        self.assertIsNone(line)
+
 
 if __name__ == "__main__":
     unittest.main()
