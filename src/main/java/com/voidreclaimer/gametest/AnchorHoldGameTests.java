@@ -377,4 +377,38 @@ public final class AnchorHoldGameTests {
             });
         });
     }
+
+    /**
+     * A station over {@code station.anchorMaxBlocks} costs more to hold by the share it is over ({@code AnchorRules.upkeep}), in a
+     * running game: with the limit at half the deck's blocks, the Anchor says and pays the base times one plus the over-drain, each
+     * tick. Its own batch: it sets a config value every Anchor reads, and puts it back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_over_limit")
+    public static void aStationOverTheLimitCostsMoreToHold(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(7_000, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            int blocks = StationAssembly.blocksOf(space, deck.ship()).size();
+            int was = Config.ANCHOR_MAX_BLOCKS.get();
+            int limit = Math.max(2, blocks / 2);
+            Config.ANCHOR_MAX_BLOCKS.set(limit);
+            int base = Config.ANCHOR_FE_UPKEEP.get();
+            int over = AnchorRules.upkeep(base, blocks, limit, Config.ANCHOR_OVER_DRAIN.get());
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                int before = anchor.storedEnergy();
+                helper.runAfterDelay(20, () -> {
+                    int spent = before - anchor.storedEnergy();
+                    int says = anchor.energyPerTick();
+                    boolean held = anchor.holds();
+                    Config.ANCHOR_MAX_BLOCKS.set(was);
+                    deck.remove(space);
+                    String facts = String.format(Locale.ROOT, "%d blocks over a limit of %d: the upkeep %d FE/t (base %d), the Anchor says %d, spent %d FE in 20 ticks,"
+                            + " holds %s", blocks, limit, over, base, says, spent, held);
+                    helper.assertTrue(held && over > base, "the station is not over its limit, or not held: " + facts);
+                    helper.assertTrue(says == over && spent == 20 * over, "a station over the limit did not pay the upkeep for its size: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
 }
