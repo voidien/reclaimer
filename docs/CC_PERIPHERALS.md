@@ -852,5 +852,16 @@ end
 | `getRange()` | how far `scan()` reaches, the config `prospectorRange` (128) |
 | `getScanFuel()` | what one `scan()` burns of the turtle's fuel: the config `prospectorTurtleFuel` (10), or 0 for a turtle that needs no fuel |
 
+- **Cortex Pocket Computer** (the Cortex, `data/void_reclaimer/computercraft/pocket_upgrade/cortex.json`; type `void_reclaimer:cortex`, registered in CC's own registry of pocket upgrade types by `CCCompat.registerUpgradeTypes`): craft a CC pocket computer with a Cortex in the grid (CC's own recipe; the Cortex comes from the Replicator). The computer then has a peripheral on its back (`peripheral.find("void_reclaimer:cortex")`) that reads the body that holds it: the AI's own, never anything that flies it or changes it. Held by anything but a player (a lectern, a dropped computer, a block), every function but `isHeld()` gives the error `The cortex is not held by a body`. A computer in a parked Remote Shell's pack does not tick, so it reads nothing there.
+
+| Function | Returns |
+|---|---|
+| `isHeld()` | whether a player body holds the computer now |
+| `getEnergy()` | `{ energy, capacity, fraction, lowPower }`: the HUD meter's numbers, `fraction` 0 to 1 |
+| `getDust()` | `{ kinds, total, capacity }`: `kinds` maps each kind's id to how much the body holds (0 for a kind it holds none of; a kind an addon took away is kept), `capacity` is the most one kind holds |
+| `getPosition()` | `{ x, y, z }`: where the body is in the world; on a vessel, the vessel's place in the world. `nil` in a vessel's plot with no vessel loaded there |
+| `getCloud()` | the Sky Sensor's cloud table for the body's place: `{ inside, kind, density }` (`kind` only when inside) |
+| `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration }`: `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
+
 ## Coming next
 Item upgrades: the Dust Collector and Salvage Tool turtle upgrades, and a Dust Sensor pocket computer upgrade, each as its own step (CC track, item 3).

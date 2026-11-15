@@ -29,7 +29,10 @@ public final class CCCompat {
         }
     }
 
-    /** Our turtle upgrade types, in CC's own registry of them ({@code computercraft/turtle_upgrade/*.json} in our data names them). */
+    /**
+     * Our turtle and pocket upgrade types, in CC's own registries of them ({@code computercraft/turtle_upgrade/*.json} and
+     * {@code computercraft/pocket_upgrade/*.json} in our data name them).
+     */
     public static void registerUpgradeTypes(RegisterEvent event) {
         if (isLoaded()) {
             Sources.registerUpgradeTypes(event);
@@ -77,6 +80,7 @@ public final class CCCompat {
         static void registerUpgradeTypes(RegisterEvent event) {
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("ore_prospector"), () -> ProspectorTurtleUpgrade.TYPE);
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("fuelled_tool"), () -> FuelledToolUpgrade.TYPE);
+            event.register(dan200.computercraft.api.pocket.IPocketUpgrade.typeRegistry(), VoidReclaimer.id("cortex"), () -> CortexPocketUpgrade.TYPE);
         }
 
         static void register() {
