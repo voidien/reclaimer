@@ -123,30 +123,12 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         }
     }
 
-    /** Whole Forge Energy with thousands separators: 98,765,432. */
-    static String grouped(int amount) {
-        return String.format(java.util.Locale.ROOT, "%,d", amount);
-    }
-
-    /**
-     * A Forge Energy amount short enough for a tight line: whole under a million, then millions with a decimal under a hundred and
-     * without over, so 98,765,432 is "98.8M" and 100,000,000 "100M".
-     */
-    static String compact(int amount) {
-        if (amount < 1_000_000) {
-            return grouped(amount);
-        }
-        long tenths = Math.round(amount / 100_000.0);
-        return tenths < 1000 ? (tenths / 10) + "." + (tenths % 10) + "M" : grouped((int) Math.round(amount / 1_000_000.0)) + "M";
-    }
-
     /**
      * "98,765 / 100,000 FE", or "98.8M / 100M FE" when that would run over the label: the config lets a reserve hold nine digits, and the
      * line then needs 139 of the 118 pixels the label leaves.
      */
     static Component reserveAmount(net.minecraft.client.gui.Font font, int reserve, int capacity, int room) {
-        Component exact = Component.translatable(KEY + "reserve_amount", grouped(reserve), grouped(capacity));
-        return font.width(exact) <= room ? exact : Component.translatable(KEY + "reserve_amount", compact(reserve), compact(capacity));
+        return EnergyText.fitted(font::width, KEY + "reserve_amount", reserve, capacity, room);
     }
 
     /** The station's name, cut with an ellipsis to the room left of the hold switch: a player's own name can be any length. */
