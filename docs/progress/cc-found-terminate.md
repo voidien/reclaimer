@@ -1,0 +1,11 @@
+## 2026-11-15: `ledger` and `furnaces` end on a Ctrl+T that lands inside a read (CC track item 11)
+A fix to two of the T14's own found scripts of this stretch, before the owner has seen them. CC raises Ctrl+T as an error ("Terminated") inside a call that waits for the main thread, and a `pcall` around such a call takes it for the machine having gone away: `ledger`'s `pcall(store.list)` and `furnaces`' `pcall` round one machine's readings left the store or machine out of the look and carried on to the next sleep, so the player had to hold Ctrl+T a second time. Each now rethrows an error that holds "Terminated" with `error("Terminated", 0)`, as `bridge` does. Lua and tests only; nothing changes in saved data, networking or an extension point.
+
+- **Tests:** `LuaProgramsTest.ledgerEndsOnCtrlTThatLandsInsideALookWhereAStoreThatWentIsOnlyLeftOut` and `furnacesEndsOnCtrlTThatLandsInsideAReadWhereAMachineThatWentIsOnlyLeftOut` (a stand-in store or machine raises "Terminated" from its read; the program must end there, with no "stores changed" line or board without the machine, and no second sleep). Both fail with the fix taken out (`tools/fault.py`, two faults, two caught). The stand-ins raise the error themselves: a real Ctrl+T inside a real computer's call is not reproduced in a GameTest, since a GameTest would have to queue CC's `terminate` event through CC's own classes, which are not on the compile classpath.
+- **Left as it was:** `shelter`'s door calls (`pcall(door.isOpen() and door.close())`, `pcall(door.open)`), which are older and the owner's version of a found script; the idea in `PROGRESS.md` ("Ideas for the owner") now says so.
+
+## Decisions pending (for the owner; defaults taken alone)
+- **Fixed in `ledger` and `furnaces` only, not in `shelter`.** The other way: the same one line in `shelter`'s two door `pcall`s. I left the older found script alone because it is a version of the owner's story voice.
+
+## Ideas for the owner
+- **A held Ctrl+T in a real computer is not tested end to end.** If CC's classes were on the compile classpath, a GameTest could queue `terminate` while a real `ledger` is inside a real `list`, and show that a real computer ends it. It would need CC's common jar on the test side, which the GameTests deliberately avoid; the owner's call.

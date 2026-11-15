@@ -1605,6 +1605,7 @@ class LuaProgramsTest {
                     __name = m.name,
                     getSpeed = function()
                       if m.broken then error("The peripheral has been detached", 0) end
+                      if m.ctrlT then error("Terminated", 0) end
                       return m.speed
                     end,
                     getDensity = function() return m.density end,
@@ -1723,6 +1724,7 @@ class LuaProgramsTest {
               return { __name = name, list = function()
                 local store = __stores[name]
                 if store.dark then error("The peripheral went away", 0) end
+                if store.ctrlT then error("Terminated", 0) end
                 local held = {}
                 for slot, stack in pairs(store.items) do held[slot] = { name = stack.name, count = stack.count } end
                 return held
@@ -2099,5 +2101,34 @@ class LuaProgramsTest {
                 print(table.concat(names, " "))
                 """);
         assertEquals(List.of("group howLong percent plural"), result.out(), "the library gives these four, and a program that wants another copies its own");
+    }
+
+    /**
+     * Ctrl+T reaches a call that waits for the main thread as an error, and a {@code pcall} around the call takes it for the machine having gone
+     * away (2026-11-15): the machine is left out and the program carries on to its next look, so the player holds Ctrl+T a second time. It ends the program.
+     */
+    @Test
+    void furnacesEndsOnCtrlTThatLandsInsideAReadWhereAMachineThatWentIsOnlyLeftOut() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = { function() __machines[2].ctrlT = true end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                "The Furnaces: 4 machines, 3 turning. Writing the board every 5 seconds. Hold Ctrl+T to stop.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5"), result.out(), "the look that Ctrl+T lands in ends the program: no board without the machine, and no second sleep");
+    }
+
+    @Test
+    void ledgerEndsOnCtrlTThatLandsInsideALookWhereAStoreThatWentIsOnlyLeftOut() throws IOException {
+        LuaRun.Result result = ledger("""
+                __store("left", { [1] = __stack("minecraft:emerald", 64) })
+                __store("right", { [1] = __stack("minecraft:stick", 10) })
+                __steps = { function() __stores.right.ctrlT = true end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                "The Ledger: 2 stores, 74 items of 2 kinds. Looking every 10 seconds. Hold Ctrl+T to stop.",
+                "sleep 10"), result.out(), "the look that Ctrl+T lands in ends the program: no 'stores changed' line, and no second sleep");
     }
 }
