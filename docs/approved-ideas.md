@@ -14,7 +14,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Debug tools
 
 - (i036) Art for the globes (from the holo-displays work). The pin half was built on 2026-11-13: CC `pin(x, y, z)`.
-- (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. Built (`debug screen NAME [pos]`, `debug/DebugMenus`): the Fabricator, both Gravity Generator pictures, the Artificial Mass, the Probe Launcher, the Station Core and the Station Anchor, each on a real block. Left: the Monolith (a village round it) and the Shell Picker (a seat with shells), which need that scene built; the Backup Core's screen has no menu.
+- (i072) **`/vrphoto screen` working version (the owner chose it, 2026-11-12):** a server command that opens a working screen on made-up data. Today the pictures' buttons do nothing: the client builds a menu with an id the server never hands out, so a click cannot touch a real inventory. `debug use <pos>` already opens a real block's menu. Built (`debug screen NAME [pos]`, `debug/DebugMenus`): the Fabricator, both Gravity Generator pictures, the Artificial Mass, the Probe Launcher, the Station Core and the Station Anchor, each on a real block, and the Shell Picker (`shell_picker`: a real seat with two real shells of the player's, so a pick links). Left: the Monolith (a village round it), which needs that scene built; the Backup Core's screen has no menu.
 
 ### Drones and machines
 

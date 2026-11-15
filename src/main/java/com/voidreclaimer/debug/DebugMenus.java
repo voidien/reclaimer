@@ -2,8 +2,12 @@ package com.voidreclaimer.debug;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
@@ -25,6 +29,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -48,8 +53,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * That one shows a picture of a screen on made-up numbers, and a click in it reaches no menu the server knows, so its buttons do
  * nothing. This one places the real block, in air only, fills it with made-up contents and opens its real menu, so every button, slot
  * and order works as the player's would. The block stays where it is put; breaking it clears the test, and so does {@code debug screen
- * clear} ({@link #clear}, n1113t-debug-screen), which takes the newest of them away without a spill. Only blocks whose menu reads
- * its own block entity are here: the Monolith's (a village round it) and the Shell Picker's (a seat with shells) need that scene built, and stay pictures.
+ * clear} ({@link #clear}, n1113t-debug-screen), which takes the newest of them away without a spill. Most open a menu that reads
+ * their own block entity. The Shell Picker is no menu: the seat sends the player's list of shells, so {@code shell_picker} puts two
+ * real shells of the player's beside a real seat first, and a pick links for real. The Monolith's (a village round it) needs that scene
+ * built, and stays a picture.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DebugMenus {
@@ -62,8 +69,26 @@ public final class DebugMenus {
         void fill(ServerLevel level, BlockPos pos, BlockEntity entity);
     }
 
-    /** One screen: the name after {@code debug screen}, what it shows, the block it opens on and how that block is filled. */
-    public record Entry(String name, String about, Supplier<? extends Block> block, Fill fill) {}
+    /** Shows the screen of the block entity just placed and filled, to {@code player}. */
+    @FunctionalInterface
+    public interface Open {
+        void open(ServerPlayer player, BlockEntity entity);
+    }
+
+    /** The way most of them open: the block entity is its own menu. */
+    public static final Open MENU = (player, entity) -> player.openMenu((MenuProvider) entity);
+
+    /** One screen: the name after {@code debug screen}, what it shows, the block it opens on, how that block is filled and how its screen opens. */
+    public record Entry(String name, String about, Supplier<? extends Block> block, Fill fill, Open open) {
+        Entry(String name, String about, Supplier<? extends Block> block, Fill fill) {
+            this(name, about, block, fill, MENU);
+        }
+
+        /** Whether its screen is the block's own menu, which the server hands an id to; the Shell Picker's is not. */
+        public boolean opensMenu() {
+            return open == MENU;
+        }
+    }
 
     /** In the order the list says them. */
     public static final List<Entry> ENTRIES = List.of(
@@ -80,7 +105,9 @@ public final class DebugMenus {
             new Entry("station_core", "a Station Core named as long as a name goes, with a dozen stacks in its chest and a gold ingot in a far slot, which a station this small keeps closed",
                     ModBlocks.STATION_CORE, DebugMenus::stationCore),
             new Entry("station_anchor", "a Station Anchor named as long as a name goes, with a full buffer, ten stacks in its chest and a gold ingot in a far slot, which a station this small keeps closed",
-                    ModBlocks.STATION_ANCHOR, DebugMenus::stationAnchor));
+                    ModBlocks.STATION_ANCHOR, DebugMenus::stationAnchor),
+            new Entry("shell_picker", "an Uplink Seat with two new shells of yours beside it, an empty Drone and an empty Mech, put on your list as link spawn puts one, so both are in reach and a pick really links (wake to come back); the shells stay, as link spawn's do, and the picker also lists every other shell you have",
+                    ModBlocks.UPLINK_SEAT, (level, pos, entity) -> {}, DebugMenus::shellPicker));
 
     private DebugMenus() {}
 
@@ -124,6 +151,13 @@ public final class DebugMenus {
                         last.pos().getX(), last.pos().getY(), last.pos().getZ())));
                 return 0;
             }
+            if (level != null && level.getBlockState(last.pos()).is(last.block()) && level.getBlockEntity(last.pos()) instanceof UplinkSeatBlockEntity seat
+                    && seat.occupant().isPresent()) {
+                // Taken away with its block entity first, the seat could not tell the link it went: break it, or wake first.
+                source.sendFailure(Component.literal(String.format(Locale.ROOT, "The newest block, the Uplink Seat at %d %d %d, has %s linked from it: wake first, or break it",
+                        last.pos().getX(), last.pos().getY(), last.pos().getZ(), seat.occupant().get().getScoreboardName())));
+                return 0;
+            }
             placed.pollLast();
             if (level == null || !level.getBlockState(last.pos()).is(last.block())) {
                 gone++;
@@ -157,9 +191,9 @@ public final class DebugMenus {
 
     /**
      * Places the entry's block at {@code pos} and fills it. Empty when the place is taken (only air is built over) or out of the world;
-     * otherwise the block entity, ready to open as a menu.
+     * otherwise the block entity, ready for the entry to open.
      */
-    public static Optional<MenuProvider> place(ServerLevel level, BlockPos pos, Entry entry) {
+    public static Optional<BlockEntity> place(ServerLevel level, BlockPos pos, Entry entry) {
         if (!level.isInWorldBounds(pos) || !level.getBlockState(pos).isAir()) {
             return Optional.empty();
         }
@@ -167,19 +201,19 @@ public final class DebugMenus {
             return Optional.empty();
         }
         BlockEntity entity = level.getBlockEntity(pos);
-        if (!(entity instanceof MenuProvider menu)) {
+        if (entity == null || entry.opensMenu() && !(entity instanceof MenuProvider)) {
             level.removeBlock(pos, false);
             return Optional.empty();
         }
         entry.fill().fill(level, pos, entity);
         entity.setChanged();
         level.sendBlockUpdated(pos, entity.getBlockState(), entity.getBlockState(), Block.UPDATE_CLIENTS);
-        return Optional.of(menu);
+        return Optional.of(entity);
     }
 
     /**
      * {@code debug screen}: lists the names (and {@code clear}, which is no screen: the count it returns is of the screens);
-     * {@code debug screen NAME [pos]}: places the block, opens its menu and says where it is.
+     * {@code debug screen NAME [pos]}: places the block, opens its screen and says where it is.
      */
     public static int command(CommandSourceStack source, ServerPlayer player, String name, BlockPos at) {
         if (name == null) {
@@ -196,14 +230,14 @@ public final class DebugMenus {
         }
         ServerLevel level = player.serverLevel();
         BlockPos pos = at != null ? at : defaultPos(player);
-        Optional<MenuProvider> placed = place(level, pos, found.get());
+        Optional<BlockEntity> placed = place(level, pos, found.get());
         if (placed.isEmpty()) {
             source.sendFailure(Component.literal(String.format(Locale.ROOT, "Nothing placed: %d %d %d is not free air (give a place with debug screen %s <pos>)",
                     pos.getX(), pos.getY(), pos.getZ(), name)));
             return 0;
         }
         remember(player, level, pos);
-        player.openMenu(placed.get());
+        found.get().open().open(player, placed.get());
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Placed %s at %d %d %d with made-up contents and opened it; break the block, or run debug screen clear, to clear it",
                 level.getBlockState(pos).getBlock().getName().getString(), pos.getX(), pos.getY(), pos.getZ())), false);
         return 1;
@@ -238,6 +272,23 @@ public final class DebugMenus {
             fabricator.setPattern(slot, laid.get(slot));
         }
         fabricator.energy().receiveEnergy(fabricator.energyCapacity(), false);
+    }
+
+    /** How far to each side of the seat the Drone and the Mech are set down, in blocks: the Mech is the wider. */
+    static final int DRONE_SIDE = 3;
+    static final int MECH_SIDE = 4;
+
+    /**
+     * Two shells of the player's, one to each side of the seat as the player faces it, then the seat's own picker, which lists them with
+     * every other shell on the player's list. They are real shells, on the list as {@code link spawn} puts one, so a pick links for real.
+     */
+    private static void shellPicker(ServerPlayer player, BlockEntity entity) {
+        ServerLevel level = (ServerLevel) entity.getLevel();
+        BlockPos pos = entity.getBlockPos();
+        Direction side = player.getDirection().getClockWise();
+        BodyHost.shellAt(level, Vec3.atBottomCenterOf(pos.relative(side, DRONE_SIDE)), Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), UUID.randomUUID());
+        BodyHost.shellAt(level, Vec3.atBottomCenterOf(pos.relative(side.getOpposite(), MECH_SIDE)), Bodies.preset(BuiltinBodies.MECH), player.getUUID(), UUID.randomUUID());
+        ((UplinkSeatBlockEntity) entity).showPicker(player);
     }
 
     /** A launcher ready to be aimed and fired but for its shaft: payload, casing, every coil and a full buffer, with its aim in the middle of its reach. */
