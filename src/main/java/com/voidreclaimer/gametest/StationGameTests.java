@@ -560,7 +560,8 @@ public final class StationGameTests {
 
     /**
      * Our screens stay open aboard a station: a block on a ship sits far off in its plot, so a screen that measured reach from there would
-     * close at once. Each uses Sable's {@code canInteractWithBlock}, which knows where the ship shows the block.
+     * close at once. Each uses Sable's {@code canInteractWithBlock}, which knows where the ship shows the block. Six screens: the
+     * Fabricator, the Probe Launcher, the Data Monolith, the Gravity Generator, the Artificial Mass block and the Station Anchor.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void ourScreensStayOpenAboardAStation(GameTestHelper helper) {
@@ -574,6 +575,9 @@ public final class StationGameTests {
             space.setBlock(pos.south(4), com.voidreclaimer.registry.ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
             space.setBlock(pos.offset(1, 0, 1), com.voidreclaimer.registry.ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
             space.setBlock(pos.offset(-1, 0, 1), com.voidreclaimer.registry.ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(1, 0, 2), com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(-1, 0, 2), com.voidreclaimer.registry.ModBlocks.ARTIFICIAL_MASS.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(1, 0, 3), com.voidreclaimer.registry.ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             core.setStationName("Screens");
             helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
@@ -597,7 +601,7 @@ public final class StationGameTests {
                     }
                 }
                 TestPlayers.remove(player);
-                helper.assertTrue(found == 3, "found " + found + " of our screens aboard, want 3");
+                helper.assertTrue(found == 6, "found " + found + " of our screens aboard, want 6");
                 helper.assertTrue(closed.isEmpty(), "these screens would close aboard: " + closed);
                 command(server, space, pos, "sable remove @e[name=Screens,limit=1]");
                 helper.succeed();
