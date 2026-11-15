@@ -136,8 +136,9 @@ public final class CCRealComputerGameTests {
     }
 
     /**
-     * A computer with a Survey Scanner beside it runs {@code survey}: CC's shell finds the program in our ROM, {@code peripheral.find} the real
-     * scanner, and the two rocks in reach come out as the table the program prints, nearest first.
+     * A computer with a Survey Scanner beside it runs {@code vr survey}: CC's shell finds {@code vr} in our ROM, {@code vr} runs the ROM's
+     * {@code survey} by its path, {@code peripheral.find} finds the real scanner, and the two rocks in reach come out as the table the program
+     * prints, nearest first.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerRunsSurveyBesideARealScanner(GameTestHelper helper) {
@@ -150,7 +151,7 @@ public final class CCRealComputerGameTests {
             level.setBlock(scannerAt.north(5), ModBlocks.RICH_ASTEROID_ICE.get().defaultBlockState(), 3);
             WritableMount folder;
             try {
-                folder = startComputer(helper, level, computerAt, SURVEY_COMPUTER, "survey");
+                folder = startComputer(helper, level, computerAt, SURVEY_COMPUTER, "vr survey");
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
                 return;
@@ -181,6 +182,7 @@ public final class CCRealComputerGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos sensorAt = computerAt.west();
             level.setBlock(sensorAt, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            helper.assertTrue(CCVesselSensorGameTests.charge(level, sensorAt), "the Vessel Sensor takes no Forge Energy");
             WritableMount folder;
             try {
                 folder = startComputer(helper, level, computerAt, VESSELS_COMPUTER, "vessels");

@@ -180,7 +180,8 @@ class LuaProgramsTest {
     private static final String SENSOR = """
             __devices["void_reclaimer:vessel_sensor"] = {
               scan = function() return {
-                { id = "a-b-c", name = "Hauler", x = 10, y = 0, z = -5, vx = 0, vy = 0, vz = 0, speed = 1.26, distance = 11.2, mass = 1234.6 },
+                { id = "a-b-c", name = "Hauler", x = 10, y = 0, z = -5, vx = 0, vy = 0, vz = 0, speed = 1.26, distance = 11.2, mass = 1234.6,
+                  docked = true, dockedNames = { "Tug", "" } },
                 { id = "d-e-f", x = -300, y = 20, z = 40, speed = 0, distance = 303, mass = 99 },
                 { id = "g-h-i", name = "", x = 0, y = 0, z = 600, speed = 30, distance = 600, mass = 5 },
               } end,
@@ -195,7 +196,7 @@ class LuaProgramsTest {
         assertEquals(2, result.out().size(), "the count line and the list, which pagedPrint shows as one text");
         assertEquals("3 vessels in reach (512 blocks), nearest first", result.out().get(0));
         assertEquals(String.join("\n",
-                "Hauler: 11 away at +10 +0 -5, 1.3 a second, mass 1235",
+                "Hauler: 11 away at +10 +0 -5, 1.3 a second, mass 1235, docked: Tug, unnamed",
                 "d-e-f: 303 away at -300 +20 +40, 0.0 a second, mass 99",
                 "g-h-i: 600 away at +0 +0 +600, 30.0 a second, mass 5"), result.out().get(1));
     }
@@ -212,6 +213,18 @@ class LuaProgramsTest {
         assertNull(missing.error());
         assertEquals(1, missing.out().size());
         assertTrue(missing.out().get(0).startsWith("ERR: No Vessel Sensor found."), missing.out().get(0));
+    }
+
+    @Test
+    void vesselsSaysWhyASensorWithoutPowerRefusedTheScan() throws IOException {
+        LuaRun.Result result = run("""
+                __devices["void_reclaimer:vessel_sensor"] = {
+                  scan = function() error("Out of power: a scan takes 200 FE, 50 stored") end,
+                  getRange = function() return 512 end,
+                }
+                """, "vessels");
+        assertNull(result.error(), "the program ends on its own, without the error going up");
+        assertEquals(List.of("ERR: vessels: Out of power: a scan takes 200 FE, 50 stored"), result.out());
     }
     /**
      * The parts of CC a program that waits on events and draws one status line needs: {@code __events} is what {@code os.pullEventRaw} hands it, in
@@ -313,6 +326,46 @@ class LuaProgramsTest {
         assertTrue(dock("__helm.getApproach = function() return nil end").out().get(0).startsWith("ERR: No free Docking Clamp in range."));
         assertTrue(dock("__helm.approachDock = function() return false end").out().get(1).startsWith("ERR: The Helm did not take the command"));
     }
+
+    /** CC's {@code shell.execute}, which a test cannot have without the shell: each call is noted as {@code RAN}, the path and the arguments. */
+    private static final String SHELL = """
+            shell = { execute = function(path, ...) print("RAN", path, ...) return true end }
+            """;
+
+    private static final List<String> VR_LIST = List.of(
+            "vr <command>: Void Reclaimer's programs",
+            "  survey [word]  ore near a scanner or prospector",
+            "  vessels        vessels near a Vessel Sensor",
+            "  dock           fly in to a free Docking Clamp",
+            "\"help <command>\" tells more.");
+
+    @Test
+    void vrAloneOrVrHelpListsItsCommandsAndRunsNothing() throws IOException {
+        LuaRun.Result alone = run(SHELL, "vr");
+        assertNull(alone.error());
+        assertEquals(VR_LIST, alone.out());
+        assertEquals(VR_LIST, run(SHELL, "vr", "help").out());
+    }
+
+    @Test
+    void vrRunsTheRomsOwnCopyOfTheCommandWithEveryWordAfterItAsGiven() throws IOException {
+        LuaRun.Result survey = run(SHELL, "vr", "survey", "iron");
+        assertNull(survey.error());
+        assertEquals(List.of("RAN\t/rom/programs/survey.lua\tiron"), survey.out());
+        assertEquals(List.of("RAN\t/rom/programs/survey.lua\ta b\tc"), run(SHELL, "vr", "survey", "a b", "c").out(), "a word with a space stays one word");
+        assertEquals(List.of("RAN\t/rom/programs/vessels.lua"), run(SHELL, "vr", "vessels").out());
+        assertEquals(List.of("RAN\t/rom/programs/dock.lua"), run(SHELL, "vr", "dock").out());
+    }
+
+    @Test
+    void vrNamesACommandItDoesNotHaveAndListsTheOnesItHas() throws IOException {
+        LuaRun.Result result = run(SHELL, "vr", "nope");
+        assertNull(result.error());
+        List<String> expected = new ArrayList<>(List.of("ERR: vr: no command \"nope\"."));
+        expected.addAll(VR_LIST);
+        assertEquals(expected, result.out());
+    }
+
     /** Doors of the three kinds {@code shelter} shuts, one shut already and one held open by redstone, a chest it must leave alone, and a Sky Sensor; each call is noted in the output. */
     private static final String SHELTER = """
             local function door(name, open, held)

@@ -36,6 +36,19 @@ class VesselReadingsTest {
         assertEquals(120.0, (Double) tug.get("mass"), 1e-9);
     }
 
+    /** The owner's answer of 2026-11-14, "a docked flag from the clamp": a station tells what is docked at it; a vessel with nothing does not. */
+    @Test
+    void aContactTellsWhatIsDockedAtIt() {
+        VesselReadings.Contact station = new VesselReadings.Contact("s", "Base", SENSOR.add(10, 0, 0), Vec3.ZERO, new Vec3(9, 3, 9), 900.0,
+                List.of("Tug", ""));
+        List<Map<String, Object>> out = VesselReadings.contacts(List.of(station, vessel("v", "Free", SENSOR.add(20, 0, 0), Vec3.ZERO)), SENSOR, 512);
+        assertEquals(2, out.size());
+        assertEquals(Boolean.TRUE, out.get(0).get("docked"), "a station with vessels at its clamps is not flagged docked");
+        assertEquals(List.of("Tug", ""), out.get(0).get("dockedNames"), "the names of what is docked, an unnamed one as empty");
+        assertEquals(Boolean.FALSE, out.get(1).get("docked"), "a vessel with nothing docked is flagged docked");
+        assertEquals(List.of(), out.get(1).get("dockedNames"));
+    }
+
     @Test
     void contactsComeNearestFirstAndOnlyThoseInRange() {
         List<VesselReadings.Contact> all = List.of(
@@ -55,5 +68,23 @@ class VesselReadingsTest {
         List<Map<String, Object>> out = VesselReadings.contacts(List.of(vessel("b", "", east, Vec3.ZERO), vessel("a", "", west, Vec3.ZERO)), SENSOR, 50);
         assertEquals(List.of("a", "b"), out.stream().map(table -> table.get("id")).toList());
         assertEquals("", out.get(0).get("name"));
+    }
+
+    @Test
+    void aListeningSensorTellsWhoCameInNearestFirstAndWhoLeftAndNotWhoStayed() {
+        Map<String, String> before = new java.util.LinkedHashMap<>();
+        before.put("stays", "Hauler");
+        before.put("goes", "Tug");
+        before.put("goes too", "");
+        Map<String, String> now = new java.util.LinkedHashMap<>();
+        now.put("near", "Scout");
+        now.put("stays", "Hauler renamed");
+        now.put("far", "");
+        VesselReadings.Changes changes = VesselReadings.changes(before, now);
+        assertEquals(List.of("near", "far"), changes.entered(), "in the new check's order, nearest first");
+        assertEquals(List.of("goes", "goes too"), changes.left());
+        assertTrue(VesselReadings.changes(now, now).none(), "the same vessels: nothing to tell");
+        assertEquals(List.of("near", "stays", "far"), VesselReadings.changes(Map.of(), now).entered(), "from nothing, every vessel came in");
+        assertEquals(List.of(), VesselReadings.changes(before, Map.of()).entered());
     }
 }

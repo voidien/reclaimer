@@ -1,0 +1,8 @@
+vr runs Void Reclaimer's programs under one name: "vr survey" is survey, "vr vessels" is vessels, and "vr dock" is dock. Whatever follows the command goes to it. Each is also a program of its own, with its own help page.
+
+Run vr alone, or "vr help", to list the commands.
+
+ex:
+"vr" lists the commands.
+"vr survey iron" lists the iron ore in reach of a Survey Scanner.
+"vr vessels" lists the vessels in reach of a Vessel Sensor.
