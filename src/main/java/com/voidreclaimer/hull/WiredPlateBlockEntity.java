@@ -145,7 +145,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
 
     @Override
     public void addMachineLines(List<Component> lines) {
-        lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+        lines.add(com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()));
         lines.add(Component.translatable("goggles.void_reclaimer.wired_plate.rate", energyPerStep()).withStyle(ChatFormatting.GRAY));
     }
 

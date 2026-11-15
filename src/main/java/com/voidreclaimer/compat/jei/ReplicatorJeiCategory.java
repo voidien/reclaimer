@@ -31,9 +31,13 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<ReplicatorRecipe>> {
     static final RecipeType<RecipeHolder<ReplicatorRecipe>> TYPE = RecipeType.createFromDeferredVanilla(ModRecipeTypes.REPLICATOR).get();
     private static final int WIDTH = 160;
-    /** Three text lines plus one row for the extra parts of a kit. */
-    private static final int HEIGHT = 66;
+    /** Three text lines plus one row for the extra parts of a kit, and a line more for a recipe with a second price. */
+    private static final int HEIGHT = 80;
     private static final int KIT_ROW_Y = 48;
+    /** What a second price (dust alone, "or") pushes the lines under the first price down by. */
+    private static final int SECOND_PRICE = 14;
+    /** The second price starts after its "or". */
+    private static final int OR_WIDTH = 14;
     private static final int KIT_COLUMNS = 8;
 
     private final IDrawable icon = new AiCoreIcon();
@@ -69,17 +73,18 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<ReplicatorRecipe> holder, IFocusGroup focuses) {
         // The first result sits top right; a kit's other parts go in rows below the text.
         List<ItemStack> results = holder.value().results();
+        int down = down(holder.value());
         builder.addSlot(RecipeIngredientRole.OUTPUT, WIDTH - 20, 4).addItemStack(results.get(0));
         for (int i = 1; i < results.size(); i++) {
             int index = i - 1;
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 1 + (index % KIT_COLUMNS) * 18, KIT_ROW_Y + (index / KIT_COLUMNS) * 18)
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 1 + (index % KIT_COLUMNS) * 18, KIT_ROW_Y + down + (index / KIT_COLUMNS) * 18)
                     .addItemStack(results.get(i));
         }
         // What the job takes goes in the same rows, after a kit's parts.
         List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = holder.value().inputs();
         for (int i = 0; i < inputs.size(); i++) {
             int index = results.size() - 1 + i;
-            builder.addSlot(RecipeIngredientRole.INPUT, 1 + (index % KIT_COLUMNS) * 18, KIT_ROW_Y + (index / KIT_COLUMNS) * 18)
+            builder.addSlot(RecipeIngredientRole.INPUT, 1 + (index % KIT_COLUMNS) * 18, KIT_ROW_Y + down + (index / KIT_COLUMNS) * 18)
                     .addItemStacks(List.of(inputs.get(i).getItems()));
         }
     }
@@ -88,15 +93,28 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
     public void draw(RecipeHolder<ReplicatorRecipe> holder, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
         ReplicatorRecipe recipe = holder.value();
         Font font = Minecraft.getInstance().font;
-        DustCostRow.draw(graphics, Minecraft.getInstance().level.registryAccess(), font, recipe.cost());
-        graphics.drawString(font, Component.translatable("jei.void_reclaimer.time", Mth.ceil(recipe.ticks() / 20f)), 0, 20, 0xFF404040, false);
-        graphics.drawString(font, Component.translatable("jei.void_reclaimer.unlock", Milestones.title(Minecraft.getInstance().level.registryAccess(), recipe.milestone())), 0, 34, 0xFF606060, false);
+        var access = Minecraft.getInstance().level.registryAccess();
+        int down = down(recipe);
+        DustCostRow.draw(graphics, access, font, recipe.cost());
+        if (recipe.dustOnly().isPresent()) {
+            // The second price, under the first: "or" the dust alone, for a body that holds none of the items.
+            graphics.drawString(font, Component.translatable("jei.void_reclaimer.or"), 0, DustCostRow.Y + SECOND_PRICE, 0xFF606060, false);
+            DustCostRow.draw(graphics, access, font, recipe.dustOnly().get(), OR_WIDTH, DustCostRow.Y + SECOND_PRICE);
+        }
+        graphics.drawString(font, Component.translatable("jei.void_reclaimer.time", Mth.ceil(recipe.ticks() / 20f)), 0, 20 + down, 0xFF404040, false);
+        graphics.drawString(font, Component.translatable("jei.void_reclaimer.unlock", Milestones.title(access, recipe.milestone())), 0, 34 + down, 0xFF606060, false);
     }
 
     /** Over a dust cost, what it is and where it's found ({@link DustCostRow#tooltip}). */
     @Override
     public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<ReplicatorRecipe> holder, IRecipeSlotsView slots, double mouseX, double mouseY) {
         DustCostRow.tooltip(tooltip, holder.value().cost(), mouseX, mouseY);
+        holder.value().dustOnly().ifPresent(plain -> DustCostRow.tooltip(tooltip, plain, mouseX - OR_WIDTH, mouseY, DustCostRow.Y + SECOND_PRICE));
+    }
+
+    /** How far down a recipe's lines go: a second price takes a line of its own. */
+    private static int down(ReplicatorRecipe recipe) {
+        return recipe.dustOnly().isPresent() ? SECOND_PRICE : 0;
     }
 
     /** The category's icon: the AI core glyph ({@link BuiltinCodex#AI_CORE}), as on the Replicator's Codex page. */

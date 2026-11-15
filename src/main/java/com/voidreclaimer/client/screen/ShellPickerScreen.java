@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class ShellPickerScreen extends Screen {
     private static final int WIDTH = 300;
     private static final int ROW_HEIGHT = 22;
-    private static final int ROWS_ON_A_PAGE = 8;
+    private static final int ROWS_ON_A_PAGE = ShellRow.ON_A_PAGE;
     private static final int TOP_MARGIN = 24;
     private static final int BOTTOM_MARGIN = 28;
     private static final double SEAT_DISTANCE_SQR = 64.0;

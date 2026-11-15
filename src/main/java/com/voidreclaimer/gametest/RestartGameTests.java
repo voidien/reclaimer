@@ -1231,4 +1231,205 @@ public final class RestartGameTests {
         helper.assertTrue(told, "the level's players are not told of the black hole found before the restart");
         helper.succeed();
     }
+
+    private static final BlockPos DUST_SPILL_SPOT = new BlockPos(76_300, 80, 0);
+    private static final BlockPos GATHERED_SPILL_SPOT = DUST_SPILL_SPOT.east(20);
+    private static final BlockPos SAVED_SPILL_SPOT = DUST_SPILL_SPOT.west(20);
+    private static final UUID SPILL_GATHERER = new UUID(0x5B111L, 0x5B111L);
+
+    /**
+     * A tank's spill reaches the disk by the level's next tick edge: a crash two ticks after must find it. Dust a player gathered from a
+     * spill whose file has not been saved since stays in the spill on the disk, so a crash then costs it neither place. And once the
+     * player's file alone is saved (as a link's save does), the level's data follows, so a crash then does not find the dust in both.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSpillOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, DUST_SPILL_SPOT, 2, () -> {
+            Vec3 gathered = Vec3.atCenterOf(GATHERED_SPILL_SPOT);
+            Vec3 saved = Vec3.atCenterOf(SAVED_SPILL_SPOT);
+            com.voidreclaimer.dust.DustSpills.spill(space, GATHERED_SPILL_SPOT, gathered,
+                    new com.voidreclaimer.dust.DustData(java.util.Map.of(com.voidreclaimer.dust.DustKinds.ICE, 50f)));
+            com.voidreclaimer.dust.DustSpills.spill(space, SAVED_SPILL_SPOT, saved,
+                    new com.voidreclaimer.dust.DustData(java.util.Map.of(com.voidreclaimer.dust.DustKinds.SILICATE, 50f)));
+            space.setBlock(DUST_SPILL_SPOT, com.voidreclaimer.registry.ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+            var tank = (com.voidreclaimer.dust.DustTankBlockEntity) space.getBlockEntity(DUST_SPILL_SPOT);
+            helper.assertTrue(tank.dustSource().give(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC, 80f), false), "the tank took no dust");
+            space.destroyBlock(DUST_SPILL_SPOT, false);
+            // The level's data saves at its next tick edge, with the three spills. Then the player gathers from one and is saved alone, and
+            // gathers from the other and is not.
+            helper.runAfterDelay(2, () -> {
+                ServerPlayer player = TestPlayers.joinAs(helper, SPILL_GATHERER);
+                player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+                player.addTag(TestEventListeners.NO_DUST);
+                player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.EMPTY);
+                gatherAt(player, space, saved);
+                helper.assertTrue(player.getData(ModAttachments.DUST).get(com.voidreclaimer.dust.DustKinds.SILICATE) > 0f, "the player gathered nothing from the spill");
+                space.getServer().getPlayerList().saveAll();
+                gatherAt(player, space, gathered);
+                helper.assertTrue(player.getData(ModAttachments.DUST).get(com.voidreclaimer.dust.DustKinds.ICE) > 0f, "the player gathered nothing from the spill");
+                helper.runAfterDelay(2, RestartTests::crash);
+            });
+        });
+    }
+
+    private static void gatherAt(ServerPlayer player, ServerLevel space, Vec3 at) {
+        player.teleportTo(space, at.x, at.y, at.z, 0f, 0f);
+        player.setPos(at.x, at.y - player.getBbHeight() / 2.0, at.z);
+        for (int i = 0; i < 4; i++) {
+            player.doTick();
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSpillOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Vec3 broken = Vec3.atCenterOf(DUST_SPILL_SPOT);
+        Vec3 gathered = Vec3.atCenterOf(GATHERED_SPILL_SPOT);
+        Vec3 saved = Vec3.atCenterOf(SAVED_SPILL_SPOT);
+        var spills = com.voidreclaimer.dust.DustSpills.of(space);
+        var tank = spills.stream().filter(spill -> spill.holds(broken, 0.01)).findFirst();
+        var full = spills.stream().filter(spill -> spill.holds(gathered, 0.01)).findFirst();
+        var less = spills.stream().filter(spill -> spill.holds(saved, 0.01)).findFirst();
+        com.voidreclaimer.dust.DustSpills.forget(space, broken);
+        com.voidreclaimer.dust.DustSpills.forget(space, gathered);
+        com.voidreclaimer.dust.DustSpills.forget(space, saved);
+        ServerPlayer player = TestPlayers.joinAs(helper, SPILL_GATHERER);
+        var dust = player.getData(ModAttachments.DUST);
+        player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.EMPTY);
+        TestPlayers.remove(player);
+        helper.assertTrue(tank.isPresent() && tank.get().dust().get(com.voidreclaimer.dust.DustKinds.METALLIC) == 80f,
+                "the broken tank's spill did not reach the disk: " + spills);
+        helper.assertTrue(full.isPresent() && full.get().dust().get(com.voidreclaimer.dust.DustKinds.ICE) == 50f
+                && dust.get(com.voidreclaimer.dust.DustKinds.ICE) == 0f,
+                "the spill on the disk lacks dust the player's file never got: " + spills + ", the player has " + dust.amounts());
+        float silicate = dust.get(com.voidreclaimer.dust.DustKinds.SILICATE);
+        helper.assertTrue(less.isPresent() && silicate > 0f
+                && Math.abs(less.get().dust().get(com.voidreclaimer.dust.DustKinds.SILICATE) + silicate - 50f) < 1.0E-3f,
+                "the spill on the disk and the player's file, saved alone, do not hold the spill's 50 Silicate between them: " + spills
+                        + ", the player has " + dust.amounts());
+        helper.succeed();
+    }
+
+    private static final BlockPos HELM_SPOT = new BlockPos(75_800, 80, 0);
+    /** Set to coast on a lost script, and parked. */
+    private static final BlockPos COASTING_HELM = HELM_SPOT;
+    /** Flown by a script when the save is made. */
+    private static final BlockPos FLOWN_HELM = HELM_SPOT.east(3);
+    /** Untouched. */
+    private static final BlockPos PLAIN_HELM = HELM_SPOT.east(6);
+
+    /**
+     * The Helm's saved settings (CC item 2, PR C, the restart test its plan asked for): the setting to coast on a lost script and
+     * the parking switch come back as set, and a script flying at the save is gone after it, so that Helm comes back holding its
+     * vessel as one whose script was lost. Saved, then crashed on the same tick: no tick of the Helm runs between.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmsScriptSettingsOutliveACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, HELM_SPOT, 1, () -> {
+            var helm = com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState();
+            for (BlockPos pos : new BlockPos[] {COASTING_HELM, FLOWN_HELM, PLAIN_HELM}) {
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos, helm, 3);
+            }
+            var coasting = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(COASTING_HELM);
+            coasting.setCoastOnScriptLoss(true);
+            coasting.setParked(true);
+            var flown = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(FLOWN_HELM);
+            new com.voidreclaimer.compat.cc.HelmPeripheral().setDampener(flown, new CCPeripheralGameTests.TestComputer("top"), true);
+            helper.assertTrue(flown.script() != null && !flown.holdsAfterScriptLoss(), "the test computer did not take the Helm");
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmsScriptSettingsOutliveACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var coasting = space.getChunk(COASTING_HELM).getBlockEntity(COASTING_HELM);
+        var flown = space.getChunk(FLOWN_HELM).getBlockEntity(FLOWN_HELM);
+        var plain = space.getChunk(PLAIN_HELM).getBlockEntity(PLAIN_HELM);
+        if (!(coasting instanceof com.voidreclaimer.ship.HelmBlockEntity a) || !(flown instanceof com.voidreclaimer.ship.HelmBlockEntity b)
+                || !(plain instanceof com.voidreclaimer.ship.HelmBlockEntity c)) {
+            helper.fail("a Helm did not come back: " + coasting + ", " + flown + ", " + plain);
+            return;
+        }
+        helper.assertTrue(a.coastsOnScriptLoss() && a.parked() && !a.holdsAfterScriptLoss(),
+                "the Helm set to coast came back coasting " + a.coastsOnScriptLoss() + ", parked " + a.parked() + ", holding " + a.holdsAfterScriptLoss());
+        helper.assertTrue(b.script() == null && b.holdsAfterScriptLoss() && !b.coastsOnScriptLoss() && !b.parked(),
+                "the Helm a script flew at the save came back with script " + b.script() + ", holding " + b.holdsAfterScriptLoss()
+                        + ", coasting " + b.coastsOnScriptLoss() + ", parked " + b.parked());
+        helper.assertTrue(!c.coastsOnScriptLoss() && !c.parked() && !c.holdsAfterScriptLoss(),
+                "the untouched Helm came back coasting " + c.coastsOnScriptLoss() + ", parked " + c.parked() + ", holding " + c.holdsAfterScriptLoss());
+        helper.succeed();
+    }
+
+    /** The anchored station's deck: far from the other pairs, as the restart world is new each run. */
+    private static final BlockPos ANCHOR_SPOT = new BlockPos(82_400, 80, 0);
+    private static final UUID ANCHOR_OWNER = UUID.fromString("0b5e6a1c-2f4d-4c1a-9e3b-7d8f00a1c0de");
+
+    /**
+     * An anchored station outlives a crash (Station Anchor A2, the audit of 2026-11-13): a charged Anchor holding its own station, with a
+     * name, an owner and a stack in its chest, is saved with its station and the JVM halts. After the restart it holds the same station
+     * again without telling addons it took hold anew, with its name, owner, chest and a reserve no larger than it had.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_crash")
+    public static void anAnchoredStationOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var server = space.getServer();
+        AnchorHoldGameTests.withAnchoredDeck(helper, ANCHOR_SPOT, (deck, anchor) -> {
+            AeronauticsGameTests.nameShip(server, space, ANCHOR_SPOT);
+            anchor.setStationName("AnchorCrash");
+            anchor.setOwner(ANCHOR_OWNER);
+            anchor.chest().insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 5), false);
+            anchor.energy().receiveEnergy(anchor.energyCapacity() / 2, false);
+            helper.runAfterDelay(5, () -> {
+                String id = deck.ship().getUniqueId().toString();
+                var told = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                helper.assertTrue(anchor.holds() && anchor.holding() && told.equals(java.util.List.of("anchored " + id)),
+                        "the Anchor did not take hold before the save: holds " + anchor.holds() + ", holding " + anchor.holding() + ", told " + told);
+                VoidReclaimer.LOGGER.info("Anchor crash: saved with {} FE of {}", anchor.storedEnergy(), anchor.energyCapacity());
+                server.saveEverything(true, true, true);
+                helper.runAfterDelay(20, RestartTests::crash);
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_crash")
+    public static void anAnchoredStationOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var server = space.getServer();
+        String name = "vr_test_" + ANCHOR_SPOT.getX();
+        StationGameTests.whenShip(helper, space, name, true, 40, () -> helper.runAfterDelay(3, () -> {
+            var ship = StationGameTests.shipNamed(space, name);
+            com.voidreclaimer.station.StationAnchorBlockEntity anchor = null;
+            for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(at) instanceof com.voidreclaimer.station.StationAnchorBlockEntity found) {
+                    anchor = found;
+                }
+            }
+            String id = ship.getUniqueId().toString();
+            var told = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+            boolean station = com.voidreclaimer.station.StationAssembly.isStation(ship);
+            String facts = anchor == null ? "no Anchor aboard" : "station " + station + ", holds " + anchor.holds() + ", holding " + anchor.holding()
+                    + ", told " + told + ", name '" + anchor.stationName() + "', owner " + anchor.owner() + ", chest " + anchor.chest().getStackInSlot(0)
+                    + ", " + anchor.storedEnergy() + " FE of " + anchor.energyCapacity();
+            VoidReclaimer.LOGGER.info("Anchor crash: woke with {}", facts);
+            // Read everything before the station goes: setting it down lets go and empties the chest.
+            boolean aboard = anchor != null;
+            boolean holds = aboard && station && anchor.holds() && anchor.holding();
+            boolean named = aboard && "AnchorCrash".equals(anchor.stationName()) && ANCHOR_OWNER.equals(anchor.owner());
+            var kept = aboard ? anchor.chest().getStackInSlot(0).copy() : net.minecraft.world.item.ItemStack.EMPTY;
+            boolean charged = aboard && anchor.storedEnergy() > 0 && anchor.storedEnergy() <= anchor.energyCapacity() / 2;
+            StationGameTests.remove(server, space, ANCHOR_SPOT, name);
+            helper.assertTrue(aboard, "the station came back with " + facts);
+            helper.assertTrue(holds, "the Anchor does not hold its station after the crash: " + facts);
+            helper.assertTrue(told.isEmpty(), "the Anchor told addons again after the crash: " + facts);
+            helper.assertTrue(named, "the Anchor lost its name or owner: " + facts);
+            helper.assertTrue(kept.is(net.minecraft.world.item.Items.IRON_INGOT) && kept.getCount() == 5, "the Anchor's chest came back with " + facts);
+            helper.assertTrue(charged, "the Anchor's reserve came back as " + facts);
+            helper.succeed();
+        }));
+    }
 }

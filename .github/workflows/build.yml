@@ -121,6 +121,9 @@ jobs:
           - anOldCopyIsRecovered
           - aHeldPigOutlivesARestart
           - aFoundBlackHoleOutlivesARestart
+          - aSpillOutlivesACrash
+          - aHelmsScriptSettingsOutliveACrash
+          - anAnchoredStationOutlivesACrash
     steps:
       - uses: actions/checkout@v7
 

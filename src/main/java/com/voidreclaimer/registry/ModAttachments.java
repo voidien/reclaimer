@@ -193,6 +193,11 @@ public final class ModAttachments {
             () -> AttachmentType.<java.util.List<com.voidreclaimer.railgun.CrateList.Row>>builder(() -> java.util.List.of())
                     .serialize(com.voidreclaimer.railgun.CrateList.Row.CODEC.listOf())
                     .build());
+    /** A level's dust spills: broken Dust Tanks' dust, let out where they stood, for a body to gather. */
+    public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.dust.DustSpill>>> DUST_SPILLS = ATTACHMENT_TYPES.register("dust_spills",
+            () -> AttachmentType.<java.util.List<com.voidreclaimer.dust.DustSpill>>builder(() -> java.util.List.of())
+                    .serialize(com.voidreclaimer.dust.DustSpill.CODEC.listOf())
+                    .build());
     /** A level's crates in flight, and those that have arrived and wait for a save. */
     public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.railgun.RailgunFlight>>> RAILGUN_FLIGHTS = ATTACHMENT_TYPES.register("railgun_flights",
             () -> AttachmentType.<java.util.List<com.voidreclaimer.railgun.RailgunFlight>>builder(() -> java.util.List.of())

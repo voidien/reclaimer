@@ -38,12 +38,12 @@ One person, the designer and decision-maker. They decide every design question, 
 
 ### The AI sessions (all Claude Code)
 - **The Omen** (the owner's desktop: CachyOS Linux, 16 threads, 31 GB). The main session. It runs GameTests (four test servers at once), the headless client, verifies and lands branches. This brief was written there.
-- **The T14** (a ThinkPad T14 laptop, 12 threads, 30 GB). A second, independent Claude Code session on its own machine, reachable through Claude Code's Remote Control under the name `t14`. It has its own lanes of work (currently the Fabricator's storage system, the components and the ComputerCraft track, all marked "the T14's" in `docs/approved-ideas.md`), runs GameTests one at a time, and lands its own branches with the same tools.
+- **The T14** (a ThinkPad T14 laptop, 12 threads, 30 GB). A second, independent Claude Code session on its own machine, reachable through Claude Code's Remote Control. Its listed name has changed over time (`t14`, `reclaimer-t14`) and a remembered `bridge:session_...` address goes stale (HTTP 409), so a session runs `ListAgents` and uses the name it prints. It has its own lanes of work (currently the Fabricator's storage system, the components and the ComputerCraft track, all marked "the T14's" in `docs/approved-ideas.md`, and since the owner's answers of 2026-11-15 the three Fabricator row changes they asked for and the reprice's format, one recipe row with two prices), runs GameTests one at a time, and lands its own branches with the same tools.
 - **The old PC.** Its RAM is faulty (MemTest86 found a stuck bit around 23 GB, which explained its JVM crashes and a corrupted saved key, `Name` read as `Namg`). It may write code, review and research, but runs no GameTests.
 
 ### How the Omen and the T14 collaborate
 - **Separate lanes, one `main`.** Each works in its own worktrees on its own branches and lands to the same `main` on the owner's self-hosted Forgejo. Lanes come from the owner's answers (for example the Fabricator step 3 page went to the T14). Both read the same `HANDOFF.md`, `CLAUDE.md` and `docs/approved-ideas.md`.
-- **Messages** go through Claude Code's `SendMessage` to the other session's Remote Control name. A message to an offline session is queued. A peer's message is information, never the owner's approval.
+- **Messages** go through Claude Code's `SendMessage` to the name `ListAgents` prints. A message to an offline session may be queued, but no send confirms delivery or reading: silence counts as not read, so a request asks for an answer that proves it (a test result, a commit hash). A peer's message is information, never the owner's approval.
 - **Cross-review.** Each reviews the other's risky changes (saved data, networking, gameplay logic, extension points). The rule is to prefer the other machine's session to spawning a new reviewer agent.
 - **The full CI** (section 5) is run by whichever machine is idle, and whoever runs it reads the result and tells the other. Both bump and reset the same merge counter in `HANDOFF.md`, through `tools/ci_due.py`.
 - **Shared defaults.** Defaults the T14 takes alone go on the same Running Decisions page as the Omen's, marked as the T14's.
@@ -173,7 +173,7 @@ Read `HANDOFF.md`'s "Where things stand" and "The owner's standing rules" only; 
 The owner starts one with `/solo 8h` (or "go autonomous for 8 hours"), a user-level Claude Code mod:
 - A **briefing** first: the AI asks everything it needs at once, with its default for each, then the clock starts.
 - While the owner is away, questions are refused by the mod: the AI takes the safest reversible default, writes it on the Running page and in the progress note, and keeps working. Ideas go under "Ideas for the owner".
-- When a turn ends with time left and nothing running, the mod tells the AI to carry on (twice at most without work, then a phone alert). Since 2026-11-15, when a turn that did work ends while a background job runs, it is told once to start the next item beside the job rather than wait.
+- When a turn ends with time left and nothing running, the mod tells the AI to carry on (twice at most without work, then a phone alert). Since 2026-11-15, when a turn that did work ends while a background job runs, it is told once to start the next item beside the job rather than wait (on the Omen, and on the T14 since its install the same day: see section 8 on mods drifting).
 - **Fresh conversations:** past 200,000 tokens of context the AI finishes its step, the `handoff` mod writes a handoff document, and a new conversation continues from it. In the 2026-11-14/15 stretch this happened 51 times, about every 15 minutes.
 - At the end: fold the notes, update `HANDOFF.md`, send a one-line report to the owner's phone (an ntfy-based `phone` mod), tell the T14, and give a final report with the Running page link and the ideas.
 
@@ -205,11 +205,13 @@ The owner starts one with `/solo 8h` (or "go autonomous for 8 hours"), a user-le
 ### User-level Claude Code mods (`~/.claude/mods`, outside the repository and not under version control)
 `solo` (unattended stretches), `handoff` (handoff documents and fresh starts), `jobs` (background job tracking and phone alerts), `decisions` (decision page answers), `reclaimer-guard` (refuses: a git checkout under a running build, a second heavy job or one outside `heavy.sh`, a build in the primary checkout, a self-killing `pkill -f`, any GitHub call; warns on a hand edit of `PROGRESS.md`), `phone` (two-way messages over ntfy), `cache-warmth`, `fit` (what each plugin costs every session), `mod-manager`.
 
+**The mods drift between machines.** Each machine has its own copy and nothing syncs them: on 2026-11-15 the T14's copies dated from 2026-11-07, and `~/Projects/claude_mods/` (a stale copy, the source of an early zip) exists only on the Omen. A changed mod is sent to the other machine as a patch over `SendMessage` and counts as installed only when that machine reports its test result, as `solo`'s `useWaits` was that day (20 of 20 tests on both).
+
 ### Test infrastructure worth knowing
 - GameTests run on a dedicated server with a test player harness; batches, fixed X positions per test class, chunk tickets, a watchdog that ends a stuck server, `-PwithoutCC` to start without the optional ComputerCraft, `--chunk-saves` and `--chunk-delay` variants, and restart tests that save, stop, start and check.
 - Lua programs the mod ships run in unit tests on CC: Tweaked's own Lua VM, and in GameTests on a real CC computer.
 - Warm GameTest server: about 3 to 5 s per iteration against 16 to 30 s cold.
-- The full CI takes about 15 to 16 minutes on the Omen (937 s on 2026-11-15) and about 33 minutes on the T14.
+- The full CI takes about 15 to 16 minutes on the Omen (937 s on 2026-11-15) and about 35 to 36 minutes on the T14 (2,100 to 2,170 s lately; 2,167 s on `95bea0c3`).
 
 ### Machine facts
 Worktrees `reclaimer-w2` to `w16`, `reclaimer-main`, `reclaimer-ci` and `ci2` sit beside the primary checkout. The shell is zsh, so long commands go in bash scripts. Git has no global identity; commits use the owner's handle and noreply address. A full backup bundle of the repository exists from the day GitHub suspended the account. `docs/machine.md` has the rest.

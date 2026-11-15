@@ -86,9 +86,9 @@ public final class ComponentPrices {
 
     private static Map<ResourceLocation, DustCost> equivalents() {
         Map<ResourceLocation, DustCost> map = new LinkedHashMap<>();
-        // Plate: 2 for 4 Metallic. Motor: 6 Metallic, 2 Silicate and 2 plates. Circuit: 2 Metallic, 8 Silicate and a plate.
+        // Plate: 2 for 4 Metallic. Motor: 5 Metallic, 2 Silicate and 2 plates (and a Create part worth the 1 Metallic less: the owner's answer of 2026-11-15). Circuit: 2 Metallic, 8 Silicate and a plate.
         map.put(ComponentKinds.PLATE, DustCost.of(2, 0, 0, 0));
-        map.put(ComponentKinds.MOTOR, DustCost.of(10, 2, 0, 0));
+        map.put(ComponentKinds.MOTOR, DustCost.of(9, 2, 0, 0));
         map.put(ComponentKinds.CIRCUIT, DustCost.of(4, 8, 0, 0));
         // Power cell: 10 Metallic, 10 Carbon, 2 plates and a circuit. Superconductor: 20 of each dust, a power cell and 2 circuits.
         map.put(ComponentKinds.POWER_CELL, DustCost.of(18, 8, 0, 10));

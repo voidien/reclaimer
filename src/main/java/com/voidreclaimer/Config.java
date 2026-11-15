@@ -68,6 +68,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_TANK_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
+    public static final ModConfigSpec.DoubleValue DUST_SPILL_RADIUS;
+    public static final ModConfigSpec.DoubleValue DUST_SPILL_RICHNESS;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_VESSEL_MASS;
@@ -506,6 +508,14 @@ public final class Config {
         DUST_SCOOP = BUILDER
                 .comment("Dust per block travelled at full density (flying through a cloud scoops dust).")
                 .defineInRange("scoop", 0.1, 0.0, 1000.0);
+        // A broken Dust Tank's dust spills as a puff about 6 blocks across (the owner's answer of 2026-11-14). At a cloud's rates a full tank
+        // would take some 1,700 passes to gather, so a puff is far richer: 10 dust a second of each kind held still, 10 a block flying.
+        DUST_SPILL_RADIUS = BUILDER
+                .comment("How far a broken Dust Tank's dust spills from where it stood, in blocks.")
+                .defineInRange("spillRadius", 3.0, 0.5, 64.0);
+        DUST_SPILL_RICHNESS = BUILDER
+                .comment("How many times faster a body gathers each kind of dust in a broken Dust Tank's spill than in a cloud at full density.")
+                .defineInRange("spillRichness", 100.0, 0.0, 1_000_000.0);
         CLOUD_DRAG = BUILDER
                 .comment("Fraction of velocity lost per tick at full density (applies with the dampener off too).")
                 .defineInRange("drag", 0.04, 0.0, 1.0);
@@ -867,7 +877,7 @@ public final class Config {
         FABRICATOR_STOCK_ORDERS = BUILDER.comment("Standing orders one Fabricator can hold: each keeps so many of what a recipe makes in the storage touching it, and queues a job when there are fewer. 0: no Fabricator auto-crafts.").defineInRange("stockOrders", 16, 0, 256);
         FABRICATOR_STOCK_TICKS = BUILDER.comment("Ticks between the checks of a Fabricator's standing orders (20 = once a second).").defineInRange("stockTicks", 20, 1, 1200);
         FABRICATOR_PATTERNS = BUILDER.comment("Patterns one Fabricator can save: recipes it may plan a whole tree of crafts from. Kept on the block and sent to the screen. 0: none can be saved.").defineInRange("patterns", 64, 0, 512);
-        FABRICATOR_BODY_DUST_RANGE = BUILDER.comment("How close a player has to stand to a Fabricator for a job nobody queued by hand (a computer's, or a standing order's) to take its dust from the player's reserve: the body they wear, or the shell they are in (the owner's answer of 2026-11-14: \"If I am near it, it can pull from a body or shell\"). Dust tanks pay first. In blocks; 0: a Fabricator never takes dust from a player.").defineInRange("bodyDustRange", 8, 0, 64);
+        FABRICATOR_BODY_DUST_RANGE = BUILDER.comment("How close the player who placed a Fabricator has to stand to it for a job nobody queued by hand (a computer's, or a standing order's) to take its dust from their reserve: the body they wear, or the shell they are in (the owner's answers of 2026-11-14: \"If I am near it, it can pull from a body or shell\", and of 2026-11-15: only the player who placed it; a Fabricator with no saved placer takes no player's dust). Dust tanks pay first. In blocks; 0: a Fabricator never takes dust from a player.").defineInRange("bodyDustRange", 8, 0, 64);
         BUILDER.pop();
 
         BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");

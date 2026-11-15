@@ -43,8 +43,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * A Fabricator pays the dust of a job nobody queued by hand (a computer's, or a standing order's) from the reserve of a player standing
- * near it, after the tanks (the owner's answer of 2026-11-14: "If I am near it, it can pull from a body or shell"). The suite runs with
+ * A Fabricator pays the dust of a job nobody queued by hand (a computer's, or a standing order's) from the reserve of the player who
+ * placed it, when they stand near it, after the tanks (the owner's answers of 2026-11-14, "If I am near it, it can pull from a body or
+ * shell", and of 2026-11-15, only the player who placed it). The suite runs with
  * the range at 0 ({@link TestEventListeners}), so the test sets it, in a batch of its own. What a player paid goes back to that player
  * when the job is cancelled, broken or can't be finished, and what a tank paid goes back to a tank and to no player ({@code JobDust}).
  */
@@ -85,6 +86,10 @@ public class FabricatorBodyDustGameTests {
     private record Rig(ServerLevel level, BlockPos pos, FabricatorBlockEntity fabricator, ChestBlockEntity chest, DustTankBlockEntity tank, ServerPlayer player) {
         void close() {
             TestPlayers.remove(player);
+            // Emptied first, so the tank leaves no spill behind for a kept test world (VR_KEEP_WORLD).
+            if (level.getBlockEntity(pos.west()) instanceof DustTankBlockEntity left) {
+                left.clearContent();
+            }
             level.setBlock(pos.west(), Blocks.AIR.defaultBlockState(), 2);
             level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 2);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -107,6 +112,8 @@ public class FabricatorBodyDustGameTests {
         }
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
         player.setData(ModAttachments.DUST, DustData.of(carried, 0f, 0f, 0f));
+        // Only the player who placed the Fabricator pays: this player did.
+        fabricator.setOwner(player.getUUID());
         return new Rig(level, pos, fabricator, chest, tank, player);
     }
 
@@ -168,6 +175,7 @@ public class FabricatorBodyDustGameTests {
             // A player a block and a half off, with 20 Metallic dust.
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
             player.setData(ModAttachments.DUST, DustData.of(20f, 0f, 0f, 0f));
+            fabricator.setOwner(player.getUUID());
             int was = Config.FABRICATOR_BODY_DUST_RANGE.get();
             try {
                 // With the range at 0, or short of the player, a computer has no dust.
@@ -218,6 +226,60 @@ public class FabricatorBodyDustGameTests {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(5)).forEach(Entity::discard);
             helper.succeed();
+        });
+    }
+
+    /**
+     * Only the player who placed the Fabricator pays (the owner's answer of 2026-11-15), however near another stands: a bystander
+     * nearer than the placer pays nothing; a Fabricator with no saved placer takes no player's dust; a placer out of reach pays
+     * nothing, and a bystander in reach does not pay in their place.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_body_dust")
+    public static void onlyThePlayerWhoPlacedTheFabricatorPaysItsDust(GameTestHelper helper) {
+        scene(helper, new BlockPos(607_800, 80, 0), 0f, 20f, rig -> {
+            // A bystander 0.5 blocks from the Fabricator's middle, nearer than the placer (1.5), with dust of their own.
+            ServerPlayer bystander = TestPlayers.survivalInDeepSpace(helper, rig.pos().getX() + 0.5, rig.pos().getY() + 1, rig.pos().getZ() + 0.5);
+            bystander.setData(ModAttachments.DUST, DustData.of(20f, 0f, 0f, 0f));
+            try {
+                // Both in reach (range 2): the placer pays, the nearer bystander does not.
+                Result placer = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+                helper.assertTrue(placer == Result.QUEUED && body(rig.player()) == 15f && body(bystander) == 20f,
+                        "the placer pays: " + placer + ", placer " + body(rig.player()) + " (want 15), bystander " + body(bystander) + " (want 20)");
+                helper.assertTrue(paidBy(rig.fabricator().jobs().get(0), rig.player()) == 5f && paidBy(rig.fabricator().jobs().get(0), bystander) == 0f,
+                        "the job notes only the placer: " + shares(rig.fabricator().jobs().get(0)));
+                helper.assertTrue(rig.fabricator().cancelIntoOutput(0) && body(rig.player()) == 20f && body(bystander) == 20f, "a cancel gives the placer's 5 back");
+                // Someone else placed it: then the bystander is the one who pays.
+                refill(rig.chest());
+                rig.fabricator().setOwner(bystander.getUUID());
+                Result other = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+                helper.assertTrue(other == Result.QUEUED && body(bystander) == 15f && body(rig.player()) == 20f,
+                        "the new placer pays: " + other + ", bystander " + body(bystander) + " (want 15), the first player " + body(rig.player()) + " (want 20)");
+                helper.assertTrue(rig.fabricator().cancelIntoOutput(0) && body(bystander) == 20f, "a cancel gives the bystander's 5 back");
+                // No saved placer: nobody's reserve is touched, though both stand in reach.
+                refill(rig.chest());
+                rig.fabricator().setOwner(null);
+                Result nobody = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+                helper.assertTrue(nobody == Result.MISSING_DUST && body(rig.player()) == 20f && body(bystander) == 20f && rig.chest().getItem(0).getCount() == 2,
+                        "no placer: " + nobody + ", players " + body(rig.player()) + " and " + body(bystander) + " (want 20 each)");
+                // The placer out of reach (range 1: 1.5 blocks off) and the bystander in it (0.5): nobody pays.
+                rig.fabricator().setOwner(rig.player().getUUID());
+                Config.FABRICATOR_BODY_DUST_RANGE.set(1);
+                Result away = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+                helper.assertTrue(away == Result.MISSING_DUST && body(rig.player()) == 20f && body(bystander) == 20f,
+                        "the placer out of reach: " + away + ", players " + body(rig.player()) + " and " + body(bystander) + " (want 20 each)");
+                // A range of 0 is "never", even for the placer standing in the very middle of the Fabricator.
+                rig.player().setPos(rig.pos().getX() + 0.5, rig.pos().getY() + 0.5, rig.pos().getZ() + 0.5);
+                Config.FABRICATOR_BODY_DUST_RANGE.set(0);
+                Result never = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+                helper.assertTrue(never == Result.MISSING_DUST && body(rig.player()) == 20f,
+                        "range 0 with the placer in the middle: " + never + ", dust " + body(rig.player()) + " (want 20)");
+                Config.FABRICATOR_BODY_DUST_RANGE.set(1);
+                Result middle = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+                helper.assertTrue(middle == Result.QUEUED && body(rig.player()) == 15f,
+                        "the placer in the middle with a range of 1: " + middle + ", dust " + body(rig.player()) + " (want 15)");
+            } finally {
+                TestPlayers.remove(bystander);
+            }
         });
     }
 

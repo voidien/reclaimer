@@ -73,6 +73,7 @@ public final class WarmRuns {
             "com.voidreclaimer.debug.DebugMenus",
             "com.voidreclaimer.debug.Speedway",
             "com.voidreclaimer.debug.showcase.ShowcaseBuilder",
+            "com.voidreclaimer.dust.DustSpills",
             "com.voidreclaimer.link.BodyUplink",
             "com.voidreclaimer.link.Links",
             "com.voidreclaimer.link.Outboxes",

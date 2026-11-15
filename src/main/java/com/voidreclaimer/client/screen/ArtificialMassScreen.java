@@ -115,7 +115,7 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
                         Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()));
         graphics.drawString(font, gravity, LEFT, y + 11, Kit.DIM, false);
         // In millions when a big buffer (config massFeBuffer, up to nine digits) would run past the frame.
-        Component energy = EnergyText.fitted(font::width, "goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity(), TEXT_ROOM);
+        Component energy = EnergyText.fitted(font::width, com.voidreclaimer.energy.EnergyLine.KEY, mass.storedEnergy(), mass.energyCapacity(), TEXT_ROOM);
         graphics.drawString(font, energy, LEFT, y + 22, Kit.DIM, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
     }

@@ -1382,6 +1382,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
+        add("replicator.void_reclaimer.two_prices", "Dust alone, or less dust with these:");
         // What the narrator reads for a recipe row (client/screen/RecipeRows).
         add("narrator.void_reclaimer.recipe.locked", "Locked. %s");
         add("narrator.void_reclaimer.recipe.new", "New design");
@@ -1493,11 +1494,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.earth.text", "Earth lies through the Atmospheric Portal, ruined. A Terraforming Spire heals the "
                 + "256-block sector it stands in, one Spire to a sector, and sixteen sectors, four by four, make the ground whole.");
         add("jei.void_reclaimer.time", "%s s");
+        add("jei.void_reclaimer.or", "or");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
-        add("goggles.void_reclaimer.energy", "Energy: %s / %s FE");
+        add(com.voidreclaimer.energy.EnergyLine.KEY, "Energy: %s / %s FE");
         add("goggles.void_reclaimer.water", "Water");
         add("goggles.void_reclaimer.oxygen", "Oxygen");
         add("goggles.void_reclaimer.hydrogen", "Hydrogen");
@@ -2092,7 +2094,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a vessel, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
-        add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body, and keeps it when broken. Right-click it with an empty hand to store your dust; sneak with both hands empty to take it back.");
+        add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click it with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
