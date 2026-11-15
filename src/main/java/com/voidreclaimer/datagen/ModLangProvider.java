@@ -1598,6 +1598,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.display_source.device", "Device Readout");
         add("void_reclaimer.display_source.device.none", "No reading");
         add("void_reclaimer.display_source.sky", "Sky Readout");
+        add("void_reclaimer.display_source.machine", "Machine Readout");
+        add("void_reclaimer.display_source.machine.none", "No reading");
         add("void_reclaimer.display_target.holo_projector", "Holo Projector");
         add("void_reclaimer.ponder.holo_projector.header", "Showing Words with a Holo Projector");
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
