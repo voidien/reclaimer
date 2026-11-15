@@ -228,8 +228,9 @@ public final class DebugMenusGameTests {
     private static final BlockPos PICKER_SPOT = new BlockPos(140_128, 230, 0);
 
     /**
-     * {@code debug screen shell_picker} (i072) puts a real Uplink Seat down with two new shells of the player's beside it, both on the
-     * player's list and in reach, and opens no menu: the picker is the seat's list, sent to the client, once, with both rows ready. A pick
+     * {@code debug screen shell_picker} (i072) puts a real Uplink Seat down with {@link DebugMenus#PICKER_SHELLS} new shells of the player's
+     * beside it, more than the picker's page holds (n1114y-picker-which-shells), all on the player's list and in reach, and opens no menu: the
+     * picker is the seat's list, sent to the client, once, with every row ready. A pick
      * from the list sent links the player from that seat for real. While they are linked, {@code debug screen clear} leaves the seat be
      * (taken away without its break, it could not tell the link it went); after a wake it takes the seat away.
      */
@@ -243,11 +244,11 @@ public final class DebugMenusGameTests {
                 var source = player.createCommandSourceStack();
                 List<CustomPacketPayload> sent = TestPlayers.record(player, ShellListPayload.TYPE);
                 int result = DebugMenus.command(source, player, "shell_picker", pos);
-                // What the client is sent is the picker: one list, from this seat, of two shells that can both be picked.
+                // What the client is sent is the picker: one list, from this seat, of more shells than a page holds, every one of which can be picked.
                 List<ShellRow> rows = sent.size() == 1 && sent.get(0) instanceof ShellListPayload list && list.seat().filter(pos::equals).isPresent()
                         ? list.rows() : List.of();
                 if (result != 1 || !(space.getBlockEntity(pos) instanceof UplinkSeatBlockEntity seat) || player.containerMenu != player.inventoryMenu
-                        || rows.size() != 2 || !rows.stream().allMatch(ShellRow::ready)) {
+                        || rows.size() != DebugMenus.PICKER_SHELLS || rows.size() <= ShellRow.ON_A_PAGE || !rows.stream().allMatch(ShellRow::ready)) {
                     String rowsSaid = Signal.rows(player).stream().map(ShellRow::status).toList().toString();
                     String menu = player.containerMenu.getClass().getSimpleName();
                     int lists = sent.size();
@@ -279,7 +280,7 @@ public final class DebugMenusGameTests {
 
     /** The shells, the seat's mirror and the seat go, the player's list is emptied, and the player leaves. */
     private static void pickerCleanUp(ServerLevel space, ServerPlayer player) {
-        space.getEntitiesOfClass(BodyHost.class, new AABB(PICKER_SPOT).inflate(16.0)).forEach(BodyHost::discard);
+        space.getEntitiesOfClass(BodyHost.class, new AABB(PICKER_SPOT).inflate(24.0)).forEach(BodyHost::discard);
         BlockPos.betweenClosed(PICKER_SPOT.offset(-8, -8, -8), PICKER_SPOT.offset(8, 8, 8)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
         player.setData(ModAttachments.LINK, LinkState.NONE);
         TestPlayers.remove(player);
