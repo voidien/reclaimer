@@ -1770,7 +1770,6 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.wreck_finder.home", "Home %s b");
         add("hud.void_reclaimer.black_hole_mark", "Black hole %s b");
         add("message.void_reclaimer.black_hole_marks_hidden", "Black hole marks hidden");
-        add("message.void_reclaimer.black_hole_log", "The log marks a black hole in deep space at %s, %s.");
         add("message.void_reclaimer.black_hole_marks_shown", "Black hole marks shown");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");
