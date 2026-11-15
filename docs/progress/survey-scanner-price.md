@@ -1,9 +1,0 @@
-## The Survey Scanner is built round an Ore Prospector (2026-11-14)
-- The owner's answer of 2026-11-14 for the CC track (`docs/approved-ideas.md`, n1113v): the Survey Scanner "costs more or opens later so the module comes first". Taken as a dearer price: `replicator/survey_scanner` now takes an Ore Prospector module beside its circuit and its dust (unchanged, 36 Metallic, 22 Silicate, 20 Ice, 30 Carbon, 60 s), so a player has made the module before the block. It still opens at Expansion, with the module. `docs/recipes.md` and `docs/progression.md` (a row in "Decisions") are updated.
-- Tests: `SurveyScannerRecipeTest.theScannerIsBuiltRoundAnOreProspector` (a circuit and an Ore Prospector, one each; the same milestone as the module). Faults: 3 of 3 caught, in the generated recipe: the Ore Prospector input gone ("item inputs: a circuit and an Ore Prospector"), another module in its place ("takes no Ore Prospector") and the recipe opened at Starship ("expected expansion but was starship").
-- Docs: `docs/design/ships-and-stations.md` item 12 (the price is no longer a placeholder), and the n1113v line in `docs/approved-ideas.md` loses the Survey Scanner.
-
-## Decisions pending (for the owner)
-- **A dearer price, not a later milestone** (taken): the recipe takes the Ore Prospector itself, which is sure to put the module first; the later milestone, Starship, is still locked, so the block would open nowhere a survival player reaches today.
-- **The module itself, not the `#void_reclaimer:modules/ore_prospector` tag** (taken): the tag also holds Mind's Eye, a found relic, which a player should not lose to a recipe by accident.
-- **The dust stays as it was** (taken): the module adds its own price (36 Metallic, 22 Silicate, 20 Ice, 30 Carbon, a circuit, 90 s) on top, about twice the block's old cost in all.
