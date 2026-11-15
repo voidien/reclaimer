@@ -79,12 +79,18 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         super(Component.translatable("assembly.void_reclaimer.title"));
     }
 
+    /** The 3D view's width on a GUI {@code width} by {@code height}: what the tree, the details and the gutters leave. */
+    static int viewWidth(int width, int height) {
+        int edge = Kit.margin(TIGHT_WIDTH, TIGHT_HEIGHT, width, height);
+        return width - 2 * edge - 4 * GUTTER - TREE_WIDTH - DETAILS_WIDTH;
+    }
+
     @Override
     protected void init() {
         edge = Kit.margin(TIGHT_WIDTH, TIGHT_HEIGHT, width, height);
         int rightX = width - edge - GUTTER - DETAILS_WIDTH;
         viewLeft = edge + GUTTER * 2 + TREE_WIDTH;
-        viewRight = rightX - GUTTER;
+        viewRight = viewLeft + viewWidth(width, height);
         viewTop = edge + TOP;
         viewBottom = height - edge - GUTTER;
         int rows = Math.max(BodyPanel.TREE_ROWS, (height - 2 * edge - TOP - TREE_FOOTER) / BodyPanel.treeRowHeight());
@@ -181,7 +187,10 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
                 : Bodies.withSection(view, part.socket(), part.stack(), player.registryAccess());
     }
 
-    /** The stats a hovered part would change, in the view's bottom right, on a kit inset: green is better, dim with a down arrow worse. */
+    /**
+     * The stats a hovered part would change, in the view's bottom right, on a kit inset: green is better, dim with a down arrow worse.
+     * Where a value beside its label would make the box wider than the view, each value goes under its label ({@link ChangeBoxLayout}).
+     */
     private void renderChanges(GuiGraphics graphics, Component part, List<StatDelta.Row> rows) {
         List<Component> labels = new ArrayList<>();
         List<String> values = new ArrayList<>();
@@ -196,15 +205,16 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
             labelWidth = Math.max(labelWidth, font.width(label));
             valueWidth = Math.max(valueWidth, font.width(value));
         }
-        int boxWidth = Math.max(labelWidth + valueWidth + 12, font.width(part) + 6);
-        int x = viewRight - boxWidth - 3;
-        int y = viewBottom - (rows.size() + 1) * 10 - 7;
-        Kit.inset(graphics, x, y, viewRight - 3, y + (rows.size() + 1) * 10 + 4);
-        graphics.drawString(font, part, x + 3, y + 3, Kit.ACCENT, false);
+        int margin = ChangeBoxLayout.PAD;
+        ChangeBoxLayout box = ChangeBoxLayout.of(labelWidth, valueWidth, font.width(part), rows.size(),
+                viewRight - viewLeft - 2 * margin, viewBottom - viewTop - 2 * margin);
+        int x = viewRight - margin - box.width();
+        int y = viewBottom - margin - box.height();
+        Kit.inset(graphics, x, y, viewRight - margin, viewBottom - margin);
+        graphics.drawString(font, part, x + ChangeBoxLayout.PAD, y + ChangeBoxLayout.PAD, Kit.ACCENT, false);
         for (int i = 0; i < rows.size(); i++) {
-            int rowY = y + 13 + i * 10;
-            graphics.drawString(font, labels.get(i), x + 3, rowY, Kit.TEXT, false);
-            graphics.drawString(font, values.get(i), x + labelWidth + 9, rowY, rows.get(i).better() ? Kit.OK : Kit.DIM, false);
+            graphics.drawString(font, labels.get(i), x + ChangeBoxLayout.PAD, y + box.labelY(i), Kit.TEXT, false);
+            graphics.drawString(font, values.get(i), x + box.valueX(labelWidth), y + box.valueY(i), rows.get(i).better() ? Kit.OK : Kit.DIM, false);
         }
     }
 
