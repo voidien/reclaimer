@@ -90,11 +90,12 @@ public class WiredConduitBlock extends WiredPlateBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return armsAt(defaultBlockState(), context.getLevel(), context.getClickedPos());
+        return armsAt(waterloggedIn(defaultBlockState(), context), context.getLevel(), context.getClickedPos());
     }
 
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        keepWaterFlowing(state, level, pos);
         return state.setValue(SIDES.get(direction), joins(level, neighborPos, neighborState, direction));
     }
 
