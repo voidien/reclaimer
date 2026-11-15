@@ -5,7 +5,7 @@
 
 **Fix.** The test has its own batch, `cc_real_orbit`, as the shelter test has `cc_real_shelter` (for a different reason: its storm). A batch runs alone, so nothing shares CC's thread with it. The rule is now in the `gametest` skill: a test whose program runs for seconds gets a batch of its own, and a test that fails only in a filtered run or only beside others is this until shown otherwise.
 
-Tests: the filtered run of `CCRealComputer` (all seven tests) passes where it failed three times; no code but the batch name changed. No fault run: a flake fix has no behaviour to break, and the "fault" is the three failures before it.
+Tests: the filtered run of `CCRealComputer` (all seven tests) passed in three runs in three (152 ticks for the keeper) where it failed three in three before; no code but the batch name changed. No fault run: a flake fix has no behaviour to break, and the "fault" is the three failures before it.
 
 ## Ideas for the owner
 - A filtered run of a real-computer or real-turtle test could be held to the game's own 20 ticks a second, so real-time tests see the clock they were written for; it would make those runs slower but remove this whole class. Not built (and not checked for how: the GameTest server may have no such switch): it would change how every filtered run behaves.
