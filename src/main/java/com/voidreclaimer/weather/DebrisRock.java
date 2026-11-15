@@ -4,7 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.body.BoxCollision;
 import com.voidreclaimer.body.CrashRules;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;

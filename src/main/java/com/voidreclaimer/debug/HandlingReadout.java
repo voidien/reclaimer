@@ -1,7 +1,7 @@
 package com.voidreclaimer.debug;
 
-import com.voidreclaimer.body.BodyStats;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.BodyStats;
+import com.voidreclaimer.api.body.FlightStats;
 import java.util.List;
 import java.util.Locale;
 

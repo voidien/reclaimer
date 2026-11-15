@@ -3,6 +3,7 @@ package com.voidreclaimer.body;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.HitBox;
 import com.voidreclaimer.api.body.SizeClass;

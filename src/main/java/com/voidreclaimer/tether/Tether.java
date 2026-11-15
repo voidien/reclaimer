@@ -4,7 +4,8 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
@@ -101,7 +102,7 @@ public final class Tether {
 
     /** Recall winch top speed for this player, in blocks/tick. */
     public static double recallSpeed(Player player) {
-        return FlightStats.of(player).maxSpeed() * Config.RECALL_SPEED_FACTOR.get();
+        return Handling.of(player).maxSpeed() * Config.RECALL_SPEED_FACTOR.get();
     }
 
     /** Called from the recall key payload. */

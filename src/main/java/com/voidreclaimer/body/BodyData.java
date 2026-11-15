@@ -3,6 +3,7 @@ package com.voidreclaimer.body;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.api.body.BodyParts;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;

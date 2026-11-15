@@ -1,7 +1,7 @@
 package com.voidreclaimer.body.assembly;
 
 import com.voidreclaimer.body.BodyHeading;
-import com.voidreclaimer.body.BodyStats;
+import com.voidreclaimer.api.body.BodyStats;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

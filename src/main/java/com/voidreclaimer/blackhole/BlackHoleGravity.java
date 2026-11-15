@@ -2,7 +2,7 @@ package com.voidreclaimer.blackhole;
 
 import com.voidreclaimer.api.CarriedEntities;
 import com.voidreclaimer.dust.DustBend;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.network.BlackHoleNearPayload;

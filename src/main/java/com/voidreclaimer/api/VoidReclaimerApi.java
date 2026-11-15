@@ -11,7 +11,7 @@ public final class VoidReclaimerApi {
      * (it is inlined at compile time, so compare a copy made then with {@link #apiVersion()}) to warn when the game's api is newer
      * than the one it knows.
      */
-    public static final int API_VERSION = 3;
+    public static final int API_VERSION = 4;
 
     private VoidReclaimerApi() {}
 

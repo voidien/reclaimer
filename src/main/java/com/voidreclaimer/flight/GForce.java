@@ -1,5 +1,6 @@
 package com.voidreclaimer.flight;
 
+import com.voidreclaimer.api.body.FlightStats;
 import net.minecraft.world.phys.Vec3;
 
 /**

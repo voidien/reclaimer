@@ -13,7 +13,7 @@ public record EnergyRules(
     private static final float TICKS_PER_SECOND = 20f;
 
     /** Config rates with the body's core capacity and solar multiplier, which a Solar Core raises with each {@code dysonTier}. */
-    public static EnergyRules forBody(com.voidreclaimer.body.BodyStats body, int dysonTier) {
+    public static EnergyRules forBody(com.voidreclaimer.api.body.BodyStats body, int dysonTier) {
         EnergyRules base = fromConfig();
         return new EnergyRules(body.energyCapacity(), base.idleDrainPerTick, base.sunChargePerTick * body.solarRate() * (1f + body.dysonSolar() * dysonTier),
                 base.emergencyChargePerTick, base.reserveFraction, base.restartFraction);

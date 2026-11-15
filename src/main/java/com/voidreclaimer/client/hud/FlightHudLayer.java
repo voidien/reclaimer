@@ -3,7 +3,8 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.flight.AfterburnerState;
 import com.voidreclaimer.flight.FlightPhysics;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
@@ -98,7 +99,7 @@ public final class FlightHudLayer {
             status = Component.translatable("hud.void_reclaimer.falling");
             shortStatus = Component.translatable("hud.void_reclaimer.falling.short");
             color = COLOR_WARNING;
-        } else if (ThrusterFlight.weight(player) > 0.0 && FlightStats.of(player).acceleration() < ThrusterFlight.weight(player)) {
+        } else if (ThrusterFlight.weight(player) > 0.0 && Handling.of(player).acceleration() < ThrusterFlight.weight(player)) {
             status = Component.translatable("hud.void_reclaimer.too_heavy");
             color = COLOR_WARNING;
         } else if (ThrusterFlight.weight(player) > 0.0 && !player.onGround() && FlightPhysics.falling(player.getDeltaMovement().y)) {

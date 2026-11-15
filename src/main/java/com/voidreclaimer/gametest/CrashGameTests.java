@@ -10,8 +10,9 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.flight.FlightInput;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.registry.ModAttachments;
@@ -54,7 +55,7 @@ public final class CrashGameTests {
     }
 
     private static double top(ServerPlayer player) {
-        return FlightStats.of(player).maxSpeed();
+        return Handling.of(player).maxSpeed();
     }
 
     /**

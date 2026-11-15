@@ -7,7 +7,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
-import com.voidreclaimer.body.BodyStats;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.milestone.Milestone;

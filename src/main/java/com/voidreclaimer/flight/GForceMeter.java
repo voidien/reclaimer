@@ -70,7 +70,7 @@ public final class GForceMeter {
         if (track == null || movedHere(player)) {
             return;
         }
-        double most = GForce.mostReported(FlightStats.of(player), pull(player).length(), ThrusterFlight.weight(player), Config.CLOUD_DRAG.get());
+        double most = GForce.mostReported(Handling.of(player), pull(player).length(), ThrusterFlight.weight(player), Config.CLOUD_DRAG.get());
         track.hear(Math.min(g, most));
     }
 

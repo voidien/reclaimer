@@ -1,5 +1,6 @@
 package com.voidreclaimer.flight;
 
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;

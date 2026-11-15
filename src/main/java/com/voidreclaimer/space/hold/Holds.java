@@ -534,7 +534,7 @@ public final class Holds {
      * anywhere.
      */
     public static boolean walksInFrame(net.minecraft.world.entity.player.Player player) {
-        return com.voidreclaimer.flight.FlightStats.of(player).thrust() <= 0.0 || com.voidreclaimer.flight.ThrusterFlight.switchedOff(player)
+        return com.voidreclaimer.flight.Handling.of(player).thrust() <= 0.0 || com.voidreclaimer.flight.ThrusterFlight.switchedOff(player)
                 || com.voidreclaimer.body.Bodies.walks(player) && !player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT).engaged();
     }
 
@@ -1521,7 +1521,7 @@ public final class Holds {
             // Its first claim in this hold: less the tick of pull already in it, no more than its body could fly at, and no more than
             // the claim itself moved it down, so a body that claims a speed it isn't moving at brings nothing.
             double down = Math.min(-hold.velocity.dot(fieldUp(hold)) - hold.pull, Math.max(0.0, -claimed.dot(fieldUp(hold))) + hold.pull);
-            hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(down, com.voidreclaimer.flight.FlightStats.of(player).maxSpeed() * 1.5)) : 0.0;
+            hold.enteredDown = Double.isFinite(down) ? Math.max(0.0, Math.min(down, com.voidreclaimer.flight.Handling.of(player).maxSpeed() * 1.5)) : 0.0;
         }
         fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
         place(player, pose, hold, false);

@@ -4,7 +4,8 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.flight.FlightSettings;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModSounds;
@@ -203,7 +204,7 @@ public final class FlightGameTests {
             player.setYRot(0f);
             player.setXRot(0f);
             FlightInput forward = FlightInput.of(true, false, false, false, false, false);
-            FlightStats stats = FlightStats.of(player);
+            FlightStats stats = Handling.of(player);
             Vec3 drift = new Vec3(stats.maxSpeed() / 2.0, 0.0, 0.0);
             Vec3 trimmed = ThrusterFlight.step(player, drift, forward);
             FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
@@ -275,7 +276,7 @@ public final class FlightGameTests {
     public static void legalFlightIsNeverCorrected(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 23_000.5, 80, 0.5);
         try {
-            double step = FlightStats.of(player).maxSpeed();
+            double step = Handling.of(player).maxSpeed();
             double x = player.getX();
             for (int i = 0; i < 100; i++) {
                 x += step;
@@ -294,7 +295,7 @@ public final class FlightGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 24_000.5, 80, 0.5);
         try {
             // Twice the top speed for long enough to exceed the 1.5x tolerance over the 1 s window.
-            double step = FlightStats.of(player).maxSpeed() * 2.0;
+            double step = Handling.of(player).maxSpeed() * 2.0;
             double startX = player.getX();
             double x = startX;
             int correctedAt = -1;
@@ -323,7 +324,7 @@ public final class FlightGameTests {
     public static void theSpeedCheckCountsLegalFlight(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 25_000.5, 80, 0.5);
         try {
-            double top = FlightStats.of(player).maxSpeed();
+            double top = Handling.of(player).maxSpeed();
             double x = player.getX();
             for (int i = 0; i < 100; i++) {
                 x += top;
@@ -352,7 +353,7 @@ public final class FlightGameTests {
     public static void theSpeedCheckCountsAPullBack(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 26_000.5, 80, 0.5);
         try {
-            double top = FlightStats.of(player).maxSpeed();
+            double top = Handling.of(player).maxSpeed();
             double x = player.getX();
             int pulledAt = -1;
             for (int i = 0; i < 60 && pulledAt < 0; i++) {

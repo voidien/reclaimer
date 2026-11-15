@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.ModuleStats;
@@ -41,7 +42,7 @@ class BodyStatsTest {
     }
 
     private static BodyStats drone(List<ModuleStats> modules) {
-        return BodyStats.compute(BuiltinBodies.DRONE_SIZE, DRONE, DRONE_SECTIONS, modules);
+        return BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, DRONE, DRONE_SECTIONS, modules);
     }
 
     @Test
@@ -51,8 +52,8 @@ class BodyStatsTest {
         assertEquals(16f, plated.maxHealth());
         assertEquals(1.5, plated.mass(), 1e-6);
 
-        List<BodyStats.Installed<SectionStats>> sections = DRONE_SECTIONS.stream().map(section -> new BodyStats.Installed<>(section, 1f)).toList();
-        BodyStats worn = BodyStats.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sections, List.of(new BodyStats.Installed<>(plating, 0.5f)));
+        List<BodyStatsMath.Installed<SectionStats>> sections = DRONE_SECTIONS.stream().map(section -> new BodyStatsMath.Installed<>(section, 1f)).toList();
+        BodyStats worn = BodyStatsMath.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sections, List.of(new BodyStatsMath.Installed<>(plating, 0.5f)));
         assertEquals(14f, worn.maxHealth());
         assertEquals(1.0, worn.mass(), 1e-6, "only the plating's mass: no core or thruster here");
     }
@@ -71,7 +72,7 @@ class BodyStatsTest {
         assertEquals(2000f, drone(List.of(mk4, mk4, THRUSTER_MK1)).energyCapacity(), 1e-3);
 
         BodyStats none = drone(List.of(THRUSTER_MK1));
-        assertEquals(BodyStats.NO_CORE_CAPACITY, none.energyCapacity());
+        assertEquals(BodyStatsMath.NO_CORE_CAPACITY, none.energyCapacity());
         assertEquals(1f, none.solarRate());
         assertEquals(0, none.coreTier());
     }
@@ -93,10 +94,10 @@ class BodyStatsTest {
 
     @Test
     void aWornOutBodyStillCarriesItselfAndGathers() {
-        List<BodyStats.Installed<SectionStats>> sections = DRONE_SECTIONS.stream().map(section -> new BodyStats.Installed<>(section, 0f)).toList();
+        List<BodyStatsMath.Installed<SectionStats>> sections = DRONE_SECTIONS.stream().map(section -> new BodyStatsMath.Installed<>(section, 0f)).toList();
         BodyStats fresh = drone(List.of(CORE_MK1, THRUSTER_MK1));
-        BodyStats worn = BodyStats.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sections,
-                List.of(new BodyStats.Installed<>(CORE_MK1, 0f), new BodyStats.Installed<>(THRUSTER_MK1, 0.75f)));
+        BodyStats worn = BodyStatsMath.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sections,
+                List.of(new BodyStatsMath.Installed<>(CORE_MK1, 0f), new BodyStatsMath.Installed<>(THRUSTER_MK1, 0.75f)));
         assertEquals(0.75, worn.flight().maxSpeed() / fresh.flight().maxSpeed(), 1e-6, "the last thruster keeps three quarters of its speed");
         assertEquals(0.75, worn.flight().acceleration() / fresh.flight().acceleration(), 1e-6, "and no overload takes the rest");
         assertEquals(0.75, worn.dustIntake() / fresh.dustIntake(), 1e-6);
@@ -104,14 +105,14 @@ class BodyStatsTest {
 
     @Test
     void thrustersWornToNothingStillLimp() {
-        List<BodyStats.Installed<SectionStats>> sections = DRONE_SECTIONS.stream().map(section -> new BodyStats.Installed<>(section, 0f)).toList();
-        BodyStats worn = BodyStats.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sections,
-                List.of(new BodyStats.Installed<>(CORE_MK1, 0f), new BodyStats.Installed<>(THRUSTER_MK1, 0f)));
+        List<BodyStatsMath.Installed<SectionStats>> sections = DRONE_SECTIONS.stream().map(section -> new BodyStatsMath.Installed<>(section, 0f)).toList();
+        BodyStats worn = BodyStatsMath.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sections,
+                List.of(new BodyStatsMath.Installed<>(CORE_MK1, 0f), new BodyStatsMath.Installed<>(THRUSTER_MK1, 0f)));
         assertEquals(0.75, worn.flight().maxSpeed() / drone(List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-6);
 
-        List<BodyStats.Installed<SectionStats>> sound = DRONE_SECTIONS.stream().map(section -> new BodyStats.Installed<>(section, 1f)).toList();
-        BodyStats oneLeft = BodyStats.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sound, List.of(new BodyStats.Installed<>(CORE_MK1, 1f),
-                new BodyStats.Installed<>(THRUSTER_MK1, 0f), new BodyStats.Installed<>(THRUSTER_MK1, 1f)));
+        List<BodyStatsMath.Installed<SectionStats>> sound = DRONE_SECTIONS.stream().map(section -> new BodyStatsMath.Installed<>(section, 1f)).toList();
+        BodyStats oneLeft = BodyStatsMath.computeWorn(BuiltinBodies.DRONE_SIZE, DRONE, sound, List.of(new BodyStatsMath.Installed<>(CORE_MK1, 1f),
+                new BodyStatsMath.Installed<>(THRUSTER_MK1, 0f), new BodyStatsMath.Installed<>(THRUSTER_MK1, 1f)));
         assertEquals(drone(List.of(CORE_MK1, THRUSTER_MK1, THRUSTER_MK1)).flight().acceleration() / 2.0, oneLeft.flight().acceleration(), 1e-6,
                 "a worn-out thruster gives nothing while another still works");
     }
@@ -137,7 +138,7 @@ class BodyStatsTest {
         // Two thrusters and extras: 1.0 + 0.3 + 0.6 = 1.9 of 1.6.
         BodyStats heavy = drone(List.of(CORE_MK1, THRUSTER_MK1, THRUSTER_MK1, ModuleStats.simple(ModuleKind.TOOL, 1, 0.6f)));
         assertTrue(heavy.overloaded());
-        double overload = BodyStats.overload(1.9f, 1.6f);
+        double overload = BodyStatsMath.overload(1.9f, 1.6f);
         assertEquals(0.1875, overload, 1e-6);
         assertEquals(0.06 / (1 + 2 * overload) / 1.9, heavy.flight().acceleration(), 1e-6);
         assertEquals(0.5 / (1 + overload), heavy.flight().maxSpeed(), 1e-6);
@@ -156,12 +157,12 @@ class BodyStatsTest {
 
     @Test
     void missingSectionsTakeTheirStatsWithThem() {
-        BodyStats hullOnly = BodyStats.compute(BuiltinBodies.DRONE_SIZE, DRONE, List.of(DRONE_SECTIONS.get(0)), List.of(CORE_MK1));
+        BodyStats hullOnly = BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, DRONE, List.of(DRONE_SECTIONS.get(0)), List.of(CORE_MK1));
         assertEquals(0.4, hullOnly.mass(), 1e-6);
         assertEquals(0.0, hullOnly.flight().acceleration(), 1e-9, "no thrusters, no thrust");
-        BodyStats empty = BodyStats.compute(BuiltinBodies.DRONE_SIZE, DRONE, List.of(), List.of());
+        BodyStats empty = BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, DRONE, List.of(), List.of());
         assertEquals(100f, empty.energyCapacity(), "fallback without a core");
-        assertEquals(BodyStats.MIN_HEALTH, empty.maxHealth(), "never zero health");
+        assertEquals(BodyStatsMath.MIN_HEALTH, empty.maxHealth(), "never zero health");
         assertEquals(9, empty.inventorySlots(), "hotbar only");
     }
 
@@ -245,17 +246,17 @@ class BodyStatsTest {
     void aSizeClassSetsHowFastItsBodiesGoUpToItsLimit() {
         double mk1 = drone(List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed();
         SizeClass triple = new SizeClass(1.0, 0, 3.0);
-        assertEquals(mk1 * 3.0, BodyStats.compute(BuiltinBodies.DRONE_SIZE, triple, DRONE_SECTIONS, List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-4);
+        assertEquals(mk1 * 3.0, BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, triple, DRONE_SECTIONS, List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-4);
         SizeClass limited = new SizeClass(1.0, 0, Optional.empty(), 100.0, 25.0);
-        assertEquals(25.0 / 20.0, BodyStats.compute(BuiltinBodies.DRONE_SIZE, limited, DRONE_SECTIONS, List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-4, "the limit holds");
+        assertEquals(25.0 / 20.0, BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, limited, DRONE_SECTIONS, List.of(CORE_MK1, THRUSTER_MK1)).flight().maxSpeed(), 1e-4, "the limit holds");
     }
 
     @Test
     void theSamePodsHoldMoreOnASizeClassThatSaysSo() {
         ModuleStats pod = ModuleStats.storage(1, 0.2f, new ModuleStats.Storage(1, 100f));
-        float plain = BodyStats.compute(BuiltinBodies.DRONE_SIZE, new SizeClass(1.0, 0), DRONE_SECTIONS, List.of(CORE_MK1, pod)).dustCapacity();
+        float plain = BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, new SizeClass(1.0, 0), DRONE_SECTIONS, List.of(CORE_MK1, pod)).dustCapacity();
         assertTrue(plain > 0f, "the pod holds nothing, so this proves nothing");
-        float four = BodyStats.compute(BuiltinBodies.DRONE_SIZE, new SizeClass(1.0, 0, 1.0, 4.0), DRONE_SECTIONS, List.of(CORE_MK1, pod)).dustCapacity();
+        float four = BodyStatsMath.compute(BuiltinBodies.DRONE_SIZE, new SizeClass(1.0, 0, 1.0, 4.0), DRONE_SECTIONS, List.of(CORE_MK1, pod)).dustCapacity();
         assertEquals(plain * 4f, four, 1e-3f);
     }
 

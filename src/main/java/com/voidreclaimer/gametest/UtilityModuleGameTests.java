@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.flight.Handling;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.server.level.ServerLevel;
@@ -15,14 +16,14 @@ import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.registry.ModDataComponents;
-import com.voidreclaimer.body.BodyStats;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.energy.EnergyRules;
 import com.voidreclaimer.flight.AfterburnerState;
 import com.voidreclaimer.flight.Afterburners;
 import com.voidreclaimer.flight.FlightInput;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import java.util.List;
@@ -383,13 +384,13 @@ public final class UtilityModuleGameTests {
         NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
-            double top = FlightStats.of(player).maxSpeed();
+            double top = Handling.of(player).maxSpeed();
             FlightInput thrust = FlightInput.of(true, false, false, false, false, false);
             EnergyData full = player.getData(ModAttachments.ENERGY);
 
             player.setData(ModAttachments.FLIGHT_INPUT, thrust.withBoost(true));
             Afterburners.tick(player);
-            helper.assertTrue(FlightStats.of(player).maxSpeed() == top, "a body with no Afterburner burned");
+            helper.assertTrue(Handling.of(player).maxSpeed() == top, "a body with no Afterburner burned");
 
             BodyView bare = Bodies.view(player);
             BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
@@ -397,14 +398,14 @@ public final class UtilityModuleGameTests {
 
             player.setData(ModAttachments.FLIGHT_INPUT, thrust);
             Afterburners.tick(player);
-            helper.assertTrue(FlightStats.of(player).maxSpeed() == top, "it burned with the key up");
+            helper.assertTrue(Handling.of(player).maxSpeed() == top, "it burned with the key up");
             player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE.withBoost(true));
             Afterburners.tick(player);
-            helper.assertTrue(FlightStats.of(player).maxSpeed() == top, "it burned with no thrust held");
+            helper.assertTrue(Handling.of(player).maxSpeed() == top, "it burned with no thrust held");
 
             player.setData(ModAttachments.FLIGHT_INPUT, thrust.withBoost(true));
             Afterburners.tick(player);
-            helper.assertTrue(Math.abs(FlightStats.of(player).maxSpeed() - top * 1.5) < 1e-6, "top speed in a burn is " + FlightStats.of(player).maxSpeed() + ", from " + top);
+            helper.assertTrue(Math.abs(Handling.of(player).maxSpeed() - top * 1.5) < 1e-6, "top speed in a burn is " + Handling.of(player).maxSpeed() + ", from " + top);
             for (int tick = 0; tick < 130; tick++) {
                 Afterburners.tick(player);
             }
@@ -412,7 +413,7 @@ public final class UtilityModuleGameTests {
             helper.assertTrue(spent.overheated() && !spent.burning(), "a held burn never ended: " + spent);
             float used = full.energy() - player.getData(ModAttachments.ENERGY).energy();
             helper.assertTrue(Math.abs(used - 80f) < 2f, "a full burn used " + used + " energy, not 80");
-            helper.assertTrue(Math.abs(FlightStats.of(player).maxSpeed() - top) < 1e-6, "the top speed never came down: " + FlightStats.of(player).maxSpeed());
+            helper.assertTrue(Math.abs(Handling.of(player).maxSpeed() - top) < 1e-6, "the top speed never came down: " + Handling.of(player).maxSpeed());
             TestPlayers.remove(player);
             helper.succeed();
         });
@@ -432,7 +433,7 @@ public final class UtilityModuleGameTests {
         NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
-            double top = FlightStats.of(player).maxSpeed();
+            double top = Handling.of(player).maxSpeed();
             BodyView bare = Bodies.view(player);
             BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
             Bodies.store(player, bare.data().withModule(mount, new ItemStack(ModItems.AFTERBURNER.get())));
@@ -440,7 +441,7 @@ public final class UtilityModuleGameTests {
             Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
             player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(true, false, false, false, false, false).withBoost(true));
             Afterburners.tick(player);
-            helper.assertTrue(FlightStats.of(player).maxSpeed() == top, "it burned with nothing in the tank");
+            helper.assertTrue(Handling.of(player).maxSpeed() == top, "it burned with nothing in the tank");
             TestPlayers.remove(player);
             helper.succeed();
         });
@@ -461,7 +462,7 @@ public final class UtilityModuleGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 300, 0.5);
             player.teleportTo(earth, pad.getX() + 0.5, pad.getY() + 11.0, pad.getZ() + 0.5, 0f, 0f);
             Bodies.store(player, Bodies.starter());
-            Vec3 falling = new Vec3(0.0, -FlightStats.of(player).maxSpeed(), 0.0);
+            Vec3 falling = new Vec3(0.0, -Handling.of(player).maxSpeed(), 0.0);
             FlightInput down = FlightInput.of(false, false, false, false, false, true);
             helper.assertTrue(ThrusterFlight.step(player, falling, down).y < falling.y + 0.02, "a body with no module was braked");
 
@@ -534,8 +535,8 @@ public final class UtilityModuleGameTests {
             Bodies.store(player, Bodies.starter());
             Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(Bodies.view(player)), new ItemStack(ModItems.LANDING_MODULE.get())));
             TestPlayers.deepSpace(helper).setBlock(origin.below(2), Blocks.STONE.defaultBlockState(), 3);
-            Vec3 falling = new Vec3(0.0, -FlightStats.of(player).maxSpeed(), 0.0);
-            helper.assertTrue(com.voidreclaimer.flight.Landers.brake(player, falling, FlightStats.of(player).maxSpeed(), ThrusterFlight.weight(player)).equals(falling), "it braked in zero-G");
+            Vec3 falling = new Vec3(0.0, -Handling.of(player).maxSpeed(), 0.0);
+            helper.assertTrue(com.voidreclaimer.flight.Landers.brake(player, falling, Handling.of(player).maxSpeed(), ThrusterFlight.weight(player)).equals(falling), "it braked in zero-G");
             TestPlayers.deepSpace(helper).setBlock(origin.below(2), Blocks.AIR.defaultBlockState(), 3);
             TestPlayers.remove(player);
             helper.succeed();
@@ -562,7 +563,7 @@ public final class UtilityModuleGameTests {
                 double z = player.getZ();
                 for (int tick = 0; tick < 50; tick++) {
                     player.setData(ModAttachments.FLIGHT_INPUT, tick < 25 ? thrust.withBoost(true) : thrust);
-                    z += FlightStats.of(player).maxSpeed();
+                    z += Handling.of(player).maxSpeed();
                     player.setPos(player.getX(), player.getY(), z);
                     player.doTick();
                     helper.assertTrue(Math.abs(player.getZ() - z) < 1e-6, "tick " + tick + ": hauled back from " + z + " to " + player.getZ());

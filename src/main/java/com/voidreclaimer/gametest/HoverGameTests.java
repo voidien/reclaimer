@@ -7,7 +7,8 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.flight.FlightPhysics;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
@@ -52,7 +53,7 @@ public final class HoverGameTests {
     public static void bodiesFlyOnThrustersWithWeightOnRuinedEarth(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, 8.5, 120, 8.5);
         try {
-            helper.assertTrue(FlightStats.of(player).thrust() > 0.0, "the starter body has no thrust");
+            helper.assertTrue(Handling.of(player).thrust() > 0.0, "the starter body has no thrust");
             helper.assertTrue(ThrusterFlight.isActive(player), "a body with thrust does not fly on Earth");
             double expected = player.getAttributeValue(Attributes.GRAVITY) * Config.HOVER_WEIGHT_FACTOR.get();
             helper.assertTrue(expected > 0.0 && Math.abs(ThrusterFlight.weight(player) - expected) < 1.0E-9,
@@ -85,13 +86,13 @@ public final class HoverGameTests {
             tick(player, TICKS);
             float with = 50f - energy(player);
 
-            double share = FlightPhysics.hoverShare(FlightStats.of(player), ThrusterFlight.weight(player), true, true);
+            double share = FlightPhysics.hoverShare(Handling.of(player), ThrusterFlight.weight(player), true, true);
             helper.assertTrue(share > 0.0 && share <= 1.0, "no hover share: " + share);
             double expected = Config.THRUST_ENERGY_COST.get() * share * TICKS / FlightStats.TICKS_PER_SECOND
                     * com.voidreclaimer.body.Bodies.stats(player).energyUse();
             helper.assertTrue(Math.abs((with - without) - expected) < 0.05 * expected + 0.01,
                     "hover cost " + (with - without) + " expected " + expected + " (share " + share + ", with " + with + ", without " + without
-                            + ", weight " + ThrusterFlight.weight(player) + ", stats " + FlightStats.of(player) + ")");
+                            + ", weight " + ThrusterFlight.weight(player) + ", stats " + Handling.of(player) + ")");
             helper.assertTrue(ServerFlightHandler.hoverShare(player) == share, "the server and the physics disagree on the share");
             helper.succeed();
         } finally {
@@ -129,7 +130,7 @@ public final class HoverGameTests {
         try {
             Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
             helper.assertTrue(Bodies.walks(player), "the Mech preset does not walk");
-            helper.assertTrue(FlightStats.of(player).thrust() > 0.0, "the Mech preset has no thrust");
+            helper.assertTrue(Handling.of(player).thrust() > 0.0, "the Mech preset has no thrust");
             helper.assertFalse(ThrusterFlight.isActive(player), "a Mech that has not engaged is on thrusters");
             player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE.withEngaged(true));
             helper.assertTrue(ThrusterFlight.isActive(player), "an engaged Mech is not on thrusters");
@@ -173,10 +174,10 @@ public final class HoverGameTests {
             for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE)) {
                 for (boolean full : new boolean[] {false, true}) {
                     Bodies.store(player, Bodies.preset(chassis, full));
-                    double acceleration = FlightStats.of(player).acceleration();
+                    double acceleration = Handling.of(player).acceleration();
                     helper.assertTrue(acceleration > weight, chassis.location().getPath() + " (full=" + full + ") cannot hover at the default weight: "
                             + acceleration + " <= " + weight);
-                    helper.assertTrue(FlightPhysics.hoverShare(FlightStats.of(player), weight, true, true) < 1.0,
+                    helper.assertTrue(FlightPhysics.hoverShare(Handling.of(player), weight, true, true) < 1.0,
                             chassis.location().getPath() + " spends all its thrust on weight");
                 }
             }

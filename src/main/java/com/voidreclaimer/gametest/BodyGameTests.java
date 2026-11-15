@@ -11,7 +11,8 @@ import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.dust.DustData;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
@@ -84,7 +85,7 @@ public final class BodyGameTests {
             helper.assertTrue(player.getMaxHealth() == 12f, "drone health " + player.getMaxHealth());
             helper.assertTrue(player.getData(ModAttachments.ENERGY).capacity() == 100f, "energy capacity");
             helper.assertTrue(Bodies.stats(player).inventorySlots() == 18, "starter inventory");
-            FlightStats flight = FlightStats.of(player);
+            FlightStats flight = Handling.of(player);
             helper.assertTrue(Math.abs(flight.acceleration() - 0.03) < 1e-6 && Math.abs(flight.maxSpeed() - 0.5) < 1e-6,
                     "starter handling changed: " + flight);
             helper.succeed();
@@ -127,7 +128,7 @@ public final class BodyGameTests {
             helper.assertTrue(Bodies.removeSection(player, "rotor_front_left") == BodyRules.Check.OK, "remove failed");
             helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.ROTOR_ARM.get())), "section not returned");
             helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.THRUSTER_MK1.get())), "its thruster not returned");
-            helper.assertTrue(FlightStats.of(player).acceleration() == 0.0, "still thrusting without the arm");
+            helper.assertTrue(Handling.of(player).acceleration() == 0.0, "still thrusting without the arm");
             helper.assertTrue(Bodies.view(player).missing().size() == 1, "missing count");
             helper.assertTrue(Bodies.removeSection(player, "hull") == BodyRules.Check.REQUIRED, "core section removed");
 

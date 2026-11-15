@@ -9,10 +9,10 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.GForceBodyHarm;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.Wear;
-import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.GForce;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.network.GForceStatePayload;
@@ -161,7 +161,7 @@ public final class GForceGameTests {
                 TestPlayers.endSpawnProtection(player);
                 GForceMeter.tick(player);
                 GForceTrack track = GForceMeter.track(player);
-                double most = GForce.mostReported(FlightStats.of(player), GForceMeter.pull(player).length(), ThrusterFlight.weight(player),
+                double most = GForce.mostReported(Handling.of(player), GForceMeter.pull(player).length(), ThrusterFlight.weight(player),
                         Config.CLOUD_DRAG.get());
                 helper.assertTrue(most > GForce.REPORT_ROOM && most < 500.0, "the bound for a Ship body was " + most + " g");
                 double half = most / 2.0;
