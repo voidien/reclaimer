@@ -30,6 +30,38 @@ final class VesselReadings {
     private VesselReadings() {}
 
     /**
+     * What a listening sensor tells between two checks (CC track, item 10, the owner's answer of 2026-11-14): the vessels {@code now} has
+     * that {@code before} did not, in {@code now}'s order (nearest first), and the ones {@code before} had that {@code now} does not, in
+     * {@code before}'s order. Each map is a vessel's id to its name. A vessel renamed between the two is neither.
+     */
+    record Changes(List<String> entered, List<String> left) {
+        Changes {
+            entered = List.copyOf(entered);
+            left = List.copyOf(left);
+        }
+
+        boolean none() {
+            return entered.isEmpty() && left.isEmpty();
+        }
+    }
+
+    static Changes changes(Map<String, String> before, Map<String, String> now) {
+        List<String> entered = new ArrayList<>();
+        for (String id : now.keySet()) {
+            if (!before.containsKey(id)) {
+                entered.add(id);
+            }
+        }
+        List<String> left = new ArrayList<>();
+        for (String id : before.keySet()) {
+            if (!now.containsKey(id)) {
+                left.add(id);
+            }
+        }
+        return new Changes(entered, left);
+    }
+
+    /**
      * One table a contact within {@code range} of {@code from}, nearest first: {@code id}, {@code name}, {@code x}, {@code y}, {@code z}
      * (blocks from {@code from} to the vessel's position), {@code vx}, {@code vy}, {@code vz} and {@code speed} (blocks a second), {@code
      * distance}, {@code sizeX}, {@code sizeY}, {@code sizeZ} (the vessel's bounding box in the world's axes, in blocks), {@code mass}, {@code

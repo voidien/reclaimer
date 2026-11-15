@@ -749,11 +749,34 @@ Docking Clamps hold (the owner's answer of 2026-11-14, "a docked flag from the c
 | `getEnergy()` | Forge Energy in the buffer |
 | `getEnergyCapacity()` | the size of the buffer, the config `vesselSensorFeBuffer` (4,000) |
 | `getScanCost()` | Forge Energy each `scan()` takes, the config `vesselSensorFePerScan` (200; 0 makes scans free) |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top, and below) |
 
 ```lua
 local radar = peripheral.wrap("top")
 for _, v in ipairs(radar.scan()) do
   print(v.name, string.format("%.0f blocks, %.1f b/s", v.distance, v.speed))
+end
+```
+
+Events, after `listen()` (the owner's answer of 2026-11-14, "a `listen()` event for vessels coming into range"). A listening sensor checks every
+`vesselSensorCheckTicks` ticks (20: once a second) which vessels are in reach, as `scan()` would, and each check takes a scan's energy
+(`getScanCost()`), so a listening sensor uses 10 FE/t; nobody listening, it uses nothing. The vessels in reach when the first computer listens
+are what it starts from, so call `listen()` first and then `scan()` for those. A second computer that listens later hears the changes from then on.
+
+| Event | Values | When |
+|---|---|---|
+| `vr_vessel_entered` | `id`, `name`, `distance` | a vessel came within `getRange()`, or a new one was made there; told at the first check that sees it, nearest first |
+| `vr_vessel_left` | `id`, `name` | a vessel went out of reach, is gone, or docked (it is then part of the station, which `scan()` lists with `docked`) |
+| `vr_vessel_sensor_unpowered` | `cost`, `stored` | a check was not made for want of energy; told once, then again only after a check has gone through. What changed meanwhile is told at the next check that is made |
+
+```lua
+local radar = peripheral.wrap("top")
+radar.listen()
+while true do
+  local event, side, id, name, distance = os.pullEvent()
+  if event == "vr_vessel_entered" then print((name ~= "" and name or id) .. string.format(" came in, %.0f blocks off", distance))
+  elseif event == "vr_vessel_left" then print((name ~= "" and name or id) .. " left")
+  elseif event == "vr_vessel_sensor_unpowered" then printError("The sensor has no power for its checks") end
 end
 ```
 
