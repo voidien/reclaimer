@@ -380,6 +380,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Show a tree's steps in the queue's tooltip,** and the panel's lines as a list with icons instead of words. Not built without a yes.
 - **A debug command `/vr fabricator dump <pos>`** (a reviewer's, 2026-11-14): the saved and unread patterns, orders and jobs of one Fabricator and the size of its update tag in bytes, to check what a block holds and sends without NBT dumps. List it in `docs/debug-commands.md` if built. Not built without a yes.
 - **Split the goggles sync off the block update** (a reviewer's, 2026-11-14): the ticker calls `tellClients()` about once a second while a Fabricator works or charges, and each call sends the whole update tag, so a list kept on the block (the queue, the output, later the patterns) is sent again each second. A lighter packet for the goggles line alone would send less. Not built without a yes.
+- A comparator reading of the battery's charge (0 to 15), so redstone can switch a generator on when it runs low.
+- The battery could keep its charge when broken (a data component on the item), as many mods' batteries do.
+- `debug charge` (or the goggles) could show which way power last moved between a plate and a battery, to see a hull's wiring at a glance.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -500,6 +503,13 @@ A reviewer read the first version (2026-11-14) and the interface's javadoc now s
 - **The count goes to 100,000, planned by what is held.** A count the tree can't make says why ("more than 512 runs"); the panel does not clamp it to what could be made. The other way: clamp to the most the held items allow.
 - **A Shaft or an Andesite Alloy, either one.** The owner named both; the recipe takes one of them, so a Shaft (four from one alloy) serves as well as the alloy itself. The other way: only the alloy, or one of each.
 - **The dust price of a motor is left as it was.** A motor now costs an item more but the same dust, so it is a little dearer overall; the components' placeholder prices are to be set by the owner when the items waiting on prices are. The other way: lower the Metallic by what an alloy is worth.
+- The name "Hull Battery" (id `hull_battery`, package `hull/`), so player text never says "ship".
+- 100,000 FE and 1,000 FE a tick, both config numbers.
+- It drops empty: the charge is lost when it is broken.
+- The price and milestone: Replicator at Diversified, 12 / 6 / 0 / 10 dust, 40 s, dust only.
+- Batteries and plates even out by how full each is, and a plate serves its batteries last.
+- Cables can pull from it as well as push into it.
+- Mag Boots hold to it; Sable mass 1.2.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -7250,6 +7260,36 @@ A defect from the stretch's ideas list, so it went straight to a PR.
 - `gametest/TestEventListeners.java`: seven test listeners (railgun fired, probe fired, log decoded, body apart and together, hint shown, vessel pushed) set the event's cancel from a condition, so for every event they did not mean to refuse they wrote `false`, clearing a cancel the mod's own listener or an addon's had set before them. Each now cancels only when its condition holds, as the rest of the class already did, and the class doc says so.
 - Nothing in the mod cancels these events before the test listener today, so no test changes its result: the fix stops a later listener, or one of a pack's, from being undone in a GameTest run.
 - No new test: the listeners are test code, and the GameTests that use them (the railgun, probe, log, separation, hint and vessel-push refusals) run in `tools/verify.sh` as before.
+
+## Black holes: the Dust Sensor's EDGE distance follows the bend (2026-11-14)
+A fix of the dust bend's known issue (`bh3-dust-bend`), for the HUD's EDGE marker only.
+- New `DustField.edgeAhead(cloud, from, way)`: how far the cloud's edge lies from a point inside it the way a unit vector goes, as the dust is seen. Away from black holes (a field with no bend) it is the field's own `radius − distance`, exactly as before; near one it doubles out from that distance until the point reads outside the cloud's sphere through the bend, then halves the gap to a hundredth of a block, and never looks past 8 times the field's own distance (the bend stretches a cloud along the way in by about 3.3 times at the most).
+- `client/hud/DustSensorLayer`: the EDGE marker's distance is measured the way it points, straight away from the core as it is seen. Near a black hole it was the field's own distance, up to about three times short right by the middle.
+- Tests: `DustBendTest.theEdgeIsMeasuredTheWayOutAsTheDustIsSeen` (the plain field's exact distance and 0 outside; straight out from the hole and straight in, the shown radii of the cloud's field radii; 200 random ways from near the core, just short of the distance in and just past it out). `DustBendTest` 10 of 10.
+- Faults 3 of 3 caught, each by that test: the field's own distance kept near a hole (80 for 104.5), a search to 5 blocks (102.5), the edge read without the bend (113.1).
+- Not seen in a client: the marker's label is the only change, and the made-up debug black hole bends nothing, so a check needs a real black hole with a cloud inside its reach (`debug blackhole find`).
+- Docs: `docs/design/world-and-dust.md` (the bend bullet).
+
+## Known issues
+- The sensor's hum and pulse strengths and `debug cloud`'s distance near a black hole are still the field's own (from `bh3-dust-bend`): they could use `edgeAhead`'s search the way to the cloud as it is seen.
+
+## Hull Battery: a vessel's store of Forge Energy that feeds everything it touches (2026-11-14)
+- The other half of i099 (`n1113h-i099-share`, your answer of 2026-11-14): a battery block. `hull/HullBatteryBlock` and `HullBatteryBlockEntity`, id `hull_battery`, in the vessel blocks tab. It holds 100,000 FE (`shipBlocks.hullBatteryFeCapacity`), takes power from any side and gives it to cables that pull, at most 1,000 FE a call (`shipBlocks.hullBatteryFePerTick`), and each tick hands each touching block that takes power (a Hull Lamp, a thruster, a Relay, a machine) up to that rate. Right-click, the goggles and Jade read it.
+- **Batteries and wired plates even out by how full each is** (`hull/SharedCharge`, `WirePower.byFill`): each hands the other enough that both end equally full, rounded down, so the giver stays at least as full and nothing is ever handed back. A battery on a run of plates is charged from the run while the run is fuller and feeds it once it is emptier. Two batteries side by side even out the same way. This settles the trap the old plate rule had: a plate offered all it held to any neighbour that takes power, so a battery beside it would have been fed, pushed the power back, and traded it back and forth.
+- **A wired plate serves its batteries last**, whatever side they are on: plates and lamps first, then the batteries by fill. Without that, an empty battery north of a plate (a plate looks down, up, north, south, west, east) took nearly all the plate had before the next plate east got any: in the test, the next plate's best is about 100 of the 400 FE with the order and about 4 without it. On a long fed run the difference is smaller (the fifth of 8 plates past a battery held 412 FE with it and 323 without).
+- Another mod's battery is still a plain neighbour to both, so one beside ours trades power back and forth, as the plate's doc already said.
+- CC peripheral `void_reclaimer:hull_battery`: `getEnergy()`, `getEnergyCapacity()`, `getTransferRate()` (`docs/CC_PERIPHERALS.md`).
+- Recipe: Replicator, Blocks, at Diversified with the wired plates, one for 12 / 6 / 0 / 10 dust in 40 s (a placeholder). Sable mass 1.2 (a placeholder). Mag Boots hold to it (`magnetic`), it is display-readable, it drops empty (`dropSelf`).
+- Placeholder texture `block/hull_battery.png` (dark hull plating with three brass cells and a green charge bar), listed in `docs/art/ASSETS.md`. A Ponder scene is listed in `docs/ponder-catalog.md` as worth making.
+- Tests: `WirePowerTest` (4 new: even shares across sizes, downhill only and never handed back, held by rate, stock and room with no overflow at the largest sizes, a battery and plate settle in one round); `HullGameTests.aHullBatteryFeedsWhatItTouchesAndEvensOutWithAnother` (a charged battery lights a lamp on it and one at the end of a run of 4 plates, evens out with an empty battery beside it, and fills no plate past its own share) and `aRunOfWiredPlatesChargesAHullBatteryAndStillLightsTheLampPastIt` (a battery north of the fourth of 8 fed plates charges and the lamp past it still shines); `aHullBatteryAndAPlateSettleAndThenStayStill` (a battery at 90% and one plate even out, and then the plate's charge does not move by more than 2 FE over 40 ticks: nothing is handed back and forth); `aWiredPlateServesTheNextPlateBeforeItsBattery` (a plate with an empty battery north of it still gives the next plate east its share first); `CCPeripheralGameTests.theHullBatteryIsAPeripheral`. Faults: 5 of 5 caught: `byFill` handing uphill (`WirePowerTest`); the battery pushing into plates as into a lamp (the plate's charge swung between 1,765 and 2,000) and the plate pushing into the battery so (1,264 to 1,764), both by the settle test; the battery not evening out (`aHullBatteryFeeds...`); a plate evening with its batteries in side order instead of last (the next plate's best was 6 FE, not about 100).
+- `debug charge` now gives a block up to 256 calls (was 64), so it fills a Hull Battery, which takes 1,000 FE a call, all the way (`debug/DebugCharge.MOST_CALLS`).
+- Not seen in a client.
+
+## Known issues
+- A battery low on charge feeds a run of plates slowly: it fills them only to its own share, so a battery at 5% holds the plates at 5% (100 of 2,000 FE) and each plate hands on that much a step. A lamp or thruster touching the battery itself still gets the full rate.
+- The wired plate sends the client nothing (no update tag), so its Create goggles may read 0 FE on the client while Jade, which reads the server, is right. Not checked in a client; the battery sends its charge once a second when it has changed by 100 FE.
+
+- Wired plates do not step at different ticks as the plate's comment says: the step goes by `pos.asLong()`, whose lowest bits are the height, so every plate on one level of a hull steps on the same tick. Power still moves the same; only the work is not spread. Not changed here, since it would shift the timing of the older plate tests.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

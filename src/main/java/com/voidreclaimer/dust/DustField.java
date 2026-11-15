@@ -174,6 +174,34 @@ public final class DustField {
         return (in + out) * 0.5;
     }
 
+    /**
+     * How far from {@code from}, outside {@code cloud}, its surface lies on the way to where its centre is seen, as the dust is seen: the
+     * field's own surface distance away from black holes. Near one the cloud is moved and stretched, so the surface is found along that
+     * line, to a hundredth of a block: the line ends at the centre as seen, which is inside. 0 when {@code from} is inside.
+     */
+    public double surfaceAhead(DustCloud cloud, Vec3 from) {
+        if (inside(cloud, from)) {
+            return 0.0;
+        }
+        if (bend == DustBend.Source.NONE) {
+            return Math.max(0.0, cloud.surfaceDistance(from));
+        }
+        Vec3 core = shown(cloud.center());
+        double length = core.distanceTo(from);
+        Vec3 way = core.subtract(from).scale(1.0 / length);
+        double out = 0.0;
+        double in = length;
+        while (in - out > 0.01) {
+            double mid = (in + out) * 0.5;
+            if (inside(cloud, from.add(way.scale(mid)))) {
+                in = mid;
+            } else {
+                out = mid;
+            }
+        }
+        return (in + out) * 0.5;
+    }
+
     /** How many times the field's own distance {@link #edgeAhead} looks for a bent edge. */
     static final double EDGE_SEARCH = 8.0;
 

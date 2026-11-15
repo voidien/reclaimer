@@ -160,4 +160,63 @@ class DustBendTest {
         }
         assertEquals(0.0, bent.edgeAhead(cloud, bent.shown(cloud.center().add(90, 0, 0)), east));
     }
+
+    @Test
+    void theWayToACloudIsMeasuredAsTheDustIsSeen() {
+        DustCloud cloud = new DustCloud(CENTRE.add(300, 0, 0), 80, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "metallic"), 1.0, Vec3.ZERO);
+        // Away from black holes: the field's own distance, exactly; 0 inside.
+        DustField plain = new DustField(1234L);
+        assertEquals(20.0, plain.surfaceAhead(cloud, cloud.center().add(100, 0, 0)), 1.0E-12);
+        assertEquals(0.0, plain.surfaceAhead(cloud, cloud.center().add(10, 0, 0)));
+
+        DustField bent = plain.withBend(at -> at.distanceTo(CENTRE) < REACH ? HOLE : null);
+        // Straight out from the hole: the near side is where the field's radius 380 is shown.
+        Vec3 out = CENTRE.add(DustBend.inward(400, REACH), 0, 0);
+        assertEquals(DustBend.inward(400, REACH) - DustBend.inward(380, REACH), bent.surfaceAhead(cloud, out), 0.02);
+        assertTrue(Math.abs(bent.surfaceAhead(cloud, out) - Math.max(0.0, cloud.surfaceDistance(bent.read(out)))) > 1, "measured as seen");
+        // From anywhere outside: just short of the distance is out of the cloud, just past it is in.
+        Vec3 core = bent.shown(cloud.center());
+        RandomSource random = RandomSource.create(12);
+        int tried = 0;
+        for (int i = 0; i < 400 && tried < 200; i++) {
+            Vec3 from = core.add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(60 + random.nextDouble() * 140));
+            if (bent.read(from).distanceTo(cloud.center()) <= cloud.radius()) {
+                continue;
+            }
+            tried++;
+            Vec3 way = core.subtract(from).normalize();
+            double surface = bent.surfaceAhead(cloud, from);
+            assertTrue(surface > 0, "outside, so a way to go");
+            assertTrue(bent.read(from.add(way.scale(surface - 0.02))).distanceTo(cloud.center()) > cloud.radius(), "short of it is out");
+            assertTrue(bent.read(from.add(way.scale(surface + 0.02))).distanceTo(cloud.center()) <= cloud.radius(), "past it is in");
+        }
+        assertTrue(tried > 100, "too few points outside: " + tried);
+        assertEquals(0.0, bent.surfaceAhead(cloud, core));
+    }
+
+    @Test
+    void thePulsesEchoIsTimedByTheWayAsTheDustIsSeen() {
+        DustField plain = new DustField(1234L);
+        DustCloud real = plain.nearest(Vec3.ZERO, 5000, false).orElseThrow();
+        // A large black hole just past a real cloud of the field, so the cloud and the space round it are bent.
+        Vec3 middle = real.center().add(real.radius() + 300, 0, 0);
+        DustBend.Hole hole = new DustBend.Hole(middle, 1300);
+        DustField bent = plain.withBend(at -> at.distanceTo(middle) < 1300 ? hole : null);
+        RandomSource random = RandomSource.create(13);
+        int differ = 0;
+        for (int i = 0; i < 100; i++) {
+            Vec3 origin = middle.add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(500 + random.nextDouble() * 700));
+            Vec3 read = bent.read(origin);
+            DustCloud target = bent.nearest(read, 2048, true).orElse(null);
+            if (target == null) {
+                continue;
+            }
+            int expected = SensorPulse.delayFor(bent.surfaceAhead(target, origin));
+            assertEquals(expected, SensorPulse.computeEcho(bent, origin, 2048, random).delayTicks(), "from " + origin);
+            if (expected != SensorPulse.delayFor(Math.max(0.0, target.surfaceDistance(read)))) {
+                differ++;
+            }
+        }
+        assertTrue(differ > 5, "the bend changed almost no echo: " + differ);
+    }
 }
