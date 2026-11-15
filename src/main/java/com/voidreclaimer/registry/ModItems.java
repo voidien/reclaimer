@@ -32,6 +32,11 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> GRAVIMETER = module("gravimeter", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
     /** Old part: marks ore and wrecks together, and drains energy all the time it is fitted. See {@code MindsEye}. */
     public static final DeferredItem<ModuleItem> MINDS_EYE = module("minds_eye", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.5f));
+    /**
+     * The AI's own computer, as a pocket computer upgrade (CC track, item 9): craft it onto a CC pocket computer and the computer reads the
+     * body that holds it. A plain item, not a module: nothing is mounted on a body. See {@code compat/cc/CortexPocketUpgrade}.
+     */
+    public static final DeferredItem<net.minecraft.world.item.Item> CORTEX = ITEMS.registerSimpleItem("cortex");
     public static final DeferredItem<ModuleItem> REPAIR_ARM = tool("repair_arm", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "repair_arm");
     public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");

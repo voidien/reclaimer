@@ -64,6 +64,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SIGNAL_MAPPER.get());
                 output.accept(ModItems.WRECK_FINDER.get());
                 output.accept(ModItems.ORE_PROSPECTOR.get());
+                output.accept(ModItems.CORTEX.get());
                 output.accept(ModItems.RELIC_SCANNER.get());
                 output.accept(ModItems.RUNAWAY_THRUSTER.get());
                 output.accept(ModItems.ARK_CELL.get());

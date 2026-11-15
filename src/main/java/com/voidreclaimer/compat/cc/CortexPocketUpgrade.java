@@ -1,0 +1,146 @@
+package com.voidreclaimer.compat.cc;
+
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.dust.DustField;
+import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.Ships;
+import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.api.pocket.AbstractPocketUpgrade;
+import dan200.computercraft.api.pocket.IPocketAccess;
+import dan200.computercraft.api.upgrades.UpgradeType;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The cortex (CC track, item 9) as a pocket computer upgrade: a pocket computer that carries the Cortex gets a peripheral on its back whose
+ * functions read the body that holds the computer, the AI's own: its energy, its dust, where it is, the dust cloud around it and what it is
+ * made of. Readings only: nothing here reaches flight input or changes the body (the item's own rule). The upgrade is the Cortex item, listed
+ * in the datapack entry {@code computercraft/pocket_upgrade/cortex.json}; its type is registered with CC's own registry of pocket upgrade
+ * types ({@link CCCompat#registerUpgradeTypes}). The holder is whoever carries the computer, a body only when that is a player: the same
+ * computer on a lectern, dropped, or in a block, reads the error {@code "The cortex is not held by a body"}.
+ */
+public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
+    public static final UpgradeType<CortexPocketUpgrade> TYPE = UpgradeType.simpleWithCustomItem(CortexPocketUpgrade::new);
+
+    CortexPocketUpgrade(ItemStack stack) {
+        super("upgrade.void_reclaimer.cortex.adjective", stack);
+    }
+
+    @Override
+    public UpgradeType<CortexPocketUpgrade> getType() {
+        return TYPE;
+    }
+
+    @Nullable
+    @Override
+    public IPeripheral createPeripheral(IPocketAccess access) {
+        return new Peripheral(access);
+    }
+
+    /** The peripheral a pocket computer with the upgrade has on its back. */
+    public static final class Peripheral implements IPeripheral {
+        private final IPocketAccess access;
+
+        Peripheral(IPocketAccess access) {
+            this.access = access;
+        }
+
+        @Override
+        public String getType() {
+            return "void_reclaimer:cortex";
+        }
+
+        @Override
+        public boolean equals(@Nullable IPeripheral other) {
+            return other instanceof Peripheral peripheral && peripheral.access == access;
+        }
+
+        /** The body that holds the computer, or the error that none does. */
+        private ServerPlayer body() throws LuaException {
+            Entity holder = access.getEntity();
+            if (holder instanceof ServerPlayer player) {
+                return player;
+            }
+            throw new LuaException("The cortex is not held by a body");
+        }
+
+        /** Whether a body holds the computer now: the other functions give the error {@code "The cortex is not held by a body"} when none does. */
+        @LuaFunction(mainThread = true)
+        public final boolean isHeld() {
+            return access.getEntity() instanceof ServerPlayer;
+        }
+
+        /** The body's energy: {@code energy}, {@code capacity}, {@code fraction} (0 to 1) and {@code lowPower}. */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getEnergy() throws LuaException {
+            return CortexReadings.energy(body().getData(ModAttachments.ENERGY));
+        }
+
+        /**
+         * The dust the body holds: {@code kinds} (each kind's id to how much, 0 for one it holds none of), {@code total} and {@code capacity}
+         * (the most one kind can hold).
+         */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getDust() throws LuaException {
+            ServerPlayer player = body();
+            DustData held = player.getData(ModAttachments.DUST);
+            Set<ResourceLocation> kinds = new LinkedHashSet<>();
+            DustKinds.all(player.registryAccess()).forEach(entry -> kinds.add(entry.id()));
+            kinds.addAll(held.amounts().keySet());
+            List<ResourceLocation> order = DustKinds.ordered(player.registryAccess(), kinds);
+            return CortexReadings.dust(held, order, DustData.capacity(player));
+        }
+
+        /**
+         * Where the body is in the world, {@code x}, {@code y}, {@code z}: on a vessel the vessel's place in the world. Nothing (nil) in a
+         * vessel's plot with no vessel loaded there.
+         */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getPosition() throws LuaException {
+            Vec3 at = worldPosition(body());
+            return at == null ? null : CortexReadings.position(at);
+        }
+
+        /**
+         * The dust cloud around the body, as the Sky Sensor tells it: {@code inside}, and when it is, {@code kind} and {@code density}
+         * (0 to 1). Outside deep space, or in a vessel's plot with no vessel, the body is outside every cloud.
+         */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getCloud() throws LuaException {
+            ServerPlayer player = body();
+            Vec3 at = worldPosition(player);
+            DustField field = at == null ? null : DustField.of(player.level());
+            return SkyReadings.cloud(field == null ? DustField.Sample.NONE : field.sample(at));
+        }
+
+        /**
+         * What the body is made of: {@code size}, {@code scale}, {@code mass} and {@code massBudget} with {@code overloaded},
+         * {@code coreTier}, {@code maxHealth}, {@code energyCapacity}, {@code dustCapacity}, {@code slots}, and its flight,
+         * {@code maxSpeed} (blocks a second) and {@code acceleration} (blocks a second, each second).
+         */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getBody() throws LuaException {
+            return CortexReadings.body(Bodies.stats(body()));
+        }
+
+        @Nullable
+        private static Vec3 worldPosition(ServerPlayer player) {
+            ServerLevel level = player.serverLevel();
+            return Ships.inWorld(level, BlockPos.containing(player.position()), player.position());
+        }
+    }
+}
