@@ -439,6 +439,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - The Station Core has two methods named `list`, ours (`StationPeripheral.list`) and CC's inventory one (the known issue of 2026-11-12). Both read the whole chest (`core.chest()`), so a test of which one a script reaches would only pin whichever CC puts last. Say which one should answer, and the other can be renamed or dropped, with a test.
 - None new.
 - None new.
+- None new.
+- None new.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -8316,6 +8318,30 @@ The same line's first part, "No GameTest for the `refused` and `out_of_range` en
 
 ## Known issues
 - Still no GameTest for a second clamp in range. (A command ended a tick before a dock is `cleared-before-dock`'s.)
+
+## `approachDock()` takes the nearer of two clamps in range (2026-11-15, tests only)
+- Closes the last part of the known issue of "CC: `approachDock()`" (2026-11-12): "No GameTest ... nor for a second clamp in range (unit tests cover the gates)". The other parts are `station-turned-dock`'s and `cleared-before-dock`'s.
+- `AeronauticsGameTests.aScriptsApproachDockTakesTheNearerOfTwoClamps` (X 397,000): the `approachDock` rig, its clamp powered, and a second station built six blocks west of the first through the rig's station hook, before the command is given: a core, a block and a clamp facing south as the first's does, powered, so both clamps are free, ready and well inside the docking range. The command takes the nearer clamp (`DockingApproach.nearestClamp`) and keeps it; the test checks the command was kept, the second clamp holds nothing, the first took the vessel within 600 ticks, and the game bus was told one end, `approachDock docked`. It logs both clamps' distances from the bow as the command is given ("Two clamps").
+- **Measured** (cold run): the second station assembled; as the command was given, the first clamp's cell was 4.03 blocks from the bow's middle and the second's 8.73. The first clamp took the vessel after 71 watched ticks, the command kept to the last, the one end `approachDock docked`; the second clamp held nothing.
+- **Seen to fail** (`tools/fault.py`): `nearestClamp` taking the furthest clamp in range failed with "the further clamp took the vessel, not the nearer". (`DockingClampBlockEntity.loaded` keeps no order, so a fault that took any clamp in range would show only some runs; this one shows every run.)
+- Docs: `docs/design/ships-and-stations.md`, the `approachDock` "Done" line, names the test.
+- No game code changed.
+
+## Known issues
+- None new. Checked after `cleared-before-dock` found that a powered clamp looks only every `LOOK_TICKS` (5) of the game's time: no other GameTest gives a dock a window shorter than that look. The station dock test waits 15 ticks (three looks), the real-computer dock tests check only order, and the `approachDock` rig's "docked after N ticks" is a log line, not a check.
+
+## A leaning body's wall check is its turned square's, not the axis's (2026-11-15, tests only)
+- Closes the rest of the known issue of "Held bodies 3.2d" (the box along the exact up): "the wall check does not show a case where the turned square and the axis square give different answers". Its other half, `liftClear` off the axis, was closed by `lift-off-axis` earlier on 2026-11-15.
+- `HeldRuleGameTests.aPigDroppedBesideABallRestsOnItsSide` (the pig leaning about 0.24 rad off east on the ball's side) now also checks `Holds.inWall` where the two squares differ (`turnedWallTells`). For the one check its feet are put along its box's up (`Holds.boxUp`) until its eyes stand a little short of the next block east, so a square across east, 0.5E-6 thick, stays in its own block, while the square turned to its up reaches half its reach into the next. A block of iron where the turned square's furthest corner is must be a wall its eyes are in, and with none they are in none. The feet go back and the iron goes before anything ticks; the check is a read of the wall test, so it moves nothing.
+- **Measured** (cold run): the pig's box's up (0.971, 0.094, 0.218); lifted 0.0497 along it, its eyes stood 0.0596 short of the next block east, the turned square reaching 0.1192 east of them, so its furthest corner was 0.0596 into that block. With no iron its eyes were in no wall; with iron there, in one.
+- **Seen to fail** (`tools/fault.py`), two faults, each caught with "a leaning pig's wall check is not its turned square's: ... with no iron in a wall false, with iron false; its eyes were not in the iron its turned square reaches (false)":
+  - `Holds.inWall` turning its square to the face's axis (`hold.upVector()`) in place of the box's up, the eyes where they were;
+  - the off-axis branch skipped, so the axis's square at the axis's eyes answers. The test's older check, a block put on the eyes, still passed under it: the two squares agree there.
+- No game code changed.
+- `.claude/skills/gametest/SKILL.md`: a trap from `cleared-before-dock`, a block that works only every few ticks of the game's time (a powered Docking Clamp) acts on a different watched tick from run to run.
+
+## Known issues
+- None new. The draw, the crosshair and the look going by the axis (the same section's part 2, client) are untouched.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
