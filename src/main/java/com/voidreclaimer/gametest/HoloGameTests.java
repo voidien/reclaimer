@@ -741,7 +741,8 @@ public final class HoloGameTests {
         BlockPos pos = new BlockPos(118_800, 80, 3_000);
         NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
-            // The two decks stand 64 blocks either side, past the chunks the area forces: a vessel in an unloaded chunk is not seen.
+            // The two decks stand 64 blocks either side, past the chunks the area forces: a vessel in an unloaded chunk is not seen. The target
+            // stands 30 blocks higher, more than the 18 blocks a pixel of this map spans, so its mark is the brighter shade.
             for (int dx : new int[] {-64, 64}) {
                 level.setChunkForced((pos.getX() + dx) >> 4, pos.getZ() >> 4, true);
             }
@@ -756,7 +757,7 @@ public final class HoloGameTests {
 
             BlockPos sensorPos = pos.south(2);
             level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
-            HeldDecks.Deck target = HeldDecks.build(level, pos.east(64), 1, new org.joml.Quaterniond(), (l, top) -> {});
+            HeldDecks.Deck target = HeldDecks.build(level, pos.east(64).above(30), 1, new org.joml.Quaterniond(), (l, top) -> {});
             HeldDecks.Deck own = HeldDecks.build(level, pos.west(64), 1, new org.joml.Quaterniond().rotateY(Math.PI / 2), (l, top) -> {
                 l.setBlock(top, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
                 l.setBlock(top.north(), ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
@@ -776,8 +777,9 @@ public final class HoloGameTests {
                 energy.receiveEnergy(Integer.MAX_VALUE, false);
                 int full = sensor.storedEnergy();
                 projector.refreshMap();
-                helper.assertTrue(pixel(projector, at.x() - middle.x, at.z() - middle.z) == HoloProjectorBlockEntity.CONTACT_COLOURS.contact(),
-                        "the deck 64 blocks east is not marked: " + pixel(projector, at.x() - middle.x, at.z() - middle.z) + " at radius " + projector.mapRadius());
+                helper.assertTrue(pixel(projector, at.x() - middle.x, at.z() - middle.z) == HoloProjectorBlockEntity.CONTACT_COLOURS.contact().above(),
+                        "the deck 64 blocks east and 30 up is not marked as above: " + pixel(projector, at.x() - middle.x, at.z() - middle.z) + " at radius "
+                                + projector.mapRadius());
                 helper.assertTrue(pixel(projector, 0.0, 0.0) == HoloProjectorBlockEntity.CONTACT_COLOURS.here(), "the projector is not marked");
                 helper.assertTrue(pixel(projector, 0.0, -200.0) == HoloProjectorBlockEntity.CONTACT_COLOURS.reach(), "no reach 200 blocks north");
                 helper.assertTrue(projector.mapRadius() >= com.voidreclaimer.Config.VESSEL_SENSOR_RANGE.get(), "the map does not show all the reach: " + projector.mapRadius());
@@ -807,9 +809,9 @@ public final class HoloGameTests {
                 Vec3 seen = own.ship().logicalPose().transformPositionInverse(new Vec3(at.x(), at.y(), at.z())).subtract(plotMiddle);
                 Vec3 worldWay = new Vec3(at.x(), at.y(), at.z()).subtract(own.ship().logicalPose().transformPosition(plotMiddle));
                 helper.assertTrue(Math.abs(seen.z) > 100.0 && Math.abs(seen.x) < 20.0, "the deck did not turn the way the test expects: the target is at " + seen + " in its axes");
-                helper.assertTrue(pixel(aboard, seen.x, seen.z) == HoloProjectorBlockEntity.CONTACT_COLOURS.contact(),
-                        "aboard, the other deck is not marked in the deck's axes at " + seen.x + ", " + seen.z + ": " + pixel(aboard, seen.x, seen.z));
-                helper.assertTrue(pixel(aboard, worldWay.x, worldWay.z) != HoloProjectorBlockEntity.CONTACT_COLOURS.contact(),
+                helper.assertTrue(pixel(aboard, seen.x, seen.z) == HoloProjectorBlockEntity.CONTACT_COLOURS.contact().above(),
+                        "aboard, the other deck is not marked above in the deck's axes at " + seen.x + ", " + seen.z + ": " + pixel(aboard, seen.x, seen.z));
+                helper.assertTrue(pixel(aboard, worldWay.x, worldWay.z) != HoloProjectorBlockEntity.CONTACT_COLOURS.contact().above(),
                         "aboard, the other deck is marked in the world's axes at " + worldWay.x + ", " + worldWay.z);
 
                 target.remove(level);

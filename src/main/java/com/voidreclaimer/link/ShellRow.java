@@ -17,6 +17,8 @@ import net.minecraft.network.codec.StreamCodec;
  * @param strength  the signal there, 0 to 1
  */
 public record ShellRow(UUID shell, int number, String dimension, double distance, String status, float strength) {
+    /** How many rows the Uplink Seat's picker shows on a page; past it, a More button pages on. */
+    public static final int ON_A_PAGE = 8;
     public static final String READY = "ready";
     public static final String OUT_OF_RANGE = "out_of_range";
     public static final String WRECK = "wreck";
