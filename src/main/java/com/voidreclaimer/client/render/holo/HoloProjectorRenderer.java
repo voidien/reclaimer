@@ -249,8 +249,9 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         VertexConsumer glow = buffers.getBuffer(RenderType.entityTranslucentEmissive(HoloStyle.GLOW, false));
         BlockPos center = projector.getBlockPos();
         int radius = projector.mapRadius();
-        // A ship's map is its own deck plan, in plot coordinates: what flies about in the world has no place on it.
-        if (Ships.shipAt(projector.getLevel(), center) == null) {
+        // A ship's map is its own deck plan, in plot coordinates: what flies about in the world has no place on it. A contact map shows only
+        // what its sensor sees, so the client adds nothing of its own there either.
+        if (Ships.shipAt(projector.getLevel(), center) == null && picture.display().takesClientDots()) {
             for (Entity entity : projector.getLevel().getEntities((Entity) null, new AABB(center).inflate(radius), HoloProjectorRenderer::onMap)) {
                 int dot = entity instanceof Player ? HoloStyle.argb(0xFFFFFF, flicker) : HoloStyle.argb(HoloStyle.CYAN, flicker);
                 dot(glow, pose, matrix, entity.getX() - center.getX(), entity.getZ() - center.getZ(), radius, dot);

@@ -209,6 +209,14 @@ public record HoloDisplay(List<Line> lines, int color, ResourceLocation mode, Re
         return mode.equals(Mode.MAP) && CONTACTS.equals(subject);
     }
 
+    /**
+     * Whether the client marks what moves about (bodies, helper drones, every ship it knows) on top of this map, as on the block and relay
+     * maps. A contact map takes none: it shows only the vessels its sensor reaches and can pay to see, and the client knows of more.
+     */
+    public boolean takesClientDots() {
+        return mode.equals(Mode.MAP) && !showsContacts();
+    }
+
     /** Showing one of {@link HoloGlobes#NAMES} from now on. */
     public HoloDisplay withGlobe(String globe) {
         return new HoloDisplay(List.of(), color, Mode.GLOBE, source, scale, height, billboard, globe, progress);
