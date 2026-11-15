@@ -2810,6 +2810,66 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * CC item 2, PR G: toward a speed that is not zero the thrusters do the work, and burn for it. The rig's ship, its script's
+     * dampener off, is sent to a spot six blocks north with {@code holdPosition(x, y, z)}: it gets there, and its thrusters' charge
+     * pays for the way, at least {@link #HOLD_CHARGE_USED} FE of it. The last of a drift is taken off for nothing only on an axis
+     * where the command wants no speed ({@code Autopilot.atRest}); taken off for nothing on every axis, the wanted speed would carry
+     * the ship along with its thrusters shut (the reviewer's blocking finding of PR G).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsHoldPositionBurnsChargeOnTheWay(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[3];
+        int[] charge = {-1, -1};
+        autopilotShip(helper, new BlockPos(383_000, 200, 3_000), (ship, helm) -> { }, (helm, computer) -> {
+            at[0] = helm.worldSpot();
+            at[1] = at[0].add(0, 0, -6);
+            charge[0] = thrusterCharge((ServerLevel) helm.getLevel(), helm);
+            try {
+                peripheral.setDampener(helm, computer, false);
+                return peripheral.holdPosition(helm, computer, java.util.Optional.of(at[1].x), java.util.Optional.of(at[1].y), java.util.Optional.of(at[1].z));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("holdPosition(x, y, z) was refused: " + e.getMessage());
+                return false;
+            }
+        }, (helm, ship) -> {
+            at[2] = helm.worldSpot();
+            charge[1] = thrusterCharge((ServerLevel) helm.getLevel(), helm);
+        }, helm -> {
+            if (at[1] == null || at[2] == null || charge[0] < 0 || charge[1] < 0) {
+                helper.fail("the Helm was never read");
+            } else if (at[2].distanceTo(at[1]) > 0.5) {
+                helper.fail("sent to " + at[1] + " from " + at[0] + ", 150 ticks on the Helm is " + at[2].distanceTo(at[1]) + " blocks off");
+            } else if (charge[0] - charge[1] < HOLD_CHARGE_USED) {
+                helper.fail("six blocks there and stopped, the thrusters used " + (charge[0] - charge[1]) + " FE of " + charge[0] + ", not " + HOLD_CHARGE_USED);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * What {@link #aScriptsHoldPositionBurnsChargeOnTheWay}'s ship must spend, in FE: it spent 3,617 of its 32,000 (2026-11-15), and
+     * 1,807 with the last of its drift taken off for nothing on every axis, getting there all the same.
+     */
+    private static final int HOLD_CHARGE_USED = 2_700;
+
+    /** The charge in every electric thruster of {@code helm}'s ship, in FE; -1 for a Helm on no ship. */
+    private static int thrusterCharge(ServerLevel level, com.voidreclaimer.ship.HelmBlockEntity helm) {
+        var ship = com.voidreclaimer.ship.Ships.shipAt(level, helm.getBlockPos());
+        if (ship == null) {
+            return -1;
+        }
+        int sum = 0;
+        for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(level, ship)) {
+            if (level.getBlockEntity(block) instanceof com.voidreclaimer.ship.ElectricThrusterBlockEntity thruster) {
+                sum += thruster.storedEnergy();
+            }
+        }
+        return sum;
+    }
+
+    /**
      * CC item 2, PR G: {@code holdPosition()} keeps a ship where it is. The rig's ship is told to hold and is then shoved north and
      * east, hard enough to carry it blocks away under a plain dampener: 150 ticks on its Helm is back within half a block of the spot
      * and the ship is still. The command reads back with its spot, and the Helm's own position is what it was given.
