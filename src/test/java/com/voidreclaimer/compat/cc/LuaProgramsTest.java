@@ -1605,6 +1605,7 @@ class LuaProgramsTest {
                     __name = m.name,
                     getSpeed = function()
                       if m.broken then error("The peripheral has been detached", 0) end
+                      if m.ctrlT then error("Terminated", 0) end
                       return m.speed
                     end,
                     getDensity = function() return m.density end,
@@ -1723,6 +1724,7 @@ class LuaProgramsTest {
               return { __name = name, list = function()
                 local store = __stores[name]
                 if store.dark then error("The peripheral went away", 0) end
+                if store.ctrlT then error("Terminated", 0) end
                 local held = {}
                 for slot, stack in pairs(store.items) do held[slot] = { name = stack.name, count = stack.count } end
                 return held
@@ -1857,5 +1859,276 @@ class LuaProgramsTest {
         assertTrue(ctrlT(result), result.error());
         assertEquals(List.of("The Ledger: 2 stores, 72 items of 1 kind. Looking every 10 seconds. Hold Ctrl+T to stop.", "sleep 10", "sleep 10", "sleep 10"), result.out(),
                 "emeralds moved between chests and between slots are still the same 72 emeralds, and the book stays empty");
+    }
+
+    private static final String BRIDGE_FILE = FOUND + "ship/5/bridge.lua";
+    private static final String VR_MODULE_FILE = "src/main/resources/data/computercraft/lua/rom/modules/main/vr.lua";
+
+    /** {@code require "vr"} as a computer does it, from the ROM's own file: the program gets the module the mod ships, not a copy. */
+    private static String requireVr() throws IOException {
+        return "__vr = [==[" + Files.readString(ROOT.resolve(VR_MODULE_FILE)) + "]==]\n"
+                + "function require(name) assert(name == \"vr\", name); return (loadstring or load)(__vr, \"vr\")() end\n";
+    }
+
+    /**
+     * A Helm and a Holo Projector for the bridge board. The Helm is a vessel called Wanderer with a pilot, four thrusters, a black hole, an orbit and a
+     * dock found by tests that set them ({@code __holes}, {@code __orbit}, {@code __approach}, {@code __autopilot}), and every table its functions
+     * give is a global a test changes between looks. The projector notes each board written in the output. {@code sleep} notes itself, then runs
+     * the next scripted step, and with none left is Ctrl+T.
+     */
+    private static final String BRIDGE = """
+            __steps = {}
+            __vessel = "Wanderer"
+            __docked, __dockedTo, __pilot, __input, __lost, __parked = false, nil, "Ada", nil, false, false
+            __thrusters = 4
+            __supplies = { fuel = 60, fuelCapacity = 100, energy = 9000, energyCapacity = 12000 }
+            __velocity = { surge = 8, sway = 0, heave = 0, speed = 12.34 }
+            __attitude = { pitch = 0, roll = 0, heading = 270 }
+            __autopilot, __holes, __orbit, __approach = nil, {}, nil, nil
+            __helm = {
+              isOnShip = function() return __onShip ~= false end,
+              isDocked = function() return __docked end,
+              getDockedTo = function() return __dockedTo end,
+              getPilot = function() return __pilot end,
+              getInput = function() return __input end,
+              isHoldingAfterScriptLoss = function() return __lost end,
+              isParked = function() return __parked end,
+              getVesselName = function() return __vessel end,
+              getVelocity = function() return __velocity end,
+              getAttitude = function() return __attitude end,
+              getThrusterCount = function() return __thrusters end,
+              getSupplies = function() return __supplies end,
+              getAutopilot = function() return __autopilot end,
+              getBlackHoles = function() return __holes end,
+              getOrbit = function() return __orbit end,
+              getApproach = function() return __approach end,
+            }
+            __size = { 8, 48 }
+            __board = {
+              getSize = function() return __size[1], __size[2] end,
+              setLines = function(lines) __out[#__out + 1] = "board: " .. table.concat(lines, " | ") end,
+            }
+            __devices["void_reclaimer:helm"] = __helm
+            __devices["void_reclaimer:holo_projector"] = __board
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              step()
+            end
+            """;
+
+    private static final String BRIDGE_FIRST = "Writing the board every 2 seconds. Hold Ctrl+T to stop.";
+    private static final String BRIDGE_BOARD = "board: THE BRIDGE: Wanderer | Flown by Ada | Speed 12.3 blocks/s, heading 270 (west) | 4 thrusters: fuel 60%, energy 75%";
+
+    private static LuaRun.Result bridge(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + requireVr() + BRIDGE + setup, "bridge.lua", Files.readString(ROOT.resolve(BRIDGE_FILE)), args);
+    }
+
+    private static List<String> board(LuaRun.Result result) {
+        return result.out().stream().filter(line -> line.startsWith("board: ")).toList();
+    }
+
+    @Test
+    void bridgeWritesTheBoardAndWritesAgainOnlyWhenALineChanges() throws IOException {
+        LuaRun.Result result = bridge("""
+                __steps = {
+                  function() end,
+                  function() __velocity.speed = 20.06; __attitude.heading = 358 end,
+                  function() __supplies.fuel = 59.6 end,
+                }
+                """);
+        assertTrue(ctrlT(result), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+        assertEquals(List.of(
+                BRIDGE_FIRST,
+                BRIDGE_BOARD,
+                "sleep 2",
+                "sleep 2",
+                "board: THE BRIDGE: Wanderer | Flown by Ada | Speed 20.1 blocks/s, heading 358 (north) | 4 thrusters: fuel 60%, energy 75%",
+                "sleep 2",
+                "sleep 2"), result.out(), "a look that changes nothing a line says writes nothing: fuel 59.6 is still 60%");
+    }
+
+    @Test
+    void bridgeNamesTheCompassWayAndTheVesselItIsFlyingAndDropsTheNameWithNone() throws IOException {
+        assertEquals("board: THE BRIDGE | Flown by Ada | Speed 12.3 blocks/s, heading 270 (west) | 4 thrusters: fuel 60%, energy 75%",
+                board(bridge("__vessel = nil")).get(0));
+        String[] ways = { "0", "north", "44", "northeast", "90", "east", "135", "southeast", "180", "south", "225", "southwest", "270", "west", "315", "northwest", "359", "north", "-90", "west" };
+        for (int i = 0; i < ways.length; i += 2) {
+            String written = board(bridge("__attitude.heading = " + ways[i])).get(0);
+            assertTrue(written.contains("(" + ways[i + 1] + ")"), "a nose at " + ways[i] + " degrees is " + ways[i + 1] + ": " + written);
+        }
+    }
+
+    @Test
+    void bridgeSaysWhoHasTheHelmInTheOrderThatDecidesIt() throws IOException {
+        assertEquals("Flown by Ada", board(bridge("")).get(0).split(" \\| ")[1]);
+        assertEquals("Docked to Haven", board(bridge("__docked = true; __dockedTo = 'Haven'")).get(0).split(" \\| ")[1], "a clamp outranks a pilot");
+        assertEquals("Docked", board(bridge("__docked = true")).get(0).split(" \\| ")[1], "a station with no name is still a station");
+        assertEquals("Flown by a computer", board(bridge("__pilot = nil; __input = { surge = 1 }")).get(0).split(" \\| ")[1]);
+        assertEquals("Flown by Ada", board(bridge("__input = { surge = 1 }")).get(0).split(" \\| ")[1], "a pilot outranks a script, as the Helm has it");
+        assertEquals("Holding still: its computer was lost", board(bridge("__pilot = nil; __lost = true; __parked = true")).get(0).split(" \\| ")[1]);
+        assertEquals("Parked, nobody at the Helm", board(bridge("__pilot = nil; __parked = true")).get(0).split(" \\| ")[1]);
+        assertEquals("Nobody at the Helm", board(bridge("__pilot = nil")).get(0).split(" \\| ")[1]);
+    }
+
+    @Test
+    void bridgeSaysTheThrustersAndLeavesOutASupplyThatTheyDoNotHold() throws IOException {
+        assertEquals("No thrusters", board(bridge("__thrusters = 0")).get(0).split(" \\| ")[3]);
+        assertEquals("1 thruster: fuel 60%", board(bridge("__thrusters = 1; __supplies.energyCapacity = 0")).get(0).split(" \\| ")[3]);
+        assertEquals("4 thrusters: energy 75%", board(bridge("__supplies.fuelCapacity = 0")).get(0).split(" \\| ")[3]);
+        assertEquals("4 thrusters", board(bridge("__supplies.fuelCapacity = 0; __supplies.energyCapacity = 0")).get(0).split(" \\| ")[3]);
+    }
+
+    @Test
+    void bridgeTellsTheAutopilotTheBlackHoleTheOrbitAndTheDockWhenThereIsOneAndLeavesThemOffWhenThereIsNot() throws IOException {
+        assertEquals(4, board(bridge("")).get(0).split(" \\| ").length, "a bare ship has the four lines and no more");
+        assertEquals("board: THE BRIDGE: Wanderer | Flown by Ada | Speed 12.3 blocks/s, heading 270 (west) | 4 thrusters: fuel 60%, energy 75% | "
+                + "Autopilot: hold position at 1,200, 64, -30 | Black hole: small, 540 blocks off, reach 900 | "
+                + "Orbit: lap 4 minutes, closest 30, edge 12 | Dock: Haven, 40 blocks out, ready", board(bridge("""
+                __autopilot = { command = "holdPosition", x = 1200.4, y = 64, z = -30 }
+                __holes = { { kind = "void_reclaimer:small", x = 0, y = 0, z = 0, edge = 12, reach = 900, distance = 540.4 }, { kind = "void_reclaimer:large", edge = 90, reach = 4000, distance = 9000 } }
+                __orbit = { kind = "void_reclaimer:small", edge = 12, reach = 900, bound = true, period = 270, periapsis = 30, radialSpeed = 0 }
+                __approach = { station = "Haven", distance = 39.6, ready = true, powered = true, faceClear = true }
+                """)).get(0), "the nearest black hole is the first of the list");
+    }
+
+    @Test
+    void bridgeReadsTheAutopilotsCommandInWordsAndItsNumbersAsAWayOrASpot() throws IOException {
+        assertEquals("Autopilot: face direction along 0.6, 0.0, -0.8", board(bridge("__autopilot = { command = 'faceDirection', x = 0.6, y = 0, z = -0.8 }")).get(0).split(" \\| ")[4]);
+        assertEquals("Autopilot: face velocity", board(bridge("__autopilot = { command = 'faceVelocity' }")).get(0).split(" \\| ")[4]);
+        assertEquals("Autopilot: match velocity", board(bridge("__autopilot = { command = 'matchVelocity' }")).get(0).split(" \\| ")[4]);
+        assertEquals("Autopilot: approach dock", board(bridge("__autopilot = { command = 'approachDock' }")).get(0).split(" \\| ")[4]);
+    }
+
+    @Test
+    void bridgeSaysAnOrbitThatIsNotBoundAndOneThatCrossesTheEdge() throws IOException {
+        String setup = "__orbit = { kind = 'void_reclaimer:small', edge = 12, reach = 900, bound = %s, period = 45, periapsis = %s, radialSpeed = %s }";
+        assertEquals("Orbit: lap 45 seconds, closest 30, edge 12", board(bridge(setup.formatted("true", "30", "0"))).get(0).split(" \\| ")[4]);
+        assertEquals("Orbit: lap 45 seconds, closest 5, INSIDE edge 12", board(bridge(setup.formatted("true", "5", "0"))).get(0).split(" \\| ")[4]);
+        assertEquals("Orbit: falling in, closest 5, INSIDE edge 12", board(bridge(setup.formatted("false", "5", "-2"))).get(0).split(" \\| ")[4]);
+        assertEquals("Orbit: leaving, closest 30, edge 12", board(bridge(setup.formatted("false", "30", "3"))).get(0).split(" \\| ")[4]);
+    }
+
+    @Test
+    void bridgeSaysWhyTheDockIsNotReady() throws IOException {
+        String setup = "__approach = { distance = 8, ready = %s, powered = %s, faceClear = %s }";
+        assertEquals("Dock: a clamp, 8 blocks out, ready", board(bridge(setup.formatted("true", "true", "true"))).get(0).split(" \\| ")[4], "a clamp with no name is a clamp");
+        assertEquals("Dock: a clamp, 8 blocks out, no signal", board(bridge(setup.formatted("false", "false", "true"))).get(0).split(" \\| ")[4]);
+        assertEquals("Dock: a clamp, 8 blocks out, face blocked", board(bridge(setup.formatted("false", "true", "false"))).get(0).split(" \\| ")[4]);
+        assertEquals("Dock: a clamp, 8 blocks out, not lined up", board(bridge(setup.formatted("false", "true", "true"))).get(0).split(" \\| ")[4]);
+        assertEquals("Dock: a clamp, 1 block out, ready", board(bridge("__approach = { distance = 0.6, ready = true, powered = true, faceClear = true }")).get(0).split(" \\| ")[4]);
+    }
+
+    @Test
+    void bridgeSaysABlackHoleWithNoDistanceWhenTheShipIsGone() throws IOException {
+        assertEquals("Black hole: small, reach 900", board(bridge("__holes = { { kind = 'void_reclaimer:small', edge = 12, reach = 900 } }")).get(0).split(" \\| ")[4]);
+    }
+
+    @Test
+    void bridgeKeepsEachLineToTheBoardsWidthAndDropsTheLinesItHasNoRowFor() throws IOException {
+        LuaRun.Result result = bridge("""
+                __vessel = "A very long vessel name indeed"
+                __size = { 3, 20 }
+                """);
+        assertEquals(List.of("board: THE BRIDGE: A very l | Flown by Ada | Speed 12.3 blocks/s,"), board(result), "a line is cut to the width and the lines past the rows are left off");
+    }
+
+    @Test
+    void bridgeWritesEveryTwoSecondsOrTheNumberOfSecondsItIsGiven() throws IOException {
+        assertEquals(List.of(BRIDGE_FIRST, BRIDGE_BOARD, "sleep 2"), bridge("").out());
+        assertEquals("sleep 10", bridge("", "10").out().get(2));
+        assertEquals("sleep 1", bridge("", "0").out().get(2), "a nonsense interval is held to a second");
+        assertEquals("Writing the board every 1 second. Hold Ctrl+T to stop.", bridge("", "0").out().get(0));
+        assertEquals("Writing the board every 2 seconds. Hold Ctrl+T to stop.", bridge("", "slowly").out().get(0), "a word that is not a number is the default");
+    }
+
+    @Test
+    void bridgeSaysSoWhenThereIsNoHelmNoShipOrNoHoloProjector() throws IOException {
+        LuaRun.Result noHelm = bridge("__devices['void_reclaimer:helm'] = nil");
+        assertNull(noHelm.error());
+        assertEquals(List.of("ERR: bridge: no Helm found. Put this computer beside one, or on its wired network."), noHelm.out());
+        LuaRun.Result noShip = bridge("__onShip = false");
+        assertNull(noShip.error());
+        assertEquals(List.of("ERR: bridge: this Helm is not built into a ship, so there is no bridge to read."), noShip.out());
+        LuaRun.Result noBoard = bridge("__devices['void_reclaimer:holo_projector'] = nil");
+        assertNull(noBoard.error());
+        assertEquals(List.of("ERR: bridge: no Holo Projector on this network"), noBoard.out());
+    }
+
+    @Test
+    void bridgeStopsAndSaysSoWhenTheHelmGoesAwayYetCtrlTStillEndsItWhereverItLands() throws IOException {
+        LuaRun.Result gone = bridge("""
+                __steps = { function() __helm.getVelocity = function() error("peripheral is not attached", 0) end end }
+                """);
+        assertNull(gone.error(), "it ends itself: " + gone.error());
+        assertEquals(List.of(BRIDGE_FIRST, BRIDGE_BOARD, "sleep 2", "board: THE BRIDGE | The Helm is gone.", "ERR: bridge: the Helm went away (peripheral is not attached)"), gone.out());
+        LuaRun.Result terminated = bridge("""
+                __steps = { function() __helm.getVelocity = function() error("Terminated", 0) end end }
+                """);
+        assertTrue(ctrlT(terminated), "a Ctrl+T that lands inside a Helm call still ends the program: " + terminated.error());
+        assertEquals(List.of(BRIDGE_FIRST, BRIDGE_BOARD, "sleep 2"), terminated.out());
+    }
+
+    private static LuaRun.Result vrProbe(String code) throws IOException {
+        return LuaRun.run(PERIPHERALS + requireVr(), "probe.lua", "local vr = require \"vr\"\n" + code);
+    }
+
+    @Test
+    void theVrLibraryCountsGroupsAndTimesTheWayTheFoundScriptsDo() throws IOException {
+        LuaRun.Result result = vrProbe("""
+                print(vr.plural(1, "store"), vr.plural(0, "store"), vr.plural(2, "store"))
+                print(vr.group(0), vr.group(999), vr.group(1000), vr.group(1234567.4), vr.group(-1234.6))
+                print(vr.howLong(0), vr.howLong(1), vr.howLong(59.9), vr.howLong(60), vr.howLong(150))
+                print(vr.percent(1, 4), vr.percent(1, 3), vr.percent(2, 3), vr.percent(0, 5), vr.percent(5, 5))
+                print(vr.percent(3, 0), vr.percent(3, -1), vr.percent(3, nil))
+                """);
+        assertNull(result.error(), result.error());
+        assertEquals(List.of(
+                "1 store\t0 stores\t2 stores",
+                "0\t999\t1,000\t1,234,567\t-1,235",
+                "0 seconds\t1 second\t59 seconds\t1 minute\t2 minutes",
+                "25%\t33%\t67%\t0%\t100%",
+                "nil\tnil\tnil"), result.out());
+    }
+
+    @Test
+    void requireVrGivesEachProgramTheSameLibraryTheRomHolds() throws IOException {
+        LuaRun.Result result = vrProbe("""
+                local names = {}
+                for name in pairs(vr) do names[#names + 1] = name end
+                table.sort(names)
+                print(table.concat(names, " "))
+                """);
+        assertEquals(List.of("group howLong percent plural"), result.out(), "the library gives these four, and a program that wants another copies its own");
+    }
+
+    /**
+     * Ctrl+T reaches a call that waits for the main thread as an error, and a {@code pcall} around the call takes it for the machine having gone
+     * away (2026-11-15): the machine is left out and the program carries on to its next look, so the player holds Ctrl+T a second time. It ends the program.
+     */
+    @Test
+    void furnacesEndsOnCtrlTThatLandsInsideAReadWhereAMachineThatWentIsOnlyLeftOut() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = { function() __machines[2].ctrlT = true end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                "The Furnaces: 4 machines, 3 turning. Writing the board every 5 seconds. Hold Ctrl+T to stop.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5"), result.out(), "the look that Ctrl+T lands in ends the program: no board without the machine, and no second sleep");
+    }
+
+    @Test
+    void ledgerEndsOnCtrlTThatLandsInsideALookWhereAStoreThatWentIsOnlyLeftOut() throws IOException {
+        LuaRun.Result result = ledger("""
+                __store("left", { [1] = __stack("minecraft:emerald", 64) })
+                __store("right", { [1] = __stack("minecraft:stick", 10) })
+                __steps = { function() __stores.right.ctrlT = true end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                "The Ledger: 2 stores, 74 items of 2 kinds. Looking every 10 seconds. Hold Ctrl+T to stop.",
+                "sleep 10"), result.out(), "the look that Ctrl+T lands in ends the program: no 'stores changed' line, and no second sleep");
     }
 }

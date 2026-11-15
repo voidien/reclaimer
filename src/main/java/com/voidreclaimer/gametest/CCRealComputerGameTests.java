@@ -173,8 +173,11 @@ public final class CCRealComputerGameTests {
         return startComputerWith(helper, level, computerAt, id, startup(command, seconds), foundScripts);
     }
 
-    /** The same with the whole {@code startup.lua} given: {@link #startupUntil} for a program a test stops by what it has done. */
-    private static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
+    /**
+     * The same with the whole {@code startup.lua} given: {@link #startupUntil} for a program a test stops by what it has done. A test of
+     * another class puts a real computer aboard its own rig with it ({@code AeronauticsGameTests.aRealComputerDockedHearsOfTheDockAfterItsRestart}).
+     */
+    static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
@@ -690,6 +693,79 @@ public final class CCRealComputerGameTests {
                         }
                     })
                     .thenSucceed();
+        });
+    }
+
+    private static final int BRIDGE_COMPUTER = 5_226_010;
+
+    /**
+     * The found script {@code bridge} (the ship kind's fifth log, "The Lots"), run as shipped by a real computer beside a real Helm aboard a
+     * real vessel and a real Holo Projector, a vessel at rest half a reach out from a found black hole (the orbit keeper's test). The program
+     * loads the {@code vr} library the way it does in the game, with {@code require "vr"}, which CC finds in its ROM, where the mod's data pack
+     * mounts the file: this is the first proof that the module is found by a real computer. What the real Helm reads, the real computer's Lua gets
+     * through CC's own conversion, and the board is read from the real projector: the heading, the state with nobody at the Helm, a vessel with
+     * no thruster, the black hole and the orbit with its closest pass inside the edge. It looks every second, and is stopped once the board has
+     * its first line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_bridge")
+    public static void aRealComputerRunsBridgeBesideARealHelmAndWritesTheBoardOnARealProjector(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = null;
+        for (int regions = 41; regions <= 49 && hole == null; regions += 2) {
+            hole = BlackHoleKnownGameTests.eastOfSpawn(space, regions);
+        }
+        helper.assertTrue(hole != null, "no black hole 41 to 49 regions east of spawn");
+        BlackHoles.Hole found = hole;
+        BlockPos pos = BlockPos.containing(found.centre().add(found.reach() / 2, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            BlackHoles.forget(space, found.spot());
+            helper.assertTrue(BlackHoles.find(space, found, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
+            BlockPos helmAt = null;
+            for (BlockPos block : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity) {
+                    helmAt = block.immutable();
+                }
+            }
+            helper.assertTrue(helmAt != null, "no Helm aboard");
+            BlockPos computerAt = helmAt.north();
+            BlockPos projectorAt = computerAt.north();
+            HoloProjectorBlockEntity projector = HoloGameTests.place(space, projectorAt);
+            WritableMount folder;
+            try {
+                // Stopped by what it has done, not by seconds: the ticks of the GameTest server run faster than the computer's own thread.
+                folder = startComputerWith(helper, space, computerAt, BRIDGE_COMPUTER,
+                        startupUntil("bridge 1", "peripheral.find(\"void_reclaimer:holo_projector\").getLine(1) ~= \"\""),
+                        "void_reclaimer/ship/5/bridge.lua");
+            } catch (IOException e) {
+                deck.remove(space);
+                BlackHoles.forget(space, found.spot());
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("Writing the board every 1 second. Hold Ctrl+T to stop.")),
+                        "bridge printed " + lines + ": the first line is what it does, and nothing else should have been said");
+                List<String> board = projector.display().texts();
+                helper.assertTrue(board.size() >= 5, "the board is not the heading, the state, the speed, the thrusters and the black hole: " + board);
+                helper.assertTrue(board.get(0).startsWith("THE BRIDGE"), "the board's heading: " + board);
+                // Nobody sits at this Helm and no program flies it: which of the two idle states it reads is the Helm's own to say.
+                String state = board.get(1).toLowerCase();
+                helper.assertTrue(state.contains("nobody at the helm") || state.startsWith("holding still"), "the state line: " + board);
+                helper.assertTrue(board.get(2).matches("Speed \\d+\\.\\d blocks/s, heading \\d+ \\(\\w+\\)"), "the speed line: " + board);
+                helper.assertTrue(board.get(3).equals("No thrusters"), "a held deck has no thruster: " + board);
+                String rest = String.join(" | ", board.subList(4, board.size()));
+                helper.assertTrue(rest.matches(".*Black hole: (small|medium|large), \\d+ blocks? off, reach [\\d,]+.*"), "the black hole line: " + board);
+                helper.assertTrue(rest.contains("Orbit: ") && rest.contains("INSIDE edge "),
+                        "a vessel falling straight in passes inside the edge, and the board says so: " + board);
+                deck.remove(space);
+                BlackHoles.forget(space, found.spot());
+                space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(projectorAt, Blocks.AIR.defaultBlockState(), 3);
+            });
         });
     }
 }
