@@ -195,6 +195,38 @@ class DustBendTest {
     }
 
     @Test
+    void aSightingFindsTheCloudAndTellsItAsTheDustIsSeen() {
+        DustField plain = new DustField(1234L);
+        DustCloud real = plain.nearest(Vec3.ZERO, 5000, false).orElseThrow();
+        // Away from black holes: the field's own cloud, centre and distance.
+        Vec3 from = real.center().add(real.radius() + 40, 0, 0);
+        DustField.Sighting flat = plain.sight(from, 5000, false).orElseThrow();
+        assertEquals(plain.nearest(from, 5000, false).orElseThrow(), flat.cloud());
+        assertEquals(flat.cloud().center(), flat.centre());
+        assertEquals(Math.max(0.0, flat.cloud().surfaceDistance(from)), flat.distance(), 1.0E-9);
+
+        // Near one: found where the dust is read, its centre where it is seen, the way to it as seen.
+        Vec3 middle = real.center().add(real.radius() + 300, 0, 0);
+        DustBend.Hole hole = new DustBend.Hole(middle, 1300);
+        DustField bent = plain.withBend(at -> at.distanceTo(middle) < 1300 ? hole : null);
+        // On the cloud's far side from the hole (between the two, the cloud as seen reaches the hole, so it is all inside).
+        Vec3 near = real.center().add(-(real.radius() + 40), 0, 0);
+        DustField.Sighting seen = bent.sight(near, 5000, false).orElseThrow();
+        assertEquals(real, seen.cloud(), "just past the cloud, it is the nearest");
+        assertTrue(seen.distance() > 0, "outside, so a way to go");
+        assertTrue(Math.abs(seen.distance() - 40) > 0.5, "the way is told as seen, not the field's own 40: " + seen.distance());
+        assertEquals(bent.nearest(bent.read(near), 5000, false).orElseThrow(), seen.cloud());
+        assertEquals(bent.shown(seen.cloud().center()), seen.centre());
+        assertEquals(bent.surfaceAhead(seen.cloud(), near), seen.distance(), 1.0E-9);
+        assertTrue(seen.centre().distanceTo(seen.cloud().center()) > 1, "the centre is told where it is seen: " + seen.centre());
+        // Right by the hole the cloud as seen reaches it, though the field's own cloud is 300 blocks off: "the next cloud" skips it.
+        Vec3 byTheHole = middle.add(-1, 0, 0);
+        assertTrue(bent.read(byTheHole).distanceTo(real.center()) <= real.radius(), "the cloud as seen reaches the hole");
+        assertTrue(bent.sight(byTheHole, 5000, true).map(DustField.Sighting::cloud).filter(real::equals).isEmpty(), "the next cloud skips the one it is in");
+        assertEquals(0.0, bent.sight(byTheHole, 5000, false).orElseThrow().distance(), "inside as seen");
+    }
+
+    @Test
     void thePulsesEchoIsTimedByTheWayAsTheDustIsSeen() {
         DustField plain = new DustField(1234L);
         DustCloud real = plain.nearest(Vec3.ZERO, 5000, false).orElseThrow();
