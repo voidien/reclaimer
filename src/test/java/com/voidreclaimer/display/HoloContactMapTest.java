@@ -1,6 +1,8 @@
 package com.voidreclaimer.display;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -62,5 +64,13 @@ class HoloContactMapTest {
         byte[] image = HoloContactMap.draw(new HoloContactMap.Sensor(-200.0, 0.0, 300.0, true), List.of(), RADIUS, COLOURS);
         assertEquals(4, at(image, -450.0, 0.0));
         assertEquals(0, at(image, 250.0, 0.0));
+    }
+
+    @Test
+    void theClientAddsNoDotsOfItsOwnToAContactMap() {
+        assertFalse(HoloDisplay.EMPTY.withContactMap().takesClientDots(), "the client's ships would show vessels the sensor does not see");
+        assertTrue(HoloDisplay.EMPTY.withMap().takesClientDots());
+        assertTrue(HoloDisplay.EMPTY.withNetworkMap().takesClientDots());
+        assertFalse(HoloDisplay.EMPTY.withBody().takesClientDots());
     }
 }
