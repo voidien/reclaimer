@@ -3569,6 +3569,87 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * The known issue of CC item 2, PR H ("nor for a refused {@code matchVelocity()} leaving a match that is past the picking range
+     * and inside the keeping one"): with {@code ship.helmMatchRange} at 10, the script's ship matches a stone 7 blocks off; the stone
+     * is moved to 13 blocks off, past where a match starts and inside where one is kept (15). {@code matchVelocity()} given again
+     * there is refused, and the command and its match stand: nothing is told, and ten ticks on they still stand. In a batch of its
+     * own, since every Helm reads the range.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helmMatchRange")
+    public static void aRefusedMatchVelocityKeepsTheMatchItHad(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(376_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        double before = com.voidreclaimer.Config.HELM_MATCH_RANGE.get();
+        com.voidreclaimer.Config.HELM_MATCH_RANGE.set(10.0);
+        String[] said = new String[1];
+        java.util.UUID[] id = new java.util.UUID[1];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            BlockPos at = pos.east(9);
+            command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                dev.ryanhcode.sable.sublevel.ServerSubLevel target = null;
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(at).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        target = sub;
+                    }
+                }
+                if (target == null) {
+                    said[0] = "the second vessel did not assemble at " + at;
+                    return;
+                }
+                target.setName(targetName);
+                var paced = target;
+                double near = com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), paced.boundingBox());
+                peripheral.setDampener(helm, computer, false);
+                boolean first = peripheral.matchVelocity(helm, computer);
+                String matched = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                // Six blocks further east, still at rest: past the picking range, inside the keeping one.
+                var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(paced);
+                body.teleport(new org.joml.Vector3d(paced.logicalPose().position()).add(6, 0, 0), new org.joml.Quaterniond(paced.logicalPose().orientation()));
+                helper.runAfterDelay(5, () -> {
+                    double far = com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), paced.boundingBox());
+                    String standing = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                    boolean again = peripheral.matchVelocity(helm, computer);
+                    String refused = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                    helper.runAfterDelay(10, () -> {
+                        String later = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                        List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
+                                .map(event -> event.getCommand() + " " + event.getReason()).toList();
+                        String wanted = "{command=matchVelocity} of " + targetName;
+                        said[0] = String.format("the stone %.2f blocks off then %.2f", near, far) + "; matchVelocity kept " + first + " (" + matched
+                                + "), moved " + standing + ", given again kept " + again + " (" + refused + "), 10 ticks on " + later + ", ends told " + ended;
+                        if (near < 10.0 && far > 10.5 && far < 14.5 && first && !again && wanted.equals(matched) && wanted.equals(standing)
+                                && wanted.equals(refused) && wanted.equals(later) && ended.isEmpty() && peripheral.hasControl(helm, computer)) {
+                            said[0] = "ok";
+                        }
+                    });
+                });
+            });
+        }, log -> {
+            com.voidreclaimer.Config.HELM_MATCH_RANGE.set(before);
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0] != null && id[0].equals(event.getShip()));
+            if ("ok".equals(said[0])) {
+                helper.succeed();
+            } else {
+                helper.fail("with the match range at 10, a refused matchVelocity: " + said[0] + "; " + log);
+            }
+        });
+    }
+
+    /**
      * n1112l, every end is told: a clamp that takes the vessel under a command other than {@code approachDock} ends that command
      * {@code docked}. The rig's ship, waiting off a clamp with no signal, is set with its bow in the cell at the clamp's face and
      * the script ends its approach ({@code cleared}). Six ticks on, the Helm long since under no command, in one tick the script
