@@ -76,7 +76,7 @@ class SkyReadingsTest {
     void aDisplayLinkReadsTheCloudTheWeatherAndTheTier() {
         DysonSphereData data = DysonSphereData.createDefault().withSatellites(60);
         WeatherState storm = new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 120, 0.75f, -1);
-        assertEquals(List.of("Cloud silicate 42%", "Weather ion_storm 120 s left", "Dyson tier " + data.tier()),
+        assertEquals(List.of("Cloud silicate 42%", "Weather ion_storm 120 s left", "Dyson tier " + data.tier(), "Dyson shell 0%"),
                 SkyReadings.lines(new DustField.Sample(CLOUD, 0.42), storm, data));
         WeatherState warning = new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 45, 120, 0.5f, -1);
         assertEquals("Weather ion_storm in 45 s", SkyReadings.lines(DustField.Sample.NONE, warning, data).get(1));
@@ -85,10 +85,22 @@ class SkyReadingsTest {
     @Test
     void aDisplayLinkInAClearCalmSkySaysSo() {
         DysonSphereData data = DysonSphereData.createDefault();
-        assertEquals(List.of("Clear space", "Weather calm", "Dyson tier " + data.tier()),
+        assertEquals(List.of("Clear space", "Weather calm", "Dyson tier " + data.tier(), "Dyson shell 0%"),
                 SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, data));
         // A cloud at zero density (its very edge) is clear space, as it is to the computer.
         assertEquals("Clear space", SkyReadings.lines(new DustField.Sample(CLOUD, 0.0), WeatherState.NONE, data).get(0));
+    }
+
+    @Test
+    void aDisplayLinkTellsHowMuchOfTheShellIsBuilt() {
+        // The shell counts trusses against its total: a quarter of the way is 25%, whatever the thresholds are, and a full shell is 100%.
+        DysonSphereData quarter = DysonSphereData.createDefault().withThresholds(50, 200).withTrusses(50);
+        assertEquals("Dyson shell 25%", SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, quarter).get(3));
+        assertEquals("Dyson tier 3", SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, quarter).get(2));
+        DysonSphereData full = quarter.withTrusses(200);
+        assertEquals("Dyson shell 100%", SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, full).get(3));
+        // The swarm is not the shell: satellites alone leave it at 0%.
+        assertEquals("Dyson shell 0%", SkyReadings.lines(DustField.Sample.NONE, WeatherState.NONE, DysonSphereData.createDefault().withSatellites(500)).get(3));
     }
 
     @Test
