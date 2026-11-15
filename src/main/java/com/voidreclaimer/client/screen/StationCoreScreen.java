@@ -46,10 +46,19 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
         boolean paged = menu.pages() > 1;
         previous.visible = paged;
         next.visible = paged;
-        previous.active = menu.page() > 0;
-        next.active = menu.page() < menu.pages() - 1;
+        boolean spectator = minecraft.player != null && minecraft.player.isSpectator();
+        previous.active = canTurn(spectator, menu.page(), menu.pages(), false);
+        next.active = canTurn(spectator, menu.page(), menu.pages(), true);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    /**
+     * Whether a page button can be pressed: there is a page that way, and the player is no spectator (a spectator can look into a chest,
+     * as vanilla lets one, but the server drops its button presses, so it stays on page 1).
+     */
+    static boolean canTurn(boolean spectator, int page, int pages, boolean forward) {
+        return !spectator && (forward ? page < pages - 1 : page > 0);
     }
 
     private int margin() {
