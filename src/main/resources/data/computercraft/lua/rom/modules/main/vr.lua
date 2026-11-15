@@ -3,9 +3,9 @@
 --     local vr = require "vr"
 --     print(vr.plural(3, "second"))     --> 3 seconds
 --
--- It lives in the ROM, so it is read-only; a program that wants a change copies the function it needs. (The found scripts in
--- wrecks do not call it, all but those that say so: each is a file you can read whole and copy to any computer.)
--- Void Reclaimer.
+-- It lives in the ROM, so it is read-only; a program that wants a change copies the function it needs. Most found scripts
+-- do not call it: each is a file you can read whole and copy to any computer, and the few that call it say so in their
+-- comment. (Void Reclaimer's own library: it is not part of CC: Tweaked.)
 
 local vr = {}
 
