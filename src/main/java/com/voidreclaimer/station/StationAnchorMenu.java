@@ -1,5 +1,6 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -26,7 +27,9 @@ public class StationAnchorMenu extends PagedChestMenu {
     public static final int MAX_HIGH = 10;
     /** The hold switch: 1 for hold. */
     public static final int SWITCH = 11;
-    public static final int DATA = 12;
+    /** The share of the reserve under which a holding Anchor warns its owner (config {@code station.anchorLowReserve}), in thousandths. */
+    public static final int LOW_SHARE = 12;
+    public static final int DATA = 13;
     /** Flips the hold switch. */
     public static final int HOLD = 2;
     public static final int CHEST_Y = 57;
@@ -67,6 +70,7 @@ public class StationAnchorMenu extends PagedChestMenu {
             case MAX_LOW -> low(anchor.maxBlocks());
             case MAX_HIGH -> high(anchor.maxBlocks());
             case SWITCH -> anchor.holdSwitch() ? 1 : 0;
+            case LOW_SHARE -> thousandths(Config.ANCHOR_LOW_RESERVE.get());
             default -> 0;
         };
     }
@@ -115,6 +119,16 @@ public class StationAnchorMenu extends PagedChestMenu {
 
     public int maxBlocks() {
         return join(number(MAX_LOW), number(MAX_HIGH));
+    }
+
+    /** The share of the reserve under which a holding Anchor warns its owner, as the server's config has it; 0 never warns. */
+    public double lowShare() {
+        return number(LOW_SHARE) / 1000.0;
+    }
+
+    /** {@code share}, held to 0 to 1, in whole thousandths: a menu's number carries no fraction. */
+    public static int thousandths(double share) {
+        return (int) Math.round(Math.max(0.0, Math.min(1.0, share)) * 1000.0);
     }
 
     @Override
