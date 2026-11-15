@@ -537,6 +537,166 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * A Hull Battery feeds what it touches (i099): a charged one lights a lamp on it and, through a run of wired plates, a lamp at the run's
+     * far end, and evens out with an empty battery beside it. The plates fill only to the battery's share, so no power is traded back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHullBatteryFeedsWhatItTouchesAndEvensOutWithAnother(GameTestHelper helper) {
+        BlockPos start = new BlockPos(276_570, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start.offset(3, 0, 0), 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(start.offset(-1, -1, -1), start.offset(7, 2, 2)).forEach(p -> level.removeBlock(p, false));
+            level.setBlock(start, ModBlocks.HULL_BATTERY.get().defaultBlockState(), 3);
+            level.setBlock(start.south(), ModBlocks.HULL_BATTERY.get().defaultBlockState(), 3);
+            var full = (com.voidreclaimer.hull.HullBatteryBlockEntity) level.getBlockEntity(start);
+            var empty = (com.voidreclaimer.hull.HullBatteryBlockEntity) level.getBlockEntity(start.south());
+            full.changeStored(60_000);
+            List<com.voidreclaimer.hull.WiredPlateBlockEntity> run = new ArrayList<>();
+            for (int i = 1; i <= 4; i++) {
+                level.setBlock(start.offset(i, 0, 0), ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+                run.add((com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start.offset(i, 0, 0)));
+            }
+            BlockPos onTop = start.above();
+            BlockPos far = start.offset(5, 0, 0);
+            level.setBlock(onTop, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            level.setBlock(far, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            helper.runAfterDelay(200, () -> {
+                var topLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(onTop);
+                var farLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(far);
+                List<Integer> stored = run.stream().map(com.voidreclaimer.hull.WiredPlateBlockEntity::storedEnergy).toList();
+                String seen = "batteries " + full.storedEnergy() + " and " + empty.storedEnergy() + ", plates " + stored + ", lamps " + topLamp.storedEnergy() + " and " + farLamp.storedEnergy();
+                helper.assertTrue(topLamp.isLit(), "the lamp on the battery should shine: " + seen);
+                helper.assertTrue(farLamp.isLit(), "the lamp at the far end of the run should shine: " + seen);
+                helper.assertTrue(empty.storedEnergy() > 15_000 && Math.abs(full.storedEnergy() - empty.storedEnergy()) <= 500, "the two batteries even out: " + seen);
+                double share = (double) full.storedEnergy() / full.energyCapacity();
+                for (var plate : run) {
+                    helper.assertTrue((double) plate.storedEnergy() / plate.energyCapacity() <= share + 0.02, "a plate fills only to the battery's share, " + share + ": " + seen);
+                }
+                helper.assertTrue(stored.get(3) > 0, "the far plate is fed: " + seen);
+                BlockPos.betweenClosed(start.offset(-1, -1, -1), start.offset(7, 2, 2)).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A run of wired plates charges a Hull Battery on it (i099) and still feeds the plates past it: the battery hangs off a middle plate on
+     * a side that plate looks at before the next plate, and takes only what the plate leaves, so a lamp and a second battery at the far end
+     * get their share too. It never fills past the plate it hangs on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aRunOfWiredPlatesChargesAHullBatteryAndStillLightsTheLampPastIt(GameTestHelper helper) {
+        BlockPos start = new BlockPos(276_700, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start.offset(4, 0, 0), 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(start.offset(-1, -1, -2), start.offset(9, 1, 1)).forEach(p -> level.removeBlock(p, false));
+            List<com.voidreclaimer.hull.WiredPlateBlockEntity> run = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                level.setBlock(start.offset(i, 0, 0), ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+                run.add((com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start.offset(i, 0, 0)));
+            }
+            // North of the fourth plate: a plate hands on in the order down, up, north, south, west, east, so the battery comes before the
+            // next plate unless batteries are left to last.
+            BlockPos at = start.offset(3, 0, -1);
+            level.setBlock(at, ModBlocks.HULL_BATTERY.get().defaultBlockState(), 3);
+            var battery = (com.voidreclaimer.hull.HullBatteryBlockEntity) level.getBlockEntity(at);
+            BlockPos far = start.offset(8, 0, 0);
+            level.setBlock(far, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            BlockPos end = start.offset(7, 0, -1);
+            level.setBlock(end, ModBlocks.HULL_BATTERY.get().defaultBlockState(), 3);
+            var endBattery = (com.voidreclaimer.hull.HullBatteryBlockEntity) level.getBlockEntity(end);
+            // A cable feeds the first plate, as much as it takes, every tick.
+            feedPlate(helper, run.get(0), 300);
+            helper.runAfterDelay(300, () -> {
+                var farLamp = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(far);
+                List<Integer> stored = run.stream().map(com.voidreclaimer.hull.WiredPlateBlockEntity::storedEnergy).toList();
+                String seen = "batteries " + battery.storedEnergy() + " (middle) and " + endBattery.storedEnergy() + " (end), plates " + stored + ", lamp " + farLamp.storedEnergy();
+                helper.assertTrue(farLamp.isLit(), "the lamp past the battery should shine: " + seen);
+                helper.assertTrue(battery.storedEnergy() > 2_000, "the run charges the battery: " + seen);
+                helper.assertTrue(endBattery.storedEnergy() > 1_000, "the battery in the middle leaves the end its share: " + seen);
+                double share = (double) battery.storedEnergy() / battery.energyCapacity();
+                var hung = run.get(3);
+                helper.assertTrue(share <= (double) hung.storedEnergy() / hung.energyCapacity() + 0.02, "the battery fills only to the plate's share: " + seen);
+                BlockPos.betweenClosed(start.offset(-1, -1, -2), start.offset(9, 1, 1)).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A Hull Battery and a wired plate even out once and then trade nothing (i099): a plate that pushed into the battery as into a lamp, or
+     * a battery that pushed into the plate, would hand the same power back and forth every step, and the plate's charge would never stand
+     * still.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHullBatteryAndAPlateSettleAndThenStayStill(GameTestHelper helper) {
+        BlockPos start = new BlockPos(276_900, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(start.offset(-1, -1, -1), start.offset(1, 2, 1)).forEach(p -> level.removeBlock(p, false));
+            level.setBlock(start, ModBlocks.HULL_BATTERY.get().defaultBlockState(), 3);
+            level.setBlock(start.above(), ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+            var battery = (com.voidreclaimer.hull.HullBatteryBlockEntity) level.getBlockEntity(start);
+            var plate = (com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start.above());
+            battery.changeStored(90_000);
+            helper.runAfterDelay(60, () -> watchPlate(helper, plate, 40, new ArrayList<>(), seen -> {
+                String text = "plate " + seen + ", battery " + battery.storedEnergy();
+                int low = seen.stream().mapToInt(Integer::intValue).min().orElse(0);
+                int high = seen.stream().mapToInt(Integer::intValue).max().orElse(0);
+                helper.assertTrue(low > 1_500, "the battery fills the plate: " + text);
+                helper.assertTrue(high - low <= 2, "once even, nothing is handed back and forth: " + text);
+                double batteryShare = (double) battery.storedEnergy() / battery.energyCapacity();
+                double plateShare = (double) plate.storedEnergy() / plate.energyCapacity();
+                helper.assertTrue(Math.abs(batteryShare - plateShare) <= 0.01, "both end as full: " + text);
+                BlockPos.betweenClosed(start.offset(-1, -1, -1), start.offset(1, 2, 1)).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            }));
+        });
+    }
+
+    /**
+     * A wired plate serves the plates and lamps it touches before its batteries (i099), whatever side the battery is on: a plate with an
+     * empty battery north of it (a side it looks at before east) still hands the next plate east its half first, so a battery being charged
+     * never takes all a plate has while the run past it goes without.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWiredPlateServesTheNextPlateBeforeItsBattery(GameTestHelper helper) {
+        BlockPos start = new BlockPos(277_100, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(start.offset(-1, -1, -2), start.offset(2, 1, 1)).forEach(p -> level.removeBlock(p, false));
+            level.setBlock(start, ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+            level.setBlock(start.east(), ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+            level.setBlock(start.north(), ModBlocks.HULL_BATTERY.get().defaultBlockState(), 3);
+            var first = (com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start);
+            var next = (com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start.east());
+            var battery = (com.voidreclaimer.hull.HullBatteryBlockEntity) level.getBlockEntity(start.north());
+            first.changeStored(400);
+            helper.runAfterDelay(1, () -> watchPlate(helper, next, 12, new ArrayList<>(), seen -> {
+                String text = "next plate " + seen + ", first plate " + first.storedEnergy() + ", battery " + battery.storedEnergy();
+                int peak = seen.stream().mapToInt(Integer::intValue).max().orElse(0);
+                // Both plates step on one tick (a plate's step goes by its height), so the next plate takes half of 400 and hands back
+                // half of what it got at once: about 100. A plate that charged its battery first would leave it about 4.
+                helper.assertTrue(peak >= 80, "the next plate gets its share before the battery takes the rest: " + text);
+                helper.assertTrue(battery.storedEnergy() > 0, "the battery is charged with what is left: " + text);
+                BlockPos.betweenClosed(start.offset(-1, -1, -2), start.offset(2, 1, 1)).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            }));
+        });
+    }
+
+    /** Reads {@code plate}'s charge every tick for {@code ticks} ticks into {@code seen}, then hands the list to {@code then}. */
+    private static void watchPlate(GameTestHelper helper, com.voidreclaimer.hull.WiredPlateBlockEntity plate, int ticks, List<Integer> seen,
+            java.util.function.Consumer<List<Integer>> then) {
+        seen.add(plate.storedEnergy());
+        if (ticks > 0) {
+            helper.runAfterDelay(1, () -> watchPlate(helper, plate, ticks - 1, seen, then));
+        } else {
+            then.accept(seen);
+        }
+    }
+
     /** Puts a wired conduit at {@code pos} as a player's hand does: in the state placement gives it, with the arms to what is there. */
     private static void putConduit(ServerLevel level, BlockPos pos) {
         var context = new net.minecraft.world.item.context.BlockPlaceContext(level, null, net.minecraft.world.InteractionHand.MAIN_HAND,

@@ -76,6 +76,7 @@
     "void_reclaimer:light_strip",
     "void_reclaimer:wired_hull_plate",
     "void_reclaimer:wired_conduit",
+    "void_reclaimer:hull_battery",
     "void_reclaimer:sky_sensor",
     "void_reclaimer:survey_scanner",
     "void_reclaimer:hull_frame",

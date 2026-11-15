@@ -451,6 +451,14 @@ A hull plate with a wire in it, and the thin conduit that is the same wire in a 
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyPerStep()` | the most it hands on to each touching block in one step (4 ticks) |
 
+## Hull Battery (`HullBatteryPeripheral`)
+A vessel's store of Forge Energy: charged from any side, it feeds everything it touches. With wired plates and other batteries it evens out by how full each is.
+
+| Function | Returns |
+|---|---|
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy stored, and the most it stores |
+| `getTransferRate()` | the most it takes in from one source, or hands to each touching block, in a tick |
+
 ## Cargo Railgun and Railgun Catcher (`RailgunPeripheral`)
 | Function | Returns |
 |---|---|

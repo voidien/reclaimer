@@ -66,5 +66,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `artificial_mass` | A ship with two of them drawn to a Gravity Generator's field and stopping when a lever switches them off; worth a scene once the pull lands |
 | `asteroid_tug` | On a ship, facing a rock: redstone or a sneak-use grabs it and the ship carries it, off again lets go; too big a rock is refused |
 | `gravity_generator` | Point and plane fields, the face it stands on, the radius and power; worth a scene once its pull lands |
+| `hull_battery` | A Hull Battery on a run of wired plates: charged from a Solar Panel at one end while the run is fuller, then lighting the lamps along it once the panel is in shadow |
 
 Not worth a scene: `ship_light` (the Hull Lamp and Light Strip; the goggles say why one is dark), `wired_plate` (the Wired Hull Plate; a right-click and the goggles say its charge), `dust_tank` (the Dust Tank; a click stores, a sneaking click takes back, and the action bar and goggles say how much). Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built), `dense_core` (found at the middle of a big asteroid; its small field has no settings).

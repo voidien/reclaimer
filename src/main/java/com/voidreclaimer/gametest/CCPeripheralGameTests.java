@@ -861,6 +861,25 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Hull Battery reads its power, its size and its rate. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theHullBatteryIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_370, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.HullBatteryPeripheral();
+            var battery = place(level, pos, ModBlocks.HULL_BATTERY.get(), com.voidreclaimer.hull.HullBatteryBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Hull battery", "getEnergy", "getEnergyCapacity", "getTransferRate");
+            helper.assertTrue(lua.getEnergy(battery) == 0, "a new battery reads empty");
+            battery.energy().receiveEnergy(300, false);
+            helper.assertTrue(lua.getEnergy(battery) == 300, "its energy reads " + lua.getEnergy(battery));
+            helper.assertTrue(lua.getEnergyCapacity(battery) == com.voidreclaimer.Config.HULL_BATTERY_FE_CAPACITY.get()
+                    && lua.getTransferRate(battery) == com.voidreclaimer.Config.HULL_BATTERY_FE_PER_TICK.get(), "capacity and rate: " + lua.getEnergyCapacity(battery) + ", " + lua.getTransferRate(battery));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A wired conduit is the plate's block entity, so it is the same peripheral: it reads its power as a plate does. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredConduitIsAPeripheralToo(GameTestHelper helper) {
