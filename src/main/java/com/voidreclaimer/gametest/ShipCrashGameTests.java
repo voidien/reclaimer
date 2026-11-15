@@ -34,8 +34,11 @@ public final class ShipCrashGameTests {
 
     private ShipCrashGameTests() {}
 
-    /** The sweep's setup, then crashes on with the owner's numbers, whatever an older config file says. */
-    private static void setup() {
+    /**
+     * The sweep's setup, then crashes on with the owner's numbers, whatever an older config file says. For a test in a batch that
+     * puts them back after it with {@link #afterCrashes}: {@code ship_crash_fast}, or {@code CCPeripheralGameTests}' {@code cc_ship_crash}.
+     */
+    static void setup() {
         ShipSpeedLimitGameTests.sweepSetup();
         if (mostBefore == null) {
             mostBefore = Config.CRASH_MOST_BLOCKS.get();
