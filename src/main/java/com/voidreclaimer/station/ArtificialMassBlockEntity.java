@@ -231,7 +231,7 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
                 (face == null ? Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", gravityPercent())
                         : Component.translatable("goggles.void_reclaimer.artificial_mass.gravity_toward", gravityPercent(),
                                 Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()))).withStyle(ChatFormatting.GRAY),
-                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
+                com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
                 Component.translatable("goggles.void_reclaimer.gravity_generator.use", energyPerTick()).withStyle(ChatFormatting.GRAY)));
     }
 

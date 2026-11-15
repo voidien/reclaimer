@@ -170,7 +170,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
             lines.add(Component.translatable("goggles.void_reclaimer.solar_panel.facing", Math.round(facing * 100f))
                     .withStyle(facing > 0f ? ChatFormatting.GRAY : ChatFormatting.GOLD));
         }
-        lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+        lines.add(com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()));
         return lines;
     }
 

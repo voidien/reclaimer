@@ -115,7 +115,7 @@ public class HullBatteryBlockEntity extends BlockEntity implements com.simibubi.
 
     @Override
     public void addMachineLines(List<Component> lines) {
-        lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+        lines.add(com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()));
         lines.add(Component.translatable("goggles.void_reclaimer.hull_battery.rate", transferRate()).withStyle(ChatFormatting.GRAY));
     }
 
