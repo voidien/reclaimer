@@ -5,7 +5,8 @@
     python3 tools/ci_due.py --land TREE HEAD [MAIN]     for tools/land.sh: the merge tree with the count made right
 
 The full set (tools/ci-local.sh) runs on main after every tenth merge that changes game code, and straight after one that
-touches saved data, chunk handling or a restart test. Tests, tools and docs alone do not count. Game code is src/main and
+touches saved data, chunk handling or a restart test (a <name>BeforeRestart or <name>AfterRestart GameTest in any class, or
+CI's list of them in build.yml). Tests, tools and docs alone do not count. Game code is src/main and
 src/generated, less the GameTests and their pack. --bump writes BASE's "Code merges since: N." plus one into HANDOFF.md when
 the merge changes game code (so running it twice counts once). It prints one line, for tools/ship.sh to repeat after the landing. A saved-data or chunk hit is a word
 match on the changed lines, so it names the file and the word: a person decides whether it is real. A codec field counts as saved data
@@ -32,6 +33,15 @@ COUNTER = re.compile(r"Code merges since: (\d+)\.")
 TESTS = re.compile(r"^src/main/java/com/voidreclaimer/gametest/|^src/main/resources/gametest_pack/")
 GAME = re.compile(r"^src/(main|generated)/")
 RESTART = re.compile(r"^src/main/java/com/voidreclaimer/gametest/Restart[A-Za-z]*\.java$|^tools/restart-test\.sh$")
+# A restart test is a pair of GameTests named <name>BeforeRestart and <name>AfterRestart, in any class (seven held them on
+# 2026-11-15, and only RestartGameTests.java was seen, so helm-restart-hold's pair in AeronauticsGameTests went uncounted), and
+# CI lists each one in build.yml: the restart matrix's bare names, or an aero step's tools/restart-test.sh line.
+GAMETEST_JAVA = re.compile(r"^src/main/java/com/voidreclaimer/gametest/.*\.java$")
+RESTART_METHOD = re.compile(r"\bvoid \w+(Before|After)Restart\(")
+RESTART_NAME = re.compile(r"\w(Before|After)Restart\b")
+WORKFLOW = ".github/workflows/build.yml"
+WORKFLOW_LINE = re.compile(r"restart-test\.sh|^\s*- [a-z][A-Za-z0-9]*\s*$")
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 SAVED = re.compile(r"\b(CompoundTag|ListTag|SavedData|saveAdditional|loadAdditional|AttachmentType|NbtOps|NbtUtils|optionalFieldOf|fieldOf)\b")
 # Debug commands (debug/) use NBT only to fill a placed block or read a screen, never to keep it: only the words that store
 # something count there.
@@ -63,11 +73,61 @@ def hits(base, head="HEAD"):
     return out
 
 
-def decide(files, found, count, own=None):
+def restart_spans(text):
+    """The line numbers (from 1) of each restart test's method in a Java file's text: from its signature to the method's own
+    closing brace, the first line after it that is four spaces and a brace."""
+    lines, spans = text.splitlines(), []
+    for i, line in enumerate(lines):
+        if RESTART_METHOD.search(line):
+            end = next((j for j in range(i + 1, len(lines)) if lines[j].rstrip() == "    }"), len(lines) - 1)
+            spans.append(range(i + 1, end + 2))
+    return spans
+
+
+def changed_lines(base, head, path):
+    """(old line numbers removed, new line numbers added, the changed lines' text) in one file between base and head."""
+    old, new, text = set(), set(), []
+    for line in git("diff", "--no-renames", "-U0", base, head, "--", path).splitlines():
+        found = HUNK.match(line)
+        if found:
+            start, length = int(found.group(1)), int(found.group(2) or 1)
+            old.update(range(start, start + length))
+            start, length = int(found.group(3)), int(found.group(4) or 1)
+            new.update(range(start, start + length))
+        elif line[:1] in "+-" and not line.startswith(("+++ ", "--- ")):
+            text.append(line[1:])
+    return old, new, text
+
+
+def show(rev, path):
+    try:
+        return git("show", f"{rev}:{path}")
+    except subprocess.CalledProcessError:
+        return ""
+
+
+def restart_files(files, base, head="HEAD"):
+    """The changed files that change a restart test outside RESTART's own files: a GameTest file with a changed line inside a
+    restart test's method or naming one, or a restart line of build.yml."""
+    out = []
+    for path in files:
+        if path == WORKFLOW:
+            if any(WORKFLOW_LINE.search(line) for line in changed_lines(base, head, path)[2]):
+                out.append(path)
+        elif GAMETEST_JAVA.search(path) and not RESTART.search(path):
+            old, new, text = changed_lines(base, head, path)
+            inside = any(n in span for span in restart_spans(show(base, path)) for n in old) \
+                or any(n in span for span in restart_spans(show(head, path)) for n in new)
+            if inside or any(RESTART_NAME.search(line) for line in text):
+                out.append(path)
+    return out
+
+
+def decide(files, found, count, own=None, restarts=()):
     """The line to print, and whether the counter moves. `own` is the branch's own count, when it sets one (a reset after a
-    full CI): a merge with no game code then says that count, not main's."""
+    full CI): a merge with no game code then says that count, not main's. `restarts` are the files restart_files found."""
     game = [f for f in files if GAME.search(f) and not TESTS.search(f)]
-    restart = [f for f in files if RESTART.search(f)]
+    restart = [f for f in files if RESTART.search(f)] + list(restarts)
     after = count + 1 if game else count
     if restart:
         return f"Full CI: due now: this merge changes a restart test ({pathlib.Path(restart[0]).name}).", bool(game), after
@@ -117,7 +177,7 @@ def land(tree, head, main):
         git("read-tree", tree, env=env)
         git("update-index", "--cacheinfo", f"{mode},{blob},HANDOFF.md", env=env)
         tree = git("write-tree", env=env).strip()
-    line = decide(files, hits(base, head), now)[0]
+    line = decide(files, hits(base, head), now, restarts=restart_files(files, base, head))[0]
     why = f"main moved to {now} during the checks" if counted else "the branch had not counted itself (mended by hand?)"
     return tree, f"{line} Counted again at the landing: {why}, so {merged} became {want}."
 
@@ -147,7 +207,7 @@ def main(argv):
         print("Full CI: HANDOFF.md has no \"Code merges since: N.\" line, so nothing is counted.")
         return 0
     files = [f for f in git("diff", "--name-only", "--no-renames", base, "HEAD").splitlines() if f]
-    line, moves, after = decide(files, hits(base), int(counted.group(1)), int(counter.group(1)))
+    line, moves, after = decide(files, hits(base), int(counted.group(1)), int(counter.group(1)), restart_files(files, base))
     if bump and moves:
         handoff.write_text(text[:counter.start()] + f"Code merges since: {after}." + text[counter.end():])
     print(line)
