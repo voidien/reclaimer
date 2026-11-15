@@ -447,6 +447,9 @@ public final class ComponentGameTests {
         player.setData(ModAttachments.DUST, DustData.of(30, 0, 0, 0));
         helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.QUEUED, "30 Metallic and no iron");
         helper.assertTrue(player.getData(ModAttachments.DUST).total() == 0f, "the dust-only price took " + player.getData(ModAttachments.DUST));
+        // A cancel gives back what the job paid: the dust alone, and no iron that was never taken.
+        helper.assertTrue(Replicator.cancel(player, 0) && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 30f && player.getInventory().isEmpty(),
+                "a cancelled dust-only job gave back " + player.getData(ModAttachments.DUST) + " and " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
 
         // The iron: 10 Metallic and the iron, the cheaper price.
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
@@ -454,6 +457,10 @@ public final class ComponentGameTests {
         helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.QUEUED, "2 iron and 100 Metallic");
         helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 90f && player.getInventory().countItem(Items.IRON_INGOT) == 0,
                 "the component price took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+        // A cancel gives back the dust and the iron it took.
+        helper.assertTrue(Replicator.cancel(player, 0) && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 100f && player.getInventory().countItem(Items.IRON_INGOT) == 2,
+                "a cancelled component job gave back " + player.getData(ModAttachments.DUST) + " and " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+        player.getInventory().clearContent();
 
         // Some of the iron and too little dust for either: the component price, short of iron, so the iron is what the body is told it lacks.
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 1));
@@ -477,6 +484,37 @@ public final class ComponentGameTests {
         helper.assertTrue(Replicator.queue(player, one) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a recipe with one price and no items");
         TestPlayers.remove(player);
         helper.succeed();
+    }
+
+    /**
+     * A blueprint queues a missing part whose recipe takes components (Thruster Mk II: a motor) at its dust-only price, and leaves the motor in
+     * the inventory: it spends dust and never takes a player's items. It skipped such parts before the second price.
+     */
+    @GameTest(template = "empty")
+    public static void aBlueprintQueuesAPartThatTakesComponentsAtItsDustOnlyPrice(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_100.5, 80, 0.5);
+        try {
+            ItemStack stack = new ItemStack(com.voidreclaimer.registry.ModItems.BODY_BLUEPRINT.get());
+            com.voidreclaimer.body.Blueprints.save(player, stack);
+            com.voidreclaimer.body.Blueprint saved = stack.get(com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get());
+            helper.assertTrue(saved != null && !saved.modules().isEmpty(), "the player's body has a module to name in the design");
+            var mount = saved.modules().keySet().iterator().next();
+            com.voidreclaimer.body.Blueprint design = new com.voidreclaimer.body.Blueprint(saved.coreSocket(), java.util.Map.of(),
+                    java.util.Map.of(mount, com.voidreclaimer.registry.ModItems.THRUSTER_MK2.get()), saved.cosmetics());
+
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
+            // Thruster Mk II is 30 / 10 / 0 / 10 in dust alone, 21 / 8 / 0 / 10 and a motor with the component.
+            player.setData(ModAttachments.DUST, DustData.of(30, 10, 0, 10));
+            int queued = com.voidreclaimer.body.Blueprints.queueMissing(player, design);
+            helper.assertTrue(queued == 1 && Replicator.data(player).jobs().size() == 1, "queued " + queued);
+            helper.assertTrue(player.getData(ModAttachments.DUST).total() == 0f, "the dust-only price took " + player.getData(ModAttachments.DUST));
+            helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 1, "a blueprint took the motor");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
     }
 
     /** Takes every stack of {@code item} out of the inventory ({@code Inventory.removeItem} goes by the very stack, not by its kind). */
