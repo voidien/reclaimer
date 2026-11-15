@@ -411,6 +411,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - A debug command, `/void_reclaimer replicator price <recipe>`, that prints which price `ReplicatorPrices.choose` would pick for the player and why (both payable, a tie, some of the items held), so a pack's two-price recipe can be checked without clicking through the screen (the reviewer's idea). Not built; `docs/debug-commands.md` would list it.
 - The Fabricator could show the Replicator's second price for the parts it makes (what the dust-only part would cost), so a body deciding between making a Motor and paying for it in dust sees the trade. Not built.
 - **i100 is a phase, not a PR:** the adapter and the saved list are one PR, but the late answer may need the Helm's holds to wait for a thruster's ramp, which is ship/motion work. A GameTest of a speed hold on Propulsion thrusters alone, built first, says which.
+- `CCRealComputerGameTests` and `CCDataDiskGameTests` each carry a copy of the start-a-computer helper (the folder, the window, `out.txt`): one shared `CCComputers` helper in `gametest/` would end that. Not done while two sessions edit those files.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -7853,6 +7854,13 @@ Tests: `WiredWaterGameTests.wiredBlocksCanBeWaterlogged` (a plate and a conduit 
 Faults (`tools/fault.py`, 4 of 4 caught): a plate placed in water not waterlogged; a conduit's own placement state forgetting the water; a waterlogged block holding no fluid; a conduit's neighbour update dropping the water.
 
 Not built: "pull as well as push" (the other half of that line).
+
+## A real computer runs an old program from a data core in a real disk drive
+The CC track's list (`docs/approved-ideas.md`, n1113v, the owner's answers of 2026-11-14) says the real-computer GameTests extend "plus one through a real disk drive and data core". `CCDataDiskGameTests` read the disk through a recording stand-in; this is the real thing, test only.
+
+`CCDataDiskGameTests.aRealComputerRunsAnOldProgramFromADataCoreInARealDiskDrive`: a CC Computer block beside a CC Disk Drive that holds a data core of the GameTest pack's `probe` kind, with two of its logs decoded (so its program, saved with log 2, is on the disk). The computer's `startup.lua` finds the drive by its type, asks for its mount path with `disk.getMountPath` (the drive mounts a disk when a computer asks, as the stand-in test notes), and runs `<path>/probe` through the shell with the terminal in a window; the test reads the window from `out.txt` and wants exactly `probe`. So the file the archive makes, the mount the drive gives a real computer and CC's shell all work together. The Computer and Disk Drive helpers are written out in the test (the real-computer ones are private to `CCRealComputerGameTests`, which the Omen is editing).
+
+Faults (`tools/fault.py`, 2 of 2 caught): a program saved on the disk as an empty file (`ArchiveDisk.files`), and the programs left off the disk altogether.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
