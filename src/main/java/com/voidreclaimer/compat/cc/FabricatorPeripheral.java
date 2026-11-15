@@ -30,8 +30,9 @@ import net.minecraft.server.level.ServerLevel;
  * Lua functions of the Fabricator (CC: Tweaked generic peripheral). A job is paid from a body, so only a player queues one; a computer
  * reads the queue and the output, can cancel a job, whose items go into the output, and can ask to be told when a job finishes
  * ({@link #listen}). What it makes leaves through pipes and funnels. A computer queues a job too ({@link #craft}), paid from the storage
- * touching the Fabricator, with no body: so its dust comes from the dust sources touching the Fabricator or aboard its ship, and no milestone and no body
- * energy ({@link com.voidreclaimer.fabricator.StorageCrafting}).
+ * touching the Fabricator, with no body: so its dust comes from the dust sources touching the Fabricator or aboard its ship, and no body
+ * energy; it uses the milestones and learned recipes of the player who placed the Fabricator, while they are in the game
+ * ({@link com.voidreclaimer.fabricator.StorageCrafting}).
  * It can also give the Fabricator standing orders, which keep a stock in that storage ({@link #setStock}, {@link com.voidreclaimer.fabricator.StockOrders}).
  */
 public final class FabricatorPeripheral implements GenericPeripheral {
@@ -140,9 +141,10 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Queues {@code count} jobs (one when left out) of {@code recipe} (a crafting recipe's id, or one of the Fabricator's own), paid from
-     * the storage touching it. A job costs no body energy and needs no milestone (a recipe that does is refused); it costs Forge Energy instead, {@code fabricator.fePerEnergy} for each unit of energy the recipe would cost a body, from the Fabricator's buffer and the batteries touching it; its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
+     * the storage touching it. A job costs no body energy, and a recipe behind a milestone needs the player who placed the Fabricator to be in the game and to have reached it; it costs Forge Energy instead, {@code fabricator.fePerEnergy} for each unit of energy the recipe would cost a body, from the Fabricator's buffer and the batteries touching it; its dust is paid from the dust sources touching the Fabricator or aboard its ship. Returns
      * how many it queued, and, when that is fewer than asked for, why it stopped: {@code not_a_recipe}, {@code locked} (a recipe behind a
-     * milestone, or, in a world that limits crafting to known recipes, one the player who placed the Fabricator has not learned), {@code queue_full}, {@code low_power} (not Forge Energy enough), {@code missing_dust}, {@code missing_items} or
+     * milestone the player who placed the Fabricator has not reached, or, in a world that limits crafting to known recipes, one they have
+     * not learned; and any such recipe when nobody placed it or they are away), {@code queue_full}, {@code low_power} (not Forge Energy enough), {@code missing_dust}, {@code missing_items} or
      * {@code refused} (an addon stopped it).
      */
     @LuaFunction(mainThread = true)
@@ -228,8 +230,8 @@ public final class FabricatorPeripheral implements GenericPeripheral {
      * {@code dust}, {@code steps} (each {@code recipe}, the item it makes ({@code name}), how many a run {@code made} and its {@code runs}),
      * {@code takes} and {@code makes} (each {@code name} and {@code count}), and the Forge Energy it would cost: {@code fe}, against
      * {@code feAvailable} (what the buffer and the batteries touching the Fabricator hold now) and {@code feBuffer} (the most the buffer
-     * holds, so a job dearer than that can only be paid with a battery's help). Planned from the saved patterns a computer may use (no
-     * milestone, no learned recipe) over what the storage touching the Fabricator holds; the queue and the dust are asked by {@link #queueTree}.
+     * holds, so a job dearer than that can only be paid with a battery's help). Planned from the saved patterns a computer may use (the
+     * milestones and learned recipes of the player who placed the Fabricator, while they are in the game) over what the storage touching the Fabricator holds; the queue and the dust are asked by {@link #queueTree}.
      */
     @LuaFunction(mainThread = true)
     public final MethodResult planTree(FabricatorBlockEntity fabricator, String item, Optional<Integer> count) throws LuaException {

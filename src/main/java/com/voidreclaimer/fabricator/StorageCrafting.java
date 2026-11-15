@@ -16,8 +16,10 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * A job queued with no body, which is how a computer queues one ({@code FabricatorPeripheral}): paid from the storage touching the
  * Fabricator alone ({@link StorageLinks}). What it can do is what a player can, less what only a body has: a computer holds no dust, so a
  * recipe that takes dust is paid from the dust sources touching the Fabricator or aboard its ship (a Dust Tank: {@link DustLinks}) and refused
- * ({@code MISSING_DUST}) when they hold too little; it has reached no milestone and learned no recipe, so a recipe behind one,
- * or any crafting recipe in a world that limits crafting to known recipes, is {@code LOCKED}; and it has no body energy, so a job costs
+ * ({@code MISSING_DUST}) when they hold too little; it has reached no milestone and learned no recipe of its own, so it uses the
+ * placer's: a recipe behind a milestone, or any crafting recipe in a world that limits crafting to known recipes, is {@code LOCKED}
+ * unless the player who placed the Fabricator is in the game and has reached that milestone, or learned that recipe (the owner's
+ * answers of 2026-11-14 and 2026-11-15, "Milestone recipes too, once the owner has reached the milestone"); and it has no body energy, so a job costs
  * Forge Energy instead (the owner's answer of 2026-11-14, "Charge the Fabricator's FE buffer per job"): {@code fabricator.fePerEnergy} for
  * each unit of energy the recipe would cost a body, taken when the job is queued from the buffer and, for what it lacks, from the
  * batteries touching the Fabricator ({@code LOW_POWER} when they hold too little); Forge Energy also makes the job faster, as for any job.
@@ -58,7 +60,7 @@ public final class StorageCrafting {
         if (own != null) {
             FabricatingRecipe recipe = own.value();
             fe = FabricatorRules.feCost(recipe.energy(), Config.FABRICATOR_FE_PER_ENERGY.get());
-            result = FabricatorRules.check(true, recipe.milestone().isEmpty(), queued, most, false, false, held(fabricator, fe), fe);
+            result = FabricatorRules.check(true, placerReached(level, fabricator, recipe), queued, most, false, false, held(fabricator, fe), fe);
             if (result == FabricatorRules.Result.QUEUED && !DustPay.canPay(DustLinks.around(level, fabricator.getBlockPos()), recipe.cost())) {
                 result = FabricatorRules.Result.MISSING_DUST;
             }
@@ -134,15 +136,38 @@ public final class StorageCrafting {
     }
 
     /**
-     * Whether a computer may use the pattern for recipe {@code id}: it has reached no milestone and learned no recipe, so one of ours
-     * behind a milestone, and any crafting recipe in a world that limits crafting to known recipes, is out of its reach.
+     * Whether a computer may use the pattern for recipe {@code id}: it has reached no milestone and learned no recipe, so it uses the
+     * placer's. One of ours behind a milestone is out of its reach unless the placer has reached it ({@link #placerReached}), and so is
+     * any crafting recipe in a world that limits crafting to known recipes unless the placer has learned it ({@link #ownerKnows}).
      */
     private static boolean computerMay(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
         RecipeHolder<FabricatingRecipe> own = Fabricator.fabricating(level, id);
         if (own != null) {
-            return own.value().milestone().isEmpty();
+            return placerReached(level, fabricator, own.value());
         }
         return !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || ownerKnows(level, fabricator, id);
+    }
+
+    /** The player who placed the Fabricator, when they are in the game; else null (nobody placed it, or they are away). */
+    private static net.minecraft.server.level.ServerPlayer placer(ServerLevel level, FabricatorBlockEntity fabricator) {
+        java.util.Optional<java.util.UUID> owner = fabricator.owner();
+        if (owner.isEmpty() || level.getServer() == null) {
+            return null;
+        }
+        return level.getServer().getPlayerList().getPlayer(owner.get());
+    }
+
+    /**
+     * Whether a computer may run our recipe {@code recipe}: it has no milestone, or the player who placed the Fabricator is in the game
+     * and has reached it (the owner's answer of 2026-11-15: "Milestone recipes too, once the owner has reached the milestone"). A
+     * Fabricator nobody placed, or placed before it remembered, or whose placer is away, leaves a computer only the recipes with none.
+     */
+    private static boolean placerReached(ServerLevel level, FabricatorBlockEntity fabricator, FabricatingRecipe recipe) {
+        if (recipe.milestone().isEmpty()) {
+            return true;
+        }
+        net.minecraft.server.level.ServerPlayer player = placer(level, fabricator);
+        return player != null && Fabricator.unlocked(player, recipe);
     }
 
     /**
@@ -150,11 +175,7 @@ public final class StorageCrafting {
      * in a world that limits crafting to known recipes (the owner's answer of 2026-11-14). Nobody placed it, or they are away: no.
      */
     private static boolean ownerKnows(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
-        java.util.Optional<java.util.UUID> owner = fabricator.owner();
-        if (owner.isEmpty() || level.getServer() == null) {
-            return false;
-        }
-        net.minecraft.server.level.ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner.get());
+        net.minecraft.server.level.ServerPlayer player = placer(level, fabricator);
         return player != null && player.getRecipeBook().contains(id);
     }
 

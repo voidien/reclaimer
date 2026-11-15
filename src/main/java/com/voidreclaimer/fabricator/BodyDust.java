@@ -19,11 +19,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A player's dust reserve offered to a Fabricator as a dust source, for a job nobody queued by hand: a computer's, or a standing order's
- * (the owner's answer of 2026-11-14: "If I am near it, it can pull from a body or shell"). The reserve belongs to the mind and not to the
- * body, so the same one is reached from the body a player wears and from a shell they are in; what counts is that the player stands
- * within {@code fabricator.bodyDustRange} blocks of the Fabricator, measured in the world even for a Fabricator on a ship. All or
- * nothing each way, a simulation changes nothing, and what is taken or put back is sent to the player.
+ * The dust reserve of the player who placed a Fabricator, offered to it as a dust source, for a job nobody queued by hand: a computer's,
+ * or a standing order's (the owner's answers of 2026-11-14, "If I am near it, it can pull from a body or shell", and of 2026-11-15, only
+ * the player who placed it). The reserve belongs to the mind and not to the body, so the same one is reached from the body a player wears
+ * and from a shell they are in; what counts is that the placer stands within {@code fabricator.bodyDustRange} blocks of the Fabricator,
+ * measured in the world even for a Fabricator on a ship. All or nothing each way, a simulation changes nothing, and what is taken or put
+ * back is sent to the player.
  */
 final class BodyDust implements DustSource {
     private final ServerPlayer player;
@@ -33,19 +34,21 @@ final class BodyDust implements DustSource {
     }
 
     /**
-     * The players standing near the Fabricator at {@code pos} (in the same level, alive, not spectators), as dust sources: nearest first,
-     * none when {@code fabricator.bodyDustRange} is 0. They come after the blocks that hold dust, which pay first.
+     * The player who placed the Fabricator at {@code pos}, as a dust source, when they stand in reach (in the same level, alive, not a
+     * spectator, within {@code fabricator.bodyDustRange} blocks): only they pay, and no one else however near (the owner's answer of
+     * 2026-11-15: "Only the player who placed the Fabricator"). None when the range is 0, when the block has no saved placer (one placed
+     * before it kept who placed it, or by a machine), or when the placer is away. They come after the blocks that hold dust, which pay first.
      */
     static void addNear(ServerLevel level, BlockPos pos, List<DustSource> found) {
         double range = Config.FABRICATOR_BODY_DUST_RANGE.get();
-        if (range <= 0d) {
+        if (range <= 0d || !(level.getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator) || fabricator.owner().isEmpty()) {
             return;
         }
         Vec3 centre = Ships.worldCentre(level, pos);
-        level.players().stream()
-                .filter(player -> player.isAlive() && !player.isSpectator() && player.position().distanceToSqr(centre) <= range * range)
-                .sorted(java.util.Comparator.comparingDouble(player -> player.position().distanceToSqr(centre)))
-                .forEach(player -> found.add(new BodyDust(player)));
+        if (level.getPlayerByUUID(fabricator.owner().get()) instanceof ServerPlayer player
+                && player.isAlive() && !player.isSpectator() && player.position().distanceToSqr(centre) <= range * range) {
+            found.add(new BodyDust(player));
+        }
     }
 
     /** The player whose reserve this is: who a share of a job's dust is given back to. */

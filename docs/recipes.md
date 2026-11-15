@@ -102,18 +102,18 @@ Gather 200 dust of one kind
 | `uplink_seat` | Uplink Seat | blocks | 36 / 22 / 20 / 40 | 60 s | 1 #void_reclaimer:components/circuit |  |  |
 | `mining_laser` | Mining Laser | modules | 28 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 2 | Mech up |
 | `ore_prospector` | Ore Prospector | modules | 36 / 22 / 20 / 30 | 90 s | 1 #void_reclaimer:components/circuit | 1 |  |
-| `rcs_jets` | RCS Jets | modules | 20 / 18 / 10 / 20 | 60 s | 1 #void_reclaimer:components/motor | 2 |  |
+| `rcs_jets` | RCS Jets | modules | 21 / 18 / 10 / 20 | 60 s | 1 #void_reclaimer:components/motor | 2 |  |
 | `relic_scanner` | Relic Scanner | modules | 120 / 120 / 60 / 120 | 180 s | 4 Void Alloy | 1 |  |
-| `repair_arm` | Repair Arm | modules | 26 / 20 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 2 |  |
+| `repair_arm` | Repair Arm | modules | 27 / 20 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 2 |  |
 | `storm_scanner` | Storm Scanner | modules | 26 / 22 / 20 / 40 | 90 s | 1 #void_reclaimer:components/circuit | 2 |  |
 | `tractor_beam` | Tractor Beam | modules | 12 / 32 / 30 / 20 | 90 s | 1 #void_reclaimer:components/power_cell | 2 |  |
-| `afterburner` | Afterburner | parts | 36 / 28 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 2 |  |
+| `afterburner` | Afterburner | parts | 37 / 28 / 20 / 30 | 90 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 2 |  |
 | `core_mk2` | Core Mk II | parts | 32 / 22 / 10 / 20 | 90 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 2 |  |
 | `deflector` | Deflector | parts | 42 / 32 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 2 | Mech up |
-| `dust_compressor_mk1` | Dust Compressor Mk I | parts | 42 / 50 / 40 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
+| `dust_compressor_mk1` | Dust Compressor Mk I | parts | 43 / 50 / 40 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
 | `ion_shield_upgrade` | Ion Shield Upgrade | parts | 26 / 12 / 30 / 30 | 90 s | 1 #void_reclaimer:components/circuit |  |  |
 | `ion_shielding` | Ion Shielding | parts | 32 / 22 / 40 / 30 | 120 s | 1 #void_reclaimer:components/power_cell | 2 |  |
-| `mech_core_kit` | Mech Core Kit x3 | parts | 30 / 26 / 12 / 24 | 150 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
+| `mech_core_kit` | Mech Core Kit x3 | parts | 31 / 26 / 12 / 24 | 150 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
 | `mech_foot` | Mech Foot | parts | 3 / 2 / 1 / 1 | 15 s |  | 2 |  |
 | `mech_forearm` | Mech Forearm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
 | `mech_forearm_mk2` | Mech Forearm Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
@@ -123,14 +123,14 @@ Gather 200 dust of one kind
 | `mech_shin` | Mech Shin | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
 | `mech_shin_mk2` | Mech Shin Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
 | `mech_thigh` | Mech Thigh | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `mech_torso` | Mech Torso | parts | 22 / 20 / 10 / 20 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
+| `mech_torso` | Mech Torso | parts | 23 / 20 / 10 / 20 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 2 |  |
 | `mech_upper_arm` | Mech Upper Arm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
-| `rotor_arm_mk2` | Rotor Arm Mk II | parts | 5 / 3 / 5 / 5 | 40 s | 1 #void_reclaimer:components/motor | 2 |  |
+| `rotor_arm_mk2` | Rotor Arm Mk II | parts | 6 / 3 / 5 / 5 | 40 s | 1 #void_reclaimer:components/motor | 2 |  |
 | `solar_core_mk2` | Solar Core Mk II | parts | 38 / 29 / 20 / 20 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 2 |  |
 | `storage_mk2` | Storage Pod Mk II | parts | 12 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 2 |  |
-| `thruster_mk2` | Thruster Mk II | parts | 20 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 2 | Mech up |
+| `thruster_mk2` | Thruster Mk II | parts | 21 / 8 / 0 / 10 | 60 s | 1 #void_reclaimer:components/motor | 2 | Mech up |
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 11 / 2 / 5 / 15 | 30 s | 1 #void_reclaimer:components/circuit |  |  |
-| `helper_drone` | Helper Drone | tools | 46 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
+| `helper_drone` | Helper Drone | tools | 47 / 30 / 10 / 40 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
 | `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |
 | `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |
 
@@ -189,49 +189,49 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `artificial_mass` | Artificial Mass | blocks | 120 / 40 / 20 / 40 | 120 s | 2 Dense Core |  |  |
-| `asteroid_tug` | Asteroid Tug | blocks | 26 / 28 / 10 / 60 | 60 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
-| `chemical_thruster` | Chemical Thruster | blocks | 36 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
-| `docking_clamp` | Docking Clamp | blocks | 26 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
+| `asteroid_tug` | Asteroid Tug | blocks | 28 / 28 / 10 / 60 | 60 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
+| `chemical_thruster` | Chemical Thruster | blocks | 38 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
+| `docking_clamp` | Docking Clamp | blocks | 27 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |
 | `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit |  |  |
 | `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 64 / 41 / 20 / 60 | 60 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |
 | `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |
 | `probe_casing` | Probe Casing | blocks | 22 / 20 / 0 / 10 | 30 s | 4 #void_reclaimer:components/plate |  |  |
-| `probe_launcher` | Probe Launcher | blocks | 154 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate |  |  |
+| `probe_launcher` | Probe Launcher | blocks | 156 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate |  |  |
 | `relay` | Relay | blocks | 34 / 21 / 30 / 50 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |
 | `sensor_card` | Sensor Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit |  |  |
 | `station_core` | Station Core | blocks | 54 / 36 / 40 / 90 | 120 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit |  |  |
 | `survey_probe` | Survey Probe | blocks | 32 / 52 / 10 / 30 | 45 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
 | `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell |  |  |
 | `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy | 1 |  |
-| `ion_drive` | Ion Drive | modules | 34 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 3 | Ship up |
+| `ion_drive` | Ion Drive | modules | 35 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 3 | Ship up |
 | `signal_mapper` | Signal Mapper | modules | 26 / 22 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
 | `ship_cargo_bay` | Cargo Bay | parts | 16 / 12 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
 | `core_mk3` | Core Mk III | parts | 66 / 38 / 30 / 40 | 180 s | 1 #void_reclaimer:components/superconductor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 3 |  |
 | `ship_dorsal_spine` | Dorsal Spine | parts | 16 / 22 / 12 / 18 | 60 s | 6 #void_reclaimer:components/plate | 3 |  |
-| `dust_compressor_mk2` | Dust Compressor Mk II | parts | 104 / 122 / 90 / 80 | 180 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 3 |  |
-| `ship_engine_nacelle` | Engine Nacelle | parts | 16 / 18 / 10 / 24 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
-| `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 32 / 38 / 30 / 50 | 140 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell | 3 |  |
+| `dust_compressor_mk2` | Dust Compressor Mk II | parts | 105 / 122 / 90 / 80 | 180 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 3 |  |
+| `ship_engine_nacelle` | Engine Nacelle | parts | 17 / 18 / 10 / 24 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
+| `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 34 / 38 / 30 / 50 | 140 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell | 3 |  |
 | `filter_cartridge` | Filter Cartridge x4 | parts | 6 / 2 / 2 / 6 | 20 s |  |  |  |
 | `ship_bow` | Frigate Bow | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
 | `ship_bridge` | Frigate Bridge | parts | 22 / 6 / 14 / 20 | 70 s | 2 #void_reclaimer:components/circuit | 3 |  |
 | `ship_core_kit` | Frigate Core Kit x3 | parts | 100 / 82 / 74 / 92 | 300 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 3 #void_reclaimer:components/circuit | 3 |  |
 | `ship_keel` | Frigate Keel | parts | 86 / 82 / 60 / 70 | 240 s | 8 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
 | `ship_wing` | Frigate Wing | parts | 12 / 14 / 8 / 12 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |
-| `gyro_stabiliser` | Gyro Stabiliser | parts | 56 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 3 | Ship up |
+| `gyro_stabiliser` | Gyro Stabiliser | parts | 58 / 48 / 40 / 60 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 3 | Ship up |
 | `ship_hardpoint` | Hardpoint | parts | 8 / 8 / 6 / 10 | 40 s | 2 #void_reclaimer:components/plate | 3 |  |
 | `hull_plating_mk2` | Hull Plating Mk II | parts | 104 / 60 / 30 / 20 | 150 s | 8 #void_reclaimer:components/plate | 3 |  |
 | `ship_hull_segment` | Hull Segment | parts | 12 / 16 / 10 / 14 | 50 s | 4 #void_reclaimer:components/plate | 3 |  |
 | `ship_hull_segment_mk2` | Hull Segment Mk II | parts | 20 / 32 / 25 / 25 | 120 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
-| `landing_module` | Landing Module | parts | 26 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 1 |  |
-| `ship_rcs_cluster` | RCS Cluster | parts | 4 / 8 / 8 / 12 | 40 s | 1 #void_reclaimer:components/motor | 3 |  |
+| `landing_module` | Landing Module | parts | 27 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 1 |  |
+| `ship_rcs_cluster` | RCS Cluster | parts | 5 / 8 / 8 / 12 | 40 s | 1 #void_reclaimer:components/motor | 3 |  |
 | `ship_sensor_mast` | Sensor Mast | parts | 10 / 2 / 8 / 12 | 40 s | 1 #void_reclaimer:components/circuit | 3 |  |
-| `shuttle_aft` | Shuttle Aft Section | parts | 14 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
+| `shuttle_aft` | Shuttle Aft Section | parts | 15 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
 | `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 84 / 74 / 64 / 75 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 3 |  |
 | `shuttle_dome` | Shuttle Dome | parts | 16 / 7 / 10 / 14 | 50 s | 1 #void_reclaimer:components/circuit | 3 |  |
 | `shuttle_hull` | Shuttle Hull | parts | 70 / 67 / 50 / 55 | 240 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 3 |  |
-| `shuttle_nacelle` | Shuttle Nacelle | parts | 16 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
+| `shuttle_nacelle` | Shuttle Nacelle | parts | 17 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 3 |  |
 | `shuttle_nose` | Shuttle Nose | parts | 12 / 7 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 3 |  |
 | `shuttle_ridge` | Shuttle Ridge | parts | 10 / 12 / 8 / 11 | 45 s | 3 #void_reclaimer:components/plate | 3 |  |
 | `shuttle_strut` | Shuttle Strut | parts | 6 / 8 / 5 / 7 | 30 s | 2 #void_reclaimer:components/plate | 3 |  |
@@ -249,8 +249,8 @@ Raise the Dyson Sphere to sky tier 2
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |
-| `cargo_railgun` | Cargo Railgun | blocks | 114 / 68 / 40 / 70 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate |  |  |
-| `railgun_catcher` | Railgun Catcher | blocks | 88 / 50 / 30 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/plate |  |  |
+| `cargo_railgun` | Cargo Railgun | blocks | 116 / 68 / 40 / 70 | 150 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 4 #void_reclaimer:components/plate |  |  |
+| `railgun_catcher` | Railgun Catcher | blocks | 89 / 50 / 30 / 50 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/plate |  |  |
 | `solar_core_mk3` | Solar Core Mk III | parts | 136 / 98 / 80 / 80 | 240 s | 2 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 3 |  |
 | `portal_igniter` | Portal Igniter | tools | 12 / 10 / 8 / 12 | 15 s |  |  |  |
 

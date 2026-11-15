@@ -18,9 +18,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * The dust sources a Fabricator reaches ({@link DustSource}: a Dust Tank, or an addon's block), found as its storage is
- * ({@link StorageLinks}): the blocks touching it, and on a ship or station every block entity aboard; then the players standing near it
- * (the owner's answer of 2026-11-14, "If I am near it, it can pull from a body or shell": {@link BodyDust}, within
- * {@code fabricator.bodyDustRange} blocks), who pay last. None when {@code fabricator.storageLinks} is off. A source is counted once, told apart by the position of its block and not by object
+ * ({@link StorageLinks}): the blocks touching it, and on a ship or station every block entity aboard; then the player who placed it, when
+ * they stand near it (the owner's answers of 2026-11-14, "If I am near it, it can pull from a body or shell", and of 2026-11-15, only the
+ * placer: {@link BodyDust}, within {@code fabricator.bodyDustRange} blocks), who pays last. None when {@code fabricator.storageLinks} is off. A source is counted once, told apart by the position of its block and not by object
  * equality (a capability provider may build a new object for each lookup, and a block touching a ship's Fabricator is found
  * both ways); counted twice, one tank could be asked for dust it had already given.
  */
@@ -34,9 +34,9 @@ public final class DustLinks {
     private DustLinks() {}
 
     /**
-     * Every dust source a job at {@code pos} is paid from: the blocks ({@link #blocksAround}), then the players standing near it, who pay
-     * last, from their own reserve ({@link BodyDust}): a tank is always drawn on first. A refund goes to {@link #blocksAround} and to the
-     * players who paid ({@link JobDust}), never to whoever happens to stand near.
+     * Every dust source a job at {@code pos} is paid from: the blocks ({@link #blocksAround}), then the Fabricator's placer, when they stand
+     * near it, who pays last, from their own reserve ({@link BodyDust}): a tank is always drawn on first. A refund goes to
+     * {@link #blocksAround} and to the players who paid ({@link JobDust}), never to whoever happens to stand near.
      */
     public static List<DustSource> around(Level level, BlockPos pos) {
         List<DustSource> found = blocksAround(level, pos);

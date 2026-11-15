@@ -6,7 +6,9 @@ import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorRules.Result;
 import com.voidreclaimer.fabricator.StorageCrafting;
 import com.voidreclaimer.fabricator.TreeRecipes;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.replicator.Milestones;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -99,6 +101,76 @@ public class FabricatorOwnerRecipesGameTests {
                 helper.assertTrue(!fabricator.getUpdateTag(level.registryAccess()).contains("owner"), "the owner was sent to a client");
             } finally {
                 rule.set(was, level.getServer());
+            }
+            level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(5)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A computer's job, a standing order's and a tree's may use a recipe behind a milestone once the player who placed the Fabricator has
+     * reached it (the owner's answer of 2026-11-15: "Milestone recipes too, once the owner has reached the milestone"), and not before:
+     * another player's milestone does not count, and neither does one of an owner who is away or of nobody. A recipe with no milestone
+     * needs no owner.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aComputerUsesTheMilestonesTheFabricatorsOwnerHasReached(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(605_900, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
+            FabricatorBlockEntity fabricator = (FabricatorBlockEntity) level.getBlockEntity(pos);
+            level.setBlock(pos.east(), Blocks.CHEST.defaultBlockState(), 2);
+            ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(pos.east());
+            chest.clearContent();
+            chest.setItem(0, new ItemStack(Items.IRON_INGOT, 8));
+            ServerPlayer owner = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 1.5);
+            ResourceLocation locked = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/locked");
+            ResourceLocation open = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/free");
+            ResourceLocation bars = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(Items.IRON_BARS);
+            try {
+                helper.assertTrue(Fabricator.fabricating(level, locked).value().milestone().equals(Optional.of(Milestones.RESTORATION)),
+                        "the test recipe is not behind the Restoration milestone: " + Fabricator.fabricating(level, locked).value().milestone());
+                ModBlocks.FABRICATOR.get().setPlacedBy(level, pos, level.getBlockState(pos), owner, ItemStack.EMPTY);
+
+                // Before the owner has reached it, the recipe is locked and takes nothing; one with no milestone is not.
+                Result before = StorageCrafting.craft(level, fabricator, locked, true);
+                helper.assertTrue(before == Result.LOCKED && fabricator.jobs().isEmpty() && chest.getItem(0).getCount() == 8, "before the milestone: " + before);
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, open, false) == Result.QUEUED, "a recipe with no milestone");
+                fabricator.savePattern(locked, 16);
+                helper.assertTrue(!(StorageCrafting.quoteTree(level, fabricator, bars, 1) instanceof TreeRecipes.Quote.Ready), "a tree of a recipe behind a milestone the owner has not reached");
+
+                // Another player's milestone is not the owner's.
+                other.setData(ModAttachments.REPLICATOR, other.getData(ModAttachments.REPLICATOR).withUnlocked(Milestones.RESTORATION));
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, locked, false) == Result.LOCKED, "a bystander's milestone counted");
+
+                // The owner reaches it: a question takes nothing, a job is queued and paid, a tree is planned.
+                owner.setData(ModAttachments.REPLICATOR, owner.getData(ModAttachments.REPLICATOR).withUnlocked(Milestones.RESTORATION));
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, locked, false) == Result.QUEUED && chest.getItem(0).getCount() == 8, "a question should be answered and take nothing");
+                Result after = StorageCrafting.craft(level, fabricator, locked, true);
+                helper.assertTrue(after == Result.QUEUED && chest.getItem(0).getCount() == 7 && fabricator.jobs().size() == 1, "after the milestone: " + after + ", iron " + chest.getItem(0).getCount());
+                helper.assertTrue(StorageCrafting.quoteTree(level, fabricator, bars, 1) instanceof TreeRecipes.Quote.Ready, "a tree of a recipe behind a milestone the owner has reached");
+
+                // An owner who is not in the game, and nobody at all, leave a computer the recipes with no milestone.
+                fabricator.setOwner(UUID.randomUUID());
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, locked, false) == Result.LOCKED, "an owner who is away");
+                helper.assertTrue(!(StorageCrafting.quoteTree(level, fabricator, bars, 1) instanceof TreeRecipes.Quote.Ready), "a tree for an owner who is away");
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, open, false) == Result.QUEUED, "a recipe with no milestone, the owner away");
+                fabricator.setOwner(null);
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, locked, false) == Result.LOCKED, "nobody placed it");
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, open, false) == Result.QUEUED, "a recipe with no milestone, nobody placed it");
+
+                // The owner leaves the game: the milestone is not looked up for a player who is gone.
+                fabricator.setOwner(owner.getUUID());
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, locked, false) == Result.QUEUED, "the owner back");
+                TestPlayers.remove(owner);
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, locked, false) == Result.LOCKED, "an owner who has left");
+            } finally {
+                TestPlayers.remove(other);
+                TestPlayers.remove(owner);
             }
             level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 2);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
