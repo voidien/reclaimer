@@ -334,16 +334,32 @@ public final class LaunchComplexGameTests {
         });
     }
 
+    /**
+     * A launch a listener cancels still uses its payload and is still a launch, and a computer listening to the controller is told of
+     * it as counting for nothing: one vr_launch with the payload, 0 satellites and 0 trusses (CC events, PR 3).
+     */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void cancelledLaunchStillUsesThePayload(GameTestHelper helper) {
         inArea(helper, TestEventListeners.CANCELLED_DRIVER_X, (level, pos) -> {
             resetDyson(level);
             LaunchControllerBlockEntity controller = build(helper, level, pos);
+            var beside = new CCPeripheralGameTests.TestComputer("bottom");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(CCPeripheralGameTests.Lookup.whole(level, pos).call(beside, "listen")[0]), "listen() answered wrongly");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
             items(level, pos).insertItem(0, new ItemStack(ModMaterials.DYSON_SHELL_TRUSS_MODULE.get(), 1), false);
             spin(controller, Config.MASS_DRIVER_FAST_RPM.get(), Config.MASS_DRIVER_FAST_TICKS.get() + SLACK);
             helper.assertTrue(DysonSphereData.of(level.getServer()).trusses() == 0, "a cancelled launch still counted");
             helper.assertTrue(controller.inventory().getStackInSlot(0).isEmpty(), "payload kept");
             helper.assertTrue(controller.launches() == 1, "a cancelled launch is still a launch: " + controller.launches());
+            com.voidreclaimer.compat.cc.ListeningComputers.stop(level, pos, beside);
+            Object[] launch = beside.events.size() == 1 ? beside.events.get(0) : null;
+            helper.assertTrue(launch != null && launch.length == 5 && "vr_launch".equals(launch[0]) && "bottom".equals(launch[1])
+                    && launch[2] instanceof java.util.Map<?, ?> payload && "void_reclaimer:dyson_shell_truss_module".equals(payload.get("name"))
+                    && Long.valueOf(0).equals(launch[3]) && Long.valueOf(0).equals(launch[4]),
+                    "a cancelled launch is told once, counting for nothing: " + CCPeripheralGameTests.describe(beside));
             LaunchComplex.disassemble(controller);
             helper.succeed();
         });
