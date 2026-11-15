@@ -27,7 +27,7 @@ Every step below is a file a real block needed (see the Docking Clamp, commit 46
 
 **Items:** a block that drops its items when broken is `Clearable`, or a Sable ship lifting it doubles them; add it to `StationGameTests.HOLDERS`. A Create machine of ours does both through `machine/HoldsItems`.
 
-**CC: Tweaked** (standing rule): a block with state or actions gets a peripheral in the same PR: `compat/cc/<Name>Peripheral.java`, registered in `CCCompat.Sources.all()`, rows in `docs/CC_PERIPHERALS.md`, a test in `CCPeripheralGameTests`.
+**CC: Tweaked** (standing rule): a block with state or actions gets a peripheral in the same PR: `compat/cc/<Name>Peripheral.java`, registered in `CCCompat.Sources.all()`, rows in `docs/CC_PERIPHERALS.md` (every `@LuaFunction` by name, or `CCPeripheralsListedTest` fails), a test in `CCPeripheralGameTests`.
 
 **Tests:** a GameTest for the behaviour, on a chunk the test holds a ticket on, mutation-checked: break the feature, see the test fail, restore.
 
