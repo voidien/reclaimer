@@ -14,7 +14,7 @@ public final class CCProgramGameTests {
     private CCProgramGameTests() {}
 
     /**
-     * {@code survey} and {@code vessels} are in the ROM every computer mounts at {@code /rom}, with their help pages: CC builds it from
+     * {@code survey}, {@code vessels}, {@code dock} and {@code vr} are in the ROM every computer mounts at {@code /rom}, with their help pages: CC builds it from
      * {@code data/computercraft/lua/rom} in every data pack, ours among them. CC's own {@code edit} is looked for too, to show the mount is
      * the real ROM.
      */
@@ -24,7 +24,7 @@ public final class CCProgramGameTests {
         helper.assertTrue(rom != null, "CC gave no ROM mount");
         try {
             helper.assertTrue(rom.exists("programs/edit.lua"), "the mount is not CC's ROM: no programs/edit.lua");
-            for (String program : new String[] {"survey", "vessels"}) {
+            for (String program : new String[] {"survey", "vessels", "dock", "vr"}) {
                 helper.assertTrue(rom.exists("programs/" + program + ".lua") && rom.getSize("programs/" + program + ".lua") > 0, "no " + program + " program in the ROM");
                 helper.assertTrue(rom.exists("help/" + program + ".txt"), "no help page for " + program + " in the ROM");
             }
