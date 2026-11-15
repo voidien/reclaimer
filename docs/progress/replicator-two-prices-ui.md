@@ -7,4 +7,4 @@ The owner's answer of 2026-11-15 on the Running page (`t14-components-fork`): "O
 
 Lang: `replicator.void_reclaimer.two_prices`, `jei.void_reclaimer.or`.
 
-Checks: a client run (`client-test`) of the Replicator screen and a JEI page, with and without components.
+Checks: a client run (`client-test`, in the branch's own worktree): with 45 / 35 / 15 / 25 dust and no motor the Parts tab's Thruster Mk II row shows 30 Metallic, 10 Silicate and 10 Carbon (its dust-only price), the detail pane says "Dust alone, or less dust with these:" and the motor slot reads a dim 0/1; with a motor in the inventory the row shows 21 / 8 / 10, the caption is gone and the slot reads 1/1; JEI's Replicator page for it shows "21 8 10" with "or 30 10 10" under it, then the time and the unlock, with the motor slot below.
