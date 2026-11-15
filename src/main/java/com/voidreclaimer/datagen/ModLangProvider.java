@@ -138,6 +138,16 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
         add(ModItems.MECHANICAL_DRILL.get(), "Mechanical Drill");
         add(ModItems.MATTER_HARVESTER.get(), "Matter Harvester");
+        // A tool module's name right of the hotbar where its full name does not fit beside its icon (ModuleHudLayer, the smallest GUI).
+        add(ModItems.MECHANICAL_DRILL.get().getDescriptionId() + ".short", "DRILL");
+        add(ModItems.SALVAGE_TOOL.get().getDescriptionId() + ".short", "SALVAGE");
+        add(ModItems.NANITE_SWARM.get().getDescriptionId() + ".short", "SWARM");
+        add(ModItems.MATTER_HARVESTER.get().getDescriptionId() + ".short", "HARVEST");
+        add(ModItems.CLOUD_COLLECTOR.get().getDescriptionId() + ".short", "COLLECT");
+        add(ModItems.CUTTING_TORCH.get().getDescriptionId() + ".short", "TORCH");
+        add(ModItems.REPAIR_ARM.get().getDescriptionId() + ".short", "REPAIR");
+        add(ModItems.MINING_LASER.get().getDescriptionId() + ".short", "LASER");
+        add(ModItems.TRACTOR_BEAM.get().getDescriptionId() + ".short", "TRACTOR");
         add(ModItems.ASTEROID_SILICATE.get(), "Silicate Asteroid Rock");
         add(ModItems.ASTEROID_ICE.get(), "Ice Asteroid Rock");
         add(ModItems.ASHEN_SLAG.get(), "Ashen Slag");

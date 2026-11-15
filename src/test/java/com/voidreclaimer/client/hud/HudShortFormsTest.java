@@ -137,6 +137,30 @@ public class HudShortFormsTest {
         }
     }
 
+    /** Every built-in tool module, by its item's id. */
+    private static final List<String> TOOL_MODULES = List.of("mechanical_drill", "salvage_tool", "nanite_swarm", "matter_harvester",
+            "cloud_collector", "cutting_torch", "repair_arm", "mining_laser", "tractor_beam");
+
+    /**
+     * The active tool module's row ({@link ModuleHudLayer}): every built-in tool has a short name, and it fits whole beside the icon on the
+     * smallest GUI, where "Mechanical Drill" was cut to "Mechani...".
+     */
+    @Test
+    void everyToolModulesShortNameFitsBesideItsIconOnTheSmallestGui() throws Exception {
+        JsonObject lang = lang();
+        int room = HudSlots.rightOfHotbarRoom(SMALLEST_GUI) - ModuleHudLayer.NAME_LEFT;
+        List<String> wrong = new ArrayList<>();
+        for (String tool : TOOL_MODULES) {
+            String key = "item.void_reclaimer." + tool + ".short";
+            if (!lang.has(key)) {
+                wrong.add(tool + " has none");
+            } else if (width(lang.get(key).getAsString()) > room) {
+                wrong.add(key + " (\"" + lang.get(key).getAsString() + "\", " + width(lang.get(key).getAsString()) + " px)");
+            }
+        }
+        assertTrue(wrong.isEmpty(), "tool short names that do not fit the " + room + " px beside the icon at GUI " + SMALLEST_GUI + ": " + wrong);
+    }
+
     @Test
     void theFallingWarningWrapsOntoTwoRows() throws Exception {
         String text = lang().get("hud.void_reclaimer.falling.short").getAsString();
