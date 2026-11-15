@@ -992,6 +992,7 @@ public final class StationGameTests {
                 core.setStationName(stationName);
                 helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
                 space.setBlock(sensorAt, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+                helper.assertTrue(CCVesselSensorGameTests.charge(space, sensorAt), "the Vessel Sensor takes no Forge Energy");
                 com.voidreclaimer.compat.cc.VesselSensorPeripheral sensor = new com.voidreclaimer.compat.cc.VesselSensorPeripheral(space, sensorAt);
                 helper.runAfterDelay(5, () -> {
                     var visitor = shipNamed(space, visitorName);
@@ -999,7 +1000,7 @@ public final class StationGameTests {
                     helper.assertTrue(visitor != null && station != null, "no visitor or no station: " + visitor + ", " + station);
                     String stationId = station.getUniqueId().toString();
                     String visitorId = visitor.getUniqueId().toString();
-                    String before = docked(sensor.scan(), stationId) + "; visitor " + docked(sensor.scan(), visitorId);
+                    String before = docked(sensor, stationId) + "; visitor " + docked(sensor, visitorId);
                     var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
                     Vector3d at = new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9);
                     body.teleport(at, new Quaterniond(visitor.logicalPose().orientation()));
@@ -1009,12 +1010,12 @@ public final class StationGameTests {
                         helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
                         // A tick or more on, once Sable has taken the visitor's own body away.
                         helper.runAfterDelay(5, () -> {
-                            String docked = docked(sensor.scan(), stationId) + "; visitor " + docked(sensor.scan(), visitorId);
+                            String docked = docked(sensor, stationId) + "; visitor " + docked(sensor, visitorId);
                             var holding = clampOf(space, stationName);
                             helper.assertTrue(holding != null && holding.release() == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED,
                                     "the clamp did not let go: " + (holding == null ? "no clamp" : holding.status()));
                             helper.runAfterDelay(5, () -> {
-                                String released = docked(sensor.scan(), stationId);
+                                String released = docked(sensor, stationId);
                                 space.removeBlock(sensorAt, false);
                                 remove(server, space, pos, stationName);
                                 remove(server, space, pos, visitorName);
@@ -1030,8 +1031,14 @@ public final class StationGameTests {
         });
     }
 
-    /** The {@code docked} and {@code dockedNames} a Vessel Sensor's scan gives the vessel with this id, or "gone" with none. */
-    private static String docked(List<java.util.Map<String, Object>> scan, String id) {
+    /** The {@code docked} and {@code dockedNames} a Vessel Sensor's scan gives the vessel with this id, "gone" with none, or why it refused. */
+    private static String docked(com.voidreclaimer.compat.cc.VesselSensorPeripheral sensor, String id) {
+        List<java.util.Map<String, Object>> scan;
+        try {
+            scan = sensor.scan();
+        } catch (dan200.computercraft.api.lua.LuaException refused) {
+            return "refused: " + refused.getMessage();
+        }
         for (java.util.Map<String, Object> contact : scan) {
             if (id.equals(contact.get("id"))) {
                 return contact.get("docked") + " " + contact.get("dockedNames");

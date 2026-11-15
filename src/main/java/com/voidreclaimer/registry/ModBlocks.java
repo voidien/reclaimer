@@ -241,9 +241,9 @@ public final class ModBlocks {
             com.voidreclaimer.display.HoloProjectorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).lightLevel(state -> 5));
 
-    /** Lists the vessels in reach, nearest first, for a CC: Tweaked computer: name, place, speed, size. Plain block, no power. */
-    public static final DeferredBlock<Block> VESSEL_SENSOR = BLOCKS.registerSimpleBlock("vessel_sensor",
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
+    /** Lists the vessels in reach, nearest first, for a CC: Tweaked computer: name, place, speed, size. On Forge Energy, a scan at a time. */
+    public static final DeferredBlock<com.voidreclaimer.station.VesselSensorBlock> VESSEL_SENSOR = BLOCKS.registerBlock("vessel_sensor",
+            com.voidreclaimer.station.VesselSensorBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER));
 
     /** Leash point and recall target for the AI. */
     public static final DeferredBlock<TetherAnchorBlock> TETHER_ANCHOR = BLOCKS.registerBlock("tether_anchor", TetherAnchorBlock::new,

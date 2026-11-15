@@ -3,6 +3,8 @@ package com.voidreclaimer.compat.cc;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.VesselSensorBlockEntity;
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -10,6 +12,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -18,8 +21,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
 /**
- * Vessel Sensor (CC: Tweaked, track item 10): a plain block with no block entity and no power, attached through CC's block capability like the
- * Sky Sensor. Read-only: the vessels of its dimension within {@link Config#VESSEL_SENSOR_RANGE} blocks, nearest first, each with its name,
+ * Vessel Sensor (CC: Tweaked, track item 10), attached through CC's block capability like the Sky Sensor. It runs on Forge Energy, a scan at a
+ * time ({@link VesselSensorBlockEntity}; the owner's answer of 2026-11-14, "needs power"): a scan without the energy for it is refused. Read-only: the vessels of its dimension within {@link Config#VESSEL_SENSOR_RANGE} blocks, nearest first, each with its name,
  * place, speed, size and mass ({@link VesselReadings}). The vessel the sensor is built into is not one of them. A vessel that is docked is part
  * of the station it docked with and is no longer a vessel of its own, so the sensor lists the station, flagged {@code docked} with the docked
  * vessels' names, as its Docking Clamps tell them (the owner's answer of 2026-11-14, "a docked flag from the clamp").
@@ -35,12 +38,18 @@ public final class VesselSensorPeripheral extends SpawnTravelPeripherals.AtBlock
      * {@code speed} (blocks a second), {@code distance}, {@code sizeX}, {@code sizeY}, {@code sizeZ} (its bounding box in the world's axes) and
      * {@code mass}, {@code docked} (whether a vessel is docked at one of its loaded Docking Clamps) and {@code dockedNames} (those vessels'
      * names). On a vessel the sensor reads from the vessel's place in the world, and the vessel itself is left out; a sensor in a vessel's plot
-     * with no vessel reads an empty list.
+     * with no vessel reads an empty list. Each scan takes {@link #getScanCost()} Forge Energy from the sensor's buffer; with less in it the scan
+     * is refused with the Lua error {@code Out of power: a scan takes N FE, M stored}, and takes nothing.
      */
     @LuaFunction(mainThread = true)
-    public final List<Map<String, Object>> scan() {
+    public final List<Map<String, Object>> scan() throws LuaException {
         if (!(level instanceof ServerLevel server)) {
             return List.of();
+        }
+        VesselSensorBlockEntity block = sensor();
+        if (block == null || !block.spendScan()) {
+            throw new LuaException(String.format(Locale.ROOT, "Out of power: a scan takes %d FE, %d stored", getScanCost(),
+                    block == null ? 0 : block.storedEnergy()));
         }
         Vec3 from = Ships.worldCentre(level, pos);
         SubLevelContainer container = from == null ? null : SubLevelContainer.getContainer(server);
@@ -78,5 +87,28 @@ public final class VesselSensorPeripheral extends SpawnTravelPeripherals.AtBlock
     @LuaFunction
     public final int getRange() {
         return Config.VESSEL_SENSOR_RANGE.get();
+    }
+
+    /** Forge Energy in the sensor's buffer. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergy() {
+        VesselSensorBlockEntity block = sensor();
+        return block == null ? 0 : block.storedEnergy();
+    }
+
+    /** The size of the sensor's buffer: the config {@code vesselSensorFeBuffer}. */
+    @LuaFunction
+    public final int getEnergyCapacity() {
+        return Config.VESSEL_SENSOR_FE_BUFFER.get();
+    }
+
+    /** Forge Energy each {@link #scan()} takes: the config {@code vesselSensorFePerScan}. */
+    @LuaFunction
+    public final int getScanCost() {
+        return Config.VESSEL_SENSOR_FE_PER_SCAN.get();
+    }
+
+    private VesselSensorBlockEntity sensor() {
+        return level.getBlockEntity(pos) instanceof VesselSensorBlockEntity block ? block : null;
     }
 }

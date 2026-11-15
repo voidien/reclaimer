@@ -214,6 +214,18 @@ class LuaProgramsTest {
         assertEquals(1, missing.out().size());
         assertTrue(missing.out().get(0).startsWith("ERR: No Vessel Sensor found."), missing.out().get(0));
     }
+
+    @Test
+    void vesselsSaysWhyASensorWithoutPowerRefusedTheScan() throws IOException {
+        LuaRun.Result result = run("""
+                __devices["void_reclaimer:vessel_sensor"] = {
+                  scan = function() error("Out of power: a scan takes 200 FE, 50 stored") end,
+                  getRange = function() return 512 end,
+                }
+                """, "vessels");
+        assertNull(result.error(), "the program ends on its own, without the error going up");
+        assertEquals(List.of("ERR: vessels: Out of power: a scan takes 200 FE, 50 stored"), result.out());
+    }
     /**
      * The parts of CC a program that waits on events and draws one status line needs: {@code __events} is what {@code os.pullEventRaw} hands it, in
      * order ({@code os.pullEventRaw} on an empty queue ends the run with an error, so a program that never ends is a failure, not a hang;

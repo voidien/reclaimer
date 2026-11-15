@@ -181,6 +181,7 @@ public final class CCRealComputerGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos sensorAt = computerAt.west();
             level.setBlock(sensorAt, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            helper.assertTrue(CCVesselSensorGameTests.charge(level, sensorAt), "the Vessel Sensor takes no Forge Energy");
             WritableMount folder;
             try {
                 folder = startComputer(helper, level, computerAt, VESSELS_COMPUTER, "vessels");
