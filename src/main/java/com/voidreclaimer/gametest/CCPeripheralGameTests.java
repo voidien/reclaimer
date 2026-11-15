@@ -1467,6 +1467,91 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The crash numbers {@code ShipCrashGameTests.setup} set, put back after {@link #aHelmsComputerHearsItsShipCrashIntoAWall}. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "cc_ship_crash")
+    public static void afterShipCrash(ServerLevel level) {
+        ShipCrashGameTests.afterCrashes(level);
+    }
+
+    /**
+     * A computer listening to a ship's Helm hears what the ship layer itself posts in a real crash, where
+     * {@code AeronauticsGameTests.aListeningComputerHearsItsShip} posts the events itself: a 9 by 9 iron deck with a Helm in its middle
+     * and a row of glass along its leading edge, flown at 60 into a stone wall twelve blocks off. The computer hears {@code vr_ship_hit}
+     * against the world, closing at about 60 and the whole stop its own, and {@code vr_ship_crash} at about 60, the counts adding up to
+     * the blocks the deck lost: its glass is weaker than the stone, so it breaks first, and stone of the world is nobody's. Measured
+     * 2026-11-15: the hit closing at 60.0, share 1.0; the deck lost 18 of its 83 blocks, the crash told at 60.0 counting 18, 9 stone broke.
+     * Its batch is its own: {@code ShipCrashGameTests.aSpeedFromBeforeCrashesWentOffIsNotAHit} turns crashes off for a few ticks, and
+     * beside it in {@code ship_crash_fast} this deck once hit the wall in those ticks and broke nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_ship_crash")
+    public static void aHelmsComputerHearsItsShipCrashIntoAWall(GameTestHelper helper) {
+        ShipCrashGameTests.setup();
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        BlockPos pos = new BlockPos(5_000, 200, 6_400);
+        double sent = 60.0;
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(24, 8, 8))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new org.joml.Quaterniond(), (level, top) -> {
+                level.setBlock(top, ModBlocks.HELM.get().defaultBlockState(), 3);
+                for (int dz = -4; dz <= 4; dz++) {
+                    level.setBlock(top.offset(4, -1, dz), net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                }
+            });
+            BlockPos found = null;
+            int[] before = {0};
+            for (BlockPos at : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship())) {
+                before[0]++;
+                if (space.getBlockEntity(at) instanceof HelmBlockEntity) {
+                    found = at.immutable();
+                }
+            }
+            BlockPos helm = found;
+            helper.assertTrue(helm != null && before[0] >= 82, "the deck has no Helm, or fewer than its 81 blocks and a Helm: " + before[0] + ", " + helm);
+            TestComputer aboard = new TestComputer("back");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(Lookup.whole(space, helm).call(aboard, "listen")[0]), "the Helm would not listen");
+            } catch (LuaException e) {
+                throw new IllegalStateException("listen() failed", e);
+            }
+            List<BlockPos> wall = new java.util.ArrayList<>();
+            helper.runAfterDelay(10, () -> {
+                for (int dz = -6; dz <= 6; dz++) {
+                    BlockPos at = pos.offset(17, 0, dz);
+                    space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+                    wall.add(at);
+                }
+                com.voidreclaimer.debug.ShipSpeed.set(deck.ship(), new net.minecraft.world.phys.Vec3(sent, 0, 0));
+                helper.runAfterDelay(30, () -> {
+                    int after = deck.ship().isRemoved() ? 0 : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship()).size();
+                    int lost = before[0] - after;
+                    long stoneBroken = wall.stream().filter(at -> !space.getBlockState(at).is(net.minecraft.world.level.block.Blocks.STONE)).count();
+                    List<Object[]> hits = aboard.events.stream().filter(event -> com.voidreclaimer.compat.cc.CCEventBridge.SHIP_HIT.equals(event[0])).toList();
+                    List<Object[]> crashes = aboard.events.stream().filter(event -> com.voidreclaimer.compat.cc.CCEventBridge.SHIP_CRASH.equals(event[0])).toList();
+                    int told = crashes.stream().mapToInt(event -> ((Number) event[3]).intValue()).sum();
+                    String facts = String.format(java.util.Locale.ROOT, "sent at %.0f: the deck lost %d of %d blocks, %d stone broke; the computer heard %s",
+                            sent, lost, before[0], stoneBroken, describe(aboard));
+                    VoidReclaimer.LOGGER.info("CCCRASH {}", facts);
+                    com.voidreclaimer.compat.cc.ListeningComputers.stop(space, helm, aboard);
+                    if (!deck.ship().isRemoved()) {
+                        deck.remove(space);
+                    }
+                    wall.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+                    helper.assertTrue(!hits.isEmpty() && Math.abs(((Number) hits.get(0)[2]).doubleValue() - sent) < 0.15 * sent
+                            && ((Number) hits.get(0)[3]).doubleValue() == 1.0, "no hit against the world closing at about " + sent + ": " + facts);
+                    helper.assertTrue(lost > 0, "the deck lost no blocks: " + facts);
+                    helper.assertTrue(!crashes.isEmpty() && Math.abs(((Number) crashes.get(0)[2]).doubleValue() - sent) < 0.15 * sent,
+                            "no crash told at about " + sent + ": " + facts);
+                    helper.assertTrue(told == lost, "the crashes told " + told + " blocks, the deck lost " + lost + ": " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /**
      * A computer listening to a Docking Clamp hears vr_rock_kept with the rock's blocks when the clamp keeps a rock as a ship, and
      * vr_rock_let_go with why when it lets go; nothing for a broken clamp, which has no computer left (the owner's answer of 2026-11-13,

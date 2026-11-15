@@ -2085,6 +2085,39 @@ public final class AeronauticsGameTests {
                 (nose, wing) -> helper.assertTrue(wing.y < -0.02 && wing.x > 0.0, "roll right should drop the right wing: " + wing));
     }
 
+    /**
+     * The blocks of {@link #holdShip}'s ship, not yet assembled: a stone keel with a Helm on it facing north, an ion engine each way
+     * and RCS jets at both ends for the drift, the yaw and the roll, each thruster given {@code charge} FE.
+     */
+    private static void holdHull(MinecraftServer server, ServerLevel space, BlockPos pos, int charge, List<String> log) {
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        log.addAll(command(server, space, pos, "fill " + x + " " + y + " " + (z - 3) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone"));
+        log.addAll(command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]"));
+        // A keel block under the Helm balances it, so the centre of mass stays in the thrusters' plane and their
+        // pushes make no roll or pitch, which this ship has no jets to hold.
+        log.addAll(command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " minecraft:stone"));
+        // Stern engine (pushes north) and a bow engine (pushes south), both electric so no motors are needed.
+        log.addAll(command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:ion_thruster[facing=south]"));
+        log.addAll(command(server, space, pos, "setblock " + x + " " + y + " " + (z - 4) + " void_reclaimer:ion_thruster[facing=north]"));
+        // Side jets at both ends, engineLeft east and west: a bow and a stern jet engineLeft the same way brake sideways
+        // drift, engineLeft opposite ways they yaw, so each hold can be served without feeding the other.
+        log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 3) + " void_reclaimer:rcs_thruster[facing=east]"));
+        log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 3) + " void_reclaimer:rcs_thruster[facing=west]"));
+        log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z + 1) + " void_reclaimer:rcs_thruster[facing=east]"));
+        log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z + 1) + " void_reclaimer:rcs_thruster[facing=west]"));
+        // Roll jets: a pair engineLeft down on one side and up on the other rolls the ship without engineLeft it, one pair
+        // each way. A tumbling body trades yaw for roll, so the lock needs roll authority to settle the spin.
+        log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 1) + " void_reclaimer:rcs_thruster[facing=up]"));
+        log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 1) + " void_reclaimer:rcs_thruster[facing=down]"));
+        log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 2) + " void_reclaimer:rcs_thruster[facing=down]"));
+        log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 2) + " void_reclaimer:rcs_thruster[facing=up]"));
+        for (BlockPos t : List.of(new BlockPos(x, y, z + 2), new BlockPos(x, y, z - 4), new BlockPos(x + 1, y, z - 3),
+                new BlockPos(x - 1, y, z - 3), new BlockPos(x + 1, y, z + 1), new BlockPos(x - 1, y, z + 1),
+                new BlockPos(x + 1, y, z - 1), new BlockPos(x - 1, y, z - 1), new BlockPos(x + 1, y, z - 2), new BlockPos(x - 1, y, z - 2))) {
+            ((com.voidreclaimer.ship.ElectricThrusterBlockEntity) space.getBlockEntity(t)).energy().receiveEnergy(charge, false);
+        }
+    }
+
     /** A ship with engines and jets, its pilot seated, and {@code act} run once it is ready. */
     private static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
                                  java.util.function.Consumer<List<String>> then) {
@@ -2111,31 +2144,7 @@ public final class AeronauticsGameTests {
             clearArea(server, space, pos);
             int x = pos.getX(), y = pos.getY(), z = pos.getZ();
             List<String> log = new ArrayList<>();
-            log.addAll(command(server, space, pos, "fill " + x + " " + y + " " + (z - 3) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone"));
-            log.addAll(command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]"));
-            // A keel block under the Helm balances it, so the centre of mass stays in the thrusters' plane and their
-            // pushes make no roll or pitch, which this ship has no jets to hold.
-            log.addAll(command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " minecraft:stone"));
-            // Stern engine (pushes north) and a bow engine (pushes south), both electric so no motors are needed.
-            log.addAll(command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:ion_thruster[facing=south]"));
-            log.addAll(command(server, space, pos, "setblock " + x + " " + y + " " + (z - 4) + " void_reclaimer:ion_thruster[facing=north]"));
-            // Side jets at both ends, engineLeft east and west: a bow and a stern jet engineLeft the same way brake sideways
-            // drift, engineLeft opposite ways they yaw, so each hold can be served without feeding the other.
-            log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 3) + " void_reclaimer:rcs_thruster[facing=east]"));
-            log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 3) + " void_reclaimer:rcs_thruster[facing=west]"));
-            log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z + 1) + " void_reclaimer:rcs_thruster[facing=east]"));
-            log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z + 1) + " void_reclaimer:rcs_thruster[facing=west]"));
-            // Roll jets: a pair engineLeft down on one side and up on the other rolls the ship without engineLeft it, one pair
-            // each way. A tumbling body trades yaw for roll, so the lock needs roll authority to settle the spin.
-            log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 1) + " void_reclaimer:rcs_thruster[facing=up]"));
-            log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 1) + " void_reclaimer:rcs_thruster[facing=down]"));
-            log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 2) + " void_reclaimer:rcs_thruster[facing=down]"));
-            log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 2) + " void_reclaimer:rcs_thruster[facing=up]"));
-            for (BlockPos t : List.of(new BlockPos(x, y, z + 2), new BlockPos(x, y, z - 4), new BlockPos(x + 1, y, z - 3),
-                    new BlockPos(x - 1, y, z - 3), new BlockPos(x + 1, y, z + 1), new BlockPos(x - 1, y, z + 1),
-                    new BlockPos(x + 1, y, z - 1), new BlockPos(x - 1, y, z - 1), new BlockPos(x + 1, y, z - 2), new BlockPos(x - 1, y, z - 2))) {
-                ((com.voidreclaimer.ship.ElectricThrusterBlockEntity) space.getBlockEntity(t)).energy().receiveEnergy(charge, false);
-            }
+            holdHull(server, space, pos, charge, log);
             helper.runAfterDelay(10, () -> {
                 log.addAll(command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z));
                 helper.runAfterDelay(1, () -> {
@@ -2573,6 +2582,90 @@ public final class AeronauticsGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /** Where {@link #aShipSavedUnderAScriptIsHeldBeforeRestart}'s ship is built, and the ticket that keeps it loaded over the restart. */
+    private static final BlockPos SCRIPT_RESTART_SPOT = new BlockPos(385_000, 200, 3_000);
+    private static final java.util.UUID SCRIPT_RESTART_HOLDER = new java.util.UUID(1L, 385L);
+
+    /**
+     * CC item 2, PR C, over a real restart (its known issue: "the saved flag over a real restart"). A computer forgets its hold on a
+     * Helm when the server stops, so a ship saved while a script flies it, its Helm set to hold (the default), comes back held. Before:
+     * {@link #holdShip}'s ship, kept loaded by a ticket and with no pilot, is flown by a script with its dampener and RCS lock off, and
+     * is saved with the script still on it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShipSavedUnderAScriptIsHeldBeforeRestart(GameTestHelper helper) {
+        BlockPos pos = SCRIPT_RESTART_SPOT;
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
+        space.setChunkForced(chunkX, chunkZ, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            List<String> log = new ArrayList<>();
+            holdHull(server, space, pos, 8000, log);
+            helper.runAfterDelay(10, () -> {
+                log.addAll(command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    helper.assertTrue(ship != null, "the ship was not built: " + log);
+                    helper.assertTrue(com.voidreclaimer.ship.ShipTickets.hold(space, ship, SCRIPT_RESTART_HOLDER), "the ticket was refused");
+                    space.setChunkForced(chunkX, chunkZ, false);
+                    whenAboardTicks(helper, space, pos, 5, () -> {
+                        var helm = helmOf(helper, space, pos);
+                        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+                        var computer = new CCPeripheralGameTests.TestComputer("back");
+                        peripheral.setDampener(helm, computer, false);
+                        peripheral.setRcsLock(helm, computer, false);
+                        helper.runAfterDelay(20, () -> {
+                            var saved = helm.saveWithoutMetadata(space.registryAccess());
+                            helper.assertTrue(peripheral.hasControl(helm, computer) && !helm.holdsAfterScriptLoss(), "the script lost the Helm before the save");
+                            helper.assertTrue(saved.getBoolean("script_loss_hold"), "a Helm under a script, set to hold, is saved as " + saved);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * After: the ship is back with no script on its Helm, which holds as after a loss and says so (goggles and Lua). Shoved and spun,
+     * the ship is stopped by the Helm alone. The ship's cloud drag is off, so a dust cloud there cannot stop it instead.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aShipSavedUnderAScriptIsHeldAfterRestart(GameTestHelper helper) {
+        BlockPos pos = SCRIPT_RESTART_SPOT;
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        com.voidreclaimer.Config.SHIP_CLOUD_DRAG.set(0.0);
+        StationGameTests.whenShip(helper, space, "vr_test_" + pos.getX(), true, 40, () -> whenAboardTicks(helper, space, pos, 5, () -> {
+            var ship = shipNamed(space, pos);
+            var helm = helmOf(helper, space, pos);
+            var script = helm.script();
+            boolean held = helm.holdsAfterScriptLoss() && new com.voidreclaimer.compat.cc.HelmPeripheral().isHoldingAfterScriptLoss(helm);
+            int says = helm.getUpdateTag(space.registryAccess()).getCompound("goggles").getInt("script");
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -2), new org.joml.Vector3d(0, 0.5, 0));
+            helper.runAfterDelay(120, () -> {
+                double speed = body.getLinearVelocity(new org.joml.Vector3d()).length();
+                double spin = body.getAngularVelocity(new org.joml.Vector3d()).length();
+                com.voidreclaimer.ship.ShipTickets.release(space, ship, SCRIPT_RESTART_HOLDER);
+                removeShip(server, space, pos);
+                com.voidreclaimer.Config.SHIP_CLOUD_DRAG.set(com.voidreclaimer.Config.SHIP_CLOUD_DRAG.getDefault());
+                if (script != null || !held) {
+                    helper.fail("saved under a script, the Helm came back with script " + script + ", holding after a loss " + held);
+                } else if (says != 2) {
+                    helper.fail("the goggles are sent script state " + says + ", not 2 (its computer was lost)");
+                } else if (speed > STOPPED || spin > STOPPED_SPIN) {
+                    helper.fail("shoved after the restart, the held ship was not stopped: speed " + speed + ", spin " + spin);
+                } else {
+                    helper.succeed();
+                }
+            });
+        }));
     }
 
     /**

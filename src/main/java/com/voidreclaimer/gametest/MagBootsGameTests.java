@@ -453,4 +453,150 @@ public final class MagBootsGameTests {
             });
         });
     }
+
+    /**
+     * The handover between a field and the boots (a known issue of the Mag Boots module, 2026-11-10): a Mech with its thrusters off on an
+     * iron wall, which a Gravity Generator's plane field holds it to with east as its up, is held by the field, and its boots take no
+     * energy. With the generator gone its boots keep that same hold, frame and face (a free body's boots take it only feet down), now
+     * paying, and it still stands on the wall. With the generator back the field has it again, in the same hold, and the boots cost
+     * nothing. It is never let go or taken again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "mag_boots")
+    public static void aFieldHandsAMechToItsBootsAndTakesItBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_200, 230, 3_000);
+        BlockPos corner = pos.offset(0, -2, -2);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+            }
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(0, -2, -2), pos.offset(0, 2, 2))) {
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+            HeldWorldGameTests.generator(space, corner, Direction.EAST, com.voidreclaimer.space.GravityMode.PLANE, 6);
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.0, pos.getY() + 0.5, pos.getZ() + 0.5);
+                player.addTag(TestEventListeners.COUNT_HOLD);
+                Runnable clean = () -> {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    for (BlockPos at : BlockPos.betweenClosed(pos.offset(0, -2, -2), pos.offset(0, 2, 2))) {
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                };
+                java.util.function.Supplier<String> facts = () -> {
+                    Hold now = Holds.of(player);
+                    return String.format(Locale.ROOT, "held %s, by its boots %s, in the world's frame %s, up %s, standing %s, at %s, entered %d and left %d times",
+                            now != null, now != null && now.boots, now != null && Holds.isWorld(now.ship), now == null ? null : now.up, now != null && now.grounded,
+                            player.position(), player.getPersistentData().getInt(TestEventListeners.ENTERS), player.getPersistentData().getInt(TestEventListeners.LEAVES));
+                };
+                orClean(clean, () -> {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    thrusters(player, true);
+                });
+                tick(helper, 0, 40, t -> step(player), () -> orClean(clean, () -> {
+                    Hold hold = Holds.of(player);
+                    helper.assertTrue(hold != null && !hold.boots && Holds.isWorld(hold.ship) && hold.up == Direction.EAST && hold.grounded
+                            && Math.abs(player.getX() - (pos.getX() + 1.0)) < 0.05, "the field did not stand the Mech on the wall: " + facts.get());
+                    float before = energy(player);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.of(player) == hold && !hold.boots && energy(player) == before,
+                            "in the field the boots held or paid: " + facts.get() + ", used " + (before - energy(player)));
+                    // The generator goes; the wall stays whole and iron.
+                    space.setBlock(corner, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    helper.runAfterDelay(10, () -> orClean(clean, () -> {
+                        helper.assertTrue(com.voidreclaimer.space.GravityFields.at(space, player.position()).isEmpty(), "the field outlived its generator");
+                        float paid = energy(player);
+                        Holds.decide(player);
+                        helper.assertTrue(Holds.of(player) == hold && hold.boots && Holds.isWorld(hold.ship) && hold.up == Direction.EAST,
+                                "the boots did not keep the field's hold: " + facts.get());
+                        helper.assertTrue(energy(player) < paid, "the boots held for nothing");
+                        tick(helper, 0, 20, t -> step(player), () -> orClean(clean, () -> {
+                            helper.assertTrue(Holds.of(player) == hold && hold.boots && hold.up == Direction.EAST && hold.grounded
+                                    && Math.abs(player.getX() - (pos.getX() + 1.0)) < 0.05, "the boots did not keep the Mech standing on the wall: " + facts.get());
+                            HeldWorldGameTests.generator(space, corner, Direction.EAST, com.voidreclaimer.space.GravityMode.PLANE, 6);
+                            helper.runAfterDelay(5, () -> orClean(clean, () -> {
+                                float back = energy(player);
+                                Holds.decide(player);
+                                helper.assertTrue(Holds.of(player) == hold && !hold.boots && hold.up == Direction.EAST && energy(player) == back,
+                                        "the field did not take the Mech back from its boots: " + facts.get() + ", used " + (back - energy(player)));
+                                helper.assertTrue(player.getPersistentData().getInt(TestEventListeners.ENTERS) == 1
+                                        && player.getPersistentData().getInt(TestEventListeners.LEAVES) == 0, "the Mech was let go or taken again: " + facts.get());
+                                clean.run();
+                                helper.succeed();
+                            }));
+                        }));
+                    }));
+                }));
+            });
+        });
+    }
+
+    /**
+     * The boots' own drain running a body into low power (the other half of that known issue): a Mech held to iron by its boots with
+     * energy for three and a half ticks of them pays each tick, never below nothing; the tick its energy runs out it goes into low power,
+     * still held that tick, and on the next its boots let it go, once. Without power they don't take it again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "mag_boots")
+    public static void bootsRunABodyIntoLowPowerAndLetItGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-3, -2, -3), pos.offset(3, 4, 3))) {
+                space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+            }
+            space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            helper.runAfterDelay(3, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                player.addTag(TestEventListeners.COUNT_HOLD);
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    thrusters(player, true);
+                    float cost = (float) (Config.BOOTS_ENERGY_COST.get() / 20.0) * com.voidreclaimer.flight.BootModules.costFactor(player);
+                    helper.assertTrue(cost > 0f, "the boots cost nothing a tick");
+                    EnergyData full = player.getData(ModAttachments.ENERGY);
+                    Energy.update(player, new EnergyData(cost * 3.5f, full.capacity(), false), true);
+                    StringBuilder ticks = new StringBuilder();
+                    String expected = "";
+                    for (int tick = 1; tick <= 8; tick++) {
+                        Holds.decide(player);
+                        EnergyData now = player.getData(ModAttachments.ENERGY);
+                        ticks.append(Holds.isHeld(player) ? 'H' : '-').append(now.lowPower() ? 'L' : 'p').append(' ');
+                        expected += tick <= 3 ? "Hp " : tick == 4 ? "HL " : "-L ";
+                        helper.assertTrue(now.energy() >= 0f, "the boots ran the energy below nothing: " + now.energy());
+                    }
+                    String facts = String.format(Locale.ROOT, "held (H) and low power (L) by tick: %s; energy %.4f a tick %.4f, entered %d and left %d times", ticks,
+                            player.getData(ModAttachments.ENERGY).energy(), cost, player.getPersistentData().getInt(TestEventListeners.ENTERS),
+                            player.getPersistentData().getInt(TestEventListeners.LEAVES));
+                    helper.assertTrue(ticks.toString().equals(expected), "the boots did not run the Mech into low power and let it go: " + facts);
+                    helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() == 0f, "low power with energy left: " + facts);
+                    helper.assertTrue(player.getPersistentData().getInt(TestEventListeners.ENTERS) == 1 && player.getPersistentData().getInt(TestEventListeners.LEAVES) == 1,
+                            "the Mech was not taken and let go once: " + facts);
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    space.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+            });
+        });
+    }
+
+    private static float energy(ServerPlayer player) {
+        return player.getData(ModAttachments.ENERGY).energy();
+    }
+
+    /** Runs {@code body}; if it throws, runs {@code clean} first and throws on. */
+    private static void orClean(Runnable clean, Runnable body) {
+        try {
+            body.run();
+        } catch (Throwable t) {
+            clean.run();
+            throw t;
+        }
+    }
 }
