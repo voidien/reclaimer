@@ -1,0 +1,8 @@
+## The two refunds after a failed item take are tested (fabricator-take-refund-test, 2026-11-14)
+
+The wrap-up entry of the 2026-11-14 stretch ("Notes from the stretch of 2026-11-14 (the Fabricator, Step 3)") named a known gap. `StorageCrafting.craft` and `queueTree` pay a computer's job in three steps: Forge Energy, then dust, then the items from storage. When the items can't be taken after the first two were paid, each gives the dust (`DustPay.unpay`) and the energy (`refundEnergy`) back. No test reached that: a plan only fails to take when something empties the storage between the question and the taking. Tests only; no game code changed.
+
+- `GameTestPack.AFTER_DUST_PAID`: a position-keyed hook that the stand-in dust source runs as it pays dust out (a real take, never a question or a simulated one), so a test can empty a chest at that moment, as another mod might.
+- `FabricatorComputerEnergyGameTests.aJobRefusedAtItsItemsGivesTheEnergyAndTheDustBack`: a craft and a tree are each refused with `MISSING_ITEMS`; the buffer holds what it held, the source holds what it held and no job is queued. With the hook removed, the same craft is paid (queued, 5 dust and the energy spent), so the refusals were the items' and not the setup's. It has its own batch (`fabricator_take_refund`), since it sets `fabricator.fePerEnergy`.
+
+Shown to fail with `tools/fault.py` (4 of 4 caught, each by that one test, each naming what leaked): a craft whose items can't be taken keeps the 5 dust it paid (dust 45, want 50); the same craft keeps the 300 FE it paid (buffer 4700, want 5000); a tree keeps its dust; a tree keeps its energy. Each of the four lines that give the dust or the energy back, in `StorageCrafting.craft` and `queueTree`, is covered once.
