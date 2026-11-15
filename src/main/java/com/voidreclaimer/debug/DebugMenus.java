@@ -7,6 +7,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
@@ -106,7 +107,7 @@ public final class DebugMenus {
                     ModBlocks.STATION_CORE, DebugMenus::stationCore),
             new Entry("station_anchor", "a Station Anchor named as long as a name goes, with a full buffer, ten stacks in its chest and a gold ingot in a far slot, which a station this small keeps closed",
                     ModBlocks.STATION_ANCHOR, DebugMenus::stationAnchor),
-            new Entry("shell_picker", "an Uplink Seat with two new shells of yours beside it, an empty Drone and an empty Mech, put on your list as link spawn puts one, so both are in reach and a pick really links (wake to come back); the shells stay, as link spawn's do, and the picker also lists every other shell you have",
+            new Entry("shell_picker", "an Uplink Seat with ten new shells of yours beside it, an empty Mech to one side and nine empty Drones to the other, enough for the picker's second page, put on your list as link spawn puts one, so all are in reach and a pick really links (wake to come back); the shells stay, as link spawn's do, and the picker also lists every other shell you have",
                     ModBlocks.UPLINK_SEAT, (level, pos, entity) -> {}, DebugMenus::shellPicker));
 
     private DebugMenus() {}
@@ -278,9 +279,17 @@ public final class DebugMenus {
     static final int DRONE_SIDE = 3;
     static final int MECH_SIDE = 4;
 
+    /** How many shells {@code shell_picker} sets down: two more than the picker's page holds, so its second page shows (the owner's answer of 2026-11-15). */
+    public static final int PICKER_SHELLS = ShellRow.ON_A_PAGE + 2;
+
+    /** How far apart the extra Drones stand along the Drone's side, in blocks, past the first Drone. */
+    static final int EXTRA_STEP = 3;
+
     /**
-     * Two shells of the player's, one to each side of the seat as the player faces it, then the seat's own picker, which lists them with
-     * every other shell on the player's list. They are real shells, on the list as {@code link spawn} puts one, so a pick links for real.
+     * {@link #PICKER_SHELLS} shells of the player's, then the seat's own picker, which lists them with every other shell on the player's list:
+     * a Drone and a Mech, one to each side of the seat as the player faces it, and the rest Drones in pairs further out on the Drone's side,
+     * one above and one below the seat's level, so there are enough for a second page. They are real shells, on the list as
+     * {@code link spawn} puts one, so a pick links for real.
      */
     private static void shellPicker(ServerPlayer player, BlockEntity entity) {
         ServerLevel level = (ServerLevel) entity.getLevel();
@@ -288,6 +297,10 @@ public final class DebugMenus {
         Direction side = player.getDirection().getClockWise();
         BodyHost.shellAt(level, Vec3.atBottomCenterOf(pos.relative(side, DRONE_SIDE)), Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), UUID.randomUUID());
         BodyHost.shellAt(level, Vec3.atBottomCenterOf(pos.relative(side.getOpposite(), MECH_SIDE)), Bodies.preset(BuiltinBodies.MECH), player.getUUID(), UUID.randomUUID());
+        for (int extra = 0; extra < PICKER_SHELLS - 2; extra++) {
+            BlockPos at = pos.relative(side, DRONE_SIDE + EXTRA_STEP * (1 + extra / 2)).above(extra % 2 == 0 ? 2 : -2);
+            BodyHost.shellAt(level, Vec3.atBottomCenterOf(at), Bodies.preset(BuiltinBodies.DRONE), player.getUUID(), UUID.randomUUID());
+        }
         ((UplinkSeatBlockEntity) entity).showPicker(player);
     }
 

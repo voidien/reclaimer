@@ -55,7 +55,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (n1115c-energy-commas) **Commas in the goggles' energy line (your answer, 2026-11-15):** "15,000 / 20,000 FE" on every block that shares the line, as the Artificial Mass screen already writes it.
 - (n1115c-death-screen-marks) **The HUD's marks hide while the death screen is up (your answer, 2026-11-15):** the screen is see-through, and a black hole's label sat under the AI's line.
 - (n1115c-button-label-fit) **A label too long for its button (your answer, 2026-11-15):** it shrinks down to three quarters of its size, then is cut with "...".
-- (n1114w-contacts-look) **Height on the Holo contact map (your answer, 2026-11-15):** a vessel's mark shows how far above or below it is, brighter above and darker below.
 
 ### Workflow and tools
 
