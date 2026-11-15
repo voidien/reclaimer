@@ -7,6 +7,7 @@ import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.body.GForceBodyHarm;
+import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.GForce;
@@ -342,11 +343,22 @@ public final class GForceGameTests {
                 for (String socket : first.sections().keySet()) {
                     rooms += Wear.room(player, socket);
                 }
+                int light = 0;
                 for (BodyData.Mount mount : first.modules().keySet()) {
                     double room = Wear.room(player, mount);
                     helper.assertTrue(room > 0.0, "a module at 0.8 has no room on " + mount);
+                    // By its mass against its section's (the owner's answer of 2026-11-14, row n1114b-module-room); a preset carries no relic.
+                    float weight = Wear.moduleWeight(Parts.module(first.module(mount)).mass(), Parts.section(first.section(mount.socket())).mass(),
+                            Config.GFORCE_MODULE_ROOM_FLOOR.get().floatValue());
+                    double whole = Wear.condition(first.module(mount)) - Wear.FULL_EFFECT;
+                    helper.assertTrue(Math.abs(room - whole * weight) < 1e-4, "the module on " + mount + " of weight " + weight + " has room for " + room
+                            + ", not " + whole * weight);
+                    if (weight < 1f) {
+                        light++;
+                    }
                     rooms += room;
                 }
+                helper.assertTrue(light > 0, "the Ship has no module lighter than its section: nothing here weighs a module's room");
                 float health = player.getHealth();
                 float spared = Bodies.healthUnderPlating(player);
                 GForceBodyHarm.harm(player, track, rooms + 0.25);

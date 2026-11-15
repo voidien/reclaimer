@@ -2,6 +2,7 @@ package com.voidreclaimer.body;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.replicator.DustCost;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -195,14 +197,43 @@ public final class Wear {
 
     /**
      * How much G-force harm the module on {@code mount} can still spare the body, as {@link #room(ServerPlayer, String)} says for a section:
-     * what takes it down to {@link #FULL_EFFECT}. 0 when wear is off, for a creative or spectating body, and for a mount with no module.
+     * what takes it down to {@link #FULL_EFFECT}, weighted by its mass against its section's ({@link #moduleWeight}), so a cheap light module
+     * does not soak up harm like armour. 0 when wear is off, for a creative or spectating body, and for a mount with no module.
      */
     public static float room(ServerPlayer player, BodyData.Mount mount) {
         if (!Config.WEAR_ENABLED.get() || player.isCreative() || player.isSpectator()) {
             return 0f;
         }
-        ItemStack module = Bodies.data(player).modules().getOrDefault(mount, ItemStack.EMPTY);
-        return Parts.module(module) == null ? 0f : room(condition(module), moduleRate(module), FULL_EFFECT);
+        BodyData body = Bodies.data(player);
+        ItemStack module = body.modules().getOrDefault(mount, ItemStack.EMPTY);
+        return Parts.module(module) == null ? 0f : room(condition(module), gForceModuleRate(body, mount, module), FULL_EFFECT);
+    }
+
+    /**
+     * How much of a section's G-force room a module has, by its mass against its section's (the owner's answer of 2026-11-14, Running page
+     * row {@code n1114b-module-room}): a module as heavy as its section or heavier has all of it, a lighter one that share of it, but never
+     * less than {@code floor}. A section of no mass (a pack's) leaves the module all of it. Between {@code floor} and 1.
+     */
+    public static float moduleWeight(float moduleMass, float sectionMass, float floor) {
+        float least = Mth.clamp(Float.isNaN(floor) ? 0f : floor, Float.MIN_NORMAL, 1f);
+        if (!(sectionMass > 0f)) {
+            return 1f;
+        }
+        float ratio = moduleMass / sectionMass;
+        return ratio >= least ? Math.min(1f, ratio) : least;
+    }
+
+    /**
+     * The share of each amount of G-force wear that the module on {@code mount} takes: its own rate over its weight ({@link #moduleWeight}),
+     * so a light module wears faster for the harm it spares and runs out of room sooner. Room and wear both go by it, so a module the harm
+     * fills comes to {@link #FULL_EFFECT} exactly. Black holes' tides do not ({@link #tide}).
+     */
+    private static float gForceModuleRate(BodyData body, BodyData.Mount mount, ItemStack module) {
+        ModuleStats stats = Parts.module(module);
+        SectionStats section = Parts.section(body.section(mount.socket()));
+        float weight = stats == null || section == null ? 1f
+                : moduleWeight(stats.mass(), section.mass(), Config.GFORCE_MODULE_ROOM_FLOOR.get().floatValue());
+        return moduleRate(module) / weight;
     }
 
     /** What an amount of wear down to {@code floor} comes to for a section at {@code condition} that takes {@code rate} of each amount. */
@@ -215,7 +246,7 @@ public final class Wear {
 
     /**
      * Wears each section of {@code amounts} by its amount, scaled by its wear resistance as {@link #add(ServerPlayer, String, float)} does,
-     * and each module of {@code modules} by its own, but none below {@link #FULL_EFFECT}, and stores the body once (G-force, step 3: harm
+     * and each module of {@code modules} by its own over its weight ({@link #moduleWeight}), but none below {@link #FULL_EFFECT}, and stores the body once (G-force, step 3: harm
      * spread over many parts in one tick).
      */
     public static void addAll(ServerPlayer player, Map<String, Float> amounts, Map<BodyData.Mount, Float> modules) {
@@ -248,7 +279,7 @@ public final class Wear {
             if (Parts.module(module) == null || !(entry.getValue() > 0f)) {
                 continue;
             }
-            float total = gatheredModules.getOrDefault(entry.getKey(), 0f) + entry.getValue() * moduleRate(module);
+            float total = gatheredModules.getOrDefault(entry.getKey(), 0f) + entry.getValue() * gForceModuleRate(body, entry.getKey(), module);
             if (total < STEP) {
                 gatheredModules.put(entry.getKey(), total);
                 continue;
