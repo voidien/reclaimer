@@ -1582,4 +1582,280 @@ class LuaProgramsTest {
                 "ERR: the-count: the bag is full and nothing takes from it: put a chest under the turtle"), result.out(),
                 "what is already in the bag is not counted again, and a bag that cannot take the rest of the siphon's output ends the count");
     }
+
+    private static final String FURNACES_FILE = FOUND + "ship/2/furnaces.lua";
+
+    /** Two siphons, an Electrolyzer and a Spinner, found in that order; a test changes what the machines read, or breaks one, between two looks. */
+    private static final String FURNACES = """
+            __machines = {
+              { kind = "void_reclaimer:cloud_siphon", name = "void_reclaimer:cloud_siphon_0", speed = 64, density = 0.62,
+                items = { { name = "void_reclaimer:metallic_grains", count = 10 }, { name = "void_reclaimer:raw_ice_shards", count = 4 } } },
+              { kind = "void_reclaimer:cloud_siphon", name = "void_reclaimer:cloud_siphon_1", speed = 32, density = 0.5, items = {} },
+              { kind = "void_reclaimer:electrolyzer", name = "void_reclaimer:electrolyzer_0", speed = 128, progress = 0.42 },
+              { kind = "void_reclaimer:spinner", name = "void_reclaimer:spinner_0", speed = 0, progress = 0 },
+            }
+            __board = { setLines = function(lines) __out[#__out + 1] = "board: " .. table.concat(lines, " | ") end }
+            peripheral.getName = function(device) return device.__name end
+            peripheral.find = function(kind)
+              if kind == "void_reclaimer:holo_projector" then return __board end
+              local list = {}
+              for _, m in ipairs(__machines) do
+                if m.kind == kind then
+                  list[#list + 1] = {
+                    __name = m.name,
+                    getSpeed = function()
+                      if m.broken then error("The peripheral has been detached", 0) end
+                      return m.speed
+                    end,
+                    getDensity = function() return m.density end,
+                    getItems = function() return m.items end,
+                    getProgress = function() return m.progress end,
+                  }
+                end
+              end
+              return unpack(list)
+            end
+            __steps = {}
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              step()
+            end
+            """;
+
+    private static LuaRun.Result furnaces(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + FURNACES + setup, "furnaces.lua", Files.readString(ROOT.resolve(FURNACES_FILE)), args);
+    }
+
+    private static final String SIPHON_1 = "Siphon 1  64 rpm, density 0.62, 14 waiting";
+    private static final String SIPHON_2 = "Siphon 2  32 rpm, density 0.50, 0 waiting";
+
+    @Test
+    void furnacesWritesTheBoardAndSaysOnceWhenAMachineStopsStartsAgainJoinsOrGoes() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = {
+                  function() end,
+                  function() __machines[2].speed = 0 end,
+                  function() __machines[2].speed = -32 end,
+                  function() __machines[4].speed = 64; __machines[4].progress = 0.17 end,
+                  function() table.remove(__machines, 3) end,
+                  function()
+                    table.insert(__machines, 3, { kind = "void_reclaimer:cloud_siphon", name = "void_reclaimer:cloud_siphon_2", speed = 16, density = 0.3, items = { { count = 2 } } })
+                  end,
+                }
+                """);
+        assertTrue(ctrlT(result), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+        assertEquals(List.of(
+                "The Furnaces: 4 machines, 3 turning. Writing the board every 5 seconds. Hold Ctrl+T to stop.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "sleep 5",
+                "Siphon 2 has stopped.",
+                "board: THE FURNACES | 2 of 4 turning | " + SIPHON_1 + " | Siphon 2  still | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "Siphon 2 is turning again.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "Spinner 1 is turning again.",
+                "board: THE FURNACES | 4 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  17%, 64 rpm",
+                "sleep 5",
+                "Electrolyzer 1 is gone.",
+                "board: THE FURNACES | 3 of 3 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Spinner 1  17%, 64 rpm",
+                "sleep 5",
+                "Siphon 3 is on the network, turning.",
+                "board: THE FURNACES | 4 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Siphon 3  16 rpm, density 0.30, 2 waiting | Spinner 1  17%, 64 rpm",
+                "sleep 5"), result.out(), "a look that changes nothing writes nothing, a shaft turning the other way is turning, and a new machine takes the next number");
+    }
+
+    @Test
+    void furnacesLeavesOutAMachineThatGoesWhileItIsBeingReadAndSaysItIsGone() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = { function() __machines[1].broken = true end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                "The Furnaces: 4 machines, 3 turning. Writing the board every 5 seconds. Hold Ctrl+T to stop.",
+                "board: THE FURNACES | 3 of 4 turning | " + SIPHON_1 + " | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5",
+                "Siphon 1 is gone.",
+                "board: THE FURNACES | 2 of 3 turning | " + SIPHON_2 + " | Electrolyzer 1  42%, 128 rpm | Spinner 1  still",
+                "sleep 5"), result.out());
+    }
+
+    @Test
+    void furnacesSaysSoOnTheBoardWhenEveryMachineIsGone() throws IOException {
+        LuaRun.Result result = furnaces("""
+                __steps = { function() __machines = {} end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of("Siphon 1 is gone.", "Siphon 2 is gone.", "Electrolyzer 1 is gone.", "Spinner 1 is gone.", "board: THE FURNACES | Nothing here to count.", "sleep 5"),
+                result.out().subList(3, 9));
+    }
+
+    @Test
+    void furnacesNeedsAProjectorAndAtLeastOneMachineToStart() throws IOException {
+        assertEquals(List.of("ERR: furnaces: no Holo Projector on this network"), furnaces("__board = nil").out());
+        assertEquals(List.of("ERR: furnaces: no Cloud Siphon, Electrolyzer or Spinner on this network"), furnaces("__machines = {}").out());
+    }
+
+    @Test
+    void furnacesLooksEveryFiveSecondsOrTheNumberOfSecondsItIsGiven() throws IOException {
+        assertEquals("sleep 5", furnaces("").out().get(2));
+        LuaRun.Result thirty = furnaces("", "30");
+        assertEquals("sleep 30", thirty.out().get(2));
+        assertTrue(thirty.out().get(0).contains("every 30 seconds"), thirty.out().get(0));
+        LuaRun.Result nonsense = furnaces("", "0");
+        assertEquals("sleep 1", nonsense.out().get(2), "a nonsense interval is held to a second");
+        assertTrue(nonsense.out().get(0).contains("every 1 second."), nonsense.out().get(0));
+    }
+
+    private static final String LEDGER_FILE = FOUND + "ship/3/ledger.lua";
+
+    /**
+     * Stores on a network: {@code __store(name, items)} adds one (slot to {@code name, count}), {@code __stores[name].dark = true} is one that is found but
+     * does not answer {@code list}, and {@code __stores[name] = nil} is one that left. Each {@code sleep} runs the next of {@code __steps}, which change the
+     * stores as time would; when they run out it adds the lines the book holds to the output and ends as Ctrl+T does.
+     */
+    private static final String LEDGER = """
+            __stores, __book = {}, {}
+            local function wrap(name)
+              return { __name = name, list = function()
+                local store = __stores[name]
+                if store.dark then error("The peripheral went away", 0) end
+                local held = {}
+                for slot, stack in pairs(store.items) do held[slot] = { name = stack.name, count = stack.count } end
+                return held
+              end }
+            end
+            peripheral = {
+              find = function(kind)
+                if kind ~= "inventory" then return nil end
+                local names, found = {}, {}
+                for name in pairs(__stores) do names[#names + 1] = name end
+                table.sort(names)
+                for _, name in ipairs(names) do found[#found + 1] = wrap(name) end
+                return unpack(found)
+              end,
+              getName = function(store) return store.__name end,
+            }
+            fs = { open = function(path, mode)
+              if path ~= "/ledger.log" or mode ~= "a" then error("the book is /ledger.log, appended to: " .. path .. " " .. mode) end
+              return { writeLine = function(line) __book[#__book + 1] = line end, close = function() end }
+            end }
+            os = os or {}
+            os.day = function() return 7 end
+            __steps = {}
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              local step = table.remove(__steps, 1)
+              if not step then
+                for _, line in ipairs(__book) do __out[#__out + 1] = "book: " .. line end
+                error("Terminated", 0)
+              end
+              step()
+            end
+            function __store(name, items) __stores[name] = { items = items or {} } end
+            function __stack(name, count) return { name = name, count = count } end
+            """;
+
+    private static LuaRun.Result ledger(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + LEDGER + setup, "ledger.lua", Files.readString(ROOT.resolve(LEDGER_FILE)), args);
+    }
+
+    @Test
+    void theLedgerSaysWhatWentOutAndWhatCameInAndWritesEachLineInTheBookWithTheDay() throws IOException {
+        LuaRun.Result result = ledger("""
+                __store("left", { [1] = __stack("minecraft:emerald", 64), [2] = __stack("minecraft:stick", 10) })
+                __store("right")
+                __steps = {
+                  function() end,
+                  function() __stores.left.items[2] = nil; __stores.right.items[1] = __stack("minecraft:stick", 10) end,
+                  function() __stores.left.items[1] = nil; __stores.right.items[2] = __stack("minecraft:oak_log", 12) end,
+                  function() __stores.right.items[3] = __stack("minecraft:stick", 5) end,
+                  function() __stores.right.items[2].count = 8 end,
+                  function()
+                    __stores.left.items[1] = __stack("create:iron_sheet", 2)
+                    __stores.right.items[1] = nil
+                    __stores.right.items[2] = nil
+                    __stores.right.items[4] = __stack("minecraft:apple", 1)
+                  end,
+                }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        String traded = "Traded. Out: emerald 64. In: oak_log 12.";
+        String in = "In: stick 5.";
+        String out = "Out: oak_log 4.";
+        String many = "Traded. Out: oak_log 8, stick 10. In: apple 1, iron_sheet 2.";
+        assertEquals(List.of("The Ledger: 2 stores, 74 items of 2 kinds. Looking every 10 seconds. Hold Ctrl+T to stop.",
+                "sleep 10", "sleep 10",
+                "sleep 10", traded,
+                "sleep 10", in,
+                "sleep 10", out,
+                "sleep 10", many,
+                "sleep 10",
+                "book: Day 7. " + traded, "book: Day 7. " + in, "book: Day 7. " + out, "book: Day 7. " + many), result.out(),
+                "a stack that moved between two stores changed no total and made no line; a sale and a purchase in one look are one trade, and what is named is sorted by the name it shows, without its mod");
+    }
+
+    @Test
+    void theLedgerSaysAStoreThatJoinedWentDarkOrLeftAndStartsTheCountAgainRatherThanCallItASale() throws IOException {
+        LuaRun.Result result = ledger("""
+                __store("left", { [1] = __stack("minecraft:emerald", 64) })
+                __store("right", { [1] = __stack("minecraft:stick", 10) })
+                __steps = {
+                  function() __stores.right.dark = true end,
+                  function() __stores.right.dark = nil end,
+                  function() __store("top", { [1] = __stack("minecraft:oak_log", 12) }) end,
+                  function() __stores.top.items[1] = nil end,
+                  function() __stores.left = nil; __stores.right = nil; __stores.top = nil end,
+                  function() __store("left", { [1] = __stack("minecraft:emerald", 3) }) end,
+                }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        List<String> lines = result.out().stream().filter(line -> !line.startsWith("sleep ") && !line.startsWith("book: ")).toList();
+        assertEquals(List.of("The Ledger: 2 stores, 74 items of 2 kinds. Looking every 10 seconds. Hold Ctrl+T to stop.",
+                "The stores changed: now 1 store.",
+                "The stores changed: now 2 stores.",
+                "The stores changed: now 3 stores.",
+                "Out: oak_log 12.",
+                "The stores are gone.",
+                "The stores changed: now 1 store."), lines,
+                "a store that stopped answering took its stock out of the look, not out of the world, and one that came back or joined brought it in, so neither is a trade; a real sale after the count began again is one");
+        assertEquals(6, result.out().stream().filter(line -> line.startsWith("book: ")).count(), "every line but the header is in the book");
+    }
+
+    @Test
+    void theLedgerSaysSoWhenNothingOnTheNetworkHoldsItems() throws IOException {
+        assertEquals(List.of("ERR: ledger: no chest or other inventory on this network"), ledger("").out());
+        LuaRun.Result dark = ledger("__store(\"left\", { [1] = __stack(\"minecraft:stick\", 1) }); __stores.left.dark = true");
+        assertNull(dark.error(), "it ends itself, and does not wait for Ctrl+T");
+        assertEquals(List.of("ERR: ledger: no chest or other inventory on this network"), dark.out(), "a store that does not answer is no store");
+    }
+
+    @Test
+    void theLedgerLooksEverySecondsItIsGivenAndHoldsANonsenseNumberToTheDefaultOrTheSecond() throws IOException {
+        String store = "__store(\"left\", { [1] = __stack(\"minecraft:stick\", 1) })";
+        String header = "The Ledger: 1 store, 1 item of 1 kind. Looking every %d seconds. Hold Ctrl+T to stop.";
+        assertEquals(List.of(header.formatted(10), "sleep 10"), ledger(store).out());
+        assertEquals(List.of(header.formatted(30), "sleep 30"), ledger(store, "30").out());
+        assertEquals(List.of(header.formatted(1), "sleep 1"), ledger(store, "0").out(), "a nonsense interval is held to a second");
+        assertEquals(List.of(header.formatted(10), "sleep 10"), ledger(store, "abc").out());
+        assertEquals(List.of(header.formatted(2), "sleep 2"), ledger(store, "2.7").out(), "seconds are whole");
+    }
+
+    @Test
+    void theLedgerSaysNothingWhenTheTotalsDoNotChange() throws IOException {
+        LuaRun.Result result = ledger("""
+                __store("left", { [1] = __stack("minecraft:emerald", 64) })
+                __store("right", { [1] = __stack("minecraft:emerald", 8) })
+                __steps = {
+                  function() __stores.left.items[1].count = 40; __stores.right.items[1].count = 32 end,
+                  function() __stores.right.items[2] = __stack("minecraft:emerald", 8); __stores.left.items[1].count = 32 end,
+                }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of("The Ledger: 2 stores, 72 items of 1 kind. Looking every 10 seconds. Hold Ctrl+T to stop.", "sleep 10", "sleep 10", "sleep 10"), result.out(),
+                "emeralds moved between chests and between slots are still the same 72 emeralds, and the book stays empty");
+    }
 }
