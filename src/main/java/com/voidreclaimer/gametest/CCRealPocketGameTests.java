@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.compat.cc.CortexPocketUpgrade;
 import com.voidreclaimer.dust.DustData;
@@ -127,6 +128,66 @@ public final class CCRealPocketGameTests {
                         String.format(Locale.ROOT, "body %s %.2f %s", Bodies.stats(player).size().location(), Bodies.stats(player).mass(),
                                 Bodies.stats(player).overloaded()));
                 helper.assertTrue(lines.equals(expected), "the program printed " + lines + ", not " + expected);
+            });
+        });
+    }
+
+    /**
+     * CC track, item 13: the {@code status} program of our ROM, run by the shell of a real pocket computer with the Cortex fitted, tells what that
+     * body is as it is: the program is the shipped file, found by CC's shell on its {@code /rom/programs} path, and it reads the real peripheral.
+     * The dust is said by kind in order of id with the kinds it holds none of reading 0, the place in whole blocks, the cloud as the field has it
+     * and the body as {@code Bodies.stats} has it. The unit tests ({@code LuaProgramsTest}) run the same file against stand-in tables.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1200, batch = "cc_real_pocket")
+    public static void aRealPocketComputerRunsTheStatusProgramOfTheRom(GameTestHelper helper) {
+        BlockPos at = new BlockPos(524_408, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.join(helper);
+            // a quarter of a block off a block's middle, so no number to be said in whole blocks is a tie that two roundings could split
+            player.teleportTo(level, at.getX() + 0.25, at.getY(), at.getZ() + 0.25, 0f, 0f);
+            player.setData(ModAttachments.ENERGY, new EnergyData(250f, 1000f, false));
+            player.setData(ModAttachments.DUST, DustData.of(30f, 0f, 12.5f, 0f));
+            WritableMount folder;
+            ItemStack pocket;
+            try {
+                folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + (POCKET_COMPUTER + 1), 1_000_000L);
+                if (folder.exists("out.txt")) {
+                    folder.delete("out.txt");
+                }
+                CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup("status", 0));
+                pocket = pocketWithCortex(level, POCKET_COMPUTER + 1);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            player.getInventory().setItem(0, pocket);
+            helper.succeedWhen(() -> {
+                pocket.getItem().inventoryTick(pocket, level, player, 0, false);
+                List<String> lines = CCRealComputerGameTests.printed(helper, folder);
+                Vec3 where = player.position();
+                DustField field = DustField.of(level);
+                DustField.Sample sample = field == null ? DustField.Sample.NONE : field.sample(where);
+                BodyStats stats = Bodies.stats(player);
+                String cloud = sample.inCloud()
+                        ? String.format(Locale.ROOT, "Cloud %s, %.0f%% thick", sample.cloud().kind().getPath(), sample.density() * 100)
+                        : "Cloud none";
+                int placeAt = lines.indexOf(String.format(Locale.ROOT, "At %.0f %.0f %.0f", where.x, where.y, where.z));
+                helper.assertTrue(placeAt >= 0, "no line gave the place " + where + ": " + lines);
+                helper.assertTrue(lines.subList(0, 2).equals(List.of("Energy 250 of 1000 (25%)",
+                        String.format(Locale.ROOT, "Dust 42.5, up to %.0f of each", DustData.capacity(player)))), "the energy and dust lines are " + lines.subList(0, 2));
+                List<String> kinds = lines.subList(2, placeAt);
+                helper.assertTrue(kinds.contains(String.format(Locale.ROOT, "  %-10s %7.1f", "metallic", 30.0)), "the kinds are " + kinds);
+                helper.assertTrue(kinds.contains(String.format(Locale.ROOT, "  %-10s %7.1f", "ice", 12.5)), "the kinds are " + kinds);
+                helper.assertTrue(kinds.indexOf(String.format(Locale.ROOT, "  %-10s %7.1f", "ice", 12.5)) < kinds.indexOf(String.format(Locale.ROOT, "  %-10s %7.1f", "metallic", 30.0)),
+                        "the kinds are said in the order of their ids: " + kinds);
+                List<String> rest = lines.subList(placeAt + 1, lines.size());
+                helper.assertTrue(rest.size() == 5 && rest.get(0).equals(cloud)
+                        && rest.get(1).equals(String.format(Locale.ROOT, "Body %s, scale %.2f", stats.size().location().getPath(), stats.scale()))
+                        && rest.get(2).equals(String.format(Locale.ROOT, "Mass %.1f of %.1f%s", (double) stats.mass(), (double) stats.massBudget(), stats.overloaded() ? " OVERLOADED" : ""))
+                        && rest.get(3).equals(String.format(Locale.ROOT, "Core mark %.0f, %.0f health", (double) stats.coreTier(), (double) stats.maxHealth()))
+                        && rest.get(4).startsWith("Speed up to "),
+                        "the lines after the place are " + rest + ", for the cloud " + cloud + " and the body " + stats);
             });
         });
     }
