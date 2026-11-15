@@ -86,6 +86,10 @@ public class FabricatorBodyDustGameTests {
     private record Rig(ServerLevel level, BlockPos pos, FabricatorBlockEntity fabricator, ChestBlockEntity chest, DustTankBlockEntity tank, ServerPlayer player) {
         void close() {
             TestPlayers.remove(player);
+            // Emptied first, so the tank leaves no spill behind for a kept test world (VR_KEEP_WORLD).
+            if (level.getBlockEntity(pos.west()) instanceof DustTankBlockEntity left) {
+                left.clearContent();
+            }
             level.setBlock(pos.west(), Blocks.AIR.defaultBlockState(), 2);
             level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 2);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);

@@ -166,10 +166,10 @@ public class DustTankGameTests {
                 helper.assertTrue(here.size() == 1 && here.get(0).centre().equals(middle) && here.get(0).dust().amounts().equals(new DustData(held).amounts()),
                         "the tank spilled " + here);
 
-                placeTank(level, pos);
-                breakAndPickUp(level, pos);
-                helper.assertTrue(spillsAt(level, middle).size() == 1 && spillsAt(level, middle).get(0).dust().amounts().equals(new DustData(held).amounts()),
-                        "breaking an empty tank changed the spills: " + spillsAt(level, middle));
+                // Away from the puff, where an empty spill would be a row of its own.
+                placeTank(level, pos.east(8));
+                breakAndPickUp(level, pos.east(8));
+                helper.assertTrue(spillsAt(level, middle.add(8, 0, 0)).isEmpty(), "breaking an empty tank spilled " + spillsAt(level, middle.add(8, 0, 0)));
 
                 placeTank(level, pos).dustSource().give(Map.of(DustKinds.SILICATE, 5f), false);
                 var server = level.getServer();
@@ -192,7 +192,9 @@ public class DustTankGameTests {
                 helper.succeed();
             } finally {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos.east(8), Blocks.AIR.defaultBlockState(), 3);
                 DustSpills.forget(level, middle);
+                DustSpills.forget(level, middle.add(8, 0, 0));
             }
         });
     }
@@ -235,6 +237,17 @@ public class DustTankGameTests {
                 player.doTick();
                 helper.assertTrue(player.getData(ModAttachments.DUST).total() == 0f, "a body outside the spill gathered " + player.getData(ModAttachments.DUST).amounts());
 
+                // Two puffs that overlap: the first holds only a kind no mod knows, and the body between them gathers from the second.
+                DustSpills.forget(level, middle);
+                Vec3 second = middle.add(4, 0, 0);
+                DustSpills.spill(level, pos, middle, new DustData(Map.of(UNKNOWN, 2f)));
+                DustSpills.spill(level, pos.east(4), second, new DustData(Map.of(DustKinds.ICE, 10f)));
+                player.setPos(middle.x + 2.0, middle.y - player.getBbHeight() / 2.0, middle.z);
+                player.doTick();
+                helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.ICE) > 0f, "a puff of a kind no mod knows kept the body from the one overlapping it");
+                DustSpills.forget(level, second);
+                player.setData(ModAttachments.DUST, DustData.EMPTY);
+
                 DustSpills.forget(level, middle);
                 DustSpills.spill(level, pos, middle, new DustData(Map.of(DustKinds.SILICATE, 0.3f)));
                 player.setPos(middle.x, middle.y - player.getBbHeight() / 2.0, middle.z);
@@ -250,6 +263,7 @@ public class DustTankGameTests {
                 player.removeTag(TestEventListeners.NO_DUST);
                 TestPlayers.remove(player);
                 DustSpills.forget(level, middle);
+                DustSpills.forget(level, middle.add(4, 0, 0));
             }
         });
     }
@@ -266,6 +280,7 @@ public class DustTankGameTests {
         NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(level, pos, 1, new Quaterniond().rotateY(Math.toRadians(35)), (at, top) -> placeTank(at, top.east()).dustSource().give(held, false));
             Vec3 where = null;
+            boolean removed = false;
             try {
                 helper.assertTrue(DustSpills.of(level).stream().noneMatch(spill -> spill.centre().distanceTo(Vec3.atCenterOf(pos)) < 16.0),
                         "taking the tank aboard spilled it: " + DustSpills.of(level));
@@ -286,9 +301,28 @@ public class DustTankGameTests {
                 Vec3 at = where;
                 helper.assertTrue(spills.size() == 1 && spills.get(0).centre().distanceTo(at) < 0.05 && spills.get(0).dust().amounts().equals(new DustData(held).amounts()),
                         "broken aboard, the tank spilled " + spills + "; the ship has it at " + at);
-                helper.succeed();
-            } finally {
+                DustSpills.forget(level, where);
+
+                // Taken away whole (through a portal, which carries the dust, into a black hole, or removed), the ship's tanks spill nothing.
+                DustTankBlockEntity left = placeTank(level, aboard);
+                left.dustSource().give(held, false);
+                Vec3 plot = Vec3.atCenterOf(aboard);
                 deck.remove(level);
+                removed = true;
+                helper.runAfterDelay(5, () -> {
+                    helper.assertTrue(spillsAt(level, at).isEmpty() && spillsAt(level, plot).isEmpty(),
+                            "a tank aboard a ship taken away whole spilled " + spillsAt(level, at) + spillsAt(level, plot));
+                    // Sable takes a whole ship's blocks without removing them one by one, so the tank's own guard is shown by its removal's
+                    // spill, as a removal in the gone ship's lingering plot would call it: nothing spills and the tank keeps its dust.
+                    left.spill(level);
+                    helper.assertTrue(spillsAt(level, plot).isEmpty() && left.held().amounts().equals(new DustData(held).amounts()),
+                            "a tank in a gone ship's plot spilled " + spillsAt(level, plot) + " and holds " + left.held().amounts());
+                    helper.succeed();
+                });
+            } finally {
+                if (!removed) {
+                    deck.remove(level);
+                }
                 if (where != null) {
                     DustSpills.forget(level, where);
                 }

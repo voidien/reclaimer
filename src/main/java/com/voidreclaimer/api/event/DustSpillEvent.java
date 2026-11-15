@@ -36,7 +36,10 @@ public class DustSpillEvent extends Event implements ICancellableEvent {
         return pos;
     }
 
-    /** Where the puff's middle will be in the world: the tank's middle, carried out of the plot when it was aboard a ship. */
+    /**
+     * Where the dust spills in the world: the tank's middle, carried out of the plot when it was aboard a ship. A new puff's middle is
+     * here; dust spilled inside a puff already there joins it, and that puff keeps its own middle, up to {@code dust.spillRadius} away.
+     */
     public Vec3 getAt() {
         return at;
     }
@@ -46,9 +49,13 @@ public class DustSpillEvent extends Event implements ICancellableEvent {
         return dust;
     }
 
-    /** Sets the dust that will spill; amounts that are not positive finite numbers are dropped. */
+    /** Sets the dust that will spill; amounts that are not positive finite numbers are dropped, and null spills none. */
     public void setDust(Map<ResourceLocation, Float> dust) {
         Map<ResourceLocation, Float> kept = new HashMap<>();
+        if (dust == null) {
+            this.dust = Map.of();
+            return;
+        }
         dust.forEach((kind, amount) -> {
             if (kind != null && amount != null && Float.isFinite(amount) && amount > 0f) {
                 kept.put(kind, amount);

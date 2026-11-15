@@ -70,7 +70,20 @@ class DustSpillTest {
 
     @Test
     void aPuffIsACloudsRateTimesItsRichness() {
-        assertEquals(DustTicker.gainPerTick(1.0, 0.5, 0.1, 0.1) * 100f, DustSpill.perTick(0.5, 0.1, 0.1, 100.0), 1.0E-5f);
-        assertEquals(0.5f, DustSpill.perTick(0.0, 0.1, 0.1, 100.0), 1.0E-5f, "held still, 10 a second");
+        assertEquals(DustTicker.gainPerTick(1.0, 0.5, 0.1, 0.1) * 100f, DustSpill.perTick(0.5, 0.1, 0.1, 100.0, 1.0), 1.0E-5f);
+        assertEquals(0.5f, DustSpill.perTick(0.0, 0.1, 0.1, 100.0, 1.0), 1.0E-5f, "held still, 10 a second");
+        assertEquals(0.75f, DustSpill.perTick(0.0, 0.1, 0.1, 100.0, 1.5), 1.0E-5f, "a body's dust intake scales it");
+        assertTrue(DustSpill.perTick(1.0, 0.1, 0.1, 100.0, 1.0) > DustSpill.perTick(0.0, 0.1, 0.1, 100.0, 1.0), "flying through gathers more");
+    }
+
+    @Test
+    void aBigBodyReachesAPuffWithAnyPartOfItsBox() {
+        DustSpill spill = new DustSpill(new Vec3(0, 0.5, 0), new DustData(Map.of(ICE, 10f)));
+        // A Titan's box (about 14 blocks tall) standing on the floor the tank stood on: its middle is 7 blocks up, past the puff.
+        net.minecraft.world.phys.AABB titan = new net.minecraft.world.phys.AABB(-2.5, 0, 1, 2.5, 14.4, 6);
+        assertFalse(spill.holds(titan.getCenter(), 3.0), "the test's box has its middle outside the puff");
+        assertTrue(spill.reaches(titan, 3.0), "a box whose nearest point is inside reaches the puff");
+        assertFalse(spill.reaches(titan.move(0, 0, 2.1), 3.0), "a box wholly outside does not");
+        assertTrue(spill.reaches(new net.minecraft.world.phys.AABB(-0.3, 0, -0.3, 0.3, 1, 0.3), 3.0), "a box round the middle does");
     }
 }

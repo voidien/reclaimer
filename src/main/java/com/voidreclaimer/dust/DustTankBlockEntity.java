@@ -98,15 +98,23 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
         return total;
     }
 
-    /** Broken: lets all it holds out where it stood, as a puff ({@link DustSpills#spill}), aboard a ship at its place in the world. */
+    /**
+     * Broken: lets all it holds out where it stood, as a puff ({@link DustSpills#spill}), aboard a ship at its place in the world. In the
+     * plot of a ship that is gone (taken whole through a portal, which carries the tank's dust with it, or into a black hole, or removed),
+     * it has no place in the world, and nothing spills.
+     */
     public void spill(ServerLevel level) {
         if (held.amounts().isEmpty()) {
+            return;
+        }
+        Vec3 at = Ships.worldCentre(level, worldPosition);
+        if (at == null && Ships.inPlots(level, worldPosition)) {
+            VoidReclaimer.LOGGER.debug("A Dust Tank at {} went with a ship that is gone, and spilled nothing", worldPosition);
             return;
         }
         DustData out = held;
         held = DustData.EMPTY;
         setChanged();
-        Vec3 at = Ships.worldCentre(level, worldPosition);
         DustSpills.spill(level, worldPosition, at != null ? at : Vec3.atCenterOf(worldPosition), out);
     }
 

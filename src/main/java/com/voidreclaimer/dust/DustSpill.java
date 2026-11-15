@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -44,6 +45,14 @@ public record DustSpill(Vec3 centre, DustData dust, Map<UUID, DustData> unsaved)
     /** Whether {@code point} is inside the puff, of {@code radius}. */
     public boolean holds(Vec3 point, double radius) {
         return centre.distanceToSqr(point) <= radius * radius;
+    }
+
+    /** Whether {@code box} reaches into the puff, of {@code radius}: its nearest point is inside, so a big body need not hold the middle. */
+    public boolean reaches(AABB box, double radius) {
+        double x = Math.clamp(centre.x, box.minX, box.maxX);
+        double y = Math.clamp(centre.y, box.minY, box.maxY);
+        double z = Math.clamp(centre.z, box.minZ, box.maxZ);
+        return holds(new Vec3(x, y, z), radius);
     }
 
     /** What a save writes: what is left, and what players took from it that no save of theirs has written yet. */
@@ -122,8 +131,11 @@ public record DustSpill(Vec3 centre, DustData dust, Map<UUID, DustData> unsaved)
         return taken;
     }
 
-    /** Dust a body gathers of each kind in a tick inside a puff: a cloud's rate at full density ({@link DustTicker#gainPerTick}) times {@code richness}. */
-    public static float perTick(double speed, double tricklePerSec, double scoopPerBlock, double richness) {
-        return (float) (DustTicker.gainPerTick(1.0, speed, tricklePerSec, scoopPerBlock) * richness);
+    /**
+     * Dust a body gathers of each kind in a tick inside a puff: a cloud's rate at full density ({@link DustTicker#gainPerTick}) times
+     * {@code richness}, times the body's dust {@code intake}.
+     */
+    public static float perTick(double speed, double tricklePerSec, double scoopPerBlock, double richness, double intake) {
+        return (float) (DustTicker.gainPerTick(1.0, speed, tricklePerSec, scoopPerBlock) * richness * intake);
     }
 }
