@@ -1,0 +1,3 @@
+## The Watch log tells no chat line (2026-11-14)
+- The owner's answer on the Running Decisions page (row `n1114h-log-chat`): decoding a log that finds a black hole ("Watch" by default) no longer sends every player a light purple chat line with its x and z. The find shows as its HUD mark, and the decode has its Codex toast as every log does (`blackhole/BlackHoleLogs`). The lang key `message.void_reclaimer.black_hole_log` is gone with it.
+- Tests: `BlackHoleLogGameTests` as before (the find, its event, a cancelled decode, a pack's own tagged log); nothing tested the chat line. No fault check: a removal with nothing left to break.

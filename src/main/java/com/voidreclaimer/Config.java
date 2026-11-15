@@ -40,6 +40,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue GFORCE_FALL_SECONDS;
     public static final ModConfigSpec.DoubleValue GFORCE_HELD_HARM;
     public static final ModConfigSpec.DoubleValue GFORCE_WEAR_PER_HARM;
+    public static final ModConfigSpec.DoubleValue GFORCE_MODULE_ROOM_FLOOR;
     public static final ModConfigSpec.BooleanValue CRASH_BREAKS_BLOCKS;
     public static final ModConfigSpec.IntValue CRASH_MOST_BLOCKS;
     public static final ModConfigSpec.DoubleValue CRASH_MORE_PAST;
@@ -603,6 +604,8 @@ public final class Config {
                 .defineInRange("heldHarm", 0.5, 0.0, 100.0);
         GFORCE_WEAR_PER_HARM = BUILDER.comment("The wear a section takes for each share of health it spares the body: at 1, harm that would take a tenth of the body's health takes a tenth of its frame's condition instead. Wear stops at half a section's condition, where a section starts to lose its effect; harm past that goes to health. At 0, or with wear.enabled off, nothing wears and all harm goes to health.")
                 .defineInRange("wearPerHarm", 1.0, 0.0, 100.0);
+        GFORCE_MODULE_ROOM_FLOOR = BUILDER.comment("The least share of a section's room a module has to spare the body G-force harm. A module has the share its mass is of its section's, up to all of it, so a light one such as a Running Light does not soak harm up like armour; this is the share left to the lightest. 1 gives every module a section's room, as before.")
+                .defineInRange("moduleRoomFloor", 0.05, 0.01, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("The Helm.").push("ship");
