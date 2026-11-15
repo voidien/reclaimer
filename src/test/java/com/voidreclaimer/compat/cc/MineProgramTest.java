@@ -204,6 +204,8 @@ class MineProgramTest {
             Ran ran = mine("__t.c = " + facing + "\n" + rock(4) + ore(at[0], at[1], at[2], "iron_ore") + ore(0, 3, 0, "gold_ore"), "iron", "1");
             assertEquals(1, count(ran.dug(), "minecraft:iron_ore"), "facing " + facing + ": " + ran);
             assertEquals(0, count(ran.dug(), "minecraft:gold_ore"), "the gold it was not sent for stays: " + ran);
+            // dug by its own count, not eaten by the step that was to tell it which way it faces (that step would end the run as lost)
+            assertTrue(ran.said().get(0).startsWith("Dug 1 block (1 iron_ore)"), "facing " + facing + ": " + ran);
             assertTrue(ran.home() && ran.facing() == facing, ran.toString());
         }
     }
@@ -211,11 +213,11 @@ class MineProgramTest {
     @Test
     void aWordKeepsItToTheOreItNames() throws IOException {
         String world = rock(6) + ore(2, 0, 0, "iron_ore") + ore(0, 0, 4, "gold_ore");
-        Ran gold = mine(world, "gold", "north", "5");
+        Ran gold = mine("__t.c = 0\n" + world, "gold", "north", "5");
         assertEquals(1, count(gold.dug(), "minecraft:gold_ore"));
         assertEquals(0, count(gold.dug(), "minecraft:iron_ore"), "the nearer iron was not asked for");
         assertEquals("Dug 1 block (1 gold_ore) and turned for home: nothing more of it is in reach.", gold.said().get(0));
-        Ran any = mine(world, "south", "2");
+        Ran any = mine("__t.c = 2\n" + world, "south", "2");
         assertEquals("Dug 2 blocks (1 iron_ore, 1 gold_ore), as many as asked.", any.said().get(0), "no word: the nearest of any, nearest first");
         assertTrue(any.home());
     }
@@ -249,7 +251,7 @@ class MineProgramTest {
             boolean everDug = false;
             boolean everTurnedBack = false;
             for (int fuel = 0; fuel <= 90; fuel++) {
-                Ran ran = mine("__fuel = " + fuel + "; __digFuel = " + dig + "\n" + rock(8) + ore(6, 0, -2, "iron_ore") + ore(-3, 4, 1, "gold_ore"), "north", "2");
+                Ran ran = mine("__t.c = 0; __fuel = " + fuel + "; __digFuel = " + dig + "\n" + rock(8) + ore(6, 0, -2, "iron_ore") + ore(-3, 4, 1, "gold_ore"), "north", "2");
                 String where = "fuel " + fuel + ", a dig costs " + dig + ": " + ran;
                 assertTrue(ran.home(), "back where it began: " + where);
                 assertTrue(Integer.parseInt(ran.fuel()) >= 0, where);
@@ -273,6 +275,17 @@ class MineProgramTest {
         assertEquals(0, count(ran.dug(), "minecraft:iron_ore"));
         assertEquals(List.of("Did not set out: there is not fuel enough to go and come back."), ran.said());
         assertTrue(ran.home());
+    }
+
+    @Test
+    void untilADigShowsWhatItCostsEightFuelIsHeldBackForIt() throws IOException {
+        // the ore is the next cell: after a scan (10), 8 left is not 9 (a dig taken at 8, and a step of 1), and 9 is
+        Ran tight = mine("__fuel = 18; __digFuel = 3\n" + rock(3) + ore(1, 0, 0, "iron_ore"), "iron", "east", "1");
+        assertEquals(List.of("Did not set out: there is not fuel enough to go and come back."), tight.said(), tight.toString());
+        assertEquals(0, count(tight.dug(), "minecraft:iron_ore"));
+        Ran enough = mine("__fuel = 19; __digFuel = 3\n" + rock(3) + ore(1, 0, 0, "iron_ore"), "iron", "east", "1");
+        assertEquals(1, count(enough.dug(), "minecraft:iron_ore"), enough.toString());
+        assertTrue(enough.home(), enough.toString());
     }
 
     @Test
