@@ -19,10 +19,12 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * A wired hull plate's power: Forge Energy from any side into a small buffer, evened out with the wired plates it touches and handed to
  * anything else it touches that takes power, in steps of {@link WirePower#STEP} ticks. Nothing can be taken out of it but by another
- * plate, so it carries power and never drains a machine: feed it from a cable or from a block that pushes power out. A neighbour that both
- * gives and takes (a battery) is handed power as any other, so one beside a plate that is fed by it trades the same power back and forth.
+ * plate, so it carries power and never drains a machine: feed it from a cable or from a block that pushes power out. A Hull Battery evens
+ * out with it by how full each is ({@link SharedCharge}), so a battery on a run both feeds it and is charged from it, and never trades the
+ * same power back. Another mod's battery, which both gives and takes, is handed power as any other neighbour, so one beside a plate that
+ * is fed by it trades the same power back and forth.
  */
-public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
+public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, SharedCharge {
     private static final String ENERGY = "energy";
 
     private final IEnergyStorage energy = new Energy();
@@ -37,12 +39,20 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
         return energy;
     }
 
+    @Override
     public int storedEnergy() {
         return stored;
     }
 
+    @Override
     public int energyCapacity() {
         return Config.WIRED_PLATE_FE_BUFFER.get();
+    }
+
+    @Override
+    public void changeStored(int amount) {
+        stored = Math.max(0, stored + amount);
+        setChanged();
     }
 
     /** The most it hands on in one step, to each touching block. */
@@ -57,9 +67,14 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
         }
     }
 
-    /** Hands power on: evens out with each touching plate, and gives each other neighbour that takes power what it will take. */
+    /**
+     * Hands power on: evens out with each touching plate, gives each neighbour that takes power what it will take, and then evens out with
+     * each touching Hull Battery by how full each is. The batteries come last, whatever side they are on, so an empty one on a run takes
+     * only what the run's plates and lamps leave and never starves the plates past it.
+     */
     private void share(Level level, BlockPos pos) {
         int rate = energyPerStep();
+        SharedCharge[] batteries = null;
         for (Direction direction : Direction.values()) {
             if (stored <= 0) {
                 return;
@@ -78,12 +93,26 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
                 }
                 continue;
             }
+            if (level.getBlockEntity(next) instanceof SharedCharge other) {
+                if (batteries == null) {
+                    batteries = new SharedCharge[Direction.values().length];
+                }
+                batteries[direction.ordinal()] = other;
+                continue;
+            }
             IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, next, direction.getOpposite());
             if (target != null && target.canReceive()) {
                 int taken = target.receiveEnergy(WirePower.offer(stored, rate), false);
                 if (taken > 0) {
                     stored -= taken;
                     setChanged();
+                }
+            }
+        }
+        if (batteries != null) {
+            for (SharedCharge battery : batteries) {
+                if (battery != null && stored > 0) {
+                    SharedCharge.even(this, battery, rate);
                 }
             }
         }

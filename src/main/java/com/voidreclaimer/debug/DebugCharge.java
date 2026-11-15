@@ -22,8 +22,9 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 public final class DebugCharge {
     /** How far a charge reaches when no radius is given, in blocks. */
     public static final int RADIUS = 8;
-    /** More calls than this to fill one block means it takes energy as fast as it is given: it is filled as far as that went. */
-    private static final int MOST_CALLS = 64;
+    /** More calls than this to fill one block means it takes energy as fast as it is given: it is filled as far as that went. 256 fills a
+     * Hull Battery, which takes 1,000 FE a call, to its 100,000. */
+    private static final int MOST_CALLS = 256;
 
     private DebugCharge() {}
 

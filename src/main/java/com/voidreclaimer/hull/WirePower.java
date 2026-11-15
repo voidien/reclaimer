@@ -19,6 +19,21 @@ public final class WirePower {
         return Math.max(0, Math.min(rate, LightPower.share(mine, theirs, room)));
     }
 
+    /**
+     * What a block holding {@code mine} of {@code myCapacity} hands a touching block holding {@code theirs} of {@code theirCapacity} when the
+     * two even out by how full each is ({@link SharedCharge}: a wired plate and a Hull Battery, or two batteries): enough that both end as
+     * full, rounded down, so the giver stays at least as full and the other never hands any of it back; at most {@code rate}, all it has and
+     * the other's room. Nothing when the other is as full or fuller. Between two blocks of one size it is half the difference.
+     */
+    public static int byFill(int mine, int myCapacity, int theirs, int theirCapacity, int rate) {
+        if (mine <= 0 || myCapacity <= 0 || theirCapacity <= 0) {
+            return 0;
+        }
+        long even = ((long) mine * theirCapacity - (long) theirs * myCapacity) / ((long) myCapacity + theirCapacity);
+        long most = Math.min(Math.min(rate, mine), (long) theirCapacity - theirs);
+        return (int) Math.max(0, Math.min(even, most));
+    }
+
     /** What a plate holding {@code stored} offers a neighbour that takes power: all it has, at most {@code rate} a step. */
     public static int offer(int stored, int rate) {
         return Math.max(0, Math.min(stored, rate));
