@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The {@code survey} and {@code vessels} programs we put in CC: Tweaked's ROM (CC track, item 13) are Lua, which no Java compiler reads: a
+ * The {@code survey}, {@code vessels} and {@code vr} programs we put in CC: Tweaked's ROM (CC track, item 13) are Lua, which no Java compiler reads: a
  * peripheral function renamed, a type id changed or a table key dropped would leave a program printing nothing, and only a player at a
  * computer would find out. This reads each program beside the sources it talks to, as {@link DockProgramTest} does for {@code dock}. What they print
  * when run is {@link LuaProgramsTest}'s, on CC's own Lua VM with stand-in peripherals.
@@ -59,9 +59,20 @@ class ShippedProgramsTest {
     }
 
     @Test
-    void bothProgramsAndTheirHelpAreInTheRomPath() throws IOException {
+    void theProgramsAndTheirHelpAreInTheRomPath() throws IOException {
         inTheRom("survey");
         inTheRom("vessels");
+        inTheRom("vr");
+    }
+
+    /** {@code vr} runs each of its commands from {@code /rom/programs/<name>.lua}, and its list sends the player to {@code help <name>}. */
+    @Test
+    void everyCommandVrNamesIsAProgramInTheRomWithItsOwnHelp() throws IOException {
+        Set<String> commands = all(Pattern.compile("\\{ name = \"(\\w+)\""), read(ROM + "programs/vr.lua"));
+        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock")), "vr's table of commands was not found, or lost one: " + commands);
+        for (String command : commands) {
+            inTheRom(command);
+        }
     }
 
     @Test

@@ -326,6 +326,46 @@ class LuaProgramsTest {
         assertTrue(dock("__helm.getApproach = function() return nil end").out().get(0).startsWith("ERR: No free Docking Clamp in range."));
         assertTrue(dock("__helm.approachDock = function() return false end").out().get(1).startsWith("ERR: The Helm did not take the command"));
     }
+
+    /** CC's {@code shell.execute}, which a test cannot have without the shell: each call is noted as {@code RAN}, the path and the arguments. */
+    private static final String SHELL = """
+            shell = { execute = function(path, ...) print("RAN", path, ...) return true end }
+            """;
+
+    private static final List<String> VR_LIST = List.of(
+            "vr <command>: Void Reclaimer's programs",
+            "  survey [word]  ore near a scanner or prospector",
+            "  vessels        vessels near a Vessel Sensor",
+            "  dock           fly in to a free Docking Clamp",
+            "\"help <command>\" tells more.");
+
+    @Test
+    void vrAloneOrVrHelpListsItsCommandsAndRunsNothing() throws IOException {
+        LuaRun.Result alone = run(SHELL, "vr");
+        assertNull(alone.error());
+        assertEquals(VR_LIST, alone.out());
+        assertEquals(VR_LIST, run(SHELL, "vr", "help").out());
+    }
+
+    @Test
+    void vrRunsTheRomsOwnCopyOfTheCommandWithEveryWordAfterItAsGiven() throws IOException {
+        LuaRun.Result survey = run(SHELL, "vr", "survey", "iron");
+        assertNull(survey.error());
+        assertEquals(List.of("RAN\t/rom/programs/survey.lua\tiron"), survey.out());
+        assertEquals(List.of("RAN\t/rom/programs/survey.lua\ta b\tc"), run(SHELL, "vr", "survey", "a b", "c").out(), "a word with a space stays one word");
+        assertEquals(List.of("RAN\t/rom/programs/vessels.lua"), run(SHELL, "vr", "vessels").out());
+        assertEquals(List.of("RAN\t/rom/programs/dock.lua"), run(SHELL, "vr", "dock").out());
+    }
+
+    @Test
+    void vrNamesACommandItDoesNotHaveAndListsTheOnesItHas() throws IOException {
+        LuaRun.Result result = run(SHELL, "vr", "nope");
+        assertNull(result.error());
+        List<String> expected = new ArrayList<>(List.of("ERR: vr: no command \"nope\"."));
+        expected.addAll(VR_LIST);
+        assertEquals(expected, result.out());
+    }
+
     /** Doors of the three kinds {@code shelter} shuts, one shut already and one held open by redstone, a chest it must leave alone, and a Sky Sensor; each call is noted in the output. */
     private static final String SHELTER = """
             local function door(name, open, held)
