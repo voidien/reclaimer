@@ -692,6 +692,45 @@ public final class HoloGameTests {
     }
 
     /**
+     * Aboard a deck turned a quarter, the relay map is drawn in the deck's own axes, as the contact map is: the picture turns with the deck,
+     * so relays drawn in the world's axes would point the wrong way. Its own batch and an empty list, as the plain relay map's test: the two
+     * would empty each other's relays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "network_map_aboard")
+    public static void theRelayMapAboardATurnedDeckIsInTheDecksAxes(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(118_800, 80, 6_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, com.voidreclaimer.link.RelayList.EMPTY);
+            HeldDecks.Deck deck = HeldDecks.build(level, pos, 1, new org.joml.Quaterniond().rotateY(Math.PI / 2),
+                    (l, top) -> l.setBlock(top, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3));
+            helper.runAfterDelay(20, () -> {
+                HoloProjectorBlockEntity aboard = null;
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(level, deck.ship())) {
+                    if (level.getBlockEntity(block) instanceof HoloProjectorBlockEntity found) {
+                        aboard = found;
+                    }
+                }
+                helper.assertTrue(aboard != null, "the test cannot find the projector aboard the deck");
+                Vec3 plotMiddle = Vec3.atCenterOf(aboard.getBlockPos());
+                Vec3 east = deck.ship().logicalPose().transformPosition(plotMiddle).add(4000.0, 0.0, 0.0);
+                var lit = new java.util.UUID(118_800L, 6_000L);
+                com.voidreclaimer.link.Relays.note(level,
+                        new com.voidreclaimer.link.RelayList.Entry(lit, new BlockPos(118_800, 80, 900_000), east, true, java.util.Optional.empty()));
+                aboard.setNetworkMap();
+                Vec3 seen = deck.ship().logicalPose().transformPositionInverse(east).subtract(plotMiddle);
+                helper.assertTrue(Math.abs(seen.z) > 3_000.0 && Math.abs(seen.x) < 200.0, "the deck did not turn the way the test expects: the relay is at " + seen + " in its axes");
+                helper.assertTrue(pixel(aboard, seen.x, seen.z) == HoloProjectorBlockEntity.NETWORK_COLOURS.lit(),
+                        "aboard, the relay is not marked in the deck's axes at " + seen.x + ", " + seen.z + ": " + pixel(aboard, seen.x, seen.z) + " at radius " + aboard.mapRadius());
+                helper.assertTrue(pixel(aboard, 4000.0, 0.0) != HoloProjectorBlockEntity.NETWORK_COLOURS.lit(), "aboard, the relay is marked in the world's axes, 4,000 blocks east");
+                level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, com.voidreclaimer.link.Relays.of(level).without(lit));
+                deck.remove(level);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * CC track item 10: a contact map shows what the Vessel Sensor beside the projector sees, one scan's energy a picture. With no sensor
      * only the projector is marked; unpowered, the reach is dark and no vessel is drawn; pinned to a block that is no sensor, nothing. Aboard
      * a turned deck the marks are in the deck's own axes, so the picture, which turns with the deck, points where the vessel really is. Its
