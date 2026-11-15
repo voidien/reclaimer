@@ -7814,6 +7814,17 @@ The owner's answer to idea 2 (Running page row `n1115c-jei-by-id`). A client com
 ## Docs: a plan for the Helm over Propulsion's thrusters (i100) (2026-11-15)
 The end of the morning stretch had no approved item left for this machine that fits an unattended hour, so this lays out i100 for whoever builds it. The owner said build it, with our own saved list of the thrusters a Helm takes over (2026-11-14, `n1113j-i100-not-built`). `docs/design/ships-and-stations.md` now has the plan, read from Create Propulsion 1.1.5's public classes (MIT): the control is `setControlMode(PERIPHERAL)` and `setDigitalInput`, both saved with the block; Propulsion's push is `getCurrentThrust() / getThrustUnitsPerKnOrDefault()` times `dt`, the same Sable scale as our `ThrusterPush`, so an adapter needs no scale of its own; the full-throttle force is protected, so it is read while firing; a thruster ramps up over 10 ticks and recomputes every 1 to 10, so the Helm's same-tick holds need a GameTest first; vector thrusters swing their push and only a multiblock's controller pushes. `docs/approved-ideas.md`'s i100 line points to the plan. Not built: it is a save change and an open design (rule 2), for a session that can take the reviewer and a full CI after.
 
+## The reprice's fork: the Replicator screen and JEI show both prices
+The owner's answer of 2026-11-15 on the Running page (`t14-components-fork`): "One row with two prices (recommended)", the second PR: the screen and JEI (the format and the server's choice are `docs/progress/replicator-two-prices.md`).
+
+**The Replicator screen** asks `ReplicatorPrices.choose` for the price the server will take (`ReplicatorScreen.pricing`, `priced`), so the three agree: the list row draws that price's dust, the Replicate button and key work when that price can be paid, and the reason under the recipe (`WhyNot`) is about it. When the body pays the dust alone for a recipe that has components, the detail pane says so in one dim line ("Dust alone, or less dust with these:") and draws the components' counts dim instead of red, so a body that holds none is not told it lacks what it did not mean to use. The narrator reads the same price as the row.
+
+**JEI** (`ReplicatorJeiCategory`, `DustCostRow`): a recipe with two prices shows the first price (with the items, the slots below it) and, under it, "or" and the dust alone, each with the kind's icon and name and amount in its tooltip as the first has (`DustCostRow.draw`, `costAt` and `tooltip` take the row's top and the first icon's left); a recipe with one price looks as before. The category is 14 pixels taller for the line.
+
+Lang: `replicator.void_reclaimer.two_prices`, `jei.void_reclaimer.or`.
+
+Checks: a client run (`client-test`, in the branch's own worktree): with 45 / 35 / 15 / 25 dust and no motor the Parts tab's Thruster Mk II row shows 30 Metallic, 10 Silicate and 10 Carbon (its dust-only price), the detail pane says "Dust alone, or less dust with these:" and the motor slot reads a dim 0/1; with a motor in the inventory the row shows 21 / 8 / 10, the caption is gone and the slot reads 1/1; JEI's Replicator page for it shows "21 8 10" with "or 30 10 10" under it, then the time and the unlock, with the motor slot below.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
