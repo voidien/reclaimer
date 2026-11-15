@@ -1035,6 +1035,104 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A contact map marks a vessel holding another in its own shade, on a real map (the known issue of "The Holo Projector shows a Vessel
+     * Sensor's contacts", 2026-11-14: "the line that reads {@code docked} in {@code HoloProjectorBlockEntity.contactPicture} is not covered"): the station is
+     * a plain contact before the visitor docks, the holding shade while the visitor is docked (the visitor's own body is gone), and plain again
+     * once the clamp lets go. The projector and its sensor stand 64 blocks west, four pixels from the station, so the projector's own mark,
+     * drawn last, does not cover it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aContactMapMarksAStationHoldingAVesselInItsOwnShade(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(122_800, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos projectorAt = pos.west(64);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        space.setChunkForced(projectorAt.getX() >> 4, projectorAt.getZ() >> 4, true);
+        String visitorName = "vr_test_" + pos.getX();
+        String stationName = "Map dock";
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            // The visitor: two stones in a row, two cells clear of the clamp's face, as in aVesselSensorFlagsAStationWithAVesselDocked.
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 5) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 6) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(stationName);
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                com.voidreclaimer.display.HoloProjectorBlockEntity projector = HoloGameTests.place(space, projectorAt);
+                BlockPos sensorAt = projectorAt.south(2);
+                space.setBlock(sensorAt, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(sensorAt, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+                helper.assertTrue(CCVesselSensorGameTests.charge(space, sensorAt), "the Vessel Sensor takes no Forge Energy");
+                projector.setContactMap();
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, visitorName);
+                    var station = shipNamed(space, stationName);
+                    helper.assertTrue(visitor != null && station != null, "no visitor or no station: " + visitor + ", " + station);
+                    String before = shade(projector, station) + "; visitor " + shade(projector, visitor);
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    Vector3d at = new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9);
+                    body.teleport(at, new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, stationName);
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
+                        // A tick or more on, once Sable has taken the visitor's own body away.
+                        helper.runAfterDelay(5, () -> {
+                            var holder = shipNamed(space, stationName);
+                            String docked = holder == null ? "no station" : shade(projector, holder);
+                            var holding = clampOf(space, stationName);
+                            helper.assertTrue(holding != null && holding.release() == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED,
+                                    "the clamp did not let go: " + (holding == null ? "no clamp" : holding.status()));
+                            helper.runAfterDelay(5, () -> {
+                                var left = shipNamed(space, stationName);
+                                String released = left == null ? "no station" : shade(projector, left);
+                                space.removeBlock(sensorAt, false);
+                                space.removeBlock(projectorAt, false);
+                                remove(server, space, pos, stationName);
+                                remove(server, space, pos, visitorName);
+                                var colours = com.voidreclaimer.display.HoloProjectorBlockEntity.CONTACT_COLOURS;
+                                helper.assertTrue(colours.holding().level() != colours.contact().level(), "the test needs the holding shade to differ from a plain contact's");
+                                helper.assertTrue("plain; visitor plain".equals(before), "before docking the map showed " + before);
+                                helper.assertTrue("holding".equals(docked), "with the vessel docked the map showed the station as " + docked);
+                                helper.assertTrue("plain".equals(released), "with the vessel let go the map showed the station as " + released);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * What a fresh picture of the contact map shows where this vessel is: "plain" or "holding" for a contact's shade at its height, else the
+     * pixel's colour (or "off the map").
+     */
+    private static String shade(com.voidreclaimer.display.HoloProjectorBlockEntity projector, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        projector.refreshMap();
+        var at = ship.logicalPose().position();
+        Vec3 middle = Vec3.atCenterOf(projector.getBlockPos());
+        int radius = projector.mapRadius();
+        int px = com.voidreclaimer.display.HoloMapImage.pixel(at.x() - middle.x, radius);
+        int py = com.voidreclaimer.display.HoloMapImage.pixel(at.z() - middle.z, radius);
+        if (px < 0 || py < 0) {
+            return "off the map";
+        }
+        int pixel = projector.mapImage()[py * com.voidreclaimer.display.HoloMapImage.SIZE + px] & 0xFF;
+        var colours = com.voidreclaimer.display.HoloProjectorBlockEntity.CONTACT_COLOURS;
+        double up = at.y() - middle.y;
+        return pixel == colours.holding().at(up, radius) ? "holding" : pixel == colours.contact().at(up, radius) ? "plain" : "colour " + pixel;
+    }
+
     /** The {@code docked} and {@code dockedNames} a Vessel Sensor's scan gives the vessel with this id, "gone" with none, or why it refused. */
     private static String docked(com.voidreclaimer.compat.cc.VesselSensorPeripheral sensor, String id) {
         List<java.util.Map<String, Object>> scan;
