@@ -120,7 +120,7 @@ public final class ComponentGameTests {
         player.getInventory().clearContent();
         Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
         player.setData(ModAttachments.DUST, DustData.of(22, 20, 10, 20));
-        helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a torso with no components");
+        helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST, "a torso with no components: the dust-only price is the one in reach, and short");
 
         ItemStack motor = stack("createaddition:electric_motor");
         player.getInventory().add(motor.copy());
@@ -142,7 +142,7 @@ public final class ComponentGameTests {
 
         player.getInventory().clearContent();
         player.setData(ModAttachments.DUST, DustData.of(30, 26, 12, 24));
-        helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a kit with no components");
+        helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST, "a kit with no components: the dust-only price is the one in reach, and short");
         player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
         player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
         player.getInventory().add(new ItemStack(ModMaterials.PLATE.get()));
@@ -418,6 +418,63 @@ public final class ComponentGameTests {
         helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.QUEUED, "a catcher with its components");
         helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 0 && player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 0
                 && player.getInventory().countItem(ModMaterials.PLATE.get()) == 0, "the catcher took the wrong components");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
+     * One row with two prices (the owner's answer of 2026-11-15; the test pack's {@code replicator/two_prices}: 2 iron and 10 Metallic, or 30
+     * Metallic alone). The Replicator pays the cheaper price the body can pay and takes items only at the price that takes them; a blueprint's
+     * call never takes items; a recipe without {@code dust_only} keeps its one price ({@code items_too}).
+     */
+    @GameTest(template = "empty")
+    public static void aRecipeWithTwoPricesIsPaidAtTheCheaperOneTheBodyCanPay(GameTestHelper helper) {
+        var two = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/two_prices");
+        var one = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/items_too");
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var recipe = (ReplicatorRecipe) recipes.byKey(two).orElseThrow().value();
+        helper.assertTrue(recipe.dustOnly().isPresent() && recipe.dustOnly().get().get(DustKinds.METALLIC) == 30f && recipe.cost().get(DustKinds.METALLIC) == 10f,
+                "the test recipe's prices: " + recipe.cost() + " or " + recipe.dustOnly());
+        helper.assertTrue(((ReplicatorRecipe) recipes.byKey(one).orElseThrow().value()).dustOnly().isEmpty(), "a recipe that does not opt in has one price");
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING));
+
+        // No iron: the dust alone, 30. Short of that, it is dust that is short, not iron the body never meant to use.
+        player.setData(ModAttachments.DUST, DustData.of(29, 0, 0, 0));
+        helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST, "29 Metallic and no iron");
+        player.setData(ModAttachments.DUST, DustData.of(30, 0, 0, 0));
+        helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.QUEUED, "30 Metallic and no iron");
+        helper.assertTrue(player.getData(ModAttachments.DUST).total() == 0f, "the dust-only price took " + player.getData(ModAttachments.DUST));
+
+        // The iron: 10 Metallic and the iron, the cheaper price.
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
+        helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.QUEUED, "2 iron and 100 Metallic");
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 90f && player.getInventory().countItem(Items.IRON_INGOT) == 0,
+                "the component price took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+
+        // Some of the iron and too little dust for either: the component price, short of iron, so the iron is what the body is told it lacks.
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 1));
+        player.setData(ModAttachments.DUST, DustData.of(5, 0, 0, 0));
+        helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST, "5 Metallic is short of both");
+        player.setData(ModAttachments.DUST, DustData.of(10, 0, 0, 0));
+        helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "one iron of two, dust for the component price only");
+        helper.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 1 && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 10f,
+                "a refused recipe took something");
+
+        // A blueprint's call never takes a player's items: with the iron in hand and dust for either price, it pays the dust alone.
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 1));
+        player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
+        helper.assertTrue(Replicator.queue(player, two, false) == ReplicatorLogic.QueueResult.QUEUED, "a dust-only job");
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 70f && player.getInventory().countItem(Items.IRON_INGOT) == 2,
+                "the dust-only price took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+
+        // A recipe with one price is as it was: its items are missing, and nothing is taken.
+        player.getInventory().clearContent();
+        player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
+        helper.assertTrue(Replicator.queue(player, one) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a recipe with one price and no items");
         TestPlayers.remove(player);
         helper.succeed();
     }
