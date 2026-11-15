@@ -36,6 +36,19 @@ class VesselReadingsTest {
         assertEquals(120.0, (Double) tug.get("mass"), 1e-9);
     }
 
+    /** The owner's answer of 2026-11-14, "a docked flag from the clamp": a station tells what is docked at it; a vessel with nothing does not. */
+    @Test
+    void aContactTellsWhatIsDockedAtIt() {
+        VesselReadings.Contact station = new VesselReadings.Contact("s", "Base", SENSOR.add(10, 0, 0), Vec3.ZERO, new Vec3(9, 3, 9), 900.0,
+                List.of("Tug", ""));
+        List<Map<String, Object>> out = VesselReadings.contacts(List.of(station, vessel("v", "Free", SENSOR.add(20, 0, 0), Vec3.ZERO)), SENSOR, 512);
+        assertEquals(2, out.size());
+        assertEquals(Boolean.TRUE, out.get(0).get("docked"), "a station with vessels at its clamps is not flagged docked");
+        assertEquals(List.of("Tug", ""), out.get(0).get("dockedNames"), "the names of what is docked, an unnamed one as empty");
+        assertEquals(Boolean.FALSE, out.get(1).get("docked"), "a vessel with nothing docked is flagged docked");
+        assertEquals(List.of(), out.get(1).get("dockedNames"));
+    }
+
     @Test
     void contactsComeNearestFirstAndOnlyThoseInRange() {
         List<VesselReadings.Contact> all = List.of(

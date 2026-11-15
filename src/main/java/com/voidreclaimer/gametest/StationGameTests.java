@@ -963,6 +963,83 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * The Vessel Sensor's docked flag (the owner's answer of 2026-11-14, "a docked flag from the clamp"): a docked vessel's blocks join the
+     * station, so the sensor lists the station alone, flagged {@code docked} with the vessel's name as its clamp knows it; let go, the flag goes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aVesselSensorFlagsAStationWithAVesselDocked(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(121_800, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        String visitorName = "vr_test_" + pos.getX();
+        String stationName = "Sensor dock";
+        BlockPos sensorAt = pos.west(8);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            // The visitor: two stones in a row, two cells clear of the clamp's face.
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 5) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 6) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(stationName);
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                space.setBlock(sensorAt, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+                com.voidreclaimer.compat.cc.VesselSensorPeripheral sensor = new com.voidreclaimer.compat.cc.VesselSensorPeripheral(space, sensorAt);
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, visitorName);
+                    var station = shipNamed(space, stationName);
+                    helper.assertTrue(visitor != null && station != null, "no visitor or no station: " + visitor + ", " + station);
+                    String stationId = station.getUniqueId().toString();
+                    String visitorId = visitor.getUniqueId().toString();
+                    String before = docked(sensor.scan(), stationId) + "; visitor " + docked(sensor.scan(), visitorId);
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    Vector3d at = new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9);
+                    body.teleport(at, new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, stationName);
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
+                        // A tick or more on, once Sable has taken the visitor's own body away.
+                        helper.runAfterDelay(5, () -> {
+                            String docked = docked(sensor.scan(), stationId) + "; visitor " + docked(sensor.scan(), visitorId);
+                            var holding = clampOf(space, stationName);
+                            helper.assertTrue(holding != null && holding.release() == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED,
+                                    "the clamp did not let go: " + (holding == null ? "no clamp" : holding.status()));
+                            helper.runAfterDelay(5, () -> {
+                                String released = docked(sensor.scan(), stationId);
+                                space.removeBlock(sensorAt, false);
+                                remove(server, space, pos, stationName);
+                                remove(server, space, pos, visitorName);
+                                helper.assertTrue("false []; visitor false []".equals(before), "before docking the sensor read " + before);
+                                helper.assertTrue(("true [" + visitorName + "]; visitor gone").equals(docked), "with the vessel docked the sensor read " + docked);
+                                helper.assertTrue("false []".equals(released), "with the vessel let go the sensor read " + released);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** The {@code docked} and {@code dockedNames} a Vessel Sensor's scan gives the vessel with this id, or "gone" with none. */
+    private static String docked(List<java.util.Map<String, Object>> scan, String id) {
+        for (java.util.Map<String, Object> contact : scan) {
+            if (id.equals(contact.get("id"))) {
+                return contact.get("docked") + " " + contact.get("dockedNames");
+            }
+        }
+        return "gone";
+    }
+
     /** What a Fabricator at the named station's core would reach: whether any linked storage holds a diamond, and whether any dust source holds dust. */
     private static String reach(ServerLevel space, String name) {
         StationCoreBlockEntity core = coreOf(space, name);
