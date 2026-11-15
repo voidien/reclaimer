@@ -4,7 +4,9 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.compat.cc.ListeningComputers;
+import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.hull.HullDoors;
+import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -30,10 +32,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -62,6 +67,7 @@ public final class CCRealComputerGameTests {
     private static final int DOCK_COMPUTER = 5_226_004;
     private static final int ORBIT_KEEPER_COMPUTER = 5_226_005;
     private static final int SHELTER_COMPUTER = 5_226_006;
+    private static final int FURNACES_COMPUTER = 5_226_007;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -73,6 +79,45 @@ public final class CCRealComputerGameTests {
         String run = seconds > 0
                 ? "parallel.waitForAny(function() shell.run(\"%s\") end, function() sleep(%d) end)".formatted(command, seconds)
                 : "shell.run(\"%s\")".formatted(command);
+        return wrapped(run);
+    }
+
+    /**
+     * The same, for a program that never ends on its own, stopped once the Lua condition {@code until} holds: asked each tick, whenever the
+     * program yields. A stop after so many seconds counts game ticks (CC's timers do), which the GameTest server runs as fast as it can,
+     * while the program runs on CC's own thread in real time: under load the ticks were gone before the program had done what the test
+     * reads (2026-11-15). A stop on what the program has done waits for it, and the test's own timeout is the bound. The condition may call
+     * {@code lines(path)}, how many lines a file holds (0 for none).
+     */
+    static String startupUntil(String command, String until) {
+        return wrapped("""
+                local function lines(path)
+                  if not fs.exists(path) then return 0 end
+                  local file, count = fs.open(path, "r"), 0
+                  while file.readLine() do count = count + 1 end
+                  file.close()
+                  return count
+                end
+                parallel.waitForAny(function() shell.run("%s") end, function() repeat sleep(0.05) until %s end)""".formatted(command, until));
+    }
+
+    /** How long each tick holds the server thread while a test waits on a real computer: see {@link #pace}. */
+    private static final long PACE_MILLIS = 3;
+
+    /**
+     * Gives a real computer real time while a test waits on it: called once a tick from the test's wait, it holds the server thread
+     * {@link #PACE_MILLIS}. The GameTest server ticks unthrottled (601 ticks in 418 ms beside a busy machine), and each call a turtle
+     * makes waits for a tick and then for CC's thread, so a test's timeout in ticks can pass in less real time than the program needs.
+     */
+    static void pace() {
+        try {
+            Thread.sleep(PACE_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static String wrapped(String run) {
         return """
                 local window = window.create(term.current(), 1, 1, 100, 40, false)
                 local previous = term.redirect(window)
@@ -125,11 +170,16 @@ public final class CCRealComputerGameTests {
      * {@code seconds} if it never ends.
      */
     private static WritableMount startComputer(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String command, int seconds, String... foundScripts) throws IOException {
+        return startComputerWith(helper, level, computerAt, id, startup(command, seconds), foundScripts);
+    }
+
+    /** The same with the whole {@code startup.lua} given: {@link #startupUntil} for a program a test stops by what it has done. */
+    private static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
         }
-        write(folder, "startup.lua", startup(command, seconds));
+        write(folder, "startup.lua", startupLua);
         for (String script : foundScripts) {
             copyFoundScript(level, folder, script);
         }
@@ -501,6 +551,218 @@ public final class CCRealComputerGameTests {
                         }
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * The found script {@code furnaces} (the ship kind's second log, "The Furnaces"), run as shipped by a real computer with a real Cloud Siphon,
+     * Electrolyzer and Spinner and a real Holo Projector beside it. Only the siphon's shaft is given a speed (a lone block has no network to turn
+     * it) and its output is filled by hand: what the program asks of the three real peripherals ({@code getSpeed}, {@code getDensity},
+     * {@code getItems}, {@code getProgress}) comes back through CC's own calls, and the board it writes is read from the real projector. It looks
+     * every second, and the computer stops it after four.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_furnaces")
+    public static void aRealComputerRunsFurnacesBesideRealMachinesAndWritesTheBoardOnARealProjector(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(525_208, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos siphonAt = computerAt.east();
+            BlockPos electrolyzerAt = computerAt.west();
+            BlockPos spinnerAt = computerAt.north();
+            BlockPos projectorAt = computerAt.south();
+            level.setBlock(siphonAt, ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
+            level.setBlock(electrolyzerAt, ModBlocks.ELECTROLYZER.get().defaultBlockState(), 3);
+            level.setBlock(spinnerAt, ModBlocks.SPINNER.get().defaultBlockState(), 3);
+            HoloProjectorBlockEntity projector = HoloGameTests.place(level, projectorAt);
+            helper.assertTrue(level.getBlockEntity(siphonAt) instanceof CloudSiphonBlockEntity, "the siphon has no block entity");
+            CloudSiphonBlockEntity siphon = (CloudSiphonBlockEntity) level.getBlockEntity(siphonAt);
+            siphon.tick(); // Create attaches a block to the kinetic network on its first tick, which resets its speed
+            siphon.setSpeed(64f);
+            siphon.inventory().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 12));
+            siphon.inventory().setStackInSlot(2, new ItemStack(Items.ICE, 3));
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, level, computerAt, FURNACES_COMPUTER, "furnaces 1", 4, "void_reclaimer/ship/2/furnaces.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                siphon.setSpeed(64f); // a block with no source may lose its speed, so it is given again each tick
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("The Furnaces: 3 machines, 1 turning. Writing the board every 1 second. Hold Ctrl+T to stop.")),
+                        "furnaces printed " + lines + ": no change should have been said once, and the first line says what it found");
+                List<String> board = projector.display().texts();
+                helper.assertTrue(board.size() == 5, "the board is not the heading, the count and three machines: " + board);
+                helper.assertTrue(board.get(0).equals("THE FURNACES") && board.get(1).equals("1 of 3 turning"), "the board's heading and count: " + board);
+                // A siphon inside a cloud makes more in the seconds the test runs, so the 15 put there are the least it holds.
+                java.util.regex.Matcher siphonLine = java.util.regex.Pattern.compile("Siphon 1  64 rpm, density \\d\\.\\d\\d, (\\d+) waiting").matcher(board.get(2));
+                helper.assertTrue(siphonLine.matches() && Integer.parseInt(siphonLine.group(1)) >= 15, "the siphon's line: " + board.get(2));
+                helper.assertTrue(board.get(3).equals("Electrolyzer 1  still") && board.get(4).equals("Spinner 1  still"), "the other two stand still: " + board);
+                for (BlockPos at : new BlockPos[] {computerAt, siphonAt, electrolyzerAt, spinnerAt, projectorAt}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    private static final int LEDGER_COMPUTER = 5_226_009;
+
+    /** The test's own wrapper for {@code ledger}: it runs the program as it is and drops a file when the program prints its header, so a test knows the first look is over. */
+    private static final String LEDGER_FLAGGED = """
+            local say = print
+            _G.print = function(...)
+              say(...)
+              if not fs.exists("looked") then fs.open("looked", "w").close() end
+            end
+            shell.run("ledger", ...)
+            """;
+
+    private static void fill(ServerLevel level, BlockPos at, ItemStack... stacks) {
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            chest.setItem(slot, slot < stacks.length ? stacks[slot] : ItemStack.EMPTY);
+        }
+    }
+
+    /**
+     * CC track, item 11 (ship log 3, The Forest Trade): a computer with a real chest on each side runs {@code ledger}. CC's own {@code inventory}
+     * peripheral lists both chests, the program says what it found, and once the first look is over the test trades the east chest's emeralds for logs
+     * in the west one and moves the sticks from one chest to the other in the same moment: the book says the trade and says nothing of the sticks. A
+     * wrapper (the program's, not the mod's) drops a file when the header is printed, so the change comes after the first look however long the boot takes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_ledger")
+    public static void aRealComputerRunsLedgerBesideTwoRealChestsAndWritesTheTradeInTheBook(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(525_608, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos eastAt = computerAt.east();
+            BlockPos westAt = computerAt.west();
+            level.setBlock(eastAt, Blocks.CHEST.defaultBlockState(), 3);
+            level.setBlock(westAt, Blocks.CHEST.defaultBlockState(), 3);
+            fill(level, eastAt, new ItemStack(Items.EMERALD, 64));
+            fill(level, westAt, new ItemStack(Items.STICK, 10));
+            WritableMount folder;
+            try {
+                // The folder is the computer's own, kept in the world: what an earlier run left in it is cleared before the computer is on.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + LEDGER_COMPUTER, 1_000_000L);
+                for (String stale : List.of("looked", "ledger.log")) {
+                    if (before.exists(stale)) {
+                        before.delete(stale);
+                    }
+                }
+                write(before, "flagged.lua", LEDGER_FLAGGED);
+                // Stopped by what it has done, not by seconds: the ticks of the GameTest server run faster than the computer's own thread.
+                folder = startComputerWith(helper, level, computerAt, LEDGER_COMPUTER, startupUntil("flagged 1", "lines('ledger.log') >= 1"), "void_reclaimer/ship/3/ledger.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        pace();
+                        try {
+                            helper.assertTrue(folder.exists("looked"), "ledger has not printed its header yet");
+                        } catch (IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        fill(level, eastAt, ItemStack.EMPTY, new ItemStack(Items.STICK, 10));
+                        fill(level, westAt, new ItemStack(Items.OAK_LOG, 12));
+                    })
+                    // The program is stopped once its book holds a line; then the computer writes what its window shows.
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.equals(List.of("The Ledger: 2 stores, 74 items of 2 kinds. Looking every 1 seconds. Hold Ctrl+T to stop.",
+                                "Traded. Out: emerald 64. In: oak_log 12.")), "ledger printed " + lines);
+                        try {
+                            String book = read(folder, "ledger.log");
+                            helper.assertTrue(book.matches("Day \\d+\\. Traded\\. Out: emerald 64\\. In: oak_log 12\\.\\s*"), "/ledger.log reads: " + book);
+                        } catch (IOException e) {
+                            helper.fail("reading /ledger.log: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        for (BlockPos at : new BlockPos[] {computerAt, eastAt, westAt}) {
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static final int BRIDGE_COMPUTER = 5_226_010;
+
+    /**
+     * The found script {@code bridge} (the ship kind's fifth log, "The Lots"), run as shipped by a real computer beside a real Helm aboard a
+     * real vessel and a real Holo Projector, a vessel at rest half a reach out from a found black hole (the orbit keeper's test). The program
+     * loads the {@code vr} library the way it does in the game, with {@code require "vr"}, which CC finds in its ROM, where the mod's data pack
+     * mounts the file: this is the first proof that the module is found by a real computer. What the real Helm reads, the real computer's Lua gets
+     * through CC's own conversion, and the board is read from the real projector: the heading, the state with nobody at the Helm, a vessel with
+     * no thruster, the black hole and the orbit with its closest pass inside the edge. It looks every second, and is stopped once the board has
+     * its first line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_bridge")
+    public static void aRealComputerRunsBridgeBesideARealHelmAndWritesTheBoardOnARealProjector(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = null;
+        for (int regions = 41; regions <= 49 && hole == null; regions += 2) {
+            hole = BlackHoleKnownGameTests.eastOfSpawn(space, regions);
+        }
+        helper.assertTrue(hole != null, "no black hole 41 to 49 regions east of spawn");
+        BlackHoles.Hole found = hole;
+        BlockPos pos = BlockPos.containing(found.centre().add(found.reach() / 2, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            BlackHoles.forget(space, found.spot());
+            helper.assertTrue(BlackHoles.find(space, found, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
+            BlockPos helmAt = null;
+            for (BlockPos block : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity) {
+                    helmAt = block.immutable();
+                }
+            }
+            helper.assertTrue(helmAt != null, "no Helm aboard");
+            BlockPos computerAt = helmAt.north();
+            BlockPos projectorAt = computerAt.north();
+            HoloProjectorBlockEntity projector = HoloGameTests.place(space, projectorAt);
+            WritableMount folder;
+            try {
+                // Stopped by what it has done, not by seconds: the ticks of the GameTest server run faster than the computer's own thread.
+                folder = startComputerWith(helper, space, computerAt, BRIDGE_COMPUTER,
+                        startupUntil("bridge 1", "peripheral.find(\"void_reclaimer:holo_projector\").getLine(1) ~= \"\""),
+                        "void_reclaimer/ship/5/bridge.lua");
+            } catch (IOException e) {
+                deck.remove(space);
+                BlackHoles.forget(space, found.spot());
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of("Writing the board every 1 second. Hold Ctrl+T to stop.")),
+                        "bridge printed " + lines + ": the first line is what it does, and nothing else should have been said");
+                List<String> board = projector.display().texts();
+                helper.assertTrue(board.size() >= 5, "the board is not the heading, the state, the speed, the thrusters and the black hole: " + board);
+                helper.assertTrue(board.get(0).startsWith("THE BRIDGE"), "the board's heading: " + board);
+                // Nobody sits at this Helm and no program flies it: which of the two idle states it reads is the Helm's own to say.
+                String state = board.get(1).toLowerCase();
+                helper.assertTrue(state.contains("nobody at the helm") || state.startsWith("holding still"), "the state line: " + board);
+                helper.assertTrue(board.get(2).matches("Speed \\d+\\.\\d blocks/s, heading \\d+ \\(\\w+\\)"), "the speed line: " + board);
+                helper.assertTrue(board.get(3).equals("No thrusters"), "a held deck has no thruster: " + board);
+                String rest = String.join(" | ", board.subList(4, board.size()));
+                helper.assertTrue(rest.matches(".*Black hole: (small|medium|large), \\d+ blocks? off, reach [\\d,]+.*"), "the black hole line: " + board);
+                helper.assertTrue(rest.contains("Orbit: ") && rest.contains("INSIDE edge "),
+                        "a vessel falling straight in passes inside the edge, and the board says so: " + board);
+                deck.remove(space);
+                BlackHoles.forget(space, found.spot());
+                space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(projectorAt, Blocks.AIR.defaultBlockState(), 3);
+            });
         });
     }
 }
