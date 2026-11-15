@@ -1,7 +1,9 @@
 package com.voidreclaimer.hull;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
 class WirePowerTest {
@@ -91,5 +93,31 @@ class WirePowerTest {
         }
         assertEquals(0, lastRound, "only the first round moves anything: battery " + battery + ", plate " + plate);
         assertEquals(50_000, battery + plate, "nothing is lost");
+    }
+
+    @Test
+    void touchingPlatesStepOnDifferentTicksAndEachOnceAStep() {
+        BlockPos at = new BlockPos(276_700, 80, -3);
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            BlockPos next = at.relative(side);
+            for (long tick = 0; tick < WirePower.STEP; tick++) {
+                assertFalse(WirePower.stepsNow(tick, at) && WirePower.stepsNow(tick, next), "a plate and the one " + side + " of it step together");
+            }
+        }
+        int steps = 0;
+        for (long tick = 1_000_000; tick < 1_000_000 + 10L * WirePower.STEP; tick++) {
+            steps += WirePower.stepsNow(tick, at) ? 1 : 0;
+        }
+        assertEquals(10, steps, "once every step");
+        // A flat deck of 8 by 8 plates is spread over the ticks: a quarter of it on each.
+        for (long tick = 0; tick < WirePower.STEP; tick++) {
+            int now = 0;
+            for (int x = 0; x < 8; x++) {
+                for (int z = 0; z < 8; z++) {
+                    now += WirePower.stepsNow(tick, at.offset(x, 0, z)) ? 1 : 0;
+                }
+            }
+            assertEquals(64 / WirePower.STEP, now, "plates of the deck stepping on tick " + tick);
+        }
     }
 }
