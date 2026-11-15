@@ -25,6 +25,8 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
     private static final int MORE_X = 152;
     private static final int STEP_WIDTH = 16;
     private static final String KEY = "screen.void_reclaimer.artificial_mass.";
+    /** The width a line has inside the frame. */
+    static final int TEXT_ROOM = WIDTH - 2 * LEFT;
 
     /** For a picture ({@code /vrphoto screen}): the made-up block it shows, which stands in no world. */
     @javax.annotation.Nullable
@@ -112,7 +114,9 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
                 : Component.translatable(KEY + "gravity_toward", mass.gravityPercent(),
                         Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()));
         graphics.drawString(font, gravity, LEFT, y + 11, Kit.DIM, false);
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity()), LEFT, y + 22, Kit.DIM, false);
+        // In millions when a big buffer (config massFeBuffer, up to nine digits) would run past the frame.
+        Component energy = EnergyText.fitted(font::width, "goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity(), TEXT_ROOM);
+        graphics.drawString(font, energy, LEFT, y + 22, Kit.DIM, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
     }
 }
