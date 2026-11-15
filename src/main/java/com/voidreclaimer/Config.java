@@ -244,6 +244,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_BUFFER;
     public static final ModConfigSpec.IntValue WIRED_PLATE_FE_BUFFER;
     public static final ModConfigSpec.IntValue WIRED_PLATE_FE_PER_STEP;
+    public static final ModConfigSpec.IntValue HULL_BATTERY_FE_CAPACITY;
+    public static final ModConfigSpec.IntValue HULL_BATTERY_FE_PER_TICK;
     public static final ModConfigSpec.IntValue GRAVITY_FE_BASE;
     public static final ModConfigSpec.DoubleValue GRAVITY_FE_PER_RADIUS_SQUARED;
     public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
@@ -897,6 +899,10 @@ public final class Config {
                 .defineInRange("wiredPlateFeBuffer", 2000, 10, 100_000_000);
         WIRED_PLATE_FE_PER_STEP = BUILDER.comment("The most Forge Energy a Wired Hull Plate hands on to each touching block in one step (4 ticks): 500 is 125 FE/t a block, so one cable of any size feeds a whole hull of lights and a few Relays.")
                 .defineInRange("wiredPlateFePerStep", 500, 1, 100_000_000);
+        HULL_BATTERY_FE_CAPACITY = BUILDER.comment("Forge Energy one Hull Battery holds (i099). A placeholder number: 100,000 runs a Hull Lamp for over an hour.")
+                .defineInRange("hullBatteryFeCapacity", 100_000, 100, 100_000_000);
+        HULL_BATTERY_FE_PER_TICK = BUILDER.comment("The most Forge Energy a Hull Battery takes in from one source, or hands to each touching block, in a tick. With wired plates and other batteries it evens out by how full each is, at most this much a tick.")
+                .defineInRange("hullBatteryFePerTick", 1_000, 1, 100_000_000);
         GRAVITY_FE_BASE = BUILDER.comment("Forge Energy a Gravity Generator uses each tick it runs, whatever its field (the owner's answer of 2026-11-04: FE, more for a bigger field).")
                 .defineInRange("gravityFeBase", 5, 0, 1_000_000);
         GRAVITY_FE_PER_RADIUS_SQUARED = BUILDER.comment("More Forge Energy a tick for each square block of its radius, times its strength: 0.1 makes a full-strength field of 16 cost 26 more, and one of 64 cost 410 more.")
