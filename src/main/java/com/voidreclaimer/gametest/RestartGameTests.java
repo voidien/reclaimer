@@ -1364,4 +1364,72 @@ public final class RestartGameTests {
                 "the untouched Helm came back coasting " + c.coastsOnScriptLoss() + ", parked " + c.parked() + ", holding " + c.holdsAfterScriptLoss());
         helper.succeed();
     }
+
+    /** The anchored station's deck: far from the other pairs, as the restart world is new each run. */
+    private static final BlockPos ANCHOR_SPOT = new BlockPos(82_400, 80, 0);
+    private static final UUID ANCHOR_OWNER = UUID.fromString("0b5e6a1c-2f4d-4c1a-9e3b-7d8f00a1c0de");
+
+    /**
+     * An anchored station outlives a crash (Station Anchor A2, the audit of 2026-11-13): a charged Anchor holding its own station, with a
+     * name, an owner and a stack in its chest, is saved with its station and the JVM halts. After the restart it holds the same station
+     * again without telling addons it took hold anew, with its name, owner, chest and a reserve no larger than it had.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_crash")
+    public static void anAnchoredStationOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var server = space.getServer();
+        AnchorHoldGameTests.withAnchoredDeck(helper, ANCHOR_SPOT, (deck, anchor) -> {
+            AeronauticsGameTests.nameShip(server, space, ANCHOR_SPOT);
+            anchor.setStationName("AnchorCrash");
+            anchor.setOwner(ANCHOR_OWNER);
+            anchor.chest().insertItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 5), false);
+            anchor.energy().receiveEnergy(anchor.energyCapacity() / 2, false);
+            helper.runAfterDelay(5, () -> {
+                String id = deck.ship().getUniqueId().toString();
+                var told = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                helper.assertTrue(anchor.holds() && anchor.holding() && told.equals(java.util.List.of("anchored " + id)),
+                        "the Anchor did not take hold before the save: holds " + anchor.holds() + ", holding " + anchor.holding() + ", told " + told);
+                VoidReclaimer.LOGGER.info("Anchor crash: saved with {} FE of {}", anchor.storedEnergy(), anchor.energyCapacity());
+                server.saveEverything(true, true, true);
+                helper.runAfterDelay(20, RestartTests::crash);
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_crash")
+    public static void anAnchoredStationOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var server = space.getServer();
+        String name = "vr_test_" + ANCHOR_SPOT.getX();
+        StationGameTests.whenShip(helper, space, name, true, 40, () -> helper.runAfterDelay(3, () -> {
+            var ship = StationGameTests.shipNamed(space, name);
+            com.voidreclaimer.station.StationAnchorBlockEntity anchor = null;
+            for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(at) instanceof com.voidreclaimer.station.StationAnchorBlockEntity found) {
+                    anchor = found;
+                }
+            }
+            String id = ship.getUniqueId().toString();
+            var told = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+            boolean station = com.voidreclaimer.station.StationAssembly.isStation(ship);
+            String facts = anchor == null ? "no Anchor aboard" : "station " + station + ", holds " + anchor.holds() + ", holding " + anchor.holding()
+                    + ", told " + told + ", name '" + anchor.stationName() + "', owner " + anchor.owner() + ", chest " + anchor.chest().getStackInSlot(0)
+                    + ", " + anchor.storedEnergy() + " FE of " + anchor.energyCapacity();
+            VoidReclaimer.LOGGER.info("Anchor crash: woke with {}", facts);
+            // Read everything before the station goes: setting it down lets go and empties the chest.
+            boolean aboard = anchor != null;
+            boolean holds = aboard && station && anchor.holds() && anchor.holding();
+            boolean named = aboard && "AnchorCrash".equals(anchor.stationName()) && ANCHOR_OWNER.equals(anchor.owner());
+            var kept = aboard ? anchor.chest().getStackInSlot(0).copy() : net.minecraft.world.item.ItemStack.EMPTY;
+            boolean charged = aboard && anchor.storedEnergy() > 0 && anchor.storedEnergy() <= anchor.energyCapacity() / 2;
+            StationGameTests.remove(server, space, ANCHOR_SPOT, name);
+            helper.assertTrue(aboard, "the station came back with " + facts);
+            helper.assertTrue(holds, "the Anchor does not hold its station after the crash: " + facts);
+            helper.assertTrue(told.isEmpty(), "the Anchor told addons again after the crash: " + facts);
+            helper.assertTrue(named, "the Anchor lost its name or owner: " + facts);
+            helper.assertTrue(kept.is(net.minecraft.world.item.Items.IRON_INGOT) && kept.getCount() == 5, "the Anchor's chest came back with " + facts);
+            helper.assertTrue(charged, "the Anchor's reserve came back as " + facts);
+            helper.succeed();
+        }));
+    }
 }
