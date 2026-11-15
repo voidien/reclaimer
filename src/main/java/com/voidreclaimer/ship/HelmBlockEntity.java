@@ -1189,7 +1189,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return null;
         }
         // The wait is the command's, not a renewal's: the same command given again keeps its count.
-        approachWaited = dock.ready() ? 0 : Autopilot.ApproachDock.waiting(dock) ? approachWaited + 1 : approachWaited;
+        approachWaited = Autopilot.ApproachDock.counted(approachWaited, dock);
         return dock.waited(approachWaited);
     }
 

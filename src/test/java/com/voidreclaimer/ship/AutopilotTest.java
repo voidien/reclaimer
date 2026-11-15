@@ -218,6 +218,39 @@ class AutopilotTest {
     }
 
     /**
+     * The Helm's count of a waiting approach: it counts only ticks at the waiting spot, keeps its count while the vessel is nudged
+     * off the spot, goes back to 0 when the clamp would take the vessel even for one tick, and starts again from there.
+     */
+    @Test
+    void aClampThatTurnsReadyForAMomentStartsTheWaitAgain() {
+        org.joml.Quaterniond square = new org.joml.Quaterniond();
+        Vector3d north = new Vector3d(0, 0, -1);
+        Autopilot.Dock atSpot = new Autopilot.Dock(new Vector3d(0, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, false, false);
+        Autopilot.Dock offSpot = dock(square, north, 5, false, false);
+        Autopilot.Dock ready = new Autopilot.Dock(new Vector3d(0, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, true, false);
+        int waited = 0;
+        for (int tick = 0; tick < 400; tick++) {
+            waited = Autopilot.ApproachDock.counted(waited, atSpot);
+        }
+        assertEquals(400, waited);
+        assertEquals(400, Autopilot.ApproachDock.counted(waited, offSpot), "a tick off the spot neither counts nor starts again");
+        assertEquals(0, Autopilot.ApproachDock.counted(waited, ready), "one ready tick starts the wait again");
+        assertEquals(1, Autopilot.ApproachDock.counted(Autopilot.ApproachDock.counted(waited, ready), atSpot));
+        // So a clamp that is ready for a moment every so often never ends the command, while one that stays not ready does.
+        Autopilot.ApproachDock command = new Autopilot.ApproachDock();
+        waited = 0;
+        for (int tick = 0; tick < 1200; tick++) {
+            waited = Autopilot.ApproachDock.counted(waited, tick % 500 == 499 ? ready : atSpot);
+            assertNull(command.ended(docking(atSpot.waited(waited))), "ended at tick " + tick + " though the clamp was ready every 500");
+        }
+        waited = Autopilot.ApproachDock.counted(0, ready);
+        for (int tick = 0; tick < Autopilot.ApproachDock.NOT_READY_TICKS; tick++) {
+            waited = Autopilot.ApproachDock.counted(waited, atSpot);
+        }
+        assertEquals("not_ready", command.ended(docking(atSpot.waited(waited))));
+    }
+
+    /**
      * How a script's approach reads the clamp: it goes in only lined up within half the clamp's tolerance and stays going in up to
      * the whole of it; a clamp that just turned the ship away is backed off from; and only a taken landing cell, told to a command
      * older than the clamp's memory, ends it.
