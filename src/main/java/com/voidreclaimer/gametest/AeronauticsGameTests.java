@@ -3409,6 +3409,112 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * CC item 2, PR I: a vessel may have more than one Helm, each with its own script and command, and a clamp that takes it ends
+     * each command once ({@code DockingAutopilots} knows a Helm by its vessel and its place). A vessel of stone and two Helms, each
+     * flown by a script of its own under {@code faceDirection}, is slid up to a clamp with no signal and docked by hand: the game bus
+     * is told {@code faceDirection docked} twice, once at each Helm and each saying where its Helm went, and nothing more ten ticks on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aClampThatTakesAVesselWithTwoHelmsEndsEachCommandOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(384_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String station = "vr_test_" + pos.getX() + "_dock";
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            // The vessel first, two cells clear of where the clamp's face will be: a stone at its bow, then two Helms.
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 5) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 6) + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z + 7) + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                nameShip(server, space, pos.south(6));
+                // The station: core, one stone, the clamp facing south at the end; its face is the cell z + 3.
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                var core = (com.voidreclaimer.station.StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName(station);
+                if (com.voidreclaimer.station.StationAssembly.assemble(core) != com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED) {
+                    removeShip(server, space, pos);
+                    helper.fail("station assembly failed");
+                    return;
+                }
+                whenAboardTicks(helper, space, pos, 5, () -> {
+                    var vessel = shipNamed(space, pos);
+                    List<com.voidreclaimer.ship.HelmBlockEntity> helms = new java.util.ArrayList<>();
+                    if (vessel != null) {
+                        for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(space, vessel)) {
+                            if (space.getBlockEntity(block) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
+                                helms.add(helm);
+                            }
+                        }
+                    }
+                    if (helms.size() != 2) {
+                        StationGameTests.remove(server, space, pos, station);
+                        removeShip(server, space, pos);
+                        helper.fail("the vessel " + vessel + " has " + helms.size() + " Helms, not two");
+                        return;
+                    }
+                    java.util.UUID id = vessel.getUniqueId();
+                    BlockPos first = helms.get(0).getBlockPos().immutable(), second = helms.get(1).getBlockPos().immutable();
+                    TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id.equals(event.getShip()));
+                    // Its bow into the clamp's face, just short of touching.
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(vessel).teleport(new org.joml.Vector3d(vessel.logicalPose().position()).add(0, 0, -1.9),
+                            new org.joml.Quaterniond(vessel.logicalPose().orientation()));
+                    // Each Helm its own script, and each script the same command: the nose north, as it lies.
+                    var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+                    var computers = List.of(new CCPeripheralGameTests.TestComputer("back"), new CCPeripheralGameTests.TestComputer("left"));
+                    boolean[] kept = new boolean[2];
+                    try {
+                        for (int i = 0; i < 2; i++) {
+                            kept[i] = peripheral.faceDirection(helms.get(i), computers.get(i), 0, 0, -1);
+                        }
+                    } catch (dan200.computercraft.api.lua.LuaException e) {
+                        helper.fail("faceDirection refused: " + e.getMessage());
+                    }
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = StationGameTests.clampOf(space, station);
+                        // Both commands stand as the clamp takes the vessel, five ticks of flying on.
+                        String stood = peripheral.getAutopilot(helms.get(0)) + ", " + peripheral.getAutopilot(helms.get(1));
+                        String took = clamp == null ? "no clamp" : String.valueOf(clamp.dock());
+                        java.util.function.Supplier<List<String>> ends = () -> TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id.equals(event.getShip()))
+                                .map(event -> event.getCommand() + " " + event.getReason() + " at " + (event.getHelm().equals(first) ? "the first" : event.getHelm().equals(second) ? "the second" : event.getHelm())
+                                        + (event.getMovedTo() != null && space.getBlockEntity(event.getMovedTo()) instanceof com.voidreclaimer.ship.HelmBlockEntity ? ", moved to a Helm" : ", moved to " + event.getMovedTo()))
+                                .sorted().toList();
+                        List<String> told = ends.get();
+                        java.util.Set<BlockPos> movedTo = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id.equals(event.getShip()))
+                                .map(com.voidreclaimer.api.event.HelmAutopilotEndedEvent::getMovedTo).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+                        helper.runAfterDelay(10, () -> {
+                            List<String> later = ends.get();
+                            StationGameTests.remove(server, space, pos, station);
+                            if (!"DOCKED".equals(took)) {
+                                // Not taken, the vessel is a ship of its own still.
+                                removeShip(server, space, pos);
+                            }
+                            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id.equals(event.getShip()));
+                            List<String> each = List.of("faceDirection docked at the first, moved to a Helm", "faceDirection docked at the second, moved to a Helm");
+                            if (!kept[0] || !kept[1] || stood.contains("null")) {
+                                helper.fail("the commands were kept " + kept[0] + " and " + kept[1] + ", and stood " + stood + " at the dock");
+                            } else if (!"DOCKED".equals(took)) {
+                                helper.fail("the clamp did not take the vessel: " + took);
+                            } else if (!told.equals(each) || movedTo.size() != 2) {
+                                helper.fail("the clamp took a vessel with two Helms under commands, the game bus was told " + told + " (" + movedTo.size() + " places)");
+                            } else if (!later.equals(each)) {
+                                helper.fail("ten ticks after the dock the game bus had been told " + later);
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * The rig for {@code approachDock}: the autopilot's ship, a station built north of it with a clamp facing it ({@code powered} or
      * not), the ship then set two blocks east, 20 degrees off and rolled 15, and a script that gives the command and renews it. {@code said[1]}
      * is how the approach read at the end ("waits" first when the hull is 2.5 to 3.5 blocks out and lined up within 3 degrees).
