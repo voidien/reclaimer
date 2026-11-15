@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.flight.FlightPhysics;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.space.OrbitMath;
 import java.util.ArrayDeque;
 import net.minecraft.world.phys.Vec3;

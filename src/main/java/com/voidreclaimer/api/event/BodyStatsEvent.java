@@ -1,7 +1,7 @@
 package com.voidreclaimer.api.event;
 
 import com.voidreclaimer.api.body.BodyParts;
-import com.voidreclaimer.body.BodyStats;
+import com.voidreclaimer.api.body.BodyStats;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 

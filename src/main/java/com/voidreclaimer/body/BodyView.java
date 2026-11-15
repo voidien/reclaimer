@@ -1,5 +1,6 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SectionStats;

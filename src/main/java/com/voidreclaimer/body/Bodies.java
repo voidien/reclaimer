@@ -2,6 +2,7 @@ package com.voidreclaimer.body;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.Casing;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.ModuleKind;
@@ -220,7 +221,7 @@ public final class Bodies {
         for (Map.Entry<BodyData.Mount, ItemStack> module : body.modules().entrySet()) {
             ModuleStats stats = Parts.module(module.getValue());
             if (stats != null && stats.plating().isPresent()) {
-                // Worn plating adds less to the body's health (BodyStats.computeWorn), so it takes less away here too.
+                // Worn plating adds less to the body's health (BodyStatsMath.computeWorn), so it takes less away here too.
                 plating += stats.plating().get().health() * Wear.effect(body, module.getKey());
             }
         }
@@ -238,21 +239,21 @@ public final class Bodies {
         if (size == null) {
             size = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.DRONE_SIZE);
         }
-        List<BodyStats.Installed<SectionStats>> sections = new ArrayList<>();
+        List<BodyStatsMath.Installed<SectionStats>> sections = new ArrayList<>();
         for (ItemStack stack : body.sections().values()) {
             SectionStats section = Parts.section(stack);
             if (section != null) {
-                sections.add(new BodyStats.Installed<>(section, Wear.efficiency(Wear.condition(stack))));
+                sections.add(new BodyStatsMath.Installed<>(section, Wear.efficiency(Wear.condition(stack))));
             }
         }
-        List<BodyStats.Installed<ModuleStats>> modules = new ArrayList<>();
+        List<BodyStatsMath.Installed<ModuleStats>> modules = new ArrayList<>();
         for (Map.Entry<BodyData.Mount, ItemStack> entry : body.modules().entrySet()) {
             ModuleStats module = Parts.module(entry.getValue());
             if (module != null) {
-                modules.add(new BodyStats.Installed<>(module, Wear.effect(body, entry.getKey())));
+                modules.add(new BodyStatsMath.Installed<>(module, Wear.effect(body, entry.getKey())));
             }
         }
-        return BodyStats.computeWorn(chassis.sizeClass(), size, sections, modules);
+        return BodyStatsMath.computeWorn(chassis.sizeClass(), size, sections, modules);
     }
 
     /** Whether the body has legs: where gravity is back it walks and fires thrusters only when asked (see {@code Chassis.walks}). */

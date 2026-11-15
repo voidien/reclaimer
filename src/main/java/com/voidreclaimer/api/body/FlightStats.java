@@ -1,9 +1,8 @@
-package com.voidreclaimer.flight;
-
-import net.minecraft.world.entity.player.Player;
+package com.voidreclaimer.api.body;
 
 /**
- * Handling stats of the AI's body. Forces are in blocks/tick² per unit mass, so acceleration = force / mass.
+ * Handling stats of the AI's body, part of its {@code BodyStats}. Forces are in blocks/tick² per unit mass, so
+ * acceleration = force / mass. A player's current handling, with any burn in progress, is {@code flight.Handling.of(player)}.
  *
  * @param mass       total body mass
  * @param thrust     combined thruster force
@@ -17,13 +16,6 @@ public record FlightStats(double mass, double thrust, double brakeForce, double 
 
     public FlightStats(double mass, double thrust, double brakeForce, double maxSpeed) {
         this(mass, thrust, brakeForce, maxSpeed, 0.0, 0.0);
-    }
-
-    /** Current handling for a player, from the assembled body and any burn in progress (both sides; the client has the synced body). */
-    public static FlightStats of(Player player) {
-        FlightStats stats = com.voidreclaimer.body.Bodies.stats(player).flight();
-        float factor = player.getData(com.voidreclaimer.registry.ModAttachments.AFTERBURNER).speedFactor();
-        return factor > 1f ? new FlightStats(stats.mass, stats.thrust, stats.brakeForce, stats.maxSpeed * factor, stats.sideBrakeForce, stats.sideThrust) : stats;
     }
 
     public double acceleration() {

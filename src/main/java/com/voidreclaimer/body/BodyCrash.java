@@ -2,9 +2,10 @@ package com.voidreclaimer.body;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.BodyCrashEvent;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ServerFlightHandler;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.tether.Tether;
@@ -54,7 +55,7 @@ public final class BodyCrash {
         double perSecond = FlightStats.TICKS_PER_SECOND;
         // What a body can take goes by its own top speed: an Afterburner raises how fast it flies, not how hard it is.
         double top = Bodies.stats(player).flight().maxSpeed() * perSecond;
-        double fastest = FlightStats.of(player).maxSpeed() * perSecond;
+        double fastest = Handling.of(player).maxSpeed() * perSecond;
         double speed = Math.min(onlyTheHit(player, lost).length() * perSecond, Math.max(fastest, ServerFlightHandler.MOST_WIND) * SPEED_ROOM);
         double safe = Config.CRASH_SAFE_SPEED.get();
         double hurts = hurtsFrom();

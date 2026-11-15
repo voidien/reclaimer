@@ -1,6 +1,7 @@
 package com.voidreclaimer.flight;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.blackhole.BlackHoleGravity;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.energy.Energy;
@@ -58,7 +59,7 @@ public final class ThrusterFlight {
     public static boolean canHover(Player player) {
         Level level = player.level();
         boolean gravity = RuinedEarth.is(level) || ModDimensions.isDeepSpace(level) && !ZeroGravity.isZeroG(player);
-        return gravity && FlightStats.of(player).thrust() > 0.0;
+        return gravity && Handling.of(player).thrust() > 0.0;
     }
 
     /** A body with legs (the Mech) on ground with gravity: it walks, and its thrusters fire only while engaged. */
@@ -95,7 +96,7 @@ public final class ThrusterFlight {
         // Held in a ship's frame it walks in the frame's gravity, whichever way that pulls, and takes off from there; and in a field that
         // would hold it, it lands there as it would under gravity.
         boolean framed = com.voidreclaimer.space.hold.Holds.isHeld(player) || com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player);
-        boolean gravity = canHover(player) || framed && FlightStats.of(player).thrust() > 0.0;
+        boolean gravity = canHover(player) || framed && Handling.of(player).thrust() > 0.0;
         return gravity && walks(player) && !player.isSpectator() && !player.isPassenger()
                 && (!player.isCreative() || player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters());
     }
@@ -273,7 +274,7 @@ public final class ThrusterFlight {
 
     /** One tick of thruster physics for this player, plus the tether: returns the new velocity. */
     public static Vec3 step(Player player, Vec3 velocity, FlightInput input) {
-        FlightStats stats = FlightStats.of(player);
+        FlightStats stats = Handling.of(player);
         Vec3 frame = ShipFrame.speed(player);
         double weight = weight(player);
         // A black hole's pull, which the dampener does not hold against (FlightPhysics.fall) unless it is weaker than a share of the body's

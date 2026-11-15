@@ -34,7 +34,7 @@ src/main/java/com/voidreclaimer/
 │                                 (event/ for every event; one subpackage per area: asteroid, body, codex, dust, holo,
 │                                 hint, milestone, monolith, relic, replicator, ship, station, terraform, weather)
 ├── body/                         Phase 5: BodyData attachment (sections per socket, modules per mount), BodyView,
-│   │                             BodyStats, BodyRules, BodyMigration, BuiltinBodies, Bodies (server),
+│   │                             BodyStatsMath (the api's BodyStats added up), BodyRules, BodyMigration, BuiltinBodies, Bodies (server),
 │   │                             ToolModules, Modules, InventoryLock, Cosmetics
 │   ├── part/                     SectionItem, ModuleItem
 │   └── assembly/                 (5b) 3D assembly view logic

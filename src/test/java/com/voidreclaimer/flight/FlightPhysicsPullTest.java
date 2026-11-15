@@ -3,6 +3,7 @@ package com.voidreclaimer.flight;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.api.body.FlightStats;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 

@@ -1,7 +1,7 @@
 package com.voidreclaimer.debug;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.voidreclaimer.body.BodyStats;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.earth.EarthSky;

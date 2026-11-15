@@ -6,7 +6,7 @@ import com.voidreclaimer.api.event.BodyChangedEvent;
 import com.voidreclaimer.api.event.BodyStatsEvent;
 import com.voidreclaimer.api.event.DustGainEvent;
 import com.voidreclaimer.api.event.ModuleUseEvent;
-import com.voidreclaimer.body.BodyStats;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.event.MilestoneReachedEvent;
 import com.voidreclaimer.api.event.ReplicatorJobFinishedEvent;
 import com.voidreclaimer.api.milestone.Milestone;

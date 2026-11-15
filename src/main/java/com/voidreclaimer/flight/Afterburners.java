@@ -1,6 +1,7 @@
 package com.voidreclaimer.flight;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.Parts;
@@ -14,7 +15,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Runs each body's Afterburner on the server, which owns the clock; the client only says the key is held, and reads the result for its top speed
- * through {@link FlightStats#of}. A burn needs thrust held and energy to spare.
+ * through {@link Handling#of}. A burn needs thrust held and energy to spare.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Afterburners {

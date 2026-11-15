@@ -4,7 +4,8 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.ShipPushedEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BoxCollision;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -38,7 +39,7 @@ public final class ShipPush {
                 || com.voidreclaimer.tether.Tether.isRecalling(player) || Config.BODY_PUSH_MASS.get() <= 0.0) {
             return;
         }
-        double most = FlightStats.of(player).maxSpeed() * MOST;
+        double most = Handling.of(player).maxSpeed() * MOST;
         Vec3 capped = speed > most ? going.scale(most / speed) : going;
         BoxCollision.ShipContact contact = BoxCollision.shipAhead(player, capped.normalize().scale(capped.length() + REACH));
         if (contact == null || !(contact.ship() instanceof ServerSubLevel ship) || ship.getMassTracker() == null) {

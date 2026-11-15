@@ -5,7 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.energy.Energy;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;

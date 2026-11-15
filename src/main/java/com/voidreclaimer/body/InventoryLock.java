@@ -1,5 +1,6 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.energy.Energy;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;

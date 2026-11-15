@@ -119,7 +119,7 @@ public final class TestScenesGameTests {
         var body = com.voidreclaimer.body.Bodies.preview(com.voidreclaimer.body.Bodies.preset(chassis), helper.getLevel().registryAccess());
         double rate = com.voidreclaimer.body.BodyHeading.degreesPerTick(body.stats(),
                 com.voidreclaimer.body.BodyHeading.TURN_FACTOR, com.voidreclaimer.body.BodyHeading.SLOWEST_TURN, com.voidreclaimer.body.BodyHeading.FASTEST_TURN);
-        return 180.0 / (rate * com.voidreclaimer.flight.FlightStats.TICKS_PER_SECOND);
+        return 180.0 / (rate * com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND);
     }
 
     /** The owner's numbers for a half turn, from the bodies as built, so a change to a section or a mass can't drift from them unseen. */

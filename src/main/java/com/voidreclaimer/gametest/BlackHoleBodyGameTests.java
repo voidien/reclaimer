@@ -7,8 +7,9 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.flight.FlightInput;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.flight.GForceMeter;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.Locale;
@@ -49,7 +50,7 @@ public final class BlackHoleBodyGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, centre.x, centre.y, centre.z + 10 * hole.edge());
         try {
             player.setData(ModAttachments.ENERGY, new EnergyData(50f, player.getData(ModAttachments.ENERGY).capacity(), false));
-            FlightStats stats = FlightStats.of(player);
+            FlightStats stats = Handling.of(player);
             double accel = stats.acceleration();
             // GM in blocks cubed a tick squared.
             double gm = hole.strength() / (FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
@@ -131,7 +132,7 @@ public final class BlackHoleBodyGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, centre.x, centre.y, centre.z + 10 * hole.edge());
         try {
             player.setData(ModAttachments.ENERGY, new EnergyData(50f, player.getData(ModAttachments.ENERGY).capacity(), false));
-            FlightStats stats = FlightStats.of(player);
+            FlightStats stats = Handling.of(player);
             double gm = hole.strength() / (FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
             double from = Math.sqrt(gm / (stats.acceleration() / 2));
             double to = 2.5 * hole.edge();

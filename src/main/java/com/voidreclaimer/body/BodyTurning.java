@@ -1,6 +1,7 @@
 package com.voidreclaimer.body;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.body.assembly.StatDelta;
 import com.voidreclaimer.registry.ModAttachments;

@@ -1,14 +1,15 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.api.body.BodyStats;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.api.body.SizeClass;
-import com.voidreclaimer.flight.FlightStats;
 import java.util.List;
 import net.minecraft.resources.ResourceKey;
 
 /**
- * Everything the body's sections and modules add up to. Pure: computed from their stats and the size class only, so it
+ * Adds up a body's {@link BodyStats}. Pure: computed from its sections' and modules' stats and the size class only, so it
  * can be unit tested.
  *
  * <p>Sections add mass, mass budget, health, reach, dust intake, inventory rows, stability and turn rate. Modules add
@@ -17,31 +18,8 @@ import net.minecraft.resources.ResourceKey;
  *
  * <p>Mass is a soft limit: over the budget, acceleration, braking and top speed drop and energy use rises, the more
  * the further over the budget the body is.
- *
- * @param size           size class id
- * @param scale          body scale ({@code generic.scale})
- * @param sizeRank       size class rank, for modules with a minimum size
- * @param mass           total mass of sections and modules
- * @param massBudget     summed section budgets
- * @param coreTier       highest tier the core modules allow: the weakest core's (0 without a core)
- * @param flight         handling after the overload penalty
- * @param energyUse      multiplier on thruster and dampener energy costs
- * @param energyCapacity energy capacity from the cores, added up
- * @param solarRate      sunlight charge multiplier from the cores, added up
- * @param maxHealth      max health (half-hearts)
- * @param reach          extra interaction range
- * @param dustIntake     dust collection multiplier
- * @param rows           main-inventory rows available (0..3, beyond the hotbar)
- * @param dustCapacity   extra dust storage per kind from storage modules
- * @param stability      footing on solid ground
- * @param turnRate       rotation help
- * @param rollBoost      degrees a second its gyros add to the roll of a body that turns freely
- * @param dysonSolar     what each Dyson tier adds to {@code solarRate}, as a share of it
  */
-public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank, float mass, float massBudget, int coreTier,
-                        FlightStats flight, float energyUse, float energyCapacity, float solarRate, float maxHealth,
-                        float reach, float dustIntake, int rows, float dustCapacity, float stability, float turnRate, float rollBoost, float dysonSolar) {
-    public static final int MAX_ROWS = 3;
+public final class BodyStatsMath {
     /** Handling lost per unit of overload (mass/budget - 1). */
     static final double HANDLING_PENALTY = 2.0;
     static final double SPEED_PENALTY = 1.0;
@@ -50,6 +28,9 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
     static final float NO_CORE_CAPACITY = 100f;
     static final float MIN_HEALTH = 2f;
     static final float MIN_BUDGET = 0.1f;
+
+    private BodyStatsMath() {
+    }
 
     /** Stats of an installed section or module with its effectiveness (1, or less for a worn section or module, see {@link Wear}). */
     public record Installed<T>(T stats, float efficiency) {}
@@ -151,20 +132,11 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
                 bySize * speedFactor / FlightStats.TICKS_PER_SECOND, sideBrake * handling, sideThrust * handling);
         return new BodyStats(sizeKey, size.scale(), size.rank(), mass, budget, coreTier, flight,
                 (float) (1.0 + ENERGY_PENALTY * overload), energyCapacity, solarRate, Math.max(MIN_HEALTH, health), reach,
-                intake, Math.min(MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, rollBoost, dysonSolar);
+                intake, Math.min(BodyStats.MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, rollBoost, dysonSolar);
     }
 
     /** How far over the budget: 0 within budget, 0.5 at 150% of it. */
     public static double overload(float mass, float budget) {
         return budget <= 0f ? 0.0 : Math.max(0.0, mass / budget - 1.0);
-    }
-
-    public boolean overloaded() {
-        return mass > massBudget;
-    }
-
-    /** Main-inventory slots usable, hotbar included (9..36). */
-    public int inventorySlots() {
-        return 9 + 9 * rows;
     }
 }

@@ -10,7 +10,7 @@ import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
@@ -70,7 +70,7 @@ public final class SectionCareGameTests {
             helper.assertTrue(Wear.condition(Bodies.data(player).section("hull")) == 1f, "hull wore without a thruster");
 
             Bodies.store(player, Bodies.data(player).withSection(ARM, Wear.withCondition(Bodies.data(player).section(ARM), 0f)));
-            double acceleration = FlightStats.of(player).acceleration();
+            double acceleration = Handling.of(player).acceleration();
             helper.assertTrue(acceleration > 0.0 && acceleration < 0.03 * 0.76, "the last thruster limps on, at three quarters: " + acceleration);
 
             Bodies.store(player, Bodies.data(player).withSection(ARM, Wear.withCondition(Bodies.data(player).section(ARM), Wear.FLOOR_FROM_USE + 0.005f)));
@@ -82,7 +82,7 @@ public final class SectionCareGameTests {
                 Wear.add(player, ARM, 0.05f);
             }
             helper.assertTrue(Wear.condition(Bodies.data(player).section(ARM)) >= Wear.FLOOR_FROM_USE - 1e-6f, "the air wore out the body's last thruster section");
-            double nearlyOut = FlightStats.of(player).acceleration();
+            double nearlyOut = Handling.of(player).acceleration();
             helper.assertTrue(nearlyOut > 0.03 * 0.74, "a nearly worn-out arm should lose about 25%: " + nearlyOut);
 
             player.setGameMode(GameType.CREATIVE);

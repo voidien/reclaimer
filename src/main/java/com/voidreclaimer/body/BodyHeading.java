@@ -1,7 +1,8 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.flight.FlightAttitude;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;

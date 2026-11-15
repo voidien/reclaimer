@@ -9,7 +9,7 @@ import com.voidreclaimer.api.body.Trail;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
-import com.voidreclaimer.body.BodyStats;
+import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.client.render.body.BodyLook;
 import com.voidreclaimer.client.render.body.BodyRigSpec;

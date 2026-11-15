@@ -1,7 +1,8 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.client.input.ClientPilotController;
-import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.network.BlackHoleNearPayload;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.OrbitMath;
@@ -33,7 +34,7 @@ public final class BlackHoleHudLine {
         // From the middle of the body's box, where the pull and the edge measure it (BlackHoleGravity, BlackHoleEdge).
         double distance = player.getBoundingBox().getCenter().distanceTo(new Vec3(hole.x(), hole.y(), hole.z()));
         double perSecond = FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND;
-        double noReturn = noReturn(hole.strength(), FlightStats.of(player).acceleration() * perSecond, hole.edge(), hole.reach());
+        double noReturn = noReturn(hole.strength(), Handling.of(player).acceleration() * perSecond, hole.edge(), hole.reach());
         int state = state(distance, hole.edge(), hole.reach(), noReturn);
         if (state == 0) {
             return;

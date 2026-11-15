@@ -210,7 +210,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
     private static int accent(BodyRenderer.Frame frame, int colour, float partialTick) {
         return frame.lights().map(pattern -> {
             var level = net.minecraft.client.Minecraft.getInstance().level;
-            double seconds = (level.getGameTime() + partialTick) / com.voidreclaimer.flight.FlightStats.TICKS_PER_SECOND;
+            double seconds = (level.getGameTime() + partialTick) / com.voidreclaimer.api.body.FlightStats.TICKS_PER_SECOND;
             return com.voidreclaimer.api.body.LightPattern.dim(colour, com.voidreclaimer.client.hud.Flashing.light(com.voidreclaimer.client.hud.Flashing.reduced(), pattern, seconds));
         }).orElse(colour);
     }

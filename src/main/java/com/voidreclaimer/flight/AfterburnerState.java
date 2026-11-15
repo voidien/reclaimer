@@ -1,5 +1,6 @@
 package com.voidreclaimer.flight;
 
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.api.body.ModuleStats;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;

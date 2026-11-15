@@ -2,6 +2,7 @@ package com.voidreclaimer.flight;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.tether.Tether;
@@ -126,7 +127,7 @@ public final class ServerFlightHandler {
 
     /** The share of thrust this player is spending to hold up its weight right now (0 in zero-G). */
     public static double hoverShare(Player player) {
-        FlightStats stats = FlightStats.of(player);
+        FlightStats stats = Handling.of(player);
         boolean dampener = player.getData(ModAttachments.FLIGHT_SETTINGS).dampener();
         boolean powered = Energy.canPowerSystems(player);
         double share = FlightPhysics.hoverShare(stats, ThrusterFlight.weight(player), dampener, powered);
@@ -203,7 +204,7 @@ public final class ServerFlightHandler {
         // The oldest entry was recorded `ticks` ticks before the current position.
         Vec3 start = tracker.oldest();
         // The wind over ruined Earth can carry the body faster than its own top speed.
-        double maxSpeed = FlightStats.of(player).maxSpeed()
+        double maxSpeed = Handling.of(player).maxSpeed()
                 // A client's moves come in bunches, and beside a ship each bunch carries the ship's speed too, which only the window's average takes off.
                 + ShipFrame.speed(player).length() * SHIP_SLACK
                 + (player.level().dimension() == com.voidreclaimer.earth.RuinedEarth.DIMENSION ? Config.EARTH_WIND_SPEED.get() / 20.0 : 0.0)
