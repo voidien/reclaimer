@@ -1995,6 +1995,7 @@ public final class CCPeripheralGameTests {
                     && dust.get(com.voidreclaimer.dust.DustKinds.ICE.toString()) == 3.0, "getDust: " + dust);
             helper.assertTrue(lua.getTotal(tank) == 15.5, "getTotal: " + lua.getTotal(tank));
             helper.assertTrue(lua.getCapacity(tank) == com.voidreclaimer.Config.DUST_TANK_CAPACITY.get(), "getCapacity: " + lua.getCapacity(tank));
+            tank.clearContent();
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
@@ -2152,6 +2153,9 @@ public final class CCPeripheralGameTests {
                         && "minecraft:iron_bars".equals(detail.get("name")), "a pattern behind a milestone: " + Arrays.toString(locked));
             } catch (LuaException e) {
                 helper.fail("a Lua error: " + e.getMessage());
+            }
+            if (level.getBlockEntity(pos.west()) instanceof com.voidreclaimer.dust.DustTankBlockEntity left) {
+                left.clearContent();
             }
             level.setBlock(pos.west(), air, 3);
             level.setBlock(pos.east(), air, 3);

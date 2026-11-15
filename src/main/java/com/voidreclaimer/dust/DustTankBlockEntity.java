@@ -8,6 +8,7 @@ import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.ship.Ships;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
@@ -18,17 +19,24 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A Dust Tank: dust held outside any body, up to {@code dust.tankCapacity} of each kind. A body stores its dust here and takes it back
  * by hand ({@link DustTankBlock}), and a Fabricator pays a job nobody is there for from it, through {@link #dustSource()}, the block
- * capability {@code void_reclaimer:dust_source}. Broken, its item keeps the dust ({@code void_reclaimer:held_dust}).
+ * capability {@code void_reclaimer:dust_source}. Broken, it lets its dust out where it stood, a puff a body gathers ({@link DustSpills}).
+ *
+ * <p>A {@link Clearable}, so {@code /setblock} and {@code /fill}, which empty one before replacing it, spill nothing. A Sable ship that
+ * takes the tank aboard spills nothing either, without that ({@code DustTankGameTests.aTankAboardAShipSpillsWhereTheShipIs}).
  */
-public class DustTankBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
+public class DustTankBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout,
+        Clearable {
     /** Its own key: a chunk's save writes "id", "x", "y", "z" and "components" over a block entity's data. */
     private static final String HELD = "held_dust";
 
@@ -90,6 +98,32 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
         return total;
     }
 
+    /**
+     * Broken: lets all it holds out where it stood, as a puff ({@link DustSpills#spill}), aboard a ship at its place in the world. In the
+     * plot of a ship that is gone (taken whole through a portal, which carries the tank's dust with it, or into a black hole, or removed),
+     * it has no place in the world, and nothing spills.
+     */
+    public void spill(ServerLevel level) {
+        if (held.amounts().isEmpty()) {
+            return;
+        }
+        Vec3 at = Ships.worldCentre(level, worldPosition);
+        if (at == null && Ships.inPlots(level, worldPosition)) {
+            VoidReclaimer.LOGGER.debug("A Dust Tank at {} went with a ship that is gone, and spilled nothing", worldPosition);
+            return;
+        }
+        DustData out = held;
+        held = DustData.EMPTY;
+        setChanged();
+        DustSpills.spill(level, worldPosition, at != null ? at : Vec3.atCenterOf(worldPosition), out);
+    }
+
+    /** Emptied without a spill: replaced by {@code /setblock} or {@code /fill}. */
+    @Override
+    public void clearContent() {
+        set(DustData.EMPTY);
+    }
+
     private static void tell(ServerPlayer player, String what, Object... args) {
         player.displayClientMessage(Component.translatable("message.void_reclaimer.dust_tank." + what, args), true);
     }
@@ -124,7 +158,7 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
                 .withStyle(ChatFormatting.GRAY)));
     }
 
-    /** Broken, its item keeps the dust (the loot table copies this). */
+    /** A creative pick keeps the dust. Its loot does not: broken, the tank spills it ({@link #spill}). */
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
@@ -133,7 +167,7 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
         }
     }
 
-    /** Placed from an item that kept its dust, it holds it again. */
+    /** Placed from an item that kept its dust (a creative pick, or one broken before tanks spilled), it holds it again. */
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
