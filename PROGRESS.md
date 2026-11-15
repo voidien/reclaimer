@@ -397,6 +397,15 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - The solo mod could keep the question tool off while a stretch runs: it held the T14 for 98 minutes on 2026-11-14 (see the note on "The T14 sat at requires_action"). The rule is in memory now, but a tool the stretch cannot call is a rule it cannot forget.
 - A burn test on the real rig: `AeronauticsGameTests.holdShip` (a ship with thrusters and a seated pilot, held loaded by its own force-loading) set in a black hole's pull, with the keeper run as `orbit-keeper burn`, checking that the real Helm's closest pass rises. It is the one thing the keeper does that no test has seen on the real Helm.
 - A `vr orbit` ROM command that prints the same line once, for a player who has not found the script (the keeper is the found, burning version of it); and a real-computer GameTest for the keeper beside `dock`'s: a real computer on a vessel in a black hole's pull running it as shipped.
+- **`tools/ci_due.py` and a read of `LevelChunk`:** it took a read-only use (`getChunkNow`) for chunk handling and said the full CI was due at once (holo-contact-map, 2026-11-14). Narrowing the word to the calls that load, save or change a chunk would stop the false alarm.
+- **A hand-resolved relanding can lose a counter bump:** when `land.sh` refuses a branch over `HANDOFF.md`, the recipe takes main's file and bumps it with `ci_due.py --bump`; done by hand once on 2026-11-14 the bump was missed. `land.sh` could do the bump itself.
+- **`KitButton` could scale a label down to fit** (a seven-digit distance in the Shell Picker clips; so would a long word in another language): one fix for every screen, but a design call, so not built.
+- **`debug held` could say what holds a body:** a field, the Mag Boots or the spin (the known issue "A hold by the spin cannot be told from a field's"). It needs the hold rule in `space/hold` to report why it holds, so it waits for an attended session.
+- **The goggles' and Jade's energy line for the Artificial Mass block is ungrouped** ("15000 / 20000 FE") while its screen now says "15,000": `EnergyText.grouped` would match them.
+- **i072 is built:** `debug screen NAME` opens a working screen on made-up data, and `debug screen clear` takes the block away (the T14's). Its line in `docs/approved-ideas.md` can go once you close it on the Running page.
+- **The death screen could hide the HUD's marks:** on the death screen a black hole's mark label ("Black hole 15458 b") sat under the AI's line. The screen is translucent, as vanilla's is, so the marks show through; hiding the mark layers while it is up would keep the line clear. A small client change, not built.
+- **A client command that opens JEI's recipes for an exact item id** (say `/vrphoto jei void_reclaimer:hull_plating`, through JEI's runtime API): `jei_shots.py` types an item's name and takes JEI's first match, so three of its 26 shots show another item that shares the words (jei-shots-coords). With the command each shot would be the right one, and a check could open any recipe without the mouse. Not built: a new tool.
+- **The GRAV row at a Helm, measured:** the gravity row (`GravityHudLine`) has no Helm check, so at a Helm inside a field it joins the pilot's stack right of the hotbar. With one more row in `HudSlotsTest`'s piloting stack, the test fails only at 320 x 240 under a boss bar: "right of the hotbar 15 overlaps top centre 4". Three ways out: leave it (the mod shows no boss bars itself), let GRAV take the Leave Seat line's place as the G-force meter does, or hide it at a Helm and put the pull in a pilot row. A layout call, so not built; the known issue stands with this number.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -588,6 +597,9 @@ A reviewer read the first version (2026-11-14) and the interface's javadoc now s
 - **Which shells the working picker gets.** Default taken: two ready shells only, an empty Drone and an empty Mech, so every row can be picked. The picture (`/vrphoto screen shell_picker`) keeps one row of every status over two pages. Shells far enough to be out of reach would have to be set down in chunks that are not loaded, and a wreck or an old copy needs the link package's own steps, so neither was faked. Undo: a third or fourth shell in `DebugMenus.shellPicker`.
 - **The shells stay after `debug screen clear`.** Default taken: `clear` takes away the seat only, and the shells stay on the list and in the world, as `link spawn`'s do; the player scraps them (sneak-use) or keeps them. Taking a shell off the list from outside the link package would be a new path past its save rules (`link/CLAUDE.md`).
 - **Whether i072 is done.** Default taken: the Monolith stays a picture in `debug screen`, and i072 stays open for it. A `debug screen monolith` would raise a real Monolith, which goes on the level's saved Monolith list and calls villagers to its sector, so it is more than a filled block. The `debug village` commands above already give a working Monolith screen on Earth. I recommend closing i072 with that route written into its line, because it already works.
+- The twelve lines are mine, written alone: three rows on the Running Decisions page (the death screen and shell messages; the four Earth and Starship logs; the four Dyson tier logs). Each can be kept, rewritten in your words, or changed line by line in the notes.
+- The whole name shows as a hover tooltip, not by a smaller font or a second line: the screens keep their layout, and nothing shows until the mouse asks. Undo: drop the `nameTooltip` calls.
+- **The tool modules' short names.** Default taken: one word in capitals, as the HUD's other short forms are ("DMP ON", "PWR 19%"): DRILL, SALVAGE, SWARM, HARVEST, COLLECT, TORCH, REPAIR, LASER, TRACTOR. Seven capitals is the most that fits beside the icon. Undo or change: the nine lines after "Matter Harvester" in `ModLangProvider`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -7643,6 +7655,194 @@ Item 11 of the CC track ("the other nine programs of item 11", the owner's answe
 
 ## Known issues
 - Not seen in the client: the picker's screen is the seat's own (`ShellListPayload`, unchanged), and the GameTest reads what the client is sent.
+
+## Tests for an Anchor's block going: broken, or its station set down (2026-11-15)
+- A Station Anchor lets its station go as its block goes, broken or moved as the station is set down (`StationAnchorBlock.onRemove`, `StationAnchorBlockEntity.letGoRemoved`; the copy set down in the world stays quiet, `AnchorHold.toldLetGo`), but no test did either (a known issue from Station Anchor A2, part one). Two GameTests (main suite):
+  - `AnchorHoldGameTests.aBrokenAnchorLetsItsStationGo` (X 6_600): a charged Anchor takes hold of its deck, the block is broken, addons hear one `ShipLetGoEvent` (not an empty reserve's), and the deck drifts with the next push.
+  - `aHeldStationSetDownLetsGoOnce` (X 6_800): a held station set down (`StationAssembly.disassemble`) is told as one let-go, and the Anchor set down in the world holds nothing.
+- Tests only; no game code.
+- Docs: `docs/design/ships-and-stations.md` (A2, the hold).
+
+## Known issues
+- This settles most of the known issue "No test of a broken Anchor's let-go, of a station set down, of two Anchors on one station, or of the upkeep over the block limit in the game"; two Anchors on one station has its test (`twoAnchorsShareOneUpkeep`). The upkeep over the block limit in a running game is still untested (the block count is taken every ten seconds, and the unit test covers the number).
+
+## The Station Anchor's screen turns amber where its owner is warned (2026-11-15)
+- The Anchor's reserve bar turned amber under a quarter of its capacity, its own number, while the owner's toast comes under config `station.anchorLowReserve` (a known issue from Station Anchor A2). The menu now sends that share as a thirteenth number (`StationAnchorMenu.LOW_SHARE`, in whole thousandths, `thousandths`), and the screen's bar and state line turn amber under it (`StationAnchorScreen.colour`), so a world set to warn at a tenth shows green at 24%, and one set to 0 never shows amber. The config's comment says toast, not chat, as the warning has been since 2026-11-12.
+- Tests: unit `StationAnchorScreenTest` (the colour at shares 0.25, 0.1, 0.5 and 0; the thousandths, rounded (0.0016 is 2) and held to 0 to 1); GameTest `AnchorScreenGameTests.theAnchorsScreenShowsItsReserveAndItsOwnerIsWarned` also reads the share from the server's menu; `DebugScreensTest` makes the made-up Anchor fill the new number.
+- Docs: `docs/design/ships-and-stations.md` (the A2 screen; the limit is gone).
+
+## Known issues
+- This replaces the known issue "The screen's amber line is fixed at a quarter; it does not follow `station.anchorLowReserve`".
+
+## A test for a station over the Anchor's block limit (2026-11-15)
+- A station over config `station.anchorMaxBlocks` costs its Anchor more upkeep, by the share it is over (`AnchorRules.upkeep`), but only the unit test checked the number. `AnchorHoldGameTests.aStationOverTheLimitCostsMoreToHold` (main suite, X 7_000, a batch of its own since it sets the limit and puts it back): with the limit at half the deck's blocks, the Anchor says, and pays each tick, the base times one plus the over-drain.
+- Tests only; no game code.
+- Docs: `docs/design/ships-and-stations.md` (A2, the hold).
+
+## Known issues
+- With anchor-broken-test, this settles the known issue "No test of a broken Anchor's let-go, of a station set down, of two Anchors on one station, or of the upkeep over the block limit in the game".
+
+## The Anchor's low-reserve toast says its time as the screen does (2026-11-15)
+- The toast an Anchor's owner gets when the reserve falls low said its time left in seconds only ("about 1200 s of holding left") while the Anchor's screen says minutes and hours (a known issue from the notice toast, 2026-11-12). Both now say it by one rule, `AnchorRules.timeUnit` and `inUnit`: seconds under two minutes, then minutes, then hours, rounded down. The toast carries the time as its own line (`toast.void_reclaimer.station_anchor.seconds`, `.minutes`, `.hours`), so the client says it in its own language.
+- Tests: unit `AnchorRulesTest.aTimeLeftIsSaidInSecondsThenMinutesThenHours` (the edges at 120 s and 7,200 s); GameTest `AnchorScreenGameTests.theAnchorsScreenShowsItsReserveAndItsOwnerIsWarned` reads the time the low toast says.
+- Docs: `docs/design/ships-and-stations.md` (the A2 warnings).
+
+## Known issues
+- This replaces the known issue "The time left is in seconds only (\"about 119 s\"); the Anchor's screen says minutes."
+
+## Every Lua function is on the script writers' page, and a test keeps it so (2026-11-15)
+- `docs/CC_PERIPHERALS.md` is where a script writer finds what our peripherals do. Of 387 `@LuaFunction`s, one was missing: the Holo Projector's `setContactMap()` (holo-contact-map, 2026-11-14), and `setMode`'s row did not name the map's `"contacts"` subject. Both are on the page now.
+- New unit test `compat/cc/CCPeripheralsListedTest` reads every peripheral's source under `compat/cc` and fails for a `@LuaFunction` the page does not name, as `DebugCommandsListedTest` does for the debug commands; the page is a test input in `build.gradle`, so a change to it alone runs the test again. The new-block skill says so.
+- Tests, docs and one test input in `build.gradle`. Fault: the page's `setContactMap()` row renamed fails it ("[HoloPeripheral.setContactMap]").
+
+## The Gravity Generator's box functions are tested through its peripheral (2026-11-15)
+- A computer sets a Gravity Generator's shape and box (`getShape`, `setShape`, `getBox`, `setBox`), but the peripheral's GameTest never called them (a known issue from the box shape: "No GameTest drives the wrench itself or the CC functions; the test calls what they call"). `CCPeripheralGameTests.theGravityGeneratorIsAPeripheral` now requires the four, swaps the shape both ways and refuses an unknown one, keeps the box's sides to 1 up to the largest radius, and checks the box pays by its volume (the owner's answers of 2026-11-10), its height included: at full strength 4 x 4 x 4 costs less than 8 x 4 x 8, and that less than 8 x 8 x 8.
+- Tests only; no game code.
+
+## Known issues
+- This replaces the known issue "No GameTest drives the wrench itself or the CC functions; the test calls what they call": the CC half is tested now, and the wrench no longer swaps the shape (a sneaking wrench picks the block up, as Create's does; `GravityGameTests.aScreenSetsTheGenerator` checks that).
+
+## The assembly view's change box stays inside the view (2026-11-15)
+- Hovering a part in the assembly view shows the stats it would change in a box at the view's bottom right (`AssemblyScreen.renderChanges`). With a long label and a long value (Core Mk II's "Sun charging" and `0.035 > 0.033 ↓`) that box was 155 px, 14 more than the view at 1280x720 and GUI 3, so it covered the tree's edge (a known issue from UI 4.3). Where a value beside its label would make the box wider than the view, each value now goes on the line under its label, indented 6 px (`client/screen/ChangeBoxLayout`). A box that fits is drawn as before. A stacked box too tall for the view (over about ten rows at that size) stays side by side.
+- `AssemblyScreen.viewWidth` gives the view's width for a GUI size, and `init` sets the view's right edge from it.
+- Unit test `ChangeBoxLayoutTest` (4): Core Mk II's four rows stack inside the 141 px view at 427 x 240, each value the line under its label; at 640 x 360 the box is the old one, to the pixel; a long part name sets the width; twelve rows stay side by side.
+- Seen in the client (1280x720, GUI 3, a full Mech with Core Mk II, Core Mk III hovered): five rows stacked (Mass, Acceleration, Top speed, Energy, Sun charging), the box inside the view with the tree clear, worse rows dim with the arrow, better green.
+
+## Known issues
+- This replaces the known issue "The change box can run past the view's left edge".
+
+## ship.sh's end line after a counter reset says the count it sets (2026-11-15)
+- A docs-only PR that sets the full CI's counter back to 0 (after a green full CI) ended its `tools/ship.sh` run with "Full CI: not due: no game code changed (10 of 10 game-code merges)", main's old count, though the merge set it to 0 (seen on 2026-11-14 and again on 2026-11-15 with `handoff-ci-4541`). `tools/ci_due.py` now gives `decide` the branch's own count, and a merge with no game code that sets the count lower says so: "Full CI: not due: no game code changed; this merge sets the count back to 0 of 10."
+- Tools only. Test: `tools/test_ci_due.py` `test_a_reset_after_a_full_ci_says_the_count_it_sets` (18 pass); with the new branch taken out it fails with the old line, "(3 of 10 game-code merges)".
+
+## A spectator's page buttons on the Station Core's chest draw as off (2026-11-15)
+- A spectator can open the Core's chest (vanilla lets a spectator look into a chest), but the server drops a spectator's button presses, so it stays on page 1 while the `<` and `>` buttons drew as live (a known issue from the Core's chest). The buttons now draw as off for a spectator (`StationCoreScreen.canTurn`); a player in any other mode pages as before.
+- Tests: unit `StationCoreScreenTest` (the buttons at the first and last page; a spectator's both off).
+
+## Known issues
+- This replaces the known issue "A spectator can open the Core's chest ... sees only page 1: the server ignores a spectator's button presses, and the buttons still draw as live".
+- A spectator still sees only page 1 of a big chest. Letting one page would need the paging done on the client, or a button the server takes from a spectator; neither seemed worth it in a singleplayer mod.
+
+## DebugScreensTest catches an entry taken out of the list (2026-11-15)
+- `DebugScreensTest`'s opener scan reads all of `DebugScreens.java`, so an entry taken out of `DebugScreens.ENTRIES` while its method stayed left a screen with no way to open it and every test passing (a known issue from the screen opener PRs). A new test, `everyMethodThatMakesAScreenIsUsedByAnEntry`, finds each method there that makes a screen and asks that an entry of the list uses it.
+- Tests only; no game code.
+
+## Known issues
+- This replaces the known issue "An entry removed from `DebugScreens.ENTRIES` while its opener method stays is not caught (the scan reads the source, not the list)".
+
+## A test for Helper Drones at the Station Anchor's chest (2026-11-15)
+- Helper Drones reach the Anchor's chest through its item capability, as a hopper does, but no test had a drone use it (a known issue from the Anchor's chest, A2). `HelperDroneGameTests.aDroneFerriesIntoAndOutOfAStationAnchorsChest` (main suite, X 90_300): one drone ferries 20 stones from a chest into an Anchor in the world, then a second ferries them out to another chest, leaving the Anchor empty.
+- Tests only; no game code.
+- Docs: `docs/design/ships-and-stations.md` (the Anchor's chest).
+
+## Known issues
+- This replaces the known issue "Helper Drones were not tested against the chest; they reach it through the same item capability as a hopper."
+
+## fault.py runs a unit fault's test even when Gradle thinks it up to date (2026-11-15)
+- A unit fault in a file the test task does not track as an input (here `docs/CC_PERIPHERALS.md`, before cc-doc-listed made it one) left `./gradlew test` "up to date": no test ran, and `tools/fault.py` said "Proved nothing: no test ran" for a fault the test does catch. A unit fault now runs `./gradlew test -q --rerun --tests FILTER`, so its test always runs.
+- Tools only. `tools/test_fault.py` asserts the flag. The same fault, run again with it: caught ("[HoloPeripheral.setContactMap]").
+
+## The debug gravity overlay draws a box field as its box (2026-11-14)
+- Photo mode's overlay (O, `debug/GravityOverlay`) drew a box field's rings as the sphere that holds it, with only its label giving the box's sides (a known issue from Track G2). It now draws the box itself, its twelve edges in the box's own axes, so on a turned ship the drawing turns with it: `GravityOverlay.boxCorners` gives the eight corners of the room `GravityField.inBox` holds, from `GravityField.BEHIND` under the face to its height over it. A sphere is drawn as before.
+- Unit test `GravityOverlayTest.aBoxFieldIsDrawnAsTheRoomItPullsIn`: on a wall in the world's axes and on a deck turned 30 degrees, every corner is just inside the field and a step out along any of the box's axes is outside it, and the edges are the box's depth, height (with the 0.25 under the face) and width. The GameTest that draws a plane field's overlay (`GravityGameTests`, a deck turned on its side) is unchanged.
+- Docs: `docs/design/world-and-dust.md` (the overlay sentence of the Gravity Generator).
+
+## Known issues
+- Not seen in the client: the drawing is the server's lines, as the rings were; the test reads them.
+- This replaces the known issue "The debug gravity overlay still draws a box field's rings as the sphere that holds it; its label gives the box's sides."
+
+## The top left corner fits a datapack's extra dust kinds (2026-11-15)
+- The HUD's top left corner (the dust meter and the pinned objective) grows with config `hud.hudScale` only as far as its quarter of the screen, but measured the meter with the four built-in dust kinds. A datapack with more kinds makes the meter taller, so a big top left could reach past half the screen's height (a known issue from UI 2.2e). It now measures the meter with a row for every dust kind there is (`HudScale.topLeft(..., kinds)`, `topLeftHeight`, `DustMeterLayer.rows`; `HudCorners.topLeftScale` passes the count). At 1080p at GUI 2 a meter of twelve kinds grows to half as big again, not three times.
+- Tests: unit `HudScaleTest.aMeterWithADatapacksExtraKindsStillStaysInItsQuarter` (4 to 16 kinds, four screens, GUI 1 to 4, every setting).
+- Docs: `docs/design/ui.md` (the comfort options' `hudScale`).
+
+## Known issues
+- This replaces the known issue "The quarter assumes the four built-in dust kinds".
+- Not seen in the client: no datapack with more dust kinds was loaded; the built-in meter's size is unchanged.
+
+## jei_shots.py finds JEI's search box again (2026-11-15)
+- `tools/client-test/jei_shots.py` clicked (1745, 1015), above JEI's search box, which sits lower now (about y 1030 to 1065 at 1920x1080, GUI 4). Its typing went nowhere, and its click on "the first result" landed on whatever item was there: all 26 screenshots showed the same Spruce Fence Gate recipe. The defaults are now the box's middle (1725, 1047) and the list's first item (1601, 72); a run of all 26 shows each item's own recipe.
+- The client-test skill's JEI section: Quick Play needs a world that exists (`-PquickPlay=vrtest`; "New World" fails), `quick.sh`'s own Xvfb on `:99` has to go first, a set whose shots all show one recipe means the clicks missed, and a shot is JEI's first match for the item's words. With the new defaults 23 of 26 shots show their own item; Hull Plate, Pylon Stone and RCS Thruster show another that shares their words (the Hull Plating Mk I module, a Create lightning rod, the RCS Jets module). Searching by the block's name or with JEI's `@` mod filter was tried and was no better ("@void hull plate" found "Old Hull Plate" first), so the script searches as before.
+- The client-test skill also says `quick.sh scale 4` does nothing in the 1280 x 720 window, and `quick.sh hud` is the way to the 320 x 240 GUI.
+- What the 23 good shots show: every machine recipe in its Create category (deploying, sequenced assembly, pressing, mixing heated and not, crushing, compacting, sawing, bulk washing), nothing missing or broken.
+- Tools and docs only.
+
+## The last twelve placeholder lore lines, written (2026-11-15)
+- Twelve lines in the lang still began or ended with `[Placeholder, lore text pending.]`, the death screen's among them (seen in tonight's client checks). The owner's answer of 2026-11-06 is that Claude writes the placeholder lines (`docs/design/ui.md`, "Lore"). They are now in the AI's voice, as the finished logs are (first person, short, concrete), and each log still says what it opens:
+  - The death screen: "Signal lost. The body is gone; I am not. Restoring from the last backup."
+  - A shell lost: "... Its contents stay in the wreck, where I can go back for them." Gone for good: "... Nothing is left to salvage, not even a signal to follow." Its signal lost: "... The shell stays where it is, waiting for a voice it can hear."
+  - Starship: the drafts line, then "A thing that size does not drift; it goes where it is pointed." Earthfall: unchanged but for the marker.
+  - First Green: "One sector of the old world is green again. Soil that was ash holds roots, and something small moved in it that I did not make. The Bio Engine is drafted."
+  - Restoration: "Every sector answers. Grass where the ash was, water running where it should, air that holds a hull up without being asked. Only the sky is still wrong, and the pylons that could shut it are drafted." Its old placeholder said "The rain only falls now", which the Climate Shield's log after it ("The rain is only rain now") contradicted, and it said nothing of the pylons it opens.
+  - Dyson tiers 1 to 4 ("First Launches", "Dense Swarm", "Structural Lattice", "Complete Shell"), each was "Dyson Sphere sky tier N reached.": the first satellites and the fifty more tier 2 needs; the power for the railgun and the portal; the lattice that carries the Titan and Core Mk IV; the closed shell, "more power than one machine should hold, and I am still one machine".
+- Lang only (`datagen/ModLangProvider`, generated `en_us.json`). Docs: `docs/design/replicator-and-tools.md` (the death screen's line), `docs/design/machines-and-materials.md` (where placeholder lore goes now).
+
+## The Artificial Mass block's energy line fits a big buffer (2026-11-15)
+- The Artificial Mass screen wrote its power as the goggles do, "Energy: 15000 / 20000 FE", and config `station.massFeBuffer` allows 100,000,000, whose line (176 px) ran past the 160 px inside the frame, as the Anchor's reserve once did (a known issue from the screen opener PRs). The two screens now share one helper, `client/screen/EnergyText` (`grouped`, `compact`, `fitted`, moved out of `StationAnchorScreen`): the line is grouped, "15,000 / 20,000 FE", and in millions, "98.8M / 100M FE", when that would not fit.
+- Tests: unit `EnergyTextTest` (the default buffer whole; nine digits too wide whole, in millions and inside the frame, by the lang file and the font's glyph widths; the compact and grouped forms, moved from `StationAnchorScreenTest`).
+- Docs: `docs/design/ui.md` (the Artificial Mass screen).
+
+## Known issues
+- This replaces the known issue "The Artificial Mass block's \"Energy: 15000 / 20000 FE\" line has no room for a buffer of eight or nine digits".
+- The goggles' and Jade's energy line for the block is still ungrouped ("15000 / 20000 FE"); a tooltip has room, so it was left.
+
+## A station's cut name shows whole under the mouse (2026-11-15)
+- The Station Anchor's and the Station Core's screens cut a long station name with an ellipsis, and the whole name showed nowhere on them, only in Jade and the goggles (a known issue from Station Anchor A2). Hovering the cut name now shows it whole in a tooltip, wrapped at 190 px as the Anchor's state tooltip is (`StationAnchorScreen.overCutName`, `nameTooltip`; both screens' name room is one method, `nameRoom`). A name shown whole has no tooltip.
+- Tests: unit `StationAnchorScreenTest.aCutNameShowsWholeOnlyUnderTheMouseAndOnlyWhenCut`. Faults: 2 of 2 caught (the tooltip on a whole name; the hover reaching past the cut name over the switch).
+- Client check at GUI 3: hovering "Hadar Deep Orbital..." on the Anchor's picture and "Hadar Deep Orbital Foun..." on the Core's shows "Hadar Deep Orbital Foundry Complex".
+- Docs: `docs/design/ships-and-stations.md` (the A2 screen).
+
+## Known issues
+- This replaces the known issue "The cut name is shown whole nowhere on the screen; Jade and the goggles show it whole."
+
+## The screens-aboard test covers the gravity blocks and the Anchor (2026-11-15)
+- `StationGameTests.ourScreensStayOpenAboardAStation` opened three of our screens aboard a station (the Fabricator, the Probe Launcher, the Data Monolith). It now also has a Gravity Generator, an Artificial Mass block and a Station Anchor aboard, and wants six: each checks reach with Sable's `canInteractWithBlock`, and now a screen that measured from the plot would be caught for those too (a known issue from G4 part three).
+- Tests only; no game code.
+- Docs: `docs/design/ships-and-stations.md` ("Screens").
+
+## Known issues
+- This replaces the known issue "`StationGameTests.ourScreensStayOpenAboardAStation` has neither the Gravity Generator's screen nor this one aboard its test station".
+
+## Stale known issues (2026-11-15)
+These are still listed in `PROGRESS.md`, but are fixed or seen (the fold only adds, so they stay there; they are recorded here):
+- "An action-bar line overlaps the pilot HUD's left column": fixed by `0289e24c7` (a long action-bar line wraps between the HUD beside the hotbar, `ActionBarClearance`).
+- "JEI's Fabricator category still draws its dust costs as plain coloured squares": fixed by `7969eb98e`.
+- "The top centre band still ignores the map at the top right": `HudSlots.topCentreBand` keeps clear of it now.
+- "Markers of different kinds put their labels over each other": `HudKeepOut.label` places them.
+- "A debug command `debug thrusters on|off` would let a client check ...": built (`FlightGameTests.debugThrustersSetsTheSwitch`).
+- "Only two screens have an opener so far" and "The Fabricator, Probe, Backup Core ... still have no opener": every screen has one now, or a written reason it has none (Photo Mode and the module wheel; `DebugScreensTest` fails for a new screen with neither).
+- "The Monolith screen was not opened in the client": `/vrphoto screen monolith` opens it.
+- "The mass block's screen line was not looked at in the test client": seen on 2026-11-15 (mass-energy-fit's check at GUI 3): "Gravity 100%, pulling south" fits inside the frame.
+- "The screen does not show the gravity the block stands in (the client is not sent it)" (the Artificial Mass block): it does now, "Gravity 100%, pulling south", sent in the block's update tag (the owner's answer of 2026-11-11); seen on 2026-11-15.
+- Station Anchor A2 part two's "The reserve, the switch and whether it holds show only through CC until the screen (part three)", "The status line still goes to the action bar behind the screen" and "On a paged chest the page text ends right against the `<` button": part three built the screen with all three, the status line in it, and laid it out again (seen on 2026-11-15: "128 slots, page 5 of 5" clear of the buttons).
+- "A body held in a ship's frame that `BodyHarm.relieve` leaves alone still has no GameTest of its own": `BodyHarmGameTests.aHeldBodyIsNotMovedOut` holds one in the world's frame, which answers `Holds.isHeld` as a ship's frame does.
+- "There is no command to spin a ship (the `debug spin` idea)" (twice, held to the rim): `debug spin [rate] [x|y|z]` is built (`docs/debug-commands.md`).
+- "Still lenient, next PR (`keep-unread-reads`)" and "Until `keep-unread-reads` lands, a crate spilled with a kept stack in it is opened with the lenient read": it landed; `RailgunFlights`, `RailgunEnd` and `CargoCrate` read through `registry/SavedStacks`.
+- The black hole edge's early PR notes, "Nothing yet kills a body at a black hole's edge", "Ships, loose items and mobs at the edge: the next PRs. Nothing on the HUD marks the point of no return yet" and "Parked shells, mobs and loose items aboard are not taken with the vessel yet": the later PRs built them (`BlackHoleEdgeGameTests`, `client/hud/BlackHoleHudLine`, and your Running page answers of 2026-11-14 on what goes with a vessel).
+- "Still open from the screenshots, for the next PR (`ui-hud-keepout`): Jade's box at the top centre draws over the dust readout and signal; marker labels (WRECK) sit on the dust meter": that PR landed (`client/hud/HudKeepOut`, `JadeClearance`).
+
+## Ideas already built (2026-11-15)
+Still under "Ideas for the owner" at the top of `PROGRESS.md`, but built since (the fold only adds, so they stay; each checked in `docs/debug-commands.md` or the code tonight): `debug spin` (read and set), `debug mass`, `debug rockwear`, `scene boots`, `debug hold <targets> park`, a `debug held` readout (it names the hold rule, the boots, or a command), `tools/fault.py --warm`, `debug thrusters on|off`, the BOOTS mark over the held-down box (`HeldDownMark`), boots that draw the body in (`MagBootsGameTests.bootsDrawABodyInFromAsFarAsItsSizeReaches`), the Artificial Mass block's goggles line with the gravity it stands in, the HUD sweep's `[marks]` state (`hud_setup.txt`), and the top centre keeping clear of the map (`HudSlots.topCentreBand`). Still not built from that list: `debug held` telling a spin hold from a field's, and a debug command to power a generator.
+
+## Client checks (2026-11-15)
+Looks in the test client, several of them known issues marked "not seen in the client" (the first three on `d48140446`, the rest on the commit each names):
+- **A flying body's black hole row** (`/vrphoto blackhole 124 24`, `quick.sh hud` at eight GUI sizes): the full line "BLACK HOLE: EDGE 124 b, NO RETURN IN 76 b" from GUI 640 wide, "NO RETURN IN 76 b" at 480 and 427, and "HOLE 124 b" beside "DMP ON" at the smallest GUI, 320 x 240, all inside the screen. At a Helm (`scene ship`, `debug sit`) the body's row is hidden and the pilot's own row ("HOLE 124 b") shows in the pilot stack. This settles "Not looked at in a client: the smallest GUI's short form ... and the row hiding at a Helm". Note: `quick.sh scale 4` does nothing at 1280 x 720, since vanilla allows GUI 3 at most there (720 / 240); `quick.sh hud` is the way to the 320 x 240 GUI.
+- **The Probe Launcher's map** (`/vrphoto screen probe_map`, `quick.sh hud` at eight GUI sizes): the map opens over the launcher's screen, as it is built to, and stays whole on screen at every size; at 320 x 240 its frame reaches the right edge with its corners whole. The hover line at that size was not tried (the clicks take GUI 3). This answers most of "The pictures were seen at 427 x 240 only".
+- **`debug crash` typed in a game**, beside `scene ship`'s Test Ship: "Crash of Test Ship (474b4f4d): 1 tick kept ... a change of speed over 5.0 b/s is looked at", the tick's 1.4 b/s change "under the gate 5.0", and "In all: 0 of 1 ticks went on to look for what it hit". This settles "Not seen in a client yet: `debug crash` typed in a game was not tried".
+- **Every screen picture** (`/vrphoto screen`, all 18, on 66836d159, GUI 427 x 240): `quick.sh gui` found no overlaps on any, and on three contact sheets every line sits inside its frame. Two things that look wrong and are not: the Probe Launcher's "Ready: 32767 s away" is the picture's own widest number (`DebugScreens` sets the flight to `Short.MAX_VALUE`), and a Journal row's hint looked cut with no ellipsis only because the hover tooltip covered its end.
+- **The busy HUD** (`quick.sh hud busy busy`, eight GUI sizes, on 66836d159): nothing overlaps; the tool row reads "DRILL" at 320 x 240 (tool-name-short). A milestone toast cut at the right edge of the 640 x 360 panel was vanilla's slide-out caught mid-way: the next panel has none.
+- **The death screen's new line** (lore-placeholders): "Signal lost. The body is gone; I am not. Restoring from the last backup." fits at GUI 427 x 240.
+- **JEI's machine recipes** (`jei_shots.py` at 1920 x 1080, after jei-shots-coords): 23 of 26 machine-made items show their own recipe in its Create category (deploying, sequenced assembly, pressing, mixing heated and not, crushing, compacting, sawing, bulk washing); nothing missing or drawn wrong. The other three were the script's pick, not the game.
+- **The Gravity Generator's goggles line for a box** (`debug screen gravity_generator`, wearing Engineer's Goggles): Create's goggles and Jade both read "Plane field, box 64 wide, 64 high, 64 deep, strength -100%". This settles half of "Not seen in the client: the goggles line for a box, and a box on a turned ship"; the turned ship is still unseen.
+- **Both GameTest suites, whole, after tonight's six new tests** (on `07a370d04`, not a full CI, which is not due): main 1,439 passed, aero 171 passed. The new tests sit at their own places and batches and disturb no other.
+
+## The tool module's name fits right of the hotbar on the smallest GUI (2026-11-14)
+- The active tool module's row right of the hotbar (`client/hud/ModuleHudLayer`) was cut on the smallest GUI ("Mechani...": 44 px beside the icon), a known issue from UI 2.4. Where the full name does not fit beside the icon it now shows a short name in the HUD's short-form style: DRILL, SALVAGE, SWARM, HARVEST, COLLECT, TORCH, REPAIR, LASER and TRACTOR for the nine built-in tool modules. The short name is the item's lang key with `.short` after it (`item.void_reclaimer.mechanical_drill.short`), so an addon's or a resource pack's module can have one too; a module with none is cut as before, and a module the player renamed keeps the name they gave it.
+- Unit test `HudShortFormsTest.everyToolModulesShortNameFitsBesideItsIconOnTheSmallestGui`: each of the nine has a short name, and it fits the room right of the hotbar at GUI 320 less the icon (`ModuleHudLayer.NAME_LEFT`).
+- Docs: `docs/design/ui.md`, "HUD slots".
+
+## Known issues
+- This replaces the known issue "The tool module's name right of the hotbar is still cut on the smallest GUI".
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
