@@ -69,7 +69,7 @@ public final class CCRealComputerGameTests {
      * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}.
      * A program that never ends on its own (a monitor) is stopped after {@code seconds}, when that is above 0.
      */
-    private static String startup(String command, int seconds) {
+    static String startup(String command, int seconds) {
         String run = seconds > 0
                 ? "parallel.waitForAny(function() shell.run(\"%s\") end, function() sleep(%d) end)".formatted(command, seconds)
                 : "shell.run(\"%s\")".formatted(command);
@@ -100,7 +100,7 @@ public final class CCRealComputerGameTests {
         }
     }
 
-    private static void write(WritableMount folder, String name, String text) throws IOException {
+    static void write(WritableMount folder, String name, String text) throws IOException {
         try (SeekableByteChannel out = folder.openFile(name, Set.of(StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))) {
             out.write(ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)));
         }
@@ -142,7 +142,7 @@ public final class CCRealComputerGameTests {
     }
 
     /** The lines the program printed, once the computer has finished; an assertion failure (and so a retry) until then. */
-    private static List<String> printed(GameTestHelper helper, WritableMount folder) {
+    static List<String> printed(GameTestHelper helper, WritableMount folder) {
         try {
             helper.assertTrue(folder.exists("out.txt"), "the computer has not written out.txt yet: it is not on, or the program is still running");
             String text = read(folder, "out.txt");
