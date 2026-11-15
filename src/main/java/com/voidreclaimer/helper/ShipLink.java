@@ -6,8 +6,10 @@ import org.joml.Vector3d;
 
 /**
  * A helper drone's link to a chest on a ship (the owner's answer, 2026-11-13). A block of a ship is kept in the ship's own plot, far from where
- * the ship is, so the drone flies to where the ship has put the block, and only while it can: the ship must be loaded, and no faster than the
- * drone can keep up with. Otherwise the drone holds still, and its mark says why.
+ * the ship is, so the drone flies to where the ship has put the block, and only while it can: the ship must be loaded, and no faster than
+ * {@code helper.vesselSpeed}. Otherwise the drone holds still, and its mark says why. While it follows, the ship carries it along as it would a
+ * body in its frame (the owner's answer, 2026-11-14): its step is its own speed plus how far the ship moved the chest, so it catches a ship
+ * faster than itself.
  */
 public final class ShipLink {
     /** How a link can be reached right now. */
@@ -40,16 +42,13 @@ public final class ShipLink {
         return speed > limit ? Reach.TOO_FAST : Reach.FOLLOW;
     }
 
-    /** A ship is followed only while the drone is clearly faster than it: at this share of the drone's own speed. */
-    private static final double CATCHABLE = 0.8;
-
     /**
-     * The fastest ship a drone follows, in blocks a second: the config's {@code helper.vesselSpeed}, but never more than {@link #CATCHABLE} of what the
-     * drone itself can fly now ({@code droneSpeed} blocks a tick at full battery, times its {@code power}). A drone that cannot catch a ship would
-     * chase it for ever, flat and draining its battery, so it waits instead.
+     * How much further than its own speed a drone goes this tick while it follows a chest on a ship: as far as the ship moved the chest's spot
+     * since the last tick ({@code moved}), turning included, so the drone keeps its own speed for closing in. Never more than {@code mostPerTick}
+     * (a tick of {@code helper.vesselSpeed}), so a spot that jumps, a ship moved by a command, is not taken in one step.
      */
-    public static double limit(double configured, double droneSpeed, double power) {
-        return Math.min(configured, CATCHABLE * droneSpeed * power * 20.0);
+    public static double carry(double moved, double mostPerTick) {
+        return Math.max(0.0, Math.min(moved, mostPerTick));
     }
 
     /** How fast {@code ship} is going, in blocks a second; a ship Sable has no body for yet is not going anywhere. */

@@ -34,14 +34,17 @@ class ShipLinkTest {
     }
 
     @Test
-    void aDroneNeverFollowsAShipItCannotCatch() {
-        // 0.35 blocks a tick is 7 a second: at full battery four a second is configured, and a limit of 100 is cut to 5.6.
-        assertEquals(4.0, ShipLink.limit(4.0, 0.35, 1.0), 1.0e-9);
-        assertEquals(5.6, ShipLink.limit(100.0, 0.35, 1.0), 1.0e-9);
-        // A flat battery gives a quarter of the speed: 1.75 a second, and a ship at three a second is waited for, not chased.
-        double flat = ShipLink.limit(4.0, 0.35, 0.25);
-        assertEquals(1.4, flat, 1.0e-9);
-        assertEquals(ShipLink.Reach.TOO_FAST, ShipLink.reach(true, true, 3.0, flat));
+    void aFollowingDroneGoesAsFarAsTheShipMovedItsChestOnTopOfItsOwnSpeed() {
+        // Ten blocks a second is half a block a tick: a chest moved 0.4 this tick takes the drone 0.4 further than its own 0.35.
+        assertEquals(0.4, ShipLink.carry(0.4, 0.5), 1.0e-9);
+        assertEquals(0.0, ShipLink.carry(0.0, 0.5), 1.0e-9, "a ship standing still carries nothing");
+        assertEquals(0.5, ShipLink.carry(12.0, 0.5), 1.0e-9, "a chest that jumps, a ship moved by a command, is not taken in one step");
+        assertEquals(0.0, ShipLink.carry(0.4, 0.0), 1.0e-9, "a limit of nothing carries nothing, as no moving ship is followed");
+        // So a drone at a quarter of its speed on a flat battery still closes on a ship faster than itself, at its own speed.
+        double ownFlat = 0.35 * 0.25;
+        double shipPerTick = 8.0 / 20.0;
+        assertTrue(ownFlat + ShipLink.carry(shipPerTick, 0.5) > shipPerTick);
+        assertEquals(ShipLink.Reach.FOLLOW, ShipLink.reach(true, true, 8.0, 10.0), "a ship faster than the drone itself is still followed under the limit");
     }
 
     @Test

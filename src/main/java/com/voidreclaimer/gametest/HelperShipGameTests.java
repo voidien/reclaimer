@@ -102,6 +102,33 @@ public final class HelperShipGameTests {
         });
     }
 
+    /**
+     * A ship going faster than the drone can fly (8 blocks a second, the drone 7) but under {@code helper.vesselSpeed}: the ship carries the
+     * drone along as it follows (the owner's answer, 2026-11-14), so it still catches the chest and brings the stone back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aDroneCatchesAChestOnAShipFasterThanItself(GameTestHelper helper) {
+        // At its chunk's east edge, so the ship has the forced chunk west of it, 31 blocks, to go in before the drone catches it.
+        BlockPos pos = new BlockPos(323_215, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck deck = deckWithChest(space, pos, 8);
+            BlockPos onShip = chestOn(deck);
+            BlockPos dest = pos.east(7);
+            worldChest(space, dest);
+            RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(-8.0, 0.0, 0.0), new Vector3d());
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(dest.above(2)), new HelperLinks(Optional.of(onShip), Optional.of(dest)), null);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(stones(space, dest) > 0, "nothing came from the fast ship's chest: mark " + drone.mark() + ", drone at "
+                            + drone.position() + ", ship at " + where(deck)))
+                    .thenExecute(() -> {
+                        helper.assertTrue(stones(space, onShip) + stones(space, dest) == 8, "stones lost or made: " + stones(space, onShip) + " and " + stones(space, dest));
+                        clean(space, pos, deck);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     /** A ship faster than the limit is waited for, with a mark saying so, and the drone does not move; once it has slowed the drone goes on. */
     @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
     public static void aDroneHoldsStillForAShipTooFastToFollowAndGoesOnWhenItSlows(GameTestHelper helper) {
@@ -113,7 +140,7 @@ public final class HelperShipGameTests {
             BlockPos dest = pos.east(7);
             worldChest(space, dest);
             RigidBodyHandle body = RigidBodyHandle.of(deck.ship());
-            body.addLinearAndAngularVelocity(new Vector3d(-6.0, 0.0, 0.0), new Vector3d());
+            body.addLinearAndAngularVelocity(new Vector3d(-11.0, 0.0, 0.0), new Vector3d());
             HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(dest.above(2)), new HelperLinks(Optional.of(onShip), Optional.of(dest)), null);
             Vec3[] held = new Vec3[1];
             helper.startSequence()

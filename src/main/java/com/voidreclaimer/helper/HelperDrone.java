@@ -117,6 +117,9 @@ public class HelperDrone extends Entity implements GeoEntity {
     private DustData tank = DustData.EMPTY;
     /** The way to the current target. Not saved: a drone works it out again after a load. */
     private final HelperSteering.Route route = new HelperSteering.Route();
+    /** The chest on a ship followed last tick, and where its spot was then, for how far the ship has carried it since; not saved. */
+    private BlockPos followed;
+    private Vec3 followedAt;
     /** The battery as a share of full, 0 to 1. A drone from a save older than the battery has none on file and starts full. */
     private float battery = 1f;
     /** What the battery takes in per tick, worked out about once a second. */
@@ -390,9 +393,8 @@ public class HelperDrone extends Entity implements GeoEntity {
         }
         var ship = Ships.shipAt(level, pos);
         // The speed is the server's: a client has the ship's pose but only draws, so it takes a loaded ship as followable.
-        double limit = ship instanceof ServerSubLevel ? ShipLink.limit(Config.HELPER_SHIP_SPEED.get(), Config.HELPER_SPEED.get(), power()) : Double.MAX_VALUE;
         double speed = ship instanceof ServerSubLevel server ? ShipLink.speed(server) : 0.0;
-        return ShipLink.reach(true, ship != null, speed, limit);
+        return ShipLink.reach(true, ship != null, speed, Config.HELPER_SHIP_SPEED.get());
     }
 
     /** Where to hover to work on {@code pos}: beside the block, or beside where a ship has it, which moves with the ship. */
@@ -494,7 +496,8 @@ public class HelperDrone extends Entity implements GeoEntity {
         }
         double reach = Config.HELPER_REACH.get();
         float power = power();
-        Vec3 next = route.advance(position(), target.get(), Config.HELPER_SPEED.get() * power, reach, Config.HELPER_SEARCH_NODES.get(), Config.HELPER_BLOCKED_RETRY.get(), cells);
+        double speed = Config.HELPER_SPEED.get() * power + carry(target.get());
+        Vec3 next = route.advance(position(), target.get(), speed, reach, Config.HELPER_SEARCH_NODES.get(), Config.HELPER_BLOCKED_RETRY.get(), cells);
         setYRot(HelperSteering.yaw(position(), next, getYRot()));
         if (!next.equals(position())) {
             spend(Config.HELPER_FLIGHT_DRAIN.get().floatValue() * power);
@@ -502,6 +505,19 @@ public class HelperDrone extends Entity implements GeoEntity {
         setPos(next.x, next.y, next.z);
         entityData.set(HOLDING, route.blocked());
         return HelperSteering.reached(next, target.get(), reach, cells);
+    }
+
+    /**
+     * How far the ship moved the spot of the chest the drone is following since the last tick, which the drone goes on top of its own speed;
+     * nothing for a block in the world, the first tick on a chest, or a trip home.
+     */
+    private double carry(Vec3 spot) {
+        BlockPos link = home == null && !links.collecting() ? targetLink().orElse(null) : null;
+        boolean following = link != null && reachOf(link) == ShipLink.Reach.FOLLOW;
+        double moved = following && link.equals(followed) && followedAt != null ? spot.distanceTo(followedAt) : 0.0;
+        followed = following ? link : null;
+        followedAt = following ? spot : null;
+        return ShipLink.carry(moved, Config.HELPER_SHIP_SPEED.get() / 20.0);
     }
 
     /** Sets off for the nearest place to charge when low, keeps up with one that moves, and goes back to work when charged or if it has gone. */
