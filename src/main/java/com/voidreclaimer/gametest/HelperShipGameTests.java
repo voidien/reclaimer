@@ -129,6 +129,81 @@ public final class HelperShipGameTests {
         });
     }
 
+    /**
+     * Whether {@code drone}'s point, the one it steers by, is inside one of {@code deck}'s blocks: the deck is a ship, so its blocks are looked
+     * for in its plot. Its box reaches a little above the point, into the cell over its own, under a ship as under a world block.
+     */
+    private static boolean insideDeck(ServerLevel space, HeldDecks.Deck deck, HelperDrone drone) {
+        BlockPos at = BlockPos.containing(deck.ship().logicalPose().transformPositionInverse(drone.position()));
+        return !space.getBlockState(at).getCollisionShape(space, at).isEmpty();
+    }
+
+    /**
+     * A drone under a ship's deck, linked from the chest on top of it to a chest under it: it goes round the deck's edge both ways rather than
+     * through the hull (the owner's answer, 2026-11-14), and brings the stone down.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = BATCH)
+    public static void aDroneGoesRoundAShipsHullAndNotThroughIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(331_008, 230, 3_008);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 7, () -> {
+            HeldDecks.Deck deck = deckWithChest(space, pos, 8);
+            BlockPos onShip = chestOn(deck);
+            BlockPos dest = pos.below(6);
+            worldChest(space, dest);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pos.below(3)), new HelperLinks(Optional.of(onShip), Optional.of(dest)), null);
+            int[] inside = new int[1];
+            Vec3[] where = new Vec3[1];
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        if (insideDeck(space, deck, drone)) {
+                            inside[0]++;
+                            where[0] = drone.position();
+                        }
+                        helper.assertTrue(stones(space, dest) > 0, "nothing came down from the deck's chest: mark " + drone.mark() + ", at " + drone.position());
+                    })
+                    .thenExecute(() -> {
+                        helper.assertTrue(inside[0] == 0, "the drone flew through the hull: " + inside[0] + " ticks inside it, the last at " + where[0]);
+                        helper.assertTrue(stones(space, onShip) + stones(space, dest) == 8, "stones lost or made: " + stones(space, onShip) + " and " + stones(space, dest));
+                        clean(space, pos, deck);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * Looking for a ship's block in a cell carries the cell into the ship's plot, and a plot chunk that is not loaded is never loaded for it
+     * (helper/CLAUDE.md): a cell in a loaded world chunk far off the deck lands in a plot chunk that is not loaded.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void aDroneLooksForAShipsBlocksAndLoadsNoPlotChunk(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(331_408, 230, 3_008);
+        ServerLevel space = space(helper);
+        // A world chunk six chunks east, loaded, whose cells lie six chunks off the deck in its plot too.
+        int farChunk = (pos.getX() >> 4) + 6;
+        space.setChunkForced(farChunk, pos.getZ() >> 4, true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck deck = deckWithChest(space, pos, 0);
+            HelperDrone drone = HelperDrone.spawn(space, Vec3.atCenterOf(pos.above(3)), HelperLinks.EMPTY, null);
+            BlockPos far = new BlockPos((farChunk << 4) + 8, pos.getY(), pos.getZ());
+            helper.startSequence()
+                    .thenIdle(12)
+                    .thenExecute(() -> {
+                        helper.assertTrue(!drone.canFlyThrough(pos.getX(), pos.getY(), pos.getZ()), "the deck's middle block is free to the drone");
+                        helper.assertTrue(drone.canFlyThrough(pos.getX(), pos.getY() + 3, pos.getZ()), "the air over the deck is not free");
+                        helper.assertTrue(space.isLoaded(far), "the far world chunk is not loaded, so the plot is never looked at");
+                        space.setBlock(far, Blocks.AIR.defaultBlockState(), 3);
+                        BlockPos plot = BlockPos.containing(deck.ship().logicalPose().transformPositionInverse(Vec3.atCenterOf(far)));
+                        helper.assertTrue(!space.hasChunk(plot.getX() >> 4, plot.getZ() >> 4), "the plot chunk is already loaded: " + plot);
+                        helper.assertTrue(drone.canFlyThrough(far.getX(), far.getY(), far.getZ()), "a cell over a plot chunk that is not loaded is not free");
+                        helper.assertTrue(!space.hasChunk(plot.getX() >> 4, plot.getZ() >> 4), "looking at the cell loaded its plot chunk " + plot);
+                        space.setChunkForced(farChunk, pos.getZ() >> 4, false);
+                        clean(space, pos, deck);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     /** A ship faster than the limit is waited for, with a mark saying so, and the drone does not move; once it has slowed the drone goes on. */
     @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
     public static void aDroneHoldsStillForAShipTooFastToFollowAndGoesOnWhenItSlows(GameTestHelper helper) {

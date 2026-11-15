@@ -146,6 +146,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue PULSE_RANGE;
     public static final ModConfigSpec.DoubleValue HUM_RANGE;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_RANGE;
+    public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_BUFFER;
+    public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_PER_SCAN;
     public static final ModConfigSpec.BooleanValue STARTER_DUST_ENABLED;
     public static final ModConfigSpec.DoubleValue STARTER_METALLIC;
     public static final ModConfigSpec.DoubleValue STARTER_SILICATE;
@@ -299,7 +301,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.DoubleValue MACHINE_ORE_SHARE;
     public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
+    public static final ModConfigSpec.IntValue PROSPECTOR_TURTLE_FUEL;
     public static final ModConfigSpec.IntValue SURVEY_LIMIT;
+    public static final ModConfigSpec.IntValue SURVEY_COOLDOWN;
     public static final ModConfigSpec.BooleanValue BLACK_HOLES;
     public static final ModConfigSpec.IntValue BLACK_HOLE_REGION;
     public static final ModConfigSpec.DoubleValue BLACK_HOLE_CLEARANCE;
@@ -714,6 +718,9 @@ public final class Config {
         PULSE_RANGE = BUILDER.comment("How far a pulse can detect a cloud, in blocks.").defineInRange("pulseRange", 2048.0, 64.0, 16384.0);
         HUM_RANGE = BUILDER.comment("Range of the directional hum, in blocks from a cloud's edge.").defineInRange("humRange", 512.0, 16.0, 4096.0);
         VESSEL_SENSOR_RANGE = BUILDER.comment("How far a Vessel Sensor block reaches, in blocks: the vessels it lists to a computer.").defineInRange("vesselSensorRange", 512, 16, 8192);
+        VESSEL_SENSOR_FE_BUFFER = BUILDER.comment("Forge Energy a Vessel Sensor holds.").defineInRange("vesselSensorFeBuffer", 4000, 1, 100_000_000);
+        VESSEL_SENSOR_FE_PER_SCAN = BUILDER.comment("Forge Energy a Vessel Sensor takes for each scan; without it the scan is refused. 200 is 10 FE/t for a scan a second. 0: scans are free.")
+                .defineInRange("vesselSensorFePerScan", 200, 0, 100_000_000);
         BUILDER.pop();
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");
@@ -950,7 +957,13 @@ public final class Config {
         MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
                 .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
+        // The owner's answer for the Prospecting Turtle, "A cooldown or fuel cost" (2026-11-14): a fuel cost, as the drill has.
+        PROSPECTOR_TURTLE_FUEL = BUILDER.comment("Turtle fuel a Prospecting Turtle's scan costs. 0 makes it free; so does CC's need_fuel set to false.")
+                .defineInRange("prospectorTurtleFuel", 10, 0, 100_000);
         SURVEY_LIMIT = BUILDER.comment("How many ore blocks a Survey Scanner lists at most, nearest first, within the Ore Prospector's range.").defineInRange("surveyLimit", 64, 1, 512);
+        // The owner's answer for the Survey Scanner, "An energy cost or cooldown" (2026-11-14): a cooldown, as the block has no energy meter.
+        SURVEY_COOLDOWN = BUILDER.comment("Seconds a Survey Scanner waits after a scan before it scans again. 0 lets it scan at will.")
+                .defineInRange("surveyCooldown", 10, 0, 3600);
         BUILDER.pop();
 
         BUILDER.comment("The Cargo Railgun: fires a crate at a Railgun Catcher.").push("railgun");

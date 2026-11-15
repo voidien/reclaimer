@@ -55,7 +55,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.USED_UP_ON_LANDING).add(ModItems.SURVEY_PROBE.get());
         tag(ModTags.BLACK_HOLE_SURVEYS).add(ModItems.SURVEY_PROBE.get());
         tag(ModTags.LAUNCHER_COILS).add(ModItems.LAUNCHER_COIL.get());
-        tag(ModTags.TIER4_CORES).add(ModItems.CORE_MK4.get());
+        tag(ModTags.TIER4_CORES).add(ModItems.CORE_MK4.get(), ModItems.SOLAR_CORE_MK4.get());
         tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
         tag(ModTags.HEATER_FUEL).add(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get());

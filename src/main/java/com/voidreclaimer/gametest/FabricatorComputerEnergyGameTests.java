@@ -305,6 +305,58 @@ public class FabricatorComputerEnergyGameTests {
     }
 
     /**
+     * A job whose items can't be taken after its Forge Energy and its dust were paid (the stand-in dust source empties the chest as it pays
+     * out, as another mod might between the question and the taking) gives both back, a computer's single craft and its tree alike: the
+     * buffer holds what it held, the source what it held, and no job is queued. With nothing meddling the same craft is paid, so the
+     * refusals were the items' and not the setup's.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_take_refund")
+    public static void aJobRefusedAtItsItemsGivesTheEnergyAndTheDustBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(608_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            ChestBlockEntity chest = chestWith(level, pos.east(), new ItemStack(Items.IRON_INGOT, 4));
+            BlockPos source = pos.south();
+            level.setBlock(source, Blocks.ENCHANTING_TABLE.defaultBlockState(), 2);
+            int was = Config.FABRICATOR_FE_PER_ENERGY.get();
+            try {
+                Config.FABRICATOR_FE_PER_ENERGY.set(RATE);
+                fabricator.energy().receiveEnergy(5_000, false);
+                int buffer = fabricator.storedEnergy();
+                GameTestPack.HELD_DUST.put(source, new ConcurrentHashMap<>(Map.of(DustKinds.METALLIC, 50f)));
+                GameTestPack.AFTER_DUST_PAID.put(source, chest::clearContent);
+                fabricator.savePattern(DUSTY, 16);
+                Result refused = StorageCrafting.craft(level, fabricator, DUSTY, true);
+                helper.assertTrue(refused == Result.MISSING_ITEMS && fabricator.storedEnergy() == buffer && fabricator.jobs().isEmpty()
+                                && GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC) == 50f,
+                        "a craft whose items went: " + refused + " (want MISSING_ITEMS), buffer " + fabricator.storedEnergy() + " (want " + buffer + "), jobs " + fabricator.jobs().size()
+                                + ", dust " + GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC) + " (want 50)");
+                chest.setItem(0, new ItemStack(Items.IRON_INGOT, 4));
+                var tree = StorageCrafting.queueTree(level, fabricator, CHAIN, 1);
+                helper.assertTrue(tree instanceof Fabricator.TreeOutcome.Refused refusedTree && refusedTree.reason() == Result.MISSING_ITEMS && fabricator.storedEnergy() == buffer
+                                && fabricator.jobs().isEmpty() && GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC) == 50f,
+                        "a tree whose items went: " + tree + ", buffer " + fabricator.storedEnergy() + " (want " + buffer + "), dust " + GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC)
+                                + " (want 50)");
+                // Nothing meddles: the same craft is paid.
+                GameTestPack.AFTER_DUST_PAID.remove(source);
+                chest.setItem(0, new ItemStack(Items.IRON_INGOT, 4));
+                Result paid = StorageCrafting.craft(level, fabricator, DUSTY, true);
+                helper.assertTrue(paid == Result.QUEUED && fabricator.jobs().size() == 1 && fabricator.storedEnergy() < buffer
+                                && GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC) == 45f,
+                        "the same craft with the chest left alone: " + paid + ", jobs " + fabricator.jobs().size() + ", buffer " + fabricator.storedEnergy() + " (want under " + buffer
+                                + "), dust " + GameTestPack.HELD_DUST.get(source).get(DustKinds.METALLIC) + " (want 45)");
+            } finally {
+                Config.FABRICATOR_FE_PER_ENERGY.set(was);
+                GameTestPack.AFTER_DUST_PAID.remove(source);
+                GameTestPack.HELD_DUST.remove(source);
+            }
+            tidy(level, pos, pos.east(), source);
+            helper.succeed();
+        });
+    }
+
+    /**
      * A store offered on more than one of the faces touching the Fabricator (a multiblock battery gives the same one on every block it
      * has) is counted once: what the Fabricator can pay with is what the store holds, not that much for each face, and a job it can't
      * pay is refused with nothing taken.

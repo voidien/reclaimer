@@ -273,11 +273,10 @@ public final class RemoteShellGameTests {
     }
 
     /**
-     * The extension point {@code #void_reclaimer:tier4_cores}: the second core is any item of the tag. The GameTest pack adds a clock to it, so a clock
-     * pays it as a Core Mk IV does, and a Core Mk III, which is in no such tag, does not.
+     * A survival player in deep space with what the Titan shell's recipe asks but its second core: the fee in dust, its milestone and the three
+     * sections, in a clear inventory.
      */
-    @GameTest(template = "empty")
-    public static void theTitanShellsSecondCoreIsAnyItemOfTheTier4CoresTag(GameTestHelper helper) {
+    private static ServerPlayer playerWithTheTitanSections(GameTestHelper helper) {
         var id = VoidReclaimer.id("replicator/titan_shell_parts");
         var value = (com.voidreclaimer.replicator.ReplicatorRecipe) helper.getLevel().getServer().getRecipeManager().byKey(id).orElseThrow().value();
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
@@ -291,12 +290,41 @@ public final class RemoteShellGameTests {
         player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_SAUCER.get()));
         player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_NECK.get()));
         player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_BRIDGE.get()));
+        return player;
+    }
+
+    /**
+     * The extension point {@code #void_reclaimer:tier4_cores}: the second core is any item of the tag. The GameTest pack adds a clock to it, so a clock
+     * pays it as a Core Mk IV does, and a Core Mk III, which is in no such tag, does not.
+     */
+    @GameTest(template = "empty")
+    public static void theTitanShellsSecondCoreIsAnyItemOfTheTier4CoresTag(GameTestHelper helper) {
+        var id = VoidReclaimer.id("replicator/titan_shell_parts");
+        ServerPlayer player = playerWithTheTitanSections(helper);
         player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK3.get()));
         helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS,
                 "a Core Mk III, in no tier 4 tag, paid the second core");
         player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
         helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED,
                 "an item the tag was given by a pack did not pay the second core");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
+     * The tag's built-in members: the Core Mk IV, and the Solar Core Mk IV (the owner's answer of 2026-11-14, the CC track's list): a Solar Core Mk IV
+     * pays the Titan shell's second core as a Core Mk IV does, and a Solar Core Mk III, a lesser core, does not.
+     */
+    @GameTest(template = "empty")
+    public static void aSolarCoreMk4PaysTheTitanShellsSecondCore(GameTestHelper helper) {
+        var id = VoidReclaimer.id("replicator/titan_shell_parts");
+        ServerPlayer player = playerWithTheTitanSections(helper);
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SOLAR_CORE_MK3.get()));
+        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS,
+                "a Solar Core Mk III paid the second core");
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SOLAR_CORE_MK4.get()));
+        helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, id) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED,
+                "a Solar Core Mk IV did not pay the second core");
         TestPlayers.remove(player);
         helper.succeed();
     }

@@ -1,6 +1,6 @@
-vessels lists the vessels in reach of a Vessel Sensor, nearest first: its name (or its id), how far away it is, where it lies east, up and south of the sensor, how fast it moves and its mass.
+vessels lists the vessels in reach of a Vessel Sensor, nearest first: its name (or its id), how far away it is, where it lies east, up and south of the sensor, how fast it moves and its mass. A station with vessels docked at its clamps names them.
 
-Run it on a computer beside a Vessel Sensor, or joined to one by a wired modem. A sensor aboard a vessel leaves its own vessel out.
+Run it on a computer beside a Vessel Sensor, or joined to one by a wired modem. A sensor aboard a vessel leaves its own vessel out. Each scan takes Forge Energy from the sensor; without enough, vessels says so.
 
 ex:
 "vessels" lists every vessel in reach.

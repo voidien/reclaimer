@@ -33,8 +33,11 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -55,6 +58,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int HEIGHT = 236;
     private static final int LIST_WIDTH = 190;
     private static final int ROW = 22;
+    /** The most a recipe's name may take in its row: from the right of its icon to the list's edge, less a margin. */
+    private static final int NAME_WIDTH = LIST_WIDTH - 24 - 4;
     /** The description box under the recipe list. */
     private static final int DETAIL_TOP = 38 + 5 * 22 + 4;
     private static final int DETAIL_LINES = 5;
@@ -532,6 +537,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         List<Component> costHover = null;
         Component rowHover = null;
+        Component nameHover = null;
         com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
         for (int i = scroll; i < Math.min(recipes.size(), scroll + VISIBLE_ROWS); i++) {
             RecipeHolder<ReplicatorRecipe> holder = recipes.get(i);
@@ -549,8 +555,16 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 graphics.renderOutline(x, rowY, LIST_WIDTH, ROW, Kit.ACCENT);
             }
             if (unlocked) {
+                // A name wider than its row is cut with an ellipsis, its "+N" kept, and read whole in the tooltip.
+                Component name = recipe.displayName();
+                Component more = recipe.results().size() > 1 ? Component.literal(" +" + (recipe.results().size() - 1)).withColor(Kit.DIM) : null;
+                int moreWidth = more == null ? 0 : font.width(more);
+                boolean cutName = font.width(name) + moreWidth > NAME_WIDTH;
                 if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
                     rowHover = description(holder);
+                    if (cutName) {
+                        nameHover = more == null ? name : name.copy().append(more);
+                    }
                 }
                 graphics.renderItem(recipe.result(), x + 3, rowY + 3);
                 graphics.renderItemDecorations(font, recipe.result(), x + 3, rowY + 3);
@@ -559,28 +573,44 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                     Kit.newDot(graphics, x + 1, rowY + 1);
                     shownNew.add(holder.id());
                 }
-                Component name = recipe.results().size() > 1
-                        ? recipe.displayName().copy().append(Component.literal(" +" + (recipe.results().size() - 1)).withColor(Kit.DIM))
-                        : recipe.displayName();
-                graphics.drawString(font, name, x + 24, rowY + 2, Kit.TEXT, false);
+                FormattedCharSequence shownName = fit(name, NAME_WIDTH - moreWidth);
+                graphics.drawString(font, shownName, x + 24, rowY + 2, Kit.TEXT, false);
+                if (more != null) {
+                    graphics.drawString(font, more, x + 24 + font.width(shownName), rowY + 2, Kit.TEXT, false);
+                }
                 List<Component> hover = drawCost(graphics, recipe, dust, x + 24, rowY + 12, mouseX, mouseY);
                 if (hover != null) {
                     costHover = hover;
                 }
             } else {
                 graphics.drawString(font, "???", x + 11 - font.width("???") / 2, rowY + 7, Kit.DIM, false);
-                // Two lines at most, where a name and its cost go; a longer hint is read in full in the box under the list.
-                List<net.minecraft.util.FormattedCharSequence> hint = font.split(Milestones.hint(minecraft.level.registryAccess(), recipe.milestone()), LIST_WIDTH - 28);
+                // Two lines at most, where a name and its cost go; a longer hint ends in an ellipsis, is read in full in a tooltip, and
+                // in the box under the list once the row is chosen.
+                Component goal = Milestones.hint(minecraft.level.registryAccess(), recipe.milestone());
+                List<FormattedText> hint = font.getSplitter().splitLines(goal, LIST_WIDTH - 28, Style.EMPTY);
                 for (int line = 0; line < Math.min(hint.size(), 2); line++) {
-                    graphics.drawString(font, hint.get(line), x + 24, (hint.size() > 1 ? rowY + 2 : rowY + 7) + line * 10, Kit.DIM, false);
+                    FormattedCharSequence text = line == 1 && hint.size() > 2
+                            ? FormattedCharSequence.forward(withEllipsis(hint.get(line).getString(), LIST_WIDTH - 28), Style.EMPTY)
+                            : Language.getInstance().getVisualOrder(hint.get(line));
+                    graphics.drawString(font, text, x + 24, (hint.size() > 1 ? rowY + 2 : rowY + 7) + line * 10, Kit.DIM, false);
+                }
+                if (hint.size() > 2 && inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
+                    rowHover = goal;
                 }
             }
         }
         renderDetail(graphics);
         if (costHover != null) {
             graphics.renderComponentTooltip(font, costHover, mouseX, mouseY);
-        } else if (rowHover != null) {
-            graphics.renderTooltip(font, font.split(rowHover, 180), mouseX, mouseY);
+        } else if (rowHover != null || nameHover != null) {
+            List<FormattedCharSequence> tip = new ArrayList<>();
+            if (nameHover != null) {
+                tip.addAll(font.split(nameHover, 180));
+            }
+            if (rowHover != null) {
+                tip.addAll(font.split(rowHover, 180));
+            }
+            graphics.renderTooltip(font, tip, mouseX, mouseY);
         }
         Kit.scrollBar(graphics, barX(), designBar(recipes.size()), scroll, draggingBar);
     }
@@ -745,6 +775,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     /** {@code text} cut to {@code width}, with an ellipsis where it was cut. */
     private String cut(String text, int width) {
         return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("...")) + "...";
+    }
+
+    /** {@code name} within {@code width}: itself, or its start with an ellipsis where it was cut, its style kept. */
+    private FormattedCharSequence fit(Component name, int width) {
+        if (font.width(name) <= width) {
+            return name.getVisualOrderText();
+        }
+        FormattedText head = font.substrByWidth(name, Math.max(0, width - font.width("...")));
+        return Language.getInstance().getVisualOrder(FormattedText.composite(head, FormattedText.of("...")));
+    }
+
+    /** {@code text} and an ellipsis after it, its end cut to leave the ellipsis room within {@code width}. */
+    private String withEllipsis(String text, int width) {
+        int dots = font.width("...");
+        return (font.width(text) + dots <= width ? text : font.plainSubstrByWidth(text, width - dots)) + "...";
     }
 
     /**

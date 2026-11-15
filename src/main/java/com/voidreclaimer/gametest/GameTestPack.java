@@ -84,6 +84,11 @@ public final class GameTestPack {
     static final Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.energy.IEnergyStorage> ONE_BATTERY = new ConcurrentHashMap<>();
     /** Positions whose stand-in dust source says it holds dust but takes none out: a source that breaks its word between the question and the taking. */
     static final java.util.Set<net.minecraft.core.BlockPos> DUST_REFUSES = ConcurrentHashMap.newKeySet();
+    /**
+     * Positions whose stand-in dust source does something more as it pays dust out (a real take, never a question): another mod that
+     * empties a chest between a job's dust being paid and its items being taken.
+     */
+    static final Map<net.minecraft.core.BlockPos, Runnable> AFTER_DUST_PAID = new ConcurrentHashMap<>();
 
     @SubscribeEvent
     static void onCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
@@ -114,6 +119,10 @@ public final class GameTestPack {
                         }
                         if (!simulate) {
                             amounts.forEach((kind, amount) -> held.merge(kind, -amount, Float::sum));
+                            Runnable after = AFTER_DUST_PAID.get(at);
+                            if (after != null) {
+                                after.run();
+                            }
                         }
                         return true;
                     }

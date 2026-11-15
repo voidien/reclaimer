@@ -15,7 +15,11 @@ import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.Ships;
 import java.util.List;
 import com.voidreclaimer.station.Stations;
+import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -120,6 +124,11 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** The chest on a ship followed last tick, and where its spot was then, for how far the ship has carried it since; not saved. */
     private BlockPos followed;
     private Vec3 followedAt;
+    /** The ships near the drone, looked up with the big bodies; where each one is, is read as each cell is looked at. Not saved. */
+    private List<SubLevelAccess> ships = List.of();
+    /** The cell the drone is flying to, which a ship's block never closes: see {@link #outsideShips}. */
+    private long targetCell = Long.MIN_VALUE;
+    private final BlockPos.MutableBlockPos shipProbe = new BlockPos.MutableBlockPos();
     /** The battery as a share of full, 0 to 1. A drone from a save older than the battery has none on file and starts full. */
     private float battery = 1f;
     /** What the battery takes in per tick, worked out about once a second. */
@@ -134,6 +143,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     private final HelperSteering.Cells cells = this::canFlyThrough;
     /** The boxes of the big bodies near this drone, kept clear of like blocks. */
     private List<AABB> bigBodies = List.of();
+    /** Ticks to the next look for big bodies and ships; 0 at first, so a drone just made or loaded looks on its first tick. */
+    private int lookIn;
 
     public HelperDrone(EntityType<? extends HelperDrone> type, Level level) {
         super(type, level);
@@ -418,7 +429,29 @@ public class HelperDrone extends Entity implements GeoEntity {
         if (level.isOutsideBuildHeight(y) || !level.isLoaded(probe)) {
             return false;
         }
-        return level.getBlockState(probe).getCollisionShape(level, probe).isEmpty() && outsideBigBodies(x, y, z);
+        return level.getBlockState(probe).getCollisionShape(level, probe).isEmpty() && outsideBigBodies(x, y, z) && outsideShips(x, y, z);
+    }
+
+    /**
+     * Whether no ship near the drone has a solid block where the cell's middle is (the owner's answer, 2026-11-14: drones route round a hull).
+     * A ship's blocks are in its plot, so the middle is carried into each ship's own coordinates to look there; a plot chunk that is not loaded
+     * has none of the ship's blocks and is never loaded for this. The cell the drone is flying to is left out: it is the free face of a block on
+     * the ship, and on a turned ship, or one that has moved since, the world's cell round it can reach into that block.
+     */
+    private boolean outsideShips(int x, int y, int z) {
+        if (ships.isEmpty() || BlockPos.asLong(x, y, z) == targetCell) {
+            return true;
+        }
+        Level level = level();
+        Vec3 middle = new Vec3(x + 0.5, y + 0.5, z + 0.5);
+        for (SubLevelAccess ship : ships) {
+            Vec3 local = ship.logicalPose().transformPositionInverse(middle);
+            shipProbe.set(Mth.floor(local.x), Mth.floor(local.y), Mth.floor(local.z));
+            if (level.isLoaded(shipProbe) && !level.getBlockState(shipProbe).getCollisionShape(level, shipProbe).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean outsideBigBodies(int x, int y, int z) {
@@ -430,10 +463,19 @@ public class HelperDrone extends Entity implements GeoEntity {
         return true;
     }
 
-    /** Where the big bodies are is looked up now and then, as a body in flight moves little in that time and most of the time there is none. */
+    /**
+     * Where the big bodies are, and which ships are near, is looked up now and then, as a body in flight moves little in that time and most of
+     * the time there is none, and once as the drone first ticks: one that waited for its first look could fly into a hull before it saw
+     * it, and from inside a block a drone leaves straight for its target. A ship's pose is read live, so its blocks are where it is now.
+     */
     private void lookForBigBodies() {
-        if (tickCount % BIG_BODY_LOOK_TICKS == 0) {
-            bigBodies = com.voidreclaimer.body.BoxCollision.bigBodiesNear(level(), getBoundingBox().inflate(BIG_BODY_LOOK_BLOCKS));
+        if (--lookIn <= 0) {
+            lookIn = BIG_BODY_LOOK_TICKS;
+            AABB near = getBoundingBox().inflate(BIG_BODY_LOOK_BLOCKS);
+            bigBodies = com.voidreclaimer.body.BoxCollision.bigBodiesNear(level(), near);
+            List<SubLevelAccess> found = new ArrayList<>();
+            SableCompanion.INSTANCE.getAllIntersecting(level(), new BoundingBox3d(near)).forEach(found::add);
+            ships = found.isEmpty() ? List.of() : found;
         }
     }
 
@@ -497,6 +539,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         double reach = Config.HELPER_REACH.get();
         float power = power();
         double speed = Config.HELPER_SPEED.get() * power + carry(target.get());
+        targetCell = BlockPos.asLong(Mth.floor(target.get().x), Mth.floor(target.get().y), Mth.floor(target.get().z));
         Vec3 next = route.advance(position(), target.get(), speed, reach, Config.HELPER_SEARCH_NODES.get(), Config.HELPER_BLOCKED_RETRY.get(), cells);
         setYRot(HelperSteering.yaw(position(), next, getYRot()));
         if (!next.equals(position())) {

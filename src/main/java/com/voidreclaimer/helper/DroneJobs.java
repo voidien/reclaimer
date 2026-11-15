@@ -10,7 +10,8 @@ import net.minecraft.server.level.ServerLevel;
  * What a computer at a Charging Pad may do to the drones in reach of it (CC track, item 8): give one a job and take it away, as a player does
  * with sneak-use on the drone's item ({@link HelperDroneItem}), with the same rules for what a link may point at. Each method answers with
  * the reason it refused, or nothing when it did it, so a script reads why. A drone never loads a chunk to look ({@code helper/CLAUDE.md}):
- * a link in a chunk that is not loaded is refused as no inventory, or no rock, there.
+ * a link in a chunk that is not loaded is refused as no inventory, or no rock, there. A computer directs only the drones of the pad's owner
+ * ({@link #notYours}).
  */
 public final class DroneJobs {
     private DroneJobs() {}
@@ -35,6 +36,21 @@ public final class DroneJobs {
             return Optional.empty();
         }
         return pad.dronesInReach(level).stream().filter(drone -> drone.getUUID().equals(uuid)).findFirst();
+    }
+
+    /**
+     * Why a computer at {@code pad} may not direct {@code drone}, or empty when it may (the owner's answer of 2026-11-14, "a per-owner rule"): a
+     * drone with an owner takes jobs only from a pad its owner placed; a drone with no owner is no one's, and any pad may direct it. A pad with
+     * no owner (placed by a machine, or before pads had owners) directs only those.
+     */
+    public static Optional<String> notYours(ChargingPadBlockEntity pad, HelperDrone drone) {
+        UUID owner = drone.owner();
+        if (owner == null || pad.owner().equals(Optional.of(owner))) {
+            return Optional.empty();
+        }
+        return pad.owner().isEmpty()
+                ? Optional.of("the pad has no owner, so it directs only drones with none: break it and place it again to direct your own")
+                : Optional.of("the drone belongs to another player: only its owner's pads give it jobs");
     }
 
     /** A ferry: it takes from the inventory at {@code source} to the one at {@code destination}. */

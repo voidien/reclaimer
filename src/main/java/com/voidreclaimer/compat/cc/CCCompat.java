@@ -76,6 +76,7 @@ public final class CCCompat {
 
         static void registerUpgradeTypes(RegisterEvent event) {
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("ore_prospector"), () -> ProspectorTurtleUpgrade.TYPE);
+            event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("fuelled_tool"), () -> FuelledToolUpgrade.TYPE);
         }
 
         static void register() {
