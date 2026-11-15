@@ -61,15 +61,25 @@ class HudSlotsTest {
     /** The chat at its default width and scale; a line of it. */
     private static final int CHAT_WIDTH = 320;
     private static final int CHAT_LINE = 9;
+    /** A long action bar line, wider than the room between the pilot's attitude rows and the stack right of the hotbar. */
+    private static final int ACTION_BAR_LINE = 300;
     /** The pilot's widest row over the attitude box, "PIT +90 ROL -180". */
     private static final int TILT_ROW = 88;
 
     /**
      * The chat may draw over docking mode's block, as it does over the crosshair: at its default 320 px it crosses the middle of any
      * screen under 640 GUI px wide, and more than a few lines reach the crosshair, so a piece in the centre slot cannot stay clear of it.
+     * The action bar's one row stands where vanilla puts it, which on a short screen meets the docking block; only its wrapped rows keep
+     * under the block.
      */
     private static boolean chatOverTheCentre(Rect a, Rect b) {
-        return a.name.equals("chat") && b.name.equals("docking block") || a.name.equals("docking block") && b.name.equals("chat");
+        return either(a, b, "chat", "docking block") || either(a, b, "chat", "action bar") || either(a, b, "chat", "action bar's one row")
+                || either(a, b, "docking block", "action bar's one row");
+    }
+
+    /** Whether {@code a} and {@code b} are the two named, either way round. */
+    private static boolean either(Rect a, Rect b, String one, String other) {
+        return a.name.equals(one) && b.name.equals(other) || a.name.equals(other) && b.name.equals(one);
     }
 
     private record Rect(String name, int x, int y, int width, int height) {
@@ -247,6 +257,20 @@ class HudSlotsTest {
      * lowest line never meet, for every body from the Drone to past the health bar's full size, flying, piloting off a ship and on one.
      */
     @Test
+    void theActionBarWrapsBetweenWhatStandsBesideIt() {
+        assertEquals(270 - 68, HudSlots.actionBarCentreY(270, 39, 39), "vanilla's place");
+        assertEquals(270 - 89, HudSlots.actionBarCentreY(270, 80, 39), "NeoForge's, over a tall stack over the hotbar");
+        assertEquals(270 - 68 - 4 + 9 + 2, HudSlots.actionBarBottom(270 - 68));
+        // At 480 wide the attitude box ends at 139 and the stack right of the hotbar starts at 336: the nearer, 96 off the centre, sets it.
+        int room = HudSlots.actionBarRoom(480, HudSlots.attitudeX(480) + HudSlots.ATTITUDE_HALF + 1, HudSlots.rightOfHotbarX(480));
+        assertEquals(2 * (96 - 3), room);
+        int left = 240 - room / 2 - HudSlots.ACTION_BAR_PAD;
+        int right = 240 + (room - room / 2) + HudSlots.ACTION_BAR_PAD;
+        assertTrue(left > HudSlots.attitudeX(480) + HudSlots.ATTITUDE_HALF + 1 && right < HudSlots.rightOfHotbarX(480), "a pixel clear on both sides: " + left + ".." + right);
+        assertEquals(0, HudSlots.actionBarRoom(480, 238, 242), "no room at all");
+    }
+
+    @Test
     void theBottomOfTheScreenClearsAtAnyWidth() {
         for (int[] screen : SCREENS) {
             for (float maxHealth : MAX_HEALTH) {
@@ -313,6 +337,22 @@ class HudSlotsTest {
         int chatRight = HudSlots.chatRight(0, CHAT_WIDTH, 1.0);
         int chatBottom = HudSlots.chatBottom(chatRight, height, below);
         rects.add(new Rect("chat", 0, chatBottom - CHAT_LINE, Math.min(width, chatRight), CHAT_LINE));
+
+        // A long action bar line (ActionBarClearance), wrapped between what stands beside it: at its worst, every row as wide as the room.
+        int centreY = HudSlots.actionBarCentreY(height, leftHeight, rightHeight);
+        int barBottom = HudSlots.actionBarBottom(centreY);
+        int clearLeft = pilot > 0 && HudSlots.attitudeTop(height, pilot == 2) < barBottom
+                ? PilotHudLayer.attitudeRight(HudSlots.attitudeX(width), pilot == 2 ? TILT_ROW : 0) : Integer.MIN_VALUE / 2;
+        int clearRight = tops[tops.length - 1] < barBottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
+        int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
+        int ceiling = pilot == 2 ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
+        int rows = ACTION_BAR_LINE <= room ? 1 : HudSlots.actionBarRows(centreY, ceiling);
+        int rowWidth = Math.min(ACTION_BAR_LINE, room);
+        int lastY = centreY - HudSlots.ACTION_BAR_TEXT_UP;
+        int pad = HudSlots.ACTION_BAR_PAD;
+        // One row stands where vanilla puts the line; on a screen under 270 GUI px tall that meets the docking block (a known issue).
+        rects.add(new Rect(rows == 1 ? "action bar's one row" : "action bar", width / 2 - rowWidth / 2 - pad, lastY - (rows - 1) * HudSlots.ACTION_BAR_PITCH - pad, rowWidth + 2 * pad,
+                (rows - 1) * HudSlots.ACTION_BAR_PITCH + TEXT_HEIGHT + 2 * pad));
 
         String at = " at " + width + "x" + height + " with " + Math.round(maxHealth) + " health"
                 + (pilot == 0 ? "" : pilot == 1 ? ", at a Helm off a ship" : ", at a Helm on a ship");

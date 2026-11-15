@@ -445,6 +445,20 @@ public final class PilotHudLayer {
         return left;
     }
 
+    /**
+     * The attitude indicator's right edge: its box's, or past it while on a ship when the screen is so narrow that the widest row,
+     * kept on the screen, ends right of the box. The action bar wraps short of it ({@link ActionBarClearance}).
+     */
+    static int attitudeRight(Font font, int guiWidth, boolean onShip) {
+        return attitudeRight(HudSlots.attitudeX(guiWidth), onShip ? widestRow(font) : 0);
+    }
+
+    /** {@link #attitudeRight(Font, int, boolean)} for the box centred on {@code cx}, its widest row {@code widest} wide (0 off a ship). */
+    static int attitudeRight(int cx, int widest) {
+        int right = cx + ATTITUDE_HALF + 1;
+        return widest > 0 ? Math.max(right, rowX(cx, widest) + widest) : right;
+    }
+
     /** 1234 -> "1.2k", 1234567 -> "1.2M"; small numbers stay whole. */
     static String compact(double value) {
         if (value >= 1_000_000) {
