@@ -231,7 +231,7 @@ end
 Every computer has `dock` in its ROM (`/rom/programs/dock.lua`; `help dock` explains it). Run on a computer aboard a vessel, beside the Helm or on a wired modem, with nobody at the Helm, it gives `approachDock()`, shows once a second how far out the vessel is and what the clamp waits for, and says in words how the command ended. Ctrl+T stops it with `clearAutopilot()`: the Helm stops the drift, then does what `getOnScriptLoss()` says once `getScriptTimeout()` passes. It speaks for the Helm with `setDampener(true)`, and only while `hasControl()`, so it never takes the Helm back from a pilot or another computer. Docking starts the computer again, so the program ends there; `dock` again says where the vessel is docked. To make your own from it, `copy /rom/programs/dock.lua mydock.lua`: the ROM is read-only.
 
 ### The `survey` and `vessels` programs
-Every computer has these in its ROM too (`/rom/programs/survey.lua` and `vessels.lua`; `help survey` and `help vessels`). **`survey [word]`** runs beside a Survey Scanner (or on a turtle that carries an Ore Prospector) and lists what `scan()` returns, nearest first, as `block x y z away` (offsets are blocks east, up and south of the scanner; a word keeps only the blocks with it in their name: `survey iron`). **`vessels`** runs beside a Vessel Sensor and lists each contact: its name (or id), how far away, where it lies, its speed in blocks a second and its mass. Both page their output with `textutils.pagedPrint`, find their peripheral by type (so a wired modem works), and print what is missing instead of failing; `survey` also says why a scan was refused (`survey: Out of fuel` on a Prospecting Turtle with too little). `ShippedProgramsTest` reads them against the peripherals' sources, so a renamed function or table key breaks the build; `CCProgramGameTests.theSurveyAndVesselsProgramsAreInTheRom` checks CC mounts them.
+Every computer has these in its ROM too (`/rom/programs/survey.lua` and `vessels.lua`; `help survey` and `help vessels`). **`survey [word]`** runs beside a Survey Scanner (or on a turtle that carries an Ore Prospector) and lists what `scan()` returns, nearest first, as `block x y z away` (offsets are blocks east, up and south of the scanner; a word keeps only the blocks with it in their name: `survey iron`). **`vessels`** runs beside a Vessel Sensor and lists each contact: its name (or id), how far away, where it lies, its speed in blocks a second and its mass. Both page their output with `textutils.pagedPrint`, find their peripheral by type (so a wired modem works), and print what is missing instead of failing; `survey` also says why a scan was refused (`survey: Out of fuel` on a Prospecting Turtle with too little, `survey: Cooling down: 9.5 s left` on a Survey Scanner run again too soon). `ShippedProgramsTest` reads them against the peripherals' sources, so a renamed function or table key breaks the build; `CCProgramGameTests.theSurveyAndVesselsProgramsAreInTheRom` checks CC mounts them.
 
 ## Station Core (`StationPeripheral`)
 What a player can do at the core by hand.
@@ -785,13 +785,15 @@ end
 A block with no power and no setup: the CC track's item 12, the Ore Prospector's reading as a block. It has no block entity, so CC finds it
 through the block capability, as with the Sky Sensor. It reads the real blocks, through any rock, in chunks that are loaded, as the module
 does, but lists every ore block and every rich rock block in reach, nearest first, where the module (and the Prospecting Turtle) marks the
-nearest block of each ore. Pair it with Drilling Turtles for a mining loop.
+nearest block of each ore. Pair it with Drilling Turtles for a mining loop. After a scan the block waits `getCooldown()` seconds (the config
+`surveyCooldown`, 10) before it scans again; the wait is the block's own and is not saved, so a restart ends it.
 
 | Function | Returns |
 |---|---|
-| `scan()` | the ore blocks within `getRange()` blocks, nearest first, at most `getLimit()` of them, as a list of `{ x, y, z, block, distance }`: `x`, `y`, `z` are blocks from the scanner (x east, y up, z south), `block` is the block's id and `distance` its middle's distance from the scanner's. A mined block is gone from the next scan. On a vessel it is the world around the vessel's place; a scanner in a vessel's plot with no vessel reads an empty list |
+| `scan()` | the ore blocks within `getRange()` blocks, nearest first, at most `getLimit()` of them, as a list of `{ x, y, z, block, distance }`: `x`, `y`, `z` are blocks from the scanner (x east, y up, z south), `block` is the block's id and `distance` its middle's distance from the scanner's. A mined block is gone from the next scan. On a vessel it is the world around the vessel's place; a scanner in a vessel's plot with no vessel reads an empty list. A scan starts the cooldown, even one that finds nothing; a scan during it is refused with the error `Cooling down: N s left` |
 | `getRange()` | how far `scan()` reaches, the config `prospectorRange` (128) |
 | `getLimit()` | how many blocks `scan()` lists at most, the config `surveyLimit` (64) |
+| `getCooldown()` | seconds until the block may `scan()` again, 0 when it may now |
 
 ```lua
 local scanner = peripheral.wrap("top")
