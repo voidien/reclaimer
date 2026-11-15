@@ -69,4 +69,22 @@ class VesselReadingsTest {
         assertEquals(List.of("a", "b"), out.stream().map(table -> table.get("id")).toList());
         assertEquals("", out.get(0).get("name"));
     }
+
+    @Test
+    void aListeningSensorTellsWhoCameInNearestFirstAndWhoLeftAndNotWhoStayed() {
+        Map<String, String> before = new java.util.LinkedHashMap<>();
+        before.put("stays", "Hauler");
+        before.put("goes", "Tug");
+        before.put("goes too", "");
+        Map<String, String> now = new java.util.LinkedHashMap<>();
+        now.put("near", "Scout");
+        now.put("stays", "Hauler renamed");
+        now.put("far", "");
+        VesselReadings.Changes changes = VesselReadings.changes(before, now);
+        assertEquals(List.of("near", "far"), changes.entered(), "in the new check's order, nearest first");
+        assertEquals(List.of("goes", "goes too"), changes.left());
+        assertTrue(VesselReadings.changes(now, now).none(), "the same vessels: nothing to tell");
+        assertEquals(List.of("near", "stays", "far"), VesselReadings.changes(Map.of(), now).entered(), "from nothing, every vessel came in");
+        assertEquals(List.of(), VesselReadings.changes(before, Map.of()).entered());
+    }
 }

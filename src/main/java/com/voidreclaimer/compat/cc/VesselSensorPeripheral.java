@@ -6,6 +6,7 @@ import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.VesselSensorBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -52,10 +53,20 @@ public final class VesselSensorPeripheral extends SpawnTravelPeripherals.AtBlock
                     block == null ? 0 : block.storedEnergy()));
         }
         Vec3 from = Ships.worldCentre(level, pos);
-        SubLevelContainer container = from == null ? null : SubLevelContainer.getContainer(server);
+        return from == null ? List.of() : VesselReadings.contacts(inReach(server, pos, from), from, getRange());
+    }
+
+    /**
+     * The vessels of {@code server}'s dimension within {@link Config#VESSEL_SENSOR_RANGE} blocks of {@code from}, the world place of the
+     * sensor at {@code pos}, less the vessel the sensor is built into; what {@link #scan()} lists, and what a listening sensor checks
+     * ({@link VesselSensorWatch}). It takes no energy.
+     */
+    static List<VesselReadings.Contact> inReach(ServerLevel server, BlockPos pos, Vec3 from) {
+        SubLevelContainer container = SubLevelContainer.getContainer(server);
         if (container == null) {
             return List.of();
         }
+        int range = Config.VESSEL_SENSOR_RANGE.get();
         ServerSubLevel own = Ships.shipAt(server, pos);
         // What each vessel has docked, from the clamps aboard it: a clamp knows the name of the vessel it took in.
         Map<ServerSubLevel, List<String>> docked = new HashMap<>();
@@ -70,7 +81,7 @@ public final class VesselSensorPeripheral extends SpawnTravelPeripherals.AtBlock
             if (sub instanceof ServerSubLevel ship && !ship.isRemoved() && ship != own) {
                 var at = ship.logicalPose().position();
                 Vec3 where = new Vec3(at.x(), at.y(), at.z());
-                if (where.distanceTo(from) <= getRange()) {
+                if (where.distanceTo(from) <= range) {
                     RigidBodyHandle body = RigidBodyHandle.of(ship);
                     Vector3d speed = body == null || !body.isValid() ? new Vector3d() : body.getLinearVelocity(new Vector3d());
                     var box = ship.boundingBox();
@@ -80,7 +91,25 @@ public final class VesselSensorPeripheral extends SpawnTravelPeripherals.AtBlock
                 }
             }
         }
-        return VesselReadings.contacts(contacts, from, getRange());
+        return contacts;
+    }
+
+    /**
+     * Asks for this sensor's events on the calling computer (CC track, item 10, the owner's answer of 2026-11-14): {@code vr_vessel_entered}
+     * (id, name, distance) when a vessel comes within {@link #getRange()} and {@code vr_vessel_left} (id, name) when one goes out of it or is
+     * gone, from a check every {@code vesselSensorCheckTicks} ticks that takes a scan's energy, and {@code vr_vessel_sensor_unpowered} once
+     * when a check is refused for want of it. The vessels already in reach are the ones it starts from: {@link #scan()} lists them. False if
+     * the computer was listening already. Not kept over a restart.
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean listen(IComputerAccess computer) {
+        return level instanceof ServerLevel server && VesselSensorWatch.listen(server, pos, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction(mainThread = true)
+    public final boolean stopListening(IComputerAccess computer) {
+        return VesselSensorWatch.stop(level, pos, computer);
     }
 
     /** How far {@link #scan()} reaches, in blocks: the config {@code vesselSensorRange}. */

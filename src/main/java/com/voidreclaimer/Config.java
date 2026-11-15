@@ -148,6 +148,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_RANGE;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_BUFFER;
     public static final ModConfigSpec.IntValue VESSEL_SENSOR_FE_PER_SCAN;
+    public static final ModConfigSpec.IntValue VESSEL_SENSOR_CHECK_TICKS;
     public static final ModConfigSpec.BooleanValue STARTER_DUST_ENABLED;
     public static final ModConfigSpec.DoubleValue STARTER_METALLIC;
     public static final ModConfigSpec.DoubleValue STARTER_SILICATE;
@@ -721,6 +722,8 @@ public final class Config {
         VESSEL_SENSOR_FE_BUFFER = BUILDER.comment("Forge Energy a Vessel Sensor holds.").defineInRange("vesselSensorFeBuffer", 4000, 1, 100_000_000);
         VESSEL_SENSOR_FE_PER_SCAN = BUILDER.comment("Forge Energy a Vessel Sensor takes for each scan; without it the scan is refused. 200 is 10 FE/t for a scan a second. 0: scans are free.")
                 .defineInRange("vesselSensorFePerScan", 200, 0, 100_000_000);
+        VESSEL_SENSOR_CHECK_TICKS = BUILDER.comment("Ticks between a listening Vessel Sensor's checks for vessels coming into or leaving its reach. Each check takes a scan's Forge Energy; 20 is a check a second.")
+                .defineInRange("vesselSensorCheckTicks", 20, 1, 1200);
         BUILDER.pop();
 
         BUILDER.comment("Replicator and tools. Recipe costs and times are data-driven (datapack recipes).").push("replicator");

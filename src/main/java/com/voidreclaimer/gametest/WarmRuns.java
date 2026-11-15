@@ -67,6 +67,7 @@ public final class WarmRuns {
             "com.voidreclaimer.blackhole.Gravimeter",
             "com.voidreclaimer.compat.cc.CCEventBridge",
             "com.voidreclaimer.compat.cc.ListeningComputers",
+            "com.voidreclaimer.compat.cc.VesselSensorWatch",
             "com.voidreclaimer.core.BackupCores",
             "com.voidreclaimer.debug.DebugAttractor",
             "com.voidreclaimer.debug.DebugMenus",
