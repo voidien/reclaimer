@@ -73,7 +73,7 @@ public final class VesselSensorWatch {
         Map<String, Double> distances = new LinkedHashMap<>();
         Vec3 from = Ships.worldCentre(level, pos);
         if (from != null) {
-            List<Map<String, Object>> tables = VesselReadings.contacts(VesselSensorPeripheral.inReach(level, pos, from), from, Config.VESSEL_SENSOR_RANGE.get());
+            List<Map<String, Object>> tables = VesselReadings.contacts(com.voidreclaimer.station.VesselContacts.inReach(level, pos, from), from, Config.VESSEL_SENSOR_RANGE.get());
             for (Map<String, Object> table : tables) {
                 String id = (String) table.get("id");
                 names.put(id, (String) table.get("name"));

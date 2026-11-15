@@ -1,5 +1,6 @@
 package com.voidreclaimer.compat.cc;
 
+import com.voidreclaimer.station.VesselContacts.Contact;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -12,21 +13,6 @@ import net.minecraft.world.phys.Vec3;
  * can be unit tested. Positions are in the world's axes (x east, y up, z south), the contact's as offsets from the sensor.
  */
 final class VesselReadings {
-    /**
-     * One vessel as the sensor sees it: Sable's id for it, its name (empty if it has none), where it is, how fast it goes, how big it is, and
-     * the names of the vessels docked at its Docking Clamps (empty when none; a docked vessel with no name is an empty name).
-     */
-    record Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass, List<String> docked) {
-        Contact {
-            docked = List.copyOf(docked);
-        }
-
-        /** A contact with nothing docked at it. */
-        Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass) {
-            this(id, name, at, velocity, size, mass, List.of());
-        }
-    }
-
     private VesselReadings() {}
 
     /**
