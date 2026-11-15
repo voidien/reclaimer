@@ -13,8 +13,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Debug tools
 
-- (n1115c-jei-by-id) **`/vrphoto jei <item id>` (your answer, 2026-11-15):** a client command that opens JEI's recipes for that exact item, so `jei_shots.py` no longer takes the first match of a name search (3 of its 26 shots showed another item with the same words).
-- (n1114y-picker-which-shells) **More shells in the working Shell Picker (your answer, 2026-11-15):** `debug screen shell_picker` sets down enough shells of yours for a second page, not two.
 - (n1115c-debug-held-why) **`debug held` names what holds a body:** a gravity field, the Mag Boots or a ship's spin (today a spin's hold reads as a field's). Your answer (2026-11-15): build it in a session you attend.
 - (i036) Art for the globes (from the holo-displays work). The pin half was built on 2026-11-13: CC `pin(x, y, z)`.
 - ~~(i072) `/vrphoto screen` working version~~ **Closed (your answer, 2026-11-15, `n1114y-i072-monolith`):** built as `debug screen NAME [pos]` (`debug/DebugMenus`); the Monolith's working screen is the debug village route, and the Backup Core's screen has no menu.
@@ -41,7 +39,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i066) **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
 - (i084) Gravity: send the server's field list to clients in a payload, to settle the view-distance and non-ticking-chunk gaps and ship-pose lag together.
 - (i089) Sable spike: frame rates were measured with software rendering only. `scene heavy` and a photo-mode shot (its facts now start with the frame rate) on your own machine would give real numbers in a minute.
-- (i100) The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship. **Not built for now (2026-11-13):** the way in is Propulsion's own CC control (`AbstractThrusterBlockEntity.setControlMode(PERIPHERAL)` and `setDigitalInput(0..1)`, MIT, public), but Propulsion saves both `ControlMode` and `DigitalInput` with the block. A Helm that switched a thruster over would leave it firing at its last throttle after a crash or a save mid-flight, until something set it back; doing it safely needs a saved list of the thrusters the Helm took, put back on load, or a mixin into Propulsion's `read`. Your call (Running page row `n1113j-i100-not-built`). **Your answer (2026-11-14, `n1113j-i100-not-built`):** build it later, with our own saved list of the thrusters a Helm takes over, each reset as it loads; it touches only our own save data, so the reviewer and a full CI after.
+- (i100) The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship. **Not built for now (2026-11-13):** the way in is Propulsion's own CC control (`AbstractThrusterBlockEntity.setControlMode(PERIPHERAL)` and `setDigitalInput(0..1)`, MIT, public), but Propulsion saves both `ControlMode` and `DigitalInput` with the block. A Helm that switched a thruster over would leave it firing at its last throttle after a crash or a save mid-flight, until something set it back; doing it safely needs a saved list of the thrusters the Helm took, put back on load, or a mixin into Propulsion's `read`. Your call (Running page row `n1113j-i100-not-built`). **Your answer (2026-11-14, `n1113j-i100-not-built`):** build it later, with our own saved list of the thrusters a Helm takes over, each reset as it loads; it touches only our own save data, so the reviewer and a full CI after. **Planned (2026-11-15), not built:** what Propulsion offers, its units, its late answer and the saved list are in `docs/design/ships-and-stations.md`, "The Helm over Propulsion's thrusters (i100)"; three calls on the Running page (`n1115f-i100-*`).
 - (i113) **The sweep's `fast()` counts spin:** a long spinning ship's tips can pass through walls unswept today.
 - (i150) **A touch test in place of `STOP_SHARE`** (the reviewer's): after the step, check whether a hull block's box, grown by a little and a tick at its speed now, overlaps the block met. A ship braked to a stop 0.3 short isn't touching. It needs no Sable callbacks and would remove the known limit.
 
@@ -51,13 +49,9 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### UI and HUD
 
-- (n1115c-energy-commas) **Commas in the goggles' energy line (your answer, 2026-11-15):** "15,000 / 20,000 FE" on every block that shares the line, as the Artificial Mass screen already writes it.
-- (n1115c-death-screen-marks) **The HUD's marks hide while the death screen is up (your answer, 2026-11-15):** the screen is see-through, and a black hole's label sat under the AI's line.
-- (n1115c-button-label-fit) **A label too long for its button (your answer, 2026-11-15):** it shrinks down to three quarters of its size, then is cut with "...".
 
 ### Workflow and tools
 
-- (n1115c-land-bump) **`land.sh` bumps the full CI's counter itself (your answer, 2026-11-15)** when a landing is mended by hand, so the count no longer reads one low after a missed `ci_due.py --bump`.
 
 ## Waiting on the owner
 
