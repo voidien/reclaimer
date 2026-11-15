@@ -53,6 +53,20 @@ class ShippedProgramsTest {
         return all(Pattern.compile("table\\.put\\(\"(\\w+)\""), read(source));
     }
 
+    /** The keys one method of a readings class puts in its table: {@code out.put("...")} between its declaration and its closing brace. */
+    private static Set<String> keysOf(String source, String method) throws IOException {
+        String text = read(source);
+        int from = text.indexOf("static Map<String, Object> " + method + "(");
+        assertTrue(from >= 0, source + " has no readings method " + method);
+        int to = text.indexOf("\n    }\n", from);
+        return all(Pattern.compile("out\\.put\\(\"(\\w+)\""), text.substring(from, to));
+    }
+
+    /** The keys a program reads from a table it holds in {@code variable}, with its {@code --} comment lines left out. */
+    private static Set<String> readFrom(String program, String variable) {
+        return all(Pattern.compile("\\b" + variable + "\\.(\\w+)"), program.replaceAll("(?m)^\\s*--.*$", ""));
+    }
+
     private static void inTheRom(String name) throws IOException {
         assertTrue(Files.isRegularFile(ROOT.resolve(ROM + "programs/" + name + ".lua")), "CC builds its ROM from data/computercraft/lua/rom: no program " + name);
         assertTrue(read(ROM + "help/" + name + ".txt").startsWith(name + " "), "the help page, which CC's help program shows, names the program first: " + name);
@@ -63,6 +77,7 @@ class ShippedProgramsTest {
         inTheRom("survey");
         inTheRom("vessels");
         inTheRom("mine");
+        inTheRom("status");
         inTheRom("vr");
     }
 
@@ -70,7 +85,7 @@ class ShippedProgramsTest {
     @Test
     void everyCommandVrNamesIsAProgramInTheRomWithItsOwnHelp() throws IOException {
         Set<String> commands = all(Pattern.compile("\\{ name = \"(\\w+)\""), read(ROM + "programs/vr.lua"));
-        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine")), "vr's table of commands was not found, or lost one: " + commands);
+        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine", "status")), "vr's table of commands was not found, or lost one: " + commands);
         for (String command : commands) {
             inTheRom(command);
         }
@@ -128,6 +143,39 @@ class ShippedProgramsTest {
         Set<String> missing = new TreeSet<>(read);
         missing.removeAll(has);
         assertTrue(missing.isEmpty(), "mine.lua reads keys a mark does not have: " + missing + " (a mark has " + has + ")");
+    }
+
+    @Test
+    void statusFindsTheCortexByItsRealTypeAndCallsOnlyWhatItOffers() throws IOException {
+        String program = read(ROM + "programs/status.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:cortex\")"), "it finds the Cortex by type");
+        assertTrue(read(CC + "CortexPocketUpgrade.java").contains("return \"void_reclaimer:cortex\";"), "the pocket upgrade's peripheral type is void_reclaimer:cortex");
+        Set<String> called = all(Pattern.compile("\\bcortex\\.(\\w+)"), program);
+        Set<String> offered = offered(CC + "CortexPocketUpgrade.java");
+        assertTrue(called.size() >= 5, "the pattern still finds the program's calls: " + called);
+        Set<String> missing = new TreeSet<>(called);
+        missing.removeAll(offered);
+        assertTrue(missing.isEmpty(), "status.lua calls functions the Cortex lacks: " + missing + " (it offers " + offered + ")");
+    }
+
+    /** Each table status reads, by the method of the readings class that makes it. */
+    @Test
+    void statusReadsOnlyTheKeysEachOfTheCortexsTablesHas() throws IOException {
+        String program = read(ROM + "programs/status.lua");
+        String readings = CC + "CortexReadings.java";
+        checkKeys(program, "energy", 4, keysOf(readings, "energy"));
+        checkKeys(program, "dust", 3, keysOf(readings, "dust"));
+        checkKeys(program, "at", 3, keysOf(readings, "position"));
+        checkKeys(program, "cloud", 3, keysOf(CC + "SkyReadings.java", "cloud"));
+        checkKeys(program, "body", 9, keysOf(readings, "body"));
+    }
+
+    private static void checkKeys(String program, String variable, int atLeast, Set<String> has) {
+        Set<String> read = readFrom(program, variable);
+        assertTrue(read.size() >= atLeast, "the pattern still finds the keys status.lua reads of " + variable + ": " + read);
+        Set<String> missing = new TreeSet<>(read);
+        missing.removeAll(has);
+        assertTrue(missing.isEmpty(), "status.lua reads keys " + variable + " does not have: " + missing + " (it has " + has + ")");
     }
 
     @Test
