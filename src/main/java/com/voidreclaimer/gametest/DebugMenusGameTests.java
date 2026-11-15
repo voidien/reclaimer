@@ -4,13 +4,25 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.DebugMenus;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.ShellRow;
+import com.voidreclaimer.link.Signal;
+import com.voidreclaimer.link.UplinkSeatBlockEntity;
+import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationCoreBlockEntity;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -34,7 +46,8 @@ public final class DebugMenusGameTests {
      * Every name opens a menu the server counts (an id from 1 to 100, still valid) on its own block, which stands where it was told. The
      * Fabricator's queue, output, Grid and energy are the made-up ones, and taking a stack from the screen's output slot empties the real
      * output: a click reaches the block, which a client-built picture's never does. The gravity blocks are left with no energy, so
-     * their fields never move whoever tests them. A taken place places nothing, and an unknown name says so.
+     * their fields never move whoever tests them. A taken place places nothing, and an unknown name says so. The Shell Picker opens no
+     * menu, and has a test of its own.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "debug_screen")
     public static void debugScreenPlacesTheRealBlockAndOpensItsRealMenu(GameTestHelper helper) {
@@ -50,6 +63,9 @@ public final class DebugMenusGameTests {
                 }
                 int at = 0;
                 for (DebugMenus.Entry entry : DebugMenus.ENTRIES) {
+                    if (!entry.opensMenu()) {
+                        continue;
+                    }
                     BlockPos pos = SPOT.offset(-6 + at * 2, 2, 2);
                     at++;
                     int result = DebugMenus.command(source, player, entry.name(), pos);
@@ -206,5 +222,66 @@ public final class DebugMenusGameTests {
                 }
             });
         });
+    }
+
+    /** A third far spot, 64 blocks on, so it shares no chunk with the other two. */
+    private static final BlockPos PICKER_SPOT = new BlockPos(140_128, 230, 0);
+
+    /**
+     * {@code debug screen shell_picker} (i072) puts a real Uplink Seat down with two new shells of the player's beside it, both on the
+     * player's list and in reach, and opens no menu: the picker is the seat's list, sent to the client, once, with both rows ready. A pick
+     * from the list sent links the player from that seat for real. While they are linked, {@code debug screen clear} leaves the seat be
+     * (taken away without its break, it could not tell the link it went); after a wake it takes the seat away.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "debug_screen")
+    public static void debugScreenShellPickerLinksForReal(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, PICKER_SPOT, 12, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, PICKER_SPOT.getX() + 0.5, PICKER_SPOT.getY() + 1, PICKER_SPOT.getZ() + 0.5);
+            BlockPos pos = PICKER_SPOT.offset(0, 2, 2);
+            helper.runAfterDelay(5, () -> {
+                var source = player.createCommandSourceStack();
+                List<CustomPacketPayload> sent = TestPlayers.record(player, ShellListPayload.TYPE);
+                int result = DebugMenus.command(source, player, "shell_picker", pos);
+                // What the client is sent is the picker: one list, from this seat, of two shells that can both be picked.
+                List<ShellRow> rows = sent.size() == 1 && sent.get(0) instanceof ShellListPayload list && list.seat().filter(pos::equals).isPresent()
+                        ? list.rows() : List.of();
+                if (result != 1 || !(space.getBlockEntity(pos) instanceof UplinkSeatBlockEntity seat) || player.containerMenu != player.inventoryMenu
+                        || rows.size() != 2 || !rows.stream().allMatch(ShellRow::ready)) {
+                    String rowsSaid = Signal.rows(player).stream().map(ShellRow::status).toList().toString();
+                    String menu = player.containerMenu.getClass().getSimpleName();
+                    int lists = sent.size();
+                    pickerCleanUp(space, player);
+                    helper.fail("result " + result + ", lists sent " + lists + ", rows " + rowsSaid + ", menu " + menu);
+                    return;
+                }
+                UUID picked = rows.get(0).shell();
+                seat.connect(player, picked);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "a pick from the debug seat made no link"))
+                        .thenExecute(() -> {
+                            boolean occupied = seat.occupant().filter(player::equals).isPresent();
+                            int whileLinked = DebugMenus.clear(source, player);
+                            boolean kept = space.getBlockState(pos).is(ModBlocks.UPLINK_SEAT.get());
+                            boolean woken = Links.wake(player) == Links.Result.WOKEN;
+                            int afterWake = DebugMenus.clear(source, player);
+                            boolean taken = space.getBlockState(pos).isAir();
+                            pickerCleanUp(space, player);
+                            helper.assertTrue(occupied, "the seat does not know its occupant");
+                            helper.assertTrue(whileLinked == 0 && kept, "clear took away a seat someone is linked from");
+                            helper.assertTrue(woken, "no wake");
+                            helper.assertTrue(afterWake == 1 && taken, "clear left the seat after the wake");
+                            helper.succeed();
+                        });
+            });
+        });
+    }
+
+    /** The shells, the seat's mirror and the seat go, the player's list is emptied, and the player leaves. */
+    private static void pickerCleanUp(ServerLevel space, ServerPlayer player) {
+        space.getEntitiesOfClass(BodyHost.class, new AABB(PICKER_SPOT).inflate(16.0)).forEach(BodyHost::discard);
+        BlockPos.betweenClosed(PICKER_SPOT.offset(-8, -8, -8), PICKER_SPOT.offset(8, 8, 8)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+        player.setData(ModAttachments.LINK, LinkState.NONE);
+        TestPlayers.remove(player);
     }
 }
