@@ -3352,6 +3352,76 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * PROGRESS 3720, "no GameTest for a station that is turned or moves": the {@code approachDock} rig with its station turned 30 degrees
+     * about the up before the watch begins, so the clamp no longer looks along a world axis and the cell in front of it is not where the
+     * vessel was set to come in. The command still flies the vessel in square to the turned clamp and the clamp takes it, told once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockDocksAtATurnedStation(GameTestHelper helper) {
+        dockAtAStationThatWas(helper, new BlockPos(394_000, 200, 3_000), "turned 30 degrees", 30, ship -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.teleport(new org.joml.Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond(ship.logicalPose().orientation()).rotateY(Math.toRadians(30)));
+        });
+    }
+
+    /**
+     * The same with the station drifting north, away from the vessel, at 2 blocks a second from before the watch, the in-game check
+     * owed by "CC: {@code approachDock()}": the vessel keeps up with the clamp as it flies in, and the clamp takes it. Fast enough that
+     * a hold blind to the clamp's own velocity would trail the cell by about 2 blocks ({@code ship.helmHoldClosing} is 1 a block) and
+     * never reach it; north, since the rig's forced chunks run along z.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockDocksAtADriftingStation(GameTestHelper helper) {
+        dockAtAStationThatWas(helper, new BlockPos(395_000, 200, 3_000), "drifting north at 2 blocks a second", 0,
+                ship -> com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(0, 0, -2)));
+    }
+
+    /**
+     * The rig, its clamp powered, with {@code station} done to the station's ship before the watch: the clamp's face looks
+     * {@code turned} degrees off south in the world as the watch begins, and the clamp takes the vessel, told once.
+     */
+    private static void dockAtAStationThatWas(GameTestHelper helper, BlockPos pos, String how, double turned,
+                                              java.util.function.Consumer<dev.ryanhcode.sable.sublevel.ServerSubLevel> station) {
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        String[] clampSeen = new String[2];
+        double[] faceOff = {Double.NaN};
+        approachDock(helper, pos, true, 600, station, said, kept, (rig, clamp) -> {
+            if (clamp == null) {
+                return;
+            }
+            Vec3 at = com.voidreclaimer.ship.Ships.worldCentre(rig.space(), clamp.getBlockPos());
+            if (at == null) {
+                return;
+            }
+            String seen = String.format("%.2f %.2f %.2f", at.x, at.y, at.z);
+            if (clampSeen[0] == null) {
+                clampSeen[0] = seen;
+                Vec3 front = com.voidreclaimer.ship.Ships.worldCentre(rig.space(), clamp.front());
+                if (front != null) {
+                    faceOff[0] = Math.abs(Math.toDegrees(Math.atan2(front.x - at.x, front.z - at.z)));
+                }
+            }
+            clampSeen[1] = seen;
+        }, (docked, ended) -> {
+            String where = "the clamp stood at " + clampSeen[0] + " as the watch began, its face " + String.format("%.1f", faceOff[0])
+                    + " degrees off south, and at " + clampSeen[1] + " at the last";
+            VoidReclaimer.LOGGER.info("Dock at a station {}: docked {}, ended {}, {}; {}", how, docked, ended, where, said[1]);
+            if (!(Math.abs(faceOff[0] - turned) <= 2.0)) {
+                helper.fail("the station was to be " + how + ", but " + where);
+            } else if (!kept[1] || !"{command=approachDock}".equals(said[0])) {
+                helper.fail("beside the clamp of a station " + how + ", approachDock was kept " + kept[1] + ", and the Helm said " + said[0]);
+            } else if (!docked) {
+                helper.fail("the clamp of a station " + how + " did not take the ship (" + where + "); " + said[1]);
+            } else if (!ended.equals(List.of("approachDock docked"))) {
+                helper.fail("the ship docked at a station " + how + ", the game bus was told " + ended);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * n1112n, the docked vessel's own computer hears of the dock: docking moves the Helm and its computer into the station, where
      * CC starts the computer again with nothing listening. The end {@code approachDock docked} says where the Helm went
      * ({@code getMovedTo}), a Helm stands there, and the first computer to call {@code listen()} on it within ten seconds is
@@ -3846,6 +3916,18 @@ public final class AeronauticsGameTests {
     private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, int watch, String[] said, boolean[] kept,
                                      @javax.annotation.Nullable java.util.function.BiConsumer<DockRig, com.voidreclaimer.station.DockingClampBlockEntity> each,
                                      java.util.function.BiConsumer<Boolean, List<String>> check) {
+        approachDock(helper, pos, powered, watch, null, said, kept, each, check);
+    }
+
+    /**
+     * The same with {@code stationShip} run once on the station's ship, five ticks after it is assembled and before the rig watches: a
+     * test turns the station or sets it going. With no station ship by then (or two), the test fails there.
+     */
+    private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, int watch,
+                                     @javax.annotation.Nullable java.util.function.Consumer<dev.ryanhcode.sable.sublevel.ServerSubLevel> stationShip,
+                                     String[] said, boolean[] kept,
+                                     @javax.annotation.Nullable java.util.function.BiConsumer<DockRig, com.voidreclaimer.station.DockingClampBlockEntity> each,
+                                     java.util.function.BiConsumer<Boolean, List<String>> check) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         String station = "vr_test_" + pos.getX() + "_dock";
@@ -3880,6 +3962,12 @@ public final class AeronauticsGameTests {
             var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
             body.teleport(new org.joml.Vector3d(ship.logicalPose().position()).add(2, 0, 0), new org.joml.Quaterniond(ship.logicalPose().orientation()).rotateY(Math.toRadians(20)).rotateZ(Math.toRadians(15)));
             helper.runAfterDelay(5, () -> {
+                if (stationShip != null) {
+                    var stationShips = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                            .filter(sub -> !sub.isRemoved() && station.equals(sub.getName())).toList();
+                    helper.assertTrue(stationShips.size() == 1, stationShips.size() + " station ships named " + station + ", not one");
+                    stationShip.accept(stationShips.get(0));
+                }
                 kept[1] = peripheral.approachDock(helm, computer) && peripheral.hasControl(helm, computer);
                 said[0] = String.valueOf(peripheral.getAutopilot(helm));
                 // Every tick: the script speaks every 60 for the dead man's switch, until the clamp has the ship and the Helm is no more.
