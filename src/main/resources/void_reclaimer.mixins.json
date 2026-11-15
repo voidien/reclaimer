@@ -45,6 +45,7 @@
   "client": [
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
+    "GuiOverlayAccessor",
     "HeldPickMixin",
     "HeldPushOutMixin",
     "HeldTurnMixin",

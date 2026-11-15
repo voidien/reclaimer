@@ -1,0 +1,108 @@
+package com.voidreclaimer.client.hud;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.input.ClientPilotController;
+import com.voidreclaimer.mixin.GuiOverlayAccessor;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FastColor;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+
+/**
+ * Keeps vanilla's action bar line (the overlay message) off the HUD beside the hotbar (docs/design/ui.md, "HUD slots"). Vanilla centres
+ * it 68 px over the bottom, and NeoForge lifts it over the stacks over the hotbar, but a long line still ran across the pilot's attitude
+ * rows on the left and the stack right of the hotbar. When the line is wider than the room between what stands beside it, this draws it
+ * instead, wrapped into that room, its last row where vanilla puts the line and the others over it, up to
+ * {@link HudSlots#ACTION_BAR_ROWS} rows and no higher than the docking block's bottom; past that it is cut on one row. A line that fits is
+ * left to vanilla.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class ActionBarClearance {
+    private ActionBarClearance() {}
+
+    /** Low priority, so a mod that hides or draws the action bar itself goes first. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    static void onLayer(RenderGuiLayerEvent.Pre event) {
+        if (!event.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE)) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        Gui gui = mc.gui;
+        GuiOverlayAccessor bar = (GuiOverlayAccessor) gui;
+        Component message = bar.void_reclaimer$overlayMessage();
+        if (message == null || bar.void_reclaimer$overlayTime() <= 0) {
+            return;
+        }
+        GuiGraphics graphics = event.getGuiGraphics();
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        int centreY = HudSlots.actionBarCentreY(height, gui.leftHeight, gui.rightHeight);
+        int bottom = HudSlots.actionBarBottom(centreY);
+        int clearLeft = Integer.MIN_VALUE / 2;
+        LocalPlayer player = mc.player;
+        boolean piloting = player != null && ClientPilotController.isPiloting(player);
+        boolean onShip = piloting && ClientPilotController.readout().onShip();
+        // The attitude indicator, or the held down mark in its place; its rows end at the box's right edge unless the screen is too narrow.
+        if ((piloting || player != null && HeldDownLayer.shows(player)) && HudSlots.attitudeTop(height, onShip) < bottom) {
+            clearLeft = PilotHudLayer.attitudeRight(mc.font, width, onShip);
+        }
+        // The stack right of the hotbar, drawn earlier this frame or the last.
+        int clearRight = RightOfHotbarLayer.top() < bottom ? HudSlots.rightOfHotbarX(width) : Integer.MAX_VALUE / 2;
+        int room = HudSlots.actionBarRoom(width, clearLeft, clearRight);
+        Font font = mc.font;
+        if (font.width(message) <= room || room <= 0) {
+            return;
+        }
+        event.setCanceled(true);
+        // The wrapped rows rise no higher than the docking block's bottom while it shows under the crosshair.
+        int ceiling = DockingLayer.shows(mc) ? DockingLayer.bottom(height) : Integer.MIN_VALUE / 2;
+        int most = HudSlots.actionBarRows(centreY, ceiling);
+        draw(graphics, font, message, room, most, width / 2, centreY - HudSlots.ACTION_BAR_TEXT_UP, bar,
+                event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+
+    /**
+     * As vanilla draws the line (its fade, its colour or a record's rainbow, its backdrop), in up to {@code most} rows of at most
+     * {@code room}, the last at {@code lastY}.
+     */
+    private static void draw(GuiGraphics graphics, Font font, Component message, int room, int most, int centreX, int lastY, GuiOverlayAccessor bar,
+            float partialTick) {
+        float time = bar.void_reclaimer$overlayTime() - partialTick;
+        int alpha = Math.min(255, (int) (time * 255.0F / 20.0F));
+        if (alpha <= 8) {
+            return;
+        }
+        int colour = bar.void_reclaimer$overlayAnimated() ? Mth.hsvToArgb(time / 50.0F, 0.7F, 0.6F, alpha) : FastColor.ARGB32.color(alpha, -1);
+        List<FormattedCharSequence> rows = font.split(message, room);
+        if (!HudPiece.wraps(rows.size(), most)) {
+            rows = List.of(HudPiece.cut(font, message, room));
+        }
+        int backdrop = Minecraft.getInstance().options.getBackgroundColor(0.0F);
+        for (int i = 0; i < rows.size(); i++) {
+            FormattedCharSequence row = rows.get(i);
+            int rowWidth = font.width(row);
+            int x = centreX - rowWidth / 2;
+            int y = lastY - (rows.size() - 1 - i) * HudSlots.ACTION_BAR_PITCH;
+            if (backdrop != 0) {
+                int pad = HudSlots.ACTION_BAR_PAD;
+                // Each row's backdrop meets the next one's, so a wrapped line reads as one block.
+                int top = i == 0 ? y - pad : y - (HudSlots.ACTION_BAR_PITCH - font.lineHeight) / 2;
+                int end = i == rows.size() - 1 ? y + font.lineHeight + pad : y + font.lineHeight + (HudSlots.ACTION_BAR_PITCH - font.lineHeight + 1) / 2;
+                graphics.fill(x - pad, top, x + rowWidth + pad, end, FastColor.ARGB32.multiply(backdrop, colour));
+            }
+            graphics.drawString(font, row, x, y, colour, true);
+        }
+    }
+}

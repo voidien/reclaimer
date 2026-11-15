@@ -45,6 +45,44 @@ public final class HudSlots {
 
     private HudSlots() {}
 
+    /** Vanilla's action bar line (the overlay message): its text's top is this far over the Y it is centred on. */
+    public static final int ACTION_BAR_TEXT_UP = 4;
+    /** How far the action bar's backdrop reaches past its text on each side. */
+    public static final int ACTION_BAR_PAD = 2;
+    /** From one row of a wrapped action bar line to the next. */
+    public static final int ACTION_BAR_PITCH = 11;
+    /** The most rows a long action bar line wraps onto between what stands beside it; past that it is cut on one row. */
+    public static final int ACTION_BAR_ROWS = 3;
+
+    /** The Y vanilla centres the action bar line on: 68 over the bottom, or 9 over the stacks over the hotbar (NeoForge's shift). */
+    public static int actionBarCentreY(int guiHeight, int leftHeight, int rightHeight) {
+        return guiHeight - Math.max(Math.max(leftHeight, rightHeight) + 68 - 59, 68);
+    }
+
+    /** The bottom of the action bar's backdrop (its text 9 tall), centred on {@code centreY}: anything whose top is over it stands beside the line. */
+    public static int actionBarBottom(int centreY) {
+        return centreY - ACTION_BAR_TEXT_UP + 9 + ACTION_BAR_PAD;
+    }
+
+    /**
+     * How many rows a long action bar line centred on {@code centreY} may wrap onto, its top row's backdrop no higher than {@code ceiling}
+     * (the docking block's bottom while it shows): at least 1, at most {@link #ACTION_BAR_ROWS}.
+     */
+    public static int actionBarRows(int centreY, int ceiling) {
+        int lastTop = centreY - ACTION_BAR_TEXT_UP - ACTION_BAR_PAD;
+        return Math.max(1, Math.min(ACTION_BAR_ROWS, Math.floorDiv(lastTop - ceiling, ACTION_BAR_PITCH) + 1));
+    }
+
+    /**
+     * The widest action bar text, centred on the screen as vanilla centres it, whose backdrop keeps a pixel clear of what stands beside it:
+     * {@code clearLeft} is the first free X right of what is on the left, {@code clearRight} the first X taken on the right.
+     */
+    public static int actionBarRoom(int guiWidth, int clearLeft, int clearRight) {
+        int centre = guiWidth / 2;
+        int half = Math.min(centre - clearLeft, clearRight - centre) - ACTION_BAR_PAD - 1;
+        return Math.max(0, 2 * half);
+    }
+
     /** The left edge of the stack right of the hotbar. */
     public static int rightOfHotbarX(int guiWidth) {
         return guiWidth / 2 + HOTBAR_HALF + BESIDE_HOTBAR;
