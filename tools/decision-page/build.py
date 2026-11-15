@@ -17,6 +17,7 @@ import sys
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "template.html"
 SECTIONS = re.compile(r"const SECTIONS=(\[.*?\]);\nconst answers", re.S)
+RECOMMENDED = " (recommended)"
 ANSWERED = re.compile(r'<section><h2 id="s-answered">.*?<ul class="done">\n?(.*?)</ul></section>', re.S)
 
 
@@ -44,6 +45,8 @@ def problems(page):
                 out.append(f"{row}: under two options (the owner asked for examples to pick from, not a yes or no)")
             if len(set(opts)) != len(opts):
                 out.append(f"{row}: two options with the same words (an answer is saved by its words)")
+            if not any(o.endswith(RECOMMENDED) for o in opts):
+                out.append(f"{row}: no option ends \"{RECOMMENDED}\" (every row has one, the owner 2026-11-14; its section's button ticks it)")
     return out
 
 
