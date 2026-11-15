@@ -1,5 +1,7 @@
 package com.voidreclaimer.hull;
 
+import net.minecraft.core.BlockPos;
+
 /**
  * How a wired hull plate passes Forge Energy on (i007, the owner's answer of 2026-11-13): to a touching plate by evening out, to anything
  * else that takes power by handing it over. Plates work in steps of a few ticks, so a hull of hundreds costs little. Pure, so it can be unit
@@ -32,6 +34,15 @@ public final class WirePower {
         long even = ((long) mine * theirCapacity - (long) theirs * myCapacity) / ((long) myCapacity + theirCapacity);
         long most = Math.min(Math.min(rate, mine), (long) theirCapacity - theirs);
         return (int) Math.max(0, Math.min(even, most));
+    }
+
+    /**
+     * Whether a plate at {@code pos} steps on game tick {@code gameTime}: each once every {@link #STEP} ticks, and touching plates on
+     * different ticks, so a hull's worth never works on the same tick. By {@code x + y + z}, not {@link BlockPos#asLong()}: its x and z
+     * bits sit at multiples of 4, so by it every plate of one height stepped together.
+     */
+    public static boolean stepsNow(long gameTime, BlockPos pos) {
+        return Math.floorMod(gameTime + pos.getX() + pos.getY() + pos.getZ(), STEP) == 0;
     }
 
     /** What a plate holding {@code stored} offers a neighbour that takes power: all it has, at most {@code rate} a step. */

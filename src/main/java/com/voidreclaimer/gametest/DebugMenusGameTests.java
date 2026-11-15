@@ -13,9 +13,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -130,5 +132,79 @@ public final class DebugMenusGameTests {
             wrong.append("the menu is not the Fabricator's; ");
         }
         return wrong.toString();
+    }
+
+    /** A second far spot, 64 blocks from the first, so the two tests of the batch share no chunk. */
+    private static final BlockPos CLEAR_SPOT = new BlockPos(140_064, 230, 0);
+
+    /**
+     * {@code debug screen clear} (n1113t-debug-screen) takes away the newest block {@code debug screen} placed for the player that still
+     * stands, newest first, and nothing else. The block entity goes first, so a Fabricator's made-up output is not spilled as items; a
+     * place built over meanwhile keeps what was built, and the next block back goes instead; another player's blocks are not touched;
+     * only the last 16 are remembered; and with none left it says so and does nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "debug_screen")
+    public static void debugScreenClearTakesAwayTheNewestBlockThatStillStands(GameTestHelper helper) {
+        NaniteGameTests.inEntityTickingArea(helper, CLEAR_SPOT, 12, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, CLEAR_SPOT.getX() + 0.5, CLEAR_SPOT.getY() + 1, CLEAR_SPOT.getZ() + 0.5);
+            ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, CLEAR_SPOT.getX() + 0.5, CLEAR_SPOT.getY() + 1, CLEAR_SPOT.getZ() + 3.5);
+            helper.runAfterDelay(5, () -> {
+                StringBuilder problems = new StringBuilder();
+                var source = player.createCommandSourceStack();
+                var otherSource = other.createCommandSourceStack();
+                if (DebugMenus.clear(source, player) != 0) {
+                    problems.append("a clear with nothing placed did something; ");
+                }
+                BlockPos core = CLEAR_SPOT.offset(-4, 2, 2);
+                BlockPos sphere = CLEAR_SPOT.offset(0, 2, 2);
+                BlockPos fabricator = CLEAR_SPOT.offset(4, 2, 2);
+                DebugMenus.command(source, player, "station_core", core);
+                DebugMenus.command(source, player, "gravity_sphere", sphere);
+                DebugMenus.command(source, player, "fabricator", fabricator);
+                player.closeContainer();
+                if (DebugMenus.clear(otherSource, other) != 0 || space.getBlockState(fabricator).isAir()) {
+                    problems.append("another player's clear took this player's block; ");
+                }
+                // The newest, the Fabricator: gone, and its made-up output is not spilled.
+                int newest = DebugMenus.clear(source, player);
+                if (newest != 1 || !space.getBlockState(fabricator).isAir() || space.getBlockState(sphere).isAir() || space.getBlockState(core).isAir()) {
+                    problems.append("the newest block was not the one taken away (result ").append(newest).append("); ");
+                }
+                if (!space.getEntitiesOfClass(ItemEntity.class, new AABB(fabricator).inflate(4)).isEmpty()) {
+                    problems.append("a cleared Fabricator spilled its output; ");
+                }
+                // The sphere is built over: it stays what it now is, and the Station Core, the next back, goes.
+                space.setBlock(sphere, Blocks.STONE.defaultBlockState(), 3);
+                int passed = DebugMenus.clear(source, player);
+                if (passed != 1 || !space.getBlockState(core).isAir() || !space.getBlockState(sphere).is(Blocks.STONE)) {
+                    problems.append("a place built over was taken away, or the block behind it was not (result ").append(passed).append("); ");
+                }
+                if (DebugMenus.clear(source, player) != 0 || !space.getBlockState(sphere).is(Blocks.STONE)) {
+                    problems.append("a clear with none left did something; ");
+                }
+                // Only the last 16 are remembered: of 17 placed, the first stays.
+                BlockPos row = CLEAR_SPOT.offset(-8, 5, -6);
+                for (int i = 0; i < 17; i++) {
+                    DebugMenus.command(source, player, "artificial_mass", row.offset(i, 0, 0));
+                }
+                player.closeContainer();
+                int cleared = 0;
+                while (DebugMenus.clear(source, player) == 1) {
+                    cleared++;
+                }
+                if (cleared != 16 || space.getBlockState(row).isAir() || !space.getBlockState(row.offset(1, 0, 0)).isAir()) {
+                    problems.append("17 placed and ").append(cleared).append(" cleared (16 are remembered, so the first stays); ");
+                }
+                BlockPos.betweenClosed(CLEAR_SPOT.offset(-12, -12, -12), CLEAR_SPOT.offset(12, 12, 12)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+                TestPlayers.remove(other);
+                if (problems.length() > 0) {
+                    helper.fail(problems.toString());
+                } else {
+                    helper.succeed();
+                }
+            });
+        });
     }
 }

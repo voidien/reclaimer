@@ -38,7 +38,7 @@ public final class HelmPeripheral implements GenericPeripheral {
     /**
      * Asks for the events of this Helm's ship on the calling computer: {@code vr_ship_hit}, {@code vr_ship_crash}, {@code vr_ship_rested}
      * and {@code vr_ship_resumed}, for the Helm's own {@code vr_pilot_seated}, {@code vr_pilot_left} and {@code vr_autopilot_done}, and for
-     * {@code vr_black_hole_found}, which every listening Helm of the level hears ({@link CCEventBridge}).
+     * {@code vr_black_hole_found}, which the listening Helms of the finder's own vessel hear ({@link CCEventBridge}).
      * False if it was listening already. Not kept over a restart of the computer or the server. A Helm that is not built into a ship
      * hears nothing of a ship.
      */
