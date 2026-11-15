@@ -2496,6 +2496,55 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * The known issue of CC item 2, PR C ("Not tested: that a pilot taking the seat ends the hold after a loss"): a Helm holding its
+     * ship after its script's computer went lets go for good once a pilot sits. The hold is off while the pilot sits and stays off,
+     * saved too, when they leave: the shoved ship drifts on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aPilotsHandEndsTheHoldAfterALoss(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(375_000, 200, 3_000);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        String[] said = new String[1];
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            var registries = player.level().registryAccess();
+            player.stopRiding();
+            peripheral.setDampener(helm, computer, false);
+            peripheral.setRcsLock(helm, computer, false);
+            helper.runAfterDelay(10, () -> computer.attached = false);
+            helper.runAfterDelay(45, () -> {
+                boolean lost = helm.script() == null && helm.holdsAfterScriptLoss();
+                boolean sat = helm.seat(player);
+                helper.runAfterDelay(3, () -> {
+                    boolean seated = !helm.holdsAfterScriptLoss();
+                    player.stopRiding();
+                    helper.runAfterDelay(3, () -> {
+                        boolean left = !helm.holdsAfterScriptLoss() && helm.pilot() == null;
+                        boolean saved = helm.saveWithoutMetadata(registries).getBoolean("script_loss_hold");
+                        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -2), new org.joml.Vector3d());
+                        helper.runAfterDelay(40, () -> {
+                            double speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d()).length();
+                            said[0] = "lost and holding " + lost + ", sat " + sat + ", let go while seated " + seated + ", still let go once they left "
+                                    + left + ", saved holding " + saved + ", speed 40 ticks after a shove of 2 b/s " + String.format("%.3f", speed);
+                            if (lost && sat && seated && left && !saved && speed > 1.5) {
+                                said[0] = "ok";
+                            }
+                        });
+                    });
+                });
+            });
+        }, log -> {
+            if ("ok".equals(said[0])) {
+                helper.succeed();
+            } else {
+                helper.fail("a pilot sat at a Helm holding after a loss, then left: " + said[0] + "; " + log);
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR C: set to coast, a Helm that lost its script is an empty Helm: the shoved ship keeps going and keeps turning (the
      * script had its RCS lock off, too), and nothing holds.
      */

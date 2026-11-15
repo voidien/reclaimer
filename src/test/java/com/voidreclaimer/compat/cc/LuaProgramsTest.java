@@ -338,6 +338,7 @@ class LuaProgramsTest {
             "  survey [word]  ore near a scanner or prospector",
             "  vessels        vessels near a Vessel Sensor",
             "  dock           fly in to a free Docking Clamp",
+            "  mine [word]    a turtle digs the nearest ore",
             "\"help <command>\" tells more.");
 
     @Test
@@ -356,6 +357,7 @@ class LuaProgramsTest {
         assertEquals(List.of("RAN\t/rom/programs/survey.lua\ta b\tc"), run(SHELL, "vr", "survey", "a b", "c").out(), "a word with a space stays one word");
         assertEquals(List.of("RAN\t/rom/programs/vessels.lua"), run(SHELL, "vr", "vessels").out());
         assertEquals(List.of("RAN\t/rom/programs/dock.lua"), run(SHELL, "vr", "dock").out());
+        assertEquals(List.of("RAN\t/rom/programs/mine.lua\tiron\t20\tnorth"), run(SHELL, "vr", "mine", "iron", "20", "north").out());
     }
 
     @Test

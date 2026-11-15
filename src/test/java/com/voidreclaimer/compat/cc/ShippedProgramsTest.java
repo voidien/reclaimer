@@ -62,6 +62,7 @@ class ShippedProgramsTest {
     void theProgramsAndTheirHelpAreInTheRomPath() throws IOException {
         inTheRom("survey");
         inTheRom("vessels");
+        inTheRom("mine");
         inTheRom("vr");
     }
 
@@ -69,7 +70,7 @@ class ShippedProgramsTest {
     @Test
     void everyCommandVrNamesIsAProgramInTheRomWithItsOwnHelp() throws IOException {
         Set<String> commands = all(Pattern.compile("\\{ name = \"(\\w+)\""), read(ROM + "programs/vr.lua"));
-        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock")), "vr's table of commands was not found, or lost one: " + commands);
+        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine")), "vr's table of commands was not found, or lost one: " + commands);
         for (String command : commands) {
             inTheRom(command);
         }
@@ -104,6 +105,29 @@ class ShippedProgramsTest {
         Set<String> missing = new TreeSet<>(read);
         missing.removeAll(has);
         assertTrue(missing.isEmpty(), "survey.lua reads keys a mark does not have: " + missing + " (a mark has " + has + ")");
+    }
+
+    @Test
+    void mineFindsTheTurtlesProspectorByItsRealTypeAndCallsOnlyWhatItOffers() throws IOException {
+        String program = read(ROM + "programs/mine.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:ore_prospector\")"), "it finds the turtle's Ore Prospector by type");
+        assertTrue(read(CC + "ProspectorTurtleUpgrade.java").contains("return \"void_reclaimer:ore_prospector\";"), "the turtle upgrade's peripheral type is void_reclaimer:ore_prospector");
+        Set<String> called = all(Pattern.compile("\\bprospector\\.(\\w+)"), program);
+        Set<String> offered = offered(CC + "ProspectorTurtleUpgrade.java");
+        assertTrue(called.size() >= 2, "the pattern still finds the program's calls: " + called);
+        Set<String> missing = new TreeSet<>(called);
+        missing.removeAll(offered);
+        assertTrue(missing.isEmpty(), "mine.lua calls functions the turtle's prospector lacks: " + missing + " (it offers " + offered + ")");
+    }
+
+    @Test
+    void mineReadsOnlyTheKeysAMarkHas() throws IOException {
+        Set<String> read = all(Pattern.compile("\\bmark\\.(\\w+)"), read(ROM + "programs/mine.lua"));
+        Set<String> has = keys(CC + "ProspectorReadings.java");
+        assertTrue(read.size() >= 4, "the pattern still finds the program's keys: " + read);
+        Set<String> missing = new TreeSet<>(read);
+        missing.removeAll(has);
+        assertTrue(missing.isEmpty(), "mine.lua reads keys a mark does not have: " + missing + " (a mark has " + has + ")");
     }
 
     @Test
