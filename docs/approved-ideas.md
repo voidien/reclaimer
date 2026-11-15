@@ -7,7 +7,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Art and Ponder
 
-- (n1112y-ponder-drone-hover) **A Ponder scene for the helper drones themselves (your answer, 2026-11-14):** nothing in Ponder teaches what a drone does yet; a drone that flies in, docks and charges fits there. The Charging Pad's scene keeps its hovering drone.
 
 ### Balance, design and lore
 
