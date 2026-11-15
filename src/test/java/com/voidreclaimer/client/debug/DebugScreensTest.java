@@ -86,6 +86,30 @@ class DebugScreensTest {
         }
     }
 
+    /**
+     * Every method of {@code DebugScreens} that makes a screen is used by an entry of {@code ENTRIES}: the opener scan above reads the
+     * whole file, so an entry taken out of the list while its method stays would leave a screen with no opener and the scan content.
+     */
+    @Test
+    void everyMethodThatMakesAScreenIsUsedByAnEntry() throws IOException {
+        String opener = Files.readString(root().resolve("src/main/java/com/voidreclaimer/client/debug/DebugScreens.java"));
+        Matcher list = Pattern.compile("ENTRIES = List\\.of\\((.*?)\\);\\s*\\n", Pattern.DOTALL).matcher(opener);
+        assertTrue(list.find(), "the scan could not find ENTRIES = List.of(...)");
+        String entries = list.group(1);
+        Matcher method = Pattern.compile("static [A-Za-z.]*Screen\\s+(\\w+)\\(").matcher(opener);
+        Set<String> makers = new TreeSet<>();
+        Set<String> unused = new TreeSet<>();
+        while (method.find()) {
+            String name = method.group(1);
+            makers.add(name);
+            if (!Pattern.compile("::" + name + "\\b|\\b" + name + "\\s*\\(").matcher(entries).find()) {
+                unused.add(name);
+            }
+        }
+        assertTrue(makers.size() >= 10, "the scan found only " + makers + ", so it has stopped working");
+        assertEquals(Set.of(), unused, "methods that make a screen no entry in DebugScreens.ENTRIES uses");
+    }
+
     @Test
     void everyNameIsOneWordSaidOnceWithAWordAboutIt() {
         Set<String> seen = new HashSet<>();
