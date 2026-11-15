@@ -4,6 +4,7 @@ import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.GravityFields;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.space.ZeroGravity;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -12,9 +13,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Gravity Generator fields, for photo mode's overlay: each running field's sphere as three rings, its pull (a plane's straight onto its
- * surface, a point's inward from six sides) and a label, and the pull on the body itself with whether it can stand under it. Read on the
- * server, from the same fields the bodies feel.
+ * Gravity Generator fields, for photo mode's overlay: each running field's sphere as three rings (a box field's box as its twelve
+ * edges), its pull (a plane's straight onto its surface, a point's inward from six sides) and a label, and the pull on the body itself
+ * with whether it can stand under it. Read on the server, from the same fields the bodies feel.
  */
 public final class GravityOverlay {
     public static final int FIELD = 0xFFB070FF;
@@ -34,7 +35,11 @@ public final class GravityOverlay {
                 continue;
             }
             shown++;
-            rings(field, shapes);
+            if (field.box() != null) {
+                shapes.box(boxCorners(field.centre(), field.up(), field.box()), FIELD);
+            } else {
+                rings(field, shapes);
+            }
             if (field.mode() == GravityMode.PLANE) {
                 shapes.arrow(field.centre().add(field.up().scale(ARROW)), field.up().scale(-ARROW * field.strength()), PULL);
             } else {
@@ -61,6 +66,23 @@ public final class GravityOverlay {
                 facts.add("Gravity here: none");
             }
         }
+    }
+
+    /**
+     * A box field's eight corners, in {@link DebugShapes#box}'s order: its width along {@code across} (bit 0), out of the face it
+     * stands on (bit 1) and its depth along {@code along} (bit 2). They are the room {@link GravityField#inBox} holds: from {@link
+     * GravityField#BEHIND} under the face to its height over it, in the box's own turned axes.
+     */
+    static List<Vec3> boxCorners(Vec3 centre, Vec3 up, GravityField.Box box) {
+        Vec3 surface = centre.subtract(up.scale(0.5));
+        List<Vec3> corners = new ArrayList<>(8);
+        for (int i = 0; i < 8; i++) {
+            double across = (i & 1) == 0 ? -box.width() / 2.0 : box.width() / 2.0;
+            double out = (i & 2) == 0 ? -GravityField.BEHIND : box.height();
+            double along = (i & 4) == 0 ? -box.depth() / 2.0 : box.depth() / 2.0;
+            corners.add(surface.add(box.across().scale(across)).add(up.scale(out)).add(box.along().scale(along)));
+        }
+        return corners;
     }
 
     /** Three great circles of the field's sphere, square to the world. */
