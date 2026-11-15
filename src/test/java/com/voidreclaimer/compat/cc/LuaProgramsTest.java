@@ -27,6 +27,7 @@ class LuaProgramsTest {
     private static final String FOUND = "src/main/resources/data/void_reclaimer/found_scripts/void_reclaimer/";
     private static final String SHELTER_FILE = FOUND + "ship/4/shelter.lua";
     private static final String LAST_BURN_FILE = FOUND + "ship/6/last-burn.lua";
+    private static final String THE_COUNT_FILE = FOUND + "ship/1/the-count.lua";
     private static final String ADVISORY_FILE = FOUND + "mind/1/advisory.lua";
     private static final String SQUARE_FILE = FOUND + "ship/5/square.lua";
     private static final String ROLL_CALL_FILE = FOUND + "mind/2/roll-call.lua";
@@ -1371,6 +1372,215 @@ class LuaProgramsTest {
         assertEquals(1200, out.stream().filter("helm: setInput 0 0 0 0 0 0"::equals).count(), "ten minutes, half a second at a time");
         assertTrue(out.contains("The burn stopped: the far side of the lap did not come in 10 minutes 0 seconds. The closest pass is 120 blocks."
                 + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
+    }
+
+    /**
+     * A turtle facing a Cloud Siphon with a chest under it. {@code __siphon} holds the output slots (slot to {@code name, count}), the density and the shaft
+     * speed; {@code __chest} is name to count (nil is no chest); {@code __facing} false is a turtle that cannot take from it. Each {@code sleep} runs the next
+     * of {@code __steps}, which change the siphon as time would; when they run out it adds what the chest and the ledger hold to the output and ends.
+     */
+    private static final String THE_COUNT = """
+            __siphon = { items = {}, density = 0.62, speed = 64 }
+            __bag, __chest, __selected, __ledger, __facing = {}, {}, 1, {}, true
+            turtle = {
+              select = function(slot) __selected = slot; return true end,
+              getItemCount = function(slot) return __bag[slot] and __bag[slot].count or 0 end,
+              getItemDetail = function(slot)
+                local stack = __bag[slot]
+                if not stack then return nil end
+                return { name = stack.name, count = stack.count }
+              end,
+              suck = function()
+                if not __facing then return false, "No items to take" end
+                for slot = 1, 9 do
+                  local stack = __siphon.items[slot]
+                  if stack then
+                    for into = 1, 16 do
+                      local held = __bag[into]
+                      if not held then
+                        __bag[into] = { name = stack.name, count = stack.count }
+                        __siphon.items[slot] = nil
+                        return true
+                      elseif held.name == stack.name then
+                        held.count = held.count + stack.count
+                        __siphon.items[slot] = nil
+                        return true
+                      end
+                    end
+                    return false, "No space for items"
+                  end
+                end
+                return false, "No items to take"
+              end,
+              dropDown = function()
+                local stack = __bag[__selected]
+                if not stack then return false, "No items to drop" end
+                if not __chest then return false, "No space for items" end
+                __chest[stack.name] = (__chest[stack.name] or 0) + stack.count
+                __bag[__selected] = nil
+                return true
+              end,
+            }
+            __devices["void_reclaimer:cloud_siphon"] = {
+              getItems = function()
+                local copy = {}
+                for slot, stack in pairs(__siphon.items) do copy[slot] = { name = stack.name, count = stack.count } end
+                return copy
+              end,
+              getDensity = function() return __siphon.density end,
+              getSpeed = function() return __siphon.speed end,
+            }
+            fs = { open = function(path, mode)
+              if path ~= "/count.log" or mode ~= "a" then error("the ledger is /count.log, appended to: " .. path .. " " .. mode) end
+              return { writeLine = function(line) __ledger[#__ledger + 1] = line end, close = function() end }
+            end }
+            os = os or {}
+            os.day = function() return 7 end
+            __steps = {}
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              local step = table.remove(__steps, 1)
+              if not step then
+                for _, line in ipairs(__ledger) do __out[#__out + 1] = "ledger: " .. line end
+                local names = {}
+                for name in pairs(__chest or {}) do names[#names + 1] = name end
+                table.sort(names)
+                local parts = {}
+                for _, name in ipairs(names) do parts[#parts + 1] = name .. " " .. __chest[name] end
+                if #parts > 0 then __out[#__out + 1] = "chest: " .. table.concat(parts, ", ") end
+                error("Terminated", 0)
+              end
+              step()
+            end
+            function __stack(name, count) return { name = name, count = count } end
+            """;
+
+    private static LuaRun.Result theCount(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + THE_COUNT + setup, "the-count.lua", Files.readString(ROOT.resolve(THE_COUNT_FILE)), args);
+    }
+
+    @Test
+    void theCountTakesWhatTheSiphonMadeIntoTheChestAndWritesEachCountOnTheLedger() throws IOException {
+        LuaRun.Result result = theCount("""
+                __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 14), [3] = __stack("void_reclaimer:raw_ice_shards", 3) }
+                __steps = {
+                  function() end,
+                  function() __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 15) } end,
+                  function() __siphon.speed = 0; __siphon.items = { [2] = __stack("void_reclaimer:silicon_grit", 2) } end,
+                }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        List<String> one = List.of("Count 1: 17 in 60 s (metallic_grains 14, raw_ice_shards 3). Density 0.62, shaft 64 rpm.");
+        List<String> two = List.of("Count 2: 15 in 60 s (metallic_grains 15). Density 0.62, shaft 64 rpm.");
+        List<String> three = List.of("Count 3: 2 in 60 s (silicon_grit 2). Density 0.62, shaft 0 rpm. Short of the 16 it averages: the shaft is still.");
+        List<String> expected = new ArrayList<>(List.of("The Count: every 60 seconds. Hold Ctrl+T to stop."));
+        for (List<String> count : List.of(one, two, three)) {
+            expected.add("sleep 60");
+            expected.addAll(count);
+        }
+        expected.add("sleep 60");
+        for (List<String> count : List.of(one, two, three)) {
+            expected.add("ledger: Day 7. " + count.get(0));
+        }
+        expected.add("chest: void_reclaimer:metallic_grains 29, void_reclaimer:raw_ice_shards 3, void_reclaimer:silicon_grit 2");
+        assertEquals(expected, result.out(), "all of what came in went in the chest, and a turn under three fifths of the good turns' mean is short");
+    }
+
+    @Test
+    void theCountSaysWhyATurnCameInShortFromTheReadingsNowAgainstTheGoodTurns() throws IOException {
+        LuaRun.Result result = theCount("""
+                __siphon.density = 0
+                __steps = {
+                  function() end,
+                  function() __siphon.density = 0.62; __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 10) } end,
+                  function() __siphon.density = 0.30; __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 3) } end,
+                  function() __siphon.density = 0.62; __siphon.speed = 32; __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 4) } end,
+                  function() __siphon.speed = 64; __siphon.items = {} end,
+                  function() __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 3) } end,
+                  function() __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 7) } end,
+                }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        List<String> counts = result.out().stream().filter(line -> line.startsWith("Count ")).toList();
+        assertEquals(List.of(
+                "Count 1: 0 in 60 s. Density 0.00, shaft 64 rpm. Nothing came in: the siphon is outside a cloud.",
+                "Count 2: 10 in 60 s (metallic_grains 10). Density 0.62, shaft 64 rpm.",
+                "Count 3: 3 in 60 s (metallic_grains 3). Density 0.30, shaft 64 rpm. Short of the 10 it averages: the cloud is thinner than it was, 0.30 against 0.62.",
+                "Count 4: 4 in 60 s (metallic_grains 4). Density 0.62, shaft 32 rpm. Short of the 10 it averages: the shaft is slower than it was, 32 rpm against 64.",
+                "Count 5: 0 in 60 s. Density 0.62, shaft 64 rpm. Nothing came in: the cloud is too thin here.",
+                "Count 6: 3 in 60 s (metallic_grains 3). Density 0.62, shaft 64 rpm. Short of the 10 it averages: nothing in the siphon's readings says why.",
+                "Count 7: 7 in 60 s (metallic_grains 7). Density 0.62, shaft 64 rpm."), counts,
+                "a short turn is not a good one, so it does not pull the average down, and a turn that came in empty before there was a good one has nothing to be short of");
+    }
+
+    @Test
+    void theCountReadsAShaftTurningTheOtherWayAsTurning() throws IOException {
+        LuaRun.Result result = theCount("""
+                __siphon.speed = -64
+                __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 5) }
+                __steps = { function() end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals("Count 1: 5 in 60 s (metallic_grains 5). Density 0.62, shaft 64 rpm.", result.out().get(2));
+        assertTrue(result.out().stream().noneMatch(line -> line.contains("still")), "a negative speed is a shaft turning the other way, not a still one");
+    }
+
+    @Test
+    void theCountCountsEverySecondsItIsGivenAndHoldsANonsenseNumberToTheMinute() throws IOException {
+        assertEquals(List.of("The Count: every 60 seconds. Hold Ctrl+T to stop.", "sleep 60"), theCount("").out());
+        assertEquals(List.of("The Count: every 30 seconds. Hold Ctrl+T to stop.", "sleep 30"), theCount("", "30").out());
+        assertEquals(List.of("The Count: every 1 seconds. Hold Ctrl+T to stop.", "sleep 1"), theCount("", "0").out(), "a nonsense interval is held to a second");
+        assertEquals(List.of("The Count: every 60 seconds. Hold Ctrl+T to stop.", "sleep 60"), theCount("", "abc").out());
+        assertEquals(List.of("The Count: every 2 seconds. Hold Ctrl+T to stop.", "sleep 2"), theCount("", "2.9").out(), "seconds are whole");
+    }
+
+    @Test
+    void theCountSaysSoWhenItIsNotATurtleHasNoSiphonOrACrowdedBag() throws IOException {
+        assertEquals(List.of("ERR: the-count: this is not a turtle"), theCount("turtle = nil").out());
+        assertEquals(List.of("ERR: the-count: no Cloud Siphon beside this turtle"), theCount("__devices[\"void_reclaimer:cloud_siphon\"] = nil").out());
+        LuaRun.Result crowded = theCount("__bag[3] = __stack(\"minecraft:stick\", 1)");
+        assertNull(crowded.error());
+        assertEquals(List.of("ERR: the-count: empty the turtle's bag first, for it puts everything it holds in the chest"), crowded.out());
+    }
+
+    @Test
+    void theCountTellsATurtleThatCannotTakeFromTheSiphonToFaceItInsteadOfCountingNothing() throws IOException {
+        LuaRun.Result result = theCount("""
+                __facing = false
+                __siphon.items = { [1] = __stack("void_reclaimer:metallic_grains", 5) }
+                __steps = { function() end }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of("The Count: every 60 seconds. Hold Ctrl+T to stop.", "sleep 60",
+                "ERR: the-count: the siphon holds items the turtle cannot take: face the siphon"), result.out(), "no count line, and no ledger line, for a turn that was never one");
+    }
+
+    @Test
+    void theCountSaysWhenTheChestIsMissingAndStopsWhenTheBagIsFull() throws IOException {
+        LuaRun.Result result = theCount("""
+                __chest = nil
+                local items = {}
+                for i = 1, 8 do items[i] = __stack("x:a" .. i, 1) end
+                __siphon.items = items
+                __steps = {
+                  function() end,
+                  function()
+                    local more = {}
+                    for i = 1, 9 do more[i] = __stack("x:b" .. i, 1) end
+                    __siphon.items = more
+                  end,
+                }
+                """);
+        assertNull(result.error(), "it ends itself, and does not wait for Ctrl+T");
+        assertEquals(List.of("The Count: every 60 seconds. Hold Ctrl+T to stop.",
+                "sleep 60",
+                "Count 1: 8 in 60 s (a1 1, a2 1, a3 1, a4 1, a5 1, a6 1, a7 1, a8 1). Density 0.62, shaft 64 rpm.",
+                "8 still in the bag: the chest below is full or not there.",
+                "sleep 60",
+                "Count 2: 8 in 60 s (b1 1, b2 1, b3 1, b4 1, b5 1, b6 1, b7 1, b8 1). Density 0.62, shaft 64 rpm.",
+                "16 still in the bag: the chest below is full or not there.",
+                "ERR: the-count: the bag is full and nothing takes from it: put a chest under the turtle"), result.out(),
+                "what is already in the bag is not counted again, and a bag that cannot take the rest of the siphon's output ends the count");
     }
 
     private static final String FURNACES_FILE = FOUND + "ship/2/furnaces.lua";
