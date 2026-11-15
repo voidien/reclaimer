@@ -180,7 +180,8 @@ class LuaProgramsTest {
     private static final String SENSOR = """
             __devices["void_reclaimer:vessel_sensor"] = {
               scan = function() return {
-                { id = "a-b-c", name = "Hauler", x = 10, y = 0, z = -5, vx = 0, vy = 0, vz = 0, speed = 1.26, distance = 11.2, mass = 1234.6 },
+                { id = "a-b-c", name = "Hauler", x = 10, y = 0, z = -5, vx = 0, vy = 0, vz = 0, speed = 1.26, distance = 11.2, mass = 1234.6,
+                  docked = true, dockedNames = { "Tug", "" } },
                 { id = "d-e-f", x = -300, y = 20, z = 40, speed = 0, distance = 303, mass = 99 },
                 { id = "g-h-i", name = "", x = 0, y = 0, z = 600, speed = 30, distance = 600, mass = 5 },
               } end,
@@ -195,7 +196,7 @@ class LuaProgramsTest {
         assertEquals(2, result.out().size(), "the count line and the list, which pagedPrint shows as one text");
         assertEquals("3 vessels in reach (512 blocks), nearest first", result.out().get(0));
         assertEquals(String.join("\n",
-                "Hauler: 11 away at +10 +0 -5, 1.3 a second, mass 1235",
+                "Hauler: 11 away at +10 +0 -5, 1.3 a second, mass 1235, docked: Tug, unnamed",
                 "d-e-f: 303 away at -300 +20 +40, 0.0 a second, mass 99",
                 "g-h-i: 600 away at +0 +0 +600, 30.0 a second, mass 5"), result.out().get(1));
     }
