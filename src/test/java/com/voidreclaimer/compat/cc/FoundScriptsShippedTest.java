@@ -199,6 +199,16 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void rollCallFindsTheSeatsByTheirRealTypeAndCallsOnlyWhatASeatOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/mind/2/roll-call.lua");
+        assertTrue(program.contains("== \"void_reclaimer:uplink_seat\""), "it finds an Uplink Seat by type");
+        assertTrue(read(CC + "UplinkSeatPeripheral.java").contains("VoidReclaimer.id(\"uplink_seat\").toString()"), "the seat's type is void_reclaimer:uplink_seat");
+        Set<String> called = all(Pattern.compile("\\bseat\\.(\\w+)\\("), program);
+        assertTrue(called.size() >= 5, "the pattern still finds the program's seat calls: " + called);
+        assertSubset(called, offered(CC + "UplinkSeatPeripheral.java"), "roll-call.lua calls what an Uplink Seat lacks");
+    }
+
+    @Test
     void rollCallListensForTheEventsTheRelayBridgeSends() throws IOException {
         String program = read(SCRIPTS + "void_reclaimer/mind/2/roll-call.lua");
         String events = read(CC + "CCEventBridge.java");
