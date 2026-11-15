@@ -8,7 +8,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - The 33 existing Replicator recipes keep their dust prices until told otherwise.
 - Body size classes stay Drone, Mech, Ship; the doc's Starship is the Ship class. Display strings still say "Ship".
 - The Overworld lock and the planned `ruined_earth` dimension are unchanged for now (Act II's return home is undecided).
-- Lore and recipes come only from the user's doc. Placeholder texts are marked `[Placeholder, lore text pending.]` in lang.
+- Lore and recipes come only from the user's doc. Placeholder texts are marked `[Placeholder, lore text pending.]` in lang; the owner's answer of 2026-11-06 has Claude write those lines (`docs/design/ui.md`, "Lore"), and the last twelve were written on 2026-11-15, each a row on the Running Decisions page.
 
 **Dyson Sphere (foundations, 2026-10-29)**
 - `dyson.DysonSphereData` (saved, synced attachment on the deep space level): satellites and truss modules launched, plus the server's `latticeStart` and `shellTotal` thresholds so clients can draw the shell. `DysonSphereData.of(level)` works from any dimension on the server.
