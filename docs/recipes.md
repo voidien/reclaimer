@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-193 rows, with the 16 envelope colours as one and shells at the default price. 97 open in survival today.
+194 rows, with the 16 envelope colours as one and shells at the default price. 98 open in survival today.
 
 ## Replicator
 
@@ -100,6 +100,7 @@ Gather 200 dust of one kind
 | `iris_hatch` | Iris Hatch x4 | blocks | 6 / 2 / 0 / 2 | 30 s |  |  |  |
 | `survey_scanner` | Survey Scanner | blocks | 36 / 22 / 20 / 30 | 60 s | 1 #void_reclaimer:components/circuit, 1 Ore Prospector |  |  |
 | `uplink_seat` | Uplink Seat | blocks | 36 / 22 / 20 / 40 | 60 s | 1 #void_reclaimer:components/circuit |  |  |
+| `cortex` | Cortex | modules | 52 / 44 / 30 / 60 | 120 s | 2 #void_reclaimer:components/circuit |  |  |
 | `mining_laser` | Mining Laser | modules | 28 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 2 | Mech up |
 | `ore_prospector` | Ore Prospector | modules | 36 / 22 / 20 / 30 | 90 s | 1 #void_reclaimer:components/circuit | 1 |  |
 | `rcs_jets` | RCS Jets | modules | 21 / 18 / 10 / 20 | 60 s | 1 #void_reclaimer:components/motor | 2 |  |
