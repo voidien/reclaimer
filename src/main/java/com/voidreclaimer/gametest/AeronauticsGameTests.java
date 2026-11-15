@@ -3111,6 +3111,50 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * The known issue of "A docking approach's wait count gets its own test" (2026-11-14): a script that gives {@code approachDock}
+     * again while it stands does not start the wait again. The vessel waits off a clamp with no signal and the script renews the
+     * command every 100 ticks: each renewal is kept, and the command still ends {@code not_ready}, once, within 650 ticks of the
+     * first tick the rig read the ship as waiting, as one given only once does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aRenewedApproachDockKeepsItsWaitCount(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(374_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] tick = new int[1];
+        int[] waitsFrom = {-1};
+        int[] endedAt = {-1};
+        List<Boolean> renewals = new ArrayList<>();
+        approachDock(helper, pos, false, 800, said, kept, (rig, clamp) -> {
+            tick[0]++;
+            if (waitsFrom[0] < 0 && said[1] != null && said[1].startsWith("waits")) {
+                waitsFrom[0] = tick[0];
+            }
+            if (endedAt[0] < 0 && !rig.ended().isEmpty()) {
+                endedAt[0] = tick[0];
+            }
+            if (waitsFrom[0] >= 0 && endedAt[0] < 0 && (tick[0] - waitsFrom[0]) % 100 == 50) {
+                renewals.add(rig.peripheral().approachDock(rig.helm(), rig.computer()));
+            }
+        }, (docked, ended) -> {
+            if (!kept[1] || docked) {
+                helper.fail("beside a clamp with no signal approachDock was kept " + kept[1] + ", docked " + docked + "; " + said[1]);
+            } else if (waitsFrom[0] < 0) {
+                helper.fail("the ship never waited off the clamp; " + said[1]);
+            } else if (renewals.size() < 5 || renewals.contains(false)) {
+                helper.fail("waiting from tick " + waitsFrom[0] + ", the command given again was kept " + renewals + "; " + said[1]);
+            } else if (!ended.equals(List.of("approachDock not_ready"))) {
+                helper.fail("given again every 100 ticks while it waited (from tick " + waitsFrom[0] + "), the command was told " + ended
+                        + ": a renewal started the wait again; " + said[1]);
+            } else if (endedAt[0] > waitsFrom[0] + 650) {
+                helper.fail("the command ended at tick " + endedAt[0] + ", waiting from " + waitsFrom[0] + ": a renewal started the wait again");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR I: the station gone while the vessel waits off its clamp, {@code approachDock} ends {@code out_of_range},
      * once, and the script keeps the Helm.
      */
