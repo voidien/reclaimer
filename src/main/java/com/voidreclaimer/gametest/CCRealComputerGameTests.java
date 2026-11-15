@@ -708,8 +708,13 @@ public final class CCRealComputerGameTests {
             try {
                 folder = startComputer(helper, level, computerAt, COMPLETION_COMPUTER, "ask");
                 write(folder, "ask.lua", """
+                        local function show(list)
+                          local parts = {}
+                          for i, text in ipairs(list or {}) do parts[i] = '"' .. text .. '"' end
+                          return "{" .. table.concat(parts, ",") .. "}"
+                        end
                         for _, line in ipairs({ "vr s", "vr mine e", "vr survey e", "mine iron 20 w" }) do
-                          print(line .. " => " .. textutils.serialize(shell.complete(line) or {}, { compact = true }))
+                          print(line .. " => " .. show(shell.complete(line)))
                         end
                         """);
             } catch (IOException e) {
