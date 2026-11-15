@@ -62,7 +62,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
 
     static void serverTick(Level level, BlockPos pos, BlockState state, WiredPlateBlockEntity plate) {
         // Plates step at different ticks, by where they are, so a hull's worth never works on the same tick.
-        if (Math.floorMod(level.getGameTime() + pos.asLong(), WirePower.STEP) == 0) {
+        if (WirePower.stepsNow(level.getGameTime(), pos)) {
             plate.share(level, pos);
         }
     }

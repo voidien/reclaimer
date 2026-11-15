@@ -676,8 +676,8 @@ public class HullGameTests {
             helper.runAfterDelay(1, () -> watchPlate(helper, next, 12, new ArrayList<>(), seen -> {
                 String text = "next plate " + seen + ", first plate " + first.storedEnergy() + ", battery " + battery.storedEnergy();
                 int peak = seen.stream().mapToInt(Integer::intValue).max().orElse(0);
-                // Both plates step on one tick (a plate's step goes by its height), so the next plate takes half of 400 and hands back
-                // half of what it got at once: about 100. A plate that charged its battery first would leave it about 4.
+                // The next plate takes half of the 400 (about 200, or about 100 if it stepped back on the same tick). A plate that
+                // charged its battery first would leave it about 4.
                 helper.assertTrue(peak >= 80, "the next plate gets its share before the battery takes the rest: " + text);
                 helper.assertTrue(battery.storedEnergy() > 0, "the battery is charged with what is left: " + text);
                 BlockPos.betweenClosed(start.offset(-1, -1, -2), start.offset(2, 1, 1)).forEach(p -> level.removeBlock(p, false));
