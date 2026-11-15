@@ -13,6 +13,12 @@
       "ingredient": {
         "tag": "void_reclaimer:components/circuit"
       }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:ore_prospector"
+      }
     }
   ],
   "milestone": "void_reclaimer:expansion",

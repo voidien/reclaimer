@@ -5,8 +5,8 @@
 -- Every burn I ever made, I kept fuel back for one more: the correction. A ship that spends everything getting there
 -- has nothing left for the way back, and I was brought up to believe there is always a way back. In the end there was no
 -- port to correct toward, but the rule was a good one. This is the rule, for a turtle with a drill. It tunnels into rock
--- one block at a time, and before each step it counts the steps home. When what is left would only just get it out, it
--- turns round, whatever the rock still holds.
+-- one block at a time, and before each step it counts the steps home, and what the drill burns. When what is left would
+-- only just get it out, it turns round, whatever the rock still holds.
 --
 -- You need: a turtle with a Mechanical Drill (a Drilling Turtle), facing the rock, with fuel in it.
 --
@@ -40,12 +40,25 @@ local reasons = {
   blocked = "something it cannot break is in the way",
 }
 
+-- what one block costs the drill, learnt from the first it digs (a drill burns fuel too)
+local digCost = 0
+
 local dug, why = 0, nil
 while dug < depth do
   -- one step in costs one, and from one block deeper the way out costs one more than from here
   if fuel() < dug + 2 then why = "fuel"; break end
   if turtle.getItemCount(16) > 0 then why = "full"; break end
-  if turtle.detect() and not turtle.dig() then why = "blocked"; break end
+  if turtle.detect() then
+    if fuel() < dug + 2 + digCost then why = "fuel"; break end
+    local before = fuel()
+    local ok, err = turtle.dig()
+    if not ok then
+      why = (err == "Out of fuel") and "fuel" or "blocked"
+      break
+    end
+    if before ~= math.huge then digCost = math.max(digCost, before - fuel()) end
+    if fuel() < dug + 2 then why = "fuel"; break end
+  end
   if not turtle.forward() then why = "blocked"; break end
   dug = dug + 1
 end

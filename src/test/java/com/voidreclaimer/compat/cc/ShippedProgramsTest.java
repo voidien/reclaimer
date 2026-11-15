@@ -75,7 +75,8 @@ class ShippedProgramsTest {
 
     @Test
     void surveyCallsOnlyWhatBothItsPeripheralsOffer() throws IOException {
-        Set<String> called = all(Pattern.compile("\\bscanner\\.(\\w+)\\("), read(ROM + "programs/survey.lua"));
+        // any scanner.<name>, called straight or handed to pcall
+        Set<String> called = all(Pattern.compile("\\bscanner\\.(\\w+)"), read(ROM + "programs/survey.lua"));
         Set<String> both = offered(CC + "SurveyScannerPeripheral.java");
         both.retainAll(offered(CC + "ProspectorTurtleUpgrade.java"));
         assertTrue(called.size() >= 2, "the pattern still finds the program's calls: " + called);
