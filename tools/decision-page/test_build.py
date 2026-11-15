@@ -7,7 +7,10 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from build import answer, build, extract, problems
+import json
+import tempfile
+
+from build import answer, answered, build, extract, problems
 
 ROW = {"id": "n1-box", "t": "A miner's reach is a box", "have": "<b>Built:</b> a box.", "take": "<b>Why:</b> it is how the drone searches.",
        "opts": ["Keep: a box (recommended)", "A sphere"]}
@@ -67,6 +70,21 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(len(page["answered"]), 2)
         with self.assertRaises(ValueError):
             answer(page, "n1-box", "", "")
+
+    def test_answered_lists_only_open_rows_with_an_answer_and_marks_changes(self):
+        page = copy.deepcopy(PAGE)
+        page["sections"][1]["items"].append(dict(ROW, id="n2-open", t="Not answered yet"))
+        with tempfile.TemporaryDirectory() as folder:
+            saved = pathlib.Path(folder) / "answers"
+            saved.mkdir()
+            (saved / "n1-box.json").write_text(json.dumps({"picks": ["Keep: a box (recommended)"], "note": ""}))
+            (saved / "n0-key.json").write_text(json.dumps({"picks": ["Keep: a box (recommended)"], "note": "but rounder"}))
+            (saved / "gone-row.json").write_text(json.dumps({"picks": ["Keep"], "note": ""}))
+            lines = answered(page, folder)
+        self.assertEqual(lines, ["n1-box: as recommended: Keep: a box (recommended)",
+                                 'n0-key: CHANGE: Keep: a box (recommended) | note: "but rounder"',
+                                 "2 of 3 open rows answered; 1 not as recommended or with a note"],
+                         "a note is a change to read; a row with no answer, or an answer to no open row, is left out")
 
     def test_the_live_running_page_shape_is_read(self):
         live = build(PAGE).replace("<title>", "<!doctype html><html><head></head><body>\n<title>", 1) + "</body></html>"

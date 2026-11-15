@@ -232,6 +232,7 @@ Runs on the client, as `/vrphoto` does.
 | `shot NAME` | A screenshot to `build/client-shots/NAME.png` |
 | `photo NAME [distance]` | Four views joined into one picture, with the facts printed |
 | `compare A B` | How two shots differ |
+| `crop NAME WxH+X+Y [OUT]` | A part of a shot (`build/client-shots/OUT.png`, `NAME-crop` by default), to read only the corner or panel being checked: a whole 1280 x 720 shot costs about 1,200 tokens of the conversation each time it is read |
 | `scale N` | The GUI scale in the running game, 0 for auto, until it closes (`/vrphoto scale`). `gclick` and the others take scale-3 coordinates, so set it back to 3 before clicking |
 | `ponder ITEM [SECONDS] [COUNT]` | Plays an item's Ponder scene, as `/ponder ITEM` does (`void_reclaimer:` is added to a bare id; a scene for several items is opened by any of them) and takes a shot every SECONDS (3), COUNT of them (12), joined on one sheet at `build/client-shots/ponder-ITEM.png`, each labelled with its second. A scene's words come and go on a timer, so one shot can miss a line. An item with no scene stops it at once |
 | `cmd "/command"` | Runs a command, or says a line, with any screen open, and prints what came back in chat. Nothing is typed: it goes through `debug/commands.txt` in the game folder (`client/debug/CommandFile`, dev runs only), so `data get`, a debug readout or an error is an answer a script can read |
