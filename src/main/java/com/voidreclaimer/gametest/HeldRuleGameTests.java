@@ -295,7 +295,8 @@ public final class HeldRuleGameTests {
 
     /**
      * A pig dropped beside a ball of iron five blocks across, a point field's generator at its middle (plan step 3.2c), is held to the
-     * ball's side, not its top, and comes to rest on it leaning along its exact up off that side's axis, and stays.
+     * ball's side, not its top, and comes to rest on it leaning along its exact up off that side's axis, and stays. Let go, its
+     * world-upright box would stand half in the ball, so it is lifted clear along the up its box stands along, not the side's axis.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_point_ball")
     public static void aPigDroppedBesideABallRestsOnItsSide(GameTestHelper helper) {
@@ -338,16 +339,28 @@ public final class HeldRuleGameTests {
                         String box = leaningBox(pig, hold, deck.ship().logicalPose());
                         // Its eyes are in the open; a block of iron put where they are, in the ship's coordinates, is a wall they are in.
                         Boolean open = Holds.inWall(pig);
-                        space.setBlock(BlockPos.containing(hold.feet.add(hold.exactUp.scale(pig.getEyeHeight()))),
-                                net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                        BlockPos eyes = BlockPos.containing(hold.feet.add(hold.exactUp.scale(pig.getEyeHeight())));
+                        space.setBlock(eyes, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
                         Boolean walled = Holds.inWall(pig);
+                        space.setBlock(eyes, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        // Let go, its world-upright box would stand half in the ball's side: it is lifted clear along the up its box
+                        // stands along, off the face's axis, not along east.
+                        Vec3 up = deck.ship().logicalPose().transformNormal(Holds.boxUp(hold)).normalize();
+                        Vec3 before = pig.position();
                         Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                         Holds.release(pig);
+                        Vec3 lift = pig.position().subtract(before);
+                        double offUp = lift.length() == 0.0 ? Math.PI : Math.acos(Math.min(1.0, lift.normalize().dot(up)));
+                        String lifted = String.format(Locale.ROOT, "let go, it was lifted %.4f, %.5f rad off its box's up %s, %.4f off east",
+                                lift.length(), offUp, up, lift.length() == 0.0 ? Math.PI : Math.acos(Math.min(1.0, lift.normalize().x)));
+                        VoidReclaimer.LOGGER.info("Point ball: {}", lifted);
                         pig.discard();
                         deck.remove(space);
                         helper.assertTrue(box.isEmpty(), "a leaning pig's box and eyes are not along its exact up: " + box + " (" + facts + ")");
                         helper.assertTrue(Boolean.FALSE.equals(open) && Boolean.TRUE.equals(walled),
                                 "a leaning pig's eyes are in a wall with none there (" + open + ") or not in the block put on them (" + walled + ")");
+                        helper.assertTrue(lift.length() > 0.1 && offUp < 1.0E-3,
+                                "a leaning pig let go off a ball's side was not lifted clear along its box's up: " + lifted + " (" + facts + ")");
                         helper.succeed();
                     });
                 });
