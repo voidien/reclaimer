@@ -100,7 +100,7 @@ class ShippedProgramsTest {
         String program = read(ROM + "programs/vessels.lua");
         assertTrue(program.contains("peripheral.find(\"void_reclaimer:vessel_sensor\")"), "it finds the Vessel Sensor by type");
         assertTrue(read(CC + "VesselSensorPeripheral.java").contains("\"vessel_sensor\""), "the Vessel Sensor's type is void_reclaimer:vessel_sensor");
-        Set<String> called = all(Pattern.compile("\\bsensor\\.(\\w+)\\("), program);
+        Set<String> called = all(Pattern.compile("\\bsensor\\.(\\w+)"), program);
         Set<String> offered = offered(CC + "VesselSensorPeripheral.java");
         assertTrue(called.size() >= 2, "the pattern still finds the program's calls: " + called);
         Set<String> missing = new TreeSet<>(called);

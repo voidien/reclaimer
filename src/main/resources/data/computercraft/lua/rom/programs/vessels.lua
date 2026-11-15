@@ -8,7 +8,12 @@ if not sensor then
   return
 end
 
-local contacts = sensor.scan()
+-- A scan can be refused (a sensor out of power): say why, without the place the error came from.
+local ok, contacts = pcall(sensor.scan)
+if not ok then
+  printError("vessels: " .. (tostring(contacts):gsub("^[^:]*:%d+: ", "")))
+  return
+end
 print(string.format("%d vessels in reach (%d blocks), nearest first", #contacts, sensor.getRange()))
 if #contacts > 0 then
   local lines = {}

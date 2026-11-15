@@ -100,6 +100,9 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.RelayBlockEntity>> RELAY = BLOCK_ENTITIES.register("relay",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.RelayBlockEntity::new, ModBlocks.RELAY.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.station.VesselSensorBlockEntity>> VESSEL_SENSOR = BLOCK_ENTITIES.register("vessel_sensor",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.station.VesselSensorBlockEntity::new, ModBlocks.VESSEL_SENSOR.get()).build(null));
+
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.HeaterBlockEntity>> HEATER = BLOCK_ENTITIES.register("heater",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.HeaterBlockEntity::new, ModBlocks.HEATER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.fabricator.FabricatorBlockEntity>> FABRICATOR = BLOCK_ENTITIES.register("fabricator",
