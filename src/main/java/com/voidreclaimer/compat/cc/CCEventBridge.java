@@ -23,9 +23,11 @@ import com.voidreclaimer.api.event.SpaceWeatherEvent;
 import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
 import com.voidreclaimer.api.event.VillageTributeEvent;
 import com.voidreclaimer.api.event.VillagerArrivedEvent;
+import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.terraform.SpireBlockEntity;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +35,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -109,8 +112,9 @@ public final class CCEventBridge {
     public static final int DOCKED_END_HELD_TICKS = 200;
 
     /**
-     * A black hole was found for the first time, told to every Helm of its level that a computer listens to, on a vessel or not: its
-     * middle's x, y and z, its kind's id, then how it was found ({@code BlackHoleFoundEvent}'s ways, such as {@code "void_reclaimer:reached"}).
+     * A black hole was found for the first time, told to the listening Helms of the vessel its finder is aboard, and to no other (the
+     * owner's answer of 2026-11-14): its middle's x, y and z, its kind's id, then how it was found ({@code BlackHoleFoundEvent}'s ways,
+     * such as {@code "void_reclaimer:reached"}). A find with no finder, or by one aboard no vessel, is told to none.
      */
     public static final String BLACK_HOLE_FOUND = "vr_black_hole_found";
 
@@ -330,13 +334,18 @@ public final class CCEventBridge {
         }
     }
 
-    /** To every listening Helm of the level, as a sector restored is to every Spire: a found black hole is the level's, not one Helm's. */
+    /** To the listening Helms of the finder's own vessel only ({@link #BLACK_HOLE_FOUND}): the find is its crew's news. */
     @SubscribeEvent
     static void onBlackHoleFound(BlackHoleFoundEvent event) {
         ServerLevel level = event.getLevel();
+        Entity finder = event.getFinder();
+        SubLevel vessel = finder == null || finder.level() != level ? null : BlackHoleShips.vesselOf(finder);
+        if (vessel == null) {
+            return;
+        }
         var centre = event.getCentre();
-        ListeningComputers.queueWhere(level, pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof HelmBlockEntity, BLACK_HOLE_FOUND,
-                centre.x, centre.y, centre.z, event.getKind().toString(), event.getHow().toString());
+        ListeningComputers.queueWhere(level, pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof HelmBlockEntity
+                && Ships.shipAt(level, pos) == vessel, BLACK_HOLE_FOUND, centre.x, centre.y, centre.z, event.getKind().toString(), event.getHow().toString());
     }
 
     @SubscribeEvent

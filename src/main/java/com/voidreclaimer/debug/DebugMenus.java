@@ -13,10 +13,15 @@ import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationCoreBlockEntity;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -24,22 +29,29 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * {@code debug screen [NAME] [pos]} (i072, the owner's choice of 2026-11-12): the working twin of the client's {@code /vrphoto screen}.
  * That one shows a picture of a screen on made-up numbers, and a click in it reaches no menu the server knows, so its buttons do
  * nothing. This one places the real block, in air only, fills it with made-up contents and opens its real menu, so every button, slot
- * and order works as the player's would. The block stays where it is put; breaking it clears the test. Only blocks whose menu reads
+ * and order works as the player's would. The block stays where it is put; breaking it clears the test, and so does {@code debug screen
+ * clear} ({@link #clear}, n1113t-debug-screen), which takes the newest of them away without a spill. Only blocks whose menu reads
  * its own block entity are here: the Monolith's (a village round it) and the Shell Picker's (a seat with shells) need that scene built, and stay pictures.
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DebugMenus {
     /** How far in front of the eyes the block goes when no place is given, in blocks. */
     public static final double REACH = 3.0;
@@ -71,6 +83,63 @@ public final class DebugMenus {
                     ModBlocks.STATION_ANCHOR, DebugMenus::stationAnchor));
 
     private DebugMenus() {}
+
+    /** What {@code debug screen} put where: a block, in a level, at a place. */
+    private record Placed(ResourceKey<Level> dimension, BlockPos pos, Block block) {}
+
+    /** The most blocks remembered for one player: the oldest is forgotten past it. */
+    private static final int REMEMBERED = 16;
+
+    /** What each player has had {@code debug screen} place, newest last, for {@link #clear}. Nothing here is saved. */
+    private static final Map<UUID, Deque<Placed>> PLACED = new HashMap<>();
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        PLACED.clear();
+    }
+
+    private static void remember(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        Deque<Placed> placed = PLACED.computeIfAbsent(player.getUUID(), id -> new ArrayDeque<>());
+        placed.addLast(new Placed(level.dimension(), pos.immutable(), level.getBlockState(pos).getBlock()));
+        while (placed.size() > REMEMBERED) {
+            placed.removeFirst();
+        }
+    }
+
+    /**
+     * {@code debug screen clear} (n1113t-debug-screen): takes away the newest block {@code debug screen} placed for this player that
+     * still stands, and nothing else: a place that was broken, or built over, is passed by, so a block the player made is never the one
+     * that goes. Its block entity goes first, so that none of the made-up contents spills as items and no job's dust is refunded to
+     * anyone, as a break would. 1 when a block was taken away; 0 when none was left, or when the newest stands in a chunk that is not
+     * loaded (it is kept, and the message says where).
+     */
+    public static int clear(CommandSourceStack source, ServerPlayer player) {
+        Deque<Placed> placed = PLACED.get(player.getUUID());
+        int gone = 0;
+        while (placed != null && !placed.isEmpty()) {
+            Placed last = placed.peekLast();
+            ServerLevel level = source.getServer().getLevel(last.dimension());
+            if (level != null && !level.hasChunkAt(last.pos())) {
+                source.sendFailure(Component.literal(String.format(Locale.ROOT, "The newest block is at %d %d %d, in a chunk that is not loaded: go there, or break it",
+                        last.pos().getX(), last.pos().getY(), last.pos().getZ())));
+                return 0;
+            }
+            placed.pollLast();
+            if (level == null || !level.getBlockState(last.pos()).is(last.block())) {
+                gone++;
+                continue;
+            }
+            level.removeBlockEntity(last.pos());
+            level.removeBlock(last.pos(), false);
+            int more = placed.size();
+            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Took away the %s at %d %d %d (%d more remembered)",
+                    last.block().getName().getString(), last.pos().getX(), last.pos().getY(), last.pos().getZ(), more)), false);
+            return 1;
+        }
+        source.sendFailure(Component.literal(gone == 0 ? "Nothing to clear: no debug screen block is left for you"
+                : String.format(Locale.ROOT, "Nothing to clear: the %d block(s) debug screen placed for you are gone already", gone)));
+        return 0;
+    }
 
     public static List<String> names() {
         return ENTRIES.stream().map(Entry::name).toList();
@@ -108,12 +177,16 @@ public final class DebugMenus {
         return Optional.of(menu);
     }
 
-    /** {@code debug screen}: lists the names; {@code debug screen NAME [pos]}: places the block, opens its menu and says where it is. */
+    /**
+     * {@code debug screen}: lists the names (and {@code clear}, which is no screen: the count it returns is of the screens);
+     * {@code debug screen NAME [pos]}: places the block, opens its menu and says where it is.
+     */
     public static int command(CommandSourceStack source, ServerPlayer player, String name, BlockPos at) {
         if (name == null) {
             for (Entry entry : ENTRIES) {
                 source.sendSuccess(() -> Component.literal(entry.name() + ": " + entry.about()), false);
             }
+            source.sendSuccess(() -> Component.literal("clear: takes away the newest block debug screen placed for you that still stands, with nothing spilled"), false);
             return ENTRIES.size();
         }
         Optional<Entry> found = find(name);
@@ -129,8 +202,9 @@ public final class DebugMenus {
                     pos.getX(), pos.getY(), pos.getZ(), name)));
             return 0;
         }
+        remember(player, level, pos);
         player.openMenu(placed.get());
-        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Placed %s at %d %d %d with made-up contents and opened it; break the block to clear it",
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Placed %s at %d %d %d with made-up contents and opened it; break the block, or run debug screen clear, to clear it",
                 level.getBlockState(pos).getBlock().getName().getString(), pos.getX(), pos.getY(), pos.getZ())), false);
         return 1;
     }
