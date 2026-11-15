@@ -1,0 +1,13 @@
+{
+  "type": "void_reclaimer:replicator",
+  "result": {"id": "minecraft:amethyst_shard", "count": 1},
+  "cost": {"void_reclaimer:metallic": 10},
+  "dust_only": {"void_reclaimer:metallic": 30},
+  "inputs": [
+    {"ingredient": {"item": "minecraft:iron_ingot"}, "count": 2}
+  ],
+  "ticks": 20,
+  "description": "Two prices: 2 iron and 10 Metallic, or 30 Metallic alone.",
+  "category": "void_reclaimer:blocks",
+  "milestone": "void_reclaimer:awakening"
+}
