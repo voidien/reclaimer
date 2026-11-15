@@ -503,4 +503,88 @@ public final class CCRealComputerGameTests {
                     .thenSucceed();
         });
     }
+
+    private static final int LEDGER_COMPUTER = 5_226_009;
+
+    /** The test's own wrapper for {@code ledger}: it runs the program as it is and drops a file when the program prints its header, so a test knows the first look is over. */
+    private static final String LEDGER_FLAGGED = """
+            local say = print
+            _G.print = function(...)
+              say(...)
+              if not fs.exists("looked") then fs.open("looked", "w").close() end
+            end
+            shell.run("ledger", ...)
+            """;
+
+    private static void fill(ServerLevel level, BlockPos at, net.minecraft.world.item.ItemStack... stacks) {
+        net.minecraft.world.level.block.entity.ChestBlockEntity chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at);
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            chest.setItem(slot, slot < stacks.length ? stacks[slot] : net.minecraft.world.item.ItemStack.EMPTY);
+        }
+    }
+
+    /**
+     * CC track, item 11 (ship log 3, The Forest Trade): a computer with a real chest on each side runs {@code ledger}. CC's own {@code inventory}
+     * peripheral lists both chests, the program says what it found, and once the first look is over the test trades the east chest's emeralds for logs
+     * in the west one and moves the sticks from one chest to the other in the same moment: the book says the trade and says nothing of the sticks. A
+     * wrapper (the program's, not the mod's) drops a file when the header is printed, so the change comes after the first look however long the boot takes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_ledger")
+    public static void aRealComputerRunsLedgerBesideTwoRealChestsAndWritesTheTradeInTheBook(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(525_608, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos eastAt = computerAt.east();
+            BlockPos westAt = computerAt.west();
+            level.setBlock(eastAt, Blocks.CHEST.defaultBlockState(), 3);
+            level.setBlock(westAt, Blocks.CHEST.defaultBlockState(), 3);
+            fill(level, eastAt, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 64));
+            fill(level, westAt, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 10));
+            WritableMount folder;
+            try {
+                // The folder is the computer's own, kept in the world: what an earlier run left in it is cleared before the computer is on.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + LEDGER_COMPUTER, 1_000_000L);
+                for (String stale : List.of("looked", "ledger.log")) {
+                    if (before.exists(stale)) {
+                        before.delete(stale);
+                    }
+                }
+                write(before, "flagged.lua", LEDGER_FLAGGED);
+                folder = startComputer(helper, level, computerAt, LEDGER_COMPUTER, "flagged 1", 8, "void_reclaimer/ship/3/ledger.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        try {
+                            helper.assertTrue(folder.exists("looked"), "ledger has not printed its header yet");
+                        } catch (IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        fill(level, eastAt, net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 10));
+                        fill(level, westAt, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 12));
+                    })
+                    // The program is stopped after eight seconds; then the computer writes what its window shows.
+                    .thenWaitUntil(() -> {
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.equals(List.of("The Ledger: 2 stores, 74 items of 2 kinds. Looking every 1 seconds. Hold Ctrl+T to stop.",
+                                "Traded. Out: emerald 64. In: oak_log 12.")), "ledger printed " + lines);
+                        try {
+                            String book = read(folder, "ledger.log");
+                            helper.assertTrue(book.matches("Day \\d+\\. Traded\\. Out: emerald 64\\. In: oak_log 12\\.\\s*"), "/ledger.log reads: " + book);
+                        } catch (IOException e) {
+                            helper.fail("reading /ledger.log: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        for (BlockPos at : new BlockPos[] {computerAt, eastAt, westAt}) {
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
 }

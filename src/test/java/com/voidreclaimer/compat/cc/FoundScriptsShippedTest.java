@@ -209,6 +209,25 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void ledgerIsOnTheShipKindFromItsThirdLogTheForestTrade() {
+        FoundScripts.Script ledger = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/3/ledger.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), ledger.kind());
+        assertEquals(3, ledger.order(), "log 3 of the ship kind is The Forest Trade, which the program's comment names");
+    }
+
+    @Test
+    void ledgerFindsInventoriesByCcsOwnTypeAndCallsOnlyWhatAnInventoryOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/3/ledger.lua");
+        assertTrue(program.contains("peripheral.find(\"inventory\")"), "it finds every chest and other inventory by CC's own generic type");
+        // CC's own inventory peripheral is in a jar the unit tests do not load, so these are its documented methods and stack keys, by name
+        Set<String> called = all(Pattern.compile("\\bstore\\.(\\w+)"), program);
+        assertTrue(called.contains("list"), "the pattern still finds the program's inventory calls: " + called);
+        assertSubset(called, Set.of("size", "list", "getItemDetail", "getItemLimit", "pushItems", "pullItems"), "ledger.lua calls what an inventory lacks");
+        assertEquals(Set.of("name", "count"), all(Pattern.compile("\\bstack\\.(\\w+)"), program), "a stack in list() has a name and a count");
+        assertTrue(program.contains("peripheral.getName(store)"), "it names a store as CC does, so a store that came or went is told from the names");
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
