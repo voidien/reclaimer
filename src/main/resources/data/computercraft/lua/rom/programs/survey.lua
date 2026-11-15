@@ -9,7 +9,12 @@ if not scanner then
   return
 end
 
-local found = scanner.scan()
+-- A scan can be refused (a turtle's prospector out of fuel): say why, without the place the error came from.
+local ok, found = pcall(scanner.scan)
+if not ok then
+  printError("survey: " .. (tostring(found):gsub("^[^:]*:%d+: ", "")))
+  return
+end
 local lines = {}
 for _, mark in ipairs(found) do
   local name = (mark.block:gsub("^[^:]*:", ""))

@@ -155,6 +155,21 @@ class LuaProgramsTest {
     }
 
     @Test
+    void surveySaysWhyAScanWasRefused() throws IOException {
+        String outOfFuel = """
+                __devices["void_reclaimer:ore_prospector"] = {
+                  scan = function() error("Out of fuel") end,
+                  getRange = function() return 128 end,
+                }
+                """;
+        LuaRun.Result result = run(outOfFuel, "survey");
+        assertNull(result.error(), "a refused scan stops the program");
+        assertEquals(List.of("ERR: survey: Out of fuel"), result.out(), "the reason is said without where the error was raised");
+        assertEquals(List.of("ERR: survey: Out of fuel"), run(outOfFuel.replace("error(\"Out of fuel\")", "error(\"Out of fuel\", 0)"), "survey").out(),
+                "a reason with no place in front is said as it is");
+    }
+
+    @Test
     void surveySaysWhatIsMissingWhenThereIsNoScanner() throws IOException {
         LuaRun.Result result = run("", "survey");
         assertNull(result.error());
