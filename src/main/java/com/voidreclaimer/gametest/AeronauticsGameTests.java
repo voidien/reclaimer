@@ -2854,6 +2854,88 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * CC item 2, PR G: a command's velocity wins over a matched vessel's. The pilot matches speed with a block of stone going north at
+     * 2 blocks a second beside the ship and gets up, the match still on; a script then gives {@code holdPosition()}. 150 ticks on, the
+     * match still standing, the Helm is within half a block of its spot and the ship is still: the hold is against the world, and the
+     * dampener does not keep pace with the stone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aScriptsHoldPositionWinsOverThePilotsMatch(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(381_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        net.minecraft.world.phys.Vec3[] at = new net.minecraft.world.phys.Vec3[2];
+        double[] speed = {Double.NaN};
+        String[] said = new String[3];
+        boolean[] kept = new boolean[1];
+        holdShip(helper, pos, false, 8000, 200, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            BlockPos stone = pos.east(9);
+            command(server, space, pos, "setblock " + stone.getX() + " " + stone.getY() + " " + stone.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + stone.getX() + " " + stone.getY() + " " + stone.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                dev.ryanhcode.sable.sublevel.ServerSubLevel target = null;
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(stone).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        target = sub;
+                    }
+                }
+                if (target == null) {
+                    helper.fail("the second vessel did not assemble at " + stone);
+                    return;
+                }
+                target.setName(targetName);
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(target).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -2), new org.joml.Vector3d());
+                com.voidreclaimer.ship.HelmBlockEntity.Match made = com.voidreclaimer.ship.HelmBlockEntity.toggleMatch(player);
+                if (made == null || made.vessel() != target) {
+                    helper.fail("the seated pilot did not match the vessel beside them: " + made);
+                    return;
+                }
+                player.stopRiding();
+                helper.runAfterDelay(2, () -> {
+                    at[0] = helm.worldSpot();
+                    said[0] = peripheral.getMatchedVessel(helm);
+                    try {
+                        kept[0] = peripheral.holdPosition(helm, computer, java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty());
+                    } catch (dan200.computercraft.api.lua.LuaException e) {
+                        helper.fail("holdPosition() was refused: " + e.getMessage());
+                        return;
+                    }
+                    said[1] = peripheral.getMatchedVessel(helm);
+                    // The script speaks again for the dead man's switch, and the ship is read 150 ticks after the command.
+                    helper.runAfterDelay(80, () -> {
+                        peripheral.setRcsLock(helm, computer, true);
+                        helper.runAfterDelay(70, () -> {
+                            at[1] = helm.worldSpot();
+                            speed[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d()).length();
+                            said[2] = peripheral.getMatchedVessel(helm);
+                        });
+                    });
+                });
+            });
+        }, log -> {
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            if (at[0] == null || at[1] == null) {
+                helper.fail("the Helm was never read: " + log);
+            } else if (!kept[0] || !targetName.equals(said[0]) || !targetName.equals(said[1]) || !targetName.equals(said[2])) {
+                helper.fail("holdPosition() was kept " + kept[0] + "; the match was " + said[0] + " before it, " + said[1] + " after it and " + said[2] + " 150 ticks on");
+            } else if (at[1].distanceTo(at[0]) > 0.5) {
+                helper.fail("under holdPosition() beside a matched vessel the Helm went " + at[1].distanceTo(at[0]) + " blocks from its spot: " + at[1] + ", not " + at[0]);
+            } else if (speed[0] > 0.1) {
+                helper.fail("at its spot beside a matched vessel the ship still moves: " + speed[0]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * n1112l, the hold's numbers are the server's: with {@code ship.helmHoldTopSpeed} at half a block a second, the rig's ship sent
      * to a spot 20 blocks north never goes faster than that (by the code's own numbers it would pass 2), and still goes: 150 ticks
      * on it is more than two blocks nearer. In a batch of its own, since every Helm reads the number.
