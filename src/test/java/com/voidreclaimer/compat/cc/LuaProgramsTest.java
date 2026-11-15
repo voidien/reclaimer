@@ -340,6 +340,7 @@ class LuaProgramsTest {
             "  vessels        vessels near a Vessel Sensor",
             "  dock           fly in to a free Docking Clamp",
             "  mine [word]    a turtle digs the nearest ore",
+            "  status         the Cortex's readings of the body",
             "\"help <command>\" tells more.");
 
     @Test
@@ -359,6 +360,7 @@ class LuaProgramsTest {
         assertEquals(List.of("RAN\t/rom/programs/vessels.lua"), run(SHELL, "vr", "vessels").out());
         assertEquals(List.of("RAN\t/rom/programs/dock.lua"), run(SHELL, "vr", "dock").out());
         assertEquals(List.of("RAN\t/rom/programs/mine.lua\tiron\t20\tnorth"), run(SHELL, "vr", "mine", "iron", "20", "north").out());
+        assertEquals(List.of("RAN\t/rom/programs/status.lua"), run(SHELL, "vr", "status").out());
     }
 
     @Test
@@ -368,6 +370,76 @@ class LuaProgramsTest {
         List<String> expected = new ArrayList<>(List.of("ERR: vr: no command \"nope\"."));
         expected.addAll(VR_LIST);
         assertEquals(expected, result.out());
+    }
+
+    /**
+     * A Cortex that gives what the real one gives a body in the deep, as the stand-in for {@code peripheral.find("void_reclaimer:cortex")}: a drone
+     * holding 30 metallic and 12.5 ice in a cloud of ice. A test overrides one reading after it; {@code __cortex.held = false} is a computer no body holds.
+     */
+    private static final String CORTEX = """
+            __cortex = {
+              held = true,
+              isHeld = function() return __cortex.held end,
+              getEnergy = function() return { energy = 250.0, capacity = 1000.0, fraction = 0.25, lowPower = false } end,
+              getDust = function() return {
+                kinds = { ["void_reclaimer:metallic"] = 30.0, ["void_reclaimer:silicate"] = 0.0, ["void_reclaimer:ice"] = 12.5, ["void_reclaimer:carbon"] = 0.0 },
+                total = 42.5, capacity = 200.0 } end,
+              getPosition = function() return { x = 524608.25, y = 80.0, z = -2.75 } end,
+              getCloud = function() return { inside = true, kind = "void_reclaimer:ice", density = 0.62 } end,
+              getBody = function() return { size = "void_reclaimer:drone", scale = 1.0, mass = 5.0, massBudget = 12.0, overloaded = false,
+                coreTier = 1, maxHealth = 20.0, energyCapacity = 0.0, dustCapacity = 0.0, slots = 9, maxSpeed = 2.0, acceleration = 0.8 } end,
+            }
+            __devices["void_reclaimer:cortex"] = __cortex
+            """;
+
+    private static String dustLine(String kind, double amount) {
+        return String.format(Locale.ROOT, "  %-10s %7.1f", kind, amount);
+    }
+
+    @Test
+    void statusTellsEverythingTheCortexReadsInOneTextWithTheKindsInOrder() throws IOException {
+        LuaRun.Result result = run(CORTEX, "status");
+        assertNull(result.error());
+        assertEquals(List.of(String.join("\n",
+                "Energy 250 of 1000 (25%)",
+                "Dust 42.5, up to 200 of each",
+                dustLine("carbon", 0.0),
+                dustLine("ice", 12.5),
+                dustLine("metallic", 30.0),
+                dustLine("silicate", 0.0),
+                "At 524608 80 -3",
+                "Cloud ice, 62% thick",
+                "Body drone, scale 1.00",
+                "Mass 5.0 of 12.0",
+                "Core mark 1, 20 health",
+                "Speed up to 2.0, 0.8 faster each second")), result.out());
+    }
+
+    @Test
+    void statusSaysLowPowerOverloadNoCloudAndNoPlaceWhenThatIsWhatTheCortexReads() throws IOException {
+        LuaRun.Result result = run(CORTEX + """
+                __cortex.getEnergy = function() return { energy = 10.0, capacity = 1000.0, fraction = 0.01, lowPower = true } end
+                __cortex.getPosition = function() return nil end
+                __cortex.getCloud = function() return { inside = false, density = 0.0 } end
+                local body = __cortex.getBody()
+                body.mass = 14.0
+                body.overloaded = true
+                __cortex.getBody = function() return body end
+                """, "status");
+        assertNull(result.error());
+        List<String> lines = List.of(result.out().get(0).split("\n"));
+        assertEquals(List.of("Energy 10 of 1000 (1%)", "  LOW POWER"), lines.subList(0, 2));
+        assertTrue(lines.contains("At nowhere in the world"), lines.toString());
+        assertTrue(lines.contains("Cloud none"), lines.toString());
+        assertTrue(lines.contains("Mass 14.0 of 12.0 OVERLOADED"), lines.toString());
+    }
+
+    @Test
+    void statusSaysWhenThereIsNoCortexAndWhenNoBodyHoldsTheComputer() throws IOException {
+        assertEquals(List.of("ERR: No Cortex found. Fit a Cortex to this pocket computer."), run("", "status").out());
+        LuaRun.Result unheld = run(CORTEX + "__cortex.held = false\n", "status");
+        assertNull(unheld.error());
+        assertEquals(List.of("ERR: status: no body holds this computer."), unheld.out(), "it asks isHeld first and reads nothing else");
     }
 
     /** Doors of the three kinds {@code shelter} shuts, one shut already and one held open by redstone, a chest it must leave alone, and a Sky Sensor; each call is noted in the output. */
