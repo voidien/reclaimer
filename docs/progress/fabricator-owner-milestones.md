@@ -9,6 +9,8 @@ Docs: `docs/design/replicator-and-tools.md` ("Storage links", what a computer is
 
 Tests: `FabricatorOwnerRecipesGameTests.aComputerUsesTheMilestonesTheFabricatorsOwnerHasReached` (locked before the placer reaches it, and a recipe with no milestone is not; a bystander's milestone does not count; once the placer has it a question takes nothing and a job is queued and paid; a tree of a pattern behind it is planned only then; an owner who is away, nobody, and an owner who has left the game each leave a computer the recipes with no milestone).
 
+Faults (`tools/fault.py`, 6 of 6 caught): the milestone not looked up (a placer in the game is enough); any player's milestone counting; an owner who is away replaced by whoever is in the game; a tree ignoring the milestone; the placer never found; a job checked as before, with no milestone allowed at all.
+
 ## Decisions pending (for the owner)
 - **A computer uses a milestone only while the Fabricator's placer is in the game** (default taken alone, 2026-11-15). The same "placer online" rule as for the learned crafting recipes (PR 18), so a computer's reach does not depend on what a player who is away once reached. Alternative: remember the milestones the placer reached the last time they were online (a copy kept on the block), so the computer keeps working while they are away. Reversible: `StorageCrafting.placerReached`.
 - **A Fabricator with no saved placer uses no milestone** (default taken alone, 2026-11-15), as for the learned recipes: a block placed before it remembered, or by a machine, has none until it is broken and placed again by a player.
