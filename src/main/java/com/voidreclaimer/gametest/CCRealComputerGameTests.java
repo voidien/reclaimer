@@ -69,7 +69,7 @@ public final class CCRealComputerGameTests {
      * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}.
      * A program that never ends on its own (a monitor) is stopped after {@code seconds}, when that is above 0.
      */
-    private static String startup(String command, int seconds) {
+    static String startup(String command, int seconds) {
         String run = seconds > 0
                 ? "parallel.waitForAny(function() shell.run(\"%s\") end, function() sleep(%d) end)".formatted(command, seconds)
                 : "shell.run(\"%s\")".formatted(command);
@@ -100,7 +100,7 @@ public final class CCRealComputerGameTests {
         }
     }
 
-    private static void write(WritableMount folder, String name, String text) throws IOException {
+    static void write(WritableMount folder, String name, String text) throws IOException {
         try (SeekableByteChannel out = folder.openFile(name, Set.of(StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))) {
             out.write(ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)));
         }
@@ -142,7 +142,7 @@ public final class CCRealComputerGameTests {
     }
 
     /** The lines the program printed, once the computer has finished; an assertion failure (and so a retry) until then. */
-    private static List<String> printed(GameTestHelper helper, WritableMount folder) {
+    static List<String> printed(GameTestHelper helper, WritableMount folder) {
         try {
             helper.assertTrue(folder.exists("out.txt"), "the computer has not written out.txt yet: it is not on, or the program is still running");
             String text = read(folder, "out.txt");
@@ -371,8 +371,13 @@ public final class CCRealComputerGameTests {
      * {@code orbit-keeper 1}, which looks every second and is stopped after four. What the real Helm reads, the real computer's Lua gets through
      * CC's own conversion, and the keeper says it: the black hole's kind, a closest pass of nothing, a farthest pass where the vessel is,
      * and the warning that the closest pass is inside the edge.
+     *
+     * <p>It has a batch of its own (2026-11-15): a computer's program runs in real time, but a test's timeout counts game ticks, and the GameTest
+     * server ticks as fast as it can (800 ticks in three seconds). Beside the dock test's computer, which keeps CC's computer thread busy for
+     * longer, this one did not finish its four seconds before its 800 ticks were gone, three runs in three when the real-computer tests were run
+     * alone (the full suite, whose other tests slow the ticks, passed); alone it takes 150 ticks.
      */
-    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_computer")
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_orbit")
     public static void aRealComputerRunsTheOrbitKeeperAboardAVesselRoundAFoundBlackHole(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlackHoles.Hole hole = null;
