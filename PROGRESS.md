@@ -445,6 +445,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`tools/ship.sh` could print the failing `fastTest` case.** Today it says "fastTest failed: run ./gradlew fastTest to see it", which costs a second run of about 5 s and a read of its output. It could keep the output and print the failing test's name and first assertion line, as it already does for `tools/verify.sh` (`grep -E "FAIL|failed at"`).
 - **The found-scripts line conflicts when the two machines land at once.** Item 11 of `docs/design/ships-and-stations.md` ("Old scripts found in wrecks") is one long line that every found-script PR adds to. On 2026-11-15 an Omen branch (`contact-map-holding`) conflicted on it twice while the T14 landed found scripts, and `tools/ship.sh` stopped each time (mended by hand, `767fade57`). One bullet per script under item 11 would let both machines' merges go through by themselves.
 - **Two small traps in the heavy-job tools.** `tools/heavy.sh` lets the lock go when its `flock` is killed even if the job under it is still running, so a second heavy job can start beside it. It could refuse to release while a child of the killed `flock` lives. And `tools/fault.py`'s usage error (exit 2, a FILE missing before a second old/new pair) reads like "NOT caught" in a job summary. It could print "usage:" as its first word and exit with a code of its own.
+- None new.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -8360,6 +8361,16 @@ The same line's first part, "No GameTest for the `refused` and `out_of_range` en
 ## The 2026-11-15 afternoon stretch's end: three tool ideas (docs only)
 - The stretch closed the "not tested" lines it set out to close: the last were `wall-check-turned`, `second-clamp` and `scrap-wake-outbox`. The lines still open in the known issues need Sable's sleep state, a client, or a plot entity, and were left as hard.
 - Full CI ran on `1a805a9ad`, straight after `scrap-wake-outbox` (it adds a restart test): green in 1055 s, the new restart pair among them.
+
+## Known issues
+- None new.
+
+## A mob that brakes its fall lands as slowly as it came (2026-11-15, tests only)
+- Closes the "`Hold.sweptDown` (a braking mob)" part of the known issue of "Ships: a mob's hard landing pushes the deck too" (2026-11-11): "No test of its own: `Hold.sweptDown` (a braking mob), a `BodyHost`'s mass, and a held slime's real hop". Only the slime's real hop is still untested.
+- `HeldPlayerGameTests.aMobThatBrakesItsFallLandsAsSlowlyAsItCame` (batch `held_mob_braking_push`, at 318,800 / 9,000). The deck stands upright, not turned 90° as in the cow test, so a chicken's vanilla braking (its world-Y speed times 0.6 each tick it falls) runs along the field's down. A chicken and then a cow each fall ten blocks onto the deck, begun at 10 b/s (`mobLandsOn`), and the test reads what each posts to `ShipPushedEvent` (`TestEventListeners.SHIP_PUSH_LOG`). The cow must post one landing; the chicken none, or one under half the cow's landing speed.
+- **Measured** (cold run): the chicken posted nothing (its landing was under `BODY_LAND_SPEED`); the cow posted one landing at 1.32 blocks a tick (26.5 b/s) with a pushing speed of 0.5. 191 ticks.
+- **Seen to fail** (`tools/fault.py`): `Holds` without the cap `speed = Math.min(speed, hold.sweptDown);` failed with "a chicken that braked its fall landed nearly as hard as a cow that did not": the chicken then posted a landing at 1.357 blocks a tick, the cow at 1.319.
+- No game code changed.
 
 ## Known issues
 - None new.
