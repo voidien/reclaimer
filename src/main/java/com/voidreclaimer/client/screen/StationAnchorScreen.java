@@ -25,8 +25,6 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
     private static final int STATE_Y = 34;
     private static final int PAGE_Y = 44;
     private static final int SWITCH_WIDTH = 54;
-    /** Under this share of the reserve the bar turns amber; the server's own warning line is config. */
-    private static final double LOW = 0.25;
     private static final int BUTTON = 12;
     /** The least space between the reserve's label and its amount. */
     private static final int LABEL_GAP = 4;
@@ -78,15 +76,18 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         return Component.translatable(KEY + (menu.holdSwitch() ? "hold_on" : "hold_off"));
     }
 
-    /** The bar's and the state line's colour: green while it holds with plenty, amber when low, red on an empty reserve, dim when off. */
-    static int colour(int state, int reserve, int capacity) {
+    /**
+     * The bar's and the state line's colour: green while it holds with plenty, amber under {@code lowShare} of its capacity (the share
+     * the server warns at), red on an empty reserve, dim when off.
+     */
+    static int colour(int state, int reserve, int capacity, double lowShare) {
         if (state == AnchorRules.EMPTY) {
             return Kit.CRITICAL;
         }
         if (state != AnchorRules.HOLDING) {
             return Kit.DIM;
         }
-        return AnchorRules.low(reserve, capacity, LOW) ? Kit.CAUTION : Kit.OK;
+        return AnchorRules.low(reserve, capacity, lowShare) ? Kit.CAUTION : Kit.OK;
     }
 
     /** A whole number of seconds as the screen says it: seconds under two minutes, then minutes, then hours. */
@@ -113,7 +114,7 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         int capacity = menu.capacity();
         int inner = x1 - x0 - 2;
         int filled = capacity <= 0 ? 0 : (int) Math.min(inner, Math.ceil((double) inner * menu.reserve() / capacity));
-        int colour = menu.reserve() <= 0 ? Kit.CRITICAL : AnchorRules.low(menu.reserve(), capacity, LOW) ? Kit.CAUTION : Kit.OK;
+        int colour = menu.reserve() <= 0 ? Kit.CRITICAL : AnchorRules.low(menu.reserve(), capacity, menu.lowShare()) ? Kit.CAUTION : Kit.OK;
         graphics.fill(x0 + 1, topPos + BAR_Y + 1, x0 + 1 + filled, topPos + BAR_Y + BAR_HEIGHT - 1, colour);
         for (Slot slot : menu.slots) {
             if (slot.isActive()) {
@@ -162,7 +163,7 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         Component amount = reserveAmount(font, menu.reserve(), menu.capacity(), right - (StationAnchorMenu.SLOT_X + font.width(label) + LABEL_GAP));
         graphics.drawString(font, amount, right - font.width(amount), RESERVE_Y, Kit.TEXT, false);
         int state = menu.state();
-        graphics.drawString(font, Component.translatable(KEY + "state." + state), StationAnchorMenu.SLOT_X, STATE_Y, colour(state, menu.reserve(), menu.capacity()), false);
+        graphics.drawString(font, Component.translatable(KEY + "state." + state), StationAnchorMenu.SLOT_X, STATE_Y, colour(state, menu.reserve(), menu.capacity(), menu.lowShare()), false);
         if (state == AnchorRules.HOLDING) {
             int seconds = AnchorRules.secondsLeft(menu.reserve(), menu.upkeep());
             Component use = seconds < 0 ? Component.translatable(KEY + "free") : Component.translatable(KEY + "use", menu.upkeep(), lasts(seconds));

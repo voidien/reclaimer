@@ -71,9 +71,10 @@ public final class AnchorScreenGameTests {
                 if (opened) {
                     StationAnchorMenu menu = (StationAnchorMenu) owner.containerMenu;
                     screen = menu.reserve() + " of " + menu.capacity() + " FE, " + menu.upkeep() + " a tick, state " + menu.state() + ", switch " + menu.holdSwitch()
-                            + ", most blocks " + menu.maxBlocks();
+                            + ", most blocks " + menu.maxBlocks() + ", amber under " + menu.lowShare();
                     numbers = menu.reserve() == anchor.storedEnergy() && menu.reserve() > 65_536 && menu.capacity() == capacity && menu.upkeep() == anchor.energyPerTick()
-                            && menu.upkeep() > 0 && menu.state() == AnchorRules.HOLDING && menu.holdSwitch() && menu.maxBlocks() == anchor.maxBlocks();
+                            && menu.upkeep() > 0 && menu.state() == AnchorRules.HOLDING && menu.holdSwitch() && menu.maxBlocks() == anchor.maxBlocks()
+                            && menu.lowShare() > 0.0 && Math.abs(menu.lowShare() - Config.ANCHOR_LOW_RESERVE.get()) < 0.001;
                     switched = menu.clickMenuButton(owner, StationAnchorMenu.HOLD) && !anchor.holdSwitch() && menu.state() == AnchorRules.SWITCHED_OFF && !menu.holdSwitch()
                             && !anchor.holds() && menu.clickMenuButton(owner, StationAnchorMenu.HOLD) && anchor.holdSwitch() && anchor.holds();
                     owner.closeContainer();
