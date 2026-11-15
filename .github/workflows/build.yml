@@ -171,6 +171,9 @@ jobs:
       - name: An orbit outlasts a crash
         run: tools/restart-test.sh aero anOrbitOutlastsACrash
 
+      - name: A ship saved under a script comes back held
+        run: tools/restart-test.sh aero aShipSavedUnderAScriptIsHeld
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7
