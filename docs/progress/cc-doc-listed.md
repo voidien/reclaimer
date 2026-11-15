@@ -1,0 +1,4 @@
+## Every Lua function is on the script writers' page, and a test keeps it so (2026-11-15)
+- `docs/CC_PERIPHERALS.md` is where a script writer finds what our peripherals do. Of 387 `@LuaFunction`s, one was missing: the Holo Projector's `setContactMap()` (holo-contact-map, 2026-11-14), and `setMode`'s row did not name the map's `"contacts"` subject. Both are on the page now.
+- New unit test `compat/cc/CCPeripheralsListedTest` reads every peripheral's source under `compat/cc` and fails for a `@LuaFunction` the page does not name, as `DebugCommandsListedTest` does for the debug commands; the page is a test input in `build.gradle`, so a change to it alone runs the test again. The new-block skill says so.
+- Tests, docs and one test input in `build.gradle`. Fault: the page's `setContactMap()` row renamed fails it ("[HoloPeripheral.setContactMap]").
