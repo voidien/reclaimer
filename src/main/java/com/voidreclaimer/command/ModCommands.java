@@ -726,6 +726,8 @@ public final class ModCommands {
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), true)))))
                         .then(Commands.literal("screen")
                                 .executes(ctx -> com.voidreclaimer.debug.DebugMenus.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), null, null))
+                                .then(Commands.literal("clear")
+                                        .executes(ctx -> com.voidreclaimer.debug.DebugMenus.clear(ctx.getSource(), ctx.getSource().getPlayerOrException())))
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(com.voidreclaimer.debug.DebugMenus.names(), builder))
                                         .executes(ctx -> com.voidreclaimer.debug.DebugMenus.command(ctx.getSource(), ctx.getSource().getPlayerOrException(),
