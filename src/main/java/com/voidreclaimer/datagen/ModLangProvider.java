@@ -1382,6 +1382,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
+        add("replicator.void_reclaimer.two_prices", "Dust alone, or less dust with these:");
         // What the narrator reads for a recipe row (client/screen/RecipeRows).
         add("narrator.void_reclaimer.recipe.locked", "Locked. %s");
         add("narrator.void_reclaimer.recipe.new", "New design");
@@ -1493,6 +1494,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.earth.text", "Earth lies through the Atmospheric Portal, ruined. A Terraforming Spire heals the "
                 + "256-block sector it stands in, one Spire to a sector, and sixteen sectors, four by four, make the ground whole.");
         add("jei.void_reclaimer.time", "%s s");
+        add("jei.void_reclaimer.or", "or");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
