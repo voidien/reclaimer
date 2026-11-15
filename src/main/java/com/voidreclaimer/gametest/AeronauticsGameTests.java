@@ -726,6 +726,103 @@ public final class AeronauticsGameTests {
         }));
     }
 
+    /**
+     * CC item 2, PR B: a docked vessel is the station's, not the script's. While a Docking Clamp holds it, a script's input and its
+     * command are not kept, {@code hasControl} says false and the stern engine stays shut; once the clamp lets go, the same input flies
+     * the vessel again. The Helm looks for its clamp once a second, so each half waits that long after the clamp moves it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aDockedVesselIsNotTheScripts(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(373_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        String station = "DockScript";
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            // The station east of the keel, its clamp facing it across one block of air.
+            command(server, space, pos, "setblock " + (x + 4) + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+            command(server, space, pos, "setblock " + (x + 3) + " " + y + " " + z + " minecraft:stone");
+            command(server, space, pos, "setblock " + (x + 2) + " " + y + " " + z + " void_reclaimer:docking_clamp[facing=west]");
+            var core = (com.voidreclaimer.station.StationCoreBlockEntity) space.getBlockEntity(pos.east(4));
+            core.setStationName(station);
+            helper.assertTrue(com.voidreclaimer.station.StationAssembly.assemble(core) == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED,
+                    "station assembly failed; setup: " + log);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var visitor = shipNamed(space, pos);
+                helper.assertTrue(visitor != null, "no ship named vr_test_" + x);
+                // Up against the clamp's face, as a pilot would bring it in.
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor).teleport(
+                        new org.joml.Vector3d(visitor.logicalPose().position()).add(0.9, 0, 0), new org.joml.Quaterniond(visitor.logicalPose().orientation()));
+                helper.runAfterDelay(5, () -> {
+                    var clamp = StationGameTests.clampOf(space, station);
+                    helper.assertTrue(clamp != null, "no clamp aboard the station");
+                    var docked = clamp.dock();
+                    helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+                    helper.runAfterDelay(25, () -> {
+                        var held = StationGameTests.shipNamed(space, station);
+                        com.voidreclaimer.ship.HelmBlockEntity helm = null;
+                        com.voidreclaimer.ship.ChemicalThrusterBlockEntity engine = null;
+                        for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, held)) {
+                            if (space.getBlockEntity(p) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
+                                helm = found;
+                            } else if (space.getBlockEntity(p) instanceof com.voidreclaimer.ship.ChemicalThrusterBlockEntity found) {
+                                engine = found;
+                            }
+                        }
+                        helper.assertTrue(helm != null && engine != null, "the docked vessel's Helm and engine are not on the station: " + helm + ", " + engine);
+                        helper.assertTrue(helm.readout() != null && helm.readout().docked(), "the Helm does not know it is docked");
+                        var dockedHelm = helm;
+                        var dockedEngine = engine;
+                        scriptInput(helper, dockedHelm, computer, 1, 0, 0, 0, 0, 0);
+                        boolean faced;
+                        try {
+                            faced = peripheral.faceDirection(dockedHelm, computer, 0, 0, -1);
+                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                            faced = true;
+                            helper.fail("faceDirection refused: " + e.getMessage());
+                        }
+                        boolean commanded = faced;
+                        helper.runAfterDelay(3, () -> {
+                            var kept = peripheral.getInput(dockedHelm);
+                            boolean flies = peripheral.hasControl(dockedHelm, computer);
+                            double shut = dockedEngine.throttle();
+                            var released = clamp.release();
+                            helper.assertTrue(released == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go: " + released);
+                            helper.runAfterDelay(25, () -> {
+                                var free = helmOf(helper, space, pos);
+                                var stern = sternEngine(helper, space, pos);
+                                boolean freeDocked = free.readout() == null || free.readout().docked();
+                                scriptInput(helper, free, computer, 1, 0, 0, 0, 0, 0);
+                                helper.runAfterDelay(3, () -> {
+                                    boolean again = peripheral.hasControl(free, computer);
+                                    double open = stern.throttle();
+                                    removeShip(server, space, pos);
+                                    StationGameTests.remove(server, space, pos, station);
+                                    if (flies || kept == null || !kept.get("surge").equals(0.0)) {
+                                        helper.fail("a docked vessel's script flies " + flies + " with input " + kept);
+                                    } else if (commanded) {
+                                        helper.fail("a docked vessel took the script's faceDirection");
+                                    } else if (shut > 0.01) {
+                                        helper.fail("the docked vessel's stern engine runs at " + shut + " under the script");
+                                    } else if (freeDocked) {
+                                        helper.fail("the released Helm still reads docked");
+                                    } else if (!again || open < 0.85) {
+                                        helper.fail("released, the script flies " + again + " and the stern engine runs at " + open);
+                                    } else {
+                                        helper.succeed();
+                                    }
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
     /** What the game bus was told of the pilots of the Helms on {@code ship}, in order: "seated NAME" or "left NAME". */
     private static List<String> pilotsTold(java.util.UUID ship) {
         return TestEventListeners.HELM_PILOTS.stream().filter(event -> ship.equals(event.getShip()))
