@@ -122,4 +122,46 @@ public final class ShipHistoryGameTests {
             });
         });
     }
+
+    /**
+     * A body forgets a ship that has gone (i055): {@code body.ShipMotion.watch}, which every body runs each tick, first drops every ship
+     * not seen within its 20-tick window. A player beside a still deck watches it for 10 ticks and has its poses; the deck removed, it
+     * watches 25 ticks more and has none. The server's map is one for the whole run, so the test asks only after this one ship.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_history")
+    public static void aBodyForgetsAShipThatHasGone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2_800, 230, 2_400);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(0.0, 2.0, 0.0));
+                var player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                watch(helper, player, 10, () -> {
+                    int seen = com.voidreclaimer.body.ShipMotion.history(space, deck.ship());
+                    deck.remove(space);
+                    long gone = space.getGameTime();
+                    watch(helper, player, 25, () -> {
+                        int after = com.voidreclaimer.body.ShipMotion.history(space, deck.ship());
+                        String facts = String.format(Locale.ROOT, "%d ticks of history while it stood; %d ticks %d game ticks after it went",
+                                seen, after, space.getGameTime() - gone);
+                        TestPlayers.remove(player);
+                        helper.assertTrue(seen > 0, "the watching body never saw the deck, so this tests nothing: " + facts);
+                        helper.assertTrue(after == 0, "a body kept a gone ship's poses: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** {@code body.ShipMotion.watch} for {@code player} once a tick for {@code ticks} ticks, then {@code done}; a new task each tick. */
+    private static void watch(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable done) {
+        if (ticks <= 0) {
+            done.run();
+            return;
+        }
+        com.voidreclaimer.body.ShipMotion.watch(player);
+        helper.runAfterDelay(1, () -> watch(helper, player, ticks - 1, done));
+    }
 }

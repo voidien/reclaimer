@@ -5,16 +5,19 @@ import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.PlanetaryGridItem;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.earth.PlanetMarks;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.terraform.SpireBlockEntity;
+import com.voidreclaimer.terraform.SpireList;
 import com.voidreclaimer.terraform.Spires;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -81,5 +84,57 @@ public final class PlanetaryGridGameTests {
                 cleanup.run();
             }
         });
+    }
+
+    /**
+     * A tower's row goes when its chunk unloads (UI 6.4a's known issue: "No GameTest covers a chunk unloading taking its tower off the
+     * list"): the list is not saved, and a tower in an unloaded chunk shows only its sector's colour. A real unload: the test holds the
+     * chunk with a ticket of its own and lets it go; nothing else loads it, so it unloads, unsaved, as any chunk does in a GameTest run, and
+     * comes back as the generator made it. A row 64 blocks east, four chunks off and still held, stays. The rows are written by hand, so
+     * nothing but the chunk's unloading takes them off: no Spire stands there to be broken. Far off the planet, so no other test's chunks
+     * hold this one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aChunkUnloadingTakesItsTowerOffTheList(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        BlockPos gone = new BlockPos(-3_000, 200, 3_000);
+        BlockPos kept = gone.east(64);
+        ChunkPos goneChunk = new ChunkPos(gone);
+        ChunkPos keptChunk = new ChunkPos(kept);
+        earth.setChunkForced(goneChunk.x, goneChunk.z, true);
+        earth.setChunkForced(keptChunk.x, keptChunk.z, true);
+        Runnable cleanup = () -> {
+            Spires.forget(earth, gone);
+            Spires.forget(earth, kept);
+            earth.setChunkForced(goneChunk.x, goneChunk.z, false);
+            earth.setChunkForced(keptChunk.x, keptChunk.z, false);
+        };
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(loaded(earth, goneChunk) && loaded(earth, keptChunk), "the test's chunks did not load"))
+                .thenExecute(() -> earth.setData(ModAttachments.SPIRES, Spires.of(earth)
+                        .with(new SpireList.Entry(gone, Sectors.at(gone.getX(), gone.getZ()), false))
+                        .with(new SpireList.Entry(kept, Sectors.at(kept.getX(), kept.getZ()), true))))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    SpireList list = Spires.of(earth);
+                    if (list.at(gone).isEmpty() || list.at(kept).isEmpty()) {
+                        cleanup.run();
+                        helper.fail("a row went while both chunks were held: " + list);
+                    }
+                    earth.setChunkForced(goneChunk.x, goneChunk.z, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(Spires.of(earth).at(gone).isEmpty(),
+                        "the row of a tower whose chunk was let go is still listed (the chunk loaded: " + loaded(earth, goneChunk) + ")"))
+                .thenExecute(() -> {
+                    var row = Spires.of(earth).at(kept);
+                    cleanup.run();
+                    helper.assertTrue(row.isPresent() && row.get().working(), "the row of a tower in a chunk still held went too: " + row);
+                })
+                .thenSucceed();
+    }
+
+    /** Whether the chunk is loaded in full on the server. */
+    private static boolean loaded(ServerLevel level, ChunkPos chunk) {
+        return level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null;
     }
 }

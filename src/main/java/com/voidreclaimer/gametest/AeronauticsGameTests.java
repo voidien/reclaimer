@@ -3368,6 +3368,112 @@ public final class AeronauticsGameTests {
         aDockedEndWaitsForAListener(helper, new BlockPos(371_000, 200, 3_000), com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS + 2);
     }
 
+    /** The real computer aboard the vessel in {@link #aRealComputerDockedHearsOfTheDockAfterItsRestart}: its folder is {@code computercraft/computer/<id>}. */
+    private static final int REAL_DOCK_COMPUTER = 5_226_020;
+
+    /**
+     * PROGRESS 4815, n1112n with a real computer: the two tests above stand a script in for CC, so none showed that CC really starts a
+     * docked vessel's computer again at the station, or that the end is kept for it then. Here a real CC computer stands on the rig's Helm
+     * as it flies in, and its {@code startup.lua} notes each boot, finds the Helm, listens and waits for {@code vr_autopilot_done}, which
+     * it writes down with the boot it came to. The clamp takes the vessel: its blocks, the computer among them, are the station's, CC boots
+     * the computer there, and the end the dock kept for the Helm's new place reaches the second boot: {@code 2 approachDock docked}.
+     * Each tick gives CC's thread real time ({@link CCRealComputerGameTests#pace}), and from the dock on 50 ms a tick, the game's own pace, so
+     * the 200 ticks the end is kept are the ten seconds a player's computer has. A batch of its own: those waits slow every test beside it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_dock")
+    public static void aRealComputerDockedHearsOfTheDockAfterItsRestart(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(393_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        dan200.computercraft.api.filesystem.WritableMount[] folder = new dan200.computercraft.api.filesystem.WritableMount[1];
+        String[] setUp = new String[1];
+        int[] ticks = new int[1];
+        int[] listening = {-1};
+        int[] dockedAt = {-1};
+        int[] heardAt = {-1};
+        BlockPos[] helmAt = new BlockPos[1];
+        String startup = """
+                local boots = fs.open("boots.log", "a") boots.writeLine("boot") boots.close()
+                local count, file = 0, fs.open("boots.log", "r")
+                while file.readLine() do count = count + 1 end
+                file.close()
+                local function note(line) local out = fs.open("done.log", "a") out.writeLine(count .. " " .. line) out.close() end
+                local helm = peripheral.find("void_reclaimer:helm")
+                if not helm then note("no helm") return end
+                helm.listen()
+                local _, _, command, reason = os.pullEvent("vr_autopilot_done")
+                note(tostring(command) .. " " .. tostring(reason))
+                """;
+        approachDock(helper, pos, true, 700, said, kept, (rig, clamp) -> {
+            if (ticks[0]++ == 0) {
+                helmAt[0] = rig.helm().getBlockPos().immutable();
+                try {
+                    var mount = dan200.computercraft.api.ComputerCraftAPI.createSaveDirMount(rig.server(), "computer/" + REAL_DOCK_COMPUTER, 1_000_000L);
+                    for (String old : List.of("boots.log", "done.log")) {
+                        if (mount.exists(old)) {
+                            mount.delete(old);
+                        }
+                    }
+                    folder[0] = CCRealComputerGameTests.startComputerWith(helper, rig.space(), helmAt[0].above(), REAL_DOCK_COMPUTER, startup);
+                } catch (java.io.IOException e) {
+                    setUp[0] = "setting up the computer: " + e;
+                }
+                return;
+            }
+            if (folder[0] == null) {
+                return;
+            }
+            if (listening[0] < 0 && com.voidreclaimer.compat.cc.ListeningComputers.count(rig.space(), helmAt[0]) > 0) {
+                listening[0] = ticks[0];
+            }
+            boolean docked = clamp != null && clamp.isDocked();
+            if (docked && dockedAt[0] < 0) {
+                dockedAt[0] = ticks[0];
+            }
+            if (!docked) {
+                CCRealComputerGameTests.pace();
+            } else if (heardAt[0] < 0) {
+                if (logLines(folder[0], "done.log").stream().anyMatch(line -> line.startsWith("2 "))) {
+                    heardAt[0] = ticks[0];
+                } else {
+                    try {
+                        Thread.sleep(50);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }
+        }, (docked, ended) -> {
+            List<String> boots = folder[0] == null ? List.of() : logLines(folder[0], "boots.log");
+            List<String> done = folder[0] == null ? List.of() : logLines(folder[0], "done.log");
+            String how = "boots " + boots.size() + ", heard " + done + "; listening from tick " + listening[0] + ", docked at " + dockedAt[0]
+                    + ", the second boot heard at " + heardAt[0];
+            VoidReclaimer.LOGGER.info("Real dock: {}", how);
+            if (setUp[0] != null) {
+                helper.fail(setUp[0]);
+            } else if (!docked || !ended.equals(List.of("approachDock docked"))) {
+                helper.fail("the clamp took the ship " + docked + ", the game bus was told " + ended + "; " + said[1]);
+            } else if (listening[0] < 0 || listening[0] > dockedAt[0]) {
+                helper.fail("the real computer was not listening to the vessel's Helm before the dock: " + how);
+            } else if (boots.size() != 2) {
+                helper.fail("CC did not start the docked computer again at the station once: " + how);
+            } else if (!done.equals(List.of("2 approachDock docked"))) {
+                helper.fail("the docked computer's second boot did not hear the end the dock kept for it, once and alone: " + how);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** The lines of a file in a real computer's folder, none when it is not there. */
+    private static List<String> logLines(dan200.computercraft.api.filesystem.WritableMount folder, String name) {
+        try {
+            return folder.exists(name) ? CCRealComputerGameTests.read(folder, name).lines().filter(line -> !line.isEmpty()).toList() : List.of();
+        } catch (java.io.IOException e) {
+            return List.of("reading " + name + ": " + e);
+        }
+    }
+
     /** A computer listens to the docked Helm {@code after} ticks after the dock, and another a tick later. */
     private static void aDockedEndWaitsForAListener(GameTestHelper helper, BlockPos pos, int after) {
         boolean inTime = after <= com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS;

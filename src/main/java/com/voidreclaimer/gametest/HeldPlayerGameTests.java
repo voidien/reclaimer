@@ -489,6 +489,66 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * {@link #aHeldPlayerDeeperInAWorldBlockThanOnePushIsPushedOneTicksPushByItsClaim} for a parked big body, whose boxes have a sweep
+     * of their own ({@code Holds.bigSweep}): a Shuttle parked with its nacelles 0.4 past the deck's front edge, where two world blocks
+     * then stand, deeper than one tick's push, claims what its client does, one push back out. The server pushes it once before it
+     * measures the claim and not again in the sweep, so the claim is taken as it came and nothing is sent back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_big_world_push_deep")
+    public static void aParkedBigBodyDeeperInAWorldBlockThanOnePushIsPushedOneTicksPushByItsClaim(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(339_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            int half = 8;
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, half, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                double deep = 0.4;
+                // A parked Shuttle's nacelles end 2.1 ahead of its feet (aParkedShuttleRestsAndStopsOnItsOwnBoxes); the deck's front edge is half + 0.5 from its middle.
+                double ahead = half + 0.5 + deep - 2.1;
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 2.0, ahead));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                player.setYRot(0f);
+                player.setYHeadRot(0f);
+                player.setXRot(0f);
+                Hold taken = Holds.holdParked(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                tick(helper, 0, 40, at -> Holds.travel(player), () -> {
+                    Hold hold = Holds.of(player);
+                    Vec3 rest = hold.feet;
+                    // Two world blocks off the deck's front edge, three wide and two high, where each nacelle stands.
+                    List<BlockPos> posts = new java.util.ArrayList<>();
+                    for (int x = -6; x <= 6; x++) {
+                        for (int y = 1; y <= 2; y++) {
+                            if (Math.abs(x) >= 4) {
+                                posts.add(pos.offset(x, y, half + 1));
+                            }
+                        }
+                    }
+                    posts.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3));
+                    List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                    // What its client does: one tick's push out of the blocks, then no move of its own.
+                    double push = com.voidreclaimer.body.BodyBoxes.MOST_PUSH;
+                    Vec3 pushed = rest.add(0.0, 0.0, -push);
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, pushed, Vec3.ZERO));
+                    double off = hold.feet.distanceTo(pushed);
+                    int back = told.size();
+                    posts.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                    String facts = String.format(Locale.ROOT, "big %s, yaw %.2f; it rested %.4f along the deck (put at %.4f), standing %s; with its nacelles %.2f in "
+                            + "world blocks, a claim one push (%.2f) out ended %.4f off, %d sent back; %d corrections", taken.big(), taken.yaw, rest.z - deck.top().z,
+                            ahead, hold.grounded, deep, push, off, back, hold.corrections);
+                    VoidReclaimer.LOGGER.info("HOLD deep world push, parked: {}", facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.assertTrue(taken.big() && Math.abs(taken.yaw) <= 0.5, "not taken as a big body pointing along the deck: " + facts);
+                    helper.assertTrue(Math.abs(rest.z - deck.top().z - ahead) <= 0.02, "it did not rest where it was put: " + facts);
+                    helper.assertTrue(off <= 0.005 && back == 0, "a parked body deeper than one push was pushed more than its client pushed it: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * Plan step 3.2c: a held player whose exact up leans further off its face's axis each move, as walking out from a point field's middle
      * does, claims feet its client pushed up as its box turned (a corner would dip into the deck). The server turns its own box before it
      * measures the claim, so each push counts once: every claim is taken as it came, none is sent back, and the box ends on the deck.
@@ -1763,6 +1823,71 @@ public final class HeldPlayerGameTests {
                     helper.assertTrue(worst < 1.0E-3, "what meets a parked Shuttle is not where it stands: " + facts);
                     helper.assertTrue(Math.abs(heading.roll()) > 1f, "the deck's tilt is not in its heading, so this proves nothing: " + facts);
                     helper.assertTrue(!Holds.isHeld(player) && heard.lagging() && off < 0.01, "let go, it did not keep pointing where it stood: " + facts);
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
+    /**
+     * The park rule at a field's edge (the known issue of the park rule, 2026-11-11): a big body is parked only where every corner of
+     * its boxes is inside the plane field ({@code Holds.parkLift}). A switched-off Shuttle whose middle stands half a block inside a
+     * deck's field, its nose pointing out past the field's edge, is pulled by the field and not parked; set down where all of it is
+     * inside, on the same clear deck, it is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_big_rule")
+    public static void aSwitchedOffShuttleReachingPastItsFieldsEdgeIsNotParked(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 18, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -14), 24));
+            helper.runAfterDelay(5, () -> {
+                Vec3 inside = deck.local(0.0, 1.0, -4.0);
+                ServerPlayer player = playerAt(helper, deck, inside);
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                    player.setYRot(0f);
+                    player.setYHeadRot(0f);
+                    com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
+                            new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+                    List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(space, Holds.centre(player));
+                    helper.assertTrue(fields.size() == 1, "the deck's one field was not found at the Shuttle: " + fields.size() + " fields");
+                    com.voidreclaimer.space.GravityFields.Field field = fields.get(0);
+                    com.voidreclaimer.body.BodyView view = Bodies.view(player);
+                    double reach = com.voidreclaimer.body.BodyBoxes.reach(view.chassis()) * view.stats().scale();
+                    // At the edge: its feet on the deck's middle line, moved out along it (the way its nose points, away from the
+                    // generator) until its middle is half a block inside the field. The deck is not turned, so its z is the world's.
+                    Vec3 d = deck.world(deck.local(0.0, 1.0, 0.0)).add(Holds.centre(player).subtract(player.position())).subtract(field.centre());
+                    double reachIn = field.radius() - 0.5;
+                    double out = Math.sqrt(reachIn * reachIn - d.x * d.x - d.y * d.y) - d.z;
+                    Vec3 at = deck.world(deck.local(0.0, 1.0, out));
+                    player.setPos(at.x, at.y, at.z);
+                    double edgeDistance = Holds.centre(player).distanceTo(field.centre());
+                    boolean pulled = !com.voidreclaimer.space.GravityFields.at(space, Holds.centre(player)).isEmpty();
+                    Holds.decide(player);
+                    boolean parkedAtEdge = Holds.isHeld(player);
+                    Holds.release(player);
+                    at = deck.world(inside);
+                    player.setPos(at.x, at.y, at.z);
+                    double insideFurthest = player.position().distanceTo(field.centre()) + reach;
+                    Holds.decide(player);
+                    Hold taken = Holds.of(player);
+                    boolean parkedInside = taken != null && taken.big() && taken.byRule;
+                    String facts = String.format(Locale.ROOT, "field radius %.1f; the Shuttle reaches %.3f from its feet; at the edge (z %.3f on the "
+                            + "deck) its middle %.3f from the field's centre, pulled %s, parked %s; inside, its furthest corner at most %.3f off, parked %s",
+                            field.radius(), reach, out, edgeDistance, pulled, parkedAtEdge, insideFurthest, parkedInside);
+                    VoidReclaimer.LOGGER.info("HOLD park edge: {}", facts);
+                    helper.assertTrue(pulled && edgeDistance < field.radius(), "the edge spot is not in the field, so it tests nothing: " + facts);
+                    helper.assertTrue(insideFurthest <= field.radius(), "the inside spot reaches past the field: " + facts);
+                    helper.assertTrue(!parkedAtEdge, "a Shuttle reaching past its field's edge was parked: " + facts);
+                    helper.assertTrue(parkedInside, "a Shuttle all inside the field was not parked: " + facts);
                     helper.succeed();
                 } finally {
                     Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
