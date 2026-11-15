@@ -8,6 +8,7 @@ import java.util.Set;
 import com.voidreclaimer.client.input.ClientPilotController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -18,8 +19,9 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 /**
  * Hides the HUD layers named in the client config ({@code hud.hiddenLayers}, docs/design/ui.md, "Hiding a layer"): any layer by id, ours or
  * vanilla's, by cancelling NeoForge's {@link RenderGuiLayerEvent.Pre}. The list is read again only when the config changes. Create's goggles readout is
- * hidden while the player pilots, whatever the list says, unless {@code hud.gogglesAtHelm} is on ({@link #hiddenAtTheHelm}). A hidden
- * stacking slot notes that it showed nothing, so the chat and the pinned objective don't keep making room for it.
+ * hidden while the player pilots, whatever the list says, unless {@code hud.gogglesAtHelm} is on ({@link #hiddenAtTheHelm}), and the
+ * marks of things in the world while the death screen is up ({@link #hiddenOnTheDeathScreen}). A hidden stacking slot notes that it
+ * showed nothing, so the chat and the pinned objective don't keep making room for it.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class HiddenLayers {
@@ -30,6 +32,10 @@ public final class HiddenLayers {
 
     @SubscribeEvent
     static void onLayer(RenderGuiLayerEvent.Pre event) {
+        if (hiddenOnTheDeathScreen(event.getName(), Minecraft.getInstance().screen instanceof DeathScreen)) {
+            event.setCanceled(true);
+            return;
+        }
         if (hiddenAtTheHelm(event.getName(), Minecraft.getInstance().player instanceof LocalPlayer player && ClientPilotController.isPiloting(player),
                 ClientConfig.GOGGLES_AT_HELM.get())) {
             event.setCanceled(true);
@@ -60,6 +66,22 @@ public final class HiddenLayers {
      */
     static boolean hiddenAtTheHelm(ResourceLocation layer, boolean piloting, boolean shownAtTheHelm) {
         return piloting && !shownAtTheHelm && GOGGLE_INFO.equals(layer);
+    }
+
+    /**
+     * The HUD's marks of things in the world, each drawn where its thing is on the screen. The death screen is see-through, as
+     * vanilla's is, and they showed through it: a black hole's label sat under the AI's line. The death screen's words are the one
+     * thing to read then, and the marks are back the moment the body respawns (the owner, 2026-11-15). A new mark layer goes here too
+     * ({@code HiddenLayersTest} checks every marker layer registered over the boss bars).
+     */
+    static final Set<ResourceLocation> MARKS = Set.of(VoidReclaimer.id("rock_markers"), VoidReclaimer.id("wreck_finder"),
+            VoidReclaimer.id("black_hole_marks"), VoidReclaimer.id("gravimeter"), VoidReclaimer.id("relic_scanner"),
+            VoidReclaimer.id("ore_prospector"), VoidReclaimer.id("death_marker"), VoidReclaimer.id("way_home"),
+            VoidReclaimer.id("station_markers"), DebugMarkers.ID, VoidReclaimer.id("dust_sensor"));
+
+    /** Whether {@code layer} gives way to the death screen: the marks do, the meters and the rest of the HUD stay. */
+    static boolean hiddenOnTheDeathScreen(ResourceLocation layer, boolean deathScreen) {
+        return deathScreen && MARKS.contains(layer);
     }
 
     private static Set<ResourceLocation> hidden() {
