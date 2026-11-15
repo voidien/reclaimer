@@ -1,0 +1,6 @@
+status tells what the Cortex of a pocket computer reads of the body that holds it: its energy, the dust it holds (each kind), where it is, the dust cloud around it, and what it is made of (its size, mass against its budget, core, speed and acceleration in blocks a second).
+
+Run it on a pocket computer fitted with a Cortex, in the pack of a body. Held by anything else, or with no Cortex, it says so. In a vessel's plot with no vessel loaded it cannot tell where the body is.
+
+ex:
+"status" shows everything the Cortex reads.
