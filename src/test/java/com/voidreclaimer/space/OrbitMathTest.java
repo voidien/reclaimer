@@ -1,6 +1,8 @@
 package com.voidreclaimer.space;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -80,5 +82,135 @@ class OrbitMathTest {
         double escape = Math.sqrt(2 * gm / 60);
         assertEquals(Double.POSITIVE_INFINITY, OrbitMath.semiMajorAxis(gm, 60, escape));
         assertEquals(Double.POSITIVE_INFINITY, OrbitMath.lapSeconds(gm, OrbitMath.semiMajorAxis(gm, 60, escape * 1.1)));
+    }
+
+    @Test
+    void aCircleIsRoundAndItsClosestAndFarthestPassesAreItsDistance() {
+        double gm = OrbitMath.strength(8);
+        double v = OrbitMath.circularSpeed(gm, 60);
+        // The middle is anywhere and the vessel is east of it, going north: the maths is the same whatever the axes.
+        OrbitMath.Elements e = OrbitMath.elements(gm, new Vec3(100, 20, -40), new Vec3(160, 20, -40), new Vec3(0, 0, -v));
+        assertTrue(e.bound());
+        assertEquals(60, e.distance(), 1e-9);
+        assertEquals(v, e.speed(), 1e-9);
+        assertEquals(v, e.circularSpeed(), 1e-9);
+        assertEquals(v * Math.sqrt(2), e.escapeSpeed(), 1e-9);
+        assertEquals(0, e.radialSpeed(), 1e-9, "a circle goes neither in nor out");
+        assertEquals(60, e.semiMajorAxis(), 1e-9);
+        assertEquals(0, e.eccentricity(), 1e-6);
+        assertEquals(60, e.periapsis(), 1e-6);
+        assertEquals(60, e.apoapsis(), 1e-6);
+        assertEquals(OrbitMath.lapSeconds(gm, 60), e.period(), 1e-9);
+        assertEquals(35.12, e.period(), 0.01);
+    }
+
+    @Test
+    void anEllipseFromItsClosestPassHasTheTwoPassesAndAnEccentricityOfAThird() {
+        double gm = OrbitMath.strength(8);
+        double speed = Math.sqrt(gm * (2 / 30.0 - 1 / 45.0));
+        OrbitMath.Elements e = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(30, 0, 0), new Vec3(0, 0, speed));
+        assertTrue(e.bound());
+        assertEquals(45, e.semiMajorAxis(), 1e-9);
+        assertEquals(30, e.periapsis(), 1e-9);
+        assertEquals(60, e.apoapsis(), 1e-9);
+        assertEquals(1 / 3.0, e.eccentricity(), 1e-9);
+        assertEquals(OrbitMath.lapSeconds(gm, 45), e.period(), 1e-9);
+        assertEquals(0, e.radialSpeed(), 1e-9, "at its closest pass it goes neither in nor out");
+    }
+
+    @Test
+    void theSameEllipseFromItsFarthestPassIsTheSameOrbit() {
+        double gm = OrbitMath.strength(8);
+        double speed = Math.sqrt(gm * (2 / 60.0 - 1 / 45.0));
+        // Tilted: the pass is up and the speed is across, not along the axes the other test used.
+        OrbitMath.Elements e = OrbitMath.elements(gm, new Vec3(5, 5, 5), new Vec3(5, 65, 5), new Vec3(-speed, 0, 0));
+        assertEquals(45, e.semiMajorAxis(), 1e-9);
+        assertEquals(30, e.periapsis(), 1e-9);
+        assertEquals(60, e.apoapsis(), 1e-9);
+        assertEquals(1 / 3.0, e.eccentricity(), 1e-9);
+    }
+
+    @Test
+    void somethingFallingStraightInGoesToTheMiddleAndBackToWhereItStarted() {
+        double gm = OrbitMath.strength(8);
+        OrbitMath.Elements e = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(50, 0, 0), Vec3.ZERO);
+        assertTrue(e.bound());
+        assertEquals(25, e.semiMajorAxis(), 1e-9);
+        assertEquals(1, e.eccentricity(), 1e-9);
+        assertEquals(0, e.periapsis(), 1e-9);
+        assertEquals(50, e.apoapsis(), 1e-9);
+        assertEquals(OrbitMath.lapSeconds(gm, 25), e.period(), 1e-9);
+    }
+
+    @Test
+    void theRadialSpeedIsNegativeGoingInAndPositiveGoingOut() {
+        double gm = OrbitMath.strength(8);
+        assertEquals(-3, OrbitMath.elements(gm, Vec3.ZERO, new Vec3(0, 50, 0), new Vec3(0, -3, 0)).radialSpeed(), 1e-9);
+        assertEquals(3, OrbitMath.elements(gm, Vec3.ZERO, new Vec3(0, 50, 0), new Vec3(0, 3, 0)).radialSpeed(), 1e-9);
+        assertEquals(0, OrbitMath.elements(gm, Vec3.ZERO, new Vec3(0, 50, 0), new Vec3(0, 0, 4)).radialSpeed(), 1e-9, "sideways is neither");
+        assertEquals(4, OrbitMath.elements(gm, Vec3.ZERO, new Vec3(0, 50, 0), new Vec3(7, 4, 0)).radialSpeed(), 1e-9, "only the part along the way out counts");
+    }
+
+    @Test
+    void fasterThanTheEscapeSpeedIsNotBoundAndHasOnlyAClosestPass() {
+        double gm = OrbitMath.strength(8);
+        double escape = Math.sqrt(2 * gm / 60);
+        OrbitMath.Elements e = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(60, 0, 0), new Vec3(0, 0, 1.5 * escape));
+        assertFalse(e.bound());
+        assertEquals(escape, e.escapeSpeed(), 1e-9);
+        assertEquals(Double.POSITIVE_INFINITY, e.semiMajorAxis());
+        assertEquals(Double.POSITIVE_INFINITY, e.apoapsis());
+        assertEquals(Double.POSITIVE_INFINITY, e.period());
+        assertEquals(3.5, e.eccentricity(), 1e-9);
+        assertEquals(60, e.periapsis(), 1e-9, "sent off sideways from there, 60 is the closest it ever is");
+    }
+
+    @Test
+    void exactlyTheEscapeSpeedIsNotBoundEither() {
+        double gm = OrbitMath.strength(8);
+        OrbitMath.Elements e = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(60, 0, 0), new Vec3(0, 0, Math.sqrt(2 * gm / 60)));
+        assertFalse(e.bound());
+        assertEquals(1, e.eccentricity(), 1e-6);
+        assertEquals(60, e.periapsis(), 1e-6, "sent off sideways, it is at its closest pass: half the parabola's parameter, 120 / 2");
+    }
+
+    @Test
+    void goingStraightOutIsNotBoundAndNeverComesCloserThanTheMiddle() {
+        double gm = OrbitMath.strength(8);
+        OrbitMath.Elements e = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(60, 0, 0), new Vec3(40, 0, 0));
+        assertFalse(e.bound());
+        assertEquals(1, e.eccentricity(), 1e-9);
+        assertEquals(0, e.periapsis(), 1e-9);
+        assertEquals(40, e.radialSpeed(), 1e-9);
+    }
+
+    @Test
+    void aNearlyCircularOrbitNeverGivesANegativeEccentricityOrAnInvertedPair() {
+        double gm = OrbitMath.strength(8);
+        for (double scale : new double[] {1 - 1e-12, 1, 1 + 1e-12, 1 - 1e-6}) {
+            OrbitMath.Elements e = OrbitMath.elements(gm, Vec3.ZERO, new Vec3(0, 0, 60), new Vec3(OrbitMath.circularSpeed(gm, 60) * scale, 0, 0));
+            assertTrue(e.eccentricity() >= 0 && e.eccentricity() < 1e-3, "eccentricity " + e.eccentricity());
+            assertTrue(e.periapsis() <= e.apoapsis() + 1e-6, "periapsis " + e.periapsis() + " apoapsis " + e.apoapsis());
+            assertFalse(Double.isNaN(e.periapsis()) || Double.isNaN(e.apoapsis()) || Double.isNaN(e.period()));
+        }
+    }
+
+    @Test
+    void somethingAtTheMiddleOrRoundNoPullHasNoOrbit() {
+        OrbitMath.Elements none = OrbitMath.elements(OrbitMath.strength(8), Vec3.ZERO, Vec3.ZERO, new Vec3(1, 2, 3));
+        assertFalse(none.bound());
+        assertEquals(0, none.distance(), 1e-12);
+        assertEquals(Math.sqrt(14), none.speed(), 1e-12);
+        assertEquals(0, none.periapsis(), 1e-12);
+        assertFalse(Double.isNaN(none.radialSpeed()) || Double.isNaN(none.eccentricity()));
+        OrbitMath.Elements weak = OrbitMath.elements(0, Vec3.ZERO, new Vec3(60, 0, 0), new Vec3(0, 0, 1));
+        assertFalse(weak.bound());
+        assertEquals(Double.POSITIVE_INFINITY, weak.period());
+        assertEquals(60, weak.distance(), 1e-12);
+        // Standing still round no pull: its energy is 0 over 0, and only the guard keeps that from NaN and "bound".
+        OrbitMath.Elements still = OrbitMath.elements(0, Vec3.ZERO, new Vec3(60, 0, 0), Vec3.ZERO);
+        assertFalse(still.bound(), "a pull of nothing holds nothing, even what stands still");
+        assertEquals(Double.POSITIVE_INFINITY, still.period());
+        assertFalse(Double.isNaN(still.semiMajorAxis()) || Double.isNaN(still.eccentricity()) || Double.isNaN(still.periapsis()));
     }
 }

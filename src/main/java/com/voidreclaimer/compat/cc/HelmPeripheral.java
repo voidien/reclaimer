@@ -5,12 +5,16 @@ import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PilotAxes;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.NotAttachedException;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -21,6 +25,7 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 
 /**
  * Lua functions of the Helm (CC: Tweaked generic peripheral). A computer may fly the vessel ({@link #setInput}): it gives the six axes
@@ -225,6 +230,51 @@ public final class HelmPeripheral implements GenericPeripheral {
             out.add(row);
         }
         return out;
+    }
+
+    /**
+     * The orbit of the Helm's vessel round the black hole that pulls it (item 14 of the CC track; the owner's go of 2026-11-14): the
+     * nearest found black hole whose pull reaches the vessel, and nil where none does. The table has that black hole's {@code x},
+     * {@code y}, {@code z} (its middle), {@code kind}, {@code edge} and {@code reach}, as {@link #getBlackHoles} gives them, and the
+     * orbit the vessel would keep if nothing but the pull acted on it from now on (a thruster's push, or leaving the reach, changes it):
+     * {@code distance} from the middle, {@code speed} and {@code radialSpeed} (negative while it falls in), {@code circularSpeed} and
+     * {@code escapeSpeed} at that distance, {@code bound}, {@code eccentricity} and {@code periapsis}, the closest pass to the middle
+     * (compare it with {@code edge}). A bound orbit also has {@code semiMajorAxis}, {@code apoapsis}, the farthest pass, and
+     * {@code period}, the seconds a lap takes; one that is not bound has none of the three. Distances are in blocks and speeds in blocks
+     * a second, in the world's frame, from the vessel's middle, as the pull takes it. A Helm that is not on a ship counts as still.
+     */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getOrbit(HelmBlockEntity helm) {
+        if (!(helm.getLevel() instanceof ServerLevel level)) {
+            return null;
+        }
+        Vec3 at = helm.worldSpot();
+        Vec3 speed = Vec3.ZERO;
+        ServerSubLevel ship = Ships.shipAt(level, helm.getBlockPos());
+        if (ship != null) {
+            var middle = ship.logicalPose().position();
+            at = new Vec3(middle.x(), middle.y(), middle.z());
+            RigidBodyHandle body = RigidBodyHandle.of(ship);
+            if (body != null && body.isValid()) {
+                Vector3d moving = body.getLinearVelocity(new Vector3d());
+                speed = new Vec3(moving.x, moving.y, moving.z);
+            }
+        }
+        if (at == null) {
+            return null;
+        }
+        BlackHoles.Hole pulling = null;
+        double nearest = Double.POSITIVE_INFINITY;
+        for (BlackHoles.Hole hole : BlackHoles.foundHoles(level)) {
+            double distance = hole.centre().distanceTo(at);
+            if (distance <= hole.reach() && distance < nearest && hole.strength() > 0) {
+                pulling = hole;
+                nearest = distance;
+            }
+        }
+        return pulling == null ? null : OrbitReadings.row(pulling.kindId().toString(), pulling.centre(), pulling.edge(), pulling.reach(),
+                OrbitMath.elements(pulling.strength(), pulling.centre(), at, speed));
     }
 
     /** Ends the calling computer's autopilot command: true if it had one. It keeps the Helm, its axes and its holds. */
