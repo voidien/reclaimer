@@ -73,14 +73,19 @@ final class HeldDecks {
         return new Deck(ship, top);
     }
 
-    /** Puts {@code entity} at {@code local} on the deck, held to it and pulled at normal gravity. A mob loses its goals: it falls but doesn't wander. */
+    /**
+     * Puts {@code entity} at {@code local} on the deck, held to it and pulled at normal gravity, adding it to {@code level} unless it is
+     * there already (a shell, which {@code BodyHost.spawn} adds). A mob loses its goals: it falls but doesn't wander.
+     */
     static <T extends Entity> T heldAt(ServerLevel level, Deck deck, T entity, Vec3 local) {
         Vec3 world = deck.world(local);
         entity.moveTo(world.x, world.y, world.z, 0f, 0f);
         if (entity instanceof Mob mob) {
             mob.goalSelector.removeAllGoals(goal -> true);
         }
-        level.addFreshEntity(entity);
+        if (!entity.isAddedToLevel()) {
+            level.addFreshEntity(entity);
+        }
         Holds.hold(entity, deck.ship(), Direction.UP, PULL);
         return entity;
     }
