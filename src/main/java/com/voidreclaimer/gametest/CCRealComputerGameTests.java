@@ -170,11 +170,16 @@ public final class CCRealComputerGameTests {
      * {@code seconds} if it never ends.
      */
     private static WritableMount startComputer(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String command, int seconds, String... foundScripts) throws IOException {
+        return startComputerWith(helper, level, computerAt, id, startup(command, seconds), foundScripts);
+    }
+
+    /** The same with the whole {@code startup.lua} given: {@link #startupUntil} for a program a test stops by what it has done. */
+    private static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
         }
-        write(folder, "startup.lua", startup(command, seconds));
+        write(folder, "startup.lua", startupLua);
         for (String script : foundScripts) {
             copyFoundScript(level, folder, script);
         }
@@ -647,13 +652,15 @@ public final class CCRealComputerGameTests {
                     }
                 }
                 write(before, "flagged.lua", LEDGER_FLAGGED);
-                folder = startComputer(helper, level, computerAt, LEDGER_COMPUTER, "flagged 1", 8, "void_reclaimer/ship/3/ledger.lua");
+                // Stopped by what it has done, not by seconds: the ticks of the GameTest server run faster than the computer's own thread.
+                folder = startComputerWith(helper, level, computerAt, LEDGER_COMPUTER, startupUntil("flagged 1", "lines('ledger.log') >= 1"), "void_reclaimer/ship/3/ledger.lua");
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
                 return;
             }
             helper.startSequence()
                     .thenWaitUntil(() -> {
+                        pace();
                         try {
                             helper.assertTrue(folder.exists("looked"), "ledger has not printed its header yet");
                         } catch (IOException e) {
@@ -664,8 +671,9 @@ public final class CCRealComputerGameTests {
                         fill(level, eastAt, ItemStack.EMPTY, new ItemStack(Items.STICK, 10));
                         fill(level, westAt, new ItemStack(Items.OAK_LOG, 12));
                     })
-                    // The program is stopped after eight seconds; then the computer writes what its window shows.
+                    // The program is stopped once its book holds a line; then the computer writes what its window shows.
                     .thenWaitUntil(() -> {
+                        pace();
                         List<String> lines = printed(helper, folder);
                         helper.assertTrue(lines.equals(List.of("The Ledger: 2 stores, 74 items of 2 kinds. Looking every 1 seconds. Hold Ctrl+T to stop.",
                                 "Traded. Out: emerald 64. In: oak_log 12.")), "ledger printed " + lines);
