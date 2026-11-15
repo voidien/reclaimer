@@ -90,14 +90,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 34 | 9 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 145 | 134 | 0 | 3 | 8 | 0 |
+| Blocks | 146 | 135 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 30 | 0 | 30 | 0 | 0 | 0 |
+| Missing module models | 31 | 0 | 31 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
@@ -287,7 +287,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (145)
+### Blocks (146)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -352,6 +352,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | placeholder | the same ship lamp lit: the panel glows pale cyan-white |  |
 | wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | placeholder | a dark hull plate with a copper wire laid in a groove across the middle and a lit dot at each end (a placeholder: dark_hull_plating with the wire drawn on) |  |
 | wired_conduit | `block/wired_conduit.png` | 16x16 | yes | placeholder | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on) |  |
+| hull_battery | `block/hull_battery.png` | 16x16 | no | placeholder | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face (a placeholder: dark_hull_plating with the cells drawn on) |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | placeholder | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
 | light_strip_on | `block/light_strip_on.png` | 16x16 | yes | placeholder | the same light panel lit: the band glows pale cyan-white |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | placeholder | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
@@ -555,7 +556,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (30)
+### Missing module models (31)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -564,6 +565,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | wreck_finder | `geo/module/wreck_finder.geo.json` | 64x64 tex | missing | small brass compass with an amber needle in a dark casing; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | ore_prospector | `geo/module/ore_prospector.geo.json` | 64x64 tex | missing | stubby brass probe with a dark grip and a pale teal crystal set in its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | relic_scanner | `geo/module/relic_scanner.geo.json` | 64x64 tex | missing | a long dark antenna with a dish and one amber lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| gravimeter | `geo/module/gravimeter.geo.json` | 64x64 tex | missing | gravimeter; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | minds_eye | `geo/module/minds_eye.geo.json` | 64x64 tex | missing | a single round dark lens in a brass ring, a faint blue point at its centre; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | cloud_collector | `geo/module/cloud_collector.geo.json` | 64x64 tex | missing | cloud_collector; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | core_mk3 | `geo/module/core_mk3.geo.json` | 64x64 tex | missing | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |

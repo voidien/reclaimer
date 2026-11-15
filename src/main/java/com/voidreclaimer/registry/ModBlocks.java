@@ -401,6 +401,9 @@ public final class ModBlocks {
     /** A thin conduit that carries Forge Energy through a hull to what touches it: the wired plate's power in a pipe (i007). */
     public static final DeferredBlock<com.voidreclaimer.hull.WiredConduitBlock> WIRED_CONDUIT = BLOCKS.registerBlock("wired_conduit",
             com.voidreclaimer.hull.WiredConduitBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());
+    /** A vessel's store of Forge Energy: filled from any side, it feeds everything it touches, wired plates included (i099). */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullBatteryBlock> HULL_BATTERY = BLOCKS.registerBlock("hull_battery",
+            com.voidreclaimer.hull.HullBatteryBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
 
     private static BlockBehaviour.Properties light() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f).sound(SoundType.GLASS)

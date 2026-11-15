@@ -566,6 +566,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "wired_hull_plate", ModItems.WIRED_HULL_PLATE.get(), 4, DustCost.of(2, 8, 0, 2), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // Placeholder price: the same wire in a post's width, so eight cost about what four plates do.
         replicator(output, "wired_conduit", ModItems.WIRED_CONDUIT.get(), 8, DustCost.of(1, 4, 0, 1), 15, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        // Placeholder price: a block of cells for a vessel's power, with the wired plates and in metal and carbon (i099).
+        replicator(output, "hull_battery", ModItems.HULL_BATTERY.get(), 1, DustCost.of(12, 6, 0, 10), 40, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)
                 .requires(standard.block().get()).requires(ModItems.VIEWPORT.get()).requires(net.neoforged.neoforge.common.Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_viewport", has(ModItems.VIEWPORT.get())).save(output, VoidReclaimer.id("hull/hull_lamp"));
