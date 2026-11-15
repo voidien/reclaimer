@@ -128,7 +128,7 @@ public final class ClientSensorController {
             signal = 0f;
             return;
         }
-        double distance = Math.max(0.0, humTarget.surfaceDistance(read));
+        double distance = field.surfaceAhead(humTarget, eyes);
         Vec3 toCloud = field.shown(humTarget.center()).subtract(eyes).normalize();
         double alignment = Math.max(0.0, player.getLookAngle().dot(toCloud));
         double proximity = Mth.clamp(1.0 - distance / range, 0.0, 1.0);
