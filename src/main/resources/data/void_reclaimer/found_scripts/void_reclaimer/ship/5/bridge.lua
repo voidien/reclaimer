@@ -143,8 +143,10 @@ local function lines()
   local speed, attitude = helm.getVelocity(), helm.getAttitude()
   list[3] = ("Speed %.1f blocks/s, heading %.0f (%s)"):format(speed.speed, attitude.heading, compass(attitude.heading))
   list[4] = supplies()
-  for _, line in ipairs({ autopilot(), blackHole(), orbit(), dock() }) do
-    list[#list + 1] = line
+  -- a line with nothing to say is nil, and a list with a nil in it ends early: each is asked by itself
+  for _, ask in ipairs({ autopilot, blackHole, orbit, dock }) do
+    local line = ask()
+    if line then list[#list + 1] = line end
   end
   local out = {}
   for i = 1, math.min(#list, rows) do out[i] = list[i]:sub(1, width) end
