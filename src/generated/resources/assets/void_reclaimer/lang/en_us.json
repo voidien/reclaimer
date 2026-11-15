@@ -2943,7 +2943,7 @@
   "void_reclaimer.configuration.vesselSensorRange": "Vessel sensor range",
   "void_reclaimer.configuration.vesselSensorRange.tooltip": "How far a Vessel Sensor block reaches, in blocks: the vessels it lists to a computer.\nDefault: 512",
   "void_reclaimer.configuration.vesselSpeed": "Vessel speed",
-  "void_reclaimer.configuration.vesselSpeed.tooltip": "The fastest a vessel may go, in blocks a second, for a drone to fly to a chest on it. A faster vessel (or one that is not loaded) is waited for: the drone holds still and says why.\nDefault: 4.0",
+  "void_reclaimer.configuration.vesselSpeed.tooltip": "The fastest a vessel may go, in blocks a second, for a drone to fly to a chest on it. A drone following one goes with it on top of its own speed. A faster vessel (or one that is not loaded) is waited for: the drone holds still and says why.\nDefault: 10.0",
   "void_reclaimer.configuration.water": "Water",
   "void_reclaimer.configuration.water.tooltip": "Millibuckets of Purified Water one pulse burns.\nDefault: 8000",
   "void_reclaimer.configuration.wear": "Wear",
