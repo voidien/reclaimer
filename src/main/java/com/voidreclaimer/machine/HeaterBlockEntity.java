@@ -144,7 +144,7 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
                 Component.translatable("goggles.void_reclaimer.heater.heat", Component.translatable("message.void_reclaimer.heater." + heat))
                         .withStyle(heat().isAtLeast(HeatLevel.KINDLED) ? ChatFormatting.GOLD : ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.heater.fuel", fuel.getStackInSlot(0).getCount(), burning / 20).withStyle(ChatFormatting.GRAY),
-                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+                com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()));
     }
 
     /** The client gets what the goggles show: the fuel, the burn and the power. */
