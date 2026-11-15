@@ -9,12 +9,14 @@ import com.voidreclaimer.registry.ModBlocks;
 import dan200.computercraft.api.lua.LuaException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -200,6 +203,66 @@ public final class CCDroneJobGameTests {
 
             removeDrones(level, pos);
             level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The owner's answer of 2026-11-14, "a per-owner rule": a pad remembers the player who placed it (not a fake player, and through a save), and
+     * a computer at it gives jobs only to that player's drones and to drones with no owner; a pad with no owner directs only those.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aComputerAtAPadDirectsOnlyItsOwnersDrones(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(521_600, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(pos);
+            BlockPos barePos = pos.west(3);
+            level.setBlock(barePos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity bare = (ChargingPadBlockEntity) level.getBlockEntity(barePos);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 5, pos.getZ() + 0.5);
+
+            ModBlocks.CHARGING_PAD.get().setPlacedBy(level, pos, level.getBlockState(pos), FakePlayerFactory.getMinecraft(level), ItemStack.EMPTY);
+            helper.assertTrue(pad.owner().isEmpty(), "a fake player (a deployer's) became the pad's owner: " + pad.owner());
+            ModBlocks.CHARGING_PAD.get().setPlacedBy(level, pos, level.getBlockState(pos), player, ItemStack.EMPTY);
+            helper.assertTrue(pad.owner().equals(Optional.of(player.getUUID())), "a pad placed by a player is not theirs: " + pad.owner());
+            ChargingPadBlockEntity loaded = new ChargingPadBlockEntity(pos, level.getBlockState(pos));
+            loaded.loadWithComponents(pad.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(loaded.owner().equals(pad.owner()), "a saved pad forgot its owner: " + loaded.owner());
+
+            HelperDrone mine = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above(2)), HelperLinks.EMPTY, player.getUUID());
+            HelperDrone theirs = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above(2).south()), HelperLinks.EMPTY, UUID.randomUUID());
+            HelperDrone nobodys = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above(2).north()), HelperLinks.EMPTY, null);
+            String mineId = mine.getUUID().toString(), theirsId = theirs.getUUID().toString(), nobodysId = nobodys.getUUID().toString();
+            BlockPos dust = pos.above(6);
+
+            List<Map<String, Object>> seen = lua.getDrones(pad);
+            helper.assertTrue(seen.size() == 3, "all three drones are listed, whoever owns them: " + seen);
+            helper.assertTrue(Boolean.TRUE.equals(only(seen, mineId).get("yours")) && Boolean.FALSE.equals(only(seen, theirsId).get("yours"))
+                    && Boolean.TRUE.equals(only(seen, nobodysId).get("yours")), "yours is wrong: " + seen);
+
+            String other = refusal(() -> lua.setCollect(pad, theirsId, dust.getX(), dust.getY(), dust.getZ()));
+            helper.assertTrue(other != null && other.contains("another player") && !theirs.links().collecting(), "another player's drone took a job: " + other);
+            String otherClear = refusal(() -> lua.clearJob(pad, theirsId));
+            helper.assertTrue(otherClear != null && otherClear.contains("another player"), "another player's drone had its job cleared: " + otherClear);
+            String own = refusal(() -> lua.setCollect(pad, mineId, dust.getX(), dust.getY(), dust.getZ()));
+            helper.assertTrue(own == null && mine.links().collecting(), "the owner's drone was refused: " + own);
+            String free = refusal(() -> lua.setCollect(pad, nobodysId, dust.getX(), dust.getY(), dust.getZ()));
+            helper.assertTrue(free == null && nobodys.links().collecting(), "a drone with no owner was refused: " + free);
+
+            // A pad with no owner (placed by a machine, or before pads had owners) directs only drones with none.
+            helper.assertTrue(bare.owner().isEmpty(), "a pad nobody placed has an owner: " + bare.owner());
+            String unowned = refusal(() -> lua.clearJob(bare, mineId));
+            helper.assertTrue(unowned != null && unowned.contains("no owner") && mine.links().collecting(), "a pad with no owner directed a player's drone: " + unowned);
+            String unownedFree = refusal(() -> lua.clearJob(bare, nobodysId));
+            helper.assertTrue(unownedFree == null && !nobodys.links().collecting(), "a pad with no owner was refused a drone with none: " + unownedFree);
+
+            removeDrones(level, pos);
+            level.removeBlock(pos, false);
+            level.removeBlock(barePos, false);
             helper.succeed();
         });
     }

@@ -155,6 +155,21 @@ class LuaProgramsTest {
     }
 
     @Test
+    void surveySaysWhyAScanWasRefused() throws IOException {
+        String outOfFuel = """
+                __devices["void_reclaimer:ore_prospector"] = {
+                  scan = function() error("Out of fuel") end,
+                  getRange = function() return 128 end,
+                }
+                """;
+        LuaRun.Result result = run(outOfFuel, "survey");
+        assertNull(result.error(), "a refused scan stops the program");
+        assertEquals(List.of("ERR: survey: Out of fuel"), result.out(), "the reason is said without where the error was raised");
+        assertEquals(List.of("ERR: survey: Out of fuel"), run(outOfFuel.replace("error(\"Out of fuel\")", "error(\"Out of fuel\", 0)"), "survey").out(),
+                "a reason with no place in front is said as it is");
+    }
+
+    @Test
     void surveySaysWhatIsMissingWhenThereIsNoScanner() throws IOException {
         LuaRun.Result result = run("", "survey");
         assertNull(result.error());
@@ -165,7 +180,8 @@ class LuaProgramsTest {
     private static final String SENSOR = """
             __devices["void_reclaimer:vessel_sensor"] = {
               scan = function() return {
-                { id = "a-b-c", name = "Hauler", x = 10, y = 0, z = -5, vx = 0, vy = 0, vz = 0, speed = 1.26, distance = 11.2, mass = 1234.6 },
+                { id = "a-b-c", name = "Hauler", x = 10, y = 0, z = -5, vx = 0, vy = 0, vz = 0, speed = 1.26, distance = 11.2, mass = 1234.6,
+                  docked = true, dockedNames = { "Tug", "" } },
                 { id = "d-e-f", x = -300, y = 20, z = 40, speed = 0, distance = 303, mass = 99 },
                 { id = "g-h-i", name = "", x = 0, y = 0, z = 600, speed = 30, distance = 600, mass = 5 },
               } end,
@@ -180,7 +196,7 @@ class LuaProgramsTest {
         assertEquals(2, result.out().size(), "the count line and the list, which pagedPrint shows as one text");
         assertEquals("3 vessels in reach (512 blocks), nearest first", result.out().get(0));
         assertEquals(String.join("\n",
-                "Hauler: 11 away at +10 +0 -5, 1.3 a second, mass 1235",
+                "Hauler: 11 away at +10 +0 -5, 1.3 a second, mass 1235, docked: Tug, unnamed",
                 "d-e-f: 303 away at -300 +20 +40, 0.0 a second, mass 99",
                 "g-h-i: 600 away at +0 +0 +600, 30.0 a second, mass 5"), result.out().get(1));
     }
@@ -543,13 +559,13 @@ class LuaProgramsTest {
     }
     /**
      * A turtle in a tunnel: block {@code i} ahead of where it started is rock where {@code __rock[i]} is true (thirty of them), {@code __hard[i]} makes a
-     * block one a drill cannot break, {@code __fuel} is its fuel, and the bag takes {@code __space} mined blocks before its last slot is in use.
-     * {@code __at} is how far in it is.
+     * block one a drill cannot break, {@code __fuel} is its fuel, {@code __digCost} what a block dug burns, and the bag takes {@code __space}
+     * mined blocks before its last slot is in use. {@code __at} is how far in it is.
      */
     private static final String TURTLE = """
             __rock, __hard = {}, {}
             for i = 1, 30 do __rock[i] = true end
-            __at, __fuel, __mined, __space = 0, 100, 0, 100
+            __at, __fuel, __mined, __space, __digCost = 0, 100, 0, 100, 0
             turtle = {
               getFuelLevel = function() return __fuel end,
               getItemCount = function(slot) if slot == 16 and __mined >= __space then return 1 end return 0 end,
@@ -557,6 +573,8 @@ class LuaProgramsTest {
               dig = function()
                 if not __rock[__at + 1] then return false, "Nothing to dig here" end
                 if __hard[__at + 1] then return false, "Unbreakable block detected" end
+                if __fuel < __digCost then return false, "Out of fuel" end
+                __fuel = __fuel - __digCost
                 __rock[__at + 1] = false
                 __mined = __mined + 1
                 return true
@@ -597,6 +615,19 @@ class LuaProgramsTest {
                 lastBurn("__fuel = 1", "20").out(), "with one fuel it does not go in at all");
         assertEquals(List.of("Went in 3 blocks, as far as asked.", "Back where it started."),
                 lastBurn("turtle.getFuelLevel = function() return \"unlimited\" end", "3").out(), "a turtle that needs no fuel says nothing of it");
+    }
+
+    @Test
+    void lastBurnCountsWhatTheDrillBurnsAndStillGetsOut() throws IOException {
+        // fuel 8, a block dug costs 1: two blocks in leave 4, and a third would leave 2 for three steps out
+        assertEquals(List.of("Went in 2 blocks and turned round: fuel for the way out was all that was left.", "Back where it started, with 2 of fuel left."),
+                lastBurn("__fuel = 8; __digCost = 1", "20").out());
+        assertEquals(List.of("Went in 5 blocks, as far as asked.", "Back where it started, with 85 of fuel left."),
+                lastBurn("__digCost = 1", "5").out(), "each block dug costs 1 on top of the step in and the step out");
+        assertEquals(List.of("Went in 0 blocks and turned round: fuel for the way out was all that was left.", "Back where it started, with 3 of fuel left."),
+                lastBurn("__fuel = 3; __digCost = 5", "20").out(), "a drill out of fuel at the first block is a turn round for fuel");
+        assertEquals(List.of("Went in 0 blocks and turned round: fuel for the way out was all that was left.", "Back where it started, with 1 of fuel left."),
+                lastBurn("__fuel = 3; __digCost = 2", "20").out(), "the first block's dig, dearer than it knew, leaves too little to step in");
     }
 
     @Test

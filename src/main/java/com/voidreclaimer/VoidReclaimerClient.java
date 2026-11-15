@@ -51,6 +51,9 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.client.render.MachineRotorRenderer.init();
         modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
         modBus.addListener(VoidReclaimerClient::onRegisterBlockColors);
+        if (com.voidreclaimer.compat.cc.CCCompat.isLoaded()) {
+            com.voidreclaimer.client.render.CCTurtleModellers.register(modBus);
+        }
         // Each Holo Projector mode's picture: ours, then RegisterHoloRenderersEvent for addons, once every mod's listeners are in.
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.voidreclaimer.client.render.holo.HoloRenderers::collect));

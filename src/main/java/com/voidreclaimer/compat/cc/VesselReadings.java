@@ -12,15 +12,28 @@ import net.minecraft.world.phys.Vec3;
  * can be unit tested. Positions are in the world's axes (x east, y up, z south), the contact's as offsets from the sensor.
  */
 final class VesselReadings {
-    /** One vessel as the sensor sees it: Sable's id for it, its name (empty if it has none), where it is, how fast it goes, how big it is. */
-    record Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass) {}
+    /**
+     * One vessel as the sensor sees it: Sable's id for it, its name (empty if it has none), where it is, how fast it goes, how big it is, and
+     * the names of the vessels docked at its Docking Clamps (empty when none; a docked vessel with no name is an empty name).
+     */
+    record Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass, List<String> docked) {
+        Contact {
+            docked = List.copyOf(docked);
+        }
+
+        /** A contact with nothing docked at it. */
+        Contact(String id, String name, Vec3 at, Vec3 velocity, Vec3 size, double mass) {
+            this(id, name, at, velocity, size, mass, List.of());
+        }
+    }
 
     private VesselReadings() {}
 
     /**
      * One table a contact within {@code range} of {@code from}, nearest first: {@code id}, {@code name}, {@code x}, {@code y}, {@code z}
      * (blocks from {@code from} to the vessel's position), {@code vx}, {@code vy}, {@code vz} and {@code speed} (blocks a second), {@code
-     * distance}, {@code sizeX}, {@code sizeY}, {@code sizeZ} (the vessel's bounding box in the world's axes, in blocks) and {@code mass}.
+     * distance}, {@code sizeX}, {@code sizeY}, {@code sizeZ} (the vessel's bounding box in the world's axes, in blocks), {@code mass}, {@code
+     * docked} (whether a vessel is docked at one of its Docking Clamps) and {@code dockedNames} (those vessels' names, in no set order).
      */
     static List<Map<String, Object>> contacts(List<Contact> contacts, Vec3 from, double range) {
         List<Contact> near = new ArrayList<>(contacts.size());
@@ -48,6 +61,8 @@ final class VesselReadings {
             table.put("sizeY", contact.size().y);
             table.put("sizeZ", contact.size().z);
             table.put("mass", contact.mass());
+            table.put("docked", !contact.docked().isEmpty());
+            table.put("dockedNames", contact.docked());
             out.add(table);
         }
         return out;

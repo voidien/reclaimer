@@ -22,6 +22,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  */
 public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String ENERGY = "energy";
+    private static final String OWNER = "owner";
     /** Ticks between looks for drones. */
     private static final int LOOK_TICKS = 20;
 
@@ -30,9 +31,23 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     private int charging;
     /** What the client was last sent for the goggles, so an unchanged pad sends nothing. */
     private int sent = -1;
+    /** The player who placed it, whose drones a computer here may give jobs to ({@link DroneJobs#notYours}); null for nobody. */
+    @javax.annotation.Nullable
+    private java.util.UUID owner;
 
     public ChargingPadBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CHARGING_PAD.get(), pos, state);
+    }
+
+    /** The player who placed it, or empty: one placed by a machine, or before pads had owners (2026-11-14). */
+    public java.util.Optional<java.util.UUID> owner() {
+        return java.util.Optional.ofNullable(owner);
+    }
+
+    /** Sets who placed it ({@link ChargingPadBlock#setPlacedBy}); {@code null} for nobody. */
+    public void setOwner(@javax.annotation.Nullable java.util.UUID id) {
+        owner = id;
+        setChanged();
     }
 
     /** Forge Energy input; nothing can be taken out. */
@@ -163,12 +178,16 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt(ENERGY, stored);
+        if (owner != null) {
+            tag.putUUID(OWNER, owner);
+        }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt(ENERGY));
+        owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
         // Only the client is sent this (getUpdateTag); a save has none, and the pad counts again at its next look.
         charging = Math.max(0, tag.getInt("charging"));
     }

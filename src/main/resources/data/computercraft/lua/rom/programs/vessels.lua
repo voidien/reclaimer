@@ -17,8 +17,17 @@ if #contacts > 0 then
     if not name or name == "" then
       name = contact.id
     end
-    lines[#lines + 1] = string.format("%s: %.0f away at %+.0f %+.0f %+.0f, %.1f a second, mass %.0f",
+    local line = string.format("%s: %.0f away at %+.0f %+.0f %+.0f, %.1f a second, mass %.0f",
       name, contact.distance, contact.x, contact.y, contact.z, contact.speed, contact.mass)
+    -- A station tells what is docked at its clamps.
+    if contact.docked then
+      local docked = {}
+      for _, dockedName in ipairs(contact.dockedNames) do
+        docked[#docked + 1] = dockedName ~= "" and dockedName or "unnamed"
+      end
+      line = line .. ", docked: " .. table.concat(docked, ", ")
+    end
+    lines[#lines + 1] = line
   end
   textutils.pagedPrint(table.concat(lines, "\n"))
 end
