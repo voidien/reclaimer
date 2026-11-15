@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.compat.cc.CortexPocketUpgrade;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.energy.EnergyData;
@@ -9,12 +10,15 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
+import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.pocket.IPocketAccess;
 import dan200.computercraft.api.pocket.IPocketUpgrade;
 import dan200.computercraft.api.upgrades.UpgradeData;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -24,6 +28,8 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -104,8 +110,10 @@ public final class CCRealPocketGameTests {
             }
             helper.assertTrue(pocket.getItem() != net.minecraft.world.item.Items.AIR, "CC's Pocket Computer is not registered");
             player.getInventory().setItem(0, pocket);
-            helper.onEachTick(() -> pocket.getItem().inventoryTick(pocket, level, player, 0, false));
+            // Ticked in the check itself, which the test runs once a tick until it passes: onEachTick would add a hundred entries to the
+            // test's own tick table from inside a call that table is running, and the framework then runs the delayed call that began it twice.
             helper.succeedWhen(() -> {
+                pocket.getItem().inventoryTick(pocket, level, player, 0, false);
                 List<String> lines = CCRealComputerGameTests.printed(helper, folder);
                 Vec3 where = player.position();
                 DustField field = DustField.of(level);
@@ -129,6 +137,93 @@ public final class CCRealPocketGameTests {
         ServerLevel level = TestPlayers.deepSpace(helper);
         IPocketUpgrade upgrade = level.registryAccess().registryOrThrow(IPocketUpgrade.REGISTRY).getHolder(VoidReclaimer.id("cortex")).orElseThrow().value();
         helper.assertTrue(upgrade.getCraftingItem().is(ModItems.CORTEX.get()), "the upgrade's crafting item is " + upgrade.getCraftingItem());
+        helper.succeed();
+    }
+
+    /** One reading of the cortex, as the peripheral gives it. */
+    private interface Reading {
+        Object read() throws LuaException;
+    }
+
+    /** A pocket computer's access with the holder given (none, or an entity that is no player), as the upgrade sees it. */
+    private static IPocketAccess heldBy(ServerLevel level, Entity holder) {
+        return new IPocketAccess() {
+            @Override
+            public ServerLevel getLevel() {
+                return level;
+            }
+
+            @Override
+            public Vec3 getPosition() {
+                return Vec3.ZERO;
+            }
+
+            @Override
+            public Entity getEntity() {
+                return holder;
+            }
+
+            @Override
+            public int getColour() {
+                return -1;
+            }
+
+            @Override
+            public void setColour(int colour) {}
+
+            @Override
+            public int getLight() {
+                return -1;
+            }
+
+            @Override
+            public void setLight(int colour) {}
+
+            @Override
+            public UpgradeData<IPocketUpgrade> getUpgrade() {
+                return null;
+            }
+
+            @Override
+            public void setUpgrade(UpgradeData<IPocketUpgrade> upgrade) {}
+
+            @Override
+            public DataComponentPatch getUpgradeData() {
+                return DataComponentPatch.EMPTY;
+            }
+
+            @Override
+            public void setUpgradeData(DataComponentPatch data) {}
+
+            @Override
+            public void invalidatePeripheral() {}
+        };
+    }
+
+    /**
+     * A computer no body holds (a pocket computer's access with no holder, and with a holder that is no player) reads nothing: {@code isHeld()} is
+     * false and every other function gives the error that says why, not a table, so a program can tell "no body" from "nothing there". CC only
+     * ticks a pocket computer a player holds, so this one is told through the upgrade's own peripheral and a stand-in for CC's access.
+     */
+    @GameTest(template = "empty", batch = "cc_real_pocket")
+    public static void aComputerNoBodyHoldsIsToldSoByEveryReadingButIsHeld(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        IPocketUpgrade upgrade = level.registryAccess().registryOrThrow(IPocketUpgrade.REGISTRY).getHolder(VoidReclaimer.id("cortex")).orElseThrow().value();
+        Entity stand = EntityType.ARMOR_STAND.create(level);
+        for (Entity holder : new Entity[] {null, stand}) {
+            CortexPocketUpgrade.Peripheral cortex = (CortexPocketUpgrade.Peripheral) upgrade.createPeripheral(heldBy(level, holder));
+            String who = holder == null ? "no holder" : "an armor stand";
+            helper.assertTrue(!cortex.isHeld(), "isHeld() is true for " + who);
+            List<Reading> readings = List.of(cortex::getEnergy, cortex::getDust, cortex::getPosition, cortex::getCloud, cortex::getBody);
+            for (Reading reading : readings) {
+                try {
+                    Object result = reading.read();
+                    helper.fail("a reading gave " + result + " for " + who);
+                } catch (LuaException e) {
+                    helper.assertTrue(e.getMessage().equals("The cortex is not held by a body"), "the error for " + who + " is " + e.getMessage());
+                }
+            }
+        }
         helper.succeed();
     }
 }
