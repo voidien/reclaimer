@@ -113,6 +113,45 @@ public final class HelperDroneGameTests {
         });
     }
 
+    /**
+     * A drone ferries into a Station Anchor's chest and out of it: it reaches the chest through the Anchor's item capability, as a
+     * hopper does (the Anchor's chest, A2). An Anchor in the world has its starting slots, and 20 stones fit one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDroneFerriesIntoAndOutOfAStationAnchorsChest(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_300, Y, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            BlockPos a = pos, anchor = pos.east(6), c = pos.east(12);
+            chest(level, a).setItem(0, new ItemStack(Items.STONE, 20));
+            level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(anchor, com.voidreclaimer.registry.ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            chest(level, c);
+            HelperDrone in = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(3)).add(0, 2, 0), HelperLinks.EMPTY.withSource(a).withDestination(anchor), null);
+            // 6 blocks each way at 0.35 blocks a tick, 16 then 4 stones: two round trips take well under 200 ticks.
+            helper.runAfterDelay(200, () -> {
+                int delivered = count(level, anchor, Items.STONE);
+                int behind = count(level, a, Items.STONE);
+                in.discard();
+                HelperDrone out = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(9)).add(0, 2, 0), HelperLinks.EMPTY.withSource(anchor).withDestination(c), null);
+                helper.runAfterDelay(200, () -> {
+                    int fetched = count(level, c, Items.STONE);
+                    int left = count(level, anchor, Items.STONE);
+                    boolean empty = out.carried().isEmpty();
+                    removeDrones(level, pos);
+                    level.setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
+                    removeDrones(level, pos);
+                    String facts = "into the Anchor " + delivered + " (left in the chest " + behind + "), out to the chest " + fetched + " (left in the Anchor " + left
+                            + ", the drone empty " + empty + ")";
+                    helper.assertTrue(delivered == 20 && behind == 0, "a drone did not fill the Anchor's chest: " + facts);
+                    helper.assertTrue(fetched == 20 && left == 0 && empty, "a drone did not empty the Anchor's chest: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aDroneWithoutBothLinksIdlesWhereItIs(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_100, Y, 0);
