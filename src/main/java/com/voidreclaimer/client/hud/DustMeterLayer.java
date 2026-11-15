@@ -65,6 +65,11 @@ public final class DustMeterLayer {
         return shown(player) ? bottom(kinds(player).size()) : 0;
     }
 
+    /** The meter's rows: one for each dust kind, a datapack's included. */
+    static int rows(Player player) {
+        return kinds(player).size();
+    }
+
     /** Where the meter ends with {@code kinds} rows. */
     static int bottom(int kinds) {
         return Y + kinds * ROW;
