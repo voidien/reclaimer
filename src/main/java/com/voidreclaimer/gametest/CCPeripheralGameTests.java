@@ -1939,6 +1939,49 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * The reviewer's list of n1112l (2026-11-12): a Helm on no ship tells its command's end, naming no vessel, and a Helm that is
+     * gone tells nothing more. A script gives a Helm in the world {@code faceDirection} (kept, and nothing flies), then ends it:
+     * {@code cleared}, once, with no vessel. It gives {@code faceVelocity} and the Helm's block is broken: nothing is told of that
+     * (a command goes with its Helm), and a call that still reaches the old block entity, as a computer's queued task could, tells
+     * nothing either.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmOnNoShipTellsItsEndsAndAGoneOneNone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(60_600, 80, 600);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HelmPeripheral lua = new HelmPeripheral();
+            TestComputer computer = new TestComputer("back");
+            TestEventListeners.WATCHED_HELMS.add(pos);
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> pos.equals(event.getHelm()));
+            try {
+                HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
+                boolean kept = lua.faceDirection(helm, computer, 0, 0, -1);
+                helper.assertTrue(kept && !lua.hasControl(helm, computer), "on no ship faceDirection was kept " + kept + ", and the script flies " + lua.hasControl(helm, computer));
+                boolean cleared = lua.clearAutopilot(helm, computer);
+                List<String> told = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> pos.equals(event.getHelm()))
+                        .map(event -> event.getCommand() + " " + event.getReason() + " " + event.getShip() + " " + (event.getLevel() == level)).toList();
+                helper.assertTrue(cleared && told.equals(List.of("faceDirection cleared null true")),
+                        "a Helm on no ship, its command cleared (" + cleared + "): the game bus was told " + told);
+                helper.assertTrue(lua.faceVelocity(helm, computer), "on no ship faceVelocity was not kept");
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(helm.isRemoved(), "the Helm's block was broken and its block entity stands");
+                lua.clearAutopilot(helm, computer);
+                List<String> after = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> pos.equals(event.getHelm()))
+                        .map(event -> event.getCommand() + " " + event.getReason()).toList();
+                helper.assertTrue(after.equals(List.of("faceDirection cleared")),
+                        "the Helm broken under faceVelocity, then a call to the gone Helm: the game bus was told " + after);
+                helper.succeed();
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("faceDirection was refused: " + e.getMessage());
+            } finally {
+                TestEventListeners.WATCHED_HELMS.remove(pos);
+                TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> pos.equals(event.getHelm()));
+            }
+        });
+    }
+
     /** A computer reads and sets where a Fabricator pays a job from and where what it makes goes; a word it does not know is an error. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aComputerSetsWhereAFabricatorPaysAndPutsItsOutput(GameTestHelper helper) {

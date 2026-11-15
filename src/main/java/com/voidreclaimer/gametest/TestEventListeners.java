@@ -847,12 +847,15 @@ public final class TestEventListeners {
     /** Every autopilot command that ended by itself on a test ship's Helm (a ship named {@code vr_test_...}), in order. */
     public static final java.util.List<com.voidreclaimer.api.event.HelmAutopilotEndedEvent> AUTOPILOTS_ENDED = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Helms on no ship whose ends a test records too, by their block position: such an end names no vessel to tell it by. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> WATCHED_HELMS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @SubscribeEvent
     static void onHelmAutopilotEnded(com.voidreclaimer.api.event.HelmAutopilotEndedEvent event) {
         var ship = com.voidreclaimer.ship.Ships.shipAt(event.getLevel(), event.getHelm());
         // A docked vessel is no more, and its Helm's place in its plot is empty: tests tell their own by the vessel's id.
         if (com.voidreclaimer.api.event.HelmAutopilotEndedEvent.DOCKED.equals(event.getReason())
-                || ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_")) {
+                || ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_") || WATCHED_HELMS.contains(event.getHelm())) {
             AUTOPILOTS_ENDED.add(event);
         }
     }
