@@ -68,6 +68,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_TANK_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
+    public static final ModConfigSpec.DoubleValue DUST_SPILL_RADIUS;
+    public static final ModConfigSpec.DoubleValue DUST_SPILL_RICHNESS;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_VESSEL_MASS;
@@ -506,6 +508,14 @@ public final class Config {
         DUST_SCOOP = BUILDER
                 .comment("Dust per block travelled at full density (flying through a cloud scoops dust).")
                 .defineInRange("scoop", 0.1, 0.0, 1000.0);
+        // A broken Dust Tank's dust spills as a puff about 6 blocks across (the owner's answer of 2026-11-14). At a cloud's rates a full tank
+        // would take some 1,700 passes to gather, so a puff is far richer: 10 dust a second of each kind held still, 10 a block flying.
+        DUST_SPILL_RADIUS = BUILDER
+                .comment("How far a broken Dust Tank's dust spills from where it stood, in blocks.")
+                .defineInRange("spillRadius", 3.0, 0.5, 64.0);
+        DUST_SPILL_RICHNESS = BUILDER
+                .comment("How many times faster a body gathers each kind of dust in a broken Dust Tank's spill than in a cloud at full density.")
+                .defineInRange("spillRichness", 100.0, 0.0, 1_000_000.0);
         CLOUD_DRAG = BUILDER
                 .comment("Fraction of velocity lost per tick at full density (applies with the dampener off too).")
                 .defineInRange("drag", 0.04, 0.0, 1.0);
