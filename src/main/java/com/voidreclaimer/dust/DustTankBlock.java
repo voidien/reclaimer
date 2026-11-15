@@ -2,6 +2,7 @@ package com.voidreclaimer.dust;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -20,7 +21,8 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * The Dust Tank: a block that holds dust outside any body ({@link DustTankBlockEntity}). A right-click with an empty hand stores all of
  * the body's dust that fits; sneaking with both hands empty (the game skips a block for a sneaking player holding anything), it takes back
  * all that fits in the body's reserve. With an item in hand the item does what it does, so a block can be placed against the tank. A
- * machine's fake player (a Deployer, a turtle) neither stores nor takes, since dust it took would go to a body nobody has.
+ * machine's fake player (a Deployer, a turtle) neither stores nor takes, since dust it took would go to a body nobody has. Broken, its dust
+ * spills where it stood ({@link DustSpills}); moved whole by a Create contraption, it keeps it.
  */
 public class DustTankBlock extends BaseEntityBlock {
     public static final MapCodec<DustTankBlock> CODEC = simpleCodec(DustTankBlock::new);
@@ -42,6 +44,15 @@ public class DustTankBlock extends BaseEntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !movedByPiston && level instanceof ServerLevel server
+                && level.getBlockEntity(pos) instanceof DustTankBlockEntity tank) {
+            tank.spill(server);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
