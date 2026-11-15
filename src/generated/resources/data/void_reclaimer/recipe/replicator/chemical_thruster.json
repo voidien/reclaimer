@@ -4,7 +4,7 @@
   "cost": {
     "void_reclaimer:carbon": 40.0,
     "void_reclaimer:ice": 30.0,
-    "void_reclaimer:metallic": 36.0,
+    "void_reclaimer:metallic": 38.0,
     "void_reclaimer:silicate": 36.0
   },
   "inputs": [

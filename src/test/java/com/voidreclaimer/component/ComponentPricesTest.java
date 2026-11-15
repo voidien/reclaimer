@@ -95,9 +95,9 @@ class ComponentPricesTest {
     @Test
     void aSwapTakesTheComponentsDustOffTheBase() {
         DustCost base = DustCost.of(40, 30, 10, 20);
-        // A motor (10 Metallic, 2 Silicate), a circuit (4, 8) and two plates (2 each): 18 Metallic and 10 Silicate.
+        // A motor (9 Metallic, 2 Silicate), a circuit (4, 8) and two plates (2 each): 17 Metallic and 10 Silicate.
         DustCost left = ComponentPrices.swap(base, ComponentPrices.Take.none().motors(1).circuits(1).plates(2));
-        assertEquals(22f, left.get(DustKinds.METALLIC));
+        assertEquals(23f, left.get(DustKinds.METALLIC));
         assertEquals(20f, left.get(DustKinds.SILICATE));
         assertEquals(10f, left.get(DustKinds.ICE));
         assertEquals(20f, left.get(DustKinds.CARBON));
@@ -134,7 +134,7 @@ class ComponentPricesTest {
         assertEquals(Map.of("void_reclaimer:components/motor", 1, "void_reclaimer:components/circuit", 1, "void_reclaimer:components/plate", 2), taken);
         JsonObject cost = torso.getAsJsonObject("cost");
         // 40 / 30 / 10 / 20 before, less a motor, a circuit and two plates.
-        assertEquals(22f, dust(cost, DustKinds.METALLIC));
+        assertEquals(23f, dust(cost, DustKinds.METALLIC));
         assertEquals(20f, dust(cost, DustKinds.SILICATE));
         assertEquals(10f, dust(cost, DustKinds.ICE));
         assertEquals(20f, dust(cost, DustKinds.CARBON));
@@ -265,7 +265,7 @@ class ComponentPricesTest {
         assertEquals(Map.of("motor", 1, "circuit", 1), takenBy(tracker), "the Mk II tracker takes");
         assertTrue(!tracker.has("milestone"), "the Mk II tracker has no milestone of its own");
         JsonObject cost = tracker.getAsJsonObject("cost");
-        assertEquals(26f, dust(cost, DustKinds.METALLIC));
+        assertEquals(27f, dust(cost, DustKinds.METALLIC));
         assertEquals(50f, dust(cost, DustKinds.SILICATE));
         assertEquals(0f, dust(cost, DustKinds.ICE));
         assertEquals(20f, dust(cost, DustKinds.CARBON));
@@ -374,8 +374,8 @@ class ComponentPricesTest {
         }
         assertEquals(Map.of("void_reclaimer:components/motor", 1, "void_reclaimer:components/superconductor", 1), taken);
         JsonObject cost = drive.getAsJsonObject("cost");
-        // 90 / 70 / 50 / 60 before, less a motor (10, 2) and a superconductor (46, 44, 20, 30).
-        assertEquals(34f, dust(cost, DustKinds.METALLIC));
+        // 90 / 70 / 50 / 60 before, less a motor (9, 2) and a superconductor (46, 44, 20, 30).
+        assertEquals(35f, dust(cost, DustKinds.METALLIC));
         assertEquals(24f, dust(cost, DustKinds.SILICATE));
         assertEquals(30f, dust(cost, DustKinds.ICE));
         assertEquals(30f, dust(cost, DustKinds.CARBON));
