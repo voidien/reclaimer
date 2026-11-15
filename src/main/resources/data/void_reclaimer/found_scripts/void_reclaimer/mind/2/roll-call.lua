@@ -7,18 +7,28 @@
 -- time one goes dark or comes back it says so, and how many are left. Whether anyone is left to give another order is
 -- something this can tell you. What the order should be is not.
 --
--- You need: a computer; a wired modem on it, and a wired modem on each Relay, joined by cable and each switched on by a
--- right-click. (A Relay beside the computer needs no modem.)
+-- It calls the seats too, where a link begins: who sits in each, how far it reaches and whether an ion shield stands over
+-- it. A seat sends no word of its own, so they are read again whenever a relay changes, and a seat that has changed is said
+-- again.
+--
+-- You need: a computer; a wired modem on it, and a wired modem on each Relay and Uplink Seat, joined by cable and each
+-- switched on by a right-click. (A Relay or a seat beside the computer needs no modem.)
 --
 -- Use:   roll-call
 --
 -- Hold Ctrl+T to stop. I never could.
 
-local relays = {}
+local relays, seats = {}, {}
 for _, name in ipairs(peripheral.getNames()) do
-  if peripheral.getType(name) == "void_reclaimer:relay" then relays[#relays + 1] = name end
+  local kind = peripheral.getType(name)
+  if kind == "void_reclaimer:relay" then
+    relays[#relays + 1] = name
+  elseif kind == "void_reclaimer:uplink_seat" then
+    seats[#seats + 1] = name
+  end
 end
 table.sort(relays)
+table.sort(seats)
 
 if #relays == 0 then
   printError("roll-call: no Relay on this network")
@@ -27,6 +37,10 @@ end
 
 local function plural(n, word)
   return n .. " " .. word .. (n == 1 and "" or "s")
+end
+
+local function shield(is)
+  return is and "shielded" or "unshielded"
 end
 
 local lit = {}
@@ -44,13 +58,38 @@ for _, name in ipairs(relays) do
   lit[name] = relay.isOnline()
   local id = relay.getRelayId():sub(1, 8)
   if lit[name] then
-    print(("%s (%s): lit, reaches %.0f blocks%s, %d of %d FE"):format(
-      name, id, relay.getRange(), relay.isShielded() and ", shielded" or "", relay.getEnergy(), relay.getEnergyCapacity()))
+    print(("%s (%s): lit, reaches %.0f blocks, %s, %d of %d FE"):format(
+      name, id, relay.getRange(), shield(relay.isShielded()), relay.getEnergy(), relay.getEnergyCapacity()))
   else
-    print(("%s (%s): dark, %d of %d FE"):format(name, id, relay.getEnergy(), relay.getEnergyCapacity()))
+    print(("%s (%s): dark, %s, %d of %d FE"):format(
+      name, id, shield(relay.isShielded()), relay.getEnergy(), relay.getEnergyCapacity()))
   end
 end
 print(("%d of %d answer."):format(answering(), #relays))
+
+-- A seat's line, and the last line said for each, so that only a seat that has changed is said again.
+local said = {}
+local function seatLine(name)
+  local seat = peripheral.wrap(name)
+  local who = seat.isOccupied() and ("linked to " .. seat.getOccupant()) or "free"
+  return ("%s (%s): %s, reaches %.0f blocks, %s"):format(
+    name, seat.getSeatId():sub(1, 8), who, seat.getRange(), shield(seat.isShielded()))
+end
+
+local function callSeats()
+  for _, name in ipairs(seats) do
+    local line = seatLine(name)
+    if said[name] ~= line then
+      said[name] = line
+      print(line)
+    end
+  end
+end
+
+if #seats > 0 then
+  print(("%s on the network:"):format(plural(#seats, "Uplink Seat")))
+  callSeats()
+end
 
 local function watch()
   while true do
@@ -59,9 +98,11 @@ local function watch()
       if event == "vr_relay_offline" and lit[name] then
         lit[name] = false
         print(("%s went dark (%s). %d of %d answer."):format(name, tostring(reason), answering(), #relays))
+        callSeats()
       elseif event == "vr_relay_online" and not lit[name] then
         lit[name] = true
         print(("%s answers again. %d of %d answer."):format(name, answering(), #relays))
+        callSeats()
       end
     end
   end
