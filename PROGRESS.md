@@ -442,6 +442,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - None new.
 - None new.
 - None new.
+- **`tools/ship.sh` could print the failing `fastTest` case.** Today it says "fastTest failed: run ./gradlew fastTest to see it", which costs a second run of about 5 s and a read of its output. It could keep the output and print the failing test's name and first assertion line, as it already does for `tools/verify.sh` (`grep -E "FAIL|failed at"`).
+- **The found-scripts line conflicts when the two machines land at once.** Item 11 of `docs/design/ships-and-stations.md` ("Old scripts found in wrecks") is one long line that every found-script PR adds to. On 2026-11-15 an Omen branch (`contact-map-holding`) conflicted on it twice while the T14 landed found scripts, and `tools/ship.sh` stopped each time (mended by hand, `767fade57`). One bullet per script under item 11 would let both machines' merges go through by themselves.
+- **Two small traps in the heavy-job tools.** `tools/heavy.sh` lets the lock go when its `flock` is killed even if the job under it is still running, so a second heavy job can start beside it. It could refuse to release while a child of the killed `flock` lives. And `tools/fault.py`'s usage error (exit 2, a FILE missing before a second old/new pair) reads like "NOT caught" in a job summary. It could print "usage:" as its first word and exit with a code of its own.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -8350,6 +8353,13 @@ The same line's first part, "No GameTest for the `refused` and `out_of_range` en
 - **Measured** (cold run): the After half's chunk held no copy; once the owner joined, the log said "Shell ... was missing and has been rebuilt from the outbox", and the wreck had all 9 issued parts (the starter Drone's sections, its Mk I core and its Mk I thruster). The After half ran 68 ticks.
 - **Seen to fail** (`tools/fault.py`): `Wrecks.scrap` without its `Links.salvaged(shell)` line (the scrap as it was before 2026-11-11) failed with "the wreck came back from the outbox (link number 1, not made) with 0 issued parts, not the 9 its starter body was given". The Before half passed under the fault, so the crash came after a good scrap.
 - No game code changed.
+
+## Known issues
+- None new.
+
+## The 2026-11-15 afternoon stretch's end: three tool ideas (docs only)
+- The stretch closed the "not tested" lines it set out to close: the last were `wall-check-turned`, `second-clamp` and `scrap-wake-outbox`. The lines still open in the known issues need Sable's sleep state, a client, or a plot entity, and were left as hard.
+- Full CI ran on `1a805a9ad`, straight after `scrap-wake-outbox` (it adds a restart test): green in 1055 s, the new restart pair among them.
 
 ## Known issues
 - None new.
