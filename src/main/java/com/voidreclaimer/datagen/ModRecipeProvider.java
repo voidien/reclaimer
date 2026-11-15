@@ -253,6 +253,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         output.accept(VoidReclaimer.id("replicator/gravimeter"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.GRAVIMETER.get())), DustCost.of(80, 100, 40, 80), 150 * 20,
                 ReplicatorCategories.MODULES, Milestones.STARSHIP, Optional.empty(), Optional.empty(), voidAlloy(2)), null);
         replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), Take.none().circuits(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        // A placeholder price (CC track item 9): the real one is the owner's to set, as the others of this stretch.
+        replicator(output, "cortex", ModItems.CORTEX.get(), 1, DustCost.of(60, 60, 30, 60), Take.none().circuits(2), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "deflector", ModItems.DEFLECTOR.get(), 1, DustCost.of(60, 40, 30, 40), Take.none().cells(1), 120, parts, Milestones.EXPANSION);
         replicator(output, "gyro_stabiliser", ModItems.GYRO_STABILISER.get(), 1, DustCost.of(80, 60, 40, 60), Take.none().motors(2).circuits(1), 150, parts, Milestones.STARSHIP);
         replicator(output, "ion_shielding", ModItems.ION_SHIELDING.get(), 1, DustCost.of(50, 30, 40, 40), Take.none().cells(1), 120, parts, Milestones.EXPANSION);
