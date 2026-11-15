@@ -691,6 +691,107 @@ public final class HoloGameTests {
         });
     }
 
+    /**
+     * CC track item 10: a contact map shows what the Vessel Sensor beside the projector sees, one scan's energy a picture. With no sensor
+     * only the projector is marked; unpowered, the reach is dark and no vessel is drawn; pinned to a block that is no sensor, nothing. Aboard
+     * a turned deck the marks are in the deck's own axes, so the picture, which turns with the deck, points where the vessel really is. Its
+     * own batch: other tests' vessels in the sensor's reach would be drawn too.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "contact_map")
+    public static void theContactMapShowsTheVesselsTheSensorSees(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(118_800, 80, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            // The two decks stand 64 blocks either side, past the chunks the area forces: a vessel in an unloaded chunk is not seen.
+            for (int dx : new int[] {-64, 64}) {
+                level.setChunkForced((pos.getX() + dx) >> 4, pos.getZ() >> 4, true);
+            }
+            HoloProjectorBlockEntity projector = place(level, pos);
+            projector.setContactMap();
+            helper.assertTrue(projector.display().showsContacts(), "the projector does not show a contact map");
+            int marked = 0;
+            for (byte pixel : projector.mapImage()) {
+                marked += pixel == 0 ? 0 : 1;
+            }
+            helper.assertTrue(marked == 5, "with no sensor the map should show the projector's mark alone, not " + marked + " pixels");
+
+            BlockPos sensorPos = pos.south(2);
+            level.setBlock(sensorPos, ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            HeldDecks.Deck target = HeldDecks.build(level, pos.east(64), 1, new org.joml.Quaterniond(), (l, top) -> {});
+            HeldDecks.Deck own = HeldDecks.build(level, pos.west(64), 1, new org.joml.Quaterniond().rotateY(Math.PI / 2), (l, top) -> {
+                l.setBlock(top, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+                l.setBlock(top.north(), ModBlocks.VESSEL_SENSOR.get().defaultBlockState(), 3);
+            });
+
+            helper.runAfterDelay(20, () -> {
+                var sensor = (com.voidreclaimer.station.VesselSensorBlockEntity) level.getBlockEntity(sensorPos);
+                var at = target.ship().logicalPose().position();
+                Vec3 middle = Vec3.atCenterOf(pos);
+                // Unpowered: the reach is dark where the deck is, and nothing was taken.
+                projector.refreshMap();
+                helper.assertTrue(pixel(projector, at.x() - middle.x, at.z() - middle.z) == HoloProjectorBlockEntity.CONTACT_COLOURS.dark(),
+                        "an unpowered sensor's map shows " + pixel(projector, at.x() - middle.x, at.z() - middle.z) + " at the deck, not its dark reach");
+                helper.assertTrue(sensor.storedEnergy() == 0, "an unpowered picture took energy: " + sensor.storedEnergy());
+
+                var energy = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, sensorPos, null);
+                energy.receiveEnergy(Integer.MAX_VALUE, false);
+                int full = sensor.storedEnergy();
+                projector.refreshMap();
+                helper.assertTrue(pixel(projector, at.x() - middle.x, at.z() - middle.z) == HoloProjectorBlockEntity.CONTACT_COLOURS.contact(),
+                        "the deck 64 blocks east is not marked: " + pixel(projector, at.x() - middle.x, at.z() - middle.z) + " at radius " + projector.mapRadius());
+                helper.assertTrue(pixel(projector, 0.0, 0.0) == HoloProjectorBlockEntity.CONTACT_COLOURS.here(), "the projector is not marked");
+                helper.assertTrue(pixel(projector, 0.0, -200.0) == HoloProjectorBlockEntity.CONTACT_COLOURS.reach(), "no reach 200 blocks north");
+                helper.assertTrue(projector.mapRadius() >= com.voidreclaimer.Config.VESSEL_SENSOR_RANGE.get(), "the map does not show all the reach: " + projector.mapRadius());
+                helper.assertTrue(sensor.storedEnergy() == full - sensor.scanCost(), "a picture took " + (full - sensor.storedEnergy()) + " FE, not one scan's " + sensor.scanCost());
+
+                // Pinned to a block that is no sensor: no sensor, as a pinned readout reads nothing rather than the nearest.
+                helper.assertTrue(projector.pinTo(new Vec3i(1, 0, 0)), "the test could not pin the projector");
+                projector.refreshMap();
+                helper.assertTrue(pixel(projector, 0.0, -200.0) == 0 && sensor.storedEnergy() == full - sensor.scanCost(),
+                        "pinned to air, the map still read the nearest sensor");
+                projector.unpin();
+
+                // Aboard the turned deck: the other deck is drawn in the deck's own axes, not the world's.
+                HoloProjectorBlockEntity aboard = null;
+                BlockPos aboardSensor = null;
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(level, own.ship())) {
+                    if (level.getBlockEntity(block) instanceof HoloProjectorBlockEntity found) {
+                        aboard = found;
+                    } else if (level.getBlockEntity(block) instanceof com.voidreclaimer.station.VesselSensorBlockEntity) {
+                        aboardSensor = block.immutable();
+                    }
+                }
+                helper.assertTrue(aboard != null && aboardSensor != null, "the test cannot find the projector and sensor aboard the deck");
+                level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, aboardSensor, null).receiveEnergy(Integer.MAX_VALUE, false);
+                aboard.setContactMap();
+                Vec3 plotMiddle = Vec3.atCenterOf(aboard.getBlockPos());
+                Vec3 seen = own.ship().logicalPose().transformPositionInverse(new Vec3(at.x(), at.y(), at.z())).subtract(plotMiddle);
+                Vec3 worldWay = new Vec3(at.x(), at.y(), at.z()).subtract(own.ship().logicalPose().transformPosition(plotMiddle));
+                helper.assertTrue(Math.abs(seen.z) > 100.0 && Math.abs(seen.x) < 20.0, "the deck did not turn the way the test expects: the target is at " + seen + " in its axes");
+                helper.assertTrue(pixel(aboard, seen.x, seen.z) == HoloProjectorBlockEntity.CONTACT_COLOURS.contact(),
+                        "aboard, the other deck is not marked in the deck's axes at " + seen.x + ", " + seen.z + ": " + pixel(aboard, seen.x, seen.z));
+                helper.assertTrue(pixel(aboard, worldWay.x, worldWay.z) != HoloProjectorBlockEntity.CONTACT_COLOURS.contact(),
+                        "aboard, the other deck is marked in the world's axes at " + worldWay.x + ", " + worldWay.z);
+
+                target.remove(level);
+                own.remove(level);
+                level.removeBlock(sensorPos, false);
+                level.removeBlock(pos, false);
+                for (int dx : new int[] {-64, 64}) {
+                    level.setChunkForced((pos.getX() + dx) >> 4, pos.getZ() >> 4, false);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The colour a map shows at a block offset from its middle. */
+    private static int pixel(HoloProjectorBlockEntity projector, double east, double south) {
+        int x = HoloMapImage.pixel(east, projector.mapRadius());
+        int y = HoloMapImage.pixel(south, projector.mapRadius());
+        return x < 0 || y < 0 ? -1 : projector.mapImage()[y * HoloMapImage.SIZE + x] & 0xFF;
+    }
+
     /** UI 6.4d: an addon's mode runs its refresh when chosen and on its own beat, is saved by id, and gives way to text. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void anAddonsModeRefreshesOnItsOwnBeatAndIsSaved(GameTestHelper helper) {

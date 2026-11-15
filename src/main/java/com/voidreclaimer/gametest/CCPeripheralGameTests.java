@@ -1780,7 +1780,7 @@ public final class CCPeripheralGameTests {
             HoloPeripheral lua = new HoloPeripheral();
             HoloProjectorBlockEntity holo = HoloGameTests.place(level, pos);
             requireMethods(helper, Lookup.of(level, pos), "Holo Projector", "getLines", "getLine", "setLine", "setLines", "clear", "setColor",
-                    "getScale", "setScale", "getHeight", "setHeight", "setBillboard", "setModel", "setBody", "setGlobe", "setShip", "setMap", "setNetworkMap", "getModel", "getMode", "getSource", "setSource", "getSources", "getSize",
+                    "getScale", "setScale", "getHeight", "setHeight", "setBillboard", "setModel", "setBody", "setGlobe", "setShip", "setMap", "setNetworkMap", "setContactMap", "getModel", "getMode", "getSource", "setSource", "getSources", "getSize",
                     "getModes", "setMode");
             try {
                 Object[] written = lua.setLine(holo, new ObjectArguments(2.0, "two", "red")).getResult();
@@ -1862,8 +1862,10 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(Boolean.FALSE.equals(noMap[0]) && "bad_subject".equals(noMap[1]) && "globe".equals(lua.getMode(holo)), "map treasure: " + Arrays.toString(noMap) + ", mode " + lua.getMode(holo));
             Object[] network = lua.setMode(holo, "map", java.util.Optional.of("network")).getResult();
             helper.assertTrue(Boolean.TRUE.equals(network[0]) && holo.display().showsNetwork(), "map network: " + Arrays.toString(network));
+            Object[] contacts = lua.setMode(holo, "map", java.util.Optional.of("contacts")).getResult();
+            helper.assertTrue(Boolean.TRUE.equals(contacts[0]) && holo.display().showsContacts(), "map contacts: " + Arrays.toString(contacts));
             Object[] map = lua.setMode(holo, "map", java.util.Optional.empty()).getResult();
-            helper.assertTrue(Boolean.TRUE.equals(map[0]) && "map".equals(lua.getMode(holo)) && !holo.display().showsNetwork(), "a plain map: " + Arrays.toString(map));
+            helper.assertTrue(Boolean.TRUE.equals(map[0]) && "map".equals(lua.getMode(holo)) && !holo.display().showsNetwork() && !holo.display().showsContacts(), "a plain map: " + Arrays.toString(map));
             // Ours with no subject take none: one given is dropped, not kept where a later mode would read it.
             for (String plain : List.of("body", "ship", "text", "readout")) {
                 Object[] set = lua.setMode(holo, plain, java.util.Optional.of("east")).getResult();

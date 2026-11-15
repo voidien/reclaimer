@@ -22,12 +22,14 @@ import net.minecraft.util.Mth;
  * @param height    blocks from the top of the projector to the picture, 0 to {@link #MAX_HEIGHT}
  * @param billboard whether the picture turns to the viewer
  * @param subject   what {@link Mode#MODEL} shows, a GeckoLib model id, which globe {@link Mode#GLOBE} shows, or {@link #NETWORK} for a
- *                  {@link Mode#MAP} of relays and not of blocks; unused by the others
+ *                  {@link Mode#MAP} of relays and {@link #CONTACTS} for one of a Vessel Sensor's contacts, not of blocks; unused by the others
  * @param progress  what a globe shows, from the server; see {@link HoloGlobes}
  */
 public record HoloDisplay(List<Line> lines, int color, ResourceLocation mode, ResourceLocation source, float scale, float height, boolean billboard, String subject, HoloGlobes.Progress progress) {
     /** The {@code subject} of a map of the relays. */
     public static final String NETWORK = "network";
+    /** The {@code subject} of a map of what a Vessel Sensor sees. */
+    public static final String CONTACTS = "contacts";
     public static final int MAX_LINES = 8;
     public static final int MAX_CHARS = 48;
     public static final int DEFAULT_COLOR = 0x7FDFFF;
@@ -195,6 +197,16 @@ public record HoloDisplay(List<Line> lines, int color, ResourceLocation mode, Re
     /** Whether this is a map of the relays. */
     public boolean showsNetwork() {
         return mode.equals(Mode.MAP) && NETWORK.equals(subject);
+    }
+
+    /** Showing a map of the vessels the nearest Vessel Sensor sees from now on. */
+    public HoloDisplay withContactMap() {
+        return new HoloDisplay(List.of(), color, Mode.MAP, source, scale, height, billboard, CONTACTS, progress);
+    }
+
+    /** Whether this is a map of a Vessel Sensor's contacts. */
+    public boolean showsContacts() {
+        return mode.equals(Mode.MAP) && CONTACTS.equals(subject);
     }
 
     /** Showing one of {@link HoloGlobes#NAMES} from now on. */
