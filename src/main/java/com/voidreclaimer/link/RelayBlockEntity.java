@@ -164,7 +164,7 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         java.util.List<Component> lines = new java.util.ArrayList<>(java.util.List.of(
                 Component.translatable("block.void_reclaimer.relay"),
                 Component.translatable(isLit() ? "goggles.void_reclaimer.relay.online" : "goggles.void_reclaimer.relay.dark").withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
-                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
+                com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
                 Component.translatable("goggles.void_reclaimer.relay.reach", energyPerTick(), (long) range()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.relay.count", relaysInLevel()).withStyle(ChatFormatting.GRAY)));
         if (shielded()) {

@@ -58,7 +58,7 @@ public class HeaterGameTests {
                         var tag = heater.getUpdateTag(level.registryAccess());
                         helper.assertTrue(tag.contains("fuel") && tag.contains("burning") && tag.contains("energy"), "the client is not sent the fuel and power: " + tag);
                         String padLines = pad.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
-                        helper.assertTrue(padLines.contains("1234"), "the pad's goggle lines: " + padLines);
+                        helper.assertTrue(padLines.contains("Energy: 1,234 / "), "the pad's goggle lines: " + padLines);
                         helper.assertTrue(pad.getUpdateTag(level.registryAccess()).contains("charging"), "the client is not sent the drones charging");
                     })
                     .thenExecute(() -> {

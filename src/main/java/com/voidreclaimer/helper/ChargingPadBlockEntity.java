@@ -113,7 +113,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     public java.util.List<Component> goggleLines() {
         return java.util.List.of(
                 Component.translatable("block.void_reclaimer.charging_pad"),
-                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
+                com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
                 Component.translatable("goggles.void_reclaimer.charging_pad.drones", charging, (long) range()).withStyle(charging > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
     }
 
