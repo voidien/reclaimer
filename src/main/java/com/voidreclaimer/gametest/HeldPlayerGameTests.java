@@ -1726,6 +1726,71 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * The park rule at a field's edge (the known issue of the park rule, 2026-11-11): a big body is parked only where every corner of
+     * its boxes is inside the plane field ({@code Holds.parkLift}). A switched-off Shuttle whose middle stands half a block inside a
+     * deck's field, its nose pointing out past the field's edge, is pulled by the field and not parked; set down where all of it is
+     * inside, on the same clear deck, it is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_big_rule")
+    public static void aSwitchedOffShuttleReachingPastItsFieldsEdgeIsNotParked(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 18, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -14), 24));
+            helper.runAfterDelay(5, () -> {
+                Vec3 inside = deck.local(0.0, 1.0, -4.0);
+                ServerPlayer player = playerAt(helper, deck, inside);
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                    player.setYRot(0f);
+                    player.setYHeadRot(0f);
+                    com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player,
+                            new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS));
+                    List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(space, Holds.centre(player));
+                    helper.assertTrue(fields.size() == 1, "the deck's one field was not found at the Shuttle: " + fields.size() + " fields");
+                    com.voidreclaimer.space.GravityFields.Field field = fields.get(0);
+                    com.voidreclaimer.body.BodyView view = Bodies.view(player);
+                    double reach = com.voidreclaimer.body.BodyBoxes.reach(view.chassis()) * view.stats().scale();
+                    // At the edge: its feet on the deck's middle line, moved out along it (the way its nose points, away from the
+                    // generator) until its middle is half a block inside the field. The deck is not turned, so its z is the world's.
+                    Vec3 d = deck.world(deck.local(0.0, 1.0, 0.0)).add(Holds.centre(player).subtract(player.position())).subtract(field.centre());
+                    double reachIn = field.radius() - 0.5;
+                    double out = Math.sqrt(reachIn * reachIn - d.x * d.x - d.y * d.y) - d.z;
+                    Vec3 at = deck.world(deck.local(0.0, 1.0, out));
+                    player.setPos(at.x, at.y, at.z);
+                    double edgeDistance = Holds.centre(player).distanceTo(field.centre());
+                    boolean pulled = !com.voidreclaimer.space.GravityFields.at(space, Holds.centre(player)).isEmpty();
+                    Holds.decide(player);
+                    boolean parkedAtEdge = Holds.isHeld(player);
+                    Holds.release(player);
+                    at = deck.world(inside);
+                    player.setPos(at.x, at.y, at.z);
+                    double insideFurthest = player.position().distanceTo(field.centre()) + reach;
+                    Holds.decide(player);
+                    Hold taken = Holds.of(player);
+                    boolean parkedInside = taken != null && taken.big() && taken.byRule;
+                    String facts = String.format(Locale.ROOT, "field radius %.1f; the Shuttle reaches %.3f from its feet; at the edge (z %.3f on the "
+                            + "deck) its middle %.3f from the field's centre, pulled %s, parked %s; inside, its furthest corner at most %.3f off, parked %s",
+                            field.radius(), reach, out, edgeDistance, pulled, parkedAtEdge, insideFurthest, parkedInside);
+                    VoidReclaimer.LOGGER.info("HOLD park edge: {}", facts);
+                    helper.assertTrue(pulled && edgeDistance < field.radius(), "the edge spot is not in the field, so it tests nothing: " + facts);
+                    helper.assertTrue(insideFurthest <= field.radius(), "the inside spot reaches past the field: " + facts);
+                    helper.assertTrue(!parkedAtEdge, "a Shuttle reaching past its field's edge was parked: " + facts);
+                    helper.assertTrue(parkedInside, "a Shuttle all inside the field was not parked: " + facts);
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
     /** The lowest point of a parked big body's hit boxes, along its deck's up, in the ship's coordinates. */
     private static double lowest(ServerPlayer player, Hold hold) {
         com.voidreclaimer.body.BodyView view = Bodies.view(player);
