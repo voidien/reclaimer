@@ -87,4 +87,16 @@ class AnchorRulesTest {
         // A quarter of the energy left is half the speed.
         assertEquals(0.5, AnchorRules.left(1_000, 750), 1e-12);
     }
+
+    @Test
+    void aTimeLeftIsSaidInSecondsThenMinutesThenHours() {
+        assertEquals("seconds", AnchorRules.timeUnit(119));
+        assertEquals(119, AnchorRules.inUnit(119));
+        assertEquals("minutes", AnchorRules.timeUnit(120), "two minutes are said as minutes, as the warning at a quarter of the default reserve is");
+        assertEquals(2, AnchorRules.inUnit(120));
+        assertEquals(119, AnchorRules.inUnit(7_199), "rounded down: never more time than there is");
+        assertEquals("hours", AnchorRules.timeUnit(7_200));
+        assertEquals(2, AnchorRules.inUnit(7_200));
+        assertEquals(0, AnchorRules.inUnit(0));
+    }
 }

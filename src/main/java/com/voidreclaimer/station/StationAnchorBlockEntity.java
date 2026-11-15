@@ -249,8 +249,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             if (empty && !toldEmpty) {
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.empty"));
             } else if (low && !toldLow) {
+                int left = Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()));
                 tellOwner(server, Component.translatable("toast.void_reclaimer.station_anchor.low", reservePercent(),
-                        Math.max(0, AnchorRules.secondsLeft(stored, energyPerTick()))));
+                        Component.translatable("toast.void_reclaimer.station_anchor." + AnchorRules.timeUnit(left), AnchorRules.inUnit(left))));
             }
             // Empty stays told while the reserve is low, so a trickle of charge that keeps running out says it once.
             toldLow = true;

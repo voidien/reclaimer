@@ -74,6 +74,14 @@ class Due(unittest.TestCase):
         self.assertIn("not due: no game code changed (3 of 10", line)
         self.assertIn("Code merges since: 3.", handoff)
 
+    def test_a_reset_after_a_full_ci_says_the_count_it_sets(self):
+        self.write("HANDOFF.md", "Full CI last ran on abc ... Code merges since: 0.\n")
+        self.commit("the full CI is green")
+        line, handoff = self.run_tool("--bump")
+        self.assertIn("sets the count back to 0 of 10", line)
+        self.assertNotIn("3 of 10", line)
+        self.assertIn("Code merges since: 0.", handoff)
+
     def test_the_tenth_is_due(self):
         self.write("HANDOFF.md", "Code merges since: 9.\n")
         self.commit("nine")

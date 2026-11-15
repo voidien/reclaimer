@@ -84,7 +84,9 @@ def command(target, warm=False):
     if kind == "restart" and len(target) == 3:
         return ["tools/restart-test.sh", target[1], target[2]]
     if kind == "unit" and len(target) == 2:
-        return ["./gradlew", "test", "-q", "--tests", target[1]]
+        # --rerun: a fault in a file the test task doesn't track (a doc a test reads) would otherwise leave the test "up to date",
+        # and the run would prove nothing.
+        return ["./gradlew", "test", "-q", "--rerun", "--tests", target[1]]
     fail("Run what? Use 'main FILTER', 'aero FILTER', 'restart main NAME' or 'unit FILTER'.", 2)
 
 

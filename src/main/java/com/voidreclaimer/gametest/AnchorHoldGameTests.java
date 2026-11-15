@@ -223,6 +223,79 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * A broken Anchor lets its station go at once ({@code StationAnchorBlock.onRemove}, {@code letGoRemoved}): addons hear
+     * {@code ShipLetGoEvent}, not as an empty reserve's, and the station drifts with the next push, held by nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_broken")
+    public static void aBrokenAnchorLetsItsStationGo(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(6_600, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                boolean held = anchor.holds();
+                space.destroyBlock(anchor.getBlockPos(), false);
+                helper.runAfterDelay(2, () -> {
+                    push(deck, 1.0, 0.0);
+                    helper.runAfterDelay(10, () -> {
+                        double drift = speed(deck);
+                        List<String> events = eventsOf(deck);
+                        String id = deck.ship().getUniqueId().toString();
+                        String facts = String.format(Locale.ROOT, "held before %s, drifting at %.3f after, events %s", held, drift, events);
+                        deck.remove(space);
+                        helper.assertTrue(held, "the charged Anchor did not take hold first: " + facts);
+                        helper.assertTrue(events.equals(List.of("anchored " + id, "let_go " + id)), "breaking the Anchor was not told as a let-go: " + facts);
+                        helper.assertTrue(drift > 0.9, "the station was still held with its Anchor broken: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A held station set down lets go as its Anchor's block leaves the plot, once: the copy of the Anchor set down in the world
+     * remembers the station but stays quiet ({@code AnchorHold.toldLetGo}), and holds nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_set_down")
+    public static void aHeldStationSetDownLetsGoOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(6_800, 230, 0);
+        withAnchoredDeck(helper, pos, (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                boolean held = anchor.holds();
+                String id = deck.ship().getUniqueId().toString();
+                StationAssembly.Result result = StationAssembly.disassemble(anchor);
+                helper.runAfterDelay(20, () -> {
+                    List<String> events = TestEventListeners.ANCHOR_EVENTS.stream().filter(event -> event.endsWith(id)).toList();
+                    StationAnchorBlockEntity down = null;
+                    for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                        if (space.getBlockEntity(at) instanceof StationAnchorBlockEntity found) {
+                            down = found;
+                        }
+                    }
+                    boolean downHolds = down != null && down.holds();
+                    String facts = String.format(Locale.ROOT, "held before %s, set down %s, the copy in the world %s, holds %s, events %s", held, result,
+                            down == null ? "missing" : "at " + down.getBlockPos().toShortString(), downHolds, events);
+                    if (result != StationAssembly.Result.DISASSEMBLED) {
+                        deck.remove(space);
+                    }
+                    for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                        if (!space.getBlockState(at).isAir()) {
+                            space.setBlock(at.immutable(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                    helper.assertTrue(held, "the charged Anchor did not take hold first: " + facts);
+                    helper.assertTrue(result == StationAssembly.Result.DISASSEMBLED && down != null, "the station was not set down with its Anchor: " + facts);
+                    helper.assertTrue(events.equals(List.of("anchored " + id, "let_go " + id)), "setting the station down was not told as one let-go: " + facts);
+                    helper.assertTrue(!downHolds, "the Anchor set down in the world still holds: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A hit the reserve can't pay for: it pays what it has and the deck keeps the speed of the energy left (half the cost paid leaves
      * 0.71 of the speed), the empty Anchor lets go, and with charge again it takes hold on its own and stops the deck where it is.
      */
@@ -301,6 +374,40 @@ public final class AnchorHoldGameTests {
                     helper.succeed();
                 };
                 next[0].run();
+            });
+        });
+    }
+
+    /**
+     * A station over {@code station.anchorMaxBlocks} costs more to hold by the share it is over ({@code AnchorRules.upkeep}), in a
+     * running game: with the limit at half the deck's blocks, the Anchor says and pays the base times one plus the over-drain, each
+     * tick. Its own batch: it sets a config value every Anchor reads, and puts it back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_over_limit")
+    public static void aStationOverTheLimitCostsMoreToHold(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(7_000, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            int blocks = StationAssembly.blocksOf(space, deck.ship()).size();
+            int was = Config.ANCHOR_MAX_BLOCKS.get();
+            int limit = Math.max(2, blocks / 2);
+            Config.ANCHOR_MAX_BLOCKS.set(limit);
+            int base = Config.ANCHOR_FE_UPKEEP.get();
+            int over = AnchorRules.upkeep(base, blocks, limit, Config.ANCHOR_OVER_DRAIN.get());
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                int before = anchor.storedEnergy();
+                helper.runAfterDelay(20, () -> {
+                    int spent = before - anchor.storedEnergy();
+                    int says = anchor.energyPerTick();
+                    boolean held = anchor.holds();
+                    Config.ANCHOR_MAX_BLOCKS.set(was);
+                    deck.remove(space);
+                    String facts = String.format(Locale.ROOT, "%d blocks over a limit of %d: the upkeep %d FE/t (base %d), the Anchor says %d, spent %d FE in 20 ticks,"
+                            + " holds %s", blocks, limit, over, base, says, spent, held);
+                    helper.assertTrue(held && over > base, "the station is not over its limit, or not held: " + facts);
+                    helper.assertTrue(says == over && spent == 20 * over, "a station over the limit did not pay the upkeep for its size: " + facts);
+                    helper.succeed();
+                });
             });
         });
     }

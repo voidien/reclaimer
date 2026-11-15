@@ -95,6 +95,7 @@ assert fault.command(['main', 'aTest']) == ['tools/gametest.sh', 'main', 'aTest'
 assert fault.command(['main', 'aTest'], warm=True) == ['tools/gametest-warm.sh', 'run', 'main', 'aTest'], 'a warm run'
 assert fault.command(['aero', 'aTest'], warm=True) == ['tools/gametest-warm.sh', 'run', 'aero', 'aTest'], 'a warm aero run'
 assert fault.command(['unit', '*T'], warm=True) == fault.command(['unit', '*T']), 'a unit fault is never warm'
+assert '--rerun' in fault.command(['unit', '*T']), 'a unit fault runs its test even when Gradle thinks it up to date'
 assert fault.command(['restart', 'main', 'aTest'], warm=True) == ['tools/restart-test.sh', 'main', 'aTest'], 'a restart fault is never warm'
 assert fault.warm_suite(['main', 'aTest'], True) == 'main' and fault.warm_suite(['aero', 'aTest'], True) == 'aero'
 assert fault.warm_suite(['main', 'aTest'], False) is None and fault.warm_suite(['unit', '*T'], True) is None

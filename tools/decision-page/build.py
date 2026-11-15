@@ -5,6 +5,9 @@
   python3 tools/decision-page/build.py extract LIVE.html PAGE.json  the rows of a page saved from an Artifact read
   python3 tools/decision-page/build.py answer PAGE.json ID 'the boxes ticked' 'what came of it'
                                                                     moves an answered row to the top of "Answered already"
+  python3 tools/decision-page/build.py answered PAGE.json DIR    the open rows with an answer in DIR (an `ArtifactData` list
+                                                                    saved with `out_dir`: DIR/answers/ID.json), each marked as
+                                                                    recommended or not: the answers without reading them all inline
 
 PAGE.json: {"title", "heading", "lead", "sections": [{"h", "s", "items": [{"id", "t", "have", "take", "opts"}]}],
 "answered": ["a line of HTML", ...]}. `have`, `take` and the answered lines are HTML (<b>, <code>); the rest is plain text.
@@ -17,6 +20,7 @@ import sys
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "template.html"
 SECTIONS = re.compile(r"const SECTIONS=(\[.*?\]);\nconst answers", re.S)
+RECOMMENDED = " (recommended)"
 ANSWERED = re.compile(r'<section><h2 id="s-answered">.*?<ul class="done">\n?(.*?)</ul></section>', re.S)
 
 
@@ -44,6 +48,8 @@ def problems(page):
                 out.append(f"{row}: under two options (the owner asked for examples to pick from, not a yes or no)")
             if len(set(opts)) != len(opts):
                 out.append(f"{row}: two options with the same words (an answer is saved by its words)")
+            if not any(o.endswith(RECOMMENDED) for o in opts):
+                out.append(f"{row}: no option ends \"{RECOMMENDED}\" (every row has one, the owner 2026-11-14; its section's button ticks it)")
     return out
 
 
@@ -95,6 +101,29 @@ def answer(page, row, picks, outcome):
     raise ValueError(f"no open row {row}")
 
 
+def answered(page, folder):
+    """The open rows of `page` with an answer saved under `folder` (`ArtifactData` list with `out_dir`), as lines:
+    the row's id, "as recommended" or "CHANGE", the boxes ticked and the note, in page order, then a count."""
+    folder = pathlib.Path(folder)
+    folder = folder / "answers" if (folder / "answers").is_dir() else folder
+    lines, total, changes = [], 0, 0
+    for section in page.get("sections", []):
+        for item in section["items"]:
+            total += 1
+            path = folder / f"{item['id']}.json"
+            if not path.is_file():
+                continue
+            saved = json.loads(path.read_text())
+            saved = saved.get("data", saved)
+            picks, note = saved.get("picks") or [], (saved.get("note") or "").strip()
+            same = picks == [o for o in item["opts"] if o.endswith(RECOMMENDED)] and not note
+            changes += not same
+            text = "; ".join(picks) or "no box ticked"
+            lines.append(f"{item['id']}: {'as recommended' if same else 'CHANGE'}: {text}" + (f' | note: "{note}"' if note else ""))
+    lines.append(f"{len(lines)} of {total} open rows answered; {changes} not as recommended or with a note")
+    return lines
+
+
 def main(argv):
     try:
         if len(argv) == 3 and argv[0] == "build":
@@ -106,6 +135,8 @@ def main(argv):
             page = extract(pathlib.Path(argv[1]).read_text())
             pathlib.Path(argv[2]).write_text(json.dumps(page, indent=1, ensure_ascii=False) + "\n")
             print(f"{sum(len(s['items']) for s in page['sections'])} open rows; {len(page['answered'])} answered")
+        elif len(argv) == 3 and argv[0] == "answered":
+            print("\n".join(answered(json.loads(pathlib.Path(argv[1]).read_text()), argv[2])))
         elif len(argv) == 5 and argv[0] == "answer":
             path = pathlib.Path(argv[1])
             page = answer(json.loads(path.read_text()), argv[2], argv[3], argv[4])

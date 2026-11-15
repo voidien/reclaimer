@@ -217,7 +217,7 @@ public final class DebugScreens {
             {StationAnchorMenu.CAPACITY_LOW, StationAnchorMenu.low(ANCHOR_CAPACITY)}, {StationAnchorMenu.CAPACITY_HIGH, StationAnchorMenu.high(ANCHOR_CAPACITY)},
             {StationAnchorMenu.UPKEEP, ANCHOR_UPKEEP}, {StationAnchorMenu.STATE, AnchorRules.HOLDING},
             {StationAnchorMenu.MAX_LOW, StationAnchorMenu.low(ANCHOR_MAX_BLOCKS)}, {StationAnchorMenu.MAX_HIGH, StationAnchorMenu.high(ANCHOR_MAX_BLOCKS)},
-            {StationAnchorMenu.SWITCH, 1}};
+            {StationAnchorMenu.SWITCH, 1}, {StationAnchorMenu.LOW_SHARE, StationAnchorMenu.thousandths(0.25)}};
 
     private static void setNumbers(AbstractContainerMenu menu, int[][] numbers) {
         for (int[] number : numbers) {

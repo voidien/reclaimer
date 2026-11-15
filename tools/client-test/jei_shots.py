@@ -53,8 +53,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--out', default=os.path.join(REPO, 'build', 'jei-shots'))
     p.add_argument('--only', help='comma-separated item names (carbon_paste,...)')
-    p.add_argument('--search', default='1745,1015', help='x,y of JEI\'s search box')
-    p.add_argument('--first', default='1715,147', help='x,y of the first search result')
+    p.add_argument('--search', default='1725,1047', help='x,y of JEI\'s search box')
+    p.add_argument('--first', default='1601,72', help='x,y of the first search result')
     p.add_argument('--center', default='960,540', help='x,y to click once to focus the game window')
     a = p.parse_args()
     with open(LANG, encoding='utf-8') as f:

@@ -33,6 +33,20 @@ public final class AnchorScreenGameTests {
                 .map(contents -> ((TranslatableContents) contents).getKey().substring(WARNINGS.length())).toList();
     }
 
+    /**
+     * The time left the first low warning among {@code sent} says, as its lang key's end and amount ("minutes 2"), or what it carries
+     * in its place (a bare number of seconds was the old warning).
+     */
+    private static String lowTime(List<CustomPacketPayload> sent) {
+        return sent.stream().map(payload -> ((NoticePayload) payload).body().getContents())
+                .filter(contents -> contents instanceof TranslatableContents told && told.getKey().equals(WARNINGS + "low"))
+                .map(contents -> {
+                    Object time = ((TranslatableContents) contents).getArgs()[1];
+                    return time instanceof net.minecraft.network.chat.Component said && said.getContents() instanceof TranslatableContents unit
+                            && unit.getKey().startsWith(WARNINGS) ? unit.getKey().substring(WARNINGS.length()) + " " + unit.getArgs()[0] : String.valueOf(time);
+                }).findFirst().orElse("none");
+    }
+
     /** Sets the reserve as a save would have left it: nothing outside the block entity can take charge out. */
     private static void setReserve(ServerLevel space, StationAnchorBlockEntity anchor, int energy) {
         CompoundTag saved = anchor.saveWithFullMetadata(space.registryAccess());
@@ -71,9 +85,10 @@ public final class AnchorScreenGameTests {
                 if (opened) {
                     StationAnchorMenu menu = (StationAnchorMenu) owner.containerMenu;
                     screen = menu.reserve() + " of " + menu.capacity() + " FE, " + menu.upkeep() + " a tick, state " + menu.state() + ", switch " + menu.holdSwitch()
-                            + ", most blocks " + menu.maxBlocks();
+                            + ", most blocks " + menu.maxBlocks() + ", amber under " + menu.lowShare();
                     numbers = menu.reserve() == anchor.storedEnergy() && menu.reserve() > 65_536 && menu.capacity() == capacity && menu.upkeep() == anchor.energyPerTick()
-                            && menu.upkeep() > 0 && menu.state() == AnchorRules.HOLDING && menu.holdSwitch() && menu.maxBlocks() == anchor.maxBlocks();
+                            && menu.upkeep() > 0 && menu.state() == AnchorRules.HOLDING && menu.holdSwitch() && menu.maxBlocks() == anchor.maxBlocks()
+                            && menu.lowShare() > 0.0 && Math.abs(menu.lowShare() - Config.ANCHOR_LOW_RESERVE.get()) < 0.001;
                     switched = menu.clickMenuButton(owner, StationAnchorMenu.HOLD) && !anchor.holdSwitch() && menu.state() == AnchorRules.SWITCHED_OFF && !menu.holdSwitch()
                             && !anchor.holds() && menu.clickMenuButton(owner, StationAnchorMenu.HOLD) && anchor.holdSwitch() && anchor.holds();
                     owner.closeContainer();
@@ -90,6 +105,12 @@ public final class AnchorScreenGameTests {
                 setReserve(space, anchor, lowLine - 1_000);
                 helper.runAfterDelay(5, () -> {
                     List<String> whenLow = warnings(sent);
+                    int upkeep = anchor.energyPerTick();
+                    String timeSaid = lowTime(sent);
+                    // Said as the screen says it, for whatever the reserve was in the ticks the Anchor took to look.
+                    java.util.Set<String> timeRight = java.util.stream.IntStream.rangeClosed(0, 5)
+                            .mapToObj(ticks -> AnchorRules.secondsLeft(lowLine - 1_000 - ticks * upkeep, upkeep))
+                            .map(seconds -> AnchorRules.timeUnit(seconds) + " " + AnchorRules.inUnit(seconds)).collect(java.util.stream.Collectors.toSet());
                     setReserve(space, anchor, 5);
                     helper.runAfterDelay(5, () -> {
                         List<String> whenEmpty = warnings(sent);
@@ -109,6 +130,7 @@ public final class AnchorScreenGameTests {
                                         List<String> again = warnings(sent);
                                         end.run();
                                         helper.assertTrue(whenLow.equals(List.of("low")), "under the low share the owner heard " + whenLow);
+                                        helper.assertTrue(timeRight.contains(timeSaid), "the low warning said its time left as " + timeSaid + ", not one of " + timeRight);
                                         helper.assertTrue(whenEmpty.equals(List.of("low", "empty")) && state == AnchorRules.EMPTY,
                                                 "with the reserve run out the owner heard " + whenEmpty + ", state " + state);
                                         helper.assertTrue(afterTrickle.equals(List.of("low", "empty")), "a trickle that ran out twice more: " + afterTrickle);

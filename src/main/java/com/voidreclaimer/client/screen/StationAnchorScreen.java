@@ -25,8 +25,6 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
     private static final int STATE_Y = 34;
     private static final int PAGE_Y = 44;
     private static final int SWITCH_WIDTH = 54;
-    /** Under this share of the reserve the bar turns amber; the server's own warning line is config. */
-    private static final double LOW = 0.25;
     private static final int BUTTON = 12;
     /** The least space between the reserve's label and its amount. */
     private static final int LABEL_GAP = 4;
@@ -72,27 +70,52 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
             boolean assembled = menu.state() != AnchorRules.NOT_A_STATION;
             graphics.renderTooltip(font, font.split(StationAnchorBlock.status(assembled, title, menu.maxBlocks()), 190), mouseX, mouseY);
         }
+        nameTooltip(graphics, font, title, nameRoom(), x, y, mouseX, mouseY);
+    }
+
+    /** The room the station's name has, left of the hold switch. */
+    private static int nameRoom() {
+        return WIDTH - StationAnchorMenu.SLOT_X - SWITCH_WIDTH - 4 - StationAnchorMenu.SLOT_X;
+    }
+
+    /**
+     * Whether the mouse, at {@code x}, {@code y} inside the screen, is over a name drawn at {@code left}, {@code top} and cut to
+     * {@code shown} pixels of its whole {@code whole}: only a cut name has more to show.
+     */
+    static boolean overCutName(int x, int y, int left, int top, int shown, int whole) {
+        return whole > shown && x >= left && x < left + shown && y >= top - 1 && y < top + 9;
+    }
+
+    /** The whole name of a station, as a tooltip, while the mouse is over its name cut to {@code room} at the top left. */
+    static void nameTooltip(GuiGraphics graphics, net.minecraft.client.gui.Font font, Component title, int room,
+            int x, int y, int mouseX, int mouseY) {
+        String name = title.getString();
+        if (overCutName(x, y, StationAnchorMenu.SLOT_X, 6, font.width(fit(font, name, room)), font.width(name))) {
+            graphics.renderTooltip(font, font.split(title, 190), mouseX, mouseY);
+        }
     }
 
     private Component holdText() {
         return Component.translatable(KEY + (menu.holdSwitch() ? "hold_on" : "hold_off"));
     }
 
-    /** The bar's and the state line's colour: green while it holds with plenty, amber when low, red on an empty reserve, dim when off. */
-    static int colour(int state, int reserve, int capacity) {
+    /**
+     * The bar's and the state line's colour: green while it holds with plenty, amber under {@code lowShare} of its capacity (the share
+     * the server warns at), red on an empty reserve, dim when off.
+     */
+    static int colour(int state, int reserve, int capacity, double lowShare) {
         if (state == AnchorRules.EMPTY) {
             return Kit.CRITICAL;
         }
         if (state != AnchorRules.HOLDING) {
             return Kit.DIM;
         }
-        return AnchorRules.low(reserve, capacity, LOW) ? Kit.CAUTION : Kit.OK;
+        return AnchorRules.low(reserve, capacity, lowShare) ? Kit.CAUTION : Kit.OK;
     }
 
     /** A whole number of seconds as the screen says it: seconds under two minutes, then minutes, then hours. */
     static Component lasts(int seconds) {
-        return seconds < 120 ? Component.translatable(KEY + "seconds", seconds)
-                : seconds < 7200 ? Component.translatable(KEY + "minutes", seconds / 60) : Component.translatable(KEY + "hours", seconds / 3600);
+        return Component.translatable(KEY + AnchorRules.timeUnit(seconds), AnchorRules.inUnit(seconds));
     }
 
     private int margin() {
@@ -113,7 +136,7 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         int capacity = menu.capacity();
         int inner = x1 - x0 - 2;
         int filled = capacity <= 0 ? 0 : (int) Math.min(inner, Math.ceil((double) inner * menu.reserve() / capacity));
-        int colour = menu.reserve() <= 0 ? Kit.CRITICAL : AnchorRules.low(menu.reserve(), capacity, LOW) ? Kit.CAUTION : Kit.OK;
+        int colour = menu.reserve() <= 0 ? Kit.CRITICAL : AnchorRules.low(menu.reserve(), capacity, menu.lowShare()) ? Kit.CAUTION : Kit.OK;
         graphics.fill(x0 + 1, topPos + BAR_Y + 1, x0 + 1 + filled, topPos + BAR_Y + BAR_HEIGHT - 1, colour);
         for (Slot slot : menu.slots) {
             if (slot.isActive()) {
@@ -122,30 +145,12 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         }
     }
 
-    /** Whole Forge Energy with thousands separators: 98,765,432. */
-    static String grouped(int amount) {
-        return String.format(java.util.Locale.ROOT, "%,d", amount);
-    }
-
-    /**
-     * A Forge Energy amount short enough for a tight line: whole under a million, then millions with a decimal under a hundred and
-     * without over, so 98,765,432 is "98.8M" and 100,000,000 "100M".
-     */
-    static String compact(int amount) {
-        if (amount < 1_000_000) {
-            return grouped(amount);
-        }
-        long tenths = Math.round(amount / 100_000.0);
-        return tenths < 1000 ? (tenths / 10) + "." + (tenths % 10) + "M" : grouped((int) Math.round(amount / 1_000_000.0)) + "M";
-    }
-
     /**
      * "98,765 / 100,000 FE", or "98.8M / 100M FE" when that would run over the label: the config lets a reserve hold nine digits, and the
      * line then needs 139 of the 118 pixels the label leaves.
      */
     static Component reserveAmount(net.minecraft.client.gui.Font font, int reserve, int capacity, int room) {
-        Component exact = Component.translatable(KEY + "reserve_amount", grouped(reserve), grouped(capacity));
-        return font.width(exact) <= room ? exact : Component.translatable(KEY + "reserve_amount", compact(reserve), compact(capacity));
+        return EnergyText.fitted(font::width, KEY + "reserve_amount", reserve, capacity, room);
     }
 
     /** The station's name, cut with an ellipsis to the room left of the hold switch: a player's own name can be any length. */
@@ -156,13 +161,13 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         int right = WIDTH - StationAnchorMenu.SLOT_X;
-        graphics.drawString(font, fit(font, title.getString(), right - SWITCH_WIDTH - 4 - StationAnchorMenu.SLOT_X), StationAnchorMenu.SLOT_X, 6, Kit.ACCENT, false);
+        graphics.drawString(font, fit(font, title.getString(), nameRoom()), StationAnchorMenu.SLOT_X, 6, Kit.ACCENT, false);
         graphics.drawString(font, Component.translatable(KEY + "reserve"), StationAnchorMenu.SLOT_X, RESERVE_Y, Kit.DIM, false);
         Component label = Component.translatable(KEY + "reserve");
         Component amount = reserveAmount(font, menu.reserve(), menu.capacity(), right - (StationAnchorMenu.SLOT_X + font.width(label) + LABEL_GAP));
         graphics.drawString(font, amount, right - font.width(amount), RESERVE_Y, Kit.TEXT, false);
         int state = menu.state();
-        graphics.drawString(font, Component.translatable(KEY + "state." + state), StationAnchorMenu.SLOT_X, STATE_Y, colour(state, menu.reserve(), menu.capacity()), false);
+        graphics.drawString(font, Component.translatable(KEY + "state." + state), StationAnchorMenu.SLOT_X, STATE_Y, colour(state, menu.reserve(), menu.capacity(), menu.lowShare()), false);
         if (state == AnchorRules.HOLDING) {
             int seconds = AnchorRules.secondsLeft(menu.reserve(), menu.upkeep());
             Component use = seconds < 0 ? Component.translatable(KEY + "free") : Component.translatable(KEY + "use", menu.upkeep(), lasts(seconds));
