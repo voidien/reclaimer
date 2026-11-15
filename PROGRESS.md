@@ -436,6 +436,8 @@ Older ones are in `docs/history/`: 2026-11-07 to 2026-11-12 in `decisions-2026-1
 - **A thruster a computer already flies is left to the computer** (default for the plan, `n1115f-i100-computer`): one in `PERIPHERAL` mode when the pilot sits is not taken.
 - **Vector thrusters at their current swing** (default for the plan, `n1115f-i100-vector`): a first version counts their push where it points now and does not steer them.
 - **Built in a session you attend, or in a stretch** (`n1115f-i100-when`): the plan's default is a stretch, with the reviewer and a full CI straight after, since it touches only our own saved data.
+- **What "a `roll-call` that also lists links and the ion shield's state" lists** (`docs/approved-ideas.md`, n1113v, the CC track; not built, 2026-11-15). Today `roll-call` (the mind kind's "Handover" log) calls the roll of every Relay on its network and already says per relay whether it is lit, its reach, its energy and ", shielded" when it has an Ion Shield Upgrade. The Relay peripheral has no function that names links, and the Uplink Seat (the thing a link comes from) has `isOccupied()`, `getOccupant()`, `getRange()` and `isShielded()` but no events. Default if the owner says build it as it is: `roll-call` also calls the roll of every Uplink Seat on the network ("seat: free, or linked to <name>, reaches N blocks, shielded or not"), says "unshielded" outright for a relay or seat without the upgrade, and re-reads the seats whenever a relay changes (a seat has no events to wait on). Alternative: a new read-only `getLinks()` on the Relay naming the players linked through it. Either way the real-computer test in `CCRealComputerGameTests` (the Omen's file) would gain a seat on the wired network.
+- **What "pull as well as push" means for the Wired plate and Conduit** (`docs/approved-ideas.md`, n1113v; not built, 2026-11-15). Today a plate or conduit takes Forge Energy from any side and passes it on to the wired blocks and the power takers it touches, never back, and it never reaches into a neighbour (so whatever touches a run has to push into it, as a Hull Battery does, i099). Default if the owner says build it: a run also pulls from a neighbour that offers energy (any block with an energy capability it can extract from), at the rate it passes it on, so a conduit touching a source is a wire with no cable; the plate's buffer and the "never back" rule stay. Alternative: leave it push only and let the Hull Battery's own push (i099) do it. It touches `WiredPlateBlockEntity` and the energy balance beside the Hull Battery, so it wants the owner's yes on the rate.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -7824,6 +7826,33 @@ The owner's answer of 2026-11-15 on the Running page (`t14-components-fork`): "O
 Lang: `replicator.void_reclaimer.two_prices`, `jei.void_reclaimer.or`.
 
 Checks: a client run (`client-test`, in the branch's own worktree): with 45 / 35 / 15 / 25 dust and no motor the Parts tab's Thruster Mk II row shows 30 Metallic, 10 Silicate and 10 Carbon (its dust-only price), the detail pane says "Dust alone, or less dust with these:" and the motor slot reads a dim 0/1; with a motor in the inventory the row shows 21 / 8 / 10, the caption is gone and the slot reads 1/1; JEI's Replicator page for it shows "21 8 10" with "or 30 10 10" under it, then the time and the unlock, with the motor slot below.
+
+## Test: a docked vessel is not the script's (2026-11-15)
+CC item 2's PR B left one test owed (`docs/design/ships-and-stations.md`): a docked vessel under a script. `AeronauticsGameTests.aDockedVesselIsNotTheScripts` builds `helmShip`'s ship at 373,000 and a small station east of its keel (core, stone, a Docking Clamp facing the keel across one block of air), brings the ship up to the clamp's face and docks it. A second later, when the Helm has looked for its clamp, a test computer sets full surge and asks `faceDirection`: neither is kept, `hasControl` says false and the stern engine, now on the station, stays shut. Then the clamp lets go, and a second later the same input flies the released ship, its engine open past 0.85.
+
+Fault, 1 of 1 caught (`tools/fault.py`, the aero test): `HelmBlockEntity.scriptCanFly()` without its `!docked` (the docked vessel's script then flew, its input kept at full surge). It passed on its first cold run, in 87 ticks.
+
+Also in this PR: `HANDOFF.md`'s Full CI line names the run on `2748dcc37` (green in 957 s on the Omen, 36 restart tests in 2 lanes, straight after helm-restart's restart test), and the counter reads 1 for the T14's `6c1ed9b57` (the Wired plate and Conduit waterloggable), which merged after it.
+
+Tests only: no game code changed, so it does not count toward the full CI.
+
+## Test: the Helm's script settings outlive a crash (2026-11-15)
+CC item 2's PR C left one test owed (`docs/design/ships-and-stations.md`): a restart test for what a Helm saves about its script. `RestartGameTests.aHelmsScriptSettingsOutliveACrash` places three Helms in deep space: one set to coast on a lost script and parked, one a test computer takes (its dampener set, as `aHelmThatLostItsScriptHoldsItsShip` does), and one left alone. It saves the chunks and crashes on the same tick, so no tick of the Helm runs between. After the restart the first comes back coasting and parked and not holding; the second comes back with no script and holding, since a script flying at the save is gone when it is read, as `saveAdditional` says; the third has none of them. It is in the CI's `restart:` matrix (`.github/workflows/build.yml`).
+
+Faults, 3 of 3 caught (`tools/fault.py`, the restart test): `saveAdditional` saving the hold only when one is on, not for a script flying (the flown Helm came back not holding); the coast tag not written (the first came back set to hold, the default); the parking switch not written (the first came back unparked). Tests only: no game code changed, so it does not count toward the full CI.
+
+## The Wired Hull Plate and the Wired Conduit are waterloggable
+The CC track's list (`docs/approved-ideas.md`, n1113v, the owner's answers of 2026-11-14) says "the Wired plate and Conduit become waterloggable and pull as well as push". This is the first half.
+
+`WiredPlateBlock` (and so `WiredConduitBlock`, which extends it) implements `SimpleWaterloggedBlock` with the vanilla `WATERLOGGED` property: placed into a water source it is waterlogged (`getStateForPlacement`; the conduit puts the water in before it works out its arms), its fluid is a water source only then, and a neighbour update asks for the water's tick as a waterlogged slab does. Power moves as it did: the block entity never looked at the fluid. An old save has no `waterlogged` in its block states and reads it as false, so nothing is migrated. The block states JSON are regenerated by `runData`.
+
+Docs: `docs/design/ships-and-stations.md` (the Wired Conduit entry said "Not waterloggable").
+
+Tests: `WiredWaterGameTests.wiredBlocksCanBeWaterlogged` (a plate and a conduit placed in air are dry and in a water source are waterlogged, through the block's own `getStateForPlacement`; a waterlogged conduit holds a water source and keeps its arms toward wired neighbours; a dry plate has no fluid).
+
+Faults (`tools/fault.py`, 4 of 4 caught): a plate placed in water not waterlogged; a conduit's own placement state forgetting the water; a waterlogged block holding no fluid; a conduit's neighbour update dropping the water.
+
+Not built: "pull as well as push" (the other half of that line).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
