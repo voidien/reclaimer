@@ -1,12 +1,12 @@
 package com.voidreclaimer.client.screen;
 
-import java.util.Locale;
 import java.util.function.ToIntFunction;
 import net.minecraft.network.chat.Component;
 
 /**
  * Forge Energy amounts as our screens write them: whole numbers with thousands separators, or millions where a line has no room for
- * them (a config can let a buffer hold nine digits). Shared by the Station Anchor's and the Artificial Mass block's screens.
+ * them (a config can let a buffer hold nine digits). Shared by the Station Anchor's and the Artificial Mass block's screens; the goggles'
+ * line groups the same way ({@link com.voidreclaimer.energy.EnergyLine}).
  */
 public final class EnergyText {
     private EnergyText() {
@@ -14,7 +14,7 @@ public final class EnergyText {
 
     /** Whole Forge Energy with thousands separators, the same in every locale: 98,765,432. */
     public static String grouped(int amount) {
-        return String.format(Locale.ROOT, "%,d", amount);
+        return com.voidreclaimer.energy.EnergyLine.grouped(amount);
     }
 
     /**

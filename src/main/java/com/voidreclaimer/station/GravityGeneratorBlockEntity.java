@@ -298,7 +298,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
                 Component.translatable("block.void_reclaimer.gravity_generator"),
                 Component.translatable("goggles.void_reclaimer.gravity_generator." + state).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
                 Component.translatable("goggles.void_reclaimer.gravity_generator.field", modeName(), sizeName(), Math.round(strength * 100)).withStyle(ChatFormatting.GRAY),
-                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
+                com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()),
                 Component.translatable("goggles.void_reclaimer.gravity_generator.use", energyPerTick()).withStyle(ChatFormatting.GRAY)));
     }
 
