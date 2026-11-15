@@ -202,6 +202,20 @@ public final class DustField {
         return (in + out) * 0.5;
     }
 
+    /**
+     * The cloud nearest {@code from} within {@code range}, as the dust is seen: found in the field's own space (near a black hole the
+     * two differ), with where its centre is seen and the way to its surface as seen ({@link #surfaceAhead}, 0 inside).
+     *
+     * @param excludeContaining skip a cloud {@code from} is inside (for "find the next cloud")
+     */
+    public Optional<Sighting> sight(Vec3 from, double range, boolean excludeContaining) {
+        return nearest(read(from), range, excludeContaining).map(cloud -> new Sighting(cloud, shown(cloud.center()), surfaceAhead(cloud, from)));
+    }
+
+    /** A cloud found by {@link #sight}: where its centre is seen, and how far its surface is as seen. */
+    public record Sighting(DustCloud cloud, Vec3 centre, double distance) {
+    }
+
     /** How many times the field's own distance {@link #edgeAhead} looks for a bent edge. */
     static final double EDGE_SEARCH = 8.0;
 

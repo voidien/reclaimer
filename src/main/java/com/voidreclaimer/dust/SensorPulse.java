@@ -84,14 +84,12 @@ public final class SensorPulse {
     /** Pure echo computation, used by the pulse and by tests. */
     public static Echo computeEcho(DustField field, Vec3 origin, double range, RandomSource random) {
         // Found in the field's own space, pointed at where it is seen: near a black hole they differ (DustBend).
-        Vec3 read = field.read(origin);
-        Optional<DustCloud> target = field.nearest(read, range, true);
+        Optional<DustField.Sighting> target = field.sight(origin, range, true);
         if (target.isEmpty()) {
             return new Echo(Vec3.ZERO, Strength.NONE, delayFor(range));
         }
-        DustCloud cloud = target.get();
-        double distance = field.surfaceAhead(cloud, origin);
-        Vec3 exact = field.shown(cloud.center()).subtract(origin).normalize();
+        double distance = target.get().distance();
+        Vec3 exact = target.get().centre().subtract(origin).normalize();
         double maxError = Math.toRadians(MIN_ERROR_DEGREES + MAX_EXTRA_ERROR_DEGREES * Mth.clamp(distance / range, 0.0, 1.0));
         return new Echo(blur(exact, maxError, random), Strength.forDistance(distance, range), delayFor(distance));
     }

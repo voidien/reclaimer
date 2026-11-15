@@ -15,7 +15,6 @@ import com.voidreclaimer.replicator.Milestones;
 import net.minecraft.resources.ResourceKey;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.replicator.ReplicatorData;
-import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.asteroid.AsteroidBody;
 import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
@@ -1585,18 +1584,19 @@ public final class ModCommands {
             source.sendFailure(Component.translatable("commands.void_reclaimer.dust.no_field"));
             return 0;
         }
-        Vec3 pos = source.getPosition();
-        Optional<DustCloud> cloud = field.nearest(pos, range, false);
+        // As the dust is seen: near a black hole the field's own centre and distance are off by up to about three times.
+        Optional<DustField.Sighting> cloud = field.sight(source.getPosition(), range, false);
         if (cloud.isEmpty()) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.dust.locate.none", range));
             return 0;
         }
-        DustCloud c = cloud.get();
-        Vec3 center = c.center();
+        DustField.Sighting seen = cloud.get();
+        Vec3 center = seen.centre();
         String centerText = String.format(Locale.ROOT, "%d %d %d", Mth.floor(center.x), Mth.floor(center.y), Mth.floor(center.z));
-        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.dust.locate", DustKinds.name(source.registryAccess(), c.kind()),
-                centerText, Mth.floor(c.radius()), Mth.floor(Math.max(0, c.surfaceDistance(pos)))), false);
-        return Mth.floor(Math.max(0, c.surfaceDistance(pos)));
+        int distance = Mth.floor(seen.distance());
+        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.dust.locate", DustKinds.name(source.registryAccess(), seen.cloud().kind()),
+                centerText, Mth.floor(seen.cloud().radius()), distance), false);
+        return distance;
     }
 
     private static int getEnergy(CommandSourceStack source, ServerPlayer player) {
