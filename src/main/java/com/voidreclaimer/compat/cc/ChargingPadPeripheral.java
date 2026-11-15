@@ -60,15 +60,16 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     /**
      * The drones in reach of the pad, the nearest first, each a table: {@code id} (give it to the functions below), {@code x}, {@code y}, {@code z},
      * {@code battery} (0 to 1), {@code status} (what its mark says: {@code working}, {@code waiting}, {@code charging}...), {@code job}
-     * ({@code ferry}, {@code mine}, {@code collect} or {@code none}), {@code complete} (it has what it needs to work), {@code carrying}, and the
-     * links it has as {@code source}, {@code destination}, {@code mine} and {@code collect}, each a table of {@code x}, {@code y}, {@code z}.
+     * ({@code ferry}, {@code mine}, {@code collect} or {@code none}), {@code complete} (it has what it needs to work), {@code carrying}, {@code yours}
+     * (this pad may give it a job: {@link DroneJobs#notYours}), and the links it has as {@code source}, {@code destination}, {@code mine} and
+     * {@code collect}, each a table of {@code x}, {@code y}, {@code z}.
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getDrones(ChargingPadBlockEntity pad) {
         List<Map<String, Object>> drones = new ArrayList<>();
         if (pad.getLevel() instanceof ServerLevel level) {
             for (HelperDrone drone : pad.dronesInReach(level)) {
-                drones.add(describe(drone));
+                drones.add(describe(pad, drone));
             }
         }
         return drones;
@@ -111,8 +112,11 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         throw new LuaException("the pad is not in a loaded world");
     }
 
+    /** The drone in reach with this id, if this pad may direct it. */
     private static HelperDrone drone(ServerLevel level, ChargingPadBlockEntity pad, String id) throws LuaException {
-        return DroneJobs.find(level, pad, id).orElseThrow(() -> new LuaException("no drone with the id " + id + " in reach of the pad"));
+        HelperDrone drone = DroneJobs.find(level, pad, id).orElseThrow(() -> new LuaException("no drone with the id " + id + " in reach of the pad"));
+        refuse(DroneJobs.notYours(pad, drone));
+        return drone;
     }
 
     private static void refuse(Optional<String> reason) throws LuaException {
@@ -121,7 +125,7 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         }
     }
 
-    private static Map<String, Object> describe(HelperDrone drone) {
+    private static Map<String, Object> describe(ChargingPadBlockEntity pad, HelperDrone drone) {
         HelperLinks links = drone.links();
         Map<String, Object> table = new LinkedHashMap<>();
         table.put("id", drone.getUUID().toString());
@@ -133,6 +137,7 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         table.put("job", DroneJobs.job(links));
         table.put("complete", links.complete());
         table.put("carrying", !drone.carried().isEmpty() || drone.unreadCargo().isPresent() || drone.tank().total() > 0f);
+        table.put("yours", DroneJobs.notYours(pad, drone).isEmpty());
         put(table, "source", links.source());
         put(table, "destination", links.destination());
         put(table, "mine", links.mine());

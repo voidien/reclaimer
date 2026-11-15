@@ -43,6 +43,19 @@ public class ChargingPadBlock extends BaseEntityBlock {
         return SHAPE;
     }
 
+    /**
+     * Remembers the player who placed it: a computer at the pad gives jobs only to their drones (the owner's answer of 2026-11-14, "a per-owner
+     * rule"). A fake player (a deployer's, a machine's) is no one, so what it places has no owner.
+     */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && placer instanceof Player player && !(player instanceof net.neoforged.neoforge.common.util.FakePlayer)
+                && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity pad) {
+            pad.setOwner(player.getUUID());
+        }
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
