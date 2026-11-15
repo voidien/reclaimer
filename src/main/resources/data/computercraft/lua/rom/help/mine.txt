@@ -1,0 +1,12 @@
+mine sends a turtle to dig the nearest ore it can see, one block after another, and brings it home.
+
+The turtle needs an Ore Prospector on one side and a drill or pickaxe on the other, and fuel. It scans, walks the shortest way to the nearest ore (digging whatever is in the way), digs it from the next cell, scans again, and so on. A turtle has no GPS in the void, so it counts every step it takes from where it began and undoes them to come home: the way back is the way it dug.
+
+It stops when it has dug as many blocks as asked (8 if you say no number), when no more ore is in reach, when its last slot is taken, when it meets something it cannot break, or when the fuel left would only just get it home. A scan burns fuel too (the prospector's own cost), and so does a dig on a Drilling Turtle: it counts both.
+
+Give a word to dig only ore with that word in its name. Give north, east, south or west to say which way the turtle faces now; without it the turtle works that out: it takes one step and scans again.
+
+ex:
+"mine" digs up to 8 ore blocks, nearest first.
+"mine iron" digs only iron ore.
+"mine iron 20 north" digs up to 20 iron ore, the turtle facing north.

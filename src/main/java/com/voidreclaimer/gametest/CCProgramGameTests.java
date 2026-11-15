@@ -24,7 +24,7 @@ public final class CCProgramGameTests {
         helper.assertTrue(rom != null, "CC gave no ROM mount");
         try {
             helper.assertTrue(rom.exists("programs/edit.lua"), "the mount is not CC's ROM: no programs/edit.lua");
-            for (String program : new String[] {"survey", "vessels", "dock", "vr"}) {
+            for (String program : new String[] {"survey", "vessels", "dock", "mine", "vr"}) {
                 helper.assertTrue(rom.exists("programs/" + program + ".lua") && rom.getSize("programs/" + program + ".lua") > 0, "no " + program + " program in the ROM");
                 helper.assertTrue(rom.exists("help/" + program + ".txt"), "no help page for " + program + " in the ROM");
             }
