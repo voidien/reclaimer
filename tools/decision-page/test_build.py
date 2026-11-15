@@ -10,7 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build import answer, build, extract, problems
 
 ROW = {"id": "n1-box", "t": "A miner's reach is a box", "have": "<b>Built:</b> a box.", "take": "<b>Why:</b> it is how the drone searches.",
-       "opts": ["Keep: a box", "A sphere"]}
+       "opts": ["Keep: a box (recommended)", "A sphere"]}
 PAGE = {"title": "Running Decisions", "heading": "Running decisions", "lead": "Tick a box & it saves.",
         "sections": [{"h": "Newest", "s": "One row.", "items": [ROW]},
                      {"h": "Older", "s": "", "items": [dict(ROW, id="n0-key", t="The key is </script> safe")]}],
@@ -24,6 +24,15 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(text.count("</script>"), 1, "a row's text must not end the script")
         self.assertIn("collection('answers')", text, "the decisions mod watches a page only by this collection")
         self.assertEqual(extract(text), PAGE)
+
+    def test_every_section_has_a_button_that_ticks_its_recommended_options(self):
+        text = build(PAGE)
+        self.assertTrue("x.append(bar(k))" in text, "each section gets its own button")
+        self.assertTrue("filter(o=>o.endsWith(REC))" in text, "the button ticks the options marked recommended")
+        self.assertTrue("filter(i=>!answers[i.id]" in text, "the button leaves a row already answered alone")
+        self.assertTrue("const REC=' (recommended)'" in text, "the page looks for the same words")
+        self.assertIn('RECOMMENDED = " (recommended)"', pathlib.Path(__file__).with_name("build.py").read_text(),
+                      "the page and the builder mark a recommendation with the same words")
 
     def test_a_page_with_nothing_answered_has_no_answered_section(self):
         page = dict(PAGE, answered=[])
@@ -41,6 +50,9 @@ class BuildTest(unittest.TestCase):
         same = copy.deepcopy(PAGE)
         same["sections"][0]["items"][0]["opts"] = ["Keep", "Keep"]
         self.assertTrue(any("same words" in line for line in problems(same)))
+        none = copy.deepcopy(PAGE)
+        none["sections"][0]["items"][0]["opts"] = ["Keep: a box", "A sphere"]
+        self.assertTrue(any("(recommended)" in line for line in problems(none)), "a section's button needs a recommended option")
         bad = copy.deepcopy(PAGE)
         bad["sections"][0]["items"][0]["id"] = "N1 box"
         self.assertTrue(any("lower-case" in line for line in problems(bad)))

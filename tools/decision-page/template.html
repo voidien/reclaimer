@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
 <style>
-/* Layout: the same ship's log as the earlier decision pages. One column; a jump list of sections, newest run on top; each call is an entry with what is built, why, and boxes to tick. */
+/* Layout: the same ship's log as the earlier decision pages. One column; a jump list of sections, one per topic; each call is an entry with what is built, why, and boxes to tick. */
 :root{--bg:#eef2f5;--panel:#fff;--line:#d3dde4;--fg:#142029;--dim:#566875;--cyan:#1b6f93;--skip:#8a3b2e;--chip:#e4ebf0;
 --display:"Oxanium","IBM Plex Sans",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1218;--panel:#101820;--line:#26394a;--fg:#dcebf5;--dim:#8ba2b3;--cyan:#7fd4ff;--skip:#ff8c7a;--chip:#18242e;color-scheme:dark}}
@@ -34,6 +34,13 @@ textarea{width:100%;box-sizing:border-box;font:14px var(--body);color:var(--fg);
 textarea:focus-visible,.opts input:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
 .note{color:var(--skip);font-size:14px}
 .done{font-size:14px;color:var(--dim);max-width:72ch;margin:0;padding-left:18px;display:grid;gap:4px}
+/* A section's own button: ticks the recommended option on each row of it still open; rows already answered are left alone. */
+.group{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.group button{font:500 14px var(--body);padding:6px 12px;cursor:pointer;border:1px solid var(--cyan);min-height:32px}
+.group .take{background:var(--cyan);color:var(--panel)}
+.group .take:disabled{background:var(--chip);color:var(--dim);border-color:var(--line);cursor:default}
+.group .undo{background:transparent;color:var(--cyan)}
+.group button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 </style>
 <main>
 <header><h1>__HEADING__</h1><p class="lead">__LEAD__</p></header>
@@ -55,17 +62,32 @@ r.append(html('div','have',it.have),html('div','take-line',it.take));
 const box=el('div','opts');box.setAttribute('role','group');box.setAttribute('aria-label',it.t);
 it.opts.forEach((o,i)=>{const l=el('label');const c=el('input');c.type='checkbox';c.id='c-'+it.id+'-'+i;c.value=o;c.onchange=()=>change(it.id);l.append(c,el('span',null,o));box.append(l)});
 r.append(box);const n=el('textarea');n.id='n-'+it.id;n.placeholder='Notes (optional)';n.setAttribute('aria-label','Notes on '+it.t);n.onchange=()=>change(it.id);r.append(n);return r}
-SECTIONS.forEach((s,k)=>{const x=el('section');const h=el('h2',null,s.h);h.id='s-'+k;x.append(h);if(s.s)x.append(el('p','sub',s.s));s.items.forEach(i=>x.append(row(i)));out.append(x);
+const REC=' (recommended)';function recs(it){return it.opts.filter(o=>o.endsWith(REC))}
+function same(a,b){return !!a&&!!b&&(a.note||'')===(b.note||'')&&JSON.stringify(a.picks||[])===JSON.stringify(b.picks||[])}
+const filled={};
+function bar(k){const g=el('div','group');const b=el('button','take');b.type='button';b.id='g-'+k;b.onclick=()=>takeAll(k);
+const u=el('button','undo','Undo');u.type='button';u.id='u-'+k;u.hidden=true;u.onclick=()=>undoAll(k);g.append(b,u);return g}
+function waiting(s){return s.items.filter(i=>!answers[i.id]&&recs(i).length)}
+function takeAll(k){const list=waiting(SECTIONS[k]).map(i=>[i.id,{picks:recs(i),note:''}]);filled[k]=list;saveMany(list)}
+function undoAll(k){const list=(filled[k]||[]).filter(([id,v])=>same(answers[id],v)).map(([id])=>[id,null]);filled[k]=[];saveMany(list)}
+SECTIONS.forEach((s,k)=>{const x=el('section');const h=el('h2',null,s.h);h.id='s-'+k;x.append(h);if(s.s)x.append(el('p','sub',s.s));x.append(bar(k));s.items.forEach(i=>x.append(row(i)));out.append(x);
 const a=el('a',null,s.h.replace(/ \(.*/,''));a.href='#s-'+k;const n=el('span');n.id='t-'+k;a.append(n);toc.append(a)});
 if(document.getElementById('s-answered')){const a=el('a',null,'Answered already');a.href='#s-answered';toc.append(a)}
 function read(id){const picks=[...document.querySelectorAll('#r-'+id+' input:checked')].map(c=>c.value);const n=document.getElementById('n-'+id);return{picks,note:n?n.value:''}}
 function change(id){const v=read(id);save(id,v.picks.length||v.note?v:null)}
 function paint(){let n=0;ids.forEach(id=>{const a=answers[id];const r=document.getElementById('r-'+id);r.classList.toggle('answered',!!a);if(a)n++;
 r.querySelectorAll('input').forEach(c=>{c.checked=!!a&&(a.picks||[]).includes(c.value)});const t=document.getElementById('n-'+id);if(document.activeElement!==t)t.value=a?.note||''});
-SECTIONS.forEach((s,k)=>{document.getElementById('t-'+k).textContent=s.items.filter(i=>answers[i.id]).length+'/'+s.items.length});
+SECTIONS.forEach((s,k)=>{document.getElementById('t-'+k).textContent=s.items.filter(i=>answers[i.id]).length+'/'+s.items.length;
+const w=waiting(s).length,b=document.getElementById('g-'+k);b.disabled=!w;
+b.textContent=w?'Take my recommendation for the '+(w===1?'open row':w+' open rows')+' here':'Every row here is answered';
+const u=(filled[k]||[]).filter(([id,v])=>same(answers[id],v)).length,ub=document.getElementById('u-'+k);ub.hidden=!u;ub.textContent='Undo ('+u+')'});
 document.getElementById('na').textContent=n;document.getElementById('nt').textContent=ids.length}
 async function save(id,v){if(v)answers[id]=v;else delete answers[id];paint();if(!db)return;const st=document.getElementById('st');st.textContent='Saving';
 try{const doc=db.doc('answers/'+id);if(v)await doc.set(v);else await doc.delete();st.textContent='Saved'}catch(e){st.textContent='Not saved: tick it again'}}
+async function saveMany(list){if(!list.length)return;list.forEach(([id,v])=>{if(v)answers[id]=v;else delete answers[id]});paint();if(!db)return;
+const st=document.getElementById('st');st.textContent='Saving '+list.length;
+const r=await Promise.allSettled(list.map(([id,v])=>{const doc=db.doc('answers/'+id);return v?doc.set(v):doc.delete()}));
+const bad=r.filter(x=>x.status==='rejected').length;st.textContent=bad?bad+' not saved: press it again':'Saved'}
 paint();
 (async()=>{const off=()=>{document.getElementById('off').hidden=false;document.getElementById('st').textContent='Not saving'};
 const t=setTimeout(off,10000);try{db=await claude.use('db')}catch(e){db=null}
