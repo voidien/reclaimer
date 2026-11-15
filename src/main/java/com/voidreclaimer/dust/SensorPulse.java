@@ -90,7 +90,7 @@ public final class SensorPulse {
             return new Echo(Vec3.ZERO, Strength.NONE, delayFor(range));
         }
         DustCloud cloud = target.get();
-        double distance = Math.max(0.0, cloud.surfaceDistance(read));
+        double distance = field.surfaceAhead(cloud, origin);
         Vec3 exact = field.shown(cloud.center()).subtract(origin).normalize();
         double maxError = Math.toRadians(MIN_ERROR_DEGREES + MAX_EXTRA_ERROR_DEGREES * Mth.clamp(distance / range, 0.0, 1.0));
         return new Echo(blur(exact, maxError, random), Strength.forDistance(distance, range), delayFor(distance));
