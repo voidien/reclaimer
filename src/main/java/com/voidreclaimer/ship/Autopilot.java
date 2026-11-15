@@ -184,6 +184,14 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
             return !dock.ready() && new Vector3d(dock.normal()).mul(STAND_OFF).add(dock.toFace()).length() <= WAITING_WITHIN;
         }
 
+        /**
+         * The Helm's count of waiting ticks after this tick, from {@code waited} before it: back to 0 whenever the clamp would take the
+         * vessel, even for a tick; one more for a tick it {@link #waiting waits}; kept as it was while it is off its spot.
+         */
+        static int counted(int waited, Dock dock) {
+            return dock.ready() ? 0 : waiting(dock) ? waited + 1 : waited;
+        }
+
         @Override
         public String name() {
             return "approachDock";
