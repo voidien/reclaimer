@@ -284,4 +284,118 @@ public final class CCDataDiskGameTests {
             helper.succeed();
         });
     }
+
+    private static final int DISK_COMPUTER = 5_226_150;
+
+    /**
+     * CC track, the real-computer tests' last line (the owner's answer of 2026-11-14: "one through a real disk drive and data core"): a real
+     * Computer beside a real Disk Drive holding a data core runs the old program the core carries. The computer finds the drive by its type,
+     * asks it for its mount path as {@code disk.getMountPath} does (the drive mounts the disk when a computer asks), and runs
+     * {@code <path>/probe}, the GameTest pack's program on its own kind's disks, which prints "probe": so what the player sees is the file the
+     * data core shows, made from the archive, run by the shell.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_found_scripts")
+    public static void aRealComputerRunsAnOldProgramFromADataCoreInARealDiskDrive(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(523_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerLevel earth = level.getServer().getLevel(RuinedEarth.DIMENSION);
+            helper.assertTrue(earth != null, "no Ruined Earth to keep the archive on");
+            Archive before = earth.getData(ModAttachments.ARCHIVE);
+            BlockPos driveAt = computerAt.east();
+            Block driveBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "disk_drive"));
+            Block computerBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "computer_normal"));
+            helper.assertTrue(driveBlock != Blocks.AIR && computerBlock != Blocks.AIR, "CC's blocks are not registered");
+
+            // Two logs of the pack's kind decoded: its program comes with the second. The core goes into the drive before the computer starts.
+            earth.setData(ModAttachments.ARCHIVE, Archive.EMPTY.with(PROBE_KIND).with(PROBE_KIND));
+            level.setBlock(driveAt, driveBlock.defaultBlockState(), 3);
+            BlockEntity drive = level.getBlockEntity(driveAt);
+            helper.assertTrue(drive instanceof Container, "CC's disk drive is no container: " + drive);
+            ((Container) drive).setItem(0, carrying(ModItems.DATA_CORE.get(), PROBE_KIND));
+            drive.setChanged();
+
+            WritableMount folder;
+            try {
+                folder = dan200.computercraft.api.ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + DISK_COMPUTER, 1_000_000L);
+                if (folder.exists("out.txt")) {
+                    folder.delete("out.txt");
+                }
+                String startup = """
+                        local window = window.create(term.current(), 1, 1, 100, 40, false)
+                        local previous = term.redirect(window)
+                        local ok, result = pcall(function()
+                          local side
+                          for _ = 1, 100 do
+                            for _, name in ipairs(peripheral.getNames()) do
+                              if peripheral.getType(name) == "drive" then side = name end
+                            end
+                            if side then break end
+                            sleep(0.1)
+                          end
+                          assert(side, "no disk drive on the network")
+                          local path
+                          for _ = 1, 50 do
+                            path = disk.getMountPath(side)
+                            if path then break end
+                            sleep(0.1)
+                          end
+                          assert(path, "the drive mounted nothing")
+                          shell.run(path .. "/probe")
+                        end)
+                        term.redirect(previous)
+                        local file = fs.open("out.txt", "w")
+                        file.writeLine(tostring(ok) .. " " .. tostring(result))
+                        for y = 1, 40 do
+                          file.writeLine((window.getLine(y):gsub("%s+$", "")))
+                        end
+                        file.writeLine("END")
+                        file.close()
+                        """;
+                try (SeekableByteChannel out = folder.openFile("startup.lua", java.util.Set.of(java.nio.file.StandardOpenOption.WRITE,
+                        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING))) {
+                    out.write(ByteBuffer.wrap(startup.getBytes(StandardCharsets.UTF_8)));
+                }
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            level.setBlock(computerAt, computerBlock.defaultBlockState(), 3);
+            BlockEntity computer = level.getBlockEntity(computerAt);
+            helper.assertTrue(computer != null, "the Computer block has no block entity");
+            net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+            saved.putInt("ComputerId", DISK_COMPUTER);
+            saved.putBoolean("On", true);
+            computer.loadWithComponents(saved, level.registryAccess());
+            computer.setChanged();
+
+            helper.succeedWhen(() -> {
+                String text;
+                try {
+                    helper.assertTrue(folder.exists("out.txt"), "the computer has not written out.txt yet: it is not on, or the program is still running");
+                } catch (IOException e) {
+                    helper.fail("looking in the computer's folder: " + e);
+                    return;
+                }
+                try (SeekableByteChannel channel = folder.openForRead("out.txt")) {
+                    ByteBuffer into = ByteBuffer.allocate((int) channel.size());
+                    while (into.hasRemaining() && channel.read(into) >= 0) {
+                        // until the file is read
+                    }
+                    text = new String(into.array(), StandardCharsets.UTF_8);
+                } catch (IOException e) {
+                    helper.fail("reading the computer's folder: " + e);
+                    return;
+                }
+                helper.assertTrue(text.endsWith("END\n"), "out.txt is not finished: " + text);
+                List<String> lines = text.lines().toList();
+                helper.assertTrue(lines.get(0).startsWith("true"), "the shell did not run the program from the disk: " + lines.get(0));
+                List<String> printed = lines.subList(1, lines.size() - 1).stream().filter(line -> !line.isEmpty()).toList();
+                helper.assertTrue(printed.equals(List.of("probe")), "the program from the data core printed " + printed);
+                earth.setData(ModAttachments.ARCHIVE, before);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(driveAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
 }
