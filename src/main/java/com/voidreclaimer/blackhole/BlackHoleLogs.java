@@ -8,13 +8,10 @@ import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.space.ModDimensions;
 import javax.annotation.Nullable;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -23,8 +20,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * A log tagged {@code #void_reclaimer:finds_black_hole}, decoded at a Data Monolith, finds the black hole of deep space nearest the
  * Monolith's x and z for good (black holes Phase 3 PR 5: "Watch", the third earlier mind's log, by default), told to addons as
- * {@link BlackHoleFoundEvent#DECODED} with no finder, and to every player on the server where it lies. The Monolith stands on Earth;
- * the same x and z is the rule the Signal Map uses. Last, so a decode another listener cancels finds nothing.
+ * {@link BlackHoleFoundEvent#DECODED} with no finder. No chat line tells where it lies: its HUD mark and the decode's toast do (the
+ * owner's answer of 2026-11-14). The Monolith stands on Earth; the same x and z is the rule the Signal Map uses. Last, so a decode
+ * another listener cancels finds nothing.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BlackHoleLogs {
@@ -38,15 +36,7 @@ public final class BlackHoleLogs {
         if (!findsBlackHole(event.level().getServer(), event.log())) {
             return;
         }
-        BlackHoles.Hole hole = decoded(event.level().getServer(), event.monolith());
-        if (hole == null) {
-            return;
-        }
-        Component told = Component.translatable("message.void_reclaimer.black_hole_log", Math.round(hole.centre().x), Math.round(hole.centre().z))
-                .withStyle(ChatFormatting.LIGHT_PURPLE);
-        for (ServerPlayer player : event.level().getServer().getPlayerList().getPlayers()) {
-            player.displayClientMessage(told, false);
-        }
+        decoded(event.level().getServer(), event.monolith());
     }
 
     /** Whether decoding {@code log} finds a black hole: it is tagged {@code #void_reclaimer:finds_black_hole}. */
