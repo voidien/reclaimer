@@ -1582,4 +1582,82 @@ class LuaProgramsTest {
                 "ERR: the-count: the bag is full and nothing takes from it: put a chest under the turtle"), result.out(),
                 "what is already in the bag is not counted again, and a bag that cannot take the rest of the siphon's output ends the count");
     }
+
+    private static final String AUTORUN_FILE = "src/main/resources/data/computercraft/lua/rom/autorun/void_reclaimer.lua";
+
+    /** The stand-in shell the autorun file sets its completions on, and {@code ask}, which prints what a completion offers (or "nothing" when it gives none). */
+    private static final String COMPLETIONS = """
+            __completions = {}
+            shell = { setCompletionFunction = function(path, fn) __completions[path] = fn end }
+            function ask(path, index, text, ...)
+              local result = __completions[path](shell, index, text, { ... })
+              print(result and ("[" .. table.concat(result, "|") .. "]") or "nothing")
+            end
+            """;
+
+    /** Runs the ROM's autorun file as CC does as a computer starts, then {@code driver}, which asks the completions it set. */
+    private static List<String> completions(String driver) throws IOException {
+        LuaRun.Result result = LuaRun.run(COMPLETIONS, "void_reclaimer.lua", Files.readString(ROOT.resolve(AUTORUN_FILE)) + "\n" + driver);
+        assertNull(result.error(), "the autorun file and the driver run to the end");
+        return result.out();
+    }
+
+    @Test
+    void theAutorunFileSetsTheCompletionOfVrAndMineAndNothingElse() throws IOException {
+        assertEquals(List.of("rom/programs/mine.lua rom/programs/vr.lua"), completions("""
+                local paths = {}
+                for path in pairs(__completions) do paths[#paths + 1] = path end
+                table.sort(paths)
+                print(table.concat(paths, " "))
+                """), "CC finds a completion by the program's path in the ROM");
+    }
+
+    @Test
+    void vrCompletesItsCommandsAndWhatIsLeftToTypeOfEach() throws IOException {
+        assertEquals(List.of(
+                "[survey |vessels |dock |mine |status |help ]",
+                "[urvey |tatus ]",
+                "[ine ]",
+                "[ ]",
+                "[]"), completions("""
+                local vr = "rom/programs/vr.lua"
+                ask(vr, 1, "", "vr")
+                ask(vr, 1, "s", "vr")
+                ask(vr, 1, "m", "vr")
+                ask(vr, 1, "status", "vr")
+                ask(vr, 1, "x", "vr")
+                """), "each word that starts with what is typed, the rest of it and a space; a word typed whole gives the space; nothing matches nothing");
+    }
+
+    @Test
+    void vrMineCompletesTheWayTheTurtleFacesAndTheOtherCommandsCompleteNothing() throws IOException {
+        assertEquals(List.of(
+                "[orth ]",
+                "[north |east |south |west ]",
+                "[ast ]",
+                "nothing",
+                "nothing"), completions("""
+                local vr = "rom/programs/vr.lua"
+                ask(vr, 2, "n", "vr", "mine")
+                ask(vr, 3, "", "vr", "mine", "iron")
+                ask(vr, 4, "e", "vr", "mine", "iron", "20")
+                ask(vr, 2, "n", "vr", "survey")
+                ask(vr, 2, "", "vr", "dock")
+                """), "only mine's arguments are completed, past the command");
+    }
+
+    @Test
+    void mineCompletesTheWayTheTurtleFacesInAnyPlaceAfterItsWord() throws IOException {
+        assertEquals(List.of(
+                "[north |east |south |west ]",
+                "[outh ]",
+                "[ ]",
+                "[]"), completions("""
+                local mine = "rom/programs/mine.lua"
+                ask(mine, 1, "", "mine")
+                ask(mine, 3, "s", "mine", "iron", "20")
+                ask(mine, 3, "west", "mine", "iron", "20")
+                ask(mine, 1, "iron", "mine")
+                """), "the four directions, the rest of one, a whole one gives its space, and a word that is no direction gives nothing");
+    }
 }

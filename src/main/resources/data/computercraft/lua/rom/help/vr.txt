@@ -1,6 +1,6 @@
 vr runs Void Reclaimer's programs under one name: "vr survey" is survey, "vr vessels" is vessels, "vr dock" is dock, and "vr status" is status. Whatever follows the command goes to it. Each is also a program of its own, with its own help page.
 
-Run vr alone, or "vr help", to list the commands.
+Run vr alone, or "vr help", to list the commands. Press Tab after "vr " to complete one, and after "vr mine" to complete the way the turtle faces.
 
 ex:
 "vr" lists the commands.

@@ -1,5 +1,6 @@
 package com.voidreclaimer.compat.cc;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -88,6 +89,27 @@ class ShippedProgramsTest {
         assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine", "status")), "vr's table of commands was not found, or lost one: " + commands);
         for (String command : commands) {
             inTheRom(command);
+        }
+    }
+
+    /** The autorun file completes {@code vr}'s commands from a list of its own, and sets the completion of the two programs it names by their ROM path. */
+    @Test
+    void theCompletionOfVrListsTheCommandsVrRunsAndNamesProgramsInTheRom() throws IOException {
+        Set<String> commands = all(Pattern.compile("\\{ name = \"(\\w+)\""), read(ROM + "programs/vr.lua"));
+        String autorun = read(ROM + "autorun/void_reclaimer.lua");
+        Matcher list = Pattern.compile("(?m)^local commands = \\{ (.*) \\}$").matcher(autorun);
+        assertTrue(list.find(), "the autorun file's list of commands was not found");
+        Set<String> completed = new TreeSet<>();
+        for (String word : list.group(1).split(", ")) {
+            completed.add(word.replace("\"", ""));
+        }
+        Set<String> expected = new TreeSet<>(commands);
+        expected.add("help");
+        assertEquals(expected, completed, "the completion lists the commands vr runs, and help, which vr also takes");
+        Set<String> paths = all(Pattern.compile("setCompletionFunction\\(\"rom/programs/(\\w+)\\.lua\""), autorun);
+        assertEquals(Set.of("vr", "mine"), paths, "the programs the autorun file completes");
+        for (String path : paths) {
+            assertTrue(Files.isRegularFile(ROOT.resolve(ROM + "programs/" + path + ".lua")), "CC finds a completion by the program's ROM path: no " + path);
         }
     }
 
