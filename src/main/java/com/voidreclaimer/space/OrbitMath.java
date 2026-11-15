@@ -65,6 +65,52 @@ public final class OrbitMath {
     }
 
     /**
+     * The orbit something travels round a pull, as it would keep it if nothing but the pull acted on it from now on (the osculating
+     * orbit: a thruster's push, or leaving the pull's reach, changes it). Distances are in blocks from the pull's middle, speeds in blocks
+     * a second.
+     *
+     * @param distance      how far out it is now
+     * @param speed         how fast it goes
+     * @param radialSpeed   how fast it moves away from the middle: negative while it falls toward it
+     * @param circularSpeed the speed of a circular orbit at this distance
+     * @param escapeSpeed   the speed that just gets away from here, the circle's times the square root of two
+     * @param bound         whether it stays: it goes slower than the escape speed. If not, {@code semiMajorAxis}, {@code apoapsis} and
+     *                      {@code period} are infinite
+     * @param semiMajorAxis half the orbit's longest width
+     * @param eccentricity  0 for a circle, between 0 and 1 for an ellipse, 1 or more for an orbit that is not bound; 1 for a straight line
+     * @param periapsis     its closest pass to the middle, for an orbit that is not bound as well: 0 for something going straight in or out
+     * @param apoapsis      its farthest pass
+     * @param period        seconds for one lap
+     */
+    public record Elements(double distance, double speed, double radialSpeed, double circularSpeed, double escapeSpeed, boolean bound,
+                           double semiMajorAxis, double eccentricity, double periapsis, double apoapsis, double period) {}
+
+    /**
+     * The orbit of something at {@code at} going {@code velocity} round a pull of strength {@code gm} with its middle at {@code centre}:
+     * the semi-major axis from vis-viva ({@link #semiMajorAxis}), the eccentricity from the energy and the angular momentum
+     * (e squared = 1 + 2 E h squared / GM squared), the closest pass as h squared / GM over 1 + e, and the farthest as the axis' two
+     * ends less the closest. Something exactly at the middle, or round no pull, has no orbit: not bound, a straight line.
+     */
+    public static Elements elements(double gm, Vec3 centre, Vec3 at, Vec3 velocity) {
+        Vec3 out = at.subtract(centre);
+        double distance = out.length();
+        double speed = velocity.length();
+        if (distance <= 0 || gm <= 0) {
+            return new Elements(distance, speed, 0, 0, 0, false, Double.POSITIVE_INFINITY, 1, 0, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
+        }
+        double circular = circularSpeed(gm, distance);
+        double a = semiMajorAxis(gm, distance, speed);
+        double momentum = out.cross(velocity).lengthSqr();
+        double energy = speed * speed / 2 - gm / distance;
+        double eccentricity = Math.sqrt(Math.max(0, 1 + 2 * energy * momentum / (gm * gm)));
+        double periapsis = momentum / gm / (1 + eccentricity);
+        boolean bound = !Double.isInfinite(a);
+        double apoapsis = bound ? 2 * a - periapsis : Double.POSITIVE_INFINITY;
+        return new Elements(distance, speed, out.dot(velocity) / distance, circular, circular * Math.sqrt(2), bound, a, eccentricity, periapsis, apoapsis,
+                lapSeconds(gm, a));
+    }
+
+    /**
      * The change in speed, in blocks a second, a pull toward {@code centre} gives something at {@code at} over {@code seconds}: GM over
      * the distance squared, toward the centre; nothing within a hundredth of a block of it, nor beyond {@code reach}.
      */

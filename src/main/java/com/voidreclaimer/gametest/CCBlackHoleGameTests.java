@@ -10,7 +10,9 @@ import com.voidreclaimer.compat.cc.ListeningComputers;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.OrbitMath;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
@@ -28,6 +30,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * The Helm's computer and the black holes (black holes Phase 3 PR 6): {@code getBlackHoles()} lists the level's found black holes, and a
@@ -163,6 +167,142 @@ public final class CCBlackHoleGameTests {
                 space.setBlock(alone, Blocks.AIR.defaultBlockState(), 3);
             }
         });
+    }
+
+    /**
+     * A Helm standing in the world, half of a found black hole's reach out (item 14 of the CC track): it reads the black hole's middle,
+     * kind, edge and reach, and the orbit of something that stands still, which falls straight in: bound, a closest pass of 0, a farthest
+     * where it stands, an axis half that, a lap by the pull's own strength, and the circle's and the escape speed there. Before the black
+     * hole is found it reads none: the black holes the level knows are all a computer is told of.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmReadsTheOrbitRoundTheFoundBlackHoleThatPullsIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 35);
+        helper.assertTrue(hole != null, "no black hole 35 regions east of spawn");
+        BlockPos pos = BlockPos.containing(hole.centre().add(hole.reach() / 2, 0, 0));
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            BlackHoles.forget(space, hole.spot());
+            space.setBlock(pos, ModBlocks.HELM.get().defaultBlockState(), 3);
+            HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(pos);
+            HelmPeripheral lua = new HelmPeripheral();
+            try {
+                helper.assertTrue(lua.getOrbit(helm) == null, "a black hole not yet found gave an orbit: " + lua.getOrbit(helm));
+                helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+                Vec3 here = helm.worldSpot();
+                Map<String, Object> orbit = lua.getOrbit(helm);
+                helper.assertTrue(here != null && orbit != null, "a found black hole's pull reaches the Helm, but it reads no orbit: " + orbit);
+                helper.assertTrue(Double.valueOf(hole.centre().x).equals(orbit.get("x")) && Double.valueOf(hole.centre().y).equals(orbit.get("y"))
+                        && Double.valueOf(hole.centre().z).equals(orbit.get("z")) && hole.kindId().toString().equals(orbit.get("kind"))
+                        && Double.valueOf(hole.edge()).equals(orbit.get("edge")) && Double.valueOf(hole.reach()).equals(orbit.get("reach")),
+                        "the black hole reads " + orbit);
+                double distance = hole.centre().distanceTo(here);
+                double gm = hole.strength();
+                helper.assertTrue(near(orbit, "distance", distance, 1e-6) && near(orbit, "speed", 0, 1e-9) && near(orbit, "radialSpeed", 0, 1e-9),
+                        "where it stands reads " + orbit);
+                helper.assertTrue(Boolean.TRUE.equals(orbit.get("bound")) && near(orbit, "eccentricity", 1, 1e-6) && near(orbit, "periapsis", 0, 1e-6)
+                        && near(orbit, "apoapsis", distance, 1e-6) && near(orbit, "semiMajorAxis", distance / 2, 1e-6),
+                        "something standing still does not fall straight in: " + orbit);
+                helper.assertTrue(near(orbit, "period", OrbitMath.lapSeconds(gm, distance / 2), 1e-6)
+                        && near(orbit, "circularSpeed", OrbitMath.circularSpeed(gm, distance), 1e-9)
+                        && near(orbit, "escapeSpeed", OrbitMath.circularSpeed(gm, distance) * Math.sqrt(2), 1e-9),
+                        "the pull's own numbers read " + orbit);
+                helper.succeed();
+            } finally {
+                BlackHoles.forget(space, hole.spot());
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
+
+    /**
+     * A little farther than a found black hole's pull reaches, a Helm reads no orbit round it, though the black hole is on its list: the
+     * level knows it, but nothing pulls the vessel.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmBeyondABlackHolesPullReadsNoOrbit(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 37);
+        helper.assertTrue(hole != null, "no black hole 37 regions east of spawn");
+        BlockPos pos = BlockPos.containing(hole.centre().add(hole.reach() + 12, 0, 0));
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            BlackHoles.forget(space, hole.spot());
+            space.setBlock(pos, ModBlocks.HELM.get().defaultBlockState(), 3);
+            HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(pos);
+            HelmPeripheral lua = new HelmPeripheral();
+            try {
+                helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+                helper.assertTrue(row(lua.getBlackHoles(helm), hole) != null, "the found black hole is not listed");
+                helper.assertTrue(lua.getOrbit(helm) == null, "a Helm beyond the pull read an orbit: " + lua.getOrbit(helm));
+                helper.succeed();
+            } finally {
+                BlackHoles.forget(space, hole.spot());
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
+
+    /**
+     * A vessel with a Helm, sent sideways at the speed of a circle half of a found black hole's reach out: a moment later its Helm reads
+     * the speed the body really has and how far out the vessel's middle is (not the Helm block, which stands off the middle), and an
+     * orbit that is nearly round: bound, hardly eccentric, its closest and farthest passes close to where it is, and a lap by the pull's
+     * own strength.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aVesselsHelmReadsTheOrbitItIsOnFromItsOwnSpeed(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlackHoles.Hole hole = BlackHoleKnownGameTests.eastOfSpawn(space, 39);
+        helper.assertTrue(hole != null, "no black hole 39 regions east of spawn");
+        BlockPos pos = BlockPos.containing(hole.centre().add(hole.reach() / 2, 0, 0));
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            BlackHoles.forget(space, hole.spot());
+            helper.assertTrue(BlackHoles.find(space, hole, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
+            var middle = deck.ship().logicalPose().position();
+            Vec3 at = new Vec3(middle.x(), middle.y(), middle.z());
+            double distance = hole.centre().distanceTo(at);
+            double circle = OrbitMath.circularSpeed(hole.strength(), distance);
+            // Sideways: across the way out, level with the ground.
+            Vec3 sideways = at.subtract(hole.centre()).cross(new Vec3(0, 1, 0)).normalize();
+            HeldDecks.setMoving(deck, 0.0, sideways.scale(circle));
+            BlockPos helmPos = null;
+            for (BlockPos block : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity) {
+                    helmPos = block.immutable();
+                }
+            }
+            helper.assertTrue(helmPos != null, "no Helm aboard");
+            HelmBlockEntity helm = (HelmBlockEntity) space.getBlockEntity(helmPos);
+            helper.runAfterDelay(4, () -> {
+                try {
+                    Map<String, Object> orbit = new HelmPeripheral().getOrbit(helm);
+                    helper.assertTrue(orbit != null, "the vessel's Helm reads no orbit at " + distance + " blocks from a found black hole");
+                    // The vessel's middle and the body's own velocity, as the pull takes them: not the Helm block's spot, which stands off the middle.
+                    Vector3d middleNow = deck.ship().logicalPose().position();
+                    double distanceNow = hole.centre().distanceTo(new Vec3(middleNow.x(), middleNow.y(), middleNow.z()));
+                    double speedNow = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d()).length();
+                    helper.assertTrue(near(orbit, "distance", distanceNow, 1e-6) && near(orbit, "speed", speedNow, 0.05),
+                            "the vessel's own place and speed read " + orbit + ", it is " + distanceNow + " blocks out going " + speedNow + " blocks a second");
+                    helper.assertTrue(near(orbit, "speed", circle, 1.0) && near(orbit, "circularSpeed", circle, 0.5) && near(orbit, "distance", distance, 2.0),
+                            "the vessel was sent off at " + circle + " blocks a second from " + distance + " and reads " + orbit);
+                    helper.assertTrue(Boolean.TRUE.equals(orbit.get("bound")) && orbit.get("eccentricity") instanceof Double e && e < 0.15
+                            && orbit.get("periapsis") instanceof Double near && near > 0.8 * distance && orbit.get("apoapsis") instanceof Double far && far < 1.25 * distance,
+                            "a circle's speed gave an orbit that is not nearly round: " + orbit);
+                    double lap = OrbitMath.lapSeconds(hole.strength(), distance);
+                    helper.assertTrue(orbit.get("period") instanceof Double period && Math.abs(period - lap) < 0.3 * lap, "the lap reads " + orbit.get("period") + ", not near " + lap);
+                    helper.succeed();
+                } finally {
+                    deck.remove(space);
+                    BlackHoles.forget(space, hole.spot());
+                }
+            });
+        });
+    }
+
+    /** Whether {@code row} has a number under {@code key} within {@code tolerance} of {@code expected}. */
+    private static boolean near(Map<String, Object> row, String key, double expected, double tolerance) {
+        return row.get(key) instanceof Double value && Math.abs(value - expected) <= tolerance;
     }
 
     /** The {@code vr_black_hole_found} events {@code computer} heard of {@code hole}, found by its middle. */
