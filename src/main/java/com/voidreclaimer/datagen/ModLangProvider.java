@@ -1539,6 +1539,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.charging_pad.text_1", "A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach");
         add("void_reclaimer.ponder.charging_pad.text_2", "It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach");
         add("void_reclaimer.ponder.charging_pad.text_3", "Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges");
+        add("void_reclaimer.ponder.helper_drone.header", "Ferrying Items with a Helper Drone");
+        add("void_reclaimer.ponder.helper_drone.text_1", "A Helper Drone carries items from one inventory to another on its own");
+        add("void_reclaimer.ponder.helper_drone.text_2", "Sneak-use the drone on the inventory to take from");
+        add("void_reclaimer.ponder.helper_drone.text_3", "Then on the inventory to bring to");
+        add("void_reclaimer.ponder.helper_drone.text_4", "Use it to let it go");
+        add("void_reclaimer.ponder.helper_drone.text_5", "It takes a load of one kind, flies it over and comes back for more, and waits a while when there is nothing to take or no room");
+        add("void_reclaimer.ponder.helper_drone.text_6", "It charges in sunlight; low on charge, it flies to the nearest Charging Pad or Station Core in reach, and goes back to work once charged");
+        add("void_reclaimer.ponder.helper_drone.text_7", "Sneak-use the drone on asteroid rock instead to mine near it, or in the open to gather a dust cloud's dust for you");
+        add("void_reclaimer.ponder.helper_drone.text_8", "Right-click a drone to read what it is doing; sneak-use it with an empty hand to take it back");
         add("void_reclaimer.ponder.backup_core.header", "Coming Back with a Backup Core");
         add("void_reclaimer.ponder.backup_core.text_1", "A Backup Core is a respawn point in deep space. You can own up to three");
         add("void_reclaimer.ponder.backup_core.text_2", "After a death, pick it on the death screen: you come back here, and it spends one of its charges");
