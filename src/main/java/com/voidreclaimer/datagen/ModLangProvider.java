@@ -206,7 +206,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station_anchor.state.1", "Holding, reserve %1$s%%");
         add("goggles.void_reclaimer.station_anchor.state.2", "Hold off, reserve %1$s%%");
         add("goggles.void_reclaimer.station_anchor.state.3", "Drifting: reserve empty");
-        add("toast.void_reclaimer.station_anchor.low", "Anchor reserve at %1$s%%: about %2$s s of holding left. Feed it Forge Energy or the station drifts.");
+        add("toast.void_reclaimer.station_anchor.low", "Anchor reserve at %1$s%%: about %2$s of holding left. Feed it Forge Energy or the station drifts.");
+        // The time left in the warning, said as the screen says it (AnchorRules.timeUnit).
+        add("toast.void_reclaimer.station_anchor.seconds", "%1$s s");
+        add("toast.void_reclaimer.station_anchor.minutes", "%1$s min");
+        add("toast.void_reclaimer.station_anchor.hours", "%1$s h");
         add("toast.void_reclaimer.station_anchor.empty", "Anchor reserve empty. The station drifts until the Anchor has charge.");
         add("screen.void_reclaimer.station_anchor.slots_paged", "%1$s slots, page %2$s of %3$s");
         add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");

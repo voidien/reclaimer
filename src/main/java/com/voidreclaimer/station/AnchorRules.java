@@ -75,6 +75,19 @@ public final class AnchorRules {
     }
 
     /**
+     * How a time left is said, the same on the Anchor's screen and in its warning: "seconds" under two minutes, then "minutes", then
+     * "hours" (the end of a lang key; the amount is {@link #inUnit}).
+     */
+    public static String timeUnit(int seconds) {
+        return seconds < 120 ? "seconds" : seconds < 7200 ? "minutes" : "hours";
+    }
+
+    /** {@code seconds} in the unit {@link #timeUnit} says, whole and rounded down. */
+    public static int inUnit(int seconds) {
+        return seconds < 120 ? seconds : seconds < 7200 ? seconds / 60 : seconds / 3600;
+    }
+
+    /**
      * Slots open in an Anchor's chest (the owner's answer of 2026-11-06): {@code start} for a station not yet built, one more for
      * each {@code blocksPerSlot} blocks of it, never over {@code max}.
      */

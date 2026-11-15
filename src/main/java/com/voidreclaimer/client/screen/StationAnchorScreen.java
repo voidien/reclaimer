@@ -92,8 +92,7 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
 
     /** A whole number of seconds as the screen says it: seconds under two minutes, then minutes, then hours. */
     static Component lasts(int seconds) {
-        return seconds < 120 ? Component.translatable(KEY + "seconds", seconds)
-                : seconds < 7200 ? Component.translatable(KEY + "minutes", seconds / 60) : Component.translatable(KEY + "hours", seconds / 3600);
+        return Component.translatable(KEY + AnchorRules.timeUnit(seconds), AnchorRules.inUnit(seconds));
     }
 
     private int margin() {
