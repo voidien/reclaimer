@@ -13,8 +13,8 @@ import net.minecraft.network.chat.MutableComponent;
 
 /**
  * A Create Display Link source for the Sky Sensor: the dust cloud around it, the weather of its dimension (calm, or its name and the
- * seconds until it starts or ends) and the Dyson Sphere's tier, one line each ({@link SkyReadings#lines}), the same facts its computer
- * peripheral tells. No power and no computer needed.
+ * seconds until it starts or ends), the Dyson Sphere's tier and how much of its shell is built, one line each ({@link SkyReadings#lines}),
+ * the same facts its computer peripheral tells. No power and no computer needed.
  */
 public final class SkyDisplaySource extends DisplaySource {
     @Override

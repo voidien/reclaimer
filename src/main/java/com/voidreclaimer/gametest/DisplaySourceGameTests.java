@@ -5,6 +5,7 @@ import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkContext;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.create.HoloDisplaySetup;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
@@ -101,7 +102,7 @@ public final class DisplaySourceGameTests {
 
     /**
      * A Sky Sensor offers the Sky readout to a Display Link (and not the Device readout), and what the link sends follows the sky: the cloud
-     * line, the weather line through calm, the warning and the storm itself, and the Dyson tier line as the sphere grows.
+     * line, the weather line through calm, the warning and the storm itself, and the Dyson tier and shell lines as the sphere grows.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "display_sky")
     public static void aSkyReadoutGoesToADisplayLink(GameTestHelper helper) {
@@ -135,6 +136,12 @@ public final class DisplaySourceGameTests {
                 Dyson.set(level.getServer(), savedSphere.withSatellites(123).withTrusses(4));
                 link.updateGatheredData();
                 helper.assertTrue(projector.display().text(2).equals("Dyson tier 2"), "tier line: " + projector.display().texts());
+                helper.assertTrue(projector.display().text(3).equals("Dyson shell 0%"), "an unbuilt shell line: " + projector.display().texts());
+                // The thresholds are the config's (Dyson.set refreshes them): three quarters of the shell's total is past the lattice and short of the end.
+                Dyson.set(level.getServer(), savedSphere.withSatellites(123).withTrusses(Config.DYSON_SHELL_TOTAL.get() * 3 / 4));
+                link.updateGatheredData();
+                helper.assertTrue(projector.display().text(2).equals("Dyson tier 3") && projector.display().text(3).equals("Dyson shell 75%"),
+                        "a shell three quarters built: " + projector.display().texts());
                 helper.assertTrue(HoloDisplaySetup.SKY.get().getPassiveRefreshTicks() == 20, "the readout does not refresh once a second");
             } finally {
                 SpaceWeatherTicker.stop(level);
