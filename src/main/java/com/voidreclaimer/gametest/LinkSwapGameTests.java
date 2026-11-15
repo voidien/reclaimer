@@ -39,6 +39,10 @@ public final class LinkSwapGameTests {
     /** Along z from a spot at z 0, so a shell stays in the chunk the test waited for: entity lookups see nothing in a chunk still waiting. */
     private static final Vec3 AWAY = new Vec3(0.0, 0.0, 4.0);
 
+    /** A test pack recipe that takes items as well as dust (3 iron, a plank and 5 metallic). */
+    private static final net.minecraft.resources.ResourceLocation ITEMS_TOO =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/items_too");
+
     private LinkSwapGameTests() {}
 
     /** A player in a Mech and their Ship shell a few blocks off, each holding something of its own. */
@@ -236,6 +240,72 @@ public final class LinkSwapGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * A shell lost on Earth with a job it paid for in items queued (the mod review of 2026-11-06, fixed 2026-11-12): the mind wakes home
+     * in deep space, the job ends with its items in the shell's wreck, and what the move home wrote to the Replicator data stays, so
+     * deep space is on the visited list though it was not when the job ended. Before the fix the data from before the move was stored
+     * over it, and a set-foot milestone waited for the next login.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellLostOnEarthEndsItsItemJobAndKeepsTheWayHomeVisited(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(82_100, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+            earth.getChunk(0, 0);
+            BodyHost drone = BodyHost.spawn(space, player.position().add(AWAY), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            BodySnapshot shell = BodySnapshot.of(drone);
+            drone.discard();
+            Optional<BodyHost> onEarth = BodyHost.restore(earth, new LinkState.Place(earth.dimension(), new Vec3(8.5, 220, 8.5), 0f, 0f), UUID.randomUUID(), 0L,
+                    shell, player.getUUID());
+            helper.assertTrue(onEarth.isPresent(), "no shell on Earth");
+            UUID id = onEarth.get().getUUID();
+            helper.assertTrue(Links.link(player, onEarth.get()) == Links.Result.LINKED, "no link");
+            helper.assertTrue(player.serverLevel() == earth, "the player is not on Earth");
+            // Only Earth visited so far: the wake home is what puts deep space on the list.
+            com.voidreclaimer.replicator.Replicator.store(player, com.voidreclaimer.replicator.ReplicatorData.EMPTY
+                    .withUnlocked(com.voidreclaimer.replicator.Milestones.AWAKENING).withDimensionVisited(earth.dimension().location()));
+            player.setData(ModAttachments.DUST, DustData.of(10, 0, 0, 0));
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+            player.getInventory().setItem(1, new ItemStack(Items.OAK_PLANKS, 1));
+            helper.assertTrue(com.voidreclaimer.replicator.Replicator.queue(player, ITEMS_TOO) == com.voidreclaimer.replicator.ReplicatorLogic.QueueResult.QUEUED,
+                    "the job was not queued");
+            player.hasChangedDimension();
+            player.hurt(earth.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertFalse(Links.state(player).linked(), "still in the shell"))
+                    .thenExecute(() -> {
+                        var data = com.voidreclaimer.replicator.Replicator.data(player);
+                        boolean home = player.serverLevel() == space;
+                        BodyHost wreck = earth.getEntity(id) instanceof BodyHost found ? found : null;
+                        // What salvage gives: a wreck's items. Its body is only its look, and still lists the parts and the job's items.
+                        int iron = wreck != null ? ironIn(wreck.items(), player.registryAccess()) : -1;
+                        boolean inOutbox = Links.state(player).outbox(id).isPresent();
+                        if (wreck != null) {
+                            wreck.discard();
+                        }
+                        player.setData(ModAttachments.LINK, LinkState.NONE);
+                        TestPlayers.remove(player);
+                        helper.assertTrue(home, "the mind did not wake home in deep space");
+                        helper.assertTrue(data.jobs().isEmpty(), "the lost shell's item job is still queued: " + data.jobs());
+                        helper.assertTrue(data.dimensionsVisited().contains(space.dimension().location()) && data.dimensionsVisited().contains(earth.dimension().location()),
+                                "the visited list after the wake is " + data.dimensionsVisited());
+                        helper.assertTrue(iron == 3 || wreck == null && inOutbox, "the wreck holds " + iron + " of the job's 3 iron (in the outbox: " + inOutbox + ")");
+                        helper.succeed();
+                    });
+        });
+    }
+
+    private static int ironIn(net.minecraft.nbt.ListTag items, net.minecraft.core.HolderLookup.Provider registries) {
+        int iron = 0;
+        for (int i = 0; i < items.size(); i++) {
+            iron += ItemStack.parse(registries, items.getCompound(i)).filter(stack -> stack.is(Items.IRON_INGOT)).map(ItemStack::getCount).orElse(0);
+        }
+        return iron;
     }
 
     /** A request holds ids: a player who logged out before it ran must not take a shell's body with them. */
