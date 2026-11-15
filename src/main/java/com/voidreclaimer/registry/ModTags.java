@@ -63,7 +63,7 @@ public final class ModTags {
     /** A probe payload that, landed, finds every black hole within {@code blackHoles.surveyProbeRange} ({@code blackhole/SurveyProbes}). */
     public static final TagKey<Item> BLACK_HOLE_SURVEYS = ItemTags.create(VoidReclaimer.id("black_hole_surveys"));
     public static final TagKey<Item> LAUNCHER_COILS = ItemTags.create(VoidReclaimer.id("launcher_coils"));
-    /** The cores that pay a Titan shell's second core: Core Mk IV. A pack or addon with a tier-4 core of its own adds it here. */
+    /** The cores that pay a Titan shell's second core: Core Mk IV and Solar Core Mk IV. A pack or addon with a tier-4 core of its own adds it here. */
     public static final TagKey<Item> TIER4_CORES = ItemTags.create(VoidReclaimer.id("tier4_cores"));
     /** What a Monolith's archive takes. */
     public static final TagKey<Item> ARCHIVE_ITEMS = ItemTags.create(VoidReclaimer.id("archive_items"));
