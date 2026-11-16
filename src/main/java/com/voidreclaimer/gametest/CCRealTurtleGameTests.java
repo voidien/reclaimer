@@ -71,19 +71,14 @@ public final class CCRealTurtleGameTests {
      * as its startup program. Returns the computer's folder, where its output lands.
      */
     private static WritableMount start(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String command) throws IOException, ReflectiveOperationException {
-        return start(helper, level, at, facing, id, command, 0, true);
+        return startWith(helper, level, at, facing, id, CCRealComputerGameTests.startup(command), true);
     }
 
     /**
-     * The same, stopped after {@code seconds} if the program never ends (when above 0), with the prospector and the drill only if {@code tools} (a
-     * plain turtle otherwise), and with the found scripts at {@code foundScripts} (paths under {@code found_scripts/}) copied into its folder.
+     * The same, with {@code startup} as the turtle's {@code startup.lua} ({@link CCRealComputerGameTests#startupUntil} for a program that never
+     * ends, for one), with the prospector and the drill only if {@code tools} (a plain turtle otherwise), and with the found scripts at
+     * {@code foundScripts} (paths under {@code found_scripts/}) copied into its folder.
      */
-    private static WritableMount start(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String command, int seconds, boolean tools, String... foundScripts)
-            throws IOException, ReflectiveOperationException {
-        return startWith(helper, level, at, facing, id, CCRealComputerGameTests.startup(command, seconds), tools, foundScripts);
-    }
-
-    /** The same, with {@code startup} as the turtle's {@code startup.lua} ({@link CCRealComputerGameTests#startupUntil}, for one). */
     private static WritableMount startWith(GameTestHelper helper, ServerLevel level, BlockPos at, Direction facing, int id, String startup, boolean tools, String... foundScripts)
             throws IOException, ReflectiveOperationException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
