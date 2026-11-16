@@ -10,7 +10,7 @@ Blueprints polish (build order step 6). Fixes swarm-schematic-click's known issu
 
 ## Known issues
 - A deployed schematic whose file is gone, carried with its box in reach, is read again on every use, and Create logs "Failed to read schematic" each time (Create caches only schematics it could read).
-- The plot case of `inReach` and `use` is still untested.
+- The plot case of `inReach` and `use` is still untested. (The Swarm's plot check is a guard only: a body's eyes are never near plot coordinates. The printer's plot checks, the ones a player can reach, are tested by printer-on-vessel.)
 
 ## Decisions pending (for the owner)
 - None new.
