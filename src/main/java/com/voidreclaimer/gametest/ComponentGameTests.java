@@ -102,7 +102,7 @@ public final class ComponentGameTests {
 
     /**
      * The reprice (step 4a, `docs/design/machines-and-materials.md`, "Components"): the Mech Torso takes a motor, a circuit and two plates
-     * on top of 23 / 20 / 10 / 20 dust. A stand-in pays a kind, a plate short refuses it with nothing taken, and a Sturdy Sheet is no plate.
+     * on top of 24 / 20 / 10 / 20 dust. A stand-in pays a kind, a plate short refuses it with nothing taken, and a Sturdy Sheet is no plate.
      * The Mech Core Kit, which holds the torso, takes the same components.
      */
     @GameTest(template = "empty")
@@ -112,14 +112,14 @@ public final class ComponentGameTests {
         var kitId = VoidReclaimer.id("replicator/mech_core_kit");
         var torso = (ReplicatorRecipe) recipes.byKey(torsoId).orElseThrow().value();
         var kit = (ReplicatorRecipe) recipes.byKey(kitId).orElseThrow().value();
-        helper.assertTrue(torso.cost().get(DustKinds.METALLIC) == 23f && torso.cost().get(DustKinds.SILICATE) == 20f
+        helper.assertTrue(torso.cost().get(DustKinds.METALLIC) == 24f && torso.cost().get(DustKinds.SILICATE) == 20f
                 && torso.cost().get(DustKinds.ICE) == 10f && torso.cost().get(DustKinds.CARBON) == 20f, "the torso's dust is " + torso.cost());
-        helper.assertTrue(kit.cost().get(DustKinds.METALLIC) == 31f && kit.cost().get(DustKinds.SILICATE) == 26f, "the kit's dust is " + kit.cost());
+        helper.assertTrue(kit.cost().get(DustKinds.METALLIC) == 32f && kit.cost().get(DustKinds.SILICATE) == 26f, "the kit's dust is " + kit.cost());
 
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         player.getInventory().clearContent();
         Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
-        player.setData(ModAttachments.DUST, DustData.of(23, 20, 10, 20));
+        player.setData(ModAttachments.DUST, DustData.of(24, 20, 10, 20));
         helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST, "a torso with no components: the dust-only price is the one in reach, and short");
 
         ItemStack motor = stack("createaddition:electric_motor");
@@ -129,7 +129,7 @@ public final class ComponentGameTests {
         helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a torso with a plate short");
         helper.assertTrue(player.getInventory().countItem(motor.getItem()) == 1 && player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 1
                 && player.getInventory().countItem(com.simibubi.create.AllItems.IRON_SHEET.get()) == 1, "a refused torso took components");
-        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 23f, "a refused torso took dust");
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 24f, "a refused torso took dust");
 
         player.getInventory().add(new ItemStack(com.simibubi.create.AllItems.STURDY_SHEET.get()));
         helper.assertTrue(Replicator.queue(player, torsoId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Sturdy Sheet paid a plate");
@@ -141,7 +141,7 @@ public final class ComponentGameTests {
         helper.assertTrue(player.getData(ModAttachments.DUST).total() == 0f, "the torso left dust: " + player.getData(ModAttachments.DUST));
 
         player.getInventory().clearContent();
-        player.setData(ModAttachments.DUST, DustData.of(31, 26, 12, 24));
+        player.setData(ModAttachments.DUST, DustData.of(32, 26, 12, 24));
         helper.assertTrue(Replicator.queue(player, kitId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST, "a kit with no components: the dust-only price is the one in reach, and short");
         player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
         player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
@@ -154,7 +154,7 @@ public final class ComponentGameTests {
     }
 
     /**
-     * The Starship's parts take the later kinds (step 4b): the Ion Drive a motor and a superconductor on top of 35 / 24 / 30 / 30 dust, Core Mk III a
+     * The Starship's parts take the later kinds (step 4b): the Ion Drive a motor and a superconductor on top of 36 / 24 / 30 / 30 dust, Core Mk III a
      * superconductor, a circuit and 2 plates on top of 66 / 38 / 30 / 40. A power cell is no superconductor, and a plate short refuses the core.
      */
     @GameTest(template = "empty")
@@ -164,14 +164,14 @@ public final class ComponentGameTests {
         var coreId = VoidReclaimer.id("replicator/core_mk3");
         var drive = (ReplicatorRecipe) recipes.byKey(driveId).orElseThrow().value();
         var core = (ReplicatorRecipe) recipes.byKey(coreId).orElseThrow().value();
-        helper.assertTrue(drive.cost().get(DustKinds.METALLIC) == 35f && drive.cost().get(DustKinds.SILICATE) == 24f
+        helper.assertTrue(drive.cost().get(DustKinds.METALLIC) == 36f && drive.cost().get(DustKinds.SILICATE) == 24f
                 && drive.cost().get(DustKinds.ICE) == 30f && drive.cost().get(DustKinds.CARBON) == 30f, "the drive's dust is " + drive.cost());
         helper.assertTrue(core.cost().get(DustKinds.METALLIC) == 66f && core.cost().get(DustKinds.SILICATE) == 38f
                 && core.cost().get(DustKinds.ICE) == 30f && core.cost().get(DustKinds.CARBON) == 40f, "the core's dust is " + core.cost());
 
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         player.getInventory().clearContent();
-        player.setData(ModAttachments.DUST, DustData.of(35, 24, 30, 30));
+        player.setData(ModAttachments.DUST, DustData.of(36, 24, 30, 30));
         Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
         player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
         player.getInventory().add(new ItemStack(ModMaterials.SUPERCONDUCTOR.get()));
@@ -180,7 +180,7 @@ public final class ComponentGameTests {
         removeAll(player, ModMaterials.SUPERCONDUCTOR.get());
         player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get()));
         helper.assertTrue(Replicator.queue(player, driveId) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a power cell paid a superconductor");
-        helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 1 && player.getData(ModAttachments.DUST).total() == 119f,
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 1 && player.getData(ModAttachments.DUST).total() == 120f,
                 "a refused drive took something: " + player.getData(ModAttachments.DUST));
         player.getInventory().add(new ItemStack(ModMaterials.SUPERCONDUCTOR.get()));
         helper.assertTrue(Replicator.queue(player, driveId) == ReplicatorLogic.QueueResult.QUEUED, "a drive with its motor and superconductor");
@@ -370,7 +370,7 @@ public final class ComponentGameTests {
         helper.assertTrue(tracker.inputs().size() >= 5, "the Mk II tracker takes its items, then a motor and a circuit: " + tracker.inputs());
         helper.assertTrue(tracker.inputs().stream().anyMatch(in -> in.test(new ItemStack(ModMaterials.MOTOR.get())))
                 && tracker.inputs().stream().anyMatch(in -> in.test(new ItemStack(ModMaterials.CIRCUIT.get()))), "the Mk II tracker takes a motor and a circuit");
-        helper.assertTrue(tracker.cost().get(DustKinds.METALLIC) == 27f && tracker.cost().get(DustKinds.SILICATE) == 50f
+        helper.assertTrue(tracker.cost().get(DustKinds.METALLIC) == 28f && tracker.cost().get(DustKinds.SILICATE) == 50f
                 && tracker.cost().get(DustKinds.ICE) == 0f && tracker.cost().get(DustKinds.CARBON) == 20f, "the Mk II tracker's dust is " + tracker.cost());
 
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
@@ -391,7 +391,7 @@ public final class ComponentGameTests {
     }
 
     /**
-     * The Dyson tier 2 parts take their components (step 4f): the Railgun Catcher a motor, a power cell and 2 plates on top of 89 / 50 / 30 / 50
+     * The Dyson tier 2 parts take their components (step 4f): the Railgun Catcher a motor, a power cell and 2 plates on top of 90 / 50 / 30 / 50
      * dust. Plates short refuse it with nothing taken.
      */
     @GameTest(template = "empty")
@@ -399,7 +399,7 @@ public final class ComponentGameTests {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         var id = VoidReclaimer.id("replicator/railgun_catcher");
         var catcher = (ReplicatorRecipe) recipes.byKey(id).orElseThrow().value();
-        helper.assertTrue(catcher.cost().get(DustKinds.METALLIC) == 89f && catcher.cost().get(DustKinds.SILICATE) == 50f
+        helper.assertTrue(catcher.cost().get(DustKinds.METALLIC) == 90f && catcher.cost().get(DustKinds.SILICATE) == 50f
                 && catcher.cost().get(DustKinds.ICE) == 30f && catcher.cost().get(DustKinds.CARBON) == 50f, "the catcher's dust is " + catcher.cost());
         var core = (ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/solar_core_mk3")).orElseThrow().value();
         helper.assertTrue(core.cost().get(DustKinds.METALLIC) == 136f && core.cost().get(DustKinds.CARBON) == 80f, "the Mk III core's dust is " + core.cost());
@@ -407,13 +407,13 @@ public final class ComponentGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         player.getInventory().clearContent();
         Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.DYSON_TIER_2));
-        player.setData(ModAttachments.DUST, DustData.of(89, 50, 30, 50));
+        player.setData(ModAttachments.DUST, DustData.of(90, 50, 30, 50));
         player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get(), 1));
         player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get(), 1));
         player.getInventory().add(new ItemStack(ModMaterials.PLATE.get(), 1));
         helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a catcher with a plate short");
         helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 1 && player.getInventory().countItem(ModMaterials.PLATE.get()) == 1
-                && player.getData(ModAttachments.DUST).total() == 219f, "a refused catcher took something: " + player.getData(ModAttachments.DUST));
+                && player.getData(ModAttachments.DUST).total() == 220f, "a refused catcher took something: " + player.getData(ModAttachments.DUST));
         player.getInventory().add(new ItemStack(ModMaterials.PLATE.get(), 1));
         helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.QUEUED, "a catcher with its components");
         helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 0 && player.getInventory().countItem(ModMaterials.POWER_CELL.get()) == 0
@@ -487,6 +487,52 @@ public final class ComponentGameTests {
     }
 
     /**
+     * A held Shift on Replicate pays dust alone (the owner's answer of 2026-11-16, "A held Shift on Replicate pays dust alone"): with the items and
+     * dust for either price, the screen's {@code QUEUE_DUST_ONLY} takes the 30 Metallic and leaves the iron, where a plain {@code QUEUE} takes the
+     * iron and 10 Metallic. A recipe with one price has no dust alone, so Shift queues it as ever. A body short of the dust alone is refused
+     * with its iron untouched, though it could have paid the component price.
+     */
+    @GameTest(template = "empty")
+    public static void aHeldShiftPaysTheDustAloneAndKeepsTheComponents(GameTestHelper helper) {
+        var two = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/two_prices");
+        var one = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/items_too");
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING));
+
+        // Iron and 100 Metallic: a plain Replicate takes the iron and 10, a Shift one takes 30 and keeps the iron.
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
+        com.voidreclaimer.network.ReplicatorActionPayload.queueDustOnly(two).apply(player);
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 70f && player.getInventory().countItem(Items.IRON_INGOT) == 2,
+                "a held Shift took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+        helper.assertTrue(Replicator.data(player).jobs().size() == 1, "a held Shift queued one job");
+        helper.assertTrue(Replicator.cancel(player, 0) && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 100f && player.getInventory().countItem(Items.IRON_INGOT) == 2,
+                "a cancelled dust-only job gave back " + player.getData(ModAttachments.DUST));
+        com.voidreclaimer.network.ReplicatorActionPayload.queue(two).apply(player);
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 90f && player.getInventory().countItem(Items.IRON_INGOT) == 0,
+                "a plain Replicate took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+        Replicator.cancel(player, 0);
+
+        // Short of the 30 Metallic, with the iron and the 10 for the component price: a Shift one is refused, and the iron stays.
+        player.getInventory().clearContent();
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        player.setData(ModAttachments.DUST, DustData.of(20, 0, 0, 0));
+        helper.assertTrue(Replicator.queueDustAlone(player, two) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST
+                && player.getInventory().countItem(Items.IRON_INGOT) == 2 && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 20f,
+                "a held Shift short of the dust alone took something");
+        helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.QUEUED, "a plain Replicate pays the component price it can");
+        Replicator.cancel(player, 0);
+
+        // One price: no dust alone, so Shift is a plain Replicate, which wants its iron.
+        player.getInventory().clearContent();
+        player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
+        helper.assertTrue(Replicator.queueDustAlone(player, one) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Shift on a recipe with one price and no items");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
      * A blueprint queues a missing part whose recipe takes components (Thruster Mk II: a motor) at its dust-only price, and leaves the motor in
      * the inventory: it spends dust and never takes a player's items. It skipped such parts before the second price.
      */
@@ -505,7 +551,7 @@ public final class ComponentGameTests {
             player.getInventory().clearContent();
             player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
             Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
-            // Thruster Mk II is 30 / 10 / 0 / 10 in dust alone, 21 / 8 / 0 / 10 and a motor with the component.
+            // Thruster Mk II is 30 / 10 / 0 / 10 in dust alone, 22 / 8 / 0 / 10 and a motor with the component.
             player.setData(ModAttachments.DUST, DustData.of(30, 10, 0, 10));
             int queued = com.voidreclaimer.body.Blueprints.queueMissing(player, design);
             helper.assertTrue(queued == 1 && Replicator.data(player).jobs().size() == 1, "queued " + queued);

@@ -66,4 +66,13 @@ public final class ReplicatorPrices {
     private static Chosen dustOnly(ReplicatorRecipe recipe) {
         return new Chosen(recipe.asDustOnly(), RecipeInputs.NOTHING, true);
     }
+
+    /**
+     * The dust-only price of a recipe that has two, whatever the body holds or can pay (a held Shift on Replicate, the owner's answer of
+     * 2026-11-16: a body keeps a rare part when it would rather pay dust), or null for a recipe with one price, which has no choice.
+     */
+    @Nullable
+    public static Chosen dustAlone(ReplicatorRecipe recipe) {
+        return recipe.dustOnly().isPresent() ? dustOnly(recipe) : null;
+    }
 }

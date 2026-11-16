@@ -246,6 +246,14 @@ public final class CCTurtleGameTests {
             helper.assertTrue("Out of fuel".equals(refused(scanner)), "a turtle short of a scan's fuel was not refused: " + refused(scanner));
             helper.assertTrue(turtle.getFuelLevel() == cost / 2, "a refused scan burnt fuel: " + turtle.getFuelLevel() + " left");
 
+            // Which way it faces, as a compass word in the world axes the marks are in (north is -z), for nothing.
+            for (var way : java.util.Map.of(net.minecraft.core.Direction.NORTH, "north", net.minecraft.core.Direction.EAST, "east",
+                    net.minecraft.core.Direction.SOUTH, "south", net.minecraft.core.Direction.WEST, "west").entrySet()) {
+                turtle.setDirection(way.getKey());
+                helper.assertTrue(way.getValue().equals(scanner.getFacing()), "a turtle facing " + way.getKey() + " says it faces " + scanner.getFacing());
+            }
+            helper.assertTrue(turtle.getFuelLevel() == cost / 2, "reading which way it faces burnt fuel: " + turtle.getFuelLevel() + " left");
+
             level.removeBlock(pos, false);
             helper.succeed();
         });

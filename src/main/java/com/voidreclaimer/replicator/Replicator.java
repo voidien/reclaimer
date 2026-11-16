@@ -61,6 +61,16 @@ public final class Replicator {
     }
 
     /**
+     * As {@link #queue(ServerPlayer, ResourceLocation)}, but a recipe with two prices is paid in dust alone whatever the body holds (a held Shift
+     * on Replicate, the owner's answer of 2026-11-16: the body keeps a rare part it could have paid with). A recipe with one price has no
+     * choice, and is queued as ever.
+     */
+    public static ReplicatorLogic.QueueResult queueDustAlone(ServerPlayer player, ResourceLocation id) {
+        ReplicatorRecipe recipe = recipe(player, id);
+        return recipe != null && ReplicatorPrices.dustAlone(recipe) != null ? queue(player, id, false) : queue(player, id);
+    }
+
+    /**
      * As above; with {@code takeItems} false the player's items are not looked at, so a recipe with two prices is paid in dust alone (what a
      * blueprint does: it spends dust and never takes a player's items for them).
      */

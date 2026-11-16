@@ -95,9 +95,9 @@ class ComponentPricesTest {
     @Test
     void aSwapTakesTheComponentsDustOffTheBase() {
         DustCost base = DustCost.of(40, 30, 10, 20);
-        // A motor (9 Metallic, 2 Silicate), a circuit (4, 8) and two plates (2 each): 17 Metallic and 10 Silicate.
+        // A motor (8 Metallic, 2 Silicate), a circuit (4, 8) and two plates (2 each): 16 Metallic and 10 Silicate.
         DustCost left = ComponentPrices.swap(base, ComponentPrices.Take.none().motors(1).circuits(1).plates(2));
-        assertEquals(23f, left.get(DustKinds.METALLIC));
+        assertEquals(24f, left.get(DustKinds.METALLIC));
         assertEquals(20f, left.get(DustKinds.SILICATE));
         assertEquals(10f, left.get(DustKinds.ICE));
         assertEquals(20f, left.get(DustKinds.CARBON));
@@ -134,7 +134,7 @@ class ComponentPricesTest {
         assertEquals(Map.of("void_reclaimer:components/motor", 1, "void_reclaimer:components/circuit", 1, "void_reclaimer:components/plate", 2), taken);
         JsonObject cost = torso.getAsJsonObject("cost");
         // 40 / 30 / 10 / 20 before, less a motor, a circuit and two plates.
-        assertEquals(23f, dust(cost, DustKinds.METALLIC));
+        assertEquals(24f, dust(cost, DustKinds.METALLIC));
         assertEquals(20f, dust(cost, DustKinds.SILICATE));
         assertEquals(10f, dust(cost, DustKinds.ICE));
         assertEquals(20f, dust(cost, DustKinds.CARBON));
@@ -265,7 +265,7 @@ class ComponentPricesTest {
         assertEquals(Map.of("motor", 1, "circuit", 1), takenBy(tracker), "the Mk II tracker takes");
         assertTrue(!tracker.has("milestone"), "the Mk II tracker has no milestone of its own");
         JsonObject cost = tracker.getAsJsonObject("cost");
-        assertEquals(27f, dust(cost, DustKinds.METALLIC));
+        assertEquals(28f, dust(cost, DustKinds.METALLIC));
         assertEquals(50f, dust(cost, DustKinds.SILICATE));
         assertEquals(0f, dust(cost, DustKinds.ICE));
         assertEquals(20f, dust(cost, DustKinds.CARBON));
@@ -333,10 +333,14 @@ class ComponentPricesTest {
         return false;
     }
 
-    /** The first hour stays dust only (a default taken alone): nothing a player can make before Expansion asks for a component. */
+    /**
+     * The owner's answer of 2026-11-16 ("every recipe whose dust covers a component, tier by tier from Awakening") reprices the early tiers one
+     * at a time: Awakening has its components (the next test); First Dust, First Structure and Diversified stay dust only until their turn, so
+     * nothing a player can make there asks for a component yet.
+     */
     @Test
-    void noRecipeBeforeExpansionTakesAComponent() throws Exception {
-        List<String> early = List.of("void_reclaimer:awakening", "void_reclaimer:first_dust", "void_reclaimer:first_structure", "void_reclaimer:diversified");
+    void noRecipeBeforeExpansionTakesAComponentBeforeItsTierIsRepriced() throws Exception {
+        List<String> early = List.of("void_reclaimer:first_dust", "void_reclaimer:first_structure", "void_reclaimer:diversified");
         for (var entry : replicatorRecipesWithInputs().entrySet()) {
             JsonObject recipe = entry.getValue();
             if (!early.contains(recipe.get("milestone").getAsString())) {
@@ -346,6 +350,29 @@ class ComponentPricesTest {
                 assertTrue(!takes(recipe, kind.getPath()), entry.getKey() + " opens at " + recipe.get("milestone").getAsString() + " and takes a " + kind.getPath());
             }
         }
+    }
+
+    /**
+     * The Awakening tier (the first of the early tiers repriced): the Dust Sensor takes a circuit, the Mk I thruster 2 plates and the Rotor Arm a
+     * plate, each paying the rest in dust and keeping its old dust as the second price; the Scaffold, whose dust covers no component, is as it was.
+     * Only the first tier-1 kinds, which the Fabricator makes from the start, are asked for: no motor, power cell or superconductor.
+     */
+    @Test
+    void theAwakeningTierTakesPlatesAndACircuitAndKeepsItsDustAlone() throws Exception {
+        assertPriced(Map.of(
+                "dust_sensor", new Priced(10, 15, 0, 5, Map.of("circuit", 1)),
+                "thruster_mk1", new Priced(10, 5, 0, 0, Map.of("plate", 2)),
+                "rotor_arm", new Priced(5, 2, 0, 0, Map.of("plate", 1))), "void_reclaimer:awakening");
+        for (String name : List.of("dust_sensor", "thruster_mk1", "rotor_arm")) {
+            JsonObject recipe = recipe("replicator/" + name);
+            assertTrue(recipe.has("dust_only"), name + " keeps its old dust as the second price");
+        }
+        assertTrue(!recipe("replicator/scaffold").has("inputs"), "the Scaffold's dust covers no component, so it takes none");
+        // 10 / 15 / 0 / 5 less a circuit (4 Metallic, 8 Silicate): the dust sensor's second price is the one it cost before
+        JsonObject sensor = recipe("replicator/dust_sensor");
+        assertEquals(10f, dust(sensor.getAsJsonObject("dust_only"), DustKinds.METALLIC));
+        assertEquals(6f, dust(sensor.getAsJsonObject("cost"), DustKinds.METALLIC));
+        assertEquals(7f, dust(sensor.getAsJsonObject("cost"), DustKinds.SILICATE));
     }
 
     /** A superconductor is made at the Starship, so no recipe that takes one can open before it (or it would be locked behind a thing not yet makeable). */
@@ -374,8 +401,8 @@ class ComponentPricesTest {
         }
         assertEquals(Map.of("void_reclaimer:components/motor", 1, "void_reclaimer:components/superconductor", 1), taken);
         JsonObject cost = drive.getAsJsonObject("cost");
-        // 90 / 70 / 50 / 60 before, less a motor (9, 2) and a superconductor (46, 44, 20, 30).
-        assertEquals(35f, dust(cost, DustKinds.METALLIC));
+        // 90 / 70 / 50 / 60 before, less a motor (8, 2) and a superconductor (46, 44, 20, 30).
+        assertEquals(36f, dust(cost, DustKinds.METALLIC));
         assertEquals(24f, dust(cost, DustKinds.SILICATE));
         assertEquals(30f, dust(cost, DustKinds.ICE));
         assertEquals(30f, dust(cost, DustKinds.CARBON));

@@ -1429,6 +1429,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
         add("replicator.void_reclaimer.two_prices", "Dust alone, or less dust with these:");
+        add("replicator.void_reclaimer.shift_dust", "Shift-click Replicate to pay dust alone.");
         // What the narrator reads for a recipe row (client/screen/RecipeRows).
         add("narrator.void_reclaimer.recipe.locked", "Locked. %s");
         add("narrator.void_reclaimer.recipe.new", "New design");
@@ -1853,6 +1854,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.aeronautics_end_stone_powder", "Ground end stone, the dust Aeronautics blends into levitite.");
         add("replicator.void_reclaimer.description.aeronautics_levitite", "A block that lifts: build it into a hull for buoyancy without an envelope.");
         add("replicator.void_reclaimer.description.aeronautics_pearlescent_levitite", "Refined levitite: more lift per block.");
+        add("replicator.void_reclaimer.description.offroad_wheel_mount", "A wheel mount for a rover: turn it with a shaft and right-click its front with a tire.");
+        add("replicator.void_reclaimer.description.offroad_small_tire", "The smallest tire, for a light cart.");
+        add("replicator.void_reclaimer.description.offroad_tire", "A tire for a wheel mount: grip for a rover on ruined ground.");
+        add("replicator.void_reclaimer.description.offroad_large_tire", "A large tire: more reach over rough ground, and more weight to turn.");
+        add("replicator.void_reclaimer.description.offroad_monstrous_tire", "The largest tire. A rover on four of them goes over what stops a small one.");
         add("replicator.void_reclaimer.description.aeronautics_mounted_potato_cannon", "A potato cannon on a mount. There is nothing to shoot; it is a conversation piece.");
         for (String colour : List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
                 "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")) {

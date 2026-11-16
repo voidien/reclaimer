@@ -21,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -51,9 +52,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final String CONTROLLER = "helm";
     /** Below this speed (blocks per second) or spin (radians per second) a hold treats the ship as stopped. */
-    static final double HOLD_DEADBAND = 0.05;
+    public static final double HOLD_DEADBAND = 0.05;
     /** The speed or spin at which a hold reaches full throttle; below it the hold eases off in proportion. */
-    static final double HOLD_RAMP = 1.0;
+    public static final double HOLD_RAMP = 1.0;
     /**
      * An axis drifting slower than this has its drift taken off outright, in blocks a second. Twice the dead band, so it overlaps the
      * speeds where the holds still push. Just over the dead band they ask a thruster for about {@link ThrustAllocator#DEAD_ZONE}, and
@@ -84,6 +85,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** Saved: whether a Helm that lost its script coasts (absent or false: it holds), and whether it is holding after such a loss. */
     private static final String SCRIPT_COAST_TAG = "script_loss_coast";
     private static final String LOSS_HOLD_TAG = "script_loss_hold";
+    /** The Create Propulsion thrusters this Helm took from redstone ({@link PropulsionThrusters}), to give back. */
+    private static final String PROPULSION_TAG = "propulsion_taken";
     /** Ticks between asking a script's computer whether it is still there: nothing tells the Helm when it goes. */
     static final int SCRIPT_TICKS = 20;
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
@@ -99,6 +102,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * and RCS lock would. Off by default: a vessel its pilot steps out of coasts, as it always has.
      */
     private boolean parked;
+    /**
+     * The Create Propulsion thrusters this Helm flies now, each with the mode and input it had: saved, so they go back to them even after a
+     * crash ({@link PropulsionThrusters}, i100).
+     */
+    private final List<PropulsionThrusters.Taken> propulsion = new ArrayList<>();
     /**
      * The vessel this Helm matches speed with (server only, not saved): its dampener, a pilot's or the parking hold's, stops the drift
      * relative to that vessel, so the two fly together. Dropped when that vessel goes or gets too far off ({@link SpeedMatch#inRange}).
@@ -864,6 +872,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             helm.lastMouse = PilotMouse.NONE;
         }
         if ((pilot == null && !parking && script == null) || ship == null) {
+            helm.givePropulsionBack(server);
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
             }
@@ -881,11 +890,16 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             } else if (resting == null || !resting.isValid() || resting.getLinearVelocity(new Vector3d()).lengthSquared() == 0.0
                     && resting.getAngularVelocity(new Vector3d()).length() < HOLD_DEADBAND) {
                 ShipKeeper.letRest(ship, true, true);
+                helm.givePropulsionBack(server);
                 helm.readout = helm.look(server, ship, List.of(), new Vector3d(), new Vector3d());
                 return;
             }
         }
-        List<ThrusterLike> thrusters = Ships.thrustersOf(server, ship);
+        List<ThrusterLike> thrusters = new ArrayList<>(Ships.thrustersOf(server, ship));
+        // Create Propulsion's thrusters fly with ours: taken from redstone while the Helm flies, given back when it stops.
+        if (PropulsionThrusters.take(server, ship, pos, helm.facing(), helm.propulsion, thrusters)) {
+            helm.setChanged();
+        }
         // The six axes the steering works from: the pilot's keys, each -1, 0 or 1, or the script's, anywhere between.
         PilotAxes input = script != null ? script.axes() : PilotAxes.of(pilot instanceof ServerPlayer p ? p.getData(ModAttachments.PILOT_INPUT) : PilotInput.NONE);
         List<ThrustAllocator.Thruster> model = new ArrayList<>(thrusters.size());
@@ -1102,7 +1116,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         int count = 0;
         for (BlockPos at : Ships.blocksOf(server, ship)) {
             BlockEntity entity = server.getBlockEntity(at);
-            if (entity instanceof ThrusterLike) {
+            // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
+            if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;
             } else if (holder == null && entity instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
                 holder = clamp;
@@ -1145,6 +1160,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             } else if (t instanceof ElectricThrusterBlockEntity electric) {
                 energy += electric.storedEnergy();
                 energyCapacity += electric.energy().getMaxEnergyStored();
+            } else {
+                // Create Propulsion's, which the Helm flies too (i100): a liquid one's fuel, an ion one's energy.
+                PropulsionThrusters.Held held = PropulsionThrusters.held(t);
+                fuel += held.fuel();
+                fuelCapacity += held.fuelCapacity();
+                energy += held.energy();
+                energyCapacity += held.energyCapacity();
             }
         }
         ThrustAllocator.Frame frame = frame(ship);
@@ -1249,6 +1271,34 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return tag;
     }
 
+    /**
+     * Gives every Create Propulsion thruster this Helm took back its old mode and input: it no longer flies them, or is going. In the
+     * plot of a vessel that is gone (its blocks linger until Sable lets the plot go) it only forgets them: a thruster told anything there
+     * would send a block update into a plot with no holder, which Sable throws on, and Propulsion loads each one as {@code NORMAL} anyway.
+     */
+    public void givePropulsionBack(ServerLevel server) {
+        if (propulsion.isEmpty()) {
+            return;
+        }
+        if (Ships.lingering(server, worldPosition)) {
+            // Not even setChanged: the plot is going, and nothing of it is saved.
+            propulsion.clear();
+        } else if (PropulsionThrusters.giveBack(server, worldPosition, facing(), propulsion)) {
+            setChanged();
+        }
+    }
+
+    /** Which way this Helm faces: the frame its list of Propulsion thrusters is kept in. */
+    private Direction facing() {
+        BlockState state = getBlockState();
+        return state.hasProperty(HelmBlock.FACING) ? state.getValue(HelmBlock.FACING) : Direction.NORTH;
+    }
+
+    /** How many Create Propulsion thrusters this Helm has taken and not given back. */
+    public int propulsionTaken() {
+        return propulsion.size();
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -1259,6 +1309,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (toldPilot != null) {
             tag.putUUID(TOLD_PILOT_TAG, toldPilot);
             tag.putString(TOLD_PILOT_NAME_TAG, toldPilotName);
+        }
+        if (!propulsion.isEmpty()) {
+            tag.put(PROPULSION_TAG, PropulsionThrusters.save(propulsion));
         }
         // A script flying now will be gone when this is read: a Helm that holds is saved as holding.
         if (lossHold || (script != null && !coastOnScriptLoss)) {
@@ -1281,6 +1334,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         lossHold = tag.getBoolean(LOSS_HOLD_TAG) && !coastOnScriptLoss;
         toldPilot = tag.hasUUID(TOLD_PILOT_TAG) ? tag.getUUID(TOLD_PILOT_TAG) : null;
         toldPilotName = tag.getString(TOLD_PILOT_NAME_TAG);
+        // Only the server saves it: a client's update tag leaves it empty, and a client flies nothing.
+        propulsion.clear();
+        propulsion.addAll(PropulsionThrusters.load(tag.getList(PROPULSION_TAG, Tag.TAG_COMPOUND)));
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
         }

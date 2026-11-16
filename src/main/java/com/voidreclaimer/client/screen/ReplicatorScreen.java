@@ -399,7 +399,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     private void replicate() {
         if (selected != null) {
-            PacketDistributor.sendToServer(ReplicatorActionPayload.queue(selected.id()));
+            // A held Shift pays a recipe with two prices in dust alone, and keeps the parts it could have paid with (the owner's answer of 2026-11-16).
+            PacketDistributor.sendToServer(hasShiftDown() ? ReplicatorActionPayload.queueDustOnly(selected.id()) : ReplicatorActionPayload.queue(selected.id()));
         }
     }
 
@@ -417,6 +418,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
      * prices"): the cheaper of its two prices the body can pay, as the server decides it from the same dust and inventory.
      */
     private static com.voidreclaimer.replicator.ReplicatorPrices.Chosen pricing(ReplicatorRecipe recipe, LocalPlayer player) {
+        // A held Shift is the price Replicate will pay: the dust alone, for a recipe that has it.
+        if (hasShiftDown()) {
+            com.voidreclaimer.replicator.ReplicatorPrices.Chosen alone = com.voidreclaimer.replicator.ReplicatorPrices.dustAlone(recipe);
+            if (alone != null) {
+                return alone;
+            }
+        }
         return com.voidreclaimer.replicator.ReplicatorPrices.choose(recipe, player.getData(ModAttachments.DUST),
                 com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()));
     }
@@ -665,6 +673,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (plain) {
             // The recipe has components that would make it cheaper, and the body pays the dust alone: say so, and show them dim.
             graphics.drawString(font, Component.translatable("replicator.void_reclaimer.two_prices"), x, y, Kit.DIM, false);
+            y += 9;
+            room--;
+        } else if (selected.value().dustOnly().isPresent()) {
+            // The body pays with the components: say how to pay the dust alone and keep them.
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.shift_dust"), x, y, Kit.DIM, false);
             y += 9;
             room--;
         }

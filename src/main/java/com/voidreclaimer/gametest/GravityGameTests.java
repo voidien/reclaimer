@@ -208,6 +208,40 @@ public final class GravityGameTests {
     }
 
     /**
+     * Sand placed in deep space with no field over it stays where it is, since {@code FallingBlockMixin} cancels the one tick it is given
+     * and {@code HeldFalling} notes it; a Gravity Generator that lights under it afterwards gives the tick back, and the sand falls onto
+     * the floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "gravity_holding_off")
+    public static void aHeldSandFallsWhenAGeneratorLightsUnderIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(293_400, 80, 0);
+        com.voidreclaimer.Config.HOLD_BODIES.set(false);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, -1, 4))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            // In the generator's own chunk, as the floor test's sand is (a chunk next to it may not tick blocks yet on a fresh world).
+            BlockPos sand = pos.offset(2, 3, 2);
+            level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(level.getBlockState(sand).is(Blocks.SAND), "sand fell with no field over it: " + level.getBlockState(sand));
+                helper.assertTrue(com.voidreclaimer.space.HeldFalling.holds(level, sand), "the held sand was not noted");
+                GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 8, 0.5);
+                helper.runAfterDelay(70, () -> {
+                    helper.assertTrue(generator.isLit(), "the generator is dark with " + generator.storedEnergy() + " FE");
+                    helper.assertTrue(level.getBlockState(sand.below(3)).is(Blocks.SAND) && level.getBlockState(sand).isAir(),
+                            "the sand did not fall once the field lit: " + level.getBlockState(sand.below(3)) + " on the floor, "
+                                    + level.getBlockState(sand) + " where it was");
+                    helper.assertTrue(!com.voidreclaimer.space.HeldFalling.holds(level, sand), "the fallen sand is still noted as held");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A plane field on a floor at half strength: a pig, a dropped item and a parked shell come down onto the floor, the pig with half of
      * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again. With
      * config {@code gravity.holdBodies} off: with it on, the field holds them in the world's frame instead ({@code HeldWorldGameTests}).
@@ -232,7 +266,16 @@ public final class GravityGameTests {
             // only once its own neighbours are in, and on a fresh world under a full run its fall was never ticked (full CI, 2026-11-10).
             BlockPos sand = pos.offset(2, 3, 2);
             helper.assertTrue(sand.getX() >> 4 == pos.getX() >> 4 && sand.getZ() >> 4 == pos.getZ() >> 4, "the sand is outside the chunk the test waited for");
-            level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+            // Placed once the field covers its spot, not in the tick the generator is: FallingBlockMixin cancels a sand's tick while its spot is
+            // zero-G, and placing sand schedules the one tick it gets, so sand whose tick ran before the generator lit never fell and nothing
+            // ticked it again (full CI, 2026-11-10, and again 2026-11-16 on 6e8deab4b with the fix above in). One delayed step, not
+            // onEachTick: that schedules a callback for every tick up to the timeout at once, which a GameTest's own scheduled callback may
+            // not do (the test server crashed in GameTestInfo.tickInternal's iteration).
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(!com.voidreclaimer.space.ZeroGravity.isZeroG(level, sand),
+                        "the field does not cover the sand's spot after 10 ticks, the generator is " + (generator.isLit() ? "lit" : "dark"));
+                level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+            });
             var shell = com.voidreclaimer.link.BodyHost.spawn(level, new Vec3(pos.getX() + 0.5, floor + 3, pos.getZ() + 2.5),
                     com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), null);
             helper.runAfterDelay(60, () -> {
