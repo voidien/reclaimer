@@ -253,7 +253,6 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A player's job waits behind orders that fill the queue.** An order queues again within a second or so (`fabricator.stockTicks`) as one of its jobs finishes, so on a busy base a player may have to cancel one of an order's jobs (a click on its cell) to put one of their own in. The other way, if it bites: a config number of places orders keep free (it was one), or a player's job going ahead of an order's. Not built without a yes.
 - **Say who a Fabricator belongs to** on its goggles and in Jade (a line "Placed by ..."), so a computer's `locked` can be explained. Not built without a yes.
 - **A `getOwner()` and a way to change it** (a key item or a sneak-click), for a base that changed hands. Not built without a yes.
-- **Keyboard access to the star** (a key on the focused row, say Shift+Enter, to save or forget its pattern). Not built without a yes.
 - **A Save button in the Grid** that saves the recipe the laid items make, as the row's star does. Not built without a yes.
 - **A "Keep N" on each pattern in the Patterns tab,** to set a standing order from it. Standing orders still have no screen, only computers can set them (`docs/CC_PERIPHERALS.md`). Not built without a yes.
 - **A right-click on a switch could go back a mode.** With three pay modes a wrong click costs two more to get back. Not built without a yes.
