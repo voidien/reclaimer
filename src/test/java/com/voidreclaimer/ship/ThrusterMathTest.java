@@ -47,26 +47,40 @@ class ThrusterMathTest {
 
     @Test
     void anIonThrusterDrawsAndPushesByThrottle() {
-        ThrusterMath.IonDraw full = ThrusterMath.ionDraw(60, 80, 1.0, 1000);
+        ThrusterMath.IonDraw full = ThrusterMath.ionDraw(60, 80, 1.0, 1000, 1.0);
         assertEquals(60.0, full.force(), EPS);
         assertEquals(80, full.energy());
-        ThrusterMath.IonDraw half = ThrusterMath.ionDraw(60, 80, 0.5, 1000);
+        ThrusterMath.IonDraw half = ThrusterMath.ionDraw(60, 80, 0.5, 1000, 1.0);
         assertEquals(30.0, half.force(), EPS);
         assertEquals(40, half.energy());
     }
 
     @Test
     void aShortBufferGivesAProportionalPush() {
-        ThrusterMath.IonDraw low = ThrusterMath.ionDraw(60, 80, 1.0, 20);
+        ThrusterMath.IonDraw low = ThrusterMath.ionDraw(60, 80, 1.0, 20, 1.0);
         assertEquals(15.0, low.force(), EPS);
         assertEquals(20, low.energy());
     }
 
     @Test
     void anIonThrusterDoesNothingWithoutPowerOrThrottle() {
-        assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 80, 1.0, 0));
-        assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 80, 0.0, 1000));
-        assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 0, 1.0, 1000), "a zero draw config turns it off");
+        assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 80, 1.0, 0, 1.0));
+        assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 80, 0.0, 1000, 1.0));
+        assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 0, 1.0, 1000, 1.0), "a zero draw config turns it off");
+    }
+
+    @Test
+    void airCutsTheDrawWithThePush() {
+        ThrusterMath.IonDraw inAir = ThrusterMath.ionDraw(60, 80, 1.0, 1000, 0.2);
+        assertEquals(12.0, inAir.force(), EPS);
+        assertEquals(16, inAir.energy(), "a fifth of the push for a fifth of the energy");
+        ThrusterMath.IonDraw thin = ThrusterMath.ionDraw(60, 80, 0.5, 1000, 0.6);
+        assertEquals(18.0, thin.force(), EPS);
+        assertEquals(24, thin.energy());
+        ThrusterMath.IonDraw shortInAir = ThrusterMath.ionDraw(60, 80, 1.0, 8, 0.2);
+        assertEquals(6.0, shortInAir.force(), EPS, "a short buffer in air still gives a proportional push");
+        assertEquals(8, shortInAir.energy());
+        assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 80, 1.0, 1000, 0.0), "no share left: no push, no draw");
     }
 
     @Test

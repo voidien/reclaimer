@@ -2564,7 +2564,7 @@
   "void_reclaimer.configuration.instantLimit": "G-force limit at once",
   "void_reclaimer.configuration.instantLimit.tooltip": "The most a body can take at once, in one tick, in g. A crash counts the speed it lost as if spent over a twentieth of a tick, so 30 g is a hit at 2.4 blocks a second. A move or a crash over it harms a body, growing with the square of how far over it is, to crash.atTopSpeed at a stop from its top speed. At 0 a move never harms a body, and a crash harms it from crash.safeSpeed.\nDefault: 30.0",
   "void_reclaimer.configuration.ionAirThrust": "Ion air thrust",
-  "void_reclaimer.configuration.ionAirThrust.tooltip": "The share of its force an Ion Thruster keeps in full air (Sable's air pressure 1, a restored Ruined Earth), for the same energy: all of it in space, and in between in thin air. Create Propulsion's thrusters keep a fifth at sea level.\nDefault: 0.2",
+  "void_reclaimer.configuration.ionAirThrust.tooltip": "The share of its force an Ion Thruster keeps in full air (Sable's air pressure 1, a restored Ruined Earth), and of the energy it draws: all of it in space, and in between in thin air. Create Propulsion's thrusters keep a fifth at sea level.\nDefault: 0.2",
   "void_reclaimer.configuration.ionFeBuffer": "Ion FE buffer",
   "void_reclaimer.configuration.ionFeBuffer.tooltip": "Forge Energy an Ion Thruster can hold.\nDefault: 8000",
   "void_reclaimer.configuration.ionFePerTick": "Ion FE per tick",
