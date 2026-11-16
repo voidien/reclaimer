@@ -353,10 +353,16 @@ Read-only: a link needs a player to take it.
 | `isShielded()` | whether it has an Ion Shield Upgrade |
 
 ## Relay (`RelayPeripheral`)
-Read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
+A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
+
+A message goes from a computer on one Relay to every other computer with that channel open on a relay that has power and that a chain of relays with power reaches from the sender (each hop within a relay's range, which the Dyson Sphere grows). A relay with no power sends and hears nothing. A storm thins a hop near the edge of a relay's range and takes a weak one down; a chain shielded from end to end (an Ion Shield Upgrade on each relay) keeps the storm off. The `modem_message` event is CC's own: `modem_message`, the name the computer knows the relay by, the channel, the reply channel, the message and the distance in blocks between the two relays (0 on the same relay). A computer never hears itself; another on the same relay does. Open channels belong to the computer and are forgotten when it starts again, as on CC's own modem. Not built yet: the link-lost event (it waits for the remote ships of the CC track's item 2), and a computer aboard a remote shell (a parked shell's pack is never ticked).
 
 | Function | Returns |
 |---|---|
+| `open(channel)`, `close(channel)`, `closeAll()` | opens or closes a channel, 0 to 65535, 128 at a time; `closeAll()` closes this computer's channels on this relay |
+| `isOpen(channel)` | whether this computer has the channel open on this relay |
+| `transmit(channel, replyChannel, message)` | sends `message` (any value a modem takes) to the computers that hear it; answers nothing |
+| `isWireless()` | true: a relay's modem is a radio |
 | `getRelayId()` | the relay's id, which it keeps for good |
 | `isShielded()` | whether it has an Ion Shield Upgrade |
 | `isOnline()` | whether it has power; a dark relay passes nothing on |
@@ -383,6 +389,17 @@ while true do
   if event == "vr_relay_offline" then redstone.setOutput("back", true)
   elseif event == "vr_relay_online" then redstone.setOutput("back", false) end
 end
+```
+
+```lua
+-- Two computers, each beside (or on a wired network with) its own Relay, talk by rednet over the relay network.
+-- The first computer:
+peripheral.find("modem", rednet.open)          -- the Relay is a modem
+rednet.broadcast("station: all clear")
+-- The other computer, in range of a chain of relays with power from the first:
+peripheral.find("modem", rednet.open)
+local from, message = rednet.receive(5)        -- from is the first computer's id
+print(from, message)
 ```
 
 ## Gravity Generator (`GravityGeneratorPeripheral`)
@@ -876,6 +893,8 @@ end
 - **Dust Collecting Turtle** (the Cloud Collector, `data/void_reclaimer/computercraft/turtle_upgrade/dust_collector.json`; type `void_reclaimer:dust_collector`, registered in CC's own registry of turtle upgrade types by `CCCompat.registerUpgradeTypes`): craft a turtle with a Cloud Collector in the grid. It is a tool, not a peripheral, and its action is **`turtle.attack()`** (`attackUp()`, `attackDown()` too; `turtle.dig()` does nothing with it, so a pickaxe on the other side still digs): the turtle scoops the dust cloud it sits in into the **Dust Tank** the call faces (the tank the Fabricator draws from, so a Dust Tank beside the turtle is the store). A scoop is the cloud's density at the turtle's place times the config `dustCollectorTurtleScoop` (0.2 dust at full density, about half a dust a second at a turtle's pace), of the cloud's own kind, and burns the config `dustCollectorTurtleFuel` (1) of the turtle's fuel (none for a turtle that needs no fuel). It answers `true`, or `false` and why: `Not in a dust cloud`, `No Dust Tank there`, `The tank has no room for it` (a tank takes the whole scoop or none of it), `Out of fuel`; a failed scoop costs nothing. Read what the tank holds with CC's `peripheral.wrap` of the tank (`getDust()` on the Dust Tank). On a vessel the cloud is the one at the vessel's place in the world.
 
 - **Cortex Pocket Computer** (the Cortex, `data/void_reclaimer/computercraft/pocket_upgrade/cortex.json`; type `void_reclaimer:cortex`, registered in CC's own registry of pocket upgrade types by `CCCompat.registerUpgradeTypes`): craft a CC pocket computer with a Cortex in the grid (CC's own recipe; the Cortex comes from the Replicator). The computer then has a peripheral on its back (`peripheral.find("void_reclaimer:cortex")`) that reads the body that holds it: the AI's own, never anything that flies it or changes it. Held by anything but a player (a lectern, a dropped computer, a block), every function but `isHeld()` gives the error `The cortex is not held by a body`. A computer in a parked Remote Shell's pack does not tick, so it reads nothing there.
+
+- **Salvage Turtle** (the Salvage Tool, `data/void_reclaimer/computercraft/turtle_upgrade/salvage_tool.json`; type `void_reclaimer:salvage_tool`, registered in CC's own registry of turtle upgrade types by `CCCompat.registerUpgradeTypes`): craft a turtle with a Salvage Tool in the grid. It is a tool, not a peripheral: **`turtle.dig()`** (`digUp()`, `digDown()`) on a block of `#void_reclaimer:salvageable` takes it apart, with no drop, as the player's Salvage Tool does. The dust it refunds (half of the block's Replicator cost, the config `salvageRefund`) goes into a **Dust Tank touching the turtle** on any side but the one it digs, the first with room for all of it (down, up, north, south, west, east); a turtle has no dust of its own. A Data Core is cut out of its wreck whole into the turtle's inventory (into the world beside it when that is full). The dig burns the config `salvageTurtleFuel` (1) of fuel, none for a turtle that needs no fuel. It answers `true`, or `false` and why: `Nothing to salvage here` (so a pickaxe on the other side digs what is not salvageable), `Unbreakable block detected` (a claim's veto of a player's break), `No Dust Tank with room for the dust`, `Out of fuel`; a failed dig changes nothing. A block that refunds nothing needs no tank.
 
 | Function | Returns |
 |---|---|

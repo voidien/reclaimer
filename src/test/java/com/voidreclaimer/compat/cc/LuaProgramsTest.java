@@ -828,6 +828,7 @@ class LuaProgramsTest {
             end
             peripheral.getNames = function() return { "relay_b", "chest_1", "relay_a" } end
             peripheral.getType = function(name) return types[name] end
+            peripheral.hasType = function(name, kind) return types[name] == kind end
             peripheral.wrap = function(name) return devices[name] end
             """;
 

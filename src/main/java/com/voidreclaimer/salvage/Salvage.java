@@ -56,13 +56,18 @@ public final class Salvage {
             player.drop(whole, false);
         }
 
-        DustCost value = valueOf(state.getBlock().asItem());
-        DustCost refund = value != null ? value : refundFor(level.getRecipeManager(), state.getBlock().asItem(), Config.SALVAGE_REFUND.get().floatValue());
+        DustCost refund = refundOf(level, state);
         if (!refund.isFree()) {
             DustData dust = player.getData(ModAttachments.DUST);
             player.setData(ModAttachments.DUST, refund.giveTo(dust, DustData.capacity(player)));
             player.syncData(ModAttachments.DUST);
         }
+    }
+
+    /** The dust a salvaged {@code state} gives back: its value in the data map if it has one, otherwise the share of the cheapest Replicator recipe that makes its item. */
+    public static DustCost refundOf(ServerLevel level, BlockState state) {
+        DustCost value = valueOf(state.getBlock().asItem());
+        return value != null ? value : refundFor(level.getRecipeManager(), state.getBlock().asItem(), Config.SALVAGE_REFUND.get().floatValue());
     }
 
     /** What {@code item} breaks down into by the data map {@code void_reclaimer:salvage_value}, for what no recipe makes; null if it isn't listed. */

@@ -2,7 +2,6 @@
 
 ## Ideas for the owner
 Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` rule 10), raised when the stretch ends. Remove an entry once the owner has answered it.
-- **Tab completion for `vr` and `mine` is parked on the branch `cc-completion` (2026-11-15, the T14's own idea; pushed, not merged):** a file in the ROM's `autorun` folder sets two completions, so `vr s` + Tab gives `survey` or `status`, `vr mine e` gives `east`, and `mine iron 20 w` gives `west`. Tested on CC's Lua VM and by a real computer's own `shell.complete`; two faults caught; `docs/progress/cc-completion.md` on that branch. Say yes and `tools/ship.sh` from the branch lands it as it is.
 - **A Ctrl+T can be swallowed by a `pcall` around a peripheral call (2026-11-15, the T14's CC track):** CC raises "Terminated" as an error inside a call that waits for the main thread, so `ledger`'s `pcall(store.list)`, `furnaces`' machine reads and `shelter`'s door calls may take the first Ctrl+T and carry on, and the player holds it a second time. `bridge` rethrows it (`error("Terminated", 0)`). The fix is one line in each pcall: done for `ledger` and `furnaces` (branch `cc-found-terminate`, `docs/progress/cc-found-terminate.md`); `shelter`'s door calls are left, being older and the owner's voice.
 - **Count issued parts (2026-11-07, from the T14's review):** a `debug issued <player>` command, or a line in `body get`, counting issued parts in the body and inventory, to test the starter-parts rule without reading stacks by hand.
 - **"Your old body's parts" (2026-11-07, from the T14's review):** if issued parts get an issue number ("Decisions pending"), parts from an older body could say "These fit a body I no longer am": a small story beat for the AI.
@@ -446,6 +445,17 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The found-scripts line conflicts when the two machines land at once.** Item 11 of `docs/design/ships-and-stations.md` ("Old scripts found in wrecks") is one long line that every found-script PR adds to. On 2026-11-15 an Omen branch (`contact-map-holding`) conflicted on it twice while the T14 landed found scripts, and `tools/ship.sh` stopped each time (mended by hand, `767fade57`). One bullet per script under item 11 would let both machines' merges go through by themselves.
 - **Two small traps in the heavy-job tools.** `tools/heavy.sh` lets the lock go when its `flock` is killed even if the job under it is still running, so a second heavy job can start beside it. It could refuse to release while a child of the killed `flock` lives. And `tools/fault.py`'s usage error (exit 2, a FILE missing before a second old/new pair) reads like "NOT caught" in a job summary. It could print "usage:" as its first word and exit with a code of its own.
 - None new.
+- Give the printer an insert-only item capability that takes only deployed schematics, so a computer (`pullItems`) or a funnel could swap blueprints for a print queue, while nothing could pull one out.
+- Show the blueprint to the client (the plan's cells sent once, drawn as an outline like a ghost's), so a player sees what the printer or the Swarm has left without holding the Schematic. This is the Swarm PR's idea too.
+- None new.
+- A small client PR could show the Swarm the blueprint too (sending the plan's cells to the client once, as an outline like a ghost's), which fixes both known issues above.
+- **A `DustGainEvent` for a turtle's scoop** (a variant with the turtle in place of a player), so an addon can cancel or scale it as it can a body's. Not built without a yes.
+- **A shipped `rednet` program for the relay network** (a ROM program or a found script): a chat or a roll of every computer on the network, as `roll-call` is a roll of the Relays. It would show what the modem is for. Not built without a yes.
+- **A GameTest that cleans up its own Relays without being told** (a `TestRelays` helper that remembers each Relay a test placed and forgets its row when the test ends, or `Relays.forgetGone` also dropping a row whose chunk is not loaded for a test's dimension): the trap above would then not exist for the next test that places a Relay. Not built without a yes.
+- None new.
+- None new.
+- None new.
+- None new.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -482,6 +492,50 @@ Older ones are in `docs/history/`: 2026-11-07 to 2026-11-12 in `decisions-2026-1
 - **One Machine Readout source for all the machines, chosen by block, not one source for each.** A board's "pick a source" list shows one entry, "Machine Readout", and what it sends follows the block behind the link. The other way: one source for each machine (Helm Readout, Spinner Readout and so on), so the list names the machine; it is more entries and more code for the same lines.
 - **It sends the Holo Projector's lines as they are,** so the first line is the machine's name in capitals ("HELM", "SPINNER"). The other way: drop that line, since a board usually has its own title.
 - **The Station Core, the Fabricator's queue and the Dust Tank are not in it.** They have no Holo readout kind yet; each would need one first. The Device readout already shows their energy and tank.
+- None new.
+- **What opens the printer, and its price** (`n1115b-printer-unlock`): default, a Replicator recipe at Starship (where ships begin), with a placeholder price of 50/40/20/60 dust, a motor and two circuits.
+- **Its numbers** (`n1115b-printer-numbers`): default, 500 FE a block, a 20,000 FE buffer, a 32-block reach and one block every 4 ticks (5 a second), all in the config's `blueprint` section.
+- **Its controls** (`n1115b-printer-controls`): default, no screen. A deployed schematic used on it loads it, and sneaking with an empty hand takes it out. A redstone signal or a computer pauses it. Its slot is no item capability, so hoppers and funnels can't load it, and a hopper below can't pull the schematic out mid-print. It is the first entry in `StorageCapabilityGameTests.KEPT_INSIDE`.
+- **Should a saved blueprint also be copied to the game's own `schematics/` folder,** so Create's Schematic Table lists it and it is easy to find and share? Default taken: no, it goes only to `schematics/uploaded/<player>/`, where it deploys at once; a copy is a small later PR.
+- None new.
+- None: the owner said yes at the briefing. `survey`'s word stays uncompleted (it is any word in an ore's name).
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+- **The action is `turtle.attack()`, the dust goes into a Dust Tank block.** Other ways: a peripheral with a `collect()` function that fills a Dust Tank item in the turtle's inventory; or `turtle.dig()`.
+- **The numbers:** 0.2 dust a scoop at full density, 1 fuel. Other ways: faster and dearer, or a scoop that scales with the turtle's speed.
+- **The Cloud Collector is the upgrade's item,** though its module raises raw items from a body's dust. Other ways: the Dust Sensor, or a new item.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+- **A storm thins a message the way it thins a link,** and a chain shielded from end to end holds. Item 4 said "ion-stormed relays go dark", which the owner's answer of 2026-11-11 turned down for the link (a storm thins and darkens no Relay). Other ways: a storm never touches a message; or a storm darkens every unshielded relay for modem messages.
+- **A message costs no energy.** A relay already uses energy each tick while it runs. Other way: a few Forge Energy from the sender's buffer for each `transmit`, which would make a chatty script drain a relay.
+- **Only relays in one dimension carry a message.** The graph has no portal bridges yet (a seat's link does not cross them either). Other way: the lit portal pair joins two networks.
+- **The distance is the straight line between the two relays,** 0 on one relay. Other way: the length of the chain.
+- **`isWireless()` is true.** A relay's modem is a radio. Other way: false, which would keep GPS-style scripts that want a wireless modem from using it.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+- **The dust goes into a Dust Tank touching the turtle, and a dig with a refund and no tank is refused.** Other ways: the refund is lost when there is no tank (the dig goes ahead); or it goes into a Dust Tank item in the turtle's inventory.
+- **The refund is the player's rule** (half the Replicator cost). Other way: a turtle gets less, or more, as it has no body to wear.
+- **One fuel a dig,** as the drill. Other way: dearer, since a dig returns dust.
+- **A Data Core comes out whole,** as it does for a body. Other way: a turtle breaks it like anything else and leaves a shard.
+- **The Empty Schematic's recipe** (Running page row `n1115b-empty-schematic`): default taken, the Fabricator from the start, 2 Silicate and 4 Carbon dust. Other choices: a milestone gate (for example after the first ship is assembled), or paper and dye recipes of their own.
+- **The line says how many orders, not how they stand.** Default: "Standing orders: 3". The other way: "Standing orders: 3 (1 short)", which needs the server to work out how each stands (a dry run of each short order) for every Fabricator a player looks at, not only for one with a screen open. The screen's Orders tab already shows how each stands.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+- **Where Keep lives:** a button in the Grid beside Make (the owner's plan, `docs/design/replicator-and-tools.md`: "the Grid's Make with a Keep beside it, and a list of orders"), opening a panel, rather than a field on every list row. The Orders tab (the next PR) edits what the list holds. Default: the Grid button and its panel only. Other way: a Keep key on each list row (Ctrl-click, say).
+- **The amount's starting point:** one stack of what the recipe makes (the order's own amount when it has one). Other way: 1, or the whole queue.
+- **Who is told of a refusal:** nobody; the Keep button is grey where the server would refuse (off, full), and the server's other refusals (a milestone not reached, a recipe not learned) are not shown: the panel then goes on saying there is no order. A message on the action bar would tell the player why. Default: none, as the star of the Patterns tab does it.
+Defaults taken alone while the owner is away (the stretch of 2026-11-15; each is on the Running Decisions page):
+- **An order from the screen follows the same gate as a pattern** (`mayPattern`): a recipe the player could queue now. Default: yes, because an order crafts with no body and a gate on the screen keeps it from being a way round a milestone. A computer's order is not gated by a player (a computer has no body); the owner's earlier answer for orders (milestones count through the placer, `StorageCrafting.placerReached`) still applies when the order runs. The other way: any recipe the Fabricator runs, as a computer may.
+- **The orders are sent as a list the menu holds, as the patterns are**, not in the block's updates: the update goes about once a second while the block works, and an order list could be 256 long. Default: a second payload, one more kind of thing the menu sends.
+- **The held counts come from the server, in the order payload** (the plan was to count them on the client from the storage list the menu already gets). That list leaves out what a job would never take (`StorageLinks.compact`) and the fuller view comes only while the Storage tab is open, so a client count would not match what the order's check holds; the server's `StockOrders.standings` is what `getStock` reports and what the check uses. The cost: the menu looks at how the orders stand about once a second while a screen is open (the same work as a computer calling `getStock`, and `StorageCrafting`'s dry run for each short order), and sends only when it differs.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+- **A click on an Orders row opens the Keep panel** (change or stop) and does not queue a job, though a click on the List's row queues one. Default: yes, because in this tab a row is a standing order, not something to make now; a right-click still plans a tree. The other way: queue, as the List does, with the Keep panel on a different click.
+- **The Orders tab lists only the recipes the screen's list has.** An order for a recipe the player can't see is counted but not shown. Default: leave it. The other way: a row for each order, with the recipe's id for one the screen can't resolve (more code, and a row that can't be queued or opened).
+- **Ion Thruster in air, how weak (default taken alone, 2026-11-16):** in full air it keeps 0.2 of its push (`ionAirThrust`), like Create Propulsion's thrusters at sea level. Other choices: weaker (0, ion does nothing in air) or milder (0.5).
+- **Ion Thruster in air, push or energy (default taken alone, 2026-11-16):** air weakens the push and leaves the draw, so in air it pays the same FE for less. Other choice: it draws less too, so it is only weaker, not wasteful.
+- **Ion Thruster in air, thin air (default taken alone, 2026-11-16):** the share goes in a straight line with Sable's pressure, so the unrestored Ruined Earth's thin air (0.5) leaves 60% and Ion Thrusters get weaker as Earth heals. Other choice: a step (full below some pressure, the share above it).
+- **RCS Thrusters in air (default taken alone, 2026-11-16):** not weakened: they are small and steer, and a ship on Earth still needs to turn. Other choice: weaken them by the same share.
+- None new.
+- **Richer veins, how much and where (default taken alone, 2026-11-16):** as before within 2,000 blocks of spawn, twice the ore at 12,000, no more than twice (`asteroids.veinRicherFrom`, `veinRicherDoubleAt`, `veinRicherMost`). Other choices: start at spawn itself; three times at most; richer by step at set distances.
+- **Richer veins, what "richer" means (default taken alone, 2026-11-16):** more of the rock is ore (bigger lumps), the ore blocks themselves unchanged. Other choices: the same ore but more dust or raw ore per block; or new rarer ores only far out.
+- **Richer veins, which veins (default taken alone, 2026-11-16):** every ore, rich rock and Void Alloy grow richer; stones, ice and snow do not. Other choice: Void Alloy stays as rare everywhere (its `richer_far` 0).
+- **Richer veins, by distance across (default taken alone, 2026-11-16):** distance from spawn is measured across (x and z), as wrecks are, not up and down. Other choice: straight-line distance.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -8371,6 +8425,239 @@ The same line's first part, "No GameTest for the `refused` and `out_of_range` en
 - **Measured** (cold run): the chicken posted nothing (its landing was under `BODY_LAND_SPEED`); the cow posted one landing at 1.32 blocks a tick (26.5 b/s) with a pushing speed of 0.5. 191 ticks.
 - **Seen to fail** (`tools/fault.py`): `Holds` without the cap `speed = Math.min(speed, hold.sweptDown);` failed with "a chicken that braked its fall landed nearly as hard as a cow that did not": the chicken then posted a landing at 1.357 blocks a tick, the cow at 1.319.
 - No game code changed.
+
+## Known issues
+- None new.
+
+## Blueprints: a deployed schematic loads the Blueprint Printer by hand (2026-11-15, build-order step 6, PR 4b)
+- **The problem:** Create's client takes every right-click made with a schematic in the main hand, on any block but its Schematicannon and Deployer, for its schematic tools (`SchematicHandler.onMouseInput`), and cancels it. So the click never reached the Blueprint Printer, and a player could not load it.
+- **The fix:**
+  - `mixin/SchematicClickMixin` (client, at the head of `onMouseInput`) lets the click through, as Create does for its own Schematicannon.
+  - The rule is in `blueprint/SchematicClicks.takes`: a deployed schematic in the main hand, aimed at a block of the new block tag `#void_reclaimer:takes_schematics` (the printer, by datagen).
+  - A schematic not yet deployed keeps Create's deploy tool wherever it is aimed. A sneaking click stays Create's, as before.
+- **Tests:**
+  - `BlueprintPrinterGameTests.aDeployedSchematicGoesPastCreatesToolsOnlyOntoABlockThatTakesIt` checks the rule. A deployed schematic on the printer passes. A schematic not yet deployed on the printer, a deployed one on a chest, and paper do not.
+  - **In the client** (`tools/client-test/quick.sh`, creative, deep space): a printer was set 3 blocks ahead, and a deployed schematic given and held. Create's tool hint was on screen. One right-click loaded the printer (`/data get block` showed the schematic).
+  - **Seen to fail:** with `SchematicClickMixin` taken out of `void_reclaimer.mixins.json` and the client restarted, the same click with the same aim (screenshot) left the printer empty.
+
+## Known issues
+- None new. The printer's other known issues are in its own entry (`blueprint-printer`).
+
+## Blueprints: the Blueprint Printer (2026-11-15, build-order step 6, PR 4)
+- **`blueprint/BlueprintPrinterBlock` and `BlueprintPrinterBlockEntity`:** a block that prints a deployed schematic (a blueprint, or any other Create schematic) by itself, from the storage beside it. Using a deployed schematic on it loads it, and the one it held comes back to the hand. Sneaking with an empty hand takes it out, and an empty hand shows its state. It has no screen. Every `blueprint.printerTicks` (4) ticks it prints at most one cell. The cells come lowest first, as the Swarm takes them (`SchematicPrint.left`, now public), from those within `blueprint.printerRange` (32 blocks) of the printer. Each cell is paid as the Schematicannon pays (`ItemRequirement.of`: the block's item, or durability for a tool), from the storage linked around it. That is the Fabricator's rule (`fabricator.StorageLinks.around`, read up to `fabricator.storageSlots` slots). Each cell also costs `blueprint.printerFePerBlock` (500 FE) from its own buffer of `blueprint.printerFeBuffer` (20,000 FE), which takes FE on any face. It reads the plan in passes: a pass walks the cells left in reach, 64 of them each interval. A pass that prints nothing names the first item missing, or says every cell is blocked, and looks again 2 s later. A redstone signal or a computer pauses it. It prints in open space only: a printer or a schematic in a ship's plot says so and prints nothing. Before each cell it posts `BlueprintPrintEvent`, then NeoForge's place event. Either can stop the cell, and then nothing is paid. A schematic saved by a mod that is gone is kept as saved, and the printer takes no other while it holds one. A break drops the schematic.
+- **`api/event/BlueprintPrintEvent`** (cancellable): one cell of a blueprint is about to be printed. It carries the level, the cell, the state and the printer's position, or the player for the Swarm (`SchematicPrint` posts it too).
+- **Status (a fixed set):** empty, unreadable, not deployed, no file, on a vessel, paused, no power, missing, blocked, far, printing, done. Goggles, Jade (`display_readable`) and the CC peripheral read it.
+- **CC:** `compat/cc/BlueprintPrinterPeripheral` (`getStatus`, `getEnergy`, `getEnergyCapacity`, `getEnergyUse`, `getRange`, `getMissing`, `getLeft`, `getPrinted`, `isPaused`, `setPaused`), in `docs/CC_PERIPHERALS.md`.
+- **Unlock:** a Replicator recipe at Starship, under Blocks: 50 Metallic, 40 Silicate, 20 Ice and 60 Carbon dust (or less with the items), plus a motor and two circuits. Placeholder price.
+- **Tests:**
+  - `BlueprintPrinterGameTests.thePrinterPrintsABlueprintFromTheStorageBesideIt` (main suite, X 543,000): a 5 x 5 iron deck with a chest on it is saved from a ship and deployed beside the printer. A chest below the printer holds 20 iron blocks and a chest. The checks, in order:
+    - paper is refused;
+    - with no FE: no power;
+    - with a 1-block range: far;
+    - with the chest's cell refused through the event: 20 cells printed, the chest cell left air, the supply paid, 20 blocks' FE spent, and missing iron;
+    - with 5 more iron and the refusal lifted: all 26 cells, the printed chest empty, the supply empty, 26 blocks' FE, 26 printed, and done.
+  - `CCPeripheralGameTests.theBlueprintPrinterIsAPeripheral`.
+  - `StationGameTests` HOLDERS keeps a printer's schematic aboard a station.
+  - `StorageCapabilityGameTests` lists the printer's slot as kept inside on purpose.
+- **Seen to fail** (`tools/fault.py`, one cold run of four, all caught):
+  - with the payment left out, it printed 25 cells with 20 iron;
+  - with the FE left unspent, 20 blocks cost 0 FE;
+  - with the range filter left out, it read printing with every cell out of range;
+  - with the event's post left out, it printed the refused chest cell (21 cells with 20 iron).
+
+## Known issues
+- **Fixed in the next PR (`blueprint-printer-click`):** Create's client took every right-click with a schematic in the main hand on any block but its own Schematicannon and Deployer (`SchematicHandler.onMouseInput`), so a player could not load the printer by hand.
+- **It pays only while the Fabricator's storage links are on.** It uses the Fabricator's `fabricator.storageLinks` setting: with that off, the printer has no storage to pay from.
+- **Fixed in `printer-done-unpowered`:** cells in chunks that were not loaded were not counted, so a schematic that reached into one could read done while those cells were still empty.
+- **Fixed in `printer-done-unpowered`:** power was checked first, so a printer with no FE read "no power" even when its schematic was done.
+- Printing onto a ship's plot comes later (the owner's answers of 2026-11-15).
+
+## Placeholder textures
+- `block/blueprint_printer_side.png` and `block/blueprint_printer_top.png`: the Fabricator's faces recoloured blue (in `tools/art/asset_list.py`).
+
+## Blueprints: save a ship or station as a Create schematic (2026-11-15, build-order step 6, PR 1)
+- The owner's four briefing answers of 2026-11-15 (Blueprints now; Create schematic files with no contents; print in open space, then assemble; the Nanite Swarm first, then a printer block from linked storage for FE a block) are in `docs/design/ships-and-stations.md`, "Blueprints (`blueprint/`)", with the Create API the next PRs reuse.
+- `blueprint/ShipBlueprints`: an item of the new tag `#void_reclaimer:saves_blueprints` (Create's Empty Schematic) used on any block of a ship or station saves the whole ship. The click is cancelled on both sides, so it opens nothing; the server posts the new `api.event.BlueprintSaveEvent` (cancellable, `setName`), reads every block of the ship (`StationAssembly.blocksOf`) into a `StructureTemplate` over their box in the plot, leaving air out, and keeps of each block entity only what Create's schematics print in survival (`BlockHelper.prepareBlockEntityData`). The file goes to Create's uploaded folder, `schematics/uploaded/<player>/<ship name>.nbt`, as Create's instant schematics do, and one Empty Schematic becomes the written Schematic (`SchematicItem.create`), deployable at once. The action bar says how many blocks were saved and under what file, or that it was refused, failed (see the log) or found nothing aboard.
+- Lang keys are `message.void_reclaimer.ship_blueprint.*`: the Body Blueprint already has `message.void_reclaimer.blueprint.saved` and `.refused`, and datagen refused the duplicate.
+- `BlueprintGameTests` (main suite, X 540,000 and 541,000): a 5 x 5 deck with a chest holding a diamond, as a ship. An Empty Schematic used on a deck block writes `held_deck_540000.nbt`; Create reads it back as 5 x 2 x 5 (`SCHEMATIC_BOUNDS`), it holds the ship's 26 blocks, the chest's entry has no items, the Schematic names its owner and the Empty Schematic is used up. A player whose save a listener cancels (`TestEventListeners.REFUSE_BLUEPRINT`) clicking the chest gets no file, no Schematic, keeps the Empty Schematic, and the chest does not open.
+- **Seen to fail** (`tools/fault.py`, one cold run of four, all caught): saving without stripping the contents failed with "the chest was saved with its items" (the diamond in the schematic); a click that is not cancelled failed with "the click opened the chest"; a save that goes on when the event is cancelled failed with "a refused save wrote 1 files"; an Empty Schematic that is not used up failed with "the Empty Schematic was not used up".
+- Docs: `docs/design/ships-and-stations.md` (new "Blueprints" section), `structure.md` (`blueprint/`), `extension-points.md` (the tag and the event), `plans.md` (step 6 building).
+
+## Known issues
+- **The Empty Schematic can't be reached in survival:** Create makes it from paper and light blue dye, and neither can be made in space (`tools/reachability.py`). The next PR gives it a Fabricator recipe.
+- The file is saved on the server, in Create's uploaded folder. In singleplayer that is the game folder's `schematics/uploaded/<player>/`, so it can be copied out and shared, but Create's Schematic Table, which lists the client's `schematics/` folder, does not show it. A copy there (an S2C payload) is a possible later PR.
+- Create's limits on a player's uploaded schematics (its server config's `maxSchematics` and `maxTotalSchematicSize`) are not applied to blueprints: each save adds a file.
+- Create shows the deployed hologram only while the Schematic is held (Create's own behaviour).
+
+## Blueprints: the Nanite Swarm prints a deployed schematic (2026-11-15, build-order step 6, PR 3)
+- `nanite/SchematicPrint`: with no Monolith ghost in reach, using the Swarm prints a deployed Create schematic (a blueprint, or any other) from the offhand or the pack, found by its components (`SCHEMATIC_FILE`, `SCHEMATIC_ANCHOR`, `SCHEMATIC_DEPLOYED`), never by item. Create's `SchematicInstances.get` gives the plan already turned and moved to the world. When any of its box is within `nanite.printReach`, each use fills `nanite.printCells` free cells (air, or what a block replaces), lowest first and then nearest the anchor, leaving the body's columns open, as a ghost is printed. Each cell costs what Create's Schematicannon takes for it (`ItemRequirement.of`: the block's item, durability for a tool), from the offhand and then the pack, nothing in creative, and is placed as the Schematicannon places it (`BlockHelper.placeSchematicBlock`, contents stripped), then NeoForge's place event, which can cancel the cell. It costs `nanite.naniteEnergy` a block and needs power, as a ghost does, and the action bar says when there is nothing to print with, something is in the way, or nothing is left in reach. A finished schematic, one out of reach, or one deployed in a ship's plot is no ghost, so the Swarm builds as usual.
+- `GhostPrint.use` falls through to it when no Monolith ghost is near; `bodyFor`, `inReach` and `reply` are package-private for it.
+- `SchematicPrintGameTests.theSwarmPrintsADeployedBlueprintFromTheBottomUp` (main suite, X 542,000): a 5 x 5 iron deck with a chest holding a diamond is saved from a ship, and the Schematic is deployed 8 blocks off. From beyond the reach the Swarm finds no ghost; in reach with nothing to carry it prints nothing; with 1 iron in the offhand and 30 in the pack and a chest, one use prints 2 cells on the bottom layer, the offhand first; uses until done print all 26 cells, the chest empty, 25 iron and the chest paid; then it is no ghost.
+- **Seen to fail** (`tools/fault.py`, one cold run of four, all caught): with the payment left out it failed with "the offhand went first" (nothing was taken); with the reach check left out, "it reached a blueprint too far off"; with `GhostPrint.use` not falling through to it, "with nothing to print with it did not stop at the blueprint"; and with the order turned upside down, "it did not start at the bottom" (the chest came first).
+
+## Known issues
+- **Only a click in empty space prints:** the client routes a click to the Swarm near a Monolith ghost (`ClientNaniteController.printing`), but it can't see a blueprint (Create's client reads its own `schematics/` folder, and a blueprint is saved in `schematics/uploaded/<player>/`), so a plain right-click on a block uses the block, and the Swarm's one-block outline still shows near a blueprint.
+- **Create shows the deployed hologram only while the Schematic is in the main hand,** and the Swarm needs an empty main hand, so the player sees what is left only by switching to it.
+- Printing onto a ship's plot comes later (the owner's answers of 2026-11-15).
+
+## 2026-11-15: Tab completion for `vr` and `mine` (CC track item 13)
+**Landed on the owner's yes (2026-11-15, the briefing of the 8-hour stretch: "Merge it after verify").** It was the T14's own idea, not on the owner's CC list (workflow rule 10), so it waited for that yes. What was run before landing: `./gradlew fastTest` and the real-computer GameTests (`tools/gametest.sh main CCRealComputer`), all passed, before main's `bridge` was merged in; after it, two faults in the autorun file (`vr mine`'s directions, and `status` dropped from `vr`'s commands), both caught, by `LuaProgramsTest` and by `aRealComputerCompletesVrAndMineWithTab` (so both ran on the merged tree). `tools/ship.sh` runs `tools/verify.sh` on the merged tree.
+
+CC runs every file in the ROM's `autorun` folder once as a computer starts, after its own completions are set. `data/computercraft/lua/rom/autorun/void_reclaimer.lua` sets two: `vr` completes its command (`survey`, `vessels`, `dock`, `mine`, `status`, `help`) and, after `vr mine`, the way the turtle faces; `mine` completes `north`, `east`, `south` and `west` after its first word. Each gives the rest of the word and a space, as CC's own completions do. `survey`'s word is not completed (any word in an ore's name).
+
+- **Tests:** `LuaProgramsTest` (four: the paths set, `vr`'s commands, `vr mine`'s directions and nothing for the other commands, `mine`'s directions after its first word), `ShippedProgramsTest` (the commands completed are the ones `vr` runs, and `help`; the programs named are in the ROM), `CCRealComputerGameTests.aRealComputerCompletesVrAndMineWithTab` (a real computer boots, and its own shell's `shell.complete` answers with what the autorun file set).
+- `help/vr.txt` says so.
+
+## For the next fold
+- Remove the bullet "Tab completion for `vr` and `mine` is parked on the branch `cc-completion`" from `PROGRESS.md`'s "Ideas for the owner": the owner answered it, and a PR does not edit `PROGRESS.md` (the guard hook), so the fold PR takes it out.
+
+## 2026-11-16: CC track, item 3: the Dust Collecting Turtle
+The second of item 3's last two turtle upgrades (the Salvage Tool follows): a turtle that carries the **Cloud Collector** scoops the dust cloud it sits in. The owner had not ruled on it; the design below is mine.
+
+- **A tool, used by `turtle.attack()`** (`attackUp()` and `attackDown()` too), type `void_reclaimer:dust_collector` in CC's registry of turtle upgrade types, the datapack entry `computercraft/turtle_upgrade/dust_collector.json` on the existing Cloud Collector module (`compat/cc/DustCollectorTurtleUpgrade`). A tool takes the turtle's own action time and its own side, with no new peripheral to learn. `turtle.dig()` does nothing with it, so a pickaxe on the other side still digs.
+- **The dust goes into the Dust Tank the call faces,** through the block capability `DustSources.BLOCK` (`give`, all or nothing), the one a Fabricator draws from, so a tank beside the turtle is the store and the factory is a turtle, a tank and a Fabricator. A turtle has no dust of its own to hold it.
+- **How much:** the cloud's density at the turtle's place (a vessel's place in the world, `Ships.worldCentre`) times the config `dustCollectorTurtleScoop` (0.2), of the cloud's own kind. An attack takes a turtle about 0.4 seconds, so a full-density scoop is half a dust a second: between a body holding still (0.1) and one flying at 10 blocks a second (1).
+- **Fuel:** the config `dustCollectorTurtleFuel` (1) a scoop, none for a turtle that needs no fuel, as the Drilling and Prospecting Turtles do it.
+- **A failed scoop says why and costs nothing:** `Not in a dust cloud`, `No Dust Tank there`, `The tank has no room for it`, `Out of fuel`, `Nothing to scoop here` (the config set to 0).
+- **Tests:** `CCDustCollectorTurtleGameTests`, a real CC turtle: the scoop in front and above into the right tank, the amount, the fuel, a dig, each way to fail; and a turtle outside every cloud.
+- **Not built:** an event for a scoop (`DustGainEvent` is a player's), and a record in the gathered-dust ledger (`DustLedger` is a body's).
+
+## Tests: the real-computer tests stop on what the program has shown, not after so many seconds (2026-11-15, the T14's hand-over)
+- **Why:** a program that never ends (a monitor) was stopped by a `sleep` of a few seconds. CC's timers count game ticks, and the GameTest server runs those as fast as it can, while the program runs on CC's own thread in real time. So under load the seconds could be gone before the program had printed what the test reads. That already failed the-count's turtle test once (2026-11-15), and `startupUntil` and `pace()` fixed it there. The T14 handed the five other timed tests to the Omen.
+- **`CCRealComputerGameTests`:**
+  - `startup(command)` now runs only a program that ends on its own. Its timed form is gone, so no new test can race CC's thread that way.
+  - `startupUntil` gives its Lua condition two more helpers: `shows(text)`, whether a line of the window holds `text`, and `heldFor(asks, ok)`, whether `ok` has held on more than that many asks (a tick each).
+  - Each test now stops on what it has shown:
+    - `roll-call` once it says it listens (`shows('Listening.')`);
+    - `advisory` once it has said the store is steady;
+    - `orbit-keeper` once it has warned (`shows('Careful:')`);
+    - `shelter` once it has said the sky is clear;
+    - `furnaces` 60 ticks after its first line (`heldFor(60, shows('The Furnaces:'))`), so it looks again after the first board and must still say no change.
+  - Every wait on a real computer in the class now starts with `pace()`.
+- **Others:** `CCRealPocketGameTests` calls `startup("readings")` and `startup("status")`. `CCRealTurtleGameTests.start` has lost its unused seconds form. The signatures of `startComputerWith`, `printed` and `pace`, which the T14's `CCRelayModemGameTests` calls, are unchanged.
+- **Docs:** `docs/testing.md` ("A real computer in a GameTest") and the `gametest` skill now name the helpers, and say the timed stop is gone.
+- **Tests:** all 11 of `CCRealComputerGameTests` pass cold. They also end sooner: roll-call in 20 ticks, advisory in 36, furnaces in 101.
+- **Seen to fail** (`tools/fault.py`, one cold run of two):
+  - with `shows` never true, roll-call's test failed: the program was never stopped, so the computer had not written `out.txt` (nothing else stops it now);
+  - with `furnaces.lua` printing a line on its second look only, the furnaces test failed on what it printed: the 60 ticks it runs on reach a second look.
+
+## Known issues
+- None new.
+
+## 2026-11-16: CC track, item 4: the Relay modem
+A Relay is a modem to a computer: `rednet.open` takes it and a message goes over the relay network to every other computer with that channel open on a relay that a chain of relays with power reaches. The owner's answer (b) of 2026-11-15 for the type: the Relay's first type becomes `modem` and the old functions stay.
+
+- **The type:** `RelayPeripheral.getType` is `modem` with `void_reclaimer:relay` as an additional type. It stays a CC generic peripheral, so the Relay keeps CC's `energy_storage` functions (a peripheral given by capability would have taken them away, `docs/design/ships-and-stations.md` item 3). `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType` find it as before; `peripheral.getType(name)` answers `modem`, so a script that compared it to `"void_reclaimer:relay"` breaks (the ROM's `roll-call` now asks `hasType`), and on a wired network a Relay is named `modem_N`.
+- **The functions:** `open`, `isOpen`, `close`, `closeAll`, `transmit` and `isWireless`, with CC's limits and its Lua error text (a channel is 0 to 65535, 128 open at a time, `ChannelSet`). The channels belong to the computer on the relay (`RelayModems`, keyed by the relay's id, so a Relay aboard a moving ship keeps them); nothing is saved, a computer that starts again opens them again, and one that was shut down is dropped when a message is next queued to it or once a minute.
+- **The reach:** `transmit` (on the server thread) asks `Signal.between` of each relay with a listener: the chain of lit relays from the sender, hop by hop within a relay's range (`RelayGraph`, the same graph as a seat's link, with the usual static band). A relay with no power sends and hears nothing. A storm thins the chain and takes a weak hop down; a chain shielded from end to end (the sender, every relay between and the far one) holds. Same dimension only: the graph has no portal bridges yet.
+- **What is heard:** CC's own event, `modem_message`, the relay's name for the computer, the channel, the reply channel, the message and the distance in blocks between the two relays (0 on one relay). The computer that sent it does not hear it; another on the same relay does.
+- **Tests:** `ChannelSetTest` (the limits); `CCRelayModemGameTests`: the type and CC's limits, a message over a chain and no further (a dark relay in the middle breaks the chain, a closed channel, a cut-off computer is dropped, a relay with no power sends nothing), the storm and the shielded chain, and two real computers talking by `rednet` over two Relays.
+- **A trap the first full run found:** the tests place real Relays, and a Relay's row stays on the level's list when a test lets its area go (`Relays.forgetGone` sweeps only the rows whose block is loaded). The lit rows at 178,000 to 178,800 made a stronger two-hop path for `RelayGameTests.aShieldedChainKeepsAStormOutAndOneGapLetsItIn` (and for this class's own storm test), which then saw "the storm left a weak link alone". Each test now ends with `forget(level, ids)`. A filtered run never showed it (the batches ran in another order); the full suite with `forget` made a no-op fails both storm tests, and passes with it. The `gametest` skill has the rule.
+- **Not built:** the **link-lost event** of item 4 (it needs two ends that are paired, which item 2's remote ships will be), and a computer **aboard a remote shell** (a parked shell's pack is never ticked, item 9).
+
+## 2026-11-16: CC track, item 3: the Salvage Turtle
+The last of item 3's turtle upgrades (the Drilling and Prospecting Turtles and the Dust Collecting Turtle are done): a turtle that carries the **Salvage Tool** takes apart what a body's Salvage Tool takes apart. The owner had not ruled on it; the design below is mine.
+
+- **A tool, used by `turtle.dig()`** (`digUp()`, `digDown()`), type `void_reclaimer:salvage_tool` in CC's registry of turtle upgrade types, the datapack entry `computercraft/turtle_upgrade/salvage_tool.json` on the existing Salvage Tool module (`compat/cc/SalvageTurtleUpgrade`). It handles the dig itself, rather than wrapping CC's tool as the Drilling Turtle does, because the refund is dust and the block must give no drop: CC's tool would bring the block's own item into the turtle's inventory, a free refund of the whole.
+- **What it takes apart:** a block of `#void_reclaimer:salvageable`, with no drop. A block that is not salvageable fails with `Nothing to salvage here`, so a pickaxe on the other side still digs. A claim's veto of a player's break (`BlockEvent.BreakEvent` for a fake player) stops it, with CC's own `Unbreakable block detected`.
+- **The dust goes into a Dust Tank touching the turtle,** on any side but the one it digs: the first with room for the whole refund, in the order down, up, north, south, west, east (`DustSources.BLOCK`, `give`, all or nothing). The refund is the player's: the data map's value, else the share `salvageRefund` of the cheapest Replicator recipe (`Salvage.refundOf`, taken out of `Salvage.onBreak` so both use one rule). A turtle has no dust of its own. A block with nothing to refund needs no tank; with a refund and no tank with room the dig is refused and changes nothing.
+- **Whole items:** a Data Core is cut out of its wreck whole (`SalvagedWhole`) into the turtle's inventory, and into the world beside it when that is full. As for a player, the rest of what a block held is lost with it.
+- **Fuel:** the config `salvageTurtleFuel` (1) a dig, none for a turtle that needs no fuel; a short turtle gets `Out of fuel`; a failed dig costs nothing.
+- **Tests:** `CCSalvageTurtleGameTests`, a real CC turtle: not salvageable, no fuel, no tank, the dig and its refund in the tank and its fuel, a full tank; and a Data Core.
+
+## Blueprints: the Fabricator makes the Empty Schematic (2026-11-15, build-order step 6, PR 2)
+- Saving a blueprint takes Create's Empty Schematic (`#void_reclaimer:saves_blueprints`), which Create makes from paper and light blue dye; space has neither, so it was out of reach in survival. `fabricator/empty_schematic` makes one from 2 Silicate and 4 Carbon dust, with no milestone, so it opens with the Fabricator at First Dust (`datagen/ModRecipeProvider`).
+- `BlueprintGameTests.theFabricatorMakesWhatSavesABlueprintFromTheStart`: some Fabricator recipe with no milestone and no item inputs makes an item of the tag. It asks the tag, not the item, so a pack that swaps the item keeps the test meaningful.
+- **Seen to fail** (`tools/fault.py`, cold): with the generated recipe's result changed to paper, it failed with "no Fabricator recipe open from the start makes an item of #void_reclaimer:saves_blueprints from dust alone".
+- `tools/reachability.py`: `create:empty_schematic` is now reachable; 438 Create items in every scenario (was 437). `docs/progression.md` has a Decisions row, and `ships-and-stations.md`'s Blueprints section says it is built.
+
+## Known issues
+- The price is a placeholder.
+
+## 2026-11-16: Fabricator orders from the screen, PR 4: the goggles line
+Last of the orders screen's plan steps (PR 1 the server side, PR 2 the Keep panel, PR 3 the Orders tab). The Fabricator's goggles (and Jade, which reads the same lines) now say "Standing orders: 3" when it holds any, between its queue and what waits to be taken.
+
+- **Counted on the server, and sent as a count:** the update tag the client gets carries `orders_held` (a number, only when the block holds an order, never saved) and none of the orders, as it carries `unread_held` for what is kept for a missing mod. A client that is sent none shows no line, so a Fabricator that has had its orders taken away stops saying so at the next update (the goggles' own check, every 20 ticks, sends it when the line changes).
+- **Test:** `FabricatorOrdersScreenGameTests.theGogglesSayHowManyOrdersAFabricatorHolds` (no line with no orders and no count sent; the server's line; a client loaded from the update tag holds no orders and says the count; the count is not saved; a client forgets it when the orders go).
+
+## 2026-11-16: Fabricator orders from the screen, PR 2: the Keep panel and the Grid's Keep button
+Second of the screen's orders (PR 1, `fab-orders-sync`, is the server side this reads; the Orders tab and the goggles line follow). Client only, over PR 1.
+
+- **The Grid's Keep button** sits between Make and Clear (the three stacked beside the result slot; Make and Clear moved up and down a little to make room). It is grey until the pattern lays out a recipe, and its tooltip says what it does. It opens the Keep panel for that recipe.
+- **The Keep panel** covers the Grid in the list's place, as the tree panel covers the list: the recipe's result, an amount (a number box that takes digits only, with `-` and `+`: one, ten with Shift, a stack of what the recipe makes with Ctrl), what the Fabricator says of that order now (what it holds of the amount kept, and whether it is stocked, making more, ready to queue a job at the next check, or short and why: missing items, the queue full, no energy, no dust, locked, an addon's refusal), and three buttons: **Keep** (gives the order; grey while the amount is empty, unchanged, orders are off, or the list is full and this recipe has no order yet), **Stop** (takes the order away; grey with none), **Back**. The panel reads the orders the menu was sent (`FabricatorOrdersPayload`, PR 1), so it follows a computer's changes and the server's refusals with no answer of its own. The amount starts as the order's own, or one stack of what the recipe makes. JEI's item keys work on the panel's icon, and not on what the panel hides.
+- **Lang:** `screen.void_reclaimer.fabricator.keep*`, with a line for every reason an order can be short (`keep.why.*`); `FabricatorSwitchLangTest` fails when one is missing, so a reason added to `FabricatorRules.Result` later cannot show a raw key.
+
+## 2026-11-15: a Fabricator's standing orders and saved patterns outlive a crash
+The T14's hand-over: a restart pair for the two lists a Fabricator keeps with the block alone (neither is an item, and neither is sent with its updates).
+
+- **Test:** `RestartGameTests.aFabricatorsOrdersAndPatternsOutliveACrash` (in the restart matrix of `.github/workflows/build.yml`). Two Fabricators, each in a chunk of its own: one is given two standing orders (sticks to 16, bowls to 4), the other two saved patterns (a chest, oak planks). Each chunk is saved once with its Fabricator new and again once its list is given, as an autosave would find it, and then the JVM halts. After the restart both lists come back whole, in the order given.
+- **Why two blocks:** with one block, the second list's `setChanged` would dirty the chunk and the save would carry the first list too, so a first list that never marked its block changed would go unseen. `ChunkMap.save` skips a chunk that is not unsaved, so each list is the only change its chunk's second save has to write.
+- **Not in it:** orders and patterns the Fabricator can't read (a mod gone). `CCPeripheralGameTests` already round-trips them through the block's NBT, and a restart reads the same NBT.
+- **Faults seen to fail (restart form):** with the `setChanged()` after `setOrder` adds an order taken out, the orders come back empty; with the one after `savePattern` adds a pattern taken out, the patterns come back empty.
+- `docs/design/replicator-and-tools.md` ("Through a crash") names the test.
+
+## 2026-11-16: Fabricator orders from the screen, PR 1: the server sync and the two actions
+First of the screen's orders (build-order step 5; the owner's answer at the 8-hour briefing of 2026-11-15: "the Fabricator orders screen first"; the design doc's "Not yet: a way to give orders in the screen"). A PR of its own, with no client change: the screen's Keep button and list of orders come in the next plan steps, and the goggles line after them.
+
+- **Sent as the patterns are** (`FabricatorOrdersPayload`, the shape of `FabricatorPatternsPayload`): each order in the order given, with its amount and how it stands (`StockOrders.Standing`, what a computer's `getStock` says: what is held, stocked, making or short, and why a short one can't be queued), and how many orders the server keeps that it can't read. Not in the block's updates; `FabricatorMenu.ordersUpdate` sends it as the screen opens and at once whenever the block's new `ordersRevision` moves (an order given or changed, taken away, what can't be read appearing or let go, and a load), and not for what changes nothing (the same order again; taking away one that is not there). How they stand moves with the storage, so that is looked at every `STORAGE_TICKS` (20) and sent when it differs, not before. The client's menu takes it only for its own block (`setOrders`, `orders`, `unreadOrders`).
+- **Two actions at the end of `FabricatorActionPayload.Action`** (the codec is by ordinal): `SET_STOCK` (the amount in `number`) and `CLEAR_STOCK`. `Fabricator.setStock` gives an order only for a recipe the player could queue now (`mayPattern`: a milestone not reached, or in a limited-crafting world a recipe not learned, is refused), for 1 to `StockOrder.MAX_KEEP`, and up to `fabricator.stockOrders`; an order already held may still be changed when the list is full, and 0 is off. They return whether the list changed, tell the player nothing (the screen reads the list it is sent and will grey its Keep button while it is full, as the star is).
+- **Tests:** `FabricatorOrdersPayloadTest` (unit: the wire, the copy, an amount out of range refused on decode, the two actions last in the enum and through the codec), `FabricatorOrdersScreenGameTests` (the sync: sent on open and on each change, never twice, never for no change, the unread count, only for its own block; how they stand: not sent before the second is up, sent once when the held count moves, stocked when enough is held, an order given sent at once; the actions: only for the open screen of that block, the recipe gates, the amounts, the most and off, a held order changed with the list full, the place kept, taking away).
+
+## 2026-11-16: Fabricator orders from the screen, PR 3: the Orders tab
+Third of the screen's orders (PR 1, `fab-orders-sync`, the server side; PR 2, `fab-orders-keep`, the Keep panel). Client only. The goggles line follows.
+
+- **A fifth stop on the toggle beside the title:** List, Grid, Storage, Patterns, **Orders**, List. The tab is the list with only the recipes this Fabricator holds a standing order for, as the Patterns tab is the list with only the saved ones; the search box filters it too, and the keyboard reaches its rows as it reaches the list's.
+- **A row** shows what the recipe makes and, in the star's place at the right end, what the Fabricator holds of what it keeps (`12/64`), cyan when it is stocked, plain while it is making more or about to queue a job, and in the caution colour when it is short and can't be queued (items missing, the queue full, no energy, no dust). Its tooltip says the item, what it holds of what it keeps, how that stands in words, and "Click: change or stop this order". A click, or Enter on a focused row, opens the Keep panel for that recipe (PR 2): change the amount, Stop, or Back to the tab. A right-click still opens the tree panel. The numbers come from the server (`FabricatorOrdersPayload`, PR 1), so they follow the storage about once a second and a computer's changes.
+- **Empty:** "No standing orders: lay a recipe out in the Grid and press Keep".
+- **What it does not show:** an order for a recipe that is not in the screen's list (a crafting recipe the world has taken away, or one of ours behind a milestone the player has not reached, which a computer may have ordered) is not a row, though it counts against the most orders (the Keep panel's "Orders are full: N of M" counts it). Orders the server can't read are not rows either.
+- **Tests:** `FabricatorSwitchLangTest` (the new words). The screen itself is seen in the test client (`debug screen fabricator`).
+
+## 2026-11-16: air weakens an Ion Thruster
+An approved fill-in from the Space Engineers answers (`docs/design/plans.md`): ion engines are for space. In Sable's air an Ion Thruster keeps only part of its push, for the same energy.
+
+- **The rule:** `ThrusterMath.airShare(pressure, inFullAir)`: all of its force in vacuum, `ionAirThrust` (config, 0.2 by default, like Create Propulsion's thrusters at sea level) in full air (pressure 1, a restored Ruined Earth), and in a straight line between. An unreadable pressure counts as space.
+- **Where:** `ElectricThrusterBlockEntity` has `airShare()`, 1 by default (the RCS Thruster is not weakened); `IonThrusterBlockEntity` reads `DimensionPhysicsData.getAirPressure` where it is in the world (on a ship, where the ship is now), once a second. Both its push and `maxForce()` (what a Helm counts on) take the share; its draw does not, so in air it pays the same FE for less push. CC's `getForce()` reads the push, so it shows the air too.
+- **Goggles:** a lit Ion Thruster in air says "Air weakens it: N% of its push here" (`goggles.void_reclaimer.thruster.in_air`); the client hears the share in the block's update tag.
+- **Earth:** restoring a sector thickens its air, so an Ion Thruster there gets weaker as Earth heals (thin air 0.5 gives 60%; restored, 20%): the opposite of props and balloons.
+- **Tests:** `ThrusterMathTest.airWeakensAnIonThrusterFromFullInSpaceToItsShareInFullAir` (space, full, half, thicker, below vacuum, NaN, the share's ends); GameTest `ThrusterGameTests.anIonThrusterIsWeakInAir` (on the Ruined Earth: the push and `maxForce()` are the air's share of the full force, the FE drawn is the full rate, and the goggles say why).
+- **Faults seen to fail:** `IonThrusterBlockEntity.airShare` returning 1 fails the GameTest on "in air of 0.288… it pushes 60.0, not 46.17" (the Ruined Earth's air at y 200, unrestored); `ThrusterMath.airShare` without its NaN guard fails the unit test on "an unreadable pressure is space, never a NaN force" (`tools/fault.py`, 2 of 2 caught).
+- Docs: `docs/design/ships-and-stations.md` ("Ion Thrusters in air"), `docs/design/earth.md` ("Air"), `docs/design/plans.md` (fill-ins line and the SE answers).
+
+## Known issues
+- None new.
+
+## 2026-11-15: the Blueprint Printer's status says what is true: done with no power, not done near an unloaded chunk
+Two known issues of the printer's PR, both about what it reads.
+
+- **Done with no power:** it looked at its power before anything else, so one with less FE than a block costs read "no power" even when its schematic was done, or every cell left was out of its reach. `BlueprintPrinterBlockEntity.step` now looks at the power only once it has a cell to print, just before it walks its pass. Done, far, and what a pass that printed nothing found (missing, blocked) read as they are with no FE; "no power" means there is a cell in reach it would print now.
+- **Unloaded chunks:** a pass read no cell in a chunk that was not loaded, and counted none of them, so a schematic reaching into one could read done while those cells were still empty. The new `SchematicPrint.unloaded` counts the plan's cells in chunks not loaded, without reading or loading them, and the printer adds them to what is left: such a schematic reads far, not done, until the chunk loads. The Swarm is unchanged (it prints only near the body).
+- **Test:** `BlueprintPrinterGameTests.thePrinterPrintsABlueprintFromTheStorageBesideIt` now starts out of range with no power and reads far, reads no power once the cells are in reach, and once done, with a block costing more than it holds, still reads done. Then the blueprint is moved 4,096 blocks off, where no chunk is loaded: it reads far with 26 cells left, and the chunk stays unloaded.
+- **Faults seen to fail:** the power check moved back above the pass fails on "with every cell out of range and no power it reads NO_POWER"; `scan()` without `SchematicPrint.unloaded` fails on "deployed in a chunk not loaded it reads DONE with 0 left" (`tools/fault.py`, 2 of 2 caught).
+- Docs: "The Blueprint Printer" in `docs/design/ships-and-stations.md` (Status, and "Unloaded chunks" in place of its known issue); `getLeft()` in `docs/CC_PERIPHERALS.md`; both known issues in `docs/progress/blueprint-printer.md` marked fixed.
+
+## Known issues
+- None new.
+
+## 2026-11-16: the Blueprint Printer keeps a schematic it can't read off the client
+Blueprints polish (build order step 6). A printer holding a schematic it can't read (a gone mod's component on it) keeps it as saved, as extensibility rule 9 asks, but its update tag was its save, so the client was sent the kept schematic at every update, could not read it either, and logged "keeps a schematic it can't read" each time (as the Fabricator's pattern did before `keep-unread-items`).
+
+- **The fix:** `BlueprintPrinterBlockEntity.getUpdateTag` leaves the kept schematic out and says only `schematic_kept`; `keepsUnread()` reads either side. The save is unchanged.
+- **Test:** `KeptItemsGameTests.aBlueprintPrinterKeepsASchematicItCantRead`, the printer's first test of rule 9: a schematic with a gone mod's component is kept, written back whole with the printer's FE, and no other is taken over it; the client's copy keeps none and knows one is kept; the printer reads unreadable; with the mod back the same entry reads.
+- **Faults seen to fail:** `getUpdateTag` sending the kept schematic fails it on "the client was sent {components:{\"gone_mod:affix\":1},count:1,id:\"create:schematic\"}"; the client not reading `schematic_kept` on "the client was sent null, and keeps one: false"; the save dropping the kept schematic on "the kept schematic was written back as {energy:500,paused:0b,printed:0}" (`tools/fault.py`, 3 of 3 caught).
+- Docs: `docs/design/ships-and-stations.md` ("Kept as saved" under the Blueprint Printer).
+
+## Known issues
+- None new.
+
+## 2026-11-16: asteroid veins grow richer far from spawn
+An approved fill-in (the Space Engineers answers, `docs/design/plans.md`, "Ores: veins grow richer the further out"; on the audit's free list of 2026-11-13).
+
+- **The rule:** `AsteroidVeins.richness(distance, from, doubleAt, most)`: a body within `asteroids.veinRicherFrom` (2,000 blocks across from spawn) is as before; further out its veins fill more of the rock, twice their share at `veinRicherDoubleAt` (12,000), in a straight line, and no more than `veinRicherMost` (2) times it. It goes by the body's middle, so a body reads the same from every chunk. `AsteroidChunkGenerator.veinRichness(field, body)` reads the config.
+- **A vein's own weight:** the `asteroid_vein` registry gains `richer_far` (0 to 4, default 1; `AsteroidVein.richerFar`, the old six-part constructor kept for addons). `AsteroidVeins.share(vein, richness)` is its share times `1 + (richness - 1) * richer_far`, all the rock at most. The mod's stones, ice and snow have 0 (building blocks, not riches); the ores, rich rock and Void Alloy 1. Only the stones' generated JSON changed (`"richer_far": 0.0`); a pack's vein without the field follows the config.
+- **Same noise, lower bar:** a richer body keeps every ore block a poorer one would have and adds more around it. Only rock not yet generated changes; the showcase's made-up rocks stay as near spawn.
+- **Tests:** `AsteroidVeinsTest` gains `veinsGrowRicherFromTheirStartToTheirMost`, `aVeinsRicherFarSaysHowMuchRicherItGrows` and `aRicherBodyHasMoreOreWhereThePoorerOneHadIt` (about twice the ore at twice the richness, every poorer ore block kept, a stone unmoved). GameTest `AsteroidGameTests.veinsAreRicherFarOut`: with the config making every rock twice as rich, the generator writes more than 1.5 times the ore into a body's middle chunk, each block as the field says at each richness, the test pack's emerald vein (now `richer_far` 0) unmoved, and the mod's granite reads 0. `veinsAreWhereTheFieldSays` now predicts with the body's richness (its body lies about 2,190 blocks out).
+- **Faults seen to fail:** the generator passing richness 1 fails the GameTest on "twice as rich, at BlockPos{x=48, y=-97, z=2192} the field says rich_asteroid_silicate and the chunk has" plain rock; the codec reading `richer_farx` fails it on "the test pack's vein didn't load with richer_far 0"; `share` ignoring `richer_far` fails two unit tests ("a stone moved", "richer_far 0 fills the same everywhere") (`tools/fault.py`, 3 of 3 caught).
+- Docs: `docs/design/machines-and-materials.md` ("Richer far out"), `docs/design/extension-points.md` (`asteroid_vein` row), `docs/design/plans.md` (the SE answers and the fill-ins line).
 
 ## Known issues
 - None new.

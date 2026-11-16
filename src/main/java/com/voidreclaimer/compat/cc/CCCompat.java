@@ -80,6 +80,7 @@ public final class CCCompat {
         static void registerUpgradeTypes(RegisterEvent event) {
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("ore_prospector"), () -> ProspectorTurtleUpgrade.TYPE);
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("fuelled_tool"), () -> FuelledToolUpgrade.TYPE);
+            event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("salvage_tool"), () -> SalvageTurtleUpgrade.TYPE);
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("dust_collector"), () -> DustCollectorTurtleUpgrade.TYPE);
             event.register(dan200.computercraft.api.pocket.IPocketUpgrade.typeRegistry(), VoidReclaimer.id("cortex"), () -> CortexPocketUpgrade.TYPE);
         }
@@ -88,6 +89,7 @@ public final class CCCompat {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(ListeningComputers.class);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(CCEventBridge.class);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(VesselSensorWatch.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(RelayModems.class);
             for (var source : all()) {
                 dan200.computercraft.api.ComputerCraftAPI.registerGenericSource(source);
             }

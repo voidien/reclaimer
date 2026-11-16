@@ -10,8 +10,12 @@ import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -45,6 +49,27 @@ public final class Relays {
 
     public static RelayList of(ServerLevel level) {
         return level.getData(ModAttachments.RELAYS);
+    }
+
+    /** A relay's row and the dimension whose list holds it. */
+    public record Seen(ResourceKey<Level> dimension, RelayList.Entry entry) {
+        /** Where it is in the world, which a relay aboard a ship keeps current. */
+        public RelayGraph.Place place() {
+            return new RelayGraph.Place(dimension, entry.position());
+        }
+    }
+
+    /** The row of the relay {@code id}, as last seen, in whichever dimension has it; empty for a relay the world has forgotten. */
+    public static Optional<Seen> find(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.hasData(ModAttachments.RELAYS)) {
+                Optional<RelayList.Entry> entry = of(level).find(id);
+                if (entry.isPresent()) {
+                    return Optional.of(new Seen(level.dimension(), entry.get()));
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     public static void note(ServerLevel level, RelayList.Entry entry) {

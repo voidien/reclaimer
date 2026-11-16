@@ -2213,6 +2213,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");
         // The same for a turtle that carries the Ore Prospector (CC track item 3).
         add("upgrade.void_reclaimer.ore_prospector.adjective", "Prospecting");
+        // The same for a turtle that carries the Salvage Tool (CC track item 3).
+        add("upgrade.void_reclaimer.salvage_tool.adjective", "Salvaging");
         // The same for a turtle that carries the Cloud Collector (CC track item 3).
         add("upgrade.void_reclaimer.dust_collector.adjective", "Dust Collecting");
         // The word before "Pocket Computer" in the name of a pocket computer that carries the Cortex (CC track item 9).
