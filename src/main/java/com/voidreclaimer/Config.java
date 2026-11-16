@@ -68,6 +68,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_TANK_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
+    public static final ModConfigSpec.DoubleValue DUST_COLLECTOR_TURTLE_SCOOP;
+    public static final ModConfigSpec.IntValue DUST_COLLECTOR_TURTLE_FUEL;
     public static final ModConfigSpec.DoubleValue DUST_SPILL_RADIUS;
     public static final ModConfigSpec.DoubleValue DUST_SPILL_RICHNESS;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
@@ -518,6 +520,14 @@ public final class Config {
         DUST_SCOOP = BUILDER
                 .comment("Dust per block travelled at full density (flying through a cloud scoops dust).")
                 .defineInRange("scoop", 0.1, 0.0, 1000.0);
+        // The Dust Collecting Turtle (CC track, item 3; a default taken alone, docs/progress/cc-dust-collector.md): an attack takes a turtle about
+        // 0.4 seconds, so 0.2 at full density is half a dust a second, between a body holding still (0.1) and one flying at 10 blocks a second (1).
+        DUST_COLLECTOR_TURTLE_SCOOP = BUILDER
+                .comment("Dust a Dust Collecting Turtle's attack scoops into the Dust Tank it faces, at full density; less in a thinner cloud.")
+                .defineInRange("dustCollectorTurtleScoop", 0.2, 0.0, 1000.0);
+        DUST_COLLECTOR_TURTLE_FUEL = BUILDER
+                .comment("Turtle fuel one scoop of a Dust Collecting Turtle costs. 0 makes it free; so does CC's need_fuel set to false.")
+                .defineInRange("dustCollectorTurtleFuel", 1, 0, 100_000);
         // A broken Dust Tank's dust spills as a puff about 6 blocks across (the owner's answer of 2026-11-14). At a cloud's rates a full tank
         // would take some 1,700 passes to gather, so a puff is far richer: 10 dust a second of each kind held still, 10 a block flying.
         DUST_SPILL_RADIUS = BUILDER
