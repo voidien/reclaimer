@@ -488,6 +488,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - Save the noted blocks with the chunk (an attachment), so sand held before a restart falls too.
 - **`debug clamp` for Mag Clamps** (the review's): it lists only Docking Clamps. Each Mag Clamp's status, aim ship and gap, closing speed, the impulse planned this step and the FE paid would make the pull's numbers quick to tune and a stalled pull plain at a glance.
 - **Stop the reach line at the world's blocks** (the review's): a clamp should not aim through asteroid rock at a ship behind it.
+- **A fence-railing GameTest** (the i150 review's): drop a deck at about 10 b/s onto a railing of fences and log where it comes to rest, on the fence tops (1.5) or the cell tops. That shows how Sable treats a shape taller than its cell without reading Sable. The touch test now counts a fence's top either way, and the held-body known limit with fences turns on the same fact.
+- **Grow the touch box only toward the block** (the i150 review's): the hull box grows by a tick at the whole speed the two now part or close at, sideways too, so a fast slide along a wall while braking toward it widens the test. Growing it only by the part along the change of speed would narrow that remaining limit.
+- **Goggles lines for the Mag Clamp,** like the Docking Clamp's: its status (off, nothing there, pulling, locked, stalled, no energy, not on a vessel) and, while pulling, the gap. Today the status shows only on a right-click or to a computer.
+- **Say both when both apply:** a clamp placed off a vessel and not powered says only "The clamp is off."; the player learns that it must be built into a vessel only after powering it. The off message could add "and is not on a vessel" when that is also true.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -598,6 +602,8 @@ Defaults taken alone while the owner is away (each is on the Running Decisions p
 - **`n1116s-mag-clamp-world`: how a Mag Clamp locks to the world's blocks.** The pick says "anything solid, the world's blocks included", but our code has no joint to the world, only between two ships. Default taken: part 1 locks only to other ships; the world's blocks wait for a later part, which will look for a way (for example a still, anchored ship of the block touched) and come back here if none is clean.
 - **`n1116s-mag-clamp-on`: what turns it on.** Default taken: redstone or a computer, either one (the computer's on is saved); right-click only says what it is doing, so a click never drops a ship by surprise. The Helm key comes in a later part.
 - **The five prices and the Earthfall gate** are mine, as said: a placeholder set beside the Aeronautics parts. Default: as built. Say a different gate (for example the Starship, so a rover can be built before the portal opens) or other numbers and they change in one place (`ModRecipeProvider.aeronautics`).
+- **`n1116s-crash-touch-angled`: i150 also cut what an angled crash breaks.** Default taken: keep i150 as merged, since it is the approved touch test and the dead stop is the owner's "real stop only". If a fast angled crash should plough deeper, that is a change of its own (a crash that does not stop dead at weak blocks), tuned against this bench; taking i150 back out is the other choice.
+- **`n1116s-crash-touch-share`: the touch test beside the quarter rule, or in its place.** i150 says "in place of `STOP_SHARE`". Default taken: both, so a block met counts only if the ship touches it and its speed toward it dropped to a quarter or less. In its place, a ship that touched a wall and lost more than the safe speed but kept over a quarter of it (a glancing scrape) would count as a crash too; that is a change to the owner's "real stop only" rule, so it waits for you.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -9177,6 +9183,57 @@ The Omen's rover test (`n1116r`, the owner's answer "Build both now, placing the
 
 ## Known issues
 - The rover itself (a mount per wheel on an andesite-casing chassis, motors on the shafts) is the Omen's GameTest and exhibit; there is no recipe for a built rover, only its parts.
+
+## The crash bench before and after i150 (2026-11-16)
+`ShipCrashGameTests.shipCrashYawBench` (`tools/gametest.sh main shipCrashYawBench`, about 20 s) was run on `722ba77ae` (main just before i150) and on `5d33c814c` (i150 merged), on the Omen, back to back. Glass broken of the 13 in the wall, at 8 / 15 / 22 / 30 blocks a second:
+
+| Yaw | Spin | Before i150 | After i150 |
+|---|---|---|---|
+| 0 | still | 9 / 9 / 9 / 9 | 9 / 9 / 9 / 9 |
+| 0 | 90°/s | 5 / 7 / 10 / 9 | 2 / 6 / 5 / 7 |
+| 10 | still | 4 / 7 / 8 / 9 | 2 / 3 / 4 / 8 |
+| 10 | 90°/s | 2 / 5 / 5 / 6 | 1 / 1 / 2 / 2 |
+| 30 | still | 1 / 1 / 3 / 2 | 1 / 1 / 2 / 1 |
+| 30 | 90°/s | 1 / 2 / 2 / 2 | 1 / 1 / 1 / 1 |
+| 45 | still | 3 / 3 / 3 / 3 | 1 / 1 / 1 / 1 |
+| 45 | 90°/s | 1 / 1 / 3 / 3 | 1 / 1 / 1 / 1 |
+
+147 glass in all before, 96 after. The deck all but stops in every case, before and after: it keeps 2 b/s or less along the wall's normal, once 2.5 before and once 4.2 after (turned 10 degrees at 30). The "before" column matches the i152 table of 2026-11-12 cell for cell.
+
+- **What it means:** a head-on crash is unchanged. An angled or spinning one now breaks only what the hull's leading corner or edge touches; the rest of the edge, which the dead stop leaves short of the wall, used to count by the quarter rule alone and now breaks nothing. That is what the touch test does by design (the i150 review's refuted finding said the same of the row behind), but it goes the other way from the 2026-11-12 note that a corner-first crash already breaks too little ("if a fast crash should plough deeper, the bench is now there to tune it against").
+- Nothing changed in the code.
+
+## i150: a crash needs a touch (2026-11-16)
+From the approved list (`docs/approved-ideas.md`, i150, the reviewer's): a ship braked to a dead stop short of a wall lost all its speed toward it, so the "real stop" rule's quarter (`CrashRules.STOP_SHARE`) counted it as a crash, though it never touched the wall.
+
+- **What:** `body/CrashTouch` (pure): whether two unit cubes, each turned its own way and grown on every side, overlap (the separating axis test on their fifteen axes), how far a collision shape reaches past its cell, the box that holds a turned hull block, and the nearest cell a hull block touches among those its box reaches, in the frame of what it met. `ShipCrash.hit` counts a block met only if the hull block touches it or another block of the same owner (the world, or that ship): its box, turned as its ship is, grown by 0.1, by a tick at the speed the two close or part at now (a ship that bounced has gone that far since) and by its own shape's reach past its cell, against each block's box, the world's or turned as its own ship is, grown by that block's shape's reach (a fence's top, half a block). The cells the box can reach are looked through, since a corner that hits first goes off along the wall and the look along its change of speed can meet the block beside the one it touches; the block touched is the one that breaks. A ship the sweep of fast ships stopped this tick or the last skips the touch test, since the sweep met the block by its own reckoning: fast crashes count as before. `debug crash` keeps the stop rule's own count and says "but its box touches no block of it" when the touch test drops a block.
+- **Review** (a two-dimension workflow, 9 agents, each finding verified adversarially): 5 confirmed, all fixed: a corner-first hit could lose its only contact (the touch was tested only against the block the march met); a fence's or a wall's 1.5-high top was taken as a whole cell; no unit test made a cross axis decide; `debug crash` blamed the stop rule for what the touch test dropped; the design doc's "Known limit" was stale. 1 refuted, kept as a note: in a crash the sweep did not stop, only the hull blocks that touch now break with what they met; before, the row behind could break too, as its 1.5-block look reached the wall face. Swept crashes skip the touch test and still break it.
+- **Tests:** `CrashTouchTest` (7 tests: face to face, a gap, a tick's reach across it, a turned block's corner, two turned blocks, an edge-to-edge case only a cross axis splits, a fence's top, the holding box, and a corner-first touch found beside the block met); `CrashTraceTest` (a block whose box touched nothing says so, not the stop rule); `ShipCrashGameTests.aShipStoppedDeadShortOfAWallBreaksNothing` (24 to 0 in a tick, 0.8 short of glass two blocks off: 0 of 13 break; without the touch test 9 broke) and `aSpinningCornerFirstCrashStillBreaks` (a deck yawed 45 degrees, spinning 90 degrees a second, at 15 into glass: 1 of 13 break). The 16 crash and sweep GameTests pass, the 200 b/s ones included. **6 of 6 faults caught:** the touch test dropped (9 of 13 glass broke, 0.799 short of the wall); the cell scan finding nothing (the corner-first unit case); the cross axes skipped; a block's shape reach ignored; the grow ignored; the trace's touch line skipped. The corner-first GameTest still broke 1 of 13 with the scan off (Sable's contact there meets the touched block straight on), so the scan's fault is caught by the unit test, and the GameTest stays as an end-to-end check.
+- **Kept:** the quarter rule stays beside the touch test (row below), so this can only take crashes away, never add one.
+
+## The hop picker in a running client (2026-11-16)
+The hop picker (antenna-hop-key) was merged "not seen in a client yet", with `/vrphoto screen hop_picker` as the check. Run in the headless client on main (`6beb2f911`), 1280 x 720 at GUI scale 3: the screen opens titled "Hop to a shell", with eight shell rows (in range with a share, out of range, a wreck, an old copy, two in Ruined Earth) and More and Done at the foot. `quick.sh gui` finds no overlaps. No code changed.
+
+## i113 groundwork: where spin is missing from the sweep (2026-11-16)
+Read-only notes for i113 ("the sweep's `fast()` counts spin"), left for a stretch with the owner near (`ship/motion/CLAUDE.md`). No code changed. Line numbers are `ShipSweeper` at `956826f57`.
+
+- **Spin is read but not swept.** `ShipSweeper.Moving` already reads the spin (`handle.getAngularVelocity`) and the centre of mass, and `pointVelocity(at)` adds `spin × arm`; `closingAt` uses it where two boxes touch, so a stop already sees the spin at the contact. What misses it is the path, in three places:
+  1. **The gate** (`fast()`, line 339, and the re-check at line 516): `velocity.length() * seconds > ShipSpeedLimit.SAFE_STEP`, straight-line speed only. A ship spinning in place is never swept.
+  2. **The path:** `Moving.step(seconds)` is `velocity × seconds × share`, and `ShipSweep.firstHit(boxes, step, obstacles, skip)` moves every box by that one step; `Obstacle.of(box, owner.step(seconds))` does the same for another ship's boxes.
+  3. **The hold-back:** the share is applied as `addLinearAndAngularVelocity(-held, 0)` (line 297) and given back the same way (line 327, with the contact check at line 320 comparing linear speed only). A share can slow how fast a ship travels but never how fast it turns, so a share alone cannot keep a spinning tip out of a wall.
+- **A sketch, for the owner's session:**
+  1. Gate: fast when `(|v| + |ω|·R)·dt > SAFE_STEP`, R the farthest box corner from the centre of mass (the boxes are read once a step already; R can be worked out from them).
+  2. Path: each box goes by its own step. At 90 degrees a second and 20 steps a second a box turns θ = 4.5 degrees a step. Its centre's `pointVelocity` × dt × share is the tangent: it ends about R·θ²/2 outside the arc, 0.003·R (0.15 of a block at R = 50), which errs toward sweeping too far. The chord to where the turned pose puts the box strays from the arc by R·(1 − cos θ/2), 0.0008·R (0.04 at R = 50). Either way, `firstHit` would take a step per box, and `Obstacle` a step per box of a ship that spins.
+  3. Hold-back: hold back the same share of the spin (`addLinearAndAngularVelocity(-held, -heldSpin)`), give both back, and extend the contact check at line 320 to the angular speed.
+  4. Tests: `ShipStopsTest`'s fuzz at a million fresh seeds before landing (the motion rule), a GameTest of a long deck spinning in place beside a wall (its tips must not pass it), and `shipCrashYawBench` before and after (its spinning column).
+- **Cost:** gameplay-critical motion code, so the reviewer agent or a review workflow, the full CI after, and a stretch of its own.
+
+## The Mag Clamp in a running client (2026-11-16)
+A look at the Mag Clamp in the headless client on main (`505fda33e`), after both of its parts merged without one. Creative, deep space, a Mag Clamp facing west and one facing up on a stone wall, a Docking Clamp beside them for comparison. No code changed.
+
+- **Art:** the placeholder textures load on every face (no missing-texture squares). The face's two copper bars and the side's copper corners tell it apart from the Docking Clamp's gold corners at a glance, though both read very dark against deep space.
+- **Right-click, not on a vessel:** off, it says "The clamp is off." (cyan); powered by a redstone block, "The clamp must be built into a vessel or station." (red). Both read well.
+- **Jade:** "Mag Clamp" and its energy bar (`0FE / 4kFE`) only. The Docking Clamp beside it adds a goggles line ("Not on a station: build it into one"); the Mag Clamp has no goggles lines at all (`MagClampBlockEntity` does not implement `IHaveGoggleInformation`).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
