@@ -3,6 +3,7 @@ package com.voidreclaimer.client.render;
 import com.voidreclaimer.compat.cc.DustCollectorTurtleUpgrade;
 import com.voidreclaimer.compat.cc.FuelledToolUpgrade;
 import com.voidreclaimer.compat.cc.ProspectorTurtleUpgrade;
+import com.voidreclaimer.compat.cc.SalvageTurtleUpgrade;
 import dan200.computercraft.api.client.turtle.RegisterTurtleModellersEvent;
 import dan200.computercraft.api.client.turtle.TurtleUpgradeModeller;
 import net.neoforged.bus.api.IEventBus;
@@ -22,6 +23,7 @@ public final class CCTurtleModellers {
     private static void onRegister(RegisterTurtleModellersEvent event) {
         event.register(FuelledToolUpgrade.TYPE, TurtleUpgradeModeller.flatItem());
         event.register(ProspectorTurtleUpgrade.TYPE, TurtleUpgradeModeller.flatItem());
+        event.register(SalvageTurtleUpgrade.TYPE, TurtleUpgradeModeller.flatItem());
         event.register(DustCollectorTurtleUpgrade.TYPE, TurtleUpgradeModeller.flatItem());
     }
 }

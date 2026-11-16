@@ -1,6 +1,10 @@
 package com.voidreclaimer.gametest;
 
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.AllItems;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.link.IonShieldable;
 import com.voidreclaimer.railgun.RailgunEnd;
@@ -117,6 +121,56 @@ public class KeptItemsGameTests {
                     "a ghost whose cell was taken read as " + fabricator.pattern());
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
+        });
+    }
+
+    /**
+     * The Blueprint Printer's schematic: one with a gone mod's component is kept as saved and written back whole; the printer takes no other
+     * meanwhile and says it can't read it. The client is told only that one is kept, never the kept schematic, which it could not read and
+     * would log at every update. Its mod back, it reads again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlueprintPrinterKeepsASchematicItCantRead(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(420_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HolderLookup.Provider registries = level.registryAccess();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), 3);
+            BlueprintPrinterBlockEntity printer = (BlueprintPrinterBlockEntity) level.getBlockEntity(pos);
+            CompoundTag tag = new CompoundTag();
+            tag.put("schematic", goneComponent("create:schematic"));
+            tag.putInt("energy", 500);
+            printer.loadCustomOnly(tag, registries);
+            helper.assertTrue(printer.keepsUnread() && printer.schematic().isEmpty(), "a schematic with a gone mod's component read as " + printer.schematic());
+            ItemStack deployed = new ItemStack(AllItems.SCHEMATIC.get());
+            deployed.set(AllDataComponents.SCHEMATIC_FILE, "kept_test.nbt");
+            deployed.set(AllDataComponents.SCHEMATIC_OWNER, "vr_kept_test");
+            deployed.set(AllDataComponents.SCHEMATIC_ANCHOR, pos.above(4));
+            deployed.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
+            helper.assertTrue(printer.insert(deployed.copy()) == null && printer.schematic().isEmpty(), "it took another schematic over the one it keeps");
+            CompoundTag saved = printer.saveCustomOnly(registries);
+            helper.assertTrue(saved.getCompound("schematic").getString("id").equals("create:schematic")
+                    && saved.getCompound("schematic").getCompound("components").contains("gone_mod:affix") && saved.getInt("energy") == 500,
+                    "the kept schematic was written back as " + saved);
+            CompoundTag update = printer.getUpdateTag(registries);
+            BlueprintPrinterBlockEntity seen = new BlueprintPrinterBlockEntity(pos, printer.getBlockState());
+            seen.loadCustomOnly(update, registries);
+            helper.assertTrue(!update.contains("schematic") && seen.keepsUnread() && seen.schematic().isEmpty(),
+                    "the client was sent " + update.get("schematic") + ", and keeps one: " + seen.keepsUnread());
+            helper.runAfterDelay(Config.PRINTER_TICKS.get() + 1, () -> {
+                helper.assertTrue(printer.status() == BlueprintPrinterBlockEntity.Status.UNREADABLE, "keeping one it can't read, it reads " + printer.status());
+                // Its mod back, the same entry reads, and the printer holds it.
+                CompoundTag back = new CompoundTag();
+                back.put("schematic", deployed.save(registries));
+                printer.loadCustomOnly(back, registries);
+                CompoundTag readUpdate = printer.getUpdateTag(registries);
+                helper.assertTrue(!printer.keepsUnread() && printer.schematic().has(AllDataComponents.SCHEMATIC_DEPLOYED) && !readUpdate.contains("schematic_kept"),
+                        "a schematic that can be read came back as " + printer.schematic() + ", still kept: " + printer.keepsUnread());
+                printer.clearContent();
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
         });
     }
 
