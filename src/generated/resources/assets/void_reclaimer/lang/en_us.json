@@ -2805,6 +2805,8 @@
   "void_reclaimer.configuration.relayFeBuffer.tooltip": "Forge Energy a Relay holds.\nDefault: 2000",
   "void_reclaimer.configuration.relayFePerTick": "Relay FE per tick",
   "void_reclaimer.configuration.relayFePerTick.tooltip": "Forge Energy a Relay uses each tick. Without it the relay goes dark.\nDefault: 20",
+  "void_reclaimer.configuration.relayModemMessageFe": "Relay modem message FE",
+  "void_reclaimer.configuration.relayModemMessageFe.tooltip": "Forge Energy a message sent from a Relay's modem (transmit, rednet.send) takes from that Relay's buffer. A Relay with less than this, and one more tick of its own upkeep, left sends nothing. 0 makes messages free.\nDefault: 5",
   "void_reclaimer.configuration.relayRange": "Relay range",
   "void_reclaimer.configuration.relayRange.tooltip": "Blocks a relay reaches with no Dyson tier.\nDefault: 2048.0",
   "void_reclaimer.configuration.relics": "Relics",
