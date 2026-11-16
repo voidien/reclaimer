@@ -2,8 +2,11 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.energy.EnergyData;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * What the cortex (a pocket computer upgrade, CC track item 9) tells its computer about the body that holds it, as the plain tables Lua gets.
  * No CC class here, so the numbers and the names can be unit tested. Only readings: nothing here, and nothing the cortex has, reaches
  * flight input or changes the body (the item's own rule). The cloud around the body is {@link SkyReadings#cloud}, the same table the Sky
- * Sensor gives.
+ * Sensor gives, and the weather is {@link SkyReadings#weather}, the Sky Sensor's table.
  */
 public final class CortexReadings {
     private CortexReadings() {}
@@ -77,6 +80,36 @@ public final class CortexReadings {
         FlightStats flight = stats.flight();
         out.put("maxSpeed", flight == null ? 0.0 : flight.maxSpeed() * FlightStats.TICKS_PER_SECOND);
         out.put("acceleration", flight == null ? 0.0 : flight.acceleration() * FlightStats.TICKS_PER_SECOND * FlightStats.TICKS_PER_SECOND);
+        return out;
+    }
+
+    /**
+     * What is fitted to the body, by item id: {@code coreSocket} (the socket that holds the core section, {@code ""} on an empty body),
+     * {@code sections} (each socket's id to its section's item id, sorted by socket), {@code modules} (a list of {@code {socket, kind,
+     * index, item}}, one for each mount with a module in it, sorted by socket, then kind, then index) and {@code activeTool} (the index of
+     * the tool module in use). An empty mount is left out. The ids are those of the items, so a program can tell a Thruster from a Drill
+     * without a name table; what an item does is not here.
+     */
+    static Map<String, Object> parts(String coreSocket, Map<String, ResourceLocation> sections, Map<BodyData.Mount, ResourceLocation> modules,
+            int activeTool) {
+        Map<String, Object> sorted = new LinkedHashMap<>();
+        sections.keySet().stream().sorted().forEach(socket -> sorted.put(socket, sections.get(socket).toString()));
+        List<Map<String, Object>> fitted = new ArrayList<>();
+        modules.keySet().stream()
+                .sorted(Comparator.comparing(BodyData.Mount::socket).thenComparing(mount -> mount.kind().ordinal()).thenComparingInt(BodyData.Mount::index))
+                .forEach(mount -> {
+                    Map<String, Object> one = new LinkedHashMap<>();
+                    one.put("socket", mount.socket());
+                    one.put("kind", mount.kind().getSerializedName());
+                    one.put("index", mount.index());
+                    one.put("item", modules.get(mount).toString());
+                    fitted.add(one);
+                });
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("coreSocket", coreSocket);
+        out.put("sections", sorted);
+        out.put("modules", fitted);
+        out.put("activeTool", activeTool);
         return out;
     }
 }
