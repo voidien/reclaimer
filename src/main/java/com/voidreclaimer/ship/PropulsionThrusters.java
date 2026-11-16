@@ -4,6 +4,7 @@ import com.voidreclaimer.mixin.PropulsionThrusterAccessor;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity.ControlMode;
+import dev.propulsionteam.propulsionsimulated.content.thruster.ion_thruster.IonThrusterBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -217,6 +218,26 @@ public final class PropulsionThrusters {
             case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
             default -> rotation;
         };
+    }
+
+    /** What a thruster holds for the Helm's readout: fuel in mB and energy in FE, with their capacities. */
+    record Held(int fuel, int fuelCapacity, int energy, int energyCapacity) {
+        static final Held NONE = new Held(0, 0, 0, 0);
+    }
+
+    /**
+     * What {@code thruster}, one the Helm flies, holds for its readout, or {@link Held#NONE} for one not Propulsion's. A liquid one holds
+     * its fuel, an ion one its energy (Propulsion gives an ion thruster's energy as its "fuel" too, so it is read as energy here), a solid
+     * fuel or creative one nothing. A multiblock's controller speaks for the whole.
+     */
+    static Held held(ThrusterLike thruster) {
+        if (!(thruster instanceof Adapter adapter)) {
+            return Held.NONE;
+        }
+        if (adapter.thruster() instanceof IonThrusterBlockEntity ion) {
+            return new Held(0, 0, ion.getEnergyStoredFe(), ion.getTotalEnergyCapacityForComputer());
+        }
+        return new Held(adapter.thruster().getFuelAmountMb(), adapter.thruster().getFuelCapacityMb(), 0, 0);
     }
 
     /** A Propulsion thruster as the Helm sees it: its push in the ship's frame, its force in our units, its throttle its digital input. */

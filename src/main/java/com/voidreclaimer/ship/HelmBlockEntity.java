@@ -1160,6 +1160,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             } else if (t instanceof ElectricThrusterBlockEntity electric) {
                 energy += electric.storedEnergy();
                 energyCapacity += electric.energy().getMaxEnergyStored();
+            } else {
+                // Create Propulsion's, which the Helm flies too (i100): a liquid one's fuel, an ion one's energy.
+                PropulsionThrusters.Held held = PropulsionThrusters.held(t);
+                fuel += held.fuel();
+                fuelCapacity += held.fuelCapacity();
+                energy += held.energy();
+                energyCapacity += held.energyCapacity();
             }
         }
         ThrustAllocator.Frame frame = frame(ship);
