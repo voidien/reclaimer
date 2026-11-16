@@ -20,10 +20,10 @@
 
 local relays, seats = {}, {}
 for _, name in ipairs(peripheral.getNames()) do
-  local kind = peripheral.getType(name)
-  if kind == "void_reclaimer:relay" then
+  -- A Relay is a modem too, so its first type is "modem": ask for the type it is known by as well.
+  if peripheral.hasType(name, "void_reclaimer:relay") then
     relays[#relays + 1] = name
-  elseif kind == "void_reclaimer:uplink_seat" then
+  elseif peripheral.hasType(name, "void_reclaimer:uplink_seat") then
     seats[#seats + 1] = name
   end
 end

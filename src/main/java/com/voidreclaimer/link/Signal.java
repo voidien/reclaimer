@@ -53,9 +53,23 @@ public final class Signal {
     public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, LinkState.Place target, Shielding shielding) {
         RelayGraph.Node node = new RelayGraph.Node(new RelayGraph.Place(seat.dimension(), seat.position()), range(server, seat));
         double band = SignalMath.fromConfig().staticBand(Links.stationShare(server, seat));
-        RelayGraph.Place far = new RelayGraph.Place(target.dimension(), target.position());
+        return read(server, node, band, new RelayGraph.Place(target.dimension(), target.position()), shielding);
+    }
+
+    /**
+     * What a message from the relay at {@code from} meets on its way to {@code to}, over the chain of relays with power: the Relay modem's
+     * reach (the CC track, item 4). Away from a station the static band is the usual one, so a hop near the edge of a relay's range is the weak
+     * one a storm takes down, as it does a link. A storm is kept off only by a chain shielded from end to end: {@code shielded} is whether the
+     * sending relay has an Ion Shield Upgrade, {@code toShielded} whether the relay at {@code to} has.
+     */
+    public static RelayGraph.Reading between(MinecraftServer server, RelayGraph.Place from, boolean shielded, RelayGraph.Place to, boolean toShielded) {
+        return read(server, new RelayGraph.Node(from, relayRange(server)), SignalMath.fromConfig().staticBand(0.0), to, new Shielding(0.0, shielded && toShielded));
+    }
+
+    /** The signal from {@code node}, a seat or a relay, at {@code far}, with the static of {@code band} and what {@code shielding} keeps off. */
+    private static RelayGraph.Reading read(MinecraftServer server, RelayGraph.Node node, double band, RelayGraph.Place far, Shielding shielding) {
         RelayGraph.Reading reading = new RelayGraph(relays(server, false), List.of()).signal(node, far, band);
-        ServerLevel level = server.getLevel(target.dimension());
+        ServerLevel level = server.getLevel(far.dimension());
         double loss = level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level) * (1.0 - shielding.body());
         if (!reading.reachable() || loss <= 0.0) {
             return reading;
