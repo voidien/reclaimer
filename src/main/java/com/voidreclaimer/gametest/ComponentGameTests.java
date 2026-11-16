@@ -487,6 +487,52 @@ public final class ComponentGameTests {
     }
 
     /**
+     * A held Shift on Replicate pays dust alone (the owner's answer of 2026-11-16, "A held Shift on Replicate pays dust alone"): with the items and
+     * dust for either price, the screen's {@code QUEUE_DUST_ONLY} takes the 30 Metallic and leaves the iron, where a plain {@code QUEUE} takes the
+     * iron and 10 Metallic. A recipe with one price has no dust alone, so Shift queues it as ever. A body short of the dust alone is refused
+     * with its iron untouched, though it could have paid the component price.
+     */
+    @GameTest(template = "empty")
+    public static void aHeldShiftPaysTheDustAloneAndKeepsTheComponents(GameTestHelper helper) {
+        var two = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/two_prices");
+        var one = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/items_too");
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING));
+
+        // Iron and 100 Metallic: a plain Replicate takes the iron and 10, a Shift one takes 30 and keeps the iron.
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
+        com.voidreclaimer.network.ReplicatorActionPayload.queueDustOnly(two).apply(player);
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 70f && player.getInventory().countItem(Items.IRON_INGOT) == 2,
+                "a held Shift took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+        helper.assertTrue(Replicator.data(player).jobs().size() == 1, "a held Shift queued one job");
+        helper.assertTrue(Replicator.cancel(player, 0) && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 100f && player.getInventory().countItem(Items.IRON_INGOT) == 2,
+                "a cancelled dust-only job gave back " + player.getData(ModAttachments.DUST));
+        com.voidreclaimer.network.ReplicatorActionPayload.queue(two).apply(player);
+        helper.assertTrue(player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 90f && player.getInventory().countItem(Items.IRON_INGOT) == 0,
+                "a plain Replicate took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT) + " iron");
+        Replicator.cancel(player, 0);
+
+        // Short of the 30 Metallic, with the iron and the 10 for the component price: a Shift one is refused, and the iron stays.
+        player.getInventory().clearContent();
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        player.setData(ModAttachments.DUST, DustData.of(20, 0, 0, 0));
+        helper.assertTrue(Replicator.queueDustAlone(player, two) == ReplicatorLogic.QueueResult.NOT_ENOUGH_DUST
+                && player.getInventory().countItem(Items.IRON_INGOT) == 2 && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 20f,
+                "a held Shift short of the dust alone took something");
+        helper.assertTrue(Replicator.queue(player, two) == ReplicatorLogic.QueueResult.QUEUED, "a plain Replicate pays the component price it can");
+        Replicator.cancel(player, 0);
+
+        // One price: no dust alone, so Shift is a plain Replicate, which wants its iron.
+        player.getInventory().clearContent();
+        player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
+        helper.assertTrue(Replicator.queueDustAlone(player, one) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Shift on a recipe with one price and no items");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
      * A blueprint queues a missing part whose recipe takes components (Thruster Mk II: a motor) at its dust-only price, and leaves the motor in
      * the inventory: it spends dust and never takes a player's items. It skipped such parts before the second price.
      */

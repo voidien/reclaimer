@@ -1889,6 +1889,7 @@
   "replicator.void_reclaimer.queue": "Queue %s/%s",
   "replicator.void_reclaimer.replicate": "Replicate",
   "replicator.void_reclaimer.select_hint": "Select a recipe to read what it does.",
+  "replicator.void_reclaimer.shift_dust": "Shift-click Replicate to pay dust alone.",
   "replicator.void_reclaimer.tab.blocks": "Blocks",
   "replicator.void_reclaimer.tab.body": "Body",
   "replicator.void_reclaimer.tab.codex": "Codex",
