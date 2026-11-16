@@ -19,4 +19,17 @@ public final class RelayPower {
     public static int after(int stored, int perTick) {
         return Math.max(0, stored - perTick);
     }
+
+    /**
+     * Whether a relay holding {@code stored} can send one modem message that costs {@code cost}. A message is paid from the buffer but never
+     * takes the energy for the relay's next tick of its own upkeep, so a chatty script cannot put out a relay a ship's link depends on (a dark
+     * relay waits {@link #RESTART_TICKS} ticks of energy to light again). A buffer too small to hold the cost and a tick can always pay when
+     * it is full. A cost of 0 is free and always sent.
+     */
+    public static boolean canSend(int stored, int cost, int perTick, int buffer) {
+        if (cost <= 0) {
+            return true;
+        }
+        return cost <= buffer && stored - cost >= Math.min(perTick, buffer - cost);
+    }
 }

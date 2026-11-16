@@ -92,6 +92,21 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         return Config.LINK_RELAY_FE_PER_TICK.get();
     }
 
+    /**
+     * Takes {@code cost} Forge Energy for one modem message from this relay's buffer, if {@link RelayPower#canSend} says it may, and says
+     * whether it did. Server thread only.
+     */
+    public boolean spendOnMessage(int cost) {
+        if (!RelayPower.canSend(stored, cost, energyPerTick(), energyCapacity())) {
+            return false;
+        }
+        if (cost > 0) {
+            stored = RelayPower.after(stored, cost);
+            setChanged();
+        }
+        return true;
+    }
+
     /** How many relays this level knows, this one included once it has ticked. */
     public int relaysInLevel() {
         if (level != null && level.isClientSide()) {

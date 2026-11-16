@@ -361,7 +361,7 @@ A message goes from a computer on one Relay to every other computer with that ch
 |---|---|
 | `open(channel)`, `close(channel)`, `closeAll()` | opens or closes a channel, 0 to 65535, 128 at a time; `closeAll()` closes this computer's channels on this relay |
 | `isOpen(channel)` | whether this computer has the channel open on this relay |
-| `transmit(channel, replyChannel, message)` | sends `message` (any value a modem takes) to the computers that hear it; answers nothing |
+| `transmit(channel, replyChannel, message)` | sends `message` (any value a modem takes) to the computers that hear it, and takes a few FE (config `relayModemMessageFe`, 5; 0 makes it free) from this Relay's buffer, heard or not; a Relay too low to pay and still run its next tick sends nothing; answers nothing |
 | `isWireless()` | true: a relay's modem is a radio |
 | `getRelayId()` | the relay's id, which it keeps for good |
 | `isShielded()` | whether it has an Ion Shield Upgrade |
