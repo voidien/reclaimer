@@ -200,6 +200,42 @@ public class DustTankGameTests {
     }
 
     /**
+     * Whoever breaks a tank that spills is told how much in the action bar, so dust broken out by accident is known to be there still
+     * ({@code n1115d-spill-shows}); breaking an empty tank says nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void whoeverBreaksASpillingTankIsTold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(289_400, 80, 0);
+        Vec3 middle = Vec3.atCenterOf(pos);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 2.5);
+            List<net.minecraft.network.protocol.Packet<?>> said = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            try {
+                placeTank(level, pos).dustSource().give(Map.of(DustKinds.METALLIC, 70f, DustKinds.ICE, 10f), false);
+                helper.assertTrue(player.gameMode.destroyBlock(pos), "the player could not break the tank");
+                helper.assertTrue(spillsAt(level, middle).size() == 1, "the tank the player broke spilled " + spillsAt(level, middle));
+                helper.assertTrue(said.size() == 1 && said.get(0) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line && line.overlay()
+                        && line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents told
+                        && told.getKey().equals("message.void_reclaimer.dust_tank.spilled")
+                        && told.getArgs().length == 1 && com.voidreclaimer.dust.DustTransfer.shown(80f).equals(told.getArgs()[0]),
+                        "the player who broke a tank of 80 dust was told " + said);
+                said.clear();
+                placeTank(level, pos);
+                helper.assertTrue(player.gameMode.destroyBlock(pos), "the player could not break the empty tank");
+                helper.assertTrue(said.isEmpty(), "breaking an empty tank told the player " + said);
+                helper.succeed();
+            } finally {
+                TestPlayers.stopRecording(player);
+                TestPlayers.remove(player);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4)).forEach(ItemEntity::discard);
+                DustSpills.forget(level, middle);
+            }
+        });
+    }
+
+    /**
      * A body inside a spill gathers it: dust in the body is dust gone from the spill, kinds no mod knows stay, a full reserve takes no more,
      * a body outside gets none and none of it counts toward a milestone. Gathered whole, the row goes once the player's file is saved.
      */

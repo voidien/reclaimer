@@ -254,6 +254,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.dust_tank.full", "The tank has no room for your dust");
         add("message.void_reclaimer.dust_tank.empty", "The tank is empty");
         add("message.void_reclaimer.dust_tank.reserve_full", "Your reserve has no room for the tank's dust");
+        add("message.void_reclaimer.dust_tank.spilled", "The tank spilled %s dust here: fly through it to gather it");
         add(com.voidreclaimer.dust.HeldDustLines.KEY, "%s %s");
         com.voidreclaimer.hull.HullGrade.EVERY.forEach(grade -> {
             add(ModItems.HULL.get(grade.name()).get(), grade.title());

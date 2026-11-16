@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
@@ -53,6 +54,17 @@ public class DustTankBlock extends BaseEntityBlock {
             tank.spill(server);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** A player who breaks it hears how much it spilled ({@link DustTankBlockEntity#tellSpilled}); a machine's fake player doesn't. */
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+        BlockEntity before = level.getBlockEntity(pos);
+        boolean removed = super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (removed && before instanceof DustTankBlockEntity tank && player instanceof ServerPlayer server && !(player instanceof FakePlayer)) {
+            tank.tellSpilled(server);
+        }
+        return removed;
     }
 
     @Override
