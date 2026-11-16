@@ -465,5 +465,6 @@ Build-order step 6 (`docs/design/plans.md`). The owner's answers of 2026-11-15 (
 - **Unlock:** a Replicator recipe at Starship, at a placeholder price (`n1115b-printer-unlock`).
 - **Loading by hand (built, `blueprint/SchematicClicks`):** Create's client takes a right-click with a schematic in the main hand on any block but its own (`SchematicHandler.onMouseInput`), and cancels it. A client mixin (`mixin/SchematicClickMixin`) lets the click through when the schematic is deployed and the block is in `#void_reclaimer:takes_schematics`, as Create does for its Schematicannon. A schematic not yet deployed keeps Create's deploy tool.
 - **Unloaded chunks:** it reads no cell in a chunk that is not loaded (that would load it), but counts each one there as left (`SchematicPrint.unloaded`), so a schematic reaching into one reads far, not done, until the chunk loads.
+- **Kept as saved:** a schematic it can't read (a gone mod's part) is kept and written back whole (extensibility rule 9). It takes no other meanwhile and reads "unreadable"; broken, it drops the schematic only if it can be read by then. The client is told only that one is kept, never sent the schematic, which it could not read either (`KeptItemsGameTests.aBlueprintPrinterKeepsASchematicItCantRead`).
 
 **Next:** polish.
