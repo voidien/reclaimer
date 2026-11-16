@@ -122,6 +122,18 @@ class AsteroidVeinsTest {
         assertEquals(1.0, AsteroidVeins.richness(Double.NaN, 2000.0, 12_000.0, 2.0), 1e-9);
     }
 
+    /** The config's defaults: as before within 2,000 blocks, twice at 12,000, three times at most (the owner's answer, n1116v-amount) from 22,000. */
+    @Test
+    void theDefaultsGrowToThreeTimesAtMost() {
+        double from = com.voidreclaimer.Config.VEIN_RICHER_FROM.getDefault();
+        double doubleAt = com.voidreclaimer.Config.VEIN_RICHER_DOUBLE_AT.getDefault();
+        double most = com.voidreclaimer.Config.VEIN_RICHER_MOST.getDefault();
+        assertEquals(1.0, AsteroidVeins.richness(2000.0, from, doubleAt, most), 1e-9, "as before at 2,000");
+        assertEquals(2.0, AsteroidVeins.richness(12_000.0, from, doubleAt, most), 1e-9, "twice at 12,000");
+        assertEquals(3.0, AsteroidVeins.richness(22_000.0, from, doubleAt, most), 1e-9, "three times at 22,000");
+        assertEquals(3.0, AsteroidVeins.richness(1_000_000.0, from, doubleAt, most), 1e-9, "no more than three times");
+    }
+
     /** A vein's own richer_far scales how much richer it grows, and no vein fills more than all the rock. */
     @Test
     void aVeinsRicherFarSaysHowMuchRicherItGrows() {
