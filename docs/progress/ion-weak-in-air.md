@@ -6,7 +6,7 @@ An approved fill-in from the Space Engineers answers (`docs/design/plans.md`): i
 - **Goggles:** a lit Ion Thruster in air says "Air weakens it: N% of its push here" (`goggles.void_reclaimer.thruster.in_air`); the client hears the share in the block's update tag.
 - **Earth:** restoring a sector thickens its air, so an Ion Thruster there gets weaker as Earth heals (thin air 0.5 gives 60%; restored, 20%): the opposite of props and balloons.
 - **Tests:** `ThrusterMathTest.airWeakensAnIonThrusterFromFullInSpaceToItsShareInFullAir` (space, full, half, thicker, below vacuum, NaN, the share's ends); GameTest `ThrusterGameTests.anIonThrusterIsWeakInAir` (on the Ruined Earth: the push and `maxForce()` are the air's share of the full force, the FE drawn is the full rate, and the goggles say why).
-- **Faults seen to fail:** FAULT_LINES
+- **Faults seen to fail:** `IonThrusterBlockEntity.airShare` returning 1 fails the GameTest on "in air of 0.288… it pushes 60.0, not 46.17" (the Ruined Earth's air at y 200, unrestored); `ThrusterMath.airShare` without its NaN guard fails the unit test on "an unreadable pressure is space, never a NaN force" (`tools/fault.py`, 2 of 2 caught).
 - Docs: `docs/design/ships-and-stations.md` ("Ion Thrusters in air"), `docs/design/earth.md` ("Air"), `docs/design/plans.md` (fill-ins line and the SE answers).
 
 ## Known issues
