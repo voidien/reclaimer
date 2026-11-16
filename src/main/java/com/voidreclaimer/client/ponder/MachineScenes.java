@@ -894,6 +894,71 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /**
+     * Structure {@code ponder/blueprint_printer.nbt}: a Blueprint Printer with a chest beside it and a lever on it, and the helm's small ship
+     * as the schematic deployed beside it, which the scene shows a block at a time, the deck first.
+     */
+    static void blueprintPrinter(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("blueprint_printer", "Printing a Blueprint");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos printer = util.grid().at(0, 1, 2);
+        BlockPos chest = util.grid().at(0, 1, 3);
+        BlockPos lever = util.grid().at(0, 2, 2);
+        BlockPos helm = util.grid().at(3, 2, 2);
+        scene.world().showSection(util.select().position(printer), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(printer));
+        scene.idle(90);
+
+        // The deployed schematic's box: the ship's deck, its Helm and the thrusters behind it.
+        var deployed = new net.minecraft.world.phys.AABB(2, 1, 1, 5, 3, 5);
+        scene.overlay().chaseBoundingBoxOutline(net.createmod.ponder.api.PonderPalette.BLUE, deployed, deployed, 290);
+        scene.overlay().showControls(util.vector().topOf(printer), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick()
+                .withItem(com.simibubi.create.AllItems.SCHEMATIC.asStack());
+        scene.overlay().showText(90).text("Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(printer, Direction.WEST));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(chest), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(90).text("It pays for each block as Create's Schematicannon does, from the storage touching it, and spends Forge Energy on each")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(chest));
+        scene.idle(100);
+
+        scene.overlay().showText(100).text("It prints one block at a time, the lowest first, within its reach").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(4, 1, 1)));
+        for (int z = 1; z <= 3; z++) {
+            for (int x = 2; x <= 4; x++) {
+                scene.world().showSection(util.select().position(x, 1, z), Direction.DOWN);
+                scene.idle(5);
+            }
+        }
+        scene.world().showSection(util.select().position(2, 1, 4), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(4, 1, 4), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(helm), Direction.DOWN);
+        scene.idle(45);
+
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.overlay().showText(90).text("A redstone signal or a computer pauses it. Goggles, or a right-click with an empty hand, say what it waits for").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(100);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.idle(10);
+
+        scene.overlay().showText(90).text("It prints in open space only, not aboard a vessel and not onto one. Once it is printed, assemble the vessel as any other")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(helm));
+        scene.idle(100);
+    }
+
     /** Structure {@code ponder/shield_pylon.nbt}: a pylon's base, 8 of its 60 layers, with a Receiver's shaft and a slurry pipe in the near tunnels. */
     static void shieldPylon(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

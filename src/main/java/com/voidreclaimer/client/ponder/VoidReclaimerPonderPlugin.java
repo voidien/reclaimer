@@ -55,5 +55,6 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.STATION_CORE.getId(), "station", MachineScenes::station);
         helper.addStoryBoard(ModBlocks.DOCKING_CLAMP.getId(), "station", MachineScenes::station);
         helper.addStoryBoard(ModBlocks.HOLO_PROJECTOR.getId(), "holo_projector", MachineScenes::holoProjector);
+        helper.addStoryBoard(ModBlocks.BLUEPRINT_PRINTER.getId(), "blueprint_printer", MachineScenes::blueprintPrinter);
     }
 }
