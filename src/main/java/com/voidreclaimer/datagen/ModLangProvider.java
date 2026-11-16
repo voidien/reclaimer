@@ -1702,6 +1702,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.station.text_4", "Build a Docking Clamp into it, its face outward");
         add("void_reclaimer.ponder.station.text_5", "A vessel touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it");
         add("void_reclaimer.ponder.station.text_6", "Power off, or sneak-use again, and it goes free as its own vessel");
+        add("void_reclaimer.ponder.gravity_generator.header", "Bringing Gravity Back with a Gravity Generator");
+        add("void_reclaimer.ponder.gravity_generator.text_1", "The Gravity Generator brings gravity back in a sphere around it, on any face it is built on");
+        add("void_reclaimer.ponder.gravity_generator.text_2", "It runs on Forge Energy, here from a Solar Panel: more for a bigger field and a stronger pull");
+        add("void_reclaimer.ponder.gravity_generator.text_3", "On a floor it pulls flat onto that face: items, XP, mobs and players come down, and a body stands and walks there");
+        add("void_reclaimer.ponder.gravity_generator.text_4", "Right-click it for its screen: pull toward itself or onto its face, a sphere or a box, its size up to 64 blocks by default, and a strength from -100 to 100 percent");
+        add("void_reclaimer.ponder.gravity_generator.text_5", "Pulling toward itself it draws things in from every side, and a negative strength pushes them away instead");
+        add("void_reclaimer.ponder.gravity_generator.text_6", "A redstone signal switches it off, and it lets go of what it held");
+        add("void_reclaimer.ponder.gravity_generator.text_7", "Built into a vessel, its field moves and turns with it");
         add("void_reclaimer.ponder.helm.header", "Flying a Vessel from the Helm");
         add("void_reclaimer.ponder.helm.text_1", "The Helm is a vessel's pilot's chair. Build it in facing the way the vessel's nose should point");
         add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll");
