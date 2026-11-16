@@ -181,4 +181,23 @@ public final class BlueprintGameTests {
             });
         });
     }
+
+    /**
+     * A survival player can get what saves a blueprint: Create makes the Empty Schematic from paper and light blue dye, neither of which
+     * space has, so the Fabricator makes it, open from the start, from dust alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void theFabricatorMakesWhatSavesABlueprintFromTheStart(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager().getAllRecipesFor(com.voidreclaimer.registry.ModRecipeTypes.FABRICATING.get());
+        java.util.List<String> found = new java.util.ArrayList<>();
+        for (var holder : recipes) {
+            com.voidreclaimer.fabricator.FabricatingRecipe recipe = holder.value();
+            boolean saves = recipe.results().stream().anyMatch(stack -> stack.is(com.voidreclaimer.registry.ModTags.SAVES_BLUEPRINTS));
+            if (saves && recipe.milestone().isEmpty() && recipe.inputs().isEmpty()) {
+                found.add(holder.id().toString());
+            }
+        }
+        helper.assertTrue(!found.isEmpty(), "no Fabricator recipe open from the start makes an item of #void_reclaimer:saves_blueprints from dust alone");
+        helper.succeed();
+    }
 }

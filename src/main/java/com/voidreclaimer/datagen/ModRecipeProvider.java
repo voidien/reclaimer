@@ -153,6 +153,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Space has no kelp (the owner's answers of 2026-11-02: the Fabricator); belts and the Spout need Dried Kelp, the last gap the
         // reachability solver found. From Carbon and Ice dust alone. Placeholder price.
         fabricating(output, "dried_kelp", new ItemStack(net.minecraft.world.item.Items.DRIED_KELP, 4), List.of(), DustCost.of(0, 0, 2, 4), 2f, 40);
+        // Blueprints (the owner's answers of 2026-11-15): a ship is saved with Create's Empty Schematic, made of paper and light blue dye,
+        // neither of which space has. From Carbon and Silicate dust, open from the start. Placeholder price (a default taken alone:
+        // Running page row n1115b-empty-schematic).
+        fabricating(output, "empty_schematic", new ItemStack(com.simibubi.create.AllItems.EMPTY_SCHEMATIC.get()), List.of(), DustCost.of(0, 2, 0, 4), 2f, 40);
         // The first rotation in space (the owner's answers of 2026-11-04 and 2026-11-08): a Solar Tracker from what survival has before
         // any rotation, made in the Fabricator at First Dust. Placeholder price. A Solar Sail goes into a stronger tracker later.
         fabricating(output, "solar_tracker", new ItemStack(ModItems.SOLAR_TRACKER.get()),
