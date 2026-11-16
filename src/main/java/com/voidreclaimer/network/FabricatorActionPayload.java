@@ -8,6 +8,7 @@ import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.fabricator.FabricatorRules;
 import com.voidreclaimer.fabricator.OutputTo;
 import com.voidreclaimer.fabricator.PayFrom;
+import com.voidreclaimer.fabricator.StockOrder;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.IntFunction;
@@ -27,10 +28,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL}, what the job to cancel makes, so a click on a queue
  *               that has moved on since (a double-click, a job that just finished) cancels nothing rather than the job behind it; for
  *               {@link Action#SAVE_PATTERN} and {@link Action#FORGET_PATTERN}, the recipe whose pattern it is; for
+ *               {@link Action#SET_STOCK} and {@link Action#CLEAR_STOCK}, the recipe whose standing order it is; for
  *               {@link Action#QUEUE_TREE}, the item (its registry id) the tree makes
  * @param number for {@link Action#QUEUE}, how many jobs to queue (a shift-click asks for as many as the queue holds); for
  *               {@link Action#CANCEL}, which job, from 0; for {@link Action#PAY} and {@link Action#OUTPUT}, the mode's index; for
- *               {@link Action#QUEUE_TREE}, how many of the item
+ *               {@link Action#QUEUE_TREE}, how many of the item; for {@link Action#SET_STOCK}, how many to keep (1 to
+ *               {@link StockOrder#MAX_KEEP})
  */
 public record FabricatorActionPayload(BlockPos pos, Action action, Optional<ResourceLocation> recipe, int number) implements CustomPacketPayload {
     public static final Type<FabricatorActionPayload> TYPE = new Type<>(VoidReclaimer.id("fabricator_action"));
@@ -46,7 +49,11 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
         /** Forgets the pattern saved for a recipe. */
         FORGET_PATTERN,
         /** Queues a whole tree of crafts, planned from the saved patterns, as one job: {@code number} of an item. */
-        QUEUE_TREE;
+        QUEUE_TREE,
+        /** Gives the Fabricator a standing order for a recipe: keep {@code number} of what it makes ({@link StockOrder}); replaces the recipe's order. */
+        SET_STOCK,
+        /** Takes away the standing order for a recipe. */
+        CLEAR_STOCK;
 
         private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -86,6 +93,16 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
     /** Asks for {@code count} of {@code item} (an item's registry id, not a recipe's) as one tree of crafts. */
     public static FabricatorActionPayload queueTree(BlockPos pos, ResourceLocation item, int count) {
         return new FabricatorActionPayload(pos, Action.QUEUE_TREE, Optional.of(item), count);
+    }
+
+    /** Asks the Fabricator to keep {@code keep} of what {@code recipe} makes ({@link Action#SET_STOCK}). */
+    public static FabricatorActionPayload setStock(BlockPos pos, ResourceLocation recipe, int keep) {
+        return new FabricatorActionPayload(pos, Action.SET_STOCK, Optional.of(recipe), keep);
+    }
+
+    /** Takes away the standing order for {@code recipe} ({@link Action#CLEAR_STOCK}). */
+    public static FabricatorActionPayload clearStock(BlockPos pos, ResourceLocation recipe) {
+        return new FabricatorActionPayload(pos, Action.CLEAR_STOCK, Optional.of(recipe), 0);
     }
 
     @Override
@@ -149,6 +166,10 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
             // Tells the player what came of it (queued, or what is short and why); true only when a job was queued.
             case QUEUE_TREE -> recipe.map(item -> Fabricator.queueTree(player, fabricator, item, Math.max(1, number), true) instanceof Fabricator.TreeOutcome.Queued)
                     .orElse(false);
+            // Nothing is told to the player either: the screen reads the orders it is sent, and greys its Keep button while the list is full.
+            // True only when the list changed (the same order given again, or a refusal, changes nothing).
+            case SET_STOCK -> recipe.map(id -> Fabricator.setStock(player, fabricator, id, number)).orElse(false);
+            case CLEAR_STOCK -> recipe.map(fabricator::clearOrder).orElse(false);
         };
     }
 }

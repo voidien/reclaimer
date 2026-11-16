@@ -75,6 +75,16 @@ public class FabricatorMenu extends AbstractContainerMenu {
     private List<ResourceLocation> patterns = List.of();
     /** On the client: how many saved patterns the server keeps that can't be read, as it last said: they count against the most. */
     private int unreadPatterns;
+    /** On the server: the revision of the block's standing orders the player was last sent; -1 before the first, so the first look sends them. */
+    private int ordersSent = -1;
+    /** On the server: ticks until how the orders stand is looked at again, and what the player was last sent of it. */
+    private int ordersIn;
+    @javax.annotation.Nullable
+    private com.voidreclaimer.network.FabricatorOrdersPayload sentOrders;
+    /** On the client: the block's standing orders, in the order given, each with how it stands, as the server last said, for the screen's list of orders. */
+    private List<StockOrders.Standing> orders = List.of();
+    /** On the client: how many standing orders the server keeps that can't be read, as it last said: they count against the most. */
+    private int unreadOrders;
 
     /** On the client: the slots and numbers arrive from the server. */
     public FabricatorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
@@ -187,6 +197,47 @@ public class FabricatorMenu extends AbstractContainerMenu {
                 fabricator.savedPatterns().stream().map(SavedPattern::recipe).toList(), fabricator.unreadSavedPatternCount());
     }
 
+    /** On the client: the standing orders, in the order given, each with how it stands, for the screen's list of orders. */
+    public List<StockOrders.Standing> orders() {
+        return orders;
+    }
+
+    /** On the client: how many standing orders the server keeps that can't be read; they count against the most there may be. */
+    public int unreadOrders() {
+        return unreadOrders;
+    }
+
+    /** Takes what the server said the block's standing orders are, for the screen's list of orders. */
+    public void setOrders(List<StockOrders.Standing> orders, int unread) {
+        this.orders = List.copyOf(orders);
+        this.unreadOrders = Math.max(0, unread);
+    }
+
+    /**
+     * On the server: the standing orders to tell the player of now, or null when nothing has changed since they were last told (the first
+     * look, as the screen opens, tells them). Like the patterns, they are not in the block's updates, so this is how a screen has them. An
+     * order given or taken away is sent at once; how they stand (what is held, and what is in the way) moves with the storage, so that is
+     * looked at every {@link #STORAGE_TICKS} ticks and sent when it differs.
+     */
+    @javax.annotation.Nullable
+    public com.voidreclaimer.network.FabricatorOrdersPayload ordersUpdate() {
+        if (fabricator == null || !(fabricator.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
+            return null;
+        }
+        int revision = fabricator.ordersRevision();
+        if (revision == ordersSent && ordersIn-- > 0) {
+            return null;
+        }
+        ordersIn = STORAGE_TICKS - 1;
+        var now = new com.voidreclaimer.network.FabricatorOrdersPayload(pos, StockOrders.standings(level, fabricator), fabricator.unreadOrderCount());
+        if (revision == ordersSent && now.equals(sentOrders)) {
+            return null;
+        }
+        ordersSent = revision;
+        sentOrders = now;
+        return now;
+    }
+
     /** On the server: whether the player has the Storage tab open. */
     public boolean viewing() {
         return viewing;
@@ -257,6 +308,10 @@ public class FabricatorMenu extends AbstractContainerMenu {
             com.voidreclaimer.network.FabricatorPatternsPayload patternsNow = patternsUpdate();
             if (patternsNow != null) {
                 PacketDistributor.sendToPlayer(viewer, patternsNow);
+            }
+            com.voidreclaimer.network.FabricatorOrdersPayload ordersNow = ordersUpdate();
+            if (ordersNow != null) {
+                PacketDistributor.sendToPlayer(viewer, ordersNow);
             }
         }
     }

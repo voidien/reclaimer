@@ -92,6 +92,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private final List<Tag> unreadSavedPatterns = new ArrayList<>();
     /** Counts every change to the saved patterns, readable or not (and every load): a screen's menu sends them again when this moves. Never saved. */
     private int patternsRevision;
+    /** Counts every change to the standing orders, readable or not (and every load), the way {@link #patternsRevision} does the patterns. Never saved. */
+    private int ordersRevision;
     /** Jobs that couldn't be read, as saved: written back after the rest, untouched. */
     private final List<Tag> unreadJobs = new ArrayList<>();
     /**
@@ -196,8 +198,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     public boolean setOrder(StockOrder order, int most) {
         for (int i = 0; i < orders.size(); i++) {
             if (orders.get(i).recipe().equals(order.recipe())) {
-                orders.set(i, order);
-                setChanged();
+                // Giving the same order again changes nothing: no revision, so a screen is not sent the list again.
+                if (!orders.get(i).equals(order)) {
+                    orders.set(i, order);
+                    ordersRevision++;
+                    setChanged();
+                }
                 return true;
             }
         }
@@ -205,6 +211,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             return false;
         }
         orders.add(order);
+        ordersRevision++;
         setChanged();
         return true;
     }
@@ -213,9 +220,15 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     public boolean clearOrder(ResourceLocation recipe) {
         boolean removed = orders.removeIf(order -> order.recipe().equals(recipe));
         if (removed) {
+            ordersRevision++;
             setChanged();
         }
         return removed;
+    }
+
+    /** Moves whenever the standing orders or their unread count change, so a menu can tell cheaply that it should send them again. */
+    public int ordersRevision() {
+        return ordersRevision;
     }
 
     /** How many saved orders can't be read and are kept as saved: they count against the most orders there may be. */
@@ -228,6 +241,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         int removed = unreadOrders.size();
         if (removed > 0) {
             unreadOrders.clear();
+            ordersRevision++;
             setChanged();
         }
         return removed;
@@ -969,6 +983,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         patternKeptSeen = Math.max(0, tag.getInt(PATTERN_KEPT));
         orders.clear();
         unreadOrders.clear();
+        ordersRevision++;
         if (tag.contains(STOCK)) {
             Tag raw = tag.get(STOCK);
             DataResult<ModCodecs.Kept<StockOrder>> read = STOCK_CODEC.parse(NbtOps.INSTANCE, raw);
