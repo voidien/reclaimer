@@ -152,6 +152,12 @@ STRUCTURES = {
                             for x in range(0, 2)]
                          + [((2, 2, 2), {'Name': 'void_reclaimer:hull_battery'}), ((4, 2, 2), {'Name': 'void_reclaimer:solar_panel'}),
                             ((4, 3, 2), {'Name': 'minecraft:stone'})]),
+    # A wall of casing across x 2 framing a three-by-three Iris Hatch lying across x, and a lever on the wall's west face beside it.
+    'iris_hatch': dict([((2, y, z), {'Name': 'create:andesite_casing'}) for y in range(1, 5) for z in range(0, 5)
+                        if not (y < 4 and 1 <= z <= 3)]
+                       + [((2, y, z), {'Name': 'void_reclaimer:iris_hatch', 'Properties': {'axis': 'x', 'open': 'false', 'powered': 'false'}})
+                          for y in range(1, 4) for z in range(1, 4)]
+                       + [((1, 2, 0), {'Name': 'minecraft:lever', 'Properties': {'face': 'wall', 'facing': 'west', 'powered': 'false'}})]),
     # A wall of casing across x 2 with a door of four Sliding Hatches in it, two wide and two high, lying across x and sliding south into
     # the two casing columns beside them, and a lever on the wall's west face beside the door.
     'sliding_hatch': dict([((2, y, z), {'Name': 'create:andesite_casing'}) for y in range(1, 4) for z in range(0, 5)

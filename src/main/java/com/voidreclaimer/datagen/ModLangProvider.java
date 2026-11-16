@@ -1734,6 +1734,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.hull_battery.text_4", "Each plate serves the next plates and the lamps first and its batteries last, so an empty battery takes only what they leave");
         add("void_reclaimer.ponder.hull_battery.text_5", "With the panel in the dark, the run empties and the battery feeds it, so the lamps stay lit while it holds a charge");
         add("void_reclaimer.ponder.hull_battery.text_6", "Right-click it, or wear Engineer's Goggles, to read its charge");
+        add("void_reclaimer.ponder.iris_hatch.header", "Building an Iris from Iris Hatch Segments");
+        add("void_reclaimer.ponder.iris_hatch.text_1", "Iris Hatch segments lying across the same way are one iris, a square or a rectangle of up to 16 by 16");
+        add("void_reclaimer.ponder.iris_hatch.text_2", "Opening, a round hole grows from its middle as eight blades turn and draw back");
+        add("void_reclaimer.ponder.iris_hatch.text_3", "Fully open, the circle reaches the corners and the whole square is clear for a shuttle");
+        add("void_reclaimer.ponder.iris_hatch.text_4", "A hand or redstone works it as it does a Sliding Hatch: a signal at any segment holds the whole iris open");
+        add("void_reclaimer.ponder.iris_hatch.text_5", "A computer can open it partway and set its speed. Half open, the middle lets things through and the corners stay shut");
         add("void_reclaimer.ponder.sliding_hatch.header", "Building a Door from Sliding Hatches");
         add("void_reclaimer.ponder.sliding_hatch.text_1", "Touching Sliding Hatches that lie the same way and slide the same way are one door, up to 16 by 16, that opens and shuts as one");
         add("void_reclaimer.ponder.sliding_hatch.text_2", "A hatch placed beside a door takes that door's slide, so a door grows a block at a time");

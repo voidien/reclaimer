@@ -1489,6 +1489,95 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/iris_hatch.nbt}: a wall of casing across x 2 framing a three-by-three Iris Hatch, and a lever on the wall. Its
+     * lines are what {@code HullGameTests.aSixteenBySixteenIrisClearsForAShuttle} shows and "Done, PR 8 (Iris Hatch)" in
+     * {@code docs/design/ships-and-stations.md}. Ponder runs no door logic, so the scene writes each segment's place in the iris and its
+     * saved openness into its block entity, a step a tick, eased as {@code DoorGroups.between} eases it.
+     */
+    static void irisHatch(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("iris_hatch", "Building an Iris from Iris Hatch Segments");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection iris = util.select().fromTo(2, 1, 1, 2, 3, 3);
+        BlockPos lever = util.grid().at(1, 2, 0);
+        scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 4, 4).substract(iris), Direction.DOWN);
+        scene.idle(10);
+        for (int up = 0; up < 3; up++) {
+            for (int across = 0; across < 3; across++) {
+                scene.world().showSection(util.select().position(2, 1 + up, 1 + across), Direction.WEST);
+                scene.idle(4);
+            }
+        }
+        // Each segment learns its place in the three-by-three; the lowest, leftmost one draws the whole iris.
+        for (int up = 0; up < 3; up++) {
+            for (int across = 0; across < 3; across++) {
+                int a = across;
+                int u = up;
+                scene.world().modifyBlockEntityNBT(util.select().position(2, 1 + up, 1 + across), com.voidreclaimer.hull.IrisHatchBlockEntity.class,
+                        tag -> {
+                            tag.putInt("width", 3);
+                            tag.putInt("height", 3);
+                            tag.putInt("across", a);
+                            tag.putInt("up", u);
+                            tag.putBoolean("drawer", a == 0 && u == 0);
+                        });
+            }
+        }
+        scene.idle(10);
+        BlockPos middle = util.grid().at(2, 2, 2);
+        scene.overlay().showText(100).text("Iris Hatch segments lying across the same way are one iris, a square or a rectangle of up to 16 by 16")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(middle, Direction.WEST));
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 1, 1), Direction.WEST), net.createmod.catnip.math.Pointing.RIGHT, 40)
+                .rightClick();
+        scene.idle(10);
+        turnIris(scene, iris, 0f, 1f, 20);
+        scene.overlay().showText(100).text("Opening, a round hole grows from its middle as eight blades turn and draw back")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(middle, Direction.WEST));
+        scene.idle(110);
+        scene.overlay().showText(90).text("Fully open, the circle reaches the corners and the whole square is clear for a shuttle")
+                .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 3, 3), Direction.WEST));
+        scene.idle(100);
+        turnIris(scene, iris, 1f, 0f, 20);
+        scene.idle(20);
+
+        scene.world().showSection(util.select().position(lever), Direction.EAST);
+        scene.idle(15);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.idle(5);
+        turnIris(scene, iris, 0f, 1f, 20);
+        scene.overlay().showText(100).text("A hand or redstone works it as it does a Sliding Hatch: a signal at any segment holds the whole iris open")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(lever, Direction.WEST));
+        scene.idle(110);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.idle(5);
+        turnIris(scene, iris, 1f, 0f, 20);
+        scene.idle(20);
+
+        turnIris(scene, iris, 0f, 0.5f, 12);
+        scene.overlay().showText(110).text("A computer can open it partway and set its speed. Half open, the middle lets things through and the corners stay shut")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(middle, Direction.WEST));
+        scene.idle(120);
+    }
+
+    /** Turns an iris's segments from {@code from} to {@code to} open over {@code steps} ticks, eased at both ends. */
+    private static void turnIris(CreateSceneBuilder scene, Selection iris, float from, float to, int steps) {
+        for (int i = 1; i <= steps; i++) {
+            float t = (float) i / steps;
+            float openness = from + (to - from) * t * t * (3 - 2 * t);
+            scene.world().modifyBlockEntityNBT(iris, com.voidreclaimer.hull.IrisHatchBlockEntity.class, tag -> {
+                tag.putFloat("from", openness);
+                tag.putFloat("target", openness);
+            });
+            scene.idle(1);
+        }
+    }
+
+    /**
      * Structure {@code ponder/sliding_hatch.nbt}: a wall of casing across x 2 with a door of four Sliding Hatches, two wide and two high,
      * sliding south into the casing beside them, and a lever on the wall. Its lines are what {@code HullGameTests.slidingHatchesJoinIntoOneDoor}
      * shows and "Done, PR 7 (Sliding Hatch)" and "Door groups" in {@code docs/design/ships-and-stations.md}. Ponder runs no door logic, so the
