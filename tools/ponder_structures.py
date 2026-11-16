@@ -123,6 +123,13 @@ STRUCTURES = {
                               + [((3, 2, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'north'}}),
                                  ((2, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}}),
                                  ((4, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}})]),
+    # The one-pass line the showcase's assembly exhibit builds from the Zero-G Precision Frame's recipe (AssemblyExhibit.layout), which the
+    # factory_run_assembly GameTest runs: a machine for each step of both loops (deploy Graphite, deploy a Sheet, press, twice) over a belt
+    # two longer, a Depot at its end, and the belt's motor south of its start, so 64 RPM runs it east under the machines.
+    'assembly_line': dict([((0, 1, 3), MOTOR_NORTH), ((0, 1, 2), belt('start'))]
+                          + [((x, 1, 2), belt('middle')) for x in range(1, 7)]
+                          + [((7, 1, 2), belt('end')), ((8, 1, 2), {'Name': 'create:depot'}), ((0, 3, 2), MOTOR)]
+                          + [((x, 3, 2), PRESS if x % 3 == 0 else DEPLOYER) for x in range(1, 7)]),
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},
