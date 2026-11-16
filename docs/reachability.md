@@ -1,18 +1,18 @@
 # Reachability
 
-Written by `tools/reachability.py` from 4230 recipes in vanilla, Create and the addons: run it after changing what a player can get. It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.
+Written by `tools/reachability.py` from 4231 recipes in vanilla, Create and the addons: run it after changing what a player can get. It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.
 
 | Added to today's game | Starship items | Dust payloads and Catalyst | Create items |
 |---|---|---|---|
-| Nothing | 4 of 4 | 3 of 3 | 437 |
-| A crafting grid | 4 of 4 | 3 of 3 | 437 |
-| 19 Create machines from the Replicator | 4 of 4 | 3 of 3 | 437 |
-| Those machines and heat | 4 of 4 | 3 of 3 | 437 |
-| Table, wood, andesite, kelp and heat | 4 of 4 | 3 of 3 | 437 |
-| Those and Crushing Wheels | 4 of 4 | 3 of 3 | 437 |
-| Those and a Packed Ice route | 4 of 4 | 3 of 3 | 437 |
-| Redstone and quartz in rock in place of the Wheels | 4 of 4 | 3 of 3 | 437 |
-| Owner's plan, if the Fabricator runs crafting recipes | 4 of 4 | 3 of 3 | 437 |
-| Owner's plan, with kelp from the Fabricator too | 4 of 4 | 3 of 3 | 437 |
-| Owner's plan, if the Fabricator has only its own list of 19 machines | 4 of 4 | 3 of 3 | 437 |
-| Owner's plan and the sunlight block's rotation | 4 of 4 | 3 of 3 | 437 |
+| Nothing | 4 of 4 | 3 of 3 | 438 |
+| A crafting grid | 4 of 4 | 3 of 3 | 438 |
+| 19 Create machines from the Replicator | 4 of 4 | 3 of 3 | 438 |
+| Those machines and heat | 4 of 4 | 3 of 3 | 438 |
+| Table, wood, andesite, kelp and heat | 4 of 4 | 3 of 3 | 438 |
+| Those and Crushing Wheels | 4 of 4 | 3 of 3 | 438 |
+| Those and a Packed Ice route | 4 of 4 | 3 of 3 | 438 |
+| Redstone and quartz in rock in place of the Wheels | 4 of 4 | 3 of 3 | 438 |
+| Owner's plan, if the Fabricator runs crafting recipes | 4 of 4 | 3 of 3 | 438 |
+| Owner's plan, with kelp from the Fabricator too | 4 of 4 | 3 of 3 | 438 |
+| Owner's plan, if the Fabricator has only its own list of 19 machines | 4 of 4 | 3 of 3 | 438 |
+| Owner's plan and the sunlight block's rotation | 4 of 4 | 3 of 3 | 438 |
