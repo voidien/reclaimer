@@ -35,6 +35,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Gravity Generator | `gravity_generator` | Bringing Gravity Back with a Gravity Generator |
 | Asteroid Tug | `asteroid_tug` | Towing a Rock with an Asteroid Tug |
 | Shield Pylon | `shield_pylon` | Charging a Shield Pylon |
+| Artificial Mass | `artificial_mass` | Pulling a Vessel by Gravity with Artificial Mass |
 | Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
 | Zero-G Precision Frame | `assembly_line` | Making a Part in One Pass (the showcase's one-pass line for its recipe, which `factory_run_assembly` runs; not a rig) |
 | Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |
@@ -66,6 +67,5 @@ Blocks with a block entity. The first group would teach most, because how they w
 |---|---|
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
-| `artificial_mass` | A ship with two of them drawn to a Gravity Generator's field and stopping when a lever switches them off; worth a scene once the pull lands |
 
 Not worth a scene: `ship_light` (the Hull Lamp and Light Strip; the goggles say why one is dark), `wired_plate` (the Wired Hull Plate; a right-click and the goggles say its charge), `dust_tank` (the Dust Tank; a click stores, a sneaking click takes back, and the action bar and goggles say how much), `vessel_sensor` (the Vessel Sensor; a cable feeds it and a computer reads it, `getEnergy()` says its charge). Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built), `dense_core` (found at the middle of a big asteroid; its small field has no settings).
