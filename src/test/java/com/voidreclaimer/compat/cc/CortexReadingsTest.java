@@ -7,12 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.api.body.FlightStats;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.energy.EnergyData;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -93,5 +97,41 @@ class CortexReadingsTest {
         Map<String, Object> out = CortexReadings.body(stats(5f, 8f, null));
         assertEquals(0.0, (Double) out.get("maxSpeed"), 1e-9);
         assertEquals(0.0, (Double) out.get("acceleration"), 1e-9);
+    }
+
+    @Test
+    void thePartsAreNamedByItemIdAndSortedSoTwoReadingsOfOneBodyAreTheSame() {
+        Map<String, ResourceLocation> sections = new LinkedHashMap<>();
+        sections.put("tail", VoidReclaimer.id("tail_section"));
+        sections.put("neck", VoidReclaimer.id("core_section"));
+        Map<BodyData.Mount, ResourceLocation> modules = new LinkedHashMap<>();
+        modules.put(new BodyData.Mount("tail", ModuleKind.THRUSTER, 1), VoidReclaimer.id("thruster_b"));
+        modules.put(new BodyData.Mount("neck", ModuleKind.TOOL, 0), VoidReclaimer.id("drill"));
+        modules.put(new BodyData.Mount("tail", ModuleKind.THRUSTER, 0), VoidReclaimer.id("thruster_a"));
+        modules.put(new BodyData.Mount("neck", ModuleKind.CORE, 0), VoidReclaimer.id("core_mk1"));
+        Map<String, Object> out = CortexReadings.parts("neck", sections, modules, 2);
+        assertEquals("neck", out.get("coreSocket"));
+        assertEquals(2, out.get("activeTool"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> shown = (Map<String, Object>) out.get("sections");
+        assertEquals(List.of("neck", "tail"), List.copyOf(shown.keySet()), "sections are sorted by socket");
+        assertEquals("void_reclaimer:core_section", shown.get("neck"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> fitted = (List<Map<String, Object>>) out.get("modules");
+        assertEquals(List.of(
+                Map.of("socket", "neck", "kind", "core", "index", 0, "item", "void_reclaimer:core_mk1"),
+                Map.of("socket", "neck", "kind", "tool", "index", 0, "item", "void_reclaimer:drill"),
+                Map.of("socket", "tail", "kind", "thruster", "index", 0, "item", "void_reclaimer:thruster_a"),
+                Map.of("socket", "tail", "kind", "thruster", "index", 1, "item", "void_reclaimer:thruster_b")), fitted,
+                "modules are sorted by socket, then kind, then index");
+    }
+
+    @Test
+    void anEmptyBodyHasNoSectionsAndNoModulesButTheKeysAreThere() {
+        Map<String, Object> out = CortexReadings.parts("", Map.of(), Map.of(), 0);
+        assertEquals("", out.get("coreSocket"));
+        assertEquals(Map.of(), out.get("sections"));
+        assertEquals(List.of(), out.get("modules"));
+        assertEquals(0, out.get("activeTool"));
     }
 }

@@ -144,13 +144,13 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Ores:** veins grow richer the further out (built 2026-11-16: `docs/design/machines-and-materials.md`, "Richer far out").
   - **Wear:** ship blocks wear and are repaired, repair drones mend stations, and bases left alone stay safe.
   - **Ion thrusters:** weak in air (built 2026-11-16: `docs/design/ships-and-stations.md`, "Ion Thrusters in air").
-  - **Rover:** the Offroad wheels tested on Ruined Earth, and a rover exhibit with recipes.
+  - **Rover:** the Offroad wheels tested on Ruined Earth, and a rover exhibit with recipes (test and exhibit built 2026-11-16: `RuinedEarthShipGameTests.aRoverDrivesOnEarth`, `docs/showcase/earth.md`, `earth_rover`; Offroad's blocks placed by id and its code not read, on the owner's go; the recipes are the T14's).
   - **Oxygen:** a greenhouse, and oxygen as a Spire input.
   - **A component economy** (plates, motors, circuits).
   - **Lightning:** strikes tall ships, a rod protects; it belongs to the hazards design.
   - **A watch drone:** warns of storms and debris.
   - **A jump drive:** very late, only to places visited, with a long charge.
-  - **A walker ship exhibit.**
+  - **A walker ship exhibit.** Skipped 2026-11-16: Aeronautics, Simulated and Offroad have no leg or walker block to place (the nearest is Simulated's steering wheel). It waits for one (`PROGRESS.md`, "Decisions pending").
 - **No:** combat (the rule stays), parachutes, hacking, construction stages, and our own subroutine blocks (CC is enough). Trade and contracts were left blank, so there is still no trading.
 - **Open, each on a decisions page before code:**
   - components: https://claude.ai/artifact/5x4HW5UgBsZkGUZsYgnMFp
@@ -204,7 +204,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 8. Late: drifting asteroids, lightning, the modular body, the jump drive.
 9. After the approved work (the owner, 2026-11-11): the Colossus, a size class above the Mech (`docs/design/body.md`, "Colossus").
 
-Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer veins (built 2026-11-16, `veinRicher*`), the rover test, the walker exhibit (these two wait on the owner: their parts come from the Simulated Project, whose AGENTS.md declines AI work on its code; Running page and `PROGRESS.md`, "Decisions pending"). The survival route (on paper it reaches Starship since the Solar Tracker, 2026-11-08: `docs/progression.md` and `docs/reachability.md`) does not jump ahead, by the owner's call.
+Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer veins (built 2026-11-16, `veinRicher*`), the rover test and exhibit (built 2026-11-16 on the owner's go: the Simulated Project's blocks placed by id, its code never read, as its AGENTS.md declines AI work on it), the walker exhibit (skipped: no walker block exists). The survival route (on paper it reaches Starship since the Solar Tracker, 2026-11-08: `docs/progression.md` and `docs/reachability.md`) does not jump ahead, by the owner's call.
 
 **Approved 2026-11-08, not yet placed in the order above** (the owner places them):
 - **The CC: Tweaked track:** computer events, ship control at the Helm (raw input and autopilot; the player wins; wired in; remote ships through a computer over the Relay modem), turtle upgrades, the Relay modem, data cores as disks, storage CC can see, a sky sensor block, drone jobs, and a cortex-module spike; then (approved the same day, "CC and scripting as much as possible") a vessel sensor, **old scripts found in wrecks** (the owner's favourite), a survey scanner, programs shipped with the mod, orbit telemetry, a railgun cargo network, scripted shells, a CC showcase exhibit and Create Display Link sources. In `docs/design/ships-and-stations.md`, "CC: Tweaked track". Docs only so far.
