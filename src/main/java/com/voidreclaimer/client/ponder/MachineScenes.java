@@ -665,6 +665,57 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /**
+     * Structure {@code ponder/airship_propeller.nbt}: an Airship Propeller on a small gondola, its motor driving it through a Clutch with a
+     * lever on top. Every line is what a test has shown: {@code RuinedEarthShipGameTests} (it pushes through Earth's air, away from its
+     * blades, about as hard as it turns, harder in a healed planet's air) and {@code AeronauticsGameTests} (nothing in vacuum).
+     */
+    static void airshipPropeller(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("airship_propeller", "Pushing an Airship with a Propeller");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos propeller = util.grid().at(1, 2, 2);
+        BlockPos clutch = util.grid().at(2, 2, 2);
+        BlockPos lever = util.grid().at(2, 3, 2);
+        scene.world().showSection(util.select().fromTo(2, 1, 1, 3, 1, 3), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(util.select().position(propeller), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Airship Propeller pushes a vessel through the air, half again as hard as an Andesite Propeller").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(propeller, Direction.WEST));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().fromTo(2, 2, 2, 3, 2, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 2, 2, 3, 2, 2), 64f);
+        scene.overlay().showText(90).text("A turning shaft drives it: the faster it turns, the harder it pushes, away from the side its blades face").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(propeller, Direction.UP));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().fromTo(clutch, lever));
+        scene.effects().indicateRedstone(lever);
+        scene.world().setKineticSpeed(util.select().position(propeller), 0f);
+        scene.overlay().showText(90).text("No Helm flies it: a Clutch on redstone, or which propellers turn, is how an airship is steered").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(100);
+        scene.world().toggleRedstonePower(util.select().fromTo(clutch, lever));
+        scene.effects().indicateRedstone(lever);
+        scene.world().setKineticSpeed(util.select().position(propeller), 64f);
+        scene.idle(20);
+
+        scene.overlay().showText(80).text("It needs air: in space it gives no push at all").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(propeller, Direction.WEST));
+        scene.idle(90);
+        scene.overlay().showText(90).text("Ruined Earth's air starts thin and thickens with every sector a Terraforming Spire heals, so it pushes harder there in time")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(propeller, Direction.WEST));
+        scene.idle(100);
+    }
+
     /** Structure {@code ponder/holo_projector.nbt}: a Holo Projector, and an Electrolyzer beside it. */
     static void holoProjector(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

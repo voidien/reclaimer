@@ -22,6 +22,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Cargo Railgun, and the Railgun Catcher (`railgun_catcher`) | `cargo_railgun` | Sending Cargo by Railgun |
 | Ion Thruster (`ion_thruster`), RCS Thruster (`rcs_thruster`) and Gyroscope (`gyroscope`) | `ship_parts` | Flying a Vessel on Forge Energy |
 | Bio Engine | `bio_engine` | Flying on Earth with a Bio Engine |
+| Airship Propeller | `airship_propeller` | Pushing an Airship with a Propeller |
 | Holo Projector | `holo_projector` | Showing Words with a Holo Projector |
 | Terraforming Spire | `terraforming_spire` | Healing Earth with a Terraforming Spire |
 | Launch Controller | `launch_controller` | Launching to the Dyson Sphere |
@@ -54,11 +55,7 @@ Blocks with a block entity. The first group would teach most, because how they w
 
 | Block | Why a scene would help |
 |---|---|
-| `launch_controller` | The 15 x 15 ring, sneak-use to assemble, the 64 RPM minimum |
 | `station_anchor` | Building a first platform round it and sneak-use to assemble, as at a Station Core; a scene once it holds its station still on its charge |
-| `data_monolith` | The ghost, printing it, power and the slots |
-| `terraforming_spire` | The tower's shape and what a pulse burns |
-| `airship_propeller` | Rotation and thin air |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
 | `solar_panel` | Open sky above it, a Heater or Charging Pad touching it, and a cable pulling from it |
 | `steam_turbine` | Ice and Carbon Flakes in by funnel, the tank filling, and why it stops |
