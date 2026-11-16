@@ -10,6 +10,7 @@ import com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity.Status;
 import com.voidreclaimer.blueprint.SchematicClicks;
 import com.voidreclaimer.blueprint.ShipBlueprints;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -197,6 +198,91 @@ public final class BlueprintPrinterGameTests {
                         });
                     });
                 }
+            });
+        });
+    }
+
+    /**
+     * Printing onto a ship, or from one, comes later (the owner's answers): a printer aboard a vessel, with a schematic deployed in open
+     * space, and a printer in open space, with one deployed on a vessel, each read on a vessel, with power and blocks to hand, and print
+     * nothing and take nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "blueprint_printer")
+    public static void aPrinterOnAVesselOrForOneDoesNotPrint(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(547_000, 230, 3_000);
+        BlockPos anchor = pos.offset(8, 0, -2);
+        BlockPos at = anchor.offset(-2, 0, 2);
+        String owner = "vr_printer_vessel_test";
+        Path path = ShipBlueprints.folder(owner).resolve("vessel_547000.nbt");
+        String name = path.getFileName().toString();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 12, () -> {
+            try {
+                SchematicPrintGameTests.saveL(space, anchor, path); // before the deck, whose clearing stops short of it
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, top) -> level.setBlock(top, ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), 3));
+            BlockPos plotAnchor = BlockPos.containing(deck.top()).offset(-2, 1, -2); // above the deck, beside the printer aboard
+            helper.runAfterDelay(10, () -> {
+                BlueprintPrinterBlockEntity aboard = null;
+                for (BlockPos cell : Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(cell) instanceof BlueprintPrinterBlockEntity found) {
+                        aboard = found;
+                    }
+                }
+                space.setBlock(at, ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), 3);
+                space.setBlock(at.below(), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(at.below(), Blocks.CHEST.defaultBlockState(), 3);
+                BlueprintPrinterBlockEntity open = (BlueprintPrinterBlockEntity) space.getBlockEntity(at);
+                ChestBlockEntity supply = (ChestBlockEntity) space.getBlockEntity(at.below());
+                BlueprintPrinterBlockEntity onDeck = aboard;
+                Runnable tidy = () -> {
+                    if (onDeck != null) {
+                        onDeck.clearContent();
+                    }
+                    deck.remove(space);
+                    open.clearContent();
+                    supply.clearContent();
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    space.setBlock(at.below(), Blocks.AIR.defaultBlockState(), 3);
+                    BlockPos.betweenClosed(anchor, anchor.offset(3, 2, 1)).forEach(cell -> space.setBlock(cell, Blocks.AIR.defaultBlockState(), 3));
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (IOException e) {
+                        VoidReclaimer.LOGGER.warn("Couldn't delete the test schematic {}", path, e);
+                    }
+                };
+                int full = Config.PRINTER_FE_BUFFER.get();
+                try {
+                    helper.assertTrue(onDeck != null, "no printer aboard the deck");
+                    supply.setItem(0, new ItemStack(Items.IRON_BLOCK, 20));
+                    onDeck.energy().receiveEnergy(full, false);
+                    open.energy().receiveEnergy(full, false);
+                    helper.assertTrue(onDeck.insert(SchematicPrintGameTests.deployedAt(space, name, owner, anchor)) != null,
+                            "the printer aboard did not take a schematic deployed in open space");
+                    helper.assertTrue(open.insert(SchematicPrintGameTests.deployedAt(space, name, owner, plotAnchor)) != null,
+                            "the printer in open space did not take a schematic deployed on the deck");
+                } catch (RuntimeException e) {
+                    tidy.run();
+                    throw e;
+                }
+                helper.runAfterDelay(16, () -> { // four of the printer's intervals
+                    try {
+                        helper.assertTrue(onDeck.status() == Status.ON_A_VESSEL, "aboard a vessel it reads " + onDeck.status());
+                        helper.assertTrue(open.status() == Status.ON_A_VESSEL, "with a schematic deployed on a vessel it reads " + open.status());
+                        helper.assertTrue(SchematicPrintGameTests.filled(space, anchor) == 0,
+                                "the printer aboard printed " + SchematicPrintGameTests.filled(space, anchor) + " cells in open space");
+                        helper.assertTrue(SchematicPrintGameTests.filled(space, plotAnchor) == 0,
+                                "the printer in open space printed " + SchematicPrintGameTests.filled(space, plotAnchor) + " cells on the deck");
+                        helper.assertTrue(count(supply, Items.IRON_BLOCK) == 20, "the supply holds " + count(supply, Items.IRON_BLOCK) + " of 20 iron");
+                        helper.assertTrue(onDeck.storedEnergy() == full && open.storedEnergy() == full, "a printer that printed nothing spent power");
+                        helper.succeed();
+                    } finally {
+                        tidy.run();
+                    }
+                });
             });
         });
     }
