@@ -89,4 +89,12 @@ class FabricatorSwitchLangTest {
             }
         }
     }
+
+    @Test
+    void theOrdersTabHasItsWords() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (String key : new String[] {"orders", "orders.empty", "orders.hint"}) {
+            assertTrue(lang.has("screen.void_reclaimer.fabricator." + key), "no line for " + key);
+        }
+    }
 }

@@ -103,6 +103,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private boolean storageOn;
     /** Whether the Patterns tab shows: the list, with only the recipes this Fabricator has saved a pattern for. Never with the Grid or the Storage tab. */
     private boolean patternsOn;
+    /** Whether the Orders tab shows: the list, with only the recipes this Fabricator holds a standing order for. Never with the Grid, the Storage tab or the Patterns tab. */
+    private boolean ordersOn;
+    /** The orders the menu last said the block holds, by recipe: made again when the server sends another list. */
+    private List<StockOrders.Standing> ordersSeen = List.of();
+    private java.util.Map<net.minecraft.resources.ResourceLocation, StockOrders.Standing> orderOf = java.util.Map.of();
+    /** The width at a row's right end of what an order holds and keeps, in the Orders tab: "12/64". */
+    private static final int ORDER_WIDTH = 46;
     /** The width of the star at a list row's right end, which saves the recipe as a pattern or forgets it: a click on it, not on the rest of the row. */
     private static final int STAR_WIDTH = 12;
     /** The patterns the menu last said the block holds, and the ids of them: made again when the server sends another list. */
@@ -264,14 +271,16 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         recount(true);
     }
 
-    /** The list, then the Grid, then the Storage tab, then the Patterns tab, then the list again. */
+    /** The list, then the Grid, then the Storage tab, then the Patterns tab, then the Orders tab, then the list again. */
     private void cycleView() {
         if (gridOn) {
-            setView(false, true, false);
+            setView(false, true, false, false);
         } else if (storageOn) {
-            setView(false, false, true);
+            setView(false, false, true, false);
+        } else if (patternsOn) {
+            setView(false, false, false, true);
         } else {
-            setView(!patternsOn, false, false);
+            setView(!ordersOn, false, false, false);
         }
     }
 
@@ -279,7 +288,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
      * Shows the Grid, the Storage tab, the Patterns tab or the list, and the widgets that go with each. The next Fabricator screen opens
      * on the list or the Grid as this one is left. The server sends the storage's contents only while its tab is open.
      */
-    private void setView(boolean showGrid, boolean showStorage, boolean showPatterns) {
+    private void setView(boolean showGrid, boolean showStorage, boolean showPatterns, boolean showOrders) {
         treeOn = false;
         keepOn = false;
         grid = showGrid;
@@ -288,8 +297,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             storageOn = showStorage;
             PacketDistributor.sendToServer(showStorage ? FabricatorStorageActionPayload.open(menu.pos()) : FabricatorStorageActionPayload.close(menu.pos()));
         }
-        if (patternsOn != showPatterns) {
+        if (patternsOn != showPatterns || ordersOn != showOrders) {
             patternsOn = showPatterns;
+            ordersOn = showOrders;
             scroll = 0;
             sort();
         }
@@ -301,7 +311,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         boolean on = gridOn;
         // The button says where it goes next: the list goes to the Grid, the Grid to Storage, Storage to Patterns, Patterns to the list.
         toggle.setMessage(Component.translatable(on ? "screen.void_reclaimer.fabricator.storage" : storageOn ? "screen.void_reclaimer.fabricator.patterns"
-                : patternsOn ? "screen.void_reclaimer.fabricator.list" : "screen.void_reclaimer.fabricator.grid"));
+                : patternsOn ? "screen.void_reclaimer.fabricator.orders" : ordersOn ? "screen.void_reclaimer.fabricator.list" : "screen.void_reclaimer.fabricator.grid"));
         search.visible = !on && !treeOn && !keepOn;
         if ((on || treeOn || keepOn) && search.isFocused()) {
             search.setFocused(false);
@@ -569,6 +579,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             if (patternsOn && !savedIds.contains(holder.id())) {
                 continue;
             }
+            // The Orders tab is the list with only the recipes this Fabricator holds a standing order for.
+            if (ordersOn && !orderOf.containsKey(holder.id())) {
+                continue;
+            }
             if (typed.isEmpty() || names.get(holder).contains(typed)) {
                 list.add(holder);
             }
@@ -598,6 +612,16 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             savedIds = java.util.Set.copyOf(patternsSeen);
             sort();
             requote();
+        }
+        if (menu.orders() != ordersSeen) {
+            // The server sent another list of standing orders (or how they stand): the Orders tab's rows and their numbers follow it.
+            ordersSeen = menu.orders();
+            java.util.Map<net.minecraft.resources.ResourceLocation, StockOrders.Standing> byRecipe = new java.util.HashMap<>();
+            for (StockOrders.Standing standing : ordersSeen) {
+                byRecipe.put(standing.order().recipe(), standing);
+            }
+            orderOf = byRecipe;
+            sort();
         }
         if (minecraft.player.tickCount % RECOUNT_TICKS == 0) {
             recount(false);
@@ -788,8 +812,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         if (shown.isEmpty()) {
             // The Patterns tab with nothing typed says how to save one; otherwise nothing is there, or nothing matches the search.
             boolean nothingSaved = patternsOn && savedIds.isEmpty() && (search == null || search.getValue().isBlank());
+            boolean noOrders = ordersOn && orderOf.isEmpty() && (search == null || search.getValue().isBlank());
             // Wrapped to the list's width: a sentence on one line ran out over the queue.
             graphics.drawWordWrap(font, Component.translatable(nothingSaved ? "screen.void_reclaimer.fabricator.patterns.empty"
+                            : noOrders ? "screen.void_reclaimer.fabricator.orders.empty"
                             : all.isEmpty() ? "screen.void_reclaimer.fabricator.no_recipes" : "screen.void_reclaimer.fabricator.no_match"),
                     x + 6, y + 6, LIST_WIDTH - 12, Kit.DIM);
         }
@@ -801,7 +827,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             boolean can = affordable.contains(holder);
             boolean over = inside(mouseX, mouseY, x, rowY, rowWidth, ROW);
             boolean saved = savedIds.contains(holder.id());
-            boolean overStar = over && mouseX >= x + rowWidth - STAR_WIDTH;
+            boolean overStar = over && !ordersOn && mouseX >= x + rowWidth - STAR_WIDTH;
+            StockOrders.Standing standing = ordersOn ? orderOf.get(holder.id()) : null;
             if (over) {
                 graphics.fill(x, rowY, x + rowWidth, rowY + ROW, Kit.ROW);
             }
@@ -816,14 +843,18 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 // Greyed: a dark veil over the icon, and the name dimmed.
                 graphics.fill(x + 1, rowY + 1, x + 17, rowY + 17, 0x9A1E182F);
             }
-            String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24 - STAR_WIDTH);
+            String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24 - (standing != null ? ORDER_WIDTH : STAR_WIDTH));
             graphics.drawString(font, name, x + 21, rowY + 5, can ? Kit.TEXT : Kit.DIM, false);
-            if (saved || over) {
+            if (standing != null) {
+                // What it holds of what it keeps, coloured by how it stands: cyan when stocked, plain when it is making more, caution when it can't.
+                String count = standing.held() + "/" + standing.order().keep();
+                graphics.drawString(font, count, x + rowWidth - 3 - font.width(count), rowY + 5, orderColour(standing), false);
+            } else if (saved || over) {
                 // The star saves the recipe as a pattern, or forgets it: filled when it is saved, hollow when the mouse is on the row.
                 graphics.drawString(font, saved ? "★" : "☆", x + rowWidth - STAR_WIDTH + 3, rowY + 5, saved ? Kit.ACCENT : overStar ? Kit.TEXT : Kit.DIM, false);
             }
             if (over) {
-                hover = overStar ? starTooltip(saved) : tooltip(holder, can);
+                hover = standing != null ? orderTooltip(holder, standing) : overStar ? starTooltip(saved) : tooltip(holder, can);
             }
         }
         if (shown.size() > ROWS) {
@@ -976,6 +1007,25 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         if (hover != null) {
             graphics.renderComponentTooltip(font, hover, mouseX, mouseY);
         }
+    }
+
+    /** The colour of an order's count in the Orders tab. */
+    private static int orderColour(StockOrders.Standing standing) {
+        return switch (standing.state()) {
+            case STOCKED -> Kit.ACCENT;
+            case MAKING -> Kit.TEXT;
+            case SHORT -> standing.result() == com.voidreclaimer.fabricator.FabricatorRules.Result.QUEUED ? Kit.TEXT : Kit.CAUTION;
+        };
+    }
+
+    /** An Orders tab row's tooltip: what it makes, what it holds of what it keeps and how that stands, and what a click does. */
+    private List<Component> orderTooltip(RecipeHolder<?> holder, StockOrders.Standing standing) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(holder.value().getResultItem(minecraft.level.registryAccess()).getHoverName());
+        lines.add(Component.translatable("screen.void_reclaimer.fabricator.keep.holds", standing.held(), standing.order().keep()).withColor(Kit.DIM));
+        lines.add(keepState(standing).copy().withColor(orderColour(standing)));
+        lines.add(Component.translatable("screen.void_reclaimer.fabricator.orders.hint").withColor(Kit.DIM));
+        return lines;
     }
 
     /** A row's tooltip: what it makes and takes, what's missing, and what a click does. */
@@ -1149,11 +1199,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
         for (int i = scroll; !gridOn && !storageOn && !treeOn && !keepOn && i < Math.min(shown.size(), scroll + ROWS); i++) {
             if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, rowWidth, ROW)) {
-                if (mouseX >= x + rowWidth - STAR_WIDTH) {
+                if (!ordersOn && mouseX >= x + rowWidth - STAR_WIDTH) {
                     togglePattern(shown.get(i));
                 } else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                     // A right-click asks for a whole tree of what the row makes, shown before it is queued.
                     openTree(shown.get(i));
+                } else if (ordersOn) {
+                    // In the Orders tab a click changes or stops the order, as the Grid's Keep button does for the recipe laid out.
+                    openKeep(shown.get(i).id(), shown.get(i).value().getResultItem(minecraft.level.registryAccess()));
                 } else {
                     queue(shown.get(i));
                 }
@@ -1236,7 +1289,9 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         @Override
         public void onPress() {
             RecipeHolder<?> holder = recipe();
-            if (holder != null) {
+            if (holder != null && ordersOn) {
+                openKeep(holder.id(), holder.value().getResultItem(minecraft.level.registryAccess()));
+            } else if (holder != null) {
                 queue(holder);
             }
         }

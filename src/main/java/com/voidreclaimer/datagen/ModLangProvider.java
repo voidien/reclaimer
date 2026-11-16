@@ -1142,6 +1142,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.pattern.unread", "%s of them can't be read, and still count");
         add("screen.void_reclaimer.fabricator.tree.hint", "Right-click: plan a whole tree of crafts");
         add("screen.void_reclaimer.fabricator.tree.queue", "Queue");
+        add("screen.void_reclaimer.fabricator.orders", "Orders");
+        add("screen.void_reclaimer.fabricator.orders.empty", "No standing orders: lay a recipe out in the Grid and press Keep");
+        add("screen.void_reclaimer.fabricator.orders.hint", "Click: change or stop this order");
         add("screen.void_reclaimer.fabricator.keep", "Keep");
         add("screen.void_reclaimer.fabricator.keep.tip", "Keep this much of what the recipe makes in the storage: the Fabricator makes more when there is less");
         add("screen.void_reclaimer.fabricator.keep.label", "Keep");
