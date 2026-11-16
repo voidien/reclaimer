@@ -65,6 +65,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String UNREAD_SAVED_PATTERNS = "unread_saved_patterns";
     /** Only in what the client is sent: how many saved things the server keeps unread, for the goggles line. Never saved. */
     private static final String UNREAD_HELD = "unread_held";
+    /** Only in what the client is sent: how many standing orders the block holds, for the goggles line (the orders themselves stay on the server). Never saved. */
+    private static final String ORDERS_HELD = "orders_held";
     public static final int PATTERN_SLOTS = 9;
     /** A job that can't be read (its recipe id broken, say) is kept as saved, after the rest, so nothing it holds is lost (rule 9). */
     private static final Codec<ModCodecs.Kept<FabricatorJob>> JOBS_CODEC = ModCodecs.keepingUnread(FabricatorJob.CODEC, "a Fabricator job");
@@ -147,6 +149,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private int sent = -1;
     /** The server's {@link #unreadHeld} as last sent; 0 on the server itself, whose saves never carry it. */
     private int unreadSeen;
+    /** On the client: how many standing orders the server said the block holds, for the goggles line; the server counts its own list. */
+    private int ordersSeen;
 
     public FabricatorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FABRICATOR.get(), pos, state);
@@ -847,6 +851,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (waiting > 0) {
             MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.output", waiting);
         }
+        int ordered = Math.max(orders.size(), ordersSeen);
+        if (ordered > 0) {
+            MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.orders", ordered);
+        }
         // So a player sees why items seem gone before breaking it: a break loses what can't be read.
         int unread = Math.max(unreadHeld(), unreadSeen);
         if (unread > 0) {
@@ -878,6 +886,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
         if (unreadHeld() > 0) {
             tag.putInt(UNREAD_HELD, unreadHeld());
+        }
+        if (!orders.isEmpty()) {
+            tag.putInt(ORDERS_HELD, orders.size());
         }
         return tag;
     }
@@ -972,6 +983,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         unreadOutput.addAll(ModCodecs.entriesOf(tag.get(UNREAD_OUTPUT)));
         unreadRoom = true;
         unreadSeen = Math.max(0, tag.getInt(UNREAD_HELD));
+        ordersSeen = Math.max(0, tag.getInt(ORDERS_HELD));
         stored = Math.max(0, tag.getInt(ENERGY));
         pay = PayFrom.byName(tag.getString(PAY));
         outputTo = OutputTo.byName(tag.getString(OUTPUT_TO));

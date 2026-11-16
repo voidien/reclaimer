@@ -16,6 +16,8 @@ public final class ModTags {
     public static final TagKey<Item> BODY_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("body_blueprints"));
     /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */
     public static final TagKey<Item> SAVES_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("saves_blueprints"));
+    /** Blocks a deployed schematic is used on, past Create's schematic tools (the Blueprint Printer; {@code blueprint/SchematicClicks}). */
+    public static final TagKey<net.minecraft.world.level.block.Block> TAKES_SCHEMATICS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("takes_schematics"));
     /** Modules that give a body a seat of its own. */
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
     /**

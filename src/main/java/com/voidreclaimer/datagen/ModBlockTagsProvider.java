@@ -24,7 +24,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.PROBE_CAPSULE.get(), ModBlocks.DENSE_CORE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(),
                 ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.ASTEROID_TUG.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.ASTEROID_TUG.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                 ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),
                 ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.LAUNCH_PAD.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.GYROSCOPE.get());
         // What Aeronautics and Sable read: an envelope holds gas and weighs next to nothing, and a light block is half a normal one.
@@ -94,6 +94,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // Empty: a pack fills them to fix a block the ghost click rule gets wrong (i016).
         tag(ModBlocks.USED_NEAR_GHOSTS);
         tag(ModBlocks.PRINTED_NEAR_GHOSTS);
+        // A deployed schematic used on these loads them, past Create's schematic tools (blueprint/SchematicClicks).
+        tag(com.voidreclaimer.registry.ModTags.TAKES_SCHEMATICS).add(ModBlocks.BLUEPRINT_PRINTER.get());
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.
@@ -133,7 +135,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlockEntities.RCS_THRUSTER, ModBlockEntities.GYROSCOPE, ModBlockEntities.RELAY, ModBlockEntities.GRAVITY_GENERATOR,
                 ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.HULL_BATTERY, ModBlockEntities.CARGO_RAILGUN,
                 ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL,
-                ModBlockEntities.FABRICATOR);
+                ModBlockEntities.FABRICATOR, ModBlockEntities.BLUEPRINT_PRINTER);
         ModBlocks.BLOCKS.getEntries().forEach(entry -> {
             BlockState state = entry.get().defaultBlockState();
             if (stores.stream().anyMatch(type -> type.get().isValid(state))) {

@@ -50,7 +50,8 @@
     "HeldPushOutMixin",
     "HeldTurnMixin",
     "ParticleEngineAccessor",
-    "RenderClassesFirstMixin"
+    "RenderClassesFirstMixin",
+    "SchematicClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

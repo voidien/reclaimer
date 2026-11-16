@@ -47,6 +47,8 @@ public final class TestEventListeners {
     public static final int REFUSED_CRATE_STACKS = 13;
     /** Where crates have been caught. */
     public static final java.util.Set<net.minecraft.core.BlockPos> CAUGHT_CRATES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Cells a Blueprint Printer is refused to print (a test adds and removes them); the Swarm is not refused here. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> REFUSED_PRINTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Where probes have landed. */
     public static final java.util.Set<net.minecraft.core.BlockPos> LANDED_PROBES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Dust gain is replaced by exactly 1 per tick. */
@@ -275,6 +277,13 @@ public final class TestEventListeners {
     static void onRailgunArrived(com.voidreclaimer.api.event.RailgunArrivedEvent event) {
         if (event.caught()) {
             CAUGHT_CRATES.add(net.minecraft.core.BlockPos.containing(event.place()));
+        }
+    }
+
+    @SubscribeEvent
+    static void onBlueprintPrint(com.voidreclaimer.api.event.BlueprintPrintEvent event) {
+        if (event.printer() != null && REFUSED_PRINTS.contains(event.at())) {
+            event.setCanceled(true);
         }
     }
 

@@ -254,4 +254,47 @@ public class FabricatorOrdersScreenGameTests {
             helper.succeed();
         });
     }
+
+    /** The count in the "Standing orders" line of what the goggles and Jade show, or -1 without the line. */
+    private static int ordersLine(FabricatorBlockEntity fabricator) {
+        List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        fabricator.addMachineLines(lines);
+        for (var line : lines) {
+            if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
+                    && said.getKey().equals("goggles.void_reclaimer.fabricator.orders")) {
+                return (Integer) said.getArgs()[0];
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The goggles and Jade say how many standing orders a Fabricator holds, on the server and on a client, which is sent the count alone and
+     * none of the orders. A Fabricator with none says nothing of it, the count is never saved, and a client forgets it when the orders go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesSayHowManyOrdersAFabricatorHolds(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(610_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var registries = level.registryAccess();
+            FabricatorBlockEntity fabricator = fabricatorAt(level, pos);
+            helper.assertTrue(ordersLine(fabricator) == -1, "a Fabricator with no orders says " + ordersLine(fabricator));
+            helper.assertTrue(!fabricator.getUpdateTag(registries).contains("orders_held"), "the client is sent a count of nothing");
+            helper.assertTrue(fabricator.setOrder(new StockOrder(STICK, 8), 8) && fabricator.setOrder(new StockOrder(BOWL, 4), 8), "the orders were refused");
+            helper.assertTrue(ordersLine(fabricator) == 2, "the server's line counts " + ordersLine(fabricator) + ", not 2");
+            CompoundTag sent = fabricator.getUpdateTag(registries);
+            helper.assertTrue(!sent.contains("stock"), "the client is sent the orders themselves");
+            FabricatorBlockEntity client = new FabricatorBlockEntity(pos, fabricator.getBlockState());
+            client.loadCustomOnly(sent, registries);
+            helper.assertTrue(client.orders().isEmpty(), "the client holds " + client.orders().size() + " orders");
+            helper.assertTrue(ordersLine(client) == 2, "the client's line counts " + ordersLine(client) + ", not 2");
+            helper.assertTrue(!fabricator.saveCustomOnly(registries).contains("orders_held"), "the count is saved");
+            helper.assertTrue(fabricator.clearOrder(STICK) && fabricator.clearOrder(BOWL), "the orders were not taken away");
+            client.loadCustomOnly(fabricator.getUpdateTag(registries), registries);
+            helper.assertTrue(ordersLine(client) == -1, "the client still counts " + ordersLine(client) + " after the orders went");
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
 }
