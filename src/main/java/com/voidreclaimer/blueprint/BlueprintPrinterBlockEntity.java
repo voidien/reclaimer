@@ -60,6 +60,8 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     private static final String ENERGY = "energy";
     private static final String PAUSED = "paused";
     private static final String PRINTED = "printed";
+    /** In the update tag only: it keeps a schematic it can't read, which the client is never sent. */
+    private static final String SCHEMATIC_KEPT = "schematic_kept";
     /** Ticks a printer with nothing it can print waits before it reads its schematic again. */
     static final int IDLE_TICKS = 40;
     /** Cells it looks at in one interval at most, printing the first it can. */
@@ -103,6 +105,8 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     /** The saved schematic, when it can't be read: written back as it was, and the printer takes no other until it can (extensibility rule 9). */
     @Nullable
     private Tag kept;
+    /** The client's copy of "it keeps one": the kept schematic itself stays on the server. */
+    private boolean keptSeen;
     private int stored;
     private boolean paused;
     private int printed;
@@ -182,9 +186,9 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         return schematic;
     }
 
-    /** Whether it keeps a schematic that can't be read, and so takes no other. */
+    /** Whether it keeps a schematic that can't be read, and so takes no other. Either side. */
     public boolean keepsUnread() {
-        return kept != null;
+        return kept != null || keptSeen;
     }
 
     /**
@@ -242,6 +246,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
     public void clearContent() {
         schematic = ItemStack.EMPTY;
         kept = null;
+        keptSeen = false;
     }
 
     /** What a break drops: the schematic, and one kept as saved if it can be read now. */
@@ -333,7 +338,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         double reach = range() * range();
         Vec3 centre = worldPosition.getCenter();
         left = all.size() + SchematicPrint.unloaded(level, plan); // a cell in a chunk not loaded counts, so it can't read done early
-        queue =all.stream().filter(at -> at.getCenter().distanceToSqr(centre) <= reach).toList();
+        queue = all.stream().filter(at -> at.getCenter().distanceToSqr(centre) <= reach).toList();
         cursor = 0;
         passPrinted = false;
         passMissing = ItemStack.EMPTY;
@@ -508,10 +513,17 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
                 Component.translatable("goggles.void_reclaimer.blueprint_printer.printed", printed).withStyle(ChatFormatting.GRAY));
     }
 
-    /** The client gets what the goggles show. */
+    /**
+     * The client gets what the goggles show. Not a schematic it keeps as saved: the client could not read it either, and would log it at
+     * every update; it is told only that one is kept.
+     */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
+        if (kept != null) {
+            tag.remove(SCHEMATIC);
+            tag.putBoolean(SCHEMATIC_KEPT, true);
+        }
         tag.putString("status", status.name());
         tag.putInt("left", left);
         if (!missing.isEmpty()) {
@@ -543,6 +555,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         super.loadAdditional(tag, registries);
         schematic = ItemStack.EMPTY;
         kept = null;
+        keptSeen = tag.getBoolean(SCHEMATIC_KEPT);
         if (tag.contains(SCHEMATIC)) {
             Tag saved = tag.get(SCHEMATIC);
             var read = SavedStacks.readWhole(registries, saved);
