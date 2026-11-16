@@ -38,6 +38,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Zero-G Precision Frame | `assembly_line` | Making a Part in One Pass (the showcase's one-pass line for its recipe, which `factory_run_assembly` runs; not a rig) |
 | Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
+| Station Anchor | `station_anchor` | Holding a First Station Still with a Station Anchor |
 | Blueprint Printer | `blueprint_printer` | Printing a Blueprint |
 
 ## Rigs
@@ -60,7 +61,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 
 | Block | Why a scene would help |
 |---|---|
-| `station_anchor` | Building a first platform round it and sneak-use to assemble, as at a Station Core; a scene once it holds its station still on its charge |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
 | `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |

@@ -1713,6 +1713,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.asteroid_tug.text_3", "The vessel carries it and feels its mass, and no drill can mine it while it is held");
         add("void_reclaimer.ponder.asteroid_tug.text_4", "Let go, the rock stays a vessel of its own and drifts as it was. A Docking Clamp can anchor it to a station as blocks");
         add("void_reclaimer.ponder.asteroid_tug.text_5", "A rock bigger than its limit, 500 blocks by default, stays as it is");
+        add("void_reclaimer.ponder.station_anchor.header", "Holding a First Station Still with a Station Anchor");
+        add("void_reclaimer.ponder.station_anchor.text_1", "The Station Anchor is a small station heart. Build it into a platform and sneak-use it: the blocks connected to it become one floating station");
+        add("void_reclaimer.ponder.station_anchor.text_2", "Right-click it for its chest and its screen. The chest gains slots as the station grows, and the Replicator works faster near it");
+        add("void_reclaimer.ponder.station_anchor.text_3", "It runs on Forge Energy, taken in on any face, here from a Solar Panel. Charged, with its hold switched on, it holds its station still");
+        add("void_reclaimer.ponder.station_anchor.text_4", "Every hit is paid for from its reserve, four times as much for one twice as fast, and a steady push bit by bit");
+        add("void_reclaimer.ponder.station_anchor.text_5", "Empty, it lets go and the station drifts. Charged again, it takes hold on its own where it is, and its owner is warned when it runs low and when it runs out");
         add("void_reclaimer.ponder.blueprint_printer.header", "Printing a Blueprint");
         add("void_reclaimer.ponder.blueprint_printer.text_1", "The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic");
         add("void_reclaimer.ponder.blueprint_printer.text_2", "Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back");

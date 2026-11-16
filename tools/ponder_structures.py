@@ -129,6 +129,12 @@ STRUCTURES = {
                             ((2, 1, 2), {'Name': 'void_reclaimer:asteroid_tug', 'Properties': {'facing': 'west'}})]
                          + [((x, y, z), {'Name': 'void_reclaimer:asteroid_' + ('silicate', 'metallic', 'ice', 'carbon')[(x + y + z) % 4]})
                             for x in range(0, 2) for y in range(1, 2) for z in range(1, 4)]),
+    # A Station Anchor facing west in a ring of casing, a Solar Panel on it, and a two-block vessel off to the east, which the scene slides in
+    # to bump the platform.
+    'station_anchor': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(0, 3) for z in range(1, 4) if (x, z) != (1, 2)]
+                           + [((1, 1, 2), {'Name': 'void_reclaimer:station_anchor', 'Properties': {'facing': 'west'}}),
+                              ((1, 2, 2), {'Name': 'void_reclaimer:solar_panel'}),
+                              ((4, 1, 2), {'Name': 'create:brass_casing'}), ((4, 1, 3), {'Name': 'create:brass_casing'})]),
     # A small ship: a deck of casing, a Helm on it facing north, two Ion Thrusters at the stern and a Gyroscope under the deck's middle.
     'helm': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(1, 4) for z in range(1, 4) if (x, z) != (2, 3)]
                  + [((2, 1, 3), {'Name': 'void_reclaimer:reaction_wheel_gyroscope'}),

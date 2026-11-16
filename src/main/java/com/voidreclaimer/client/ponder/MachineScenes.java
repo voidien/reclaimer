@@ -1132,6 +1132,57 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /**
+     * Structure {@code ponder/station_anchor.nbt}: a Station Anchor in a ring of casing with a Solar Panel on it, and a two-block vessel off
+     * to the east that the scene bumps into the platform. Its lines are what {@code StationAnchorGameTests}, {@code AnchorChestGameTests},
+     * {@code AnchorHoldGameTests} and {@code AnchorScreenGameTests} show.
+     */
+    static void stationAnchor(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("station_anchor", "Holding a First Station Still with a Station Anchor");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos anchor = util.grid().at(1, 1, 2);
+        BlockPos panel = util.grid().at(1, 2, 2);
+        var station = scene.world().showIndependentSection(util.select().fromTo(0, 1, 1, 2, 1, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(anchor), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick().whileSneaking();
+        scene.overlay().showText(100).text("The Station Anchor is a small station heart. Build it into a platform and sneak-use it: the blocks connected to it become one floating station")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(anchor));
+        scene.idle(110);
+
+        scene.overlay().showText(90).text("Right-click it for its chest and its screen. The chest gains slots as the station grows, and the Replicator works faster near it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(anchor, Direction.WEST));
+        scene.idle(100);
+
+        var power = scene.world().showIndependentSection(util.select().position(panel), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("It runs on Forge Energy, taken in on any face, here from a Solar Panel. Charged, with its hold switched on, it holds its station still")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(panel));
+        scene.idle(110);
+
+        var vessel = scene.world().showIndependentSection(util.select().fromTo(4, 1, 2, 4, 1, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.world().moveSection(vessel, new Vec3(-1, 0, 0), 10);
+        scene.idle(15);
+        scene.overlay().showText(100).text("Every hit is paid for from its reserve, four times as much for one twice as fast, and a steady push bit by bit")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 1, 2), Direction.EAST));
+        scene.idle(110);
+        scene.world().moveSection(vessel, new Vec3(1, 0, 0), 20);
+        scene.idle(20);
+        scene.world().hideIndependentSection(vessel, Direction.UP);
+        scene.world().hideIndependentSection(power, Direction.UP);
+        scene.idle(15);
+
+        Vec3 drift = new Vec3(0, 0.5, 0);
+        scene.world().moveSection(station, drift, 60);
+        scene.overlay().showText(100).text("Empty, it lets go and the station drifts. Charged again, it takes hold on its own where it is, and its owner is warned when it runs low and when it runs out")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(anchor).add(drift));
+        scene.idle(110);
+    }
+
     /** Structure {@code ponder/helm.nbt}: a small ship, a Helm facing north on its deck, Ion Thrusters at the stern and a Gyroscope under it. */
     static void helm(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
