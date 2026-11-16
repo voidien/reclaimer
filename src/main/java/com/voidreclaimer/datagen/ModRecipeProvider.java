@@ -615,9 +615,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.COPPER_INGOT, 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1),
                         // A Create part (the owner's answer of 2026-11-14): a Shaft or an Andesite Alloy, so a motor is not made without Create.
+                        // It is worth 2 Metallic (6 before it: the owner's answers of 2026-11-15, "by what an alloy is worth", and 2026-11-16, "2 Metallic").
                         new net.neoforged.neoforge.common.crafting.SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(
                                 com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), com.simibubi.create.AllBlocks.SHAFT.get()), 1)),
-                DustCost.of(5, 2, 0, 0), 10f, 120);
+                DustCost.of(4, 2, 0, 0), 10f, 120);
         fabricating(output, "circuit", new ItemStack(ModMaterials.CIRCUIT.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 1),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 2),

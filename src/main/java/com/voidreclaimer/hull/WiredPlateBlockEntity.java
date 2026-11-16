@@ -20,10 +20,14 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * A wired hull plate's power: Forge Energy from any side into a small buffer, evened out with the wired plates it touches and handed to
  * anything else it touches that takes power, in steps of {@link WirePower#STEP} ticks. Nothing can be taken out of it but by another
- * plate, so it carries power and never drains a machine: feed it from a cable or from a block that pushes power out. A Hull Battery evens
- * out with it by how full each is ({@link SharedCharge}), so a battery on a run both feeds it and is charged from it, and never trades the
- * same power back. Another mod's battery, which both gives and takes, is handed power as any other neighbour, so one beside a plate that
- * is fed by it trades the same power back and forth.
+ * plate, so it carries power and never drains a machine: feed it from a cable or from a block that pushes power out, or put it beside a
+ * generator, which it pulls from (below). A Hull Battery evens out with it by how full each is ({@link SharedCharge}), so a battery on a run
+ * both feeds it and is charged from it, and never trades the same power back. Another mod's battery, which both gives and takes, is handed
+ * power as any other neighbour, so one beside a plate that is fed by it trades the same power back and forth.
+ *
+ * <p>It also pulls (the owner's answer of 2026-11-16): from a neighbour that gives power and takes none, a generator, at the rate it hands
+ * on, so a conduit touching one is a wire with no cable. A neighbour that both gives and takes is never pulled from, only handed power as
+ * above, or the same power would be traded back and forth.
  */
 public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout, SharedCharge {
     private static final String ENERGY = "energy";
@@ -89,6 +93,7 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
      */
     private void share(Level level, BlockPos pos) {
         int rate = energyPerStep();
+        pull(level, pos, rate);
         SharedCharge[] batteries = null;
         for (Direction direction : Direction.values()) {
             if (stored <= 0) {
@@ -129,6 +134,36 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
                 if (battery != null && stored > 0) {
                     SharedCharge.even(this, battery, rate);
                 }
+            }
+        }
+    }
+
+    /**
+     * Pulls from each neighbour that gives power and takes none (a generator), up to {@link WirePower#pull} each, until the buffer is full.
+     * Wired plates and Hull Batteries are left to even out as they do, and a neighbour that also takes power is only ever handed some.
+     */
+    private void pull(Level level, BlockPos pos, int rate) {
+        for (Direction direction : Direction.values()) {
+            int room = energyCapacity() - stored;
+            if (room <= 0) {
+                return;
+            }
+            BlockPos next = pos.relative(direction);
+            if (!level.isLoaded(next)) {
+                continue;
+            }
+            BlockEntity there = level.getBlockEntity(next);
+            if (there instanceof WiredPlateBlockEntity || there instanceof SharedCharge) {
+                continue;
+            }
+            IEnergyStorage source = level.getCapability(Capabilities.EnergyStorage.BLOCK, next, direction.getOpposite());
+            if (source == null || !source.canExtract() || source.canReceive()) {
+                continue;
+            }
+            int got = source.extractEnergy(WirePower.pull(room, rate), false);
+            if (got > 0) {
+                stored += Math.min(got, room);
+                setChanged();
             }
         }
     }

@@ -689,6 +689,62 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * A wired plate pulls from a generator it touches (the owner's answer of 2026-11-16, "a run also pulls from a neighbour that offers
+     * energy, at the rate it passes it on"): a stand-in that only gives, west of the first plate of two, fills the run at no more than the
+     * rate a step, and all that leaves the generator is in the plates. A stand-in that gives and also takes, beside a plate of its own, is
+     * never drained: pulling from it would trade the same power back and forth.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWiredPlatePullsFromAGeneratorButNotFromABatteryThatTakesToo(GameTestHelper helper) {
+        BlockPos start = new BlockPos(277_300, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(start.offset(-1, -1, -1), start.offset(5, 1, 2)).forEach(p -> level.removeBlock(p, false));
+            BlockPos generator = start;
+            level.setBlock(generator, net.minecraft.world.level.block.Blocks.LODESTONE.defaultBlockState(), 3);
+            level.setBlock(start.east(), ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+            putConduit(level, start.east(2));
+            var first = (com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start.east());
+            var second = (com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(start.east(2));
+            // Apart from the run, a plate with a stand-in beside it that both gives and takes.
+            BlockPos lone = start.east(4);
+            BlockPos battery = lone.south();
+            level.setBlock(lone, ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+            level.setBlock(battery, net.minecraft.world.level.block.Blocks.LODESTONE.defaultBlockState(), 3);
+            var alone = (com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(lone);
+            GameTestPack.HELD_ENERGY.put(generator.immutable(), 100_000);
+            GameTestPack.GIVES_ONLY.add(generator.immutable());
+            GameTestPack.HELD_ENERGY.put(battery.immutable(), 5_000);
+            // Soon after the first steps: the plate asks for no more than the rate a step (a plate holds far more, so an ask for all its room is seen here)
+            helper.runAfterDelay(6, () -> {
+                int early = 100_000 - GameTestPack.HELD_ENERGY.getOrDefault(generator, 0);
+                helper.assertTrue(early <= 2 * first.energyPerStep(), "two steps in, no more than the rate a step is pulled: the generator gave " + early
+                        + " of a rate of " + first.energyPerStep() + " a step");
+            });
+            helper.runAfterDelay(60, () -> {
+                int pulled = 100_000 - GameTestPack.HELD_ENERGY.getOrDefault(generator, 0);
+                String seen = "generator gave " + pulled + ", plates " + first.storedEnergy() + " and " + second.storedEnergy() + ", lone plate " + alone.storedEnergy()
+                        + ", battery " + GameTestPack.HELD_ENERGY.getOrDefault(battery, 0);
+                helper.assertTrue(first.storedEnergy() > 0 && second.storedEnergy() > 0, "the run is filled from the generator, and hands it on: " + seen);
+                helper.assertTrue(pulled == first.storedEnergy() + second.storedEnergy(), "all the generator gave is in the plates: " + seen);
+                // 60 ticks are 15 steps, and the first plate steps at most 16 times in them
+                helper.assertTrue(pulled <= 16 * first.energyPerStep(), "no more than the rate a step is pulled: " + seen);
+                // Pulled from and handed straight back, it would end as it began: so what it was ever made to give out is counted, and is nothing.
+                helper.assertTrue(alone.storedEnergy() == 0 && GameTestPack.HELD_ENERGY.getOrDefault(battery, 0) == 5_000
+                        && GameTestPack.EXTRACTED.getOrDefault(battery, 0) == 0,
+                        "a neighbour that also takes power is not pulled from: " + seen + ", it gave out " + GameTestPack.EXTRACTED.getOrDefault(battery, 0));
+                GameTestPack.HELD_ENERGY.remove(generator.immutable());
+                GameTestPack.HELD_ENERGY.remove(battery.immutable());
+                GameTestPack.EXTRACTED.remove(generator.immutable());
+                GameTestPack.EXTRACTED.remove(battery.immutable());
+                GameTestPack.GIVES_ONLY.remove(generator.immutable());
+                BlockPos.betweenClosed(start.offset(-1, -1, -1), start.offset(5, 1, 2)).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
     /** Reads {@code plate}'s charge every tick for {@code ticks} ticks into {@code seen}, then hands the list to {@code then}. */
     private static void watchPlate(GameTestHelper helper, com.voidreclaimer.hull.WiredPlateBlockEntity plate, int ticks, List<Integer> seen,
             java.util.function.Consumer<List<Integer>> then) {
