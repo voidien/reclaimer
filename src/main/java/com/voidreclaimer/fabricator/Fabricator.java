@@ -503,6 +503,24 @@ public final class Fabricator {
     }
 
     /**
+     * Gives {@code fabricator} a standing order, for the screen: keep {@code keep} (1 to {@link StockOrder#MAX_KEEP}) of what {@code id} makes.
+     * Refused, and nothing changed, when the config switches orders off ({@code fabricator.stockOrders} is 0), when it would be more than that
+     * many (orders it can't read count), when {@code keep} is out of range, and for a recipe the player could not queue now
+     * ({@link #mayPattern}): an order crafts with no body at all, so it is never a way round a milestone either. True only when the list of
+     * orders changed: the same order again changes nothing.
+     */
+    public static boolean setStock(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id, int keep) {
+        int most = Config.FABRICATOR_STOCK_ORDERS.get();
+        if (most <= 0 || keep < 1 || keep > StockOrder.MAX_KEEP || !mayPattern(player, id)
+                || !(player.level() instanceof ServerLevel level) || StockOrders.made(level, id).isEmpty()) {
+            return false;
+        }
+        int before = fabricator.ordersRevision();
+        fabricator.setOrder(new StockOrder(id, keep), most);
+        return fabricator.ordersRevision() != before;
+    }
+
+    /**
      * Queues one of the Fabricator's own recipes: its milestone, the room, its energy, its dust, then its items, checked in that order and
      * paid in full together. The dust goes with the job, so a cancel gives it back.
      */
