@@ -46,6 +46,8 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
                 com.voidreclaimer.registry.ModMaterials.HIGH_OUTPUT_SOLAR_SAIL)) {
             helper.addStoryBoard(part.getId(), "assembly", MachineScenes::assembly);
         }
+        // The one-pass line the showcase's exhibit builds for the frame, which factory_run_assembly runs.
+        helper.addStoryBoard(com.voidreclaimer.registry.ModMaterials.ZERO_G_PRECISION_FRAME.getId(), "assembly_line", MachineScenes::assemblyLine);
         helper.addStoryBoard(ModBlocks.SHIELD_PYLON.getId(), "shield_pylon", MachineScenes::shieldPylon);
         helper.addStoryBoard(ModBlocks.HELM.getId(), "helm", MachineScenes::helm);
         helper.addStoryBoard(ModBlocks.TERRAFORMING_SPIRE.getId(), "terraforming_spire", MachineScenes::terraformingSpire);

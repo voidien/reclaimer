@@ -1090,6 +1090,45 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/assembly_line.nbt}: the one-pass line the showcase's assembly exhibit builds from the Zero-G Precision Frame's recipe, a
+     * machine for each step of both its loops, which the {@code factory_run_assembly} GameTest runs.
+     */
+    static void assemblyLine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("assembly_line", "Making a Part in One Pass");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.8f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection belt = util.select().fromTo(0, 1, 2, 8, 1, 3);
+        Selection machines = util.select().fromTo(0, 3, 2, 6, 3, 2);
+        scene.world().showSection(belt, Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(machines, Direction.DOWN);
+        scene.idle(10);
+        // As in the world: the belt's motor faces north, so scrolled up it turns at a negative speed, which runs a belt along x east.
+        scene.world().setKineticSpeed(belt, -32f);
+        scene.world().setKineticSpeed(machines, 64f);
+        scene.overlay().showText(90).text("A line with a machine for each step, in the recipe's order, makes a part in one pass, with no belt back to the start")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(3, 3, 2)));
+        scene.idle(100);
+
+        scene.overlay().showText(90).text("The Zero-G Precision Frame's recipe loops twice: a Deployer adds Graphite, another a Micro-Alloy Sheet, then a Press, and again")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(1, 3, 2), Direction.NORTH));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(1, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.HIGH_PURITY_GRAPHITE.get()));
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(2, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.MICRO_ALLOY_SHEET.get()));
+        scene.overlay().showText(90).text("Give each Deployer its part, put a Micro-Alloy Sheet on the start of the belt, and the frame comes off on the Depot")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(8, 1, 2)));
+        scene.idle(100);
+    }
+
+    /**
      * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
      * player's, which in a scene is not the one looking.
      */
