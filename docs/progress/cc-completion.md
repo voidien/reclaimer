@@ -1,5 +1,5 @@
-## 2026-11-15: Tab completion for `vr` and `mine` (CC track item 13; PARKED on its branch, not landed)
-**This branch is built and tested but not merged: it is the T14's own idea, not on the owner's CC list (workflow rule 10), so it waits for the owner's yes.** What was run (2026-11-15): `./gradlew fastTest` (all passed, before main's `bridge` was merged in), the real-computer GameTests (`tools/gametest.sh main CCRealComputer`, all passed, before that merge), and, after it, two faults in the autorun file (`vr mine`'s directions, and `status` dropped from `vr`'s commands), both caught, by `LuaProgramsTest` and by `aRealComputerCompletesVrAndMineWithTab` (so both ran on the merged tree). `tools/verify.sh` has not been run on it, and neither has the whole of `fastTest` since that merge: `tools/ship.sh` runs both. To land it: `tools/ship.sh` from this branch.
+## 2026-11-15: Tab completion for `vr` and `mine` (CC track item 13)
+**Landed on the owner's yes (2026-11-15, the briefing of the 8-hour stretch: "Merge it after verify").** It was the T14's own idea, not on the owner's CC list (workflow rule 10), so it waited for that yes. What was run before landing: `./gradlew fastTest` and the real-computer GameTests (`tools/gametest.sh main CCRealComputer`), all passed, before main's `bridge` was merged in; after it, two faults in the autorun file (`vr mine`'s directions, and `status` dropped from `vr`'s commands), both caught, by `LuaProgramsTest` and by `aRealComputerCompletesVrAndMineWithTab` (so both ran on the merged tree). `tools/ship.sh` runs `tools/verify.sh` on the merged tree.
 
 CC runs every file in the ROM's `autorun` folder once as a computer starts, after its own completions are set. `data/computercraft/lua/rom/autorun/void_reclaimer.lua` sets two: `vr` completes its command (`survey`, `vessels`, `dock`, `mine`, `status`, `help`) and, after `vr mine`, the way the turtle faces; `mine` completes `north`, `east`, `south` and `west` after its first word. Each gives the rest of the word and a space, as CC's own completions do. `survey`'s word is not completed (any word in an ore's name).
 
@@ -7,4 +7,4 @@ CC runs every file in the ROM's `autorun` folder once as a computer starts, afte
 - `help/vr.txt` says so.
 
 ## Decisions pending (for the owner)
-- **Land it?** Say yes and the branch ships as it is. The other way: leave `vr` and `mine` without completion, as the answered Running-page row ("the vr command: old names kept ... no library or tab completion yet") left them.
+- None: the owner said yes at the briefing. `survey`'s word stays uncompleted (it is any word in an ore's name).
