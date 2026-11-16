@@ -71,6 +71,7 @@ public final class GravityFields {
             Loaded loaded = LEVELS.computeIfAbsent(level, key -> new Loaded());
             loaded.generators.add(generator);
             loaded.tick = Long.MIN_VALUE;
+            HeldFalling.fieldsChanged(level);
         }
     }
 
@@ -81,6 +82,7 @@ public final class GravityFields {
         if (loaded != null) {
             loaded.generators.remove(generator);
             loaded.tick = Long.MIN_VALUE;
+            HeldFalling.fieldsChanged(level);
         }
     }
 
@@ -89,6 +91,7 @@ public final class GravityFields {
         Loaded loaded = level == null ? null : LEVELS.get(level);
         if (loaded != null) {
             loaded.tick = Long.MIN_VALUE;
+            HeldFalling.fieldsChanged(level);
         }
     }
 

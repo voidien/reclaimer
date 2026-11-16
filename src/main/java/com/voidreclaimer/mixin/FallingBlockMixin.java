@@ -1,5 +1,6 @@
 package com.voidreclaimer.mixin;
 
+import com.voidreclaimer.space.HeldFalling;
 import com.voidreclaimer.space.ZeroGravity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +18,8 @@ abstract class FallingBlockMixin {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void void_reclaimer$holdInZeroG(BlockState state, ServerLevel level, BlockPos pos, RandomSource random, CallbackInfo ci) {
         if (ZeroGravity.isZeroG(level, pos)) {
+            // Its one scheduled tick ends here: HeldFalling gives it back when a generator lights under it.
+            HeldFalling.hold(level, pos);
             ci.cancel();
         }
     }
