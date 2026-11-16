@@ -88,6 +88,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue LINK_RELAY_RANGE;
     public static final ModConfigSpec.IntValue LINK_RELAY_FE_PER_TICK;
     public static final ModConfigSpec.IntValue LINK_RELAY_FE_BUFFER;
+    public static final ModConfigSpec.IntValue RELAY_MODEM_MESSAGE_FE;
     public static final ModConfigSpec.DoubleValue LINK_DYSON_TIER_1_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_DYSON_TIER_2_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_DYSON_TIER_3_RANGE;
@@ -591,6 +592,11 @@ public final class Config {
         LINK_RELAY_FE_PER_TICK = BUILDER.comment("Forge Energy a Relay uses each tick. Without it the relay goes dark.")
                 .defineInRange("relayFePerTick", 20, 0, 1_000_000);
         LINK_RELAY_FE_BUFFER = BUILDER.comment("Forge Energy a Relay holds.").defineInRange("relayFeBuffer", 2000, 1, 100_000_000);
+        // The Relay modem's cost (CC track, item 4; the owner's answer of 2026-11-16, Running page row n1116m-cost: "a few FE from the sender's buffer").
+        RELAY_MODEM_MESSAGE_FE = BUILDER
+                .comment("Forge Energy a message sent from a Relay's modem (transmit, rednet.send) takes from that Relay's buffer. A Relay with less than this, "
+                        + "and one more tick of its own upkeep, left sends nothing. 0 makes messages free.")
+                .defineInRange("relayModemMessageFe", 5, 0, 1_000_000);
         LINK_DYSON_TIER_1_RANGE = BUILDER.comment("Blocks Dyson tier 1 adds to every seat and relay.").defineInRange("dysonTier1Range", 2048.0, 0.0, 100_000_000.0);
         LINK_DYSON_TIER_2_RANGE = BUILDER.comment("Blocks Dyson tier 2 adds on top of tier 1.").defineInRange("dysonTier2Range", 16_384.0, 0.0, 100_000_000.0);
         LINK_DYSON_TIER_3_RANGE = BUILDER.comment("Blocks Dyson tier 3 adds on top of tier 2.").defineInRange("dysonTier3Range", 262_144.0, 0.0, 100_000_000.0);

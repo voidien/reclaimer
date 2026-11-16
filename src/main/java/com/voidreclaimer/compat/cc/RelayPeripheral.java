@@ -64,8 +64,9 @@ public final class RelayPeripheral implements GenericPeripheral {
      * Sends {@code payload} on {@code channel}, to be heard as {@code modem_message} (the name it knows this relay by, the channel,
      * {@code replyChannel}, the payload, and the distance in blocks between the two relays) by every other computer with that channel
      * open on a relay that has power and that a chain of relays with power reaches from this one. A relay without power sends nothing;
-     * a storm thins the chain and a weak one is lost unless every relay on it has an Ion Shield Upgrade. Like CC's own modem, it
-     * answers nothing, whether anyone heard or not.
+     * a storm thins the chain and a weak one is lost unless every relay on it has an Ion Shield Upgrade. Each message costs this relay a
+     * few Forge Energy from its own buffer, heard or not ({@code relayModemMessageFe}); a relay that cannot pay and still run its next
+     * tick sends nothing. Like CC's own modem, it answers nothing, whether anyone heard or not.
      */
     @LuaFunction(mainThread = true)
     public final void transmit(RelayBlockEntity relay, IComputerAccess computer, int channel, int replyChannel, Object payload) throws LuaException {

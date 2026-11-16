@@ -157,6 +157,82 @@ public final class CCRelayModemGameTests {
     }
 
     /**
+     * A message costs the sending relay {@code relayModemMessageFe} from its buffer (the owner's answer of 2026-11-16, row
+     * {@code n1116m-cost}), heard or not, and a relay stops sending at the point where it could not pay and still have the energy for its
+     * next tick: a chatty script cannot put it out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "cc_relay_modem")
+    public static void aMessageCostsTheSendingRelayAFewEnergyAndNeverItsNextTick(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(178_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            RelayBlockEntity sender = placeCharged(level, pos);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(ready(level, pos, sender), "the Relay is not lit, or not on the list yet"))
+                    .thenExecute(() -> {
+                        int cost = com.voidreclaimer.Config.RELAY_MODEM_MESSAGE_FE.get();
+                        int perTick = sender.energyPerTick();
+                        var sends = new CCPeripheralGameTests.TestComputer("sends");
+                        var beside = new CCPeripheralGameTests.TestComputer("beside");
+                        RelayModems.open(sender.id(), sends, 5);
+                        RelayModems.open(sender.id(), beside, 5);
+                        boolean passed = false;
+                        try {
+                            RelayPeripheral lua = new RelayPeripheral();
+                            int before = sender.storedEnergy();
+                            lua.transmit(sender, sends, 5, 5, "heard");
+                            helper.assertTrue(heard(beside) == 1, "the message was not heard");
+                            helper.assertTrue(before - sender.storedEnergy() == cost, "a message took " + (before - sender.storedEnergy()) + " FE, not " + cost);
+
+                            before = sender.storedEnergy();
+                            lua.transmit(sender, sends, 9, 9, "nobody is listening");
+                            helper.assertTrue(before - sender.storedEnergy() == cost,
+                                    "a message nobody heard took " + (before - sender.storedEnergy()) + " FE, not " + cost);
+
+                            // A chatty script: it sends until the relay can no longer pay and keep a tick of its own, and then no more.
+                            int sent = 0;
+                            while (sent < 2000) {
+                                int heardBefore = heard(beside);
+                                lua.transmit(sender, sends, 5, 5, "chatter");
+                                if (heard(beside) == heardBefore) {
+                                    break;
+                                }
+                                sent++;
+                            }
+                            helper.assertTrue(sent > 0 && sent < 2000, "the relay sent " + sent + " messages in a row: the cost or the stop is not there");
+                            helper.assertTrue(sender.storedEnergy() >= perTick && sender.storedEnergy() < perTick + cost,
+                                    "it stopped with " + sender.storedEnergy() + " FE, not between " + perTick + " and " + (perTick + cost - 1));
+                            helper.assertTrue(level.getBlockState(pos).getValue(RelayBlock.LIT), "the relay went dark");
+                            int left = sender.storedEnergy();
+                            lua.transmit(sender, sends, 5, 5, "refused");
+                            helper.assertTrue(sender.storedEnergy() == left, "a message that was refused still took energy");
+                            passed = true;
+                        } catch (LuaException e) {
+                            helper.fail("a Lua error: " + e.getMessage());
+                        } finally {
+                            RelayModems.closeAll(sender.id(), sends);
+                            RelayModems.closeAll(sender.id(), beside);
+                            if (!passed) {
+                                // A row of a block that was here stays on the list: a later test's chain would meet it.
+                                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                                forget(level, sender.id());
+                            }
+                        }
+                    })
+                    // The energy the messages left it is still enough for the tick it ran: it did not go dark because of them.
+                    .thenExecuteAfter(1, () -> {
+                        try {
+                            helper.assertTrue(level.getBlockState(pos).getValue(RelayBlock.LIT), "the relay went dark for its messages");
+                        } finally {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            forget(level, sender.id());
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
      * A message reaches the computers with its channel open on this relay (never the one that sent it, at distance 0) and on every relay
      * with power that a chain of relays with power reaches (at their distance), and not one whose relay is dark, one past the chain's end,
      * one on another channel, one that closed it or one cut off; a chain a dark relay breaks does not carry it; a relay with no power sends

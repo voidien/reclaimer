@@ -1,5 +1,6 @@
 package com.voidreclaimer.compat.cc;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.link.RelayBlockEntity;
 import com.voidreclaimer.link.RelayGraph;
 import com.voidreclaimer.link.Relays;
@@ -24,7 +25,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>A message from a relay reaches every computer with the channel open on a relay that has power and that a chain of relays with power
  * reaches from the sender ({@link Signal#between}): a storm thins the chain and takes it down if it is weak, an Ion Shield Upgrade on every
  * relay of it holds. A relay without power says and hears nothing. The computer that sent it never hears it; another on the same relay does,
- * at distance 0.
+ * at distance 0. Each message costs the sending relay {@link Config#RELAY_MODEM_MESSAGE_FE} from its buffer, whether anyone hears it or not
+ * (the owner's answer of 2026-11-16, Running page row {@code n1116m-cost}); a relay that could not then pay for its own next tick sends nothing
+ * ({@link com.voidreclaimer.link.RelayPower#canSend}), so a chatty script cannot put out a relay a ship's link depends on.
  *
  * <p>Our peripherals are CC generic sources, which CC never tells of a detach, so a computer that was shut down or cut off is found when a
  * message is queued to it (CC throws {@link NotAttachedException}) and dropped then, and once a minute for one nobody sends to. As with CC's
@@ -80,6 +83,9 @@ public final class RelayModems {
      */
     public static int transmit(RelayBlockEntity relay, IComputerAccess sender, int channel, int replyChannel, Object payload) {
         if (!(relay.getLevel() instanceof ServerLevel level) || !relay.isLit()) {
+            return 0;
+        }
+        if (!relay.spendOnMessage(Config.RELAY_MODEM_MESSAGE_FE.get())) {
             return 0;
         }
         MinecraftServer server = level.getServer();
