@@ -173,4 +173,16 @@ public final class CCDustCollectorTurtleGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * The numbers the owner chose (2026-11-16, Running page row {@code n1116d-numbers}, "0.4 dust and 1 fuel"): a scoop gives 0.4 dust at full
+     * density and costs 1 fuel. Asks the config's defaults, which a world's own config file may change but a new one starts from.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "cc_dust_collector_turtle")
+    public static void aScoopStartsAt04DustAndOneFuel(GameTestHelper helper) {
+        helper.assertTrue(Math.abs(Config.DUST_COLLECTOR_TURTLE_SCOOP.getDefault() - 0.4) < 1.0E-9,
+                "a scoop starts at " + Config.DUST_COLLECTOR_TURTLE_SCOOP.getDefault() + " dust, not 0.4");
+        helper.assertTrue(Config.DUST_COLLECTOR_TURTLE_FUEL.getDefault() == 1, "a scoop starts at " + Config.DUST_COLLECTOR_TURTLE_FUEL.getDefault() + " fuel, not 1");
+        helper.succeed();
+    }
 }

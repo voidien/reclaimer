@@ -2383,7 +2383,7 @@
   "void_reclaimer.configuration.dustCollectorTurtleFuel": "Dust collector turtle fuel",
   "void_reclaimer.configuration.dustCollectorTurtleFuel.tooltip": "Turtle fuel one scoop of a Dust Collecting Turtle costs. 0 makes it free; so does CC's need_fuel set to false.\nDefault: 1",
   "void_reclaimer.configuration.dustCollectorTurtleScoop": "Dust collector turtle scoop",
-  "void_reclaimer.configuration.dustCollectorTurtleScoop.tooltip": "Dust a Dust Collecting Turtle's attack scoops into the Dust Tank it faces, at full density; less in a thinner cloud.\nDefault: 0.2",
+  "void_reclaimer.configuration.dustCollectorTurtleScoop.tooltip": "Dust a Dust Collecting Turtle's attack scoops into the Dust Tank it faces, at full density; less in a thinner cloud.\nDefault: 0.4",
   "void_reclaimer.configuration.dyson": "Dyson",
   "void_reclaimer.configuration.dyson.tooltip": "Dyson Sphere.",
   "void_reclaimer.configuration.dysonMachines": "Dyson machines",

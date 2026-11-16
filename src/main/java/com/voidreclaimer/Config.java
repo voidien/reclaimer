@@ -522,11 +522,11 @@ public final class Config {
         DUST_SCOOP = BUILDER
                 .comment("Dust per block travelled at full density (flying through a cloud scoops dust).")
                 .defineInRange("scoop", 0.1, 0.0, 1000.0);
-        // The Dust Collecting Turtle (CC track, item 3; a default taken alone, docs/progress/cc-dust-collector.md): an attack takes a turtle about
-        // 0.4 seconds, so 0.2 at full density is half a dust a second, between a body holding still (0.1) and one flying at 10 blocks a second (1).
+        // The Dust Collecting Turtle (CC track, item 3; the owner's answer of 2026-11-16, Running page row n1116d-numbers: ".4 dust and 1 fuel"): an
+        // attack takes a turtle about 0.4 seconds, so 0.4 at full density is a dust a second, as much as a body flying at 10 blocks a second (1).
         DUST_COLLECTOR_TURTLE_SCOOP = BUILDER
                 .comment("Dust a Dust Collecting Turtle's attack scoops into the Dust Tank it faces, at full density; less in a thinner cloud.")
-                .defineInRange("dustCollectorTurtleScoop", 0.2, 0.0, 1000.0);
+                .defineInRange("dustCollectorTurtleScoop", 0.4, 0.0, 1000.0);
         DUST_COLLECTOR_TURTLE_FUEL = BUILDER
                 .comment("Turtle fuel one scoop of a Dust Collecting Turtle costs. 0 makes it free; so does CC's need_fuel set to false.")
                 .defineInRange("dustCollectorTurtleFuel", 1, 0, 100_000);
