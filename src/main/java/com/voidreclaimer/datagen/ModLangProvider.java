@@ -1606,6 +1606,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.solar_tracker.text_2", "Deep space's sun gives its full 256 stress units, enough for two Mechanical Presses; weaker light gives a share");
         add("void_reclaimer.ponder.solar_tracker.text_3", "A solid block above it, or a vessel's hull straight overhead, puts it in the dark, and it stops");
         add("void_reclaimer.ponder.solar_tracker.text_4", "Four of them, or one Solar Tracker Mk II at 32 RPM, run an Alternator for the first Forge Energy");
+        add("void_reclaimer.ponder.solar_tracker_mk2.header", "Making Forge Energy with a Solar Tracker Mk II");
+        add("void_reclaimer.ponder.solar_tracker_mk2.text_1", "The Solar Tracker Mk II is made in the Fabricator from a Solar Tracker and a High-Output Solar Sail");
+        add("void_reclaimer.ponder.solar_tracker_mk2.text_2", "It follows the same sunlight, at 32 RPM with up to 2,048 stress units in deep space's sun");
+        add("void_reclaimer.ponder.solar_tracker_mk2.text_3", "That is enough to run one Alternator, which turns its rotation into Forge Energy");
         add("void_reclaimer.ponder.helper_drone.header", "Ferrying Items with a Helper Drone");
         add("void_reclaimer.ponder.helper_drone.text_1", "A Helper Drone carries items from one inventory to another on its own");
         add("void_reclaimer.ponder.helper_drone.text_2", "Sneak-use the drone on the inventory to take from");

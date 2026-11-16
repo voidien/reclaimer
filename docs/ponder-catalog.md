@@ -12,7 +12,8 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Cloud Siphon | `cloud_siphon` | Condensing a Dust Cloud |
 | Chemical Thruster | `chemical_thruster` | Pushing a Vessel with a Chemical Thruster |
 | Heater | `heater` | Heating a Basin with the Heater |
-| Solar Tracker | `solar_tracker` | Turning Shafts by Sunlight (the Mk II has no scene yet) |
+| Solar Tracker | `solar_tracker` | Turning Shafts by Sunlight |
+| Solar Tracker Mk II | `solar_tracker_mk2` | Making Forge Energy with a Solar Tracker Mk II |
 | Quantum Receiver | `quantum_receiver` | Drawing Power from the Dyson Sphere |
 | Probe Launcher | `probe_launcher` | Firing a Probe Launcher |
 | Relay | `relay` | Carrying a Signal with Relays |
@@ -62,7 +63,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 |---|---|
 | `station_anchor` | Building a first platform round it and sneak-use to assemble, as at a Station Core; a scene once it holds its station still on its charge |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
-| `solar_tracker_mk2` | Upgrading a tracker with a High-Output Solar Sail, and one Mk II turning an alternator |
 | `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
 | `artificial_mass` | A ship with two of them drawn to a Gravity Generator's field and stopping when a lever switches them off; worth a scene once the pull lands |
