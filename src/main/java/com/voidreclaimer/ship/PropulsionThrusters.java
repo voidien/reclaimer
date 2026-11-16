@@ -1,0 +1,272 @@
+package com.voidreclaimer.ship;
+
+import com.voidreclaimer.mixin.PropulsionThrusterAccessor;
+import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
+import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
+import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity.ControlMode;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.joml.Vector3d;
+
+/**
+ * Create Propulsion's thrusters under a Helm (i100, {@code docs/design/ships-and-stations.md}, "The Helm over Propulsion's thrusters").
+ * Propulsion (MIT) is flown the way its own CC peripheral flies it: {@code PERIPHERAL} mode and a digital input of 0 to 1. A Helm that took
+ * one and stopped flying would leave it on that input, deaf to its redstone; the Helm keeps a saved list of what it took ({@link Taken})
+ * and puts each back to its old mode and input when it stops flying or is broken. Propulsion itself puts a thruster back to
+ * {@code NORMAL} whenever its block loads on the server (a restart, or Sable moving it by copying its block entity), keeping the input:
+ * so each tick it flies, the Helm sets every thruster on its list to {@code PERIPHERAL} again, or one that loaded would hear only redstone
+ * while the Helm thought it flew it. The list holds each thruster's place from the Helm in the Helm's own frame (turned with its facing),
+ * not its place in the level: blocks that move together (a vessel docked at a quarter turn, taken apart or moved to a new plot) keep it,
+ * so the Helm still finds what it took. One a computer already flies ({@code PERIPHERAL} when the Helm comes to it) is the computer's and
+ * is left alone (owner's default, {@code n1115f-i100-computer}). These thrusters break {@link ThrusterLike}'s rule that one told nothing
+ * goes back to its redstone: while the Helm flies, a taken one told nothing holds its last input.
+ */
+public final class PropulsionThrusters {
+    private static final String TAKEN_OFFSET = "Offset";
+    private static final String TAKEN_MODE = "Mode";
+    private static final String TAKEN_INPUT = "Input";
+    /** Below this share of full throttle a thruster's push says too little about its full force to learn it. */
+    private static final float LEARN_FROM = 0.2f;
+    /**
+     * Ticks a thruster's input must stay put before its push is read for its full force: the push trails the input by about five ticks
+     * (the hold spike measured it), so a push read just after a cut from full to a quarter said four times the truth.
+     */
+    static final int STEADY_TICKS = 10;
+    /**
+     * The smallest change of input passed on to a thruster, other than to 0 or to full: Propulsion sends a thruster's block entity to
+     * clients on every change of its input, and the holds and turns move a throttle a little every tick.
+     */
+    static final float INPUT_STEP = 0.01f;
+    /**
+     * Each thruster's force at full throttle, learned while it fires steadily: Propulsion does not say it while one is at rest. In
+     * memory only; a thruster not seen firing steadily since the game started counts as none for a turn's levers and the last of a drift
+     * (its throttle for a push does not depend on it). Weak keys, so a broken or unloaded thruster is forgotten.
+     */
+    private static final Map<AbstractThrusterBlockEntity, Learned> LEARNED = new WeakHashMap<>();
+
+    /** What is learned of one thruster: its input and since when it has held it, and its full force (0 until learned). */
+    private static final class Learned {
+        float input;
+        long since;
+        double full;
+
+        Learned(float input, long since) {
+            this.input = input;
+            this.since = since;
+        }
+    }
+
+    private PropulsionThrusters() {}
+
+    /** A thruster a Helm took: where it is from the Helm in the Helm's frame ({@link #local}), and the mode and digital input to put back. */
+    public record Taken(BlockPos offset, int mode, float input) {
+        CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong(TAKEN_OFFSET, offset.asLong());
+            tag.putInt(TAKEN_MODE, mode);
+            tag.putFloat(TAKEN_INPUT, input);
+            return tag;
+        }
+
+        static Taken load(CompoundTag tag) {
+            return new Taken(BlockPos.of(tag.getLong(TAKEN_OFFSET)), tag.getInt(TAKEN_MODE), tag.getFloat(TAKEN_INPUT));
+        }
+    }
+
+    /** The list as saved with the Helm. */
+    public static ListTag save(List<Taken> taken) {
+        ListTag list = new ListTag();
+        for (Taken one : taken) {
+            list.add(one.save());
+        }
+        return list;
+    }
+
+    /** The list saved by {@link #save}; an empty one from a tag without it. */
+    public static List<Taken> load(ListTag list) {
+        List<Taken> out = new ArrayList<>(list.size());
+        for (Tag one : list) {
+            if (one instanceof CompoundTag tag) {
+                out.add(Taken.load(tag));
+            }
+        }
+        return out;
+    }
+
+    /** The Propulsion thrusters of {@code ship} that push: of a multiblock only its controller does. */
+    static List<AbstractThrusterBlockEntity> on(ServerLevel level, ServerSubLevel ship) {
+        List<AbstractThrusterBlockEntity> out = new ArrayList<>();
+        for (BlockPos pos : Ships.blocksOf(level, ship)) {
+            if (level.getBlockEntity(pos) instanceof AbstractThrusterBlockEntity thruster && pushes(thruster)) {
+                out.add(thruster);
+            }
+        }
+        return out;
+    }
+
+    /** Whether {@code entity} is a Propulsion thruster that pushes: a single one, or a multiblock's controller (its other parts do not). */
+    static boolean pushes(BlockEntity entity) {
+        return entity instanceof AbstractThrusterBlockEntity thruster && thruster.isController();
+    }
+
+    /**
+     * The thrusters of {@code ship} the Helm at {@code helm}, facing {@code facing}, flies this tick, as {@link ThrusterLike}s: those on
+     * {@code taken} already, set to {@code PERIPHERAL} again in case their block loaded since (Propulsion loads every thruster as
+     * {@code NORMAL}), and any other not flown by a computer, which is taken now (switched to {@code PERIPHERAL} at 0, its old mode and
+     * input added to {@code taken}). A taken one no longer there (broken, merged into another's multiblock, or a block that is no Propulsion
+     * thruster now) leaves the list. Returns whether the list changed.
+     */
+    static boolean take(ServerLevel level, ServerSubLevel ship, BlockPos helm, Direction facing, List<Taken> taken, List<ThrusterLike> out) {
+        boolean changed = false;
+        Set<BlockPos> listed = new HashSet<>(taken.size() * 2);
+        for (Taken one : taken) {
+            listed.add(one.offset());
+        }
+        Set<BlockPos> seen = new HashSet<>();
+        for (AbstractThrusterBlockEntity thruster : on(level, ship)) {
+            BlockPos offset = local(thruster.getBlockPos().subtract(helm), facing);
+            seen.add(offset);
+            PropulsionThrusterAccessor read = (PropulsionThrusterAccessor) thruster;
+            if (!listed.contains(offset)) {
+                ControlMode mode = read.void_reclaimer$controlMode();
+                if (mode == ControlMode.PERIPHERAL) {
+                    // A computer flies it: the Helm leaves it to the computer.
+                    continue;
+                }
+                taken.add(new Taken(offset, mode.ordinal(), read.void_reclaimer$digitalInput()));
+                thruster.setDigitalInput(0f);
+                changed = true;
+            }
+            // Nothing when it is PERIPHERAL already; one that loaded since the Helm took it is NORMAL again.
+            thruster.setControlMode(ControlMode.PERIPHERAL);
+            out.add(new Adapter(thruster));
+        }
+        Iterator<Taken> each = taken.iterator();
+        while (each.hasNext()) {
+            Taken one = each.next();
+            if (!seen.contains(one.offset()) && level.isLoaded(helm.offset(world(one.offset(), facing)))) {
+                each.remove();
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /**
+     * Puts every thruster on {@code taken} by the Helm at {@code helm}, facing {@code facing}, back to its old mode and input, and takes it
+     * off the list. One whose chunk is not loaded stays on the list for the next try; one gone from a loaded chunk just leaves it. Returns
+     * whether the list changed.
+     */
+    public static boolean giveBack(ServerLevel level, BlockPos helm, Direction facing, List<Taken> taken) {
+        boolean changed = false;
+        Iterator<Taken> each = taken.iterator();
+        while (each.hasNext()) {
+            Taken one = each.next();
+            BlockPos at = helm.offset(world(one.offset(), facing));
+            if (!level.isLoaded(at)) {
+                continue;
+            }
+            if (level.getBlockEntity(at) instanceof AbstractThrusterBlockEntity thruster && thruster.isController()) {
+                ControlMode[] modes = ControlMode.values();
+                thruster.setDigitalInput(one.input());
+                thruster.setControlMode(modes[Math.max(0, Math.min(modes.length - 1, one.mode()))]);
+            }
+            each.remove();
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** {@code offset} (from the Helm, in the level) in the frame of a Helm facing {@code facing}: as it would be from a Helm facing north. */
+    static BlockPos local(BlockPos offset, Direction facing) {
+        return offset.rotate(inverse(turn(facing)));
+    }
+
+    /** The other way from {@link #local}: an offset in the frame of a Helm facing {@code facing} as it lies in the level. */
+    static BlockPos world(BlockPos local, Direction facing) {
+        return local.rotate(turn(facing));
+    }
+
+    /** The turn from north to {@code facing}; none for up or down, which a Helm never faces. */
+    private static Rotation turn(Direction facing) {
+        return switch (facing) {
+            case EAST -> Rotation.CLOCKWISE_90;
+            case SOUTH -> Rotation.CLOCKWISE_180;
+            case WEST -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
+    }
+
+    private static Rotation inverse(Rotation rotation) {
+        return switch (rotation) {
+            case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
+            case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
+            default -> rotation;
+        };
+    }
+
+    /** A Propulsion thruster as the Helm sees it: its push in the ship's frame, its force in our units, its throttle its digital input. */
+    private record Adapter(AbstractThrusterBlockEntity thruster) implements ThrusterLike {
+        @Override
+        public BlockPos getBlockPos() {
+            return thruster.getBlockPos();
+        }
+
+        /** Where it pushes now: a vector thruster counts at its current swing (owner's default, {@code n1115f-i100-vector}). */
+        @Override
+        public Direction pushDirection() {
+            Vector3d push = thruster.getThrustDirectionLocal();
+            return Direction.getNearest(push.x, push.y, push.z);
+        }
+
+        /**
+         * Its full force, learned from its push once its input has held for {@link #STEADY_TICKS} at a fifth of full or more and it is
+         * neither starting up nor fading out; 0 until then.
+         */
+        @Override
+        public double maxForce() {
+            float input = ((PropulsionThrusterAccessor) thruster).void_reclaimer$digitalInput();
+            long now = thruster.getLevel() == null ? 0L : thruster.getLevel().getGameTime();
+            Learned learned = LEARNED.computeIfAbsent(thruster, key -> new Learned(input, now));
+            if (Math.abs(input - learned.input) > 1.0e-4f) {
+                learned.input = input;
+                learned.since = now;
+            }
+            float share = thruster.getEffectiveThrottle();
+            if (now - learned.since >= STEADY_TICKS && share >= LEARN_FROM && !thruster.isStartingUp() && !thruster.isFadingOut()) {
+                learned.full = force() / share;
+            }
+            return learned.full;
+        }
+
+        /** Propulsion pushes {@code getCurrentThrust()} over its thrust units per kN each physics tick, as {@code ThrusterPush} pushes {@code force()}. */
+        @Override
+        public double force() {
+            return thruster.getCurrentThrust() / PropulsionConfig.getThrustUnitsPerKnOrDefault();
+        }
+
+        /** Passes the throttle on only when it moves by {@link #INPUT_STEP} or more, or goes to 0 or full (see there). */
+        @Override
+        public void setCommandedThrottle(double throttle) {
+            float target = (float) Math.max(0.0, Math.min(1.0, throttle));
+            float now = ((PropulsionThrusterAccessor) thruster).void_reclaimer$digitalInput();
+            if (target <= 0f || target >= 1f || Math.abs(target - now) >= INPUT_STEP) {
+                thruster.setDigitalInput(target);
+            }
+        }
+    }
+}

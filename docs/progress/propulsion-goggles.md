@@ -1,0 +1,4 @@
+## 2026-11-16: the Helm's goggles count Create Propulsion's thrusters
+A known issue of i100 (`i100-helm-takes`): the Helm flies Propulsion's thrusters, but its goggles' "thrusters aboard" counted only ours. `HelmBlockEntity.names` now counts a Propulsion thruster too, once for a multiblock (its controller, `PropulsionThrusters.pushes`, which `PropulsionThrusters.on` uses as well); one a computer flies counts, as it is aboard. The readout's fuel and energy still leave Propulsion's thrusters out (`docs/design/ships-and-stations.md`, i100's Known issues).
+
+- **Test:** `aHelmFliesPropulsionThrustersAndGivesThemBack` (aero) also reads the Helm's goggles while it flies: 4 thrusters aboard, its two and the computer's two. Fault-checked: without the Propulsion clause in `names` it fails ("counted 0 thrusters").

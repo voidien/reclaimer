@@ -49,4 +49,12 @@ public final class WirePower {
     public static int offer(int stored, int rate) {
         return Math.max(0, Math.min(stored, rate));
     }
+
+    /**
+     * What a plate with room for {@code room} more asks of a neighbour that offers power (the owner's answer of 2026-11-16, "a run also pulls
+     * from a neighbour that offers energy, at the rate it passes it on"): all its room, at most {@code rate} a step, the rate it hands on at.
+     */
+    public static int pull(int room, int rate) {
+        return Math.max(0, Math.min(room, rate));
+    }
 }

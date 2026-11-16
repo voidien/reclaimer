@@ -3,12 +3,14 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.BodyStats;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.compat.cc.CortexPocketUpgrade;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.weather.WeatherState;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
 import dan200.computercraft.api.lua.LuaException;
@@ -63,9 +65,29 @@ public final class CCRealPocketGameTests {
             print("cloud " .. tostring(cortex.getCloud().inside))
             local b = cortex.getBody()
             print(("body %s %.2f %s"):format(b.size, b.mass, tostring(b.overloaded)))
+            local w = cortex.getWeather()
+            print(("weather %s %s %s"):format(w.state, tostring(w.id), tostring(w.secondsLeft > 2900)))
+            local parts = cortex.getParts()
+            local mounts = 0
+            for _ in ipairs(parts.modules) do mounts = mounts + 1 end
+            local sections = 0
+            for _ in pairs(parts.sections) do sections = sections + 1 end
+            print(("parts %s %s %d %d %d"):format(parts.coreSocket, parts.sections[parts.coreSocket], sections, mounts, parts.activeTool))
             """;
 
     private CCRealPocketGameTests() {}
+
+    /** The weather the test sets: a storm of the GameTest-only datapack. */
+    private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
+
+    /** What the program prints for the body's parts: the core socket, its section's item, how many sections and modules, the active tool. */
+    private static String partsLine(ServerPlayer player) {
+        BodyData body = player.getData(ModAttachments.BODY);
+        long sections = body.sections().values().stream().filter(stack -> !stack.isEmpty()).count();
+        long modules = body.modules().values().stream().filter(stack -> !stack.isEmpty()).count();
+        return "parts " + body.coreSocket() + " " + BuiltInRegistries.ITEM.getKey(body.core().getItem()) + " " + sections + " " + modules + " "
+                + body.activeTool();
+    }
 
     /** CC's Pocket Computer with the Cortex fitted, turned on and with its own id, as a computer that was started and saved is. */
     @SuppressWarnings("unchecked")
@@ -95,6 +117,8 @@ public final class CCRealPocketGameTests {
             player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
             player.setData(ModAttachments.ENERGY, new EnergyData(250f, 1000f, false));
             player.setData(ModAttachments.DUST, DustData.of(30f, 0f, 12.5f, 0f));
+            // A storm still 3000 seconds off, so the warning the program reads is the same however long the computer takes to start.
+            level.setData(ModAttachments.WEATHER, new WeatherState(java.util.Optional.of(STORM), 3000, 4000, 0.5f, 5000));
             WritableMount folder;
             ItemStack pocket;
             try {
@@ -126,8 +150,11 @@ public final class CCRealPocketGameTests {
                         String.format(Locale.ROOT, "at %.1f %.1f %.1f", where.x, where.y, where.z),
                         "cloud " + inCloud,
                         String.format(Locale.ROOT, "body %s %.2f %s", Bodies.stats(player).size().location(), Bodies.stats(player).mass(),
-                                Bodies.stats(player).overloaded()));
+                                Bodies.stats(player).overloaded()),
+                        "weather warning " + STORM + " true",
+                        partsLine(player));
                 helper.assertTrue(lines.equals(expected), "the program printed " + lines + ", not " + expected);
+                level.setData(ModAttachments.WEATHER, WeatherState.NONE);
             });
         });
     }
@@ -275,7 +302,8 @@ public final class CCRealPocketGameTests {
             CortexPocketUpgrade.Peripheral cortex = (CortexPocketUpgrade.Peripheral) upgrade.createPeripheral(heldBy(level, holder));
             String who = holder == null ? "no holder" : "an armor stand";
             helper.assertTrue(!cortex.isHeld(), "isHeld() is true for " + who);
-            List<Reading> readings = List.of(cortex::getEnergy, cortex::getDust, cortex::getPosition, cortex::getCloud, cortex::getBody);
+            List<Reading> readings = List.of(cortex::getEnergy, cortex::getDust, cortex::getPosition, cortex::getCloud, cortex::getBody,
+                    cortex::getWeather, cortex::getParts);
             for (Reading reading : readings) {
                 try {
                     Object result = reading.read();
