@@ -40,6 +40,21 @@ grep -q "fault.py --restore" <<< "$out" || fail "a fault still in says how to pu
 [ "$(git log -1 --format=%s)" = "c" ] && fail "a fault still in was committed"
 rm .fault-backup.json c.txt
 
+# Player text with no client-look line in the note is warned about, and still lands (owner, 2026-11-16, b1116-client-look).
+git checkout -q -b words origin/main
+mkdir -p lang docs/progress
+echo '{"a": "The clamp is off."}' > lang/en_us.json
+printf '## Words\n- Said.\n' > docs/progress/words.md
+out=$(bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "player text with no client look: $out"
+grep -q "warning: this branch adds player text" <<< "$out" || fail "player text with no client look is warned about: $out"
+grep -q "landed words" <<< "$out" || fail "player text with no client look still lands: $out"
+git checkout -q -b looked origin/main
+mkdir -p lang docs/progress
+echo '{"b": "The clamp is on."}' > lang/en_us.json
+printf '## Words\n- Client look: read on the clamp.\n' > docs/progress/looked.md
+out=$(bash tools/ship.sh "l" "L" ../body.md 2>&1) || fail "player text with a client look: $out"
+grep -q "warning: this branch adds player text" <<< "$out" && fail "player text with a client look was warned about: $out"
+
 # A commit made under any address but the owner's noreply one stops the ship (owner, 2026-11-13), and the printed rewrite lets it land.
 git checkout -q -b stranger origin/main
 echo s > s.txt

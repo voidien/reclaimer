@@ -66,6 +66,17 @@ ship() {
         echo "Nothing was merged or pushed." >&2
         exit 1
     fi
+    # Player text is looked at in the client before the stretch ends (owner, 2026-11-16, b1116-client-look): a branch that adds some
+    # (en_us.json, or a lang provider before runData) and whose progress note says neither "Client look:" nor "Not seen in a client:"
+    # is warned, not stopped.
+    local said notes
+    said=$(git diff origin/main...HEAD -- '*lang/en_us.json' '*LangProvider*.java' | grep -c '^+[^+]' || true)
+    if [ "$said" -gt 0 ]; then
+        notes=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- 'docs/progress/*.md')
+        if [ -z "$notes" ] || ! grep -qE 'Client look:|Not seen in a client:' $notes; then
+            echo "warning: this branch adds player text ($said lines) and its progress note has no 'Client look:' or 'Not seen in a client:' line: look at it in the test client before the stretch ends (HANDOFF.md, \"Tests\")." >&2
+        fi
+    fi
     # A squash onto the wrong commit once put an older tree on a branch: every check passed and the merge took a landed change
     # back out of main. So count the lines under src/main this branch removes that main's last 20 merges added to the same file.
     if [ -z "${SHIP_DELETIONS_MEANT:-}" ]; then
