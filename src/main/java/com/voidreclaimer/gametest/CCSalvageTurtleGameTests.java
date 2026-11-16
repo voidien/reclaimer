@@ -1,0 +1,194 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.dust.DustTankBlockEntity;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.relic.RelicCoreBlockEntity;
+import com.voidreclaimer.replicator.DustCost;
+import com.voidreclaimer.salvage.Salvage;
+import dan200.computercraft.api.turtle.ITurtleAccess;
+import dan200.computercraft.api.turtle.ITurtleUpgrade;
+import dan200.computercraft.api.turtle.TurtleCommandResult;
+import dan200.computercraft.api.turtle.TurtleSide;
+import dan200.computercraft.api.turtle.TurtleVerb;
+import dan200.computercraft.api.upgrades.UpgradeData;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * CC track, item 3: the Salvage Turtle. A real CC: Tweaked turtle carries the Salvage Tool, and its dig takes apart a salvageable block: the dust
+ * the Salvage Tool refunds goes into a Dust Tank that touches the turtle, a Data Core cut out of a wreck goes into the turtle's inventory, the dig
+ * burns fuel, and each way it can fail says why and changes nothing.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CCSalvageTurtleGameTests {
+    private static final ResourceLocation KIND = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "a_kind");
+
+    private CCSalvageTurtleGameTests() {}
+
+    private static DustTankBlockEntity tank(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+        return (DustTankBlockEntity) level.getBlockEntity(at);
+    }
+
+    private static TurtleCommandResult use(ITurtleAccess turtle, TurtleVerb verb, Direction direction) {
+        ITurtleUpgrade upgrade = turtle.getUpgrade(TurtleSide.RIGHT);
+        return upgrade.useTool(turtle, TurtleSide.RIGHT, verb, direction);
+    }
+
+    private static String refused(TurtleCommandResult result) {
+        return result.isSuccess() ? "(it worked)" : String.valueOf(result.getErrorMessage());
+    }
+
+    /** A plain salvageable block (no block entity) that gives some dust back. */
+    private static BlockState withARefund(ServerLevel level) {
+        for (var holder : BuiltInRegistries.BLOCK.getTag(ModBlocks.SALVAGEABLE).orElseThrow()) {
+            BlockState state = holder.value().defaultBlockState();
+            if (!(holder.value() instanceof EntityBlock) && !Salvage.refundOf(level, state).isFree()) {
+                return state;
+            }
+        }
+        throw new IllegalStateException("no salvageable block gives dust back");
+    }
+
+    private static int held(ITurtleAccess turtle, ItemStack kind) {
+        int count = 0;
+        for (int slot = 0; slot < turtle.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = turtle.getInventory().getItem(slot);
+            if (ItemStack.isSameItem(stack, kind)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    /**
+     * A turtle with the Salvage Tool takes the block in front of it apart for the config's fuel, with no drop, and the dust the Salvage Tool refunds
+     * goes into the Dust Tank behind it; something that is not salvageable is no work for it, and a turtle with no fuel, with no tank touching it
+     * and with a full one is each refused with a reason, the block left where it was and no fuel burnt.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
+    public static void aTurtleWithTheSalvageToolTakesABlockApartIntoATankBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(521_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
+            helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool: the datapack entry is not loaded");
+            helper.assertTrue(ItemStack.isSameItem(salvage.value().getCraftingItem(), new ItemStack(ModItems.SALVAGE_TOOL.get())),
+                    "the upgrade's item is not the Salvage Tool: " + salvage.value().getCraftingItem());
+            ITurtleAccess turtle;
+            try {
+                turtle = CCTurtleGameTests.turtle(level, pos);
+            } catch (ReflectiveOperationException e) {
+                helper.fail("no CC turtle to test with: " + e);
+                return;
+            }
+            turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(salvage));
+            int cost = Config.SALVAGE_TURTLE_FUEL.get();
+            helper.assertTrue(cost > 0 && turtle.isFuelNeeded(), "a dig costing " + cost + " fuel, with fuel needed: " + turtle.isFuelNeeded());
+            BlockPos target = pos.north();
+            BlockState block = withARefund(level);
+            DustCost refund = Salvage.refundOf(level, block);
+
+            helper.assertTrue("Nothing to salvage here".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "air: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            level.setBlock(target, Blocks.STONE.defaultBlockState(), 3);
+            helper.assertTrue("Nothing to salvage here".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "stone: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            helper.assertTrue(level.getBlockState(target).is(Blocks.STONE), "the Salvage Tool dug stone");
+            helper.assertTrue(!use(turtle, TurtleVerb.ATTACK, Direction.NORTH).isSuccess(), "the Salvage Tool attacked");
+
+            level.setBlock(target, block, 3);
+            DustTankBlockEntity tank = tank(level, pos.south());
+            helper.assertTrue("Out of fuel".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "a turtle with no fuel: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            helper.assertTrue(level.getBlockState(target).equals(block) && tank.held().total() == 0f, "a refused dig changed the block or the tank");
+
+            turtle.setFuelLevel(3 * cost);
+            level.removeBlock(pos.south(), false);
+            helper.assertTrue("No Dust Tank with room for the dust".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "no tank: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            helper.assertTrue(level.getBlockState(target).equals(block) && turtle.getFuelLevel() == 3 * cost, "a dig with no tank changed the block or burnt fuel");
+
+            DustTankBlockEntity behind = tank(level, pos.south());
+            helper.assertTrue(use(turtle, TurtleVerb.DIG, Direction.NORTH).isSuccess(), "the dig: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            helper.assertTrue(level.getBlockState(target).isAir(), "the block is still there");
+            helper.assertTrue(turtle.getFuelLevel() == 2 * cost, "the dig did not burn " + cost + " fuel: " + turtle.getFuelLevel() + " left");
+            helper.assertTrue(held(turtle, new ItemStack(block.getBlock())) == 0, "the block came out whole into the turtle");
+            for (Map.Entry<ResourceLocation, Float> share : refund.amounts().entrySet()) {
+                helper.assertTrue(Math.abs(behind.held().get(share.getKey()) - share.getValue()) < 1.0E-4f,
+                        "the tank holds " + behind.held().get(share.getKey()) + " of " + share.getKey() + ", not " + share.getValue());
+            }
+
+            // A tank that cannot take the whole refund is no tank for it.
+            level.setBlock(target, block, 3);
+            Map<ResourceLocation, Float> brim = new HashMap<>();
+            for (ResourceLocation kind : refund.amounts().keySet()) {
+                brim.put(kind, DustTankBlockEntity.capacity() - behind.held().get(kind));
+            }
+            helper.assertTrue(behind.dustSource().give(brim, false), "the tank could not be filled to the brim");
+            helper.assertTrue("No Dust Tank with room for the dust".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "a full tank: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            helper.assertTrue(level.getBlockState(target).equals(block) && turtle.getFuelLevel() == 2 * cost, "a dig into a full tank changed the block or burnt fuel");
+
+            level.removeBlock(target, false);
+            level.removeBlock(pos.south(), false);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** A Data Core is cut out of its wreck whole, with its kind, into the turtle's inventory, and what the block refunds goes to the tank as for any block. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_salvage_turtle")
+    public static void aTurtleWithTheSalvageToolCutsACoreOutWholeIntoItsInventory(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(521_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var salvage = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("salvage_tool"));
+            helper.assertTrue(salvage != null, "CC has no turtle upgrade void_reclaimer:salvage_tool");
+            ITurtleAccess turtle;
+            try {
+                turtle = CCTurtleGameTests.turtle(level, pos);
+            } catch (ReflectiveOperationException e) {
+                helper.fail("no CC turtle to test with: " + e);
+                return;
+            }
+            turtle.setUpgrade(TurtleSide.RIGHT, UpgradeData.ofDefault(salvage));
+            turtle.setFuelLevel(5);
+            BlockPos core = pos.north();
+            level.setBlock(core, ModBlocks.RELIC_CORE.get().defaultBlockState(), 3);
+            ((RelicCoreBlockEntity) level.getBlockEntity(core)).setKind(KIND);
+            DustTankBlockEntity tank = tank(level, pos.south());
+            DustCost refund = Salvage.refundOf(level, level.getBlockState(core));
+            helper.assertTrue(use(turtle, TurtleVerb.DIG, Direction.NORTH).isSuccess(), "the dig: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            helper.assertTrue(level.getBlockState(core).isAir(), "the core is still there");
+            ItemStack carried = ItemStack.EMPTY;
+            for (int slot = 0; slot < turtle.getInventory().getContainerSize(); slot++) {
+                if (turtle.getInventory().getItem(slot).is(ModItems.DATA_CORE.get())) {
+                    carried = turtle.getInventory().getItem(slot);
+                }
+            }
+            helper.assertTrue(KIND.equals(carried.get(ModDataComponents.RELIC_KIND.get())), "the Data Core came out as " + carried);
+            helper.assertTrue(turtle.getFuelLevel() == 5 - Config.SALVAGE_TURTLE_FUEL.get(), "the dig burnt " + (5 - turtle.getFuelLevel()) + " fuel");
+            for (Map.Entry<ResourceLocation, Float> share : refund.amounts().entrySet()) {
+                helper.assertTrue(Math.abs(tank.held().get(share.getKey()) - share.getValue()) < 1.0E-4f, "the core's refund of " + share.getKey() + " is not in the tank");
+            }
+            level.removeBlock(pos.south(), false);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+}

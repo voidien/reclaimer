@@ -159,6 +159,7 @@ public final class Config {
 
     public static final ModConfigSpec.DoubleValue REPLICATOR_ENERGY;
     public static final ModConfigSpec.DoubleValue SALVAGE_REFUND;
+    public static final ModConfigSpec.IntValue SALVAGE_TURTLE_FUEL;
     public static final ModConfigSpec.DoubleValue NANITE_ENERGY;
     public static final ModConfigSpec.DoubleValue PRINT_REACH;
     public static final ModConfigSpec.IntValue PRINT_CELLS;
@@ -741,6 +742,10 @@ public final class Config {
         SALVAGE_REFUND = BUILDER
                 .comment("Fraction of a block's Replicator dust cost refunded when the Salvage Tool dismantles it.")
                 .defineInRange("salvageRefund", 0.5, 0.0, 1.0);
+        // The Salvage Turtle (CC track, item 3; a default taken alone, docs/progress/cc-salvage-turtle.md): a fuel cost, as the drill and the prospector have.
+        SALVAGE_TURTLE_FUEL = BUILDER
+                .comment("Turtle fuel a Salvage Turtle's dig costs. 0 makes it free; so does CC's need_fuel set to false.")
+                .defineInRange("salvageTurtleFuel", 1, 0, 100_000);
         PRINT_REACH = BUILDER.comment("How far the Nanite Swarm reaches when it prints a ghost, in blocks.").defineInRange("printReach", 16.0, 1.0, 64.0);
         PRINT_CELLS = BUILDER.comment("Cells the Nanite Swarm prints a use, at two uses a second.").defineInRange("printCells", 2, 1, 64);
         NANITE_ENERGY = BUILDER.comment("Energy per block built by the Nanite Swarm.").defineInRange("naniteEnergy", 1.0, 0.0, 1000.0);
