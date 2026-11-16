@@ -53,6 +53,20 @@ class Fold(unittest.TestCase):
         out = fold(progress, ["## Decisions pending (for the owner)\n- New decision.\n"])
         self.assertIn("- Old decision.\n- New decision.\n\n## Old work", out)
 
+    def test_a_bare_none_new_is_left_out(self):
+        out = fold(PROGRESS, ["## Ideas for the owner\n- None new.\n\n## Decisions pending (for the owner)\nNone new\n- New call.\n"])
+        self.assertNotIn("None new", out)
+        self.assertIn("- New call.\n", out)
+
+    def test_a_fold_drops_the_none_news_already_in_the_list(self):
+        progress = PROGRESS.replace("- Old decision.\n", "- Old decision.\n- None new.\n")
+        out = fold(progress, ["## Decisions pending (for the owner)\n- New call.\n"])
+        self.assertNotIn("None new", out)
+
+    def test_a_none_new_with_words_stays(self):
+        out = fold(PROGRESS, ["## Ideas for the owner\n- None new. The row stays open for the owner.\n"])
+        self.assertIn("- None new. The row stays open for the owner.\n", out)
+
     def test_a_none_with_words_stays(self):
         out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- None: the owner chose 512.\n"])
         self.assertIn("- Old decision.\n- None: the owner chose 512.\n", out)
