@@ -505,6 +505,114 @@ public final class PropulsionHoldGameTests {
         });
     }
 
+    /** How much speed, in blocks a second, the dead-man test's vessel may gain over 30 ticks with nothing aboard ticking: none, but for noise. */
+    private static final double GAINED = 0.5;
+
+    /**
+     * The dead-man timeout (the owner's answer of 2026-11-16, {@link PropulsionThrusters#DEAD_MAN_TICKS}): a taken thruster whose Helm
+     * has stopped flying it stops pushing, even while nothing aboard ticks. The restart test's block of stone, its Helm's two thrusters
+     * taken by a pilot's W and one opened; then the Helm and both thrusters lose their tickers and stay in place, as when a vessel's
+     * chunks stop ticking while Sable still moves it (after a restart on the GameTest server the open thruster sped one to 200 b/s).
+     * The vessel must stop gaining speed. When the thrusters tick again the open one goes to input 0, still taken and deaf to redstone;
+     * when the Helm ticks again, its pilot gone, it gives both back to their old mode.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTakenThrusterStopsWhenItsHelmStopsTicking(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(129_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = 0; chunks <= 8; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) - chunks, true);
+        }
+        List<String> log = new ArrayList<>();
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            block(server, space, pos, LEVEL, log);
+            helper.runAfterDelay(10, () -> {
+                log.addAll(command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
+                nameShip(server, space, pos);
+                AeronauticsGameTests.whenAboardTicks(helper, space, pos, 5, () -> {
+                    HelmBlockEntity helm = AeronauticsGameTests.helmOf(helper, space, pos);
+                    BlockPos at = helm.getBlockPos();
+                    List<AbstractThrusterBlockEntity> thrusters = new ArrayList<>();
+                    for (Spot spot : LEVEL) {
+                        if (!(space.getBlockEntity(spot.from(at)) instanceof AbstractThrusterBlockEntity thruster)) {
+                            removeShip(server, space, pos);
+                            helper.fail("no Propulsion thruster at " + spot + " from the Helm at " + at + "; setup: " + log);
+                            return;
+                        }
+                        thrusters.add(thruster);
+                    }
+                    ServerPlayer player = AeronauticsGameTests.pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(
+                            true, false, false, false, false, false, false, false, false, false, false, false));
+                    helper.runAfterDelay(25, () -> {
+                        String flying = states(space, at, LEVEL);
+                        double flyingSpeed = speed(space, pos);
+                        AbstractThrusterBlockEntity open = thrusters.stream().filter(t -> input(space, t) > 0.5f).findFirst().orElse(null);
+                        if (open == null || flyingSpeed < 0.3 || helm.propulsionTaken() != 2) {
+                            removeShip(server, space, pos);
+                            TestPlayers.remove(player);
+                            helper.fail(String.format(Locale.ROOT, "the Helm did not fly its Propulsion thrusters: taken %d, %.2f b/s, %s; setup: %s",
+                                    helm.propulsionTaken(), flyingSpeed, flying, log));
+                            return;
+                        }
+                        // From here nothing aboard ticks, while Sable still moves the vessel.
+                        stall(space, helm);
+                        thrusters.forEach(thruster -> stall(space, thruster));
+                        helper.runAfterDelay(10, () -> {
+                            double lapsed = speed(space, pos);
+                            helper.runAfterDelay(30, () -> {
+                                double later = speed(space, pos);
+                                // A thruster that ticked would have gone to 0: still open, it did not.
+                                boolean stalled = input(space, open) > 0.5f;
+                                thrusters.forEach(thruster -> tickAgain(space, thruster));
+                                helper.runAfterDelay(5, () -> {
+                                    String quiet = states(space, at, LEVEL);
+                                    boolean zeroed = thrusters.stream().allMatch(t -> input(space, t) == 0f && mode(space, t) == PERIPHERAL);
+                                    int takenQuiet = helm.propulsionTaken();
+                                    player.stopRiding();
+                                    tickAgain(space, helm);
+                                    helper.runAfterDelay(5, () -> {
+                                        String after = states(space, at, LEVEL);
+                                        int normal = AbstractThrusterBlockEntity.ControlMode.NORMAL.ordinal();
+                                        boolean back = helm.propulsionTaken() == 0 && thrusters.stream().allMatch(t -> mode(space, t) == normal);
+                                        removeShip(server, space, pos);
+                                        TestPlayers.remove(player);
+                                        String speeds = String.format(Locale.ROOT, "%.2f b/s when it stalled, %.2f ten ticks on, %.2f thirty after that",
+                                                flyingSpeed, lapsed, later);
+                                        if (!stalled) {
+                                            helper.fail("the test's stall did not hold: the open thruster ticked; " + speeds);
+                                        } else if (later - lapsed > GAINED) {
+                                            helper.fail("the vessel kept gaining speed with its Helm stalled: " + speeds + "; flying " + flying);
+                                        } else if (!zeroed || takenQuiet != 2) {
+                                            helper.fail("the thrusters, ticking again with their Helm stalled, did not go to 0 still taken: taken "
+                                                    + takenQuiet + "," + quiet + "; flying " + flying);
+                                        } else if (!back) {
+                                            helper.fail("the Helm, ticking again with no pilot, did not give its thrusters back: taken "
+                                                    + helm.propulsionTaken() + "," + after);
+                                        } else {
+                                            helper.succeed();
+                                        }
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Takes {@code entity}'s ticker away and leaves it in place, as when its chunk stops ticking. */
+    private static void stall(ServerLevel space, net.minecraft.world.level.block.entity.BlockEntity entity) {
+        ((com.voidreclaimer.mixin.LevelChunkInvoker) space.getChunkAt(entity.getBlockPos())).void_reclaimer$removeBlockEntityTicker(entity.getBlockPos());
+    }
+
+    /** Gives {@code entity} its ticker back after {@link #stall}. */
+    private static void tickAgain(ServerLevel space, net.minecraft.world.level.block.entity.BlockEntity entity) {
+        ((com.voidreclaimer.mixin.LevelChunkInvoker) space.getChunkAt(entity.getBlockPos())).void_reclaimer$updateBlockEntityTicker(entity);
+    }
+
     /** {@code PERIPHERAL}'s ordinal, as Propulsion saves a thruster's mode. */
     private static final int PERIPHERAL = AbstractThrusterBlockEntity.ControlMode.PERIPHERAL.ordinal();
 

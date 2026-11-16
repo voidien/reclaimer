@@ -36,7 +36,9 @@ import org.joml.Vector3d;
  * not its place in the level: blocks that move together (a vessel docked at a quarter turn, taken apart or moved to a new plot) keep it,
  * so the Helm still finds what it took. One a computer already flies ({@code PERIPHERAL} when the Helm comes to it) is the computer's and
  * is left alone (owner's default, {@code n1115f-i100-computer}). These thrusters break {@link ThrusterLike}'s rule that one told nothing
- * goes back to its redstone: while the Helm flies, a taken one told nothing holds its last input.
+ * goes back to its redstone: while the Helm flies, a taken one told nothing holds its last input. But only while it flies: each tick
+ * the Helm stamps every thruster it took, and one whose stamp is more than {@link #DEAD_MAN_TICKS} old stops pushing (the dead-man
+ * timeout, {@link #lapsed}).
  */
 public final class PropulsionThrusters {
     private static final String TAKEN_OFFSET = "Offset";
@@ -54,6 +56,15 @@ public final class PropulsionThrusters {
      * clients on every change of its input, and the holds and turns move a throttle a little every tick.
      */
     static final float INPUT_STEP = 0.01f;
+    /**
+     * The dead-man timeout (the owner's answer of 2026-11-16): ticks a taken thruster may go without its Helm flying it before it stops.
+     * A Helm that flies stamps every thruster it took each tick ({@link #take}), so an older stamp means a Helm that no longer ticks
+     * while the vessel may still move: after a restart on the GameTest server a vessel's blocks stopped ticking while Sable still moved
+     * it, and the thruster the hold had last opened sped it to 200 b/s.
+     */
+    public static final int DEAD_MAN_TICKS = 5;
+    /** The stamp of a thruster no Helm flies ({@link Stamped}). */
+    public static final long NOT_TAKEN = Long.MIN_VALUE;
     /**
      * Each thruster's force at full throttle, learned while it fires steadily: Propulsion does not say it while one is at rest. In
      * memory only; a thruster not seen firing steadily since the game started counts as none for a turn's levers and the last of a drift
@@ -74,6 +85,39 @@ public final class PropulsionThrusters {
     }
 
     private PropulsionThrusters() {}
+
+    /**
+     * Every Create Propulsion thruster has this, added by {@code mixin/PropulsionDeadManMixin}: the game time a Helm last flew it, or
+     * {@link #NOT_TAKEN}. Kept on the thruster itself and not saved: a thruster that loads is a new block entity, {@code NORMAL} and
+     * unstamped, and its Helm stamps it again when it takes it again. Read in Sable's physics tick, so it is volatile.
+     */
+    public interface Stamped {
+        long void_reclaimer$flownAt();
+
+        void void_reclaimer$setFlownAt(long gameTime);
+    }
+
+    /**
+     * Whether {@code thruster} is one a Helm took and has not flown for more than {@link #DEAD_MAN_TICKS}: still in {@code PERIPHERAL}
+     * mode, so it hears neither redstone nor anyone else. It pushes nothing (the mixin cancels its physics tick, which goes on while
+     * nothing aboard ticks) and, when it ticks itself, goes to input 0 ({@link #deadMan}). It stays on its Helm's list and in
+     * {@code PERIPHERAL}: a Helm that ticks again flies it on, or gives it back to its old mode and input.
+     */
+    public static boolean lapsed(AbstractThrusterBlockEntity thruster) {
+        long at = ((Stamped) thruster).void_reclaimer$flownAt();
+        if (at == NOT_TAKEN || thruster.getLevel() == null || thruster.getLevel().getGameTime() - at <= DEAD_MAN_TICKS) {
+            return false;
+        }
+        return ((PropulsionThrusterAccessor) thruster).void_reclaimer$controlMode() == ControlMode.PERIPHERAL;
+    }
+
+    /** At the start of {@code thruster}'s own tick: on the server, one {@link #lapsed} goes to input 0, so it fades out and shows it. */
+    public static void deadMan(AbstractThrusterBlockEntity thruster) {
+        if (thruster.getLevel() instanceof ServerLevel && lapsed(thruster)
+                && ((PropulsionThrusterAccessor) thruster).void_reclaimer$digitalInput() != 0f) {
+            thruster.setDigitalInput(0f);
+        }
+    }
 
     /** A thruster a Helm took: where it is from the Helm in the Helm's frame ({@link #local}), and the mode and digital input to put back. */
     public record Taken(BlockPos offset, int mode, float input) {
@@ -131,10 +175,12 @@ public final class PropulsionThrusters {
      * {@code taken} already, set to {@code PERIPHERAL} again in case their block loaded since (Propulsion loads every thruster as
      * {@code NORMAL}), and any other not flown by a computer, which is taken now (switched to {@code PERIPHERAL} at 0, its old mode and
      * input added to {@code taken}). A taken one no longer there (broken, merged into another's multiblock, or a block that is no Propulsion
-     * thruster now) leaves the list. Returns whether the list changed.
+     * thruster now) leaves the list. Each one flown is stamped with this tick, for the dead-man timeout ({@link #lapsed}). Returns
+     * whether the list changed.
      */
     static boolean take(ServerLevel level, ServerSubLevel ship, BlockPos helm, Direction facing, List<Taken> taken, List<ThrusterLike> out) {
         boolean changed = false;
+        long now = level.getGameTime();
         Set<BlockPos> listed = new HashSet<>(taken.size() * 2);
         for (Taken one : taken) {
             listed.add(one.offset());
@@ -156,6 +202,7 @@ public final class PropulsionThrusters {
             }
             // Nothing when it is PERIPHERAL already; one that loaded since the Helm took it is NORMAL again.
             thruster.setControlMode(ControlMode.PERIPHERAL);
+            ((Stamped) thruster).void_reclaimer$setFlownAt(now);
             out.add(new Adapter(thruster));
         }
         Iterator<Taken> each = taken.iterator();
@@ -187,6 +234,7 @@ public final class PropulsionThrusters {
                 ControlMode[] modes = ControlMode.values();
                 thruster.setDigitalInput(one.input());
                 thruster.setControlMode(modes[Math.max(0, Math.min(modes.length - 1, one.mode()))]);
+                ((Stamped) thruster).void_reclaimer$setFlownAt(NOT_TAKEN);
             }
             each.remove();
             changed = true;

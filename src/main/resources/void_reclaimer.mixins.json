@@ -41,7 +41,9 @@
     "ClickUseReachMixin",
     "ScreenReachMixin",
     "ScreenStillValidMixin",
-    "PropulsionThrusterAccessor"
+    "PropulsionThrusterAccessor",
+    "PropulsionDeadManMixin",
+    "PropulsionMultiblockDeadManMixin"
   ],
   "client": [
     "AdvancementTabStartMixin",
