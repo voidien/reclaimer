@@ -6,6 +6,7 @@ The owner answered the Running page's row `n1115e-reprice-early-components` ("Wh
 - **Tests:** `ComponentPricesTest.theAwakeningTierTakesPlatesAndACircuitAndKeepsItsDustAlone` (the takes, the dust less the components, and the second price); the old "nothing before Expansion takes a component" test now guards the three tiers still to do. The existing queue GameTests pay the dust alone, as a body with no components does.
 
 ## Known issues
+- **Repair and salvage price from the cheapest recipe** (`Wear.repairCost`, `Salvage.refundFor`), so a repriced part costs less dust to repair and refunds less than its dust-only price: the Rotor Arm's full repair falls from 0.5 to 0.3 Metallic at the default fraction. That is what keeps replicate-then-salvage from gaining dust, so it stays; `SectionCareGameTests.repairCostsDustAndRestoresCondition` now expects 0.3 (it failed verify with 0.3 against the old 0.5, as the first of its kind: the Expansion reprice had only touched parts that test did not use).
 - Until First Dust, no body can hold a plate or a circuit (the Fabricator opens then), so an Awakening recipe's component price is shown as the cheaper one, a price a new body cannot pay yet. It reads "Dust alone, or less dust with these", which is true; the first-hour row has one more line to read.
 
 ## Decisions pending (for the owner)
