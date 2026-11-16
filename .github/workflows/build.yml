@@ -106,6 +106,7 @@ jobs:
           - aLandedShellOutlivesACrash
           - aWokenShellOutlivesACrash
           - aHopOutlivesACrash
+          - aMagClampHoldsOverARestart
           - aShellsQueuedItemsOutliveACrash
           - aMainBodyWreckOutlivesACrash
           - aSeparatedHalfOutlivesACrash

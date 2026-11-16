@@ -1930,6 +1930,31 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theMagClampIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(62_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.MagClampPeripheral();
+            var clamp = place(level, pos, ModBlocks.MAG_CLAMP.get(), com.voidreclaimer.ship.MagClampBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Mag Clamp", "isOn", "getComputerOn", "setOn", "isLocked", "isHeldFast", "getStatus");
+            helper.assertTrue(!lua.isOn(clamp) && !lua.getComputerOn(clamp) && !lua.isLocked(clamp) && !lua.isHeldFast(clamp) && "idle".equals(lua.getStatus(clamp)),
+                    "a fresh clamp reads wrongly");
+            lua.setOn(clamp, true);
+            helper.assertTrue(lua.isOn(clamp) && lua.getComputerOn(clamp), "setOn(true) didn't turn it on");
+            helper.runAfterDelay(12, () -> {
+                // On, in the world: it looked, and found it is not on a ship.
+                helper.assertTrue("not_on_ship".equals(lua.getStatus(clamp)) && !lua.isLocked(clamp), "on in the world: " + lua.getStatus(clamp));
+                lua.setOn(clamp, false);
+                helper.runAfterDelay(12, () -> {
+                    helper.assertTrue(!lua.isOn(clamp) && "idle".equals(lua.getStatus(clamp)), "turned off: " + lua.getStatus(clamp));
+                    level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theStationCoreIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_700, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
