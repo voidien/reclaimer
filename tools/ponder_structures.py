@@ -119,6 +119,12 @@ STRUCTURES = {
                 (1, 1, 2): {'Name': 'void_reclaimer:station_core', 'Properties': {'facing': 'west'}},
                 (2, 1, 2): {'Name': 'void_reclaimer:docking_clamp', 'Properties': {'facing': 'east'}}, (2, 2, 2): LEVER,
                 (4, 1, 2): {'Name': 'create:brass_casing'}, (4, 1, 3): {'Name': 'create:brass_casing'}},
+    # A small vessel, a deck of casing with a Helm, and an Asteroid Tug at its bow facing west onto a rock of six asteroid blocks, one high so the tug shows over it.
+    'asteroid_tug': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(3, 5) for z in range(1, 4)]
+                         + [((4, 2, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'west'}}),
+                            ((2, 1, 2), {'Name': 'void_reclaimer:asteroid_tug', 'Properties': {'facing': 'west'}})]
+                         + [((x, y, z), {'Name': 'void_reclaimer:asteroid_' + ('silicate', 'metallic', 'ice', 'carbon')[(x + y + z) % 4]})
+                            for x in range(0, 2) for y in range(1, 2) for z in range(1, 4)]),
     # A small ship: a deck of casing, a Helm on it facing north, two Ion Thrusters at the stern and a Gyroscope under the deck's middle.
     'helm': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(1, 4) for z in range(1, 4) if (x, z) != (2, 3)]
                  + [((2, 1, 3), {'Name': 'void_reclaimer:reaction_wheel_gyroscope'}),
