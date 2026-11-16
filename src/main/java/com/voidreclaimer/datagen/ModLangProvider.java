@@ -1142,6 +1142,25 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.pattern.unread", "%s of them can't be read, and still count");
         add("screen.void_reclaimer.fabricator.tree.hint", "Right-click: plan a whole tree of crafts");
         add("screen.void_reclaimer.fabricator.tree.queue", "Queue");
+        add("screen.void_reclaimer.fabricator.keep", "Keep");
+        add("screen.void_reclaimer.fabricator.keep.tip", "Keep this much of what the recipe makes in the storage: the Fabricator makes more when there is less");
+        add("screen.void_reclaimer.fabricator.keep.label", "Keep");
+        add("screen.void_reclaimer.fabricator.keep.stop", "Stop");
+        add("screen.void_reclaimer.fabricator.keep.none", "No standing order yet");
+        add("screen.void_reclaimer.fabricator.keep.holds", "Holds %s of the %s kept");
+        add("screen.void_reclaimer.fabricator.keep.stocked", "Stocked: nothing to make");
+        add("screen.void_reclaimer.fabricator.keep.making", "Making more");
+        add("screen.void_reclaimer.fabricator.keep.ready", "Queues a job next check");
+        add("screen.void_reclaimer.fabricator.keep.off", "Standing orders are switched off");
+        add("screen.void_reclaimer.fabricator.keep.full", "Orders are full: %s of %s");
+        // Why a short order can't be queued yet, as a computer's getStock names it (an order is paid from the storage alone, with no body).
+        add("screen.void_reclaimer.fabricator.keep.why.not_a_recipe", "No such recipe any more");
+        add("screen.void_reclaimer.fabricator.keep.why.locked", "Locked: not yet unlocked");
+        add("screen.void_reclaimer.fabricator.keep.why.queue_full", "Short: queue is full");
+        add("screen.void_reclaimer.fabricator.keep.why.low_power", "Short: not enough energy");
+        add("screen.void_reclaimer.fabricator.keep.why.missing_dust", "Short: not enough dust");
+        add("screen.void_reclaimer.fabricator.keep.why.missing_items", "Short: missing items");
+        add("screen.void_reclaimer.fabricator.keep.why.refused", "Stopped by an addon");
         add("screen.void_reclaimer.fabricator.tree.back", "Back");
         add("screen.void_reclaimer.fabricator.tree.runs", "Runs: %s");
         add("screen.void_reclaimer.fabricator.tree.takes", "Takes: %s");
