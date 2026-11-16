@@ -17,6 +17,7 @@ import dan200.computercraft.api.turtle.TurtleVerb;
 import dan200.computercraft.api.upgrades.UpgradeData;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,6 +29,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -56,6 +59,14 @@ public final class CCSalvageTurtleGameTests {
 
     private static String refused(TurtleCommandResult result) {
         return result.isSuccess() ? "(it worked)" : String.valueOf(result.getErrorMessage());
+    }
+
+    private static void refusedWith(GameTestHelper helper, String reason, TurtleCommandResult result, String what) {
+        helper.assertTrue(reason.equals(refused(result)), what + ": " + refused(result));
+    }
+
+    private static void done(GameTestHelper helper, TurtleCommandResult result, String what) {
+        helper.assertTrue(result.isSuccess(), what + ": " + refused(result));
     }
 
     /** A plain salvageable block (no block entity) that gives some dust back. */
@@ -108,24 +119,40 @@ public final class CCSalvageTurtleGameTests {
             BlockState block = withARefund(level);
             DustCost refund = Salvage.refundOf(level, block);
 
-            helper.assertTrue("Nothing to salvage here".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "air: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            refusedWith(helper, "Nothing to salvage here", use(turtle, TurtleVerb.DIG, Direction.NORTH), "air");
             level.setBlock(target, Blocks.STONE.defaultBlockState(), 3);
-            helper.assertTrue("Nothing to salvage here".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "stone: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            refusedWith(helper, "Nothing to salvage here", use(turtle, TurtleVerb.DIG, Direction.NORTH), "stone");
             helper.assertTrue(level.getBlockState(target).is(Blocks.STONE), "the Salvage Tool dug stone");
             helper.assertTrue(!use(turtle, TurtleVerb.ATTACK, Direction.NORTH).isSuccess(), "the Salvage Tool attacked");
 
             level.setBlock(target, block, 3);
             DustTankBlockEntity tank = tank(level, pos.south());
-            helper.assertTrue("Out of fuel".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "a turtle with no fuel: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            refusedWith(helper, "Out of fuel", use(turtle, TurtleVerb.DIG, Direction.NORTH), "a turtle with no fuel");
             helper.assertTrue(level.getBlockState(target).equals(block) && tank.held().total() == 0f, "a refused dig changed the block or the tank");
 
             turtle.setFuelLevel(3 * cost);
             level.removeBlock(pos.south(), false);
-            helper.assertTrue("No Dust Tank with room for the dust".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "no tank: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            refusedWith(helper, "No Dust Tank with room for the dust", use(turtle, TurtleVerb.DIG, Direction.NORTH), "no tank");
             helper.assertTrue(level.getBlockState(target).equals(block) && turtle.getFuelLevel() == 3 * cost, "a dig with no tank changed the block or burnt fuel");
 
             DustTankBlockEntity behind = tank(level, pos.south());
-            helper.assertTrue(use(turtle, TurtleVerb.DIG, Direction.NORTH).isSuccess(), "the dig: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+
+            // A claim that vetoes a player's break of the block vetoes the turtle's dig too, and nothing is taken.
+            Consumer<BlockEvent.BreakEvent> claim = event -> {
+                if (event.getPos().equals(target)) {
+                    event.setCanceled(true);
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(claim);
+            try {
+                refusedWith(helper, "Unbreakable block detected", use(turtle, TurtleVerb.DIG, Direction.NORTH), "a claimed block");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(claim);
+            }
+            helper.assertTrue(level.getBlockState(target).equals(block) && turtle.getFuelLevel() == 3 * cost && behind.held().total() == 0f,
+                    "a vetoed dig changed the block, the fuel or the tank");
+
+            done(helper, use(turtle, TurtleVerb.DIG, Direction.NORTH), "the dig");
             helper.assertTrue(level.getBlockState(target).isAir(), "the block is still there");
             helper.assertTrue(turtle.getFuelLevel() == 2 * cost, "the dig did not burn " + cost + " fuel: " + turtle.getFuelLevel() + " left");
             helper.assertTrue(held(turtle, new ItemStack(block.getBlock())) == 0, "the block came out whole into the turtle");
@@ -141,7 +168,7 @@ public final class CCSalvageTurtleGameTests {
                 brim.put(kind, DustTankBlockEntity.capacity() - behind.held().get(kind));
             }
             helper.assertTrue(behind.dustSource().give(brim, false), "the tank could not be filled to the brim");
-            helper.assertTrue("No Dust Tank with room for the dust".equals(refused(use(turtle, TurtleVerb.DIG, Direction.NORTH))), "a full tank: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            refusedWith(helper, "No Dust Tank with room for the dust", use(turtle, TurtleVerb.DIG, Direction.NORTH), "a full tank");
             helper.assertTrue(level.getBlockState(target).equals(block) && turtle.getFuelLevel() == 2 * cost, "a dig into a full tank changed the block or burnt fuel");
 
             level.removeBlock(target, false);
@@ -173,7 +200,7 @@ public final class CCSalvageTurtleGameTests {
             ((RelicCoreBlockEntity) level.getBlockEntity(core)).setKind(KIND);
             DustTankBlockEntity tank = tank(level, pos.south());
             DustCost refund = Salvage.refundOf(level, level.getBlockState(core));
-            helper.assertTrue(use(turtle, TurtleVerb.DIG, Direction.NORTH).isSuccess(), "the dig: " + refused(use(turtle, TurtleVerb.DIG, Direction.NORTH)));
+            done(helper, use(turtle, TurtleVerb.DIG, Direction.NORTH), "the dig");
             helper.assertTrue(level.getBlockState(core).isAir(), "the core is still there");
             ItemStack carried = ItemStack.EMPTY;
             for (int slot = 0; slot < turtle.getInventory().getContainerSize(); slot++) {
