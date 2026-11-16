@@ -9,6 +9,7 @@ import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.nanite.NaniteTargeting;
 import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.Nanites;
+import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.network.BodyActionPayload;
 import com.voidreclaimer.network.NaniteRangePayload;
 import javax.annotation.Nullable;
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Nanite Swarm module on the client, active when it is the selected tool and the main hand is empty:
  * <ul>
  *   <li>right-click in empty space (or sneak + right-click on a block) asks the server to build;</li>
- *   <li>near a ghost, a right-click prints it instead (sneak still builds by aim);</li>
+ *   <li>near a ghost or a deployed schematic, a right-click prints it instead, on a block too (sneak still builds by aim);</li>
  *   <li>a plain white outline shows where the block will go;</li>
  *   <li>sneak + scroll changes the build distance.</li>
  * </ul>
@@ -77,13 +78,17 @@ public final class ClientNaniteController {
     }
 
     /**
-     * A click near a ghost prints it rather than placing by hand, unless it is on something to use: a block entity (a chest, the Monolith
-     * itself), a block with a use of its own (a lever, a door, the top of a Helm) outside the ghost's own cells, or a menu, and as the block
-     * tags say ({@link GhostPrint#clickPrints}).
+     * A click near a ghost, or near a deployed schematic in the offhand or pack ({@link SchematicPrint#inReach}), prints it rather than placing
+     * by hand, unless it is on something to use: a block entity (a chest, the Monolith itself), a block with a use of its own (a lever, a door,
+     * the top of a Helm) outside the ghost's own cells, or a menu, and as the block tags say ({@link GhostPrint#clickPrints}). A schematic has
+     * no cells here (the client may not have its file), so a lever printed from one is used, not printed on.
      */
     private static boolean printing(Minecraft mc, LocalPlayer player) {
-        net.minecraft.world.level.block.entity.BlockEntity ghost = naniteActive(player) ? GhostPrint.near(player) : null;
-        if (ghost == null) {
+        if (!naniteActive(player)) {
+            return false;
+        }
+        net.minecraft.world.level.block.entity.BlockEntity ghost = GhostPrint.near(player);
+        if (ghost == null && !SchematicPrint.inReach(player)) {
             return false;
         }
         if (mc.hitResult instanceof BlockHitResult hit) {
