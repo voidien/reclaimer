@@ -39,6 +39,7 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.RCS_THRUSTER.getId(), "ship_parts", MachineScenes::shipParts);
         helper.addStoryBoard(ModBlocks.GYROSCOPE.getId(), "ship_parts", MachineScenes::shipParts);
         helper.addStoryBoard(ModBlocks.BIO_ENGINE.getId(), "bio_engine", MachineScenes::bioEngine);
+        helper.addStoryBoard(ModBlocks.ARTIFICIAL_MASS.getId(), "artificial_mass", MachineScenes::artificialMass);
         helper.addStoryBoard(ModBlocks.AIRSHIP_PROPELLER.getId(), "airship_propeller", MachineScenes::airshipPropeller);
         // Basin mixing on the heated mixer rig, with our Heater under it, for the parts mixed that way.
         for (var part : java.util.List.of(com.voidreclaimer.registry.ModMaterials.CARBON_PASTE, com.voidreclaimer.registry.ModMaterials.SILICON_CARBIDE_SLURRY,

@@ -78,6 +78,13 @@ STRUCTURES = {
     # An Uplink Seat in one corner and a Relay in the other, dark, for the scene to light: the seat's signal goes on from it.
     'relay': {(0, 1, 4): {'Name': 'void_reclaimer:uplink_seat'}, (3, 1, 1): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'false'}}},
     'charging_pad': {(2, 1, 2): {'Name': 'void_reclaimer:charging_pad'}},
+    # A lit Gravity Generator on the floor and, above it, a small vessel: a deck of casing, two lit Artificial Mass blocks on it and a lever
+    # between them, which the scene shows last.
+    'artificial_mass': dict([((x, 4, z), {'Name': 'create:andesite_casing'}) for x in range(1, 4) for z in range(1, 4)]
+                            + [((2, 1, 2), {'Name': 'void_reclaimer:gravity_generator', 'Properties': {'facing': 'up', 'lit': 'true', 'powered': 'false'}}),
+                               ((1, 5, 2), {'Name': 'void_reclaimer:artificial_mass', 'Properties': {'lit': 'true', 'powered': 'false'}}),
+                               ((3, 5, 2), {'Name': 'void_reclaimer:artificial_mass', 'Properties': {'lit': 'true', 'powered': 'false'}}),
+                               ((2, 5, 2), LEVER)]),
     # A row of three Solar Panels with a Charging Pad touching the last, which the scene shows one at a time.
     'solar_panel': {(1, 1, 2): {'Name': 'void_reclaimer:solar_panel'}, (2, 1, 2): {'Name': 'void_reclaimer:solar_panel'},
                     (3, 1, 2): {'Name': 'void_reclaimer:solar_panel'}, (4, 1, 2): {'Name': 'void_reclaimer:charging_pad'}},
