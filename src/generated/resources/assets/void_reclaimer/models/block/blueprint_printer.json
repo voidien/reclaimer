@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "void_reclaimer:block/blueprint_printer_top",
+    "side": "void_reclaimer:block/blueprint_printer_side"
+  }
+}

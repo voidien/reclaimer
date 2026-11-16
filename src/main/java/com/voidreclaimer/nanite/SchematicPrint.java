@@ -5,6 +5,7 @@ import com.simibubi.create.content.schematics.SchematicInstances;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.event.BlueprintPrintEvent;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.replicator.Replicator;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -106,6 +108,9 @@ public final class SchematicPrint {
             if (!level.isUnobstructed(want, at, CollisionContext.empty())) {
                 continue;
             }
+            if (NeoForge.EVENT_BUS.post(new BlueprintPrintEvent(level, at, want, null, player)).isCanceled()) {
+                continue;
+            }
             BlockState was = level.getBlockState(at);
             BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, at);
             ItemStack used = paid.isEmpty() ? ItemStack.EMPTY : paid.get(0).stack().copyWithCount(1);
@@ -148,7 +153,7 @@ public final class SchematicPrint {
     }
 
     /** The schematic's cells still to fill, in the world: not air in the plan, free in the world; lowest first, then nearest the anchor. */
-    static List<BlockPos> left(ServerLevel level, SchematicLevel plan) {
+    public static List<BlockPos> left(ServerLevel level, SchematicLevel plan) {
         List<BlockPos> out = new ArrayList<>();
         for (Map.Entry<BlockPos, BlockState> entry : plan.getBlockMap().entrySet()) {
             if (entry.getValue().isAir()) {
