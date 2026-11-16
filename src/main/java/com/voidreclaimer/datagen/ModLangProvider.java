@@ -1077,6 +1077,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("death.attack.void_reclaimer.black_hole.player", "%1$s crossed a black hole's edge while trying to escape %2$s");
         add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is, waiting for a voice it can hear.");
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
+        add("message.void_reclaimer.uplink.no_other_shell", "No other shell to hop to");
         add("message.void_reclaimer.uplink.aboard", "Not while riding or on a moving vessel: the body would be left behind");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
@@ -1337,6 +1338,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.heater.superheated", "superheated");
         add("message.void_reclaimer.relay.dark", "Relay dark: %s / %s FE, needs %s FE/t. Relays in this dimension: %s. Reach when lit: %s blocks");
         add("screen.void_reclaimer.uplink.title", "Uplink");
+        add("screen.void_reclaimer.uplink.hop_title", "Hop to a shell");
         add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks");
         add("screen.void_reclaimer.uplink.elsewhere", "Shell %s, in %s");
         add("screen.void_reclaimer.uplink.signal", "%s%%");
@@ -1914,7 +1916,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LANDING_MODULE.get(), "Landing Module");
         add(ModItems.MAG_BOOTS.get(), "Mag Boots");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
-        add("key.void_reclaimer.open_uplink", "Open Body Uplink");
+        add("key.void_reclaimer.open_uplink", "Open Uplink (link or hop)");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");

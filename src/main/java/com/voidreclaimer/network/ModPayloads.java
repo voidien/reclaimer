@@ -45,6 +45,7 @@ public final class ModPayloads {
         registrar.playToServer(BodyPushPayload.TYPE, BodyPushPayload.STREAM_CODEC, BodyPushPayload::handle);
         registrar.playToServer(UnlinkPayload.TYPE, UnlinkPayload.STREAM_CODEC, UnlinkPayload::handle);
         registrar.playToServer(PickShellPayload.TYPE, PickShellPayload.STREAM_CODEC, PickShellPayload::handle);
+        registrar.playToServer(HopShellPayload.TYPE, HopShellPayload.STREAM_CODEC, HopShellPayload::handle);
         registrar.playToServer(RecoverShellPayload.TYPE, RecoverShellPayload.STREAM_CODEC, RecoverShellPayload::handle);
         registrar.playToClient(LaunchStreakPayload.TYPE, LaunchStreakPayload.STREAM_CODEC, LaunchStreakPayload::handle);
         registrar.playToClient(HeldStatePayload.TYPE, HeldStatePayload.STREAM_CODEC, HeldStatePayload::handle);

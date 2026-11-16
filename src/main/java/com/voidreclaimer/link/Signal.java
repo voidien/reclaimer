@@ -112,12 +112,24 @@ public final class Signal {
 
     /** What a player at a seat can see of their shells: everything on their list that has not gone. */
     public static List<ShellRow> rows(ServerPlayer player) {
-        LinkState.Place here = Links.place(player);
+        return rows(player, Links.place(player), null);
+    }
+
+    /**
+     * What a player in a shell can hop to ({@link HopPicker}): the rows the seat would show, measured from the seat the link came from,
+     * as a hop's signal is read, and without the shell worn. Empty when not linked.
+     */
+    public static List<ShellRow> hopRows(ServerPlayer player) {
+        return Links.state(player).link().map(link -> rows(player, link.from(), link.shell())).orElse(List.of());
+    }
+
+    private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, @javax.annotation.Nullable java.util.UUID worn) {
         List<ShellRow> rows = new ArrayList<>();
         int number = 0;
         for (LinkState.KnownShell known : Links.state(player).shells()) {
+            // Numbered as the seat numbers them, so a shell keeps its number in both lists.
             number++;
-            if (!known.gone()) {
+            if (!known.gone() && !known.shell().equals(worn)) {
                 rows.add(ShellRow.of(known, number, here, read(player.server, here, known.at())));
             }
         }

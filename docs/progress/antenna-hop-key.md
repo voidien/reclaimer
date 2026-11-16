@@ -1,0 +1,8 @@
+## 2026-11-16: the hop, part 2: the picker from inside a shell (Omen, solo stretch)
+
+**Done.** The Uplink key (U) pressed while linked opens the hop picker (`link/HopPicker`, `OpenUplinkPayload`): the same shell picker, titled "Hop to a shell", listing the player's shells as the seat would, measured from the seat the link came from (`Signal.hopRows`, the hop's own signal rule) and without the shell worn; shells keep the numbers the seat gives them. A pick sends `HopShellPayload`, and the server asks for the hop by the list (`Links.requestHop`), which makes every check again; a refusal says why on the action bar ("The link failed: ..."). Away from a station, or with the seat broken, the key says so instead of opening the list; with no other shell, "No other shell to hop to". In hop mode the picker has no order buttons and no recovery: those stay at a seat. Out of a shell the key opens the body's own picker, as before. The key's name is now "Open Uplink (link or hop)". `/vrphoto screen hop_picker` opens it with made-up rows.
+
+**Tests.** `LinkHopGameTests.theHopPickerListsFromTheSeatAndAPickHops`: the hop rows leave out the shell worn and measure from the seat (4 blocks, not the 8 from the shell worn), keeping the seat's numbers; a pick through `HopPicker` hops. 3 of 3 fault checks caught (worn shell listed, measured from the player, pick sent elsewhere). Not seen in a client yet: `/vrphoto screen hop_picker` is the check.
+
+## Decisions pending (for the owner)
+- `n1116s-hop-key`: which key opens the hop picker from inside a shell (your pick: "a key opens the shell picker from inside a shell")? **Default taken:** the Uplink key (U), which did nothing while linked, so no new key to learn or bind; a key of its own is a small change.
