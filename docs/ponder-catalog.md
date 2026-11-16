@@ -20,6 +20,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Solar Panel | `solar_panel` | Making Forge Energy with Solar Panels |
 | Helper Drone (the item) | `helper_drone` | Ferrying Items with a Helper Drone |
 | Backup Core | `backup_core` | Coming Back with a Backup Core |
+| Steam Turbine | `steam_turbine` | Turning Shafts with a Steam Turbine |
 | Uplink Seat | `uplink_seat` | Running a Remote Shell from an Uplink Seat |
 | Cargo Railgun, and the Railgun Catcher (`railgun_catcher`) | `cargo_railgun` | Sending Cargo by Railgun |
 | Ion Thruster (`ion_thruster`), RCS Thruster (`rcs_thruster`) and Gyroscope (`gyroscope`) | `ship_parts` | Flying a Vessel on Forge Energy |
@@ -59,7 +60,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 |---|---|
 | `station_anchor` | Building a first platform round it and sneak-use to assemble, as at a Station Core; a scene once it holds its station still on its charge |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
-| `steam_turbine` | Ice and Carbon Flakes in by funnel, the tank filling, and why it stops |
 | `solar_tracker_mk2` | Upgrading a tracker with a High-Output Solar Sail, and one Mk II turning an alternator |
 | `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |

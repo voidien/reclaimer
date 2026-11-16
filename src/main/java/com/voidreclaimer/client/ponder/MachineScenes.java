@@ -514,6 +514,47 @@ final class MachineScenes {
         scene.idle(80);
     }
 
+    /**
+     * Structure {@code ponder/steam_turbine.nbt}: a Steam Turbine with a shaft out of each end and a hopper on top. Its lines are what
+     * {@code SteamTurbineGameTests} shows, the {@code steam_water} data map and the config's numbers.
+     */
+    static void steamTurbine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("steam_turbine", "Turning Shafts with a Steam Turbine");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos turbine = util.grid().at(2, 1, 2);
+        BlockPos hopper = util.grid().at(2, 2, 2);
+        Selection turning = util.select().fromTo(1, 1, 2, 3, 1, 2);
+        scene.world().showSection(turning, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("The Steam Turbine boils melted ice with Carbon Flakes, and turns at 64 RPM with 4,096 stress units while it burns")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(turbine));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(turbine), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ICE));
+        scene.overlay().showText(90).text("Put ice in by hand, hopper or funnel: Ice, Packed Ice, snow or Raw Ice Shards melt into its 16,000 mB tank")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(turbine, Direction.WEST));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(hopper), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(hopper), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get()));
+        scene.world().setKineticSpeed(turning, 64f);
+        scene.overlay().showText(90).text("Carbon Flakes are its fuel. It lights a piece only when it has water, and each burns for 20 seconds")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(hopper));
+        scene.idle(100);
+
+        scene.world().setKineticSpeed(turning, 0f);
+        scene.overlay().showText(90).text("With no water or no fuel it stands still, and a dry tank keeps its fuel; Engineer's Goggles say why it stopped")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(turbine, Direction.WEST));
+        scene.idle(100);
+    }
+
     /** Structure {@code ponder/backup_core.nbt}: one Backup Core. */
     static void backupCore(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

@@ -28,6 +28,7 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.SOLAR_PANEL.getId(), "solar_panel", MachineScenes::solarPanel);
         helper.addStoryBoard(com.voidreclaimer.registry.ModItems.HELPER_DRONE.getId(), "helper_drone", MachineScenes::helperDrone);
         helper.addStoryBoard(ModBlocks.BACKUP_CORE.getId(), "backup_core", MachineScenes::backupCore);
+        helper.addStoryBoard(ModBlocks.STEAM_TURBINE.getId(), "steam_turbine", MachineScenes::steamTurbine);
         helper.addStoryBoard(ModBlocks.UPLINK_SEAT.getId(), "uplink_seat", MachineScenes::uplinkSeat);
         // One scene for both ends: each is half of how the other works.
         helper.addStoryBoard(ModBlocks.CARGO_RAILGUN.getId(), "cargo_railgun", MachineScenes::cargoRailgun);

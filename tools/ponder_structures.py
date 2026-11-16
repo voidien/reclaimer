@@ -84,6 +84,8 @@ STRUCTURES = {
     # The chest a Helper Drone takes from, the one it brings to, and a Charging Pad it flies to when low.
     'helper_drone': {(1, 1, 1): CHEST, (3, 1, 3): CHEST, (3, 1, 1): {'Name': 'void_reclaimer:charging_pad'}},
     'backup_core': {(2, 1, 2): {'Name': 'void_reclaimer:backup_core'}},
+    # A Steam Turbine with a shaft out of each end and a hopper on top, which the scene shows when it feeds the fuel.
+    'steam_turbine': {(2, 1, 2): machine('steam_turbine'), (1, 1, 2): SHAFT, (3, 1, 2): SHAFT, (2, 2, 2): HOPPER_DOWN},
     # A seat, and a lit Relay in the far corner for the line about range.
     'uplink_seat': {(1, 1, 3): {'Name': 'void_reclaimer:uplink_seat'}, (4, 1, 0): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'true'}}},
     # A Cargo Railgun with a lever beside it, and its Catcher across the plate: the scene links them and fires.
