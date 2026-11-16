@@ -13,6 +13,7 @@
     - with 5 more iron and the refusal lifted: all 26 cells, the printed chest empty, the supply empty, 26 blocks' FE, 26 printed, and done.
   - `CCPeripheralGameTests.theBlueprintPrinterIsAPeripheral`.
   - `StationGameTests` HOLDERS keeps a printer's schematic aboard a station.
+  - `StorageCapabilityGameTests` lists the printer's slot as kept inside on purpose.
 - **Seen to fail** (`tools/fault.py`, one cold run of four, all caught):
   - with the payment left out, it printed 25 cells with 20 iron;
   - with the FE left unspent, 20 blocks cost 0 FE;
@@ -32,7 +33,8 @@
 ## Decisions pending (for the owner)
 - **What opens the printer, and its price** (`n1115b-printer-unlock`): default, a Replicator recipe at Starship (where ships begin), with a placeholder price of 50/40/20/60 dust, a motor and two circuits.
 - **Its numbers** (`n1115b-printer-numbers`): default, 500 FE a block, a 20,000 FE buffer, a 32-block reach and one block every 4 ticks (5 a second), all in the config's `blueprint` section.
-- **Its controls** (`n1115b-printer-controls`): default, no screen. A deployed schematic used on it loads it, and sneaking with an empty hand takes it out. A redstone signal or a computer pauses it. Its slot is no item capability, so hoppers and funnels can't load it.
+- **Its controls** (`n1115b-printer-controls`): default, no screen. A deployed schematic used on it loads it, and sneaking with an empty hand takes it out. A redstone signal or a computer pauses it. Its slot is no item capability, so hoppers and funnels can't load it, and a hopper below can't pull the schematic out mid-print. It is the first entry in `StorageCapabilityGameTests.KEPT_INSIDE`.
 
 ## Ideas for the owner
+- Give the printer an insert-only item capability that takes only deployed schematics, so a computer (`pullItems`) or a funnel could swap blueprints for a print queue, while nothing could pull one out.
 - Show the blueprint to the client (the plan's cells sent once, drawn as an outline like a ghost's), so a player sees what the printer or the Swarm has left without holding the Schematic. This is the Swarm PR's idea too.
