@@ -363,6 +363,46 @@ final class MachineScenes {
         });
     }
 
+    /**
+     * Structure {@code ponder/solar_panel.nbt}: three Solar Panels in a row and a Charging Pad touching the last. Its lines are what
+     * {@code SolarPanelGameTests}, {@code StationGameTests.aShipOverheadShadesPanelsAndTrackers} and
+     * {@code StationGameTests.sunlightReachesPanelsAndTrackersAboardAStation} show, and the config's numbers.
+     */
+    static void solarPanel(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("solar_panel", "Making Forge Energy with Solar Panels");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos panel = util.grid().at(3, 1, 2);
+        BlockPos pad = util.grid().at(4, 1, 2);
+        scene.world().showSection(util.select().position(panel), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("The Solar Panel makes Forge Energy from sunlight: 10 FE a tick in deep space's sun, less in dimmer light").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(panel));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(pad), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("Each tick it pushes into every touching block that takes Forge Energy, such as a Charging Pad or a Heater, and cables can pull from it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(pad));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 2, 1, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("Touching panels share what they hold, so a row or a layer of them is one source").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 1, 2)));
+        scene.idle(100);
+
+        scene.overlay().showText(90).text("A solid block above it, or a vessel's hull straight overhead, puts it in the dark").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 1, 2)));
+        scene.idle(100);
+        scene.overlay().showText(90).text("Aboard a vessel it makes the most lying level, half tilted 60 degrees, and nothing on its side").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(panel));
+        scene.idle(100);
+    }
+
     /** Structure {@code ponder/charging_pad.nbt}: one Charging Pad. */
     static void chargingPad(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
