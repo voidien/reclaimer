@@ -106,9 +106,10 @@ public final class SectionCareGameTests {
             player.setData(ModAttachments.DUST, DustData.of(10, 10, 0, 0));
             helper.assertTrue(Bodies.repair(player, ARM), "repair refused");
             helper.assertTrue(Wear.condition(Bodies.data(player).section(ARM)) == 1f, "not repaired");
-            // Rotor arm recipe: metallic 5, silicate 2; half worn at 20% -> 0.5 and 0.2.
+            // Repair prices from the cheapest recipe, as a salvage refund does: the Rotor Arm's takes a plate (2 Metallic) at Awakening and keeps
+            // 3 Metallic and 2 Silicate of dust (5 and 2 as the dust-only price); half worn at 20% -> 0.3 and 0.2.
             DustData dust = player.getData(ModAttachments.DUST);
-            helper.assertTrue(Math.abs(dust.get(DustKinds.METALLIC) - 9.5f) < 1e-3 && Math.abs(dust.get(DustKinds.SILICATE) - 9.8f) < 1e-3,
+            helper.assertTrue(Math.abs(dust.get(DustKinds.METALLIC) - 9.7f) < 1e-3 && Math.abs(dust.get(DustKinds.SILICATE) - 9.8f) < 1e-3,
                     "repair cost: " + dust);
             helper.assertFalse(Bodies.repair(player, ARM), "repaired a new section");
             helper.succeed();
