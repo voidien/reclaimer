@@ -14,6 +14,7 @@ import com.voidreclaimer.debug.showcase.ShowcaseState;
 import com.voidreclaimer.debug.showcase.Site;
 import com.voidreclaimer.debug.showcase.Tour;
 import com.voidreclaimer.debug.showcase.Wing;
+import com.voidreclaimer.debug.showcase.factory.FactoryRuns;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,6 +35,7 @@ import net.minecraft.server.level.ServerPlayer;
  * <ul>
  *   <li>{@code showcase build [all|hub|<wing>|<exhibit>]}: builds it (again), a little at a time</li>
  *   <li>{@code showcase tour [next|prev|hub|<wing>|<exhibit>]}: goes there and reads its label</li>
+ *   <li>{@code showcase run <exhibit>}: starts a built factory exhibit as its label says, motors up and fed</li>
  *   <li>{@code showcase list}: what is built, and what the builder is doing</li>
  *   <li>{@code showcase kit [drone|mech|ship|shuttle|titan]}: every milestone, full reserves, a full body (Mech unless named)</li>
  *   <li>{@code showcase cancel}: drops every build waiting or under way</li>
@@ -64,6 +66,10 @@ final class ShowcaseCommand {
                         .then(Commands.argument("where", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Stream.concat(Stream.of("next", "prev"), targets(false).stream()), builder))
                                 .executes(ctx -> tour(ctx.getSource(), StringArgumentType.getString(ctx, "where")))))
+                .then(Commands.literal("run")
+                        .then(Commands.argument("exhibit", StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(FactoryRuns.ids(), builder))
+                                .executes(ctx -> run(ctx.getSource(), StringArgumentType.getString(ctx, "exhibit")))))
                 .then(Commands.literal("list").executes(ctx -> list(ctx.getSource())))
                 .then(Commands.literal("what").executes(ctx -> what(ctx.getSource())))
                 .then(Commands.literal("kit")
@@ -145,6 +151,32 @@ final class ShowcaseCommand {
             return 0;
         }
         return Tour.go(player, exhibit) ? 1 : 0;
+    }
+
+    /** Starts a built factory exhibit as a visitor following its label would (i093): a quick look without the steps. */
+    private static int run(CommandSourceStack source, String id) {
+        Exhibit exhibit = Showcase.byId(id).orElse(null);
+        if (exhibit == null || !FactoryRuns.ids().contains(id)) {
+            source.sendFailure(Component.literal("Showcase: " + id + " has nothing to start; these do: " + String.join(", ", FactoryRuns.ids())));
+            return 0;
+        }
+        if (ShowcaseState.of(source.getServer()).of(id).isEmpty()) {
+            source.sendFailure(Component.literal("Showcase: " + id + " is not built; build it with showcase build " + id));
+            return 0;
+        }
+        UUID owner = source.getEntity() instanceof ServerPlayer player ? player.getUUID() : null;
+        Site site = Tour.site(source.getServer(), exhibit, owner);
+        if (site == null) {
+            source.sendFailure(Component.literal("Showcase: no level for " + id));
+            return 0;
+        }
+        FactoryRuns.Outcome outcome = FactoryRuns.begin(site);
+        if (!outcome.started()) {
+            source.sendFailure(Component.literal("Showcase: " + outcome.text()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Showcase: " + outcome.text()), true);
+        return 1;
     }
 
     private static int what(CommandSourceStack source) throws CommandSyntaxException {

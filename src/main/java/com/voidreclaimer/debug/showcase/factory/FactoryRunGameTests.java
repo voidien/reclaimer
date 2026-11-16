@@ -66,8 +66,10 @@ public final class FactoryRunGameTests {
             helper.assertTrue(said.startsWith("Built "), said);
             // A second for belts to find their controller and wheels their gap, as a visitor takes longer than that to get there.
             helper.runAfterDelay(20, () -> {
-            FactoryRuns.start(site, run);
-            boolean[] placed = {false};
+            // As showcase run starts a built one.
+            FactoryRuns.Outcome begun = FactoryRuns.begin(site);
+            helper.assertTrue(begun.started(), begun.text());
+            boolean[] placed = {begun.placed()};
             waitFor(helper, () -> {
                 if (!placed[0]) {
                     placed[0] = run.place().test(site);

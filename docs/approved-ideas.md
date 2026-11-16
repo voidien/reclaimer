@@ -81,7 +81,7 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
 
 ### Tests and CI
 
-- (i093) A Ponder-style "start it" button for exhibits: a lever or a `/void_reclaimer showcase run <exhibit>` that scrolls its motors up and feeds it from its chest, as `FactoryRunGameTests` does, for a quick look without the steps.
+- ~~(i093) A Ponder-style "start it" button for exhibits: a lever or a `/void_reclaimer showcase run <exhibit>` that scrolls its motors up and feeds it from its chest, as `FactoryRunGameTests` does, for a quick look without the steps.~~ **Built (2026-11-16, `showcase-run`):** `showcase run <exhibit>` for the factory wing's exhibits, through the same `FactoryRuns.begin` the factory run tests start each run with. No lever.
 
 ### UI and HUD
 
