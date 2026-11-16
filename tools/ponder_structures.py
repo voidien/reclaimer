@@ -93,6 +93,10 @@ STRUCTURES = {
     'bio_engine': {(3, 1, 2): {'Name': 'void_reclaimer:bio_engine', 'Properties': {'facing': 'east'}},
                    (2, 1, 2): MOTOR, (3, 1, 1): pump('south'), (3, 1, 0): TANK, (3, 2, 2): LEVER,
                    (2, 1, 1): COG_Z, (2, 1, 0): MOTOR_SOUTH},
+    # A Solar Tracker on a casing stand, its shaft along x turning a Mechanical Press over a Depot, and a stone block over it that the scene
+    # shows last, to put it in the dark.
+    'solar_tracker': {(1, 1, 2): {'Name': 'create:andesite_casing'}, (1, 2, 2): machine('solar_tracker'), (2, 2, 2): SHAFT,
+                      (3, 2, 2): PRESS, (3, 1, 2): {'Name': 'create:depot'}, (1, 3, 2): {'Name': 'minecraft:stone'}},
     # A Holo Projector, and an Electrolyzer beside it for the readout of the device beside it.
     'holo_projector': {(2, 1, 2): {'Name': 'void_reclaimer:holo_projector', 'Properties': {'facing': 'north'}},
                        (3, 1, 2): machine('electrolyzer')},

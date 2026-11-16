@@ -716,6 +716,49 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /**
+     * Structure {@code ponder/solar_tracker.nbt}: a Solar Tracker on a stand turning a Mechanical Press, then a stone block over it. Its lines
+     * are what {@code SolarTrackerGameTests} and {@code StationGameTests.aShipOverheadShadesPanelsAndTrackers} show, and the config's numbers.
+     */
+    static void solarTracker(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("solar_tracker", "Turning Shafts by Sunlight");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos tracker = util.grid().at(1, 2, 2);
+        BlockPos roof = util.grid().at(1, 3, 2);
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 1, 2, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().position(tracker), 16f);
+        scene.overlay().showText(80).text("The Solar Tracker is the first rotation in space: with sunlight above it, it turns at 16 RPM").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(tracker));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 2, 3, 2, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 2, 2, 3, 2, 2), 16f);
+        scene.overlay().showText(90).text("Deep space's sun gives its full 256 stress units, enough for two Mechanical Presses; weaker light gives a share")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 2, 2), Direction.WEST));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(roof), Direction.DOWN);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 2, 2, 3, 2, 2), 0f);
+        scene.overlay().showText(90).text("A solid block above it, or a vessel's hull straight overhead, puts it in the dark, and it stops").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(roof));
+        scene.idle(100);
+        scene.world().hideSection(util.select().position(roof), Direction.UP);
+        scene.idle(15);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 2, 2, 3, 2, 2), 16f);
+        scene.idle(10);
+
+        scene.overlay().showText(90).text("Four of them, or one Solar Tracker Mk II at 32 RPM, run an Alternator for the first Forge Energy").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(tracker));
+        scene.idle(100);
+    }
+
     /** Structure {@code ponder/holo_projector.nbt}: a Holo Projector, and an Electrolyzer beside it. */
     static void holoProjector(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
