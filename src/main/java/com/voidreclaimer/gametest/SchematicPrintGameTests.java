@@ -160,17 +160,8 @@ public final class SchematicPrintGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, anchor.getX() - 2.5, anchor.getY(), anchor.getZ() + 1.0);
             String owner = player.getGameProfile().getName();
             Path path = ShipBlueprints.folder(owner).resolve("boxed_545000.nbt");
-            List<BlockPos> blocks = List.of(pos, pos.offset(1, 0, 0), pos.offset(2, 0, 0), pos.offset(3, 0, 0), pos.offset(3, 1, 0),
-                    pos.offset(3, 2, 0), pos.offset(0, 0, 1));
             try {
-                // An L that reaches each side of its 4 x 3 x 2 box, so a turn or a mirror read wrongly moves the box.
-                blocks.forEach(at -> space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3));
-                StructureTemplate template = new StructureTemplate();
-                template.fillFromWorld(space, pos, new Vec3i(4, 3, 2), false, Blocks.AIR);
-                Files.createDirectories(path.getParent());
-                NbtIo.writeCompressed(template.save(new CompoundTag()), path);
-                blocks.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
-
+                saveL(space, pos, path);
                 ItemStack schematic = SchematicItem.create(space, path.getFileName().toString(), owner);
                 schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
                 schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, anchor);
@@ -205,7 +196,102 @@ public final class SchematicPrintGameTests {
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             } finally {
-                blocks.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+                BlockPos.betweenClosed(pos, pos.offset(3, 2, 1)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException e) {
+                    VoidReclaimer.LOGGER.warn("Couldn't delete the test schematic {}", path, e);
+                }
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * Saves to {@code path} a 4 x 3 x 2 schematic of an L of 7 iron blocks that reaches each side of its box (so a turn or a mirror read
+     * wrongly moves the box), built at {@code pos} and cleared again.
+     */
+    static void saveL(ServerLevel space, BlockPos pos, Path path) throws IOException {
+        List<BlockPos> blocks = List.of(pos, pos.offset(1, 0, 0), pos.offset(2, 0, 0), pos.offset(3, 0, 0), pos.offset(3, 1, 0),
+                pos.offset(3, 2, 0), pos.offset(0, 0, 1));
+        blocks.forEach(at -> space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3));
+        StructureTemplate template = new StructureTemplate();
+        template.fillFromWorld(space, pos, new Vec3i(4, 3, 2), false, Blocks.AIR);
+        Files.createDirectories(path.getParent());
+        NbtIo.writeCompressed(template.save(new CompoundTag()), path);
+        blocks.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+    }
+
+    /** A deployed schematic made from the file {@code name} in {@code owner}'s folder, anchored at {@code anchor}. */
+    static ItemStack deployedAt(ServerLevel space, String name, String owner, BlockPos anchor) {
+        ItemStack schematic = SchematicItem.create(space, name, owner);
+        schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
+        schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, anchor);
+        SchematicInstances.clearHash(schematic); // as Create does when a schematic is deployed or moved
+        return schematic;
+    }
+
+    /** The blocks that are not air in the 4 x 3 x 2 box at {@code anchor}. */
+    static int filled(ServerLevel space, BlockPos anchor) {
+        int out = 0;
+        for (BlockPos at : BlockPos.betweenClosed(anchor, anchor.offset(3, 2, 1))) {
+            if (!space.getBlockState(at).isAir()) {
+                out++;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * With several deployed schematics carried, the Swarm prints the one in reach, not the first carried: one deployed out of reach, one
+     * whose file is gone (in the offhand, which comes first) and one already finished each give way to the next in reach.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theSchematicInReachIsPrintedNotTheFirstCarried(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(546_000, 230, 3_000);
+        BlockPos near = pos.offset(8, 0, -2);
+        BlockPos next = pos.offset(8, 0, 2);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 12, () -> {
+            // Beside both boxes, out of their columns, so no cell is over the body.
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, near.getX() - 2.5, near.getY(), near.getZ() + 1.0);
+            String owner = player.getGameProfile().getName();
+            Path path = ShipBlueprints.folder(owner).resolve("reach_546000.nbt");
+            String name = path.getFileName().toString();
+            try {
+                saveL(space, pos, path);
+                double reach = Config.PRINT_REACH.get();
+                BlockPos far = near.offset(0, 0, (int) Math.ceil(reach) + 10);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(9, deployedAt(space, name, owner, far));
+                player.getInventory().setItem(10, deployedAt(space, name, owner, near));
+                player.getInventory().setItem(12, new ItemStack(Items.IRON_BLOCK, 20));
+
+                helper.assertTrue(SchematicPrint.inReach(player), "a click went nowhere: the schematic out of reach, carried first, hid the one in reach");
+                int perUse = Config.PRINT_CELLS.get();
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "the schematic in reach was not printed");
+                helper.assertTrue(filled(space, near) == perUse, "it printed " + filled(space, near) + " cells in reach, not " + perUse);
+
+                ItemStack gone = deployedAt(space, name, owner, near.above(4));
+                gone.set(AllDataComponents.SCHEMATIC_FILE, "gone_546000.nbt");
+                SchematicInstances.clearHash(gone);
+                player.setItemInHand(InteractionHand.OFF_HAND, gone);
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "a schematic whose file is gone, in the offhand, hid the one in reach");
+                helper.assertTrue(filled(space, near) == Math.min(7, 2 * perUse), "two uses printed " + filled(space, near) + " cells in all");
+
+                for (int i = 0; i < 20 && filled(space, near) < 7; i++) {
+                    GhostPrint.use(player);
+                }
+                helper.assertTrue(filled(space, near) == 7, "it printed " + filled(space, near) + " of 7 cells");
+                player.getInventory().setItem(11, deployedAt(space, name, owner, next));
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "a finished schematic hid the next one in reach");
+                helper.assertTrue(filled(space, next) == perUse, "it printed " + filled(space, next) + " cells in the next one, not " + perUse);
+                helper.succeed();
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            } finally {
+                BlockPos.betweenClosed(pos, pos.offset(11, 2, 3)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+                BlockPos.betweenClosed(near, near.offset(3, 2, 1)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
                 try {
                     Files.deleteIfExists(path);
                 } catch (IOException e) {
