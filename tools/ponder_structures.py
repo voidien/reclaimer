@@ -129,6 +129,12 @@ STRUCTURES = {
                             ((2, 1, 2), {'Name': 'void_reclaimer:asteroid_tug', 'Properties': {'facing': 'west'}})]
                          + [((x, y, z), {'Name': 'void_reclaimer:asteroid_' + ('silicate', 'metallic', 'ice', 'carbon')[(x + y + z) % 4]})
                             for x in range(0, 2) for y in range(1, 2) for z in range(1, 4)]),
+    # A Station Anchor facing west in a ring of casing, a Solar Panel on it, and a two-block vessel off to the east, which the scene slides in
+    # to bump the platform.
+    'station_anchor': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(0, 3) for z in range(1, 4) if (x, z) != (1, 2)]
+                           + [((1, 1, 2), {'Name': 'void_reclaimer:station_anchor', 'Properties': {'facing': 'west'}}),
+                              ((1, 2, 2), {'Name': 'void_reclaimer:solar_panel'}),
+                              ((4, 1, 2), {'Name': 'create:brass_casing'}), ((4, 1, 3), {'Name': 'create:brass_casing'})]),
     # A run of five Wired Hull Plates along x: a Solar Panel on the far end, a Hull Battery on the middle, two Hull Lamps on the near end (dark, for
     # the scene to light), and a stone over the panel that the scene shows to put it in the dark.
     'hull_battery': dict([((x, 1, 2), {'Name': 'void_reclaimer:wired_hull_plate', 'Properties': {'waterlogged': 'false'}}) for x in range(0, 5)]
