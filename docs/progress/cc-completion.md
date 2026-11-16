@@ -8,3 +8,6 @@ CC runs every file in the ROM's `autorun` folder once as a computer starts, afte
 
 ## Decisions pending (for the owner)
 - None: the owner said yes at the briefing. `survey`'s word stays uncompleted (it is any word in an ore's name).
+
+## For the next fold
+- Remove the bullet "Tab completion for `vr` and `mine` is parked on the branch `cc-completion`" from `PROGRESS.md`'s "Ideas for the owner": the owner answered it, and a PR does not edit `PROGRESS.md` (the guard hook), so the fold PR takes it out.
