@@ -280,6 +280,8 @@ dependencies {
     // The CogScript patch: docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md.
     compileOnly "curse.maven:create-advanced-electricity-addon-1743391:${advanced_electricity_file}"
     compileOnly "maven.modrinth:createaddition:${createaddition_version}"
+    // Create Propulsion's thrusters (MIT): the i100 hold test drives them as its CC peripheral does.
+    compileOnly "maven.modrinth:create-propulsion-simulated:${propulsion_version}"
 
     // Performance mods we stay compatible with. Dev runs only, never published.
     localRuntime "maven.modrinth:sodium:${sodium_version}"
