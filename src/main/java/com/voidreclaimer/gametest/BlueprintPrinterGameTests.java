@@ -7,6 +7,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity;
 import com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity.Status;
+import com.voidreclaimer.blueprint.SchematicClicks;
 import com.voidreclaimer.blueprint.ShipBlueprints;
 import com.voidreclaimer.registry.ModBlocks;
 import java.io.IOException;
@@ -168,5 +169,26 @@ public final class BlueprintPrinterGameTests {
                 }
             });
         });
+    }
+
+    /**
+     * Create's client hands a right-click with a schematic in the main hand to its schematic tools and cancels it, on any block but its own
+     * Schematicannon, so the client lets it through (mixin/SchematicClickMixin) only for a deployed schematic on a block that takes one:
+     * the printer, by its tag. A schematic not yet deployed keeps Create's deploy tool, and other blocks keep Create's tools.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void aDeployedSchematicGoesPastCreatesToolsOnlyOntoABlockThatTakesIt(GameTestHelper helper) {
+        ItemStack fresh = com.simibubi.create.AllItems.SCHEMATIC.asStack(); // as SchematicItem.create makes it, with no file to read
+        fresh.set(AllDataComponents.SCHEMATIC_FILE, "a_test_print.nbt");
+        fresh.set(AllDataComponents.SCHEMATIC_ANCHOR, BlockPos.ZERO);
+        fresh.set(AllDataComponents.SCHEMATIC_DEPLOYED, false);
+        ItemStack deployed = fresh.copy();
+        deployed.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
+        var printer = ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState();
+        helper.assertTrue(SchematicClicks.takes(deployed, printer), "a deployed schematic does not get past Create's tools onto the printer");
+        helper.assertFalse(SchematicClicks.takes(fresh, printer), "a schematic not yet deployed lost Create's deploy tool on the printer");
+        helper.assertFalse(SchematicClicks.takes(deployed, Blocks.CHEST.defaultBlockState()), "a deployed schematic got past Create's tools onto a chest");
+        helper.assertFalse(SchematicClicks.takes(new ItemStack(Items.PAPER), printer), "paper counts as a deployed schematic");
+        helper.succeed();
     }
 }

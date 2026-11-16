@@ -94,6 +94,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // Empty: a pack fills them to fix a block the ghost click rule gets wrong (i016).
         tag(ModBlocks.USED_NEAR_GHOSTS);
         tag(ModBlocks.PRINTED_NEAR_GHOSTS);
+        // A deployed schematic used on these loads them, past Create's schematic tools (blueprint/SchematicClicks).
+        tag(com.voidreclaimer.registry.ModTags.TAKES_SCHEMATICS).add(ModBlocks.BLUEPRINT_PRINTER.get());
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.

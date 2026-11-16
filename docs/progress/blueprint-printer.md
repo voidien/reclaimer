@@ -21,7 +21,7 @@
   - with the event's post left out, it printed the refused chest cell (21 cells with 20 iron).
 
 ## Known issues
-- **A player can't load the printer by hand yet.** Create's client takes a right-click with a schematic in the main hand on any block but its own Schematicannon and Deployer (`SchematicHandler.onMouseInput`), and cancels it, so the click never reaches the printer. The next PR (4b) lets it through for the blocks of a new tag, `void_reclaimer:takes_schematics`. Until then only a test can load it.
+- **Fixed in the next PR (`blueprint-printer-click`):** Create's client took every right-click with a schematic in the main hand on any block but its own Schematicannon and Deployer (`SchematicHandler.onMouseInput`), so a player could not load the printer by hand.
 - **It pays only while the Fabricator's storage links are on.** It uses the Fabricator's `fabricator.storageLinks` setting: with that off, the printer has no storage to pay from.
 - **Cells in chunks that are not loaded are not counted,** so a schematic that reaches into one can read done while those cells are still empty.
 - **Power is checked first:** a printer with no FE reads "no power", even when its schematic is done.
