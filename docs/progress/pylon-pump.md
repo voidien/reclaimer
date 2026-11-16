@@ -1,4 +1,0 @@
-## 2026-11-16: pylon-pump, the Shield Pylon's Ponder scene shows the pump its slurry pipe needs
-Fixes the known issue left by `ponder-pumps`: "The Shield Pylon's scene still shows a slurry pipe from a tank with no pump". A pump in the tunnel had no room for the cogwheel that turns it, so it stands outside the stone (`tools/ponder_structures.py`, `pylon_base`): the tank on top, a Mechanical Pump under it pushing down, a cogwheel and creative motor beside the pump, and the pipe bending from under the pump into the north tunnel. The scene shows them with the pipe and turns them as the other pump scenes do (`MachineScenes.turnPumps`); its words are unchanged and now point at the pump. The structure is only a Ponder scene's: no exhibit or test builds it.
-
-Checked in the headless client (`quick.sh ponder shield_pylon`): the tank, the pump under it and the bend into the tunnel, with the cogwheel and motor beside the pump, show with the pipe; the scene runs to its end.
