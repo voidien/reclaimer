@@ -130,6 +130,9 @@ STRUCTURES = {
                 (1, 1, 2): {'Name': 'void_reclaimer:station_core', 'Properties': {'facing': 'west'}},
                 (2, 1, 2): {'Name': 'void_reclaimer:docking_clamp', 'Properties': {'facing': 'east'}}, (2, 2, 2): LEVER,
                 (4, 1, 2): {'Name': 'create:brass_casing'}, (4, 1, 3): {'Name': 'create:brass_casing'}},
+    # A lit Gravity Generator standing on the floor, a Solar Panel west of it to power it and a lever east of it to switch it off.
+    'gravity_generator': {(2, 1, 2): {'Name': 'void_reclaimer:gravity_generator', 'Properties': {'facing': 'up', 'lit': 'true', 'powered': 'false'}},
+                          (1, 1, 2): {'Name': 'void_reclaimer:solar_panel'}, (3, 1, 2): LEVER},
     # A small vessel, a deck of casing with a Helm, and an Asteroid Tug at its bow facing west onto a rock of six asteroid blocks, one high so the tug shows over it.
     'asteroid_tug': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(3, 5) for z in range(1, 4)]
                          + [((4, 2, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'west'}}),
