@@ -4,16 +4,25 @@ import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.schematics.SchematicInstances;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.utility.BlockHelper;
+import com.simibubi.create.foundation.utility.CreatePaths;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.BlueprintPrintEvent;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.ship.Ships;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.BlockPos;
@@ -84,6 +93,68 @@ public final class SchematicPrint {
         return BoundingBox.fromCorners(from, to).moved(anchor.getX(), anchor.getY(), anchor.getZ());
     }
 
+    /** A schematic file as it stood when Create could not read it. */
+    private record Unread(FileTime modified, long size) {}
+
+    /** The files Create could not read, by path: not asked for again until they change. Only ever files that failed, so it stays small. */
+    private static final Map<Path, Unread> UNREAD = new ConcurrentHashMap<>();
+
+    /**
+     * The plan of a deployed schematic, read by Create ({@code SchematicInstances.get}, which keeps it while the stack is unchanged), or null
+     * when it can't be read. Create logs a warning with a stack trace for each read that fails and keeps no failure, so a Blueprint Printer
+     * holding a schematic whose file was gone logged one every interval: a file that is not there is not asked for, and one Create could not
+     * read is not asked for again until it changes. Server only: Create's client reads another folder, and {@code get} writes a hash onto
+     * the stack.
+     */
+    @Nullable
+    public static SchematicLevel plan(ServerLevel level, ItemStack schematic) {
+        Path path = uploaded(schematic);
+        if (path == null) {
+            return null;
+        }
+        Unread now;
+        try {
+            BasicFileAttributes file = Files.readAttributes(path, BasicFileAttributes.class);
+            if (!file.isRegularFile()) {
+                return null;
+            }
+            now = new Unread(file.lastModifiedTime(), file.size());
+        } catch (IOException e) {
+            return null; // not there: Create could not read it either
+        }
+        if (now.equals(UNREAD.get(path))) {
+            return null;
+        }
+        SchematicLevel plan = SchematicInstances.get(level, schematic);
+        if (plan == null) {
+            UNREAD.put(path, now);
+        } else {
+            UNREAD.remove(path);
+        }
+        return plan;
+    }
+
+    /**
+     * The file a deployed schematic names on the server, as Create finds it ({@code SchematicItem.loadSchematic}: the owner's folder under
+     * its uploaded schematics), or null where Create would read nothing and say nothing: no owner or file, not a {@code .nbt}, or a path out
+     * of that folder.
+     */
+    @Nullable
+    private static Path uploaded(ItemStack schematic) {
+        String owner = schematic.get(AllDataComponents.SCHEMATIC_OWNER);
+        String file = schematic.get(AllDataComponents.SCHEMATIC_FILE);
+        if (owner == null || file == null || !file.endsWith(".nbt")) {
+            return null;
+        }
+        try {
+            Path folder = CreatePaths.UPLOADED_SCHEMATICS_DIR;
+            Path path = folder.resolve(Paths.get(owner, file)).normalize();
+            return path.startsWith(folder) ? path : null;
+        } catch (InvalidPathException e) {
+            return null;
+        }
+    }
+
     /**
      * Whether a use of the Swarm goes to a deployed schematic: any one in the offhand or pack ({@link #deployed}), deployed in open space, its
      * box within reach of the eyes. The client asks, so a right-click on a block near one prints, as near a Monolith's ghost
@@ -115,7 +186,7 @@ public final class SchematicPrint {
             if (box != null && !near(box, eyes)) {
                 continue; // out of reach: its file is not read
             }
-            SchematicLevel read = SchematicInstances.get(level, schematic);
+            SchematicLevel read = plan(level, schematic);
             // Printing onto a ship comes later (the owner's answers): a schematic deployed in a plot is not printed.
             if (read == null || Ships.inPlots(level, read.anchor) || !near(read, eyes)) {
                 continue;

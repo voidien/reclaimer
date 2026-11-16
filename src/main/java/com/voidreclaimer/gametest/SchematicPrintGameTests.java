@@ -5,10 +5,13 @@ import com.simibubi.create.content.schematics.SchematicInstances;
 import com.simibubi.create.content.schematics.SchematicItem;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity;
 import com.voidreclaimer.blueprint.ShipBlueprints;
 import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.SchematicPrint;
+import com.voidreclaimer.registry.ModBlocks;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,10 +19,12 @@ import java.util.List;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -299,6 +304,92 @@ public final class SchematicPrintGameTests {
                 }
                 TestPlayers.remove(player);
             }
+        });
+    }
+
+    /**
+     * Create logs a warning with a stack trace for every schematic read that fails and keeps no failure, so the Swarm and the Blueprint
+     * Printer read a plan through {@code SchematicPrint.plan}: a file that is gone is not asked for, and one Create could not read is not
+     * asked for again until it changes. Create writes a hash onto a stack as soon as it is asked for its plan
+     * ({@code SchematicInstances.getHash}), so a stack with no hash after a read was never handed to it. A use of the Swarm beside a
+     * schematic whose file is gone, and a printer holding one, ask Create nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aFileGoneOrBrokenIsNotAskedForAgain(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(548_000, 230, 3_000);
+        BlockPos anchor = pos.offset(8, 0, -2);
+        BlockPos at = anchor.offset(-2, 0, 2);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 12, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, anchor.getX() - 2.5, anchor.getY(), anchor.getZ() + 1.0);
+            String owner = player.getGameProfile().getName();
+            Path path = ShipBlueprints.folder(owner).resolve("gone_548000.nbt");
+            String name = path.getFileName().toString();
+            Runnable tidy = () -> {
+                if (space.getBlockEntity(at) instanceof BlueprintPrinterBlockEntity printer) {
+                    printer.clearContent();
+                }
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException e) {
+                    VoidReclaimer.LOGGER.warn("Couldn't delete the test schematic {}", path, e);
+                }
+                TestPlayers.remove(player);
+            };
+            BlueprintPrinterBlockEntity printer;
+            try {
+                saveL(space, pos, path); // Create reads the file's size as it makes the stack
+                ItemStack schematic = deployedAt(space, name, owner, anchor);
+                ItemStack forPrinter = deployedAt(space, name, owner, anchor.above(4));
+                for (ItemStack stack : List.of(schematic, forPrinter)) {
+                    // Create keeps a plan it read by the stack's components for minutes, so a run before this one must not hand it one.
+                    stack.set(DataComponents.CUSTOM_NAME, Component.literal("run " + System.nanoTime()));
+                    SchematicInstances.clearHash(stack);
+                }
+                Files.delete(path);
+                helper.assertTrue(SchematicPrint.plan(space, schematic) == null, "a schematic whose file is gone was read");
+                helper.assertFalse(schematic.has(AllDataComponents.SCHEMATIC_HASH), "Create was asked for a file that is gone");
+
+                player.getInventory().clearContent();
+                player.getInventory().setItem(9, schematic);
+                player.getInventory().setItem(12, new ItemStack(Items.IRON_BLOCK, 20));
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NO_GHOST, "the Swarm printed a schematic whose file is gone");
+                helper.assertFalse(player.getInventory().getItem(9).has(AllDataComponents.SCHEMATIC_HASH),
+                        "a use of the Swarm asked Create for a file that is gone");
+
+                Files.write(path, "not a schematic".getBytes(StandardCharsets.UTF_8));
+                helper.assertTrue(SchematicPrint.plan(space, schematic) == null, "a broken file was read");
+                helper.assertTrue(schematic.has(AllDataComponents.SCHEMATIC_HASH), "Create was not asked for a file that is there");
+                SchematicInstances.clearHash(schematic);
+                helper.assertTrue(SchematicPrint.plan(space, schematic) == null, "a broken file was read the second time");
+                helper.assertFalse(schematic.has(AllDataComponents.SCHEMATIC_HASH), "Create was asked again for a file it could not read, unchanged");
+
+                saveL(space, pos, path); // mended
+                helper.assertTrue(SchematicPrint.plan(space, schematic) != null, "the mended file was not read");
+
+                Files.delete(path);
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(at, ModBlocks.BLUEPRINT_PRINTER.get().defaultBlockState(), 3);
+                printer = (BlueprintPrinterBlockEntity) space.getBlockEntity(at);
+                helper.assertTrue(printer.insert(forPrinter) != null, "the printer did not take the schematic");
+            } catch (IOException e) {
+                tidy.run();
+                throw new IllegalStateException(e);
+            } catch (RuntimeException e) {
+                tidy.run();
+                throw e;
+            }
+            helper.runAfterDelay(12, () -> { // three of the printer's intervals
+                try {
+                    helper.assertTrue(printer.status() == BlueprintPrinterBlockEntity.Status.NO_FILE,
+                            "holding a schematic whose file is gone the printer reads " + printer.status());
+                    helper.assertFalse(printer.schematic().has(AllDataComponents.SCHEMATIC_HASH), "the printer asked Create for a file that is gone");
+                    helper.succeed();
+                } finally {
+                    tidy.run();
+                }
+            });
         });
     }
 }

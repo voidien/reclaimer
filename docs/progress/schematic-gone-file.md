@@ -1,0 +1,14 @@
+## 2026-11-16: a schematic whose file is gone is not asked for every interval
+Blueprints polish (build order step 6). Create's `SchematicItem.loadSchematic` logs "Failed to read schematic" with a stack trace for each read that fails, and `SchematicInstances.get` keeps no failure, so a Blueprint Printer holding a schematic whose file was gone (deleted by hand, or by Create's own limit of schematics a player keeps, see the idea in stretch-1115b-end) asked again and logged every 4 ticks, five stack traces a second, and the Swarm once a use. Fixes schematic-in-reach's first known issue.
+
+- **`SchematicPrint.plan(level, stack)`:** the one way the Swarm (`SchematicPrint.use`) and the printer (`BlueprintPrinterBlockEntity.step`) read a plan now. It finds the file as Create does (the owner's folder under `schematics/uploaded`; no owner or file, not a `.nbt` or a path out of that folder is null, where Create reads nothing and says nothing), does not ask Create when it is not a file there, and remembers each file Create could not read with its modified time and size, not asking again until either changes. A file that comes back, or is mended, is read again.
+- **One change of behaviour:** a plan Create still kept from before its file was deleted is no longer used; the printer reads "no file" at once, as it would have once Create's cache let go.
+- **Test:** `SchematicPrintGameTests.aFileGoneOrBrokenIsNotAskedForAgain` (main suite, X 548,000). Create writes a hash onto a stack as soon as it is asked for its plan (`SchematicInstances.getHash`), so a stack with no hash after a read was never handed to it. With the file gone, `plan` gives null with no hash, and a use of the Swarm beside the schematic gives `NO_GHOST` with no hash. With 15 bytes of junk in its place, the first read asks (a hash) and gives null, the second asks nothing. Mended, it is read again. A printer holding a schematic whose file is gone reads `NO_FILE` after three intervals with no hash on its stack. Each stack gets a name made of the time, since Create keeps a plan by the stack's components for minutes and a warm run before must not hand one back.
+- **Faults seen to fail** (`tools/fault.py`, one cold run, 4 of 4 caught): `plan` asking Create for a file that is not there failed on "Create was asked for a file that is gone"; `plan` forgetting a file Create could not read, on "Create was asked again for a file it could not read, unchanged"; the printer asking Create directly, on "the printer asked Create for a file that is gone"; the Swarm's `use` asking Create directly, on "a use of the Swarm asked Create for a file that is gone".
+- `docs/design/ships-and-stations.md` ("Printing with the Swarm") says how a plan is read.
+
+## Known issues
+- None new.
+
+## Decisions pending (for the owner)
+- None new.
