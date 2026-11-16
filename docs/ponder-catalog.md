@@ -31,6 +31,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Launch Controller | `launch_controller` | Launching to the Dyson Sphere |
 | Data Monolith | `data_monolith` | Raising a Data Monolith |
 | Helm | `helm` | Flying a Vessel from the Helm |
+| Asteroid Tug | `asteroid_tug` | Towing a Rock with an Asteroid Tug |
 | Shield Pylon | `shield_pylon` | Charging a Shield Pylon |
 | Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
 | Zero-G Precision Frame | `assembly_line` | Making a Part in One Pass (the showcase's one-pass line for its recipe, which `factory_run_assembly` runs; not a rig) |
@@ -64,7 +65,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
 | `artificial_mass` | A ship with two of them drawn to a Gravity Generator's field and stopping when a lever switches them off; worth a scene once the pull lands |
-| `asteroid_tug` | On a ship, facing a rock: redstone or a sneak-use grabs it and the ship carries it, off again lets go; too big a rock is refused |
 | `gravity_generator` | Point and plane fields, the face it stands on, the radius and power; worth a scene once its pull lands |
 | `hull_battery` | A Hull Battery on a run of wired plates: charged from a Solar Panel at one end while the run is fuller, then lighting the lamps along it once the panel is in shadow |
 

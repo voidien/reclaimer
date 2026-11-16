@@ -1703,6 +1703,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll");
         add("void_reclaimer.ponder.helm.text_3", "It flies through the vessel's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
         add("void_reclaimer.ponder.helm.text_4", "Hold %1$s to look around without turning the vessel, and press %2$s to get up");
+        add("void_reclaimer.ponder.asteroid_tug.header", "Towing a Rock with an Asteroid Tug");
+        add("void_reclaimer.ponder.asteroid_tug.text_1", "The Asteroid Tug is built into a vessel, its face toward the rock it will tow");
+        add("void_reclaimer.ponder.asteroid_tug.text_2", "Redstone, a sneak-use or a computer makes it grab the rock its face touches: all of it joined face to face becomes a vessel it holds");
+        add("void_reclaimer.ponder.asteroid_tug.text_3", "The vessel carries it and feels its mass, and no drill can mine it while it is held");
+        add("void_reclaimer.ponder.asteroid_tug.text_4", "Let go, the rock stays a vessel of its own and drifts as it was. A Docking Clamp can anchor it to a station as blocks");
+        add("void_reclaimer.ponder.asteroid_tug.text_5", "A rock bigger than its limit, 500 blocks by default, stays as it is");
         add("void_reclaimer.ponder.blueprint_printer.header", "Printing a Blueprint");
         add("void_reclaimer.ponder.blueprint_printer.text_1", "The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic");
         add("void_reclaimer.ponder.blueprint_printer.text_2", "Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back");

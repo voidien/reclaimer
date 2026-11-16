@@ -1054,6 +1054,53 @@ final class MachineScenes {
         scene.idle(80);
     }
 
+    /**
+     * Structure {@code ponder/asteroid_tug.nbt}: a small vessel with an Asteroid Tug at its bow facing a rock of six asteroid blocks. Its
+     * lines are what {@code AsteroidTugGameTests} shows (the grab, the carry, no mining while held, letting go, a clamp anchoring it, too big
+     * a rock left as it is) and the config's limit.
+     */
+    static void asteroidTug(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("asteroid_tug", "Towing a Rock with an Asteroid Tug");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos tug = util.grid().at(2, 1, 2);
+        var vessel = scene.world().showIndependentSection(util.select().fromTo(2, 1, 1, 4, 2, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Asteroid Tug is built into a vessel, its face toward the rock it will tow").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(tug, Direction.UP));
+        scene.idle(90);
+
+        var rock = scene.world().showIndependentSection(util.select().fromTo(0, 1, 1, 1, 1, 3), Direction.EAST);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(tug), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick().whileSneaking();
+        scene.overlay().showText(100).text("Redstone, a sneak-use or a computer makes it grab the rock its face touches: all of it joined face to face becomes a vessel it holds")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(tug, Direction.WEST));
+        scene.idle(110);
+
+        net.minecraft.world.phys.Vec3 up = new net.minecraft.world.phys.Vec3(0, 1, 0);
+        scene.world().moveSection(vessel, up, 30);
+        scene.world().moveSection(rock, up, 30);
+        scene.idle(35);
+        scene.overlay().showText(90).text("The vessel carries it and feels its mass, and no drill can mine it while it is held").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 2, 2)));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(2, 2, 2)), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick().whileSneaking();
+        scene.idle(10);
+        scene.world().moveSection(vessel, up.scale(-1), 30);
+        scene.idle(35);
+        scene.overlay().showText(100).text("Let go, the rock stays a vessel of its own and drifts as it was. A Docking Clamp can anchor it to a station as blocks")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 2, 2)));
+        scene.idle(110);
+
+        scene.overlay().showText(80).text("A rock bigger than its limit, 500 blocks by default, stays as it is").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(tug, Direction.UP));
+        scene.idle(90);
+    }
+
     /** Structure {@code ponder/helm.nbt}: a small ship, a Helm facing north on its deck, Ion Thrusters at the stern and a Gyroscope under it. */
     static void helm(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
