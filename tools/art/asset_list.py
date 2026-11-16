@@ -300,6 +300,8 @@ block('heater_side_superheated', 'block/heater_side_superheated.png', 'the same 
 block('heater_top', 'block/heater_top.png', 'dark steel plate seen from above with a checkered vent grate in the middle', tile='no')
 block('fabricator_side', 'block/fabricator_side.png', 'steel machine casing with a plum panel and a thin glowing cyan output slot, corner rivets', tile='no')
 block('fabricator_top', 'block/fabricator_top.png', 'steel plate seen from above with a three by three grid of dark crafting cells, each lit cyan in the middle', tile='no')
+block('blueprint_printer_side', 'block/blueprint_printer_side.png', 'steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets', tile='no')
+block('blueprint_printer_top', 'block/blueprint_printer_top.png', 'blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines', tile='no')
 block('dust_tank', 'block/dust_tank.png', 'riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it', tile='no')
 block('light_alloy_plating', 'block/light_alloy_plating.png', 'pale silver-blue hull plate, two panels with a thin seam across the middle, small cyan corner rivets', tile='yes')
 block('hull_plating', 'block/hull_plating.png', 'steel grey hull plate, two panels with a dark seam across the middle, brass rivets down both edges', tile='yes')

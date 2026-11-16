@@ -19,7 +19,7 @@ public final class BlockCategories {
     private static final Set<String> MACHINES = Set.of("chemical_thruster", "ion_thruster", "reaction_wheel_gyroscope", "rcs_thruster", "helm",
             "station_core", "docking_clamp", "asteroid_tug", "uplink_seat", "cargo_railgun", "railgun_catcher", "probe_launcher", "heater", "fabricator",
             "charging_pad", "relay", "holo_projector", "backup_core", "electrolyzer", "spinner", "cloud_siphon", "quantum_receiver",
-            "launch_controller");
+            "launch_controller", "blueprint_printer");
     private static final Set<String> EARTH = Set.of("ashen_slag", "portal_frame", "monolith_stone", "pylon_stone", "airship_envelope",
             "gondola_hull", "airship_propeller", "bio_engine", "terraforming_spire", "data_monolith", "shield_pylon");
     /**

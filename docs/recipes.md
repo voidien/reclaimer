@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-194 rows, with the 16 envelope colours as one and shells at the default price. 98 open in survival today.
+195 rows, with the 16 envelope colours as one and shells at the default price. 98 open in survival today.
 
 ## Replicator
 
@@ -191,6 +191,7 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 |---|---|---|---|---|---|---|---|
 | `artificial_mass` | Artificial Mass | blocks | 120 / 40 / 20 / 40 | 120 s | 2 Dense Core |  |  |
 | `asteroid_tug` | Asteroid Tug | blocks | 28 / 28 / 10 / 60 | 60 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
+| `blueprint_printer` | Blueprint Printer | blocks | 33 / 22 / 20 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/circuit |  |  |
 | `chemical_thruster` | Chemical Thruster | blocks | 38 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 27 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate |  |  |
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |

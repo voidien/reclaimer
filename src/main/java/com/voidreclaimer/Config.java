@@ -420,6 +420,12 @@ public final class Config {
 
     public static final ModConfigSpec.LongValue DYSON_LATTICE_START;
     public static final ModConfigSpec.LongValue DYSON_SHELL_TOTAL;
+    // The Blueprint Printer (the owner's answers of 2026-11-15: a printer block that fills a schematic from linked storage for FE a block).
+    // Placeholder numbers, a default taken alone (Running page row n1115b-printer-numbers).
+    public static final ModConfigSpec.IntValue PRINTER_FE_PER_BLOCK;
+    public static final ModConfigSpec.IntValue PRINTER_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue PRINTER_RANGE;
+    public static final ModConfigSpec.IntValue PRINTER_TICKS;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -1090,6 +1096,13 @@ public final class Config {
                 .defineInRange("latticeStart", com.voidreclaimer.dyson.DysonTiers.DEFAULT_LATTICE_START, 1L, 1_000_000_000L);
         DYSON_SHELL_TOTAL = BUILDER.comment("Shell truss modules that complete the sphere (skybox tier 4). Never below latticeStart.")
                 .defineInRange("shellTotal", com.voidreclaimer.dyson.DysonTiers.DEFAULT_SHELL_TOTAL, 1L, 1_000_000_000L);
+        BUILDER.pop();
+
+        BUILDER.comment("Blueprint Printer.").push("blueprint");
+        PRINTER_FE_PER_BLOCK = BUILDER.comment("Forge Energy the Blueprint Printer spends on each block it prints.").defineInRange("printerFePerBlock", 500, 0, 1_000_000);
+        PRINTER_FE_BUFFER = BUILDER.comment("Forge Energy a Blueprint Printer holds.").defineInRange("printerFeBuffer", 20_000, 1, 100_000_000);
+        PRINTER_RANGE = BUILDER.comment("How far from a Blueprint Printer it prints a cell, in blocks.").defineInRange("printerRange", 32.0, 1.0, 256.0);
+        PRINTER_TICKS = BUILDER.comment("Ticks between two blocks a Blueprint Printer prints.").defineInRange("printerTicks", 4, 1, 1200);
         BUILDER.pop();
     }
 

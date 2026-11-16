@@ -14,6 +14,7 @@
     "void_reclaimer:shield_pylon",
     "void_reclaimer:heater",
     "void_reclaimer:fabricator",
+    "void_reclaimer:blueprint_printer",
     "void_reclaimer:charging_pad",
     "void_reclaimer:gravity_generator",
     "void_reclaimer:artificial_mass",
