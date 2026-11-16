@@ -17,6 +17,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Probe Launcher | `probe_launcher` | Firing a Probe Launcher |
 | Relay | `relay` | Carrying a Signal with Relays |
 | Charging Pad | `charging_pad` | Charging Helper Drones |
+| Solar Panel | `solar_panel` | Making Forge Energy with Solar Panels |
 | Helper Drone (the item) | `helper_drone` | Ferrying Items with a Helper Drone |
 | Backup Core | `backup_core` | Coming Back with a Backup Core |
 | Uplink Seat | `uplink_seat` | Running a Remote Shell from an Uplink Seat |
@@ -58,7 +59,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 |---|---|
 | `station_anchor` | Building a first platform round it and sneak-use to assemble, as at a Station Core; a scene once it holds its station still on its charge |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
-| `solar_panel` | Open sky above it, a Heater or Charging Pad touching it, and a cable pulling from it |
 | `steam_turbine` | Ice and Carbon Flakes in by funnel, the tank filling, and why it stops |
 | `solar_tracker_mk2` | Upgrading a tracker with a High-Output Solar Sail, and one Mk II turning an alternator |
 | `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |

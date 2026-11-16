@@ -1661,6 +1661,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
         add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
+        add("void_reclaimer.ponder.solar_panel.header", "Making Forge Energy with Solar Panels");
+        add("void_reclaimer.ponder.solar_panel.text_1", "The Solar Panel makes Forge Energy from sunlight: 10 FE a tick in deep space's sun, less in dimmer light");
+        add("void_reclaimer.ponder.solar_panel.text_2", "Each tick it pushes into every touching block that takes Forge Energy, such as a Charging Pad or a Heater, and cables can pull from it");
+        add("void_reclaimer.ponder.solar_panel.text_3", "Touching panels share what they hold, so a row or a layer of them is one source");
+        add("void_reclaimer.ponder.solar_panel.text_4", "A solid block above it, or a vessel's hull straight overhead, puts it in the dark");
+        add("void_reclaimer.ponder.solar_panel.text_5", "Aboard a vessel it makes the most lying level, half tilted 60 degrees, and nothing on its side");
         add("void_reclaimer.ponder.terraforming_spire.header", "Healing Earth with a Terraforming Spire");
         add("void_reclaimer.ponder.terraforming_spire.text_1", "The Terraforming Spire heals ruined Earth, one sector at a time");
         add("void_reclaimer.ponder.terraforming_spire.text_2", "Its tower: a 5 by 5 ring of frame blocks in front of it, with a pillar on each corner, nine high. Sneak-use it to assemble");
