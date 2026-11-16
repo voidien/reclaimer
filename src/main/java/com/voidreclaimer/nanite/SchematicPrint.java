@@ -52,17 +52,18 @@ public final class SchematicPrint {
                 && Boolean.TRUE.equals(stack.get(AllDataComponents.SCHEMATIC_DEPLOYED));
     }
 
-    /** The first deployed schematic in {@code player}'s offhand or pack, or empty. */
-    public static ItemStack deployed(Player player) {
+    /** The deployed schematics {@code player} carries: the offhand's first, then the pack's in slot order. */
+    public static List<ItemStack> deployed(Player player) {
+        List<ItemStack> out = new ArrayList<>();
         if (isDeployed(player.getOffhandItem())) {
-            return player.getOffhandItem();
+            out.add(player.getOffhandItem());
         }
         for (ItemStack stack : player.getInventory().items) {
             if (isDeployed(stack)) {
-                return stack;
+                out.add(stack);
             }
         }
-        return ItemStack.EMPTY;
+        return out;
     }
 
     /**
@@ -84,35 +85,49 @@ public final class SchematicPrint {
     }
 
     /**
-     * Whether a use of the Swarm goes to a deployed schematic: one in the offhand or pack ({@link #deployed}), deployed in open space, its box
-     * within reach of the eyes. The client asks, so a right-click on a block near one prints, as near a Monolith's ghost
-     * ({@code ClientNaniteController}); the server then reads the plan itself and may find it done.
+     * Whether a use of the Swarm goes to a deployed schematic: any one in the offhand or pack ({@link #deployed}), deployed in open space, its
+     * box within reach of the eyes. The client asks, so a right-click on a block near one prints, as near a Monolith's ghost
+     * ({@code ClientNaniteController}); the server then reads the plans itself and may find them done.
      */
     public static boolean inReach(Player player) {
-        ItemStack schematic = deployed(player);
-        BoundingBox box = schematic.isEmpty() ? null : box(schematic);
-        return box != null && !Ships.inPlots(player.level(), schematic.get(AllDataComponents.SCHEMATIC_ANCHOR))
-                && near(box, player.getEyePosition());
+        Vec3 eyes = player.getEyePosition();
+        for (ItemStack schematic : deployed(player)) {
+            BoundingBox box = box(schematic);
+            if (box != null && !Ships.inPlots(player.level(), schematic.get(AllDataComponents.SCHEMATIC_ANCHOR)) && near(box, eyes)) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    /** One use of the Swarm on the deployed schematic in reach, or {@link GhostPrint.Result#NO_GHOST} when there is none or it is done. */
+    /**
+     * One use of the Swarm on a deployed schematic in reach, or {@link GhostPrint.Result#NO_GHOST} when none is or all of them are done. It
+     * prints the first one carried (the offhand's, then the pack's) that is in reach, readable, in open space and not yet done: one out of
+     * reach, its file gone or finished does not hide another beside the body.
+     */
     public static GhostPrint.Result use(ServerPlayer player) {
-        ItemStack schematic = deployed(player);
-        if (schematic.isEmpty()) {
-            return GhostPrint.Result.NO_GHOST;
-        }
         ServerLevel level = player.serverLevel();
-        SchematicLevel plan = SchematicInstances.get(level, schematic);
-        // Printing onto a ship comes later (the owner's answers): a schematic deployed in a plot is not printed.
-        if (plan == null || Ships.inPlots(level, plan.anchor)) {
-            return GhostPrint.Result.NO_GHOST;
-        }
         Vec3 eyes = player.getEyePosition();
-        if (!near(plan, eyes)) {
-            return GhostPrint.Result.NO_GHOST;
+        SchematicLevel plan = null;
+        List<BlockPos> left = List.of();
+        for (ItemStack schematic : deployed(player)) {
+            BoundingBox box = box(schematic);
+            if (box != null && !near(box, eyes)) {
+                continue; // out of reach: its file is not read
+            }
+            SchematicLevel read = SchematicInstances.get(level, schematic);
+            // Printing onto a ship comes later (the owner's answers): a schematic deployed in a plot is not printed.
+            if (read == null || Ships.inPlots(level, read.anchor) || !near(read, eyes)) {
+                continue;
+            }
+            List<BlockPos> cells = left(level, read);
+            if (!cells.isEmpty()) {
+                plan = read;
+                left = cells;
+                break;
+            }
         }
-        List<BlockPos> left = left(level, plan);
-        if (left.isEmpty()) {
+        if (plan == null) {
             return GhostPrint.Result.NO_GHOST;
         }
         if (!Energy.canPowerSystems(player)) {
