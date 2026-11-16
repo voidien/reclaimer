@@ -113,10 +113,8 @@ final class AssemblyExhibit extends FactoryExhibit {
                 blocks.add(new Placed(START.offset(x, 0, z), Blocks.SMOOTH_STONE.defaultBlockState()));
             }
         }
-        // The rig's belt motor stands north of the belt facing south; here it stands south facing north, so 64 RPM, as the label says,
-        // runs the belt east under the machines.
-        blocks.add(new Placed(START.offset(0, 1, 1), RigParts.stateAt(site, "assembly", new BlockPos(0, 1, 1))
-                .setValue(com.simibubi.create.content.kinetics.motor.CreativeMotorBlock.FACING, net.minecraft.core.Direction.NORTH)));
+        // The rig's belt motor, south of the belt's start: 64 RPM, as the label says, runs the belt east under the machines.
+        blocks.add(new Placed(START.offset(0, 1, 1), RigParts.stateAt(site, "assembly", new BlockPos(0, 1, 3))));
         // The belt from its start to its end, each segment beside the last.
         for (int x = 0; x < length; x++) {
             BlockPos part = new BlockPos(x == 0 ? 0 : x == length - 1 ? 3 : 1, 1, 2);

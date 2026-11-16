@@ -1062,13 +1062,15 @@ final class MachineScenes {
         scene.showBasePlate();
         scene.idle(5);
 
-        Selection belt = util.select().fromTo(0, 1, 1, 4, 1, 2);
+        Selection belt = util.select().fromTo(0, 1, 2, 4, 1, 3);
         Selection machines = util.select().fromTo(0, 3, 2, 3, 3, 2);
         scene.world().showSection(belt, Direction.DOWN);
         scene.idle(10);
         scene.world().showSection(machines, Direction.DOWN);
         scene.idle(10);
-        scene.world().setKineticSpeed(belt, 32f);
+        // The speeds the blocks turn at in the world: a motor facing north scrolled up turns at a negative speed, and so does the belt
+        // it runs east, under the machines (a belt along x with a positive speed runs west).
+        scene.world().setKineticSpeed(belt, -32f);
         scene.world().setKineticSpeed(machines, 64f);
         scene.overlay().showText(80).text("Some of our parts, such as the Zero-G Precision Frame, are made by Create's Sequenced Assembly").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 1, 2)));

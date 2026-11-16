@@ -34,7 +34,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 @PrefixGameTestTemplate(false)
 public final class AssemblyRigGameTests {
     private static final BlockPos AREA = new BlockPos(224_800, 80, 0);
-    private static final BlockPos BELT_MOTOR = new BlockPos(0, 1, 1);
+    private static final BlockPos BELT_MOTOR = new BlockPos(0, 1, 3);
     private static final BlockPos BELT = new BlockPos(0, 1, 2);
     private static final BlockPos MACHINE_MOTOR = new BlockPos(0, 3, 2);
     private static final BlockPos DEPLOYER = new BlockPos(1, 3, 2);
@@ -156,9 +156,9 @@ public final class AssemblyRigGameTests {
             Rigs.turn(level, AREA.offset(BELT_MOTOR), RPM);
             helper.runAfterDelay(5, () -> {
                 helper.assertTrue(belt(level) != null, "the belt didn't set itself up");
-                if (belt(level).getMovementFacing() != Direction.EAST) {
-                    Rigs.turn(level, AREA.offset(BELT_MOTOR), -RPM);
-                }
+                // As a player who copies the rig scrolls its motor up: the belt must run under the machines, not away from them.
+                helper.assertTrue(belt(level).getMovementFacing() == Direction.EAST,
+                        "at " + RPM + " RPM the rig's belt runs " + belt(level).getMovementFacing() + ", away from its machines");
                 Rigs.<RecipeHolder<?>>runAll(helper, Rigs.recipes(level, AllRecipeTypes.SEQUENCED_ASSEMBLY.getType()), LIMIT, holder -> holder.id().getPath(),
                         holder -> {
                             var recipe = (SequencedAssemblyRecipe) holder.value();
