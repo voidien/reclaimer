@@ -19,6 +19,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.joml.Vector3d;
 
 /**
@@ -110,11 +111,16 @@ public final class PropulsionThrusters {
     static List<AbstractThrusterBlockEntity> on(ServerLevel level, ServerSubLevel ship) {
         List<AbstractThrusterBlockEntity> out = new ArrayList<>();
         for (BlockPos pos : Ships.blocksOf(level, ship)) {
-            if (level.getBlockEntity(pos) instanceof AbstractThrusterBlockEntity thruster && thruster.isController()) {
+            if (level.getBlockEntity(pos) instanceof AbstractThrusterBlockEntity thruster && pushes(thruster)) {
                 out.add(thruster);
             }
         }
         return out;
+    }
+
+    /** Whether {@code entity} is a Propulsion thruster that pushes: a single one, or a multiblock's controller (its other parts do not). */
+    static boolean pushes(BlockEntity entity) {
+        return entity instanceof AbstractThrusterBlockEntity thruster && thruster.isController();
     }
 
     /**

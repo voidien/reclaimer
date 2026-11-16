@@ -188,6 +188,8 @@ public final class PropulsionHoldGameTests {
                     helper.runAfterDelay(40, () -> {
                         String flying = states(space, at, SPOTS);
                         int takenFlying = helm.propulsionTaken();
+                        // The goggles count every Propulsion thruster aboard with ours, the computer's two among them.
+                        int counted = helm.getUpdateTag(space.registryAccess()).getCompound("goggles").getInt("thrusters");
                         ServerSubLevel ship = shipNamed(space, pos);
                         RigidBodyHandle body = ship == null ? null : RigidBodyHandle.of(ship);
                         double north = body == null || !body.isValid() ? 0.0 : -body.getLinearVelocity(new Vector3d()).z();
@@ -223,6 +225,8 @@ public final class PropulsionHoldGameTests {
                             } else if (!back) {
                                 helper.fail("the Helm did not give its Propulsion thrusters back when the pilot got up: taken " + takenAfter + ", " + after
                                         + "; " + seen);
+                            } else if (counted != SPOTS.size()) {
+                                helper.fail("the Helm's goggles counted " + counted + " thrusters aboard, not the " + SPOTS.size() + " Propulsion ones");
                             } else {
                                 helper.succeed();
                             }
