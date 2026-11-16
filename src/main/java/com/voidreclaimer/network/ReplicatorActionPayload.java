@@ -29,7 +29,8 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
     public static final Type<ReplicatorActionPayload> TYPE = new Type<>(VoidReclaimer.id("replicator_action"));
 
     public enum Action {
-        QUEUE, CANCEL, COLLECT, MOVE;
+        /** {@code QUEUE_DUST_ONLY} is last, so the ids of the others stay: a recipe with two prices paid in dust alone (a held Shift on Replicate). */
+        QUEUE, CANCEL, COLLECT, MOVE, QUEUE_DUST_ONLY;
 
         private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -45,6 +46,11 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
 
     public static ReplicatorActionPayload queue(ResourceLocation recipe) {
         return new ReplicatorActionPayload(Action.QUEUE, Optional.of(recipe), 0, 0, ReplicatorJob.NO_ID);
+    }
+
+    /** Queues {@code recipe} paid in dust alone when it has two prices (a held Shift on Replicate); one price, as {@link #queue}. */
+    public static ReplicatorActionPayload queueDustOnly(ResourceLocation recipe) {
+        return new ReplicatorActionPayload(Action.QUEUE_DUST_ONLY, Optional.of(recipe), 0, 0, ReplicatorJob.NO_ID);
     }
 
     /** Cancels {@code job}, which the screen showed at {@code index}. */
@@ -77,6 +83,7 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
     public boolean apply(ServerPlayer player) {
         switch (action) {
             case QUEUE -> recipe.ifPresent(id -> Replicator.queue(player, id));
+            case QUEUE_DUST_ONLY -> recipe.ifPresent(id -> Replicator.queueDustAlone(player, id));
             case CANCEL -> {
                 return recipe.map(id -> Replicator.cancel(player, index, id, job)).orElse(false);
             }
