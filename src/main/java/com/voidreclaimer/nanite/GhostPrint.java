@@ -202,7 +202,7 @@ public final class GhostPrint {
     }
 
     /** The body's boxes in the frame of a ship's block at {@code pos} (each box's bounds, turned into the plot), or as they are in the world. */
-    private static List<AABB> bodyFor(ServerPlayer player, BlockPos pos) {
+    static List<AABB> bodyFor(ServerPlayer player, BlockPos pos) {
         SubLevel ship = Ships.shipAt(player.level(), pos);
         List<AABB> out = new java.util.ArrayList<>();
         for (BodyBoxes.Box box : BoxCollision.footprint(player)) {
@@ -220,11 +220,14 @@ public final class GhostPrint {
         return out;
     }
 
-    /** One use of the Swarm near a ghost, or {@link Result#NO_GHOST}, when the Swarm should do what it usually does. */
+    /**
+     * One use of the Swarm near a ghost, or with none near, on a deployed schematic in reach ({@link SchematicPrint}); or {@link Result#NO_GHOST},
+     * when the Swarm should do what it usually does.
+     */
     public static Result use(ServerPlayer player) {
         BlockEntity entity = near(player);
         if (!(entity instanceof Raised ghost)) {
-            return Result.NO_GHOST;
+            return SchematicPrint.use(player);
         }
         ServerLevel level = player.serverLevel();
         BlockPos origin = entity.getBlockPos();
@@ -268,7 +271,7 @@ public final class GhostPrint {
     }
 
     /** Whether the cell at {@code at} is in reach of {@code eyes}, both in the ghost's own frame. */
-    private static boolean inReach(Vec3 eyes, BlockPos at) {
+    static boolean inReach(Vec3 eyes, BlockPos at) {
         double reach = Config.PRINT_REACH.get();
         return at.distToCenterSqr(eyes) <= reach * reach;
     }
@@ -304,7 +307,7 @@ public final class GhostPrint {
         return player.getAbilities().instabuild ? new Nanites.Source(new ItemStack(item), InteractionHand.MAIN_HAND) : null;
     }
 
-    private static void reply(ServerPlayer player, String key, Object... values) {
+    static void reply(ServerPlayer player, String key, Object... values) {
         player.displayClientMessage(Component.translatable(key, values).withStyle(ChatFormatting.GRAY), true);
     }
 }

@@ -451,4 +451,6 @@ Build-order step 6 (`docs/design/plans.md`). The owner's answers of 2026-11-15 (
 
 **The Empty Schematic (built, `fabricator/empty_schematic`):** Create makes it from paper and light blue dye, which space has neither of, so the Fabricator makes it from 2 Silicate and 4 Carbon dust, open from the start (a placeholder price, a default taken alone: Running page row `n1115b-empty-schematic`).
 
-**Next:** the Nanite Swarm filling a deployed schematic (a second ghost kind in `nanite/GhostPrint`); then the printer block with its CC peripheral (`compat/cc/PrinterPeripheral`), paying from linked storage (`fabricator.StorageLinks`).
+**Printing with the Swarm (built, `nanite/SchematicPrint`):** with no Monolith ghost in reach, a deployed schematic in the offhand or the pack is printed as a ghost is: `nanite.printCells` free cells a use, lowest first, from what the body carries, each paid as Create's Schematicannon pays (`ItemRequirement.of`) and placed as it places (`BlockHelper.placeSchematicBlock`), in open space only (`docs/design/earth.md`, "Printing a schematic"). The server alone sees a blueprint (the client's Create reads its own `schematics/` folder), so only a click in empty space prints it.
+
+**Next:** the printer block with its CC peripheral (`compat/cc/PrinterPeripheral`), paying from linked storage (`fabricator.StorageLinks`).
