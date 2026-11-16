@@ -42,6 +42,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Station Anchor | `station_anchor` | Holding a First Station Still with a Station Anchor |
 | Blueprint Printer | `blueprint_printer` | Printing a Blueprint |
 | Hull Battery | `hull_battery` | Storing a Vessel's Power in a Hull Battery |
+| Sliding Hatch | `sliding_hatch` | Building a Door from Sliding Hatches |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -64,7 +65,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | Block | Why a scene would help |
 |---|---|
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
-| `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
 | `artificial_mass` | A ship with two of them drawn to a Gravity Generator's field and stopping when a lever switches them off; worth a scene once the pull lands |
 

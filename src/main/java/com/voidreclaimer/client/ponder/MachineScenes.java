@@ -1440,6 +1440,85 @@ final class MachineScenes {
         scene.idle(80);
     }
 
+    /**
+     * Structure {@code ponder/sliding_hatch.nbt}: a wall of casing across x 2 with a door of four Sliding Hatches, two wide and two high,
+     * sliding south into the casing beside them, and a lever on the wall. Its lines are what {@code HullGameTests.slidingHatchesJoinIntoOneDoor}
+     * shows and "Done, PR 7 (Sliding Hatch)" and "Door groups" in {@code docs/design/ships-and-stations.md}. Ponder runs no door logic, so the
+     * scene moves the panels by their block entities' saved openness, a step a tick, eased as {@code DoorGroups.between} eases them.
+     */
+    static void slidingHatch(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("sliding_hatch", "Building a Door from Sliding Hatches");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection door = util.select().fromTo(2, 1, 1, 2, 2, 2);
+        BlockPos lever = util.grid().at(1, 2, 0);
+        scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 3, 4).substract(door), Direction.DOWN);
+        scene.idle(10);
+        for (BlockPos hatch : new BlockPos[] {util.grid().at(2, 1, 1), util.grid().at(2, 1, 2), util.grid().at(2, 2, 1), util.grid().at(2, 2, 2)}) {
+            scene.world().showSection(util.select().position(hatch), Direction.WEST);
+            scene.idle(5);
+        }
+        scene.idle(5);
+        scene.overlay().showText(100).text("Touching Sliding Hatches that lie the same way and slide the same way are one door, up to 16 by 16, that opens and shuts as one")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 2, 2), Direction.WEST));
+        scene.idle(110);
+        scene.overlay().showText(80).text("A hatch placed beside a door takes that door's slide, so a door grows a block at a time")
+                .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 1, 1), Direction.WEST));
+        scene.idle(90);
+
+        scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 1, 1), Direction.WEST), net.createmod.catnip.math.Pointing.RIGHT, 40)
+                .rightClick();
+        scene.idle(10);
+        slideDoor(scene, door, 0f, 1f);
+        scene.overlay().showText(100).text("A hand opens or shuts the whole door: every panel slides the door's whole width, into the wall beside it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 2, 3), Direction.WEST));
+        scene.idle(110);
+        scene.overlay().showText(90).text("Open, its blocks are empty and a vessel flies through. A wider door takes longer to open")
+                .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 1, 2), Direction.WEST));
+        scene.idle(100);
+        scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 1, 1), Direction.WEST), net.createmod.catnip.math.Pointing.RIGHT, 30)
+                .rightClick();
+        scene.idle(10);
+        slideDoor(scene, door, 1f, 0f);
+        scene.idle(20);
+
+        scene.world().showSection(util.select().position(lever), Direction.EAST);
+        scene.idle(15);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.idle(5);
+        slideDoor(scene, door, 0f, 1f);
+        scene.overlay().showText(100).text("A redstone signal at any of its blocks holds the whole door open, even against a computer, and it shuts when the last signal goes")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(lever, Direction.WEST));
+        scene.idle(110);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.idle(5);
+        slideDoor(scene, door, 1f, 0f);
+        scene.idle(20);
+
+        slideDoor(scene, door, 0f, 0.5f);
+        scene.overlay().showText(100).text("A computer can send a door partway and set its speed, from a quarter to four times the usual")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 2, 2), Direction.WEST));
+        scene.idle(110);
+    }
+
+    /** Slides a two-wide door's panels from {@code from} to {@code to} open over 14 ticks, eased at both ends. */
+    private static void slideDoor(CreateSceneBuilder scene, Selection door, float from, float to) {
+        int steps = 14;
+        for (int i = 1; i <= steps; i++) {
+            float t = (float) i / steps;
+            float openness = from + (to - from) * t * t * (3 - 2 * t);
+            scene.world().modifyBlockEntityNBT(door, com.voidreclaimer.hull.SlidingHatchBlockEntity.class, tag -> {
+                tag.putInt("travel", 2);
+                tag.putFloat("from", openness);
+                tag.putFloat("target", openness);
+            });
+            scene.idle(1);
+        }
+    }
+
     /** Structure {@code ponder/heater.nbt}, the heated mixer rig with our Heater: what our mixed parts are made on. */
     static void mixing(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
