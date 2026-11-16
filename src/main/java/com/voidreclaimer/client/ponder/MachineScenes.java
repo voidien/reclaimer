@@ -33,7 +33,10 @@ final class MachineScenes {
         return names;
     }
 
-    /** Structure {@code ponder/electrolyzer.nbt}: a motor and shaft from the west, a tank to the south for water, one to the north for gas. */
+    /**
+     * Structure {@code ponder/electrolyzer.nbt}: a motor and shaft from the west, a tank and pump to the south for water, a pump and tank to
+     * the north for gas, and over them a cogwheel on each pump, a shaft between and the pumps' own motor.
+     */
     static void electrolyzer(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("electrolyzer", "Splitting Water with the Electrolyzer");
@@ -57,10 +60,13 @@ final class MachineScenes {
         scene.idle(70);
 
         scene.world().showSection(util.select().fromTo(2, 1, 3, 2, 1, 4), Direction.NORTH);
+        scene.world().showSection(util.select().fromTo(2, 2, 1, 2, 2, 4), Direction.DOWN);
         scene.idle(10);
-        scene.overlay().showText(60).text("Pumped pipes fill it with Water").attachKeyFrame().placeNearTarget()
+        // One motor turns both pumps, through a cogwheel over each: the gas pump is shown below, already turning.
+        turnPumps(scene, util.select().position(2, 1, 3).add(util.select().position(2, 1, 1)), util.select().fromTo(2, 2, 1, 2, 2, 4));
+        scene.overlay().showText(70).text("A Mechanical Pump fills it with Water from a tank: a pipe alone moves nothing").attachKeyFrame().placeNearTarget()
                 .pointAt(util.vector().blockSurface(machine, Direction.SOUTH));
-        scene.idle(70);
+        scene.idle(80);
 
         scene.overlay().showText(70).text("Each cycle splits the Water into Oxygen Gas and twice as much Hydrogen Gas").placeNearTarget()
                 .pointAt(util.vector().topOf(machine));
@@ -68,10 +74,19 @@ final class MachineScenes {
 
         scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 1, 1), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(70).text("Pumped pipes draw the gases off. If they aren't drawn off, it stops when it is full").attachKeyFrame()
+        scene.overlay().showText(70).text("A second pump draws the gases off. If they aren't drawn off, it stops when it is full").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.NORTH));
         scene.idle(80);
         scene.markAsFinished();
+    }
+
+    /**
+     * Turns Mechanical Pumps and the cogwheels and motor that drive them (i094): a pipe from a tank moves nothing without a pump. A pump
+     * meshes as a small cogwheel does, so it turns the other way.
+     */
+    private static void turnPumps(CreateSceneBuilder scene, Selection pumps, Selection drive) {
+        scene.world().setKineticSpeed(drive, 64f);
+        scene.world().setKineticSpeed(pumps, -64f);
     }
 
     /** Structure {@code ponder/spinner.nbt}: a motor and shaft from the west, a chest and hopper above, a hopper and chest below. */
@@ -144,7 +159,7 @@ final class MachineScenes {
         scene.markAsFinished();
     }
 
-    /** Structure {@code ponder/chemical_thruster.nbt}: a nozzle facing east, a motor behind it, a tank and pipe from the north, a lever on top. */
+    /** Structure {@code ponder/chemical_thruster.nbt}: a nozzle facing east, a motor behind it, a tank and pump from the north, a lever on top. */
     static void chemicalThruster(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("chemical_thruster", "Pushing a Vessel with a Chemical Thruster");
@@ -168,10 +183,12 @@ final class MachineScenes {
         scene.idle(80);
 
         scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 1, 1), Direction.SOUTH);
+        scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 1, 1), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(60).text("Pumped pipes fill it with fuel").attachKeyFrame().placeNearTarget()
+        turnPumps(scene, util.select().position(3, 1, 1), util.select().fromTo(2, 1, 0, 2, 1, 1));
+        scene.overlay().showText(70).text("A Mechanical Pump fills it with fuel from a tank: a pipe alone moves nothing").attachKeyFrame().placeNearTarget()
                 .pointAt(util.vector().blockSurface(thruster, Direction.NORTH));
-        scene.idle(70);
+        scene.idle(80);
 
         scene.world().showSection(util.select().position(lever), Direction.DOWN);
         scene.idle(10);
@@ -626,8 +643,10 @@ final class MachineScenes {
         scene.idle(90);
 
         scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 1, 1), Direction.SOUTH);
+        scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 1, 1), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(80).text("It burns Purified Water or, better, Bio-Nutrient Slurry, piped in").attachKeyFrame()
+        turnPumps(scene, util.select().position(3, 1, 1), util.select().fromTo(2, 1, 0, 2, 1, 1));
+        scene.overlay().showText(80).text("It burns Purified Water or, better, Bio-Nutrient Slurry, pumped in from a tank").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(engine, Direction.NORTH));
         scene.idle(90);
 

@@ -1,12 +1,8 @@
 package com.voidreclaimer.debug.showcase.ships;
 
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.fluids.pump.PumpBlock;
-import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
-import com.simibubi.create.content.kinetics.simpleRelays.CogWheelBlock;
 import com.voidreclaimer.debug.showcase.Exhibit;
 import com.voidreclaimer.debug.showcase.Footprint;
-import com.voidreclaimer.debug.showcase.Placed;
 import com.voidreclaimer.debug.showcase.Plan;
 import com.voidreclaimer.debug.showcase.Site;
 import com.voidreclaimer.debug.showcase.Supplies;
@@ -16,7 +12,6 @@ import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -26,16 +21,15 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The Chemical Thruster's Ponder rig on a bench, not a ship: the thruster with its nozzle east, a motor at its back, a Create tank, and a
- * lever on top as the throttle. A pipe moves nothing by itself, so the rig's pipe is a pump here, turned by a second motor through a
- * cogwheel, so the tank's fuel reaches the thruster.
+ * lever on top as the throttle. A pipe moves nothing by itself, so the rig has a pump between the tank and the thruster, turned by a
+ * second motor through a cogwheel, so the tank's fuel reaches the thruster.
  */
 public final class ChemicalThrusterExhibit implements Exhibit {
     /** The rig's lowest corner: its base plate stands on the floor. */
     static final BlockPos CORNER = new BlockPos(-2, 0, -2);
-    private static final BlockPos RIG_PIPE = new BlockPos(3, 1, 1);
+    private static final BlockPos RIG_PUMP = new BlockPos(3, 1, 1);
     private static final BlockPos RIG_THRUSTER = new BlockPos(3, 1, 2);
     private static final BlockPos RIG_LEVER = new BlockPos(3, 2, 2);
-    private static final BlockPos RIG_COG = new BlockPos(2, 1, 1);
     private static final BlockPos RIG_PUMP_MOTOR = new BlockPos(2, 1, 0);
 
     @Override
@@ -78,18 +72,7 @@ public final class ChemicalThrusterExhibit implements Exhibit {
     @Override
     public void plan(Site site, Plan plan) {
         plan.floor(8, 10);
-        List<Placed> blocks = new ArrayList<>();
-        for (Placed part : ShipRigs.parts(site, "chemical_thruster", BlockPos.ZERO, CORNER, Rotation.NONE, at -> true)) {
-            if (part.at().equals(CORNER.offset(RIG_PIPE))) {
-                // The pump pulls from the tank behind it and pushes into the thruster ahead.
-                blocks.add(new Placed(part.at(), AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(PumpBlock.FACING, Direction.SOUTH)));
-            } else {
-                blocks.add(part);
-            }
-        }
-        blocks.add(new Placed(CORNER.offset(RIG_COG), AllBlocks.COGWHEEL.getDefaultState().setValue(CogWheelBlock.AXIS, Direction.Axis.Z)));
-        blocks.add(new Placed(CORNER.offset(RIG_PUMP_MOTOR), AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING, Direction.SOUTH)));
-        plan.blocks(blocks);
+        plan.blocks(ShipRigs.parts(site, "chemical_thruster", BlockPos.ZERO, CORNER, Rotation.NONE, at -> true));
         plan.then("stop the motors", at -> Plan.stopMotors(at, CORNER, CORNER.offset(4, 2, 4)));
     }
 
@@ -102,7 +85,7 @@ public final class ChemicalThrusterExhibit implements Exhibit {
         } else if (!engine.tank().isEmpty()) {
             problems.add("the thruster holds " + engine.tank().getFluidAmount() + " mB: built empty");
         }
-        BlockPos pump = site.at(CORNER.offset(RIG_PIPE));
+        BlockPos pump = site.at(CORNER.offset(RIG_PUMP));
         if (!site.level().getBlockState(pump).is(AllBlocks.MECHANICAL_PUMP.get())) {
             problems.add("no pump between the tank and the thruster at " + pump.toShortString());
         }

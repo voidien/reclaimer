@@ -1637,7 +1637,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.ship_parts.text_6", "Engineer's Goggles show whether each one fires, and its power");
         add("void_reclaimer.ponder.bio_engine.header", "Flying on Earth with a Bio Engine");
         add("void_reclaimer.ponder.bio_engine.text_1", "The Bio Engine is the late engine for Earth's skies, with twice a Chemical Thruster's push");
-        add("void_reclaimer.ponder.bio_engine.text_2", "It burns Purified Water or, better, Bio-Nutrient Slurry, piped in");
+        add("void_reclaimer.ponder.bio_engine.text_2", "It burns Purified Water or, better, Bio-Nutrient Slurry, pumped in from a tank");
         add("void_reclaimer.ponder.bio_engine.text_3", "As a thruster does, it needs a turning shaft, and redstone or a Helm opens its throttle");
         add("void_reclaimer.ponder.bio_engine.text_4", "It only fires on ruined Earth, where there is air to burn its fuel with");
         add("void_reclaimer.display_source.device", "Device Readout");
@@ -1721,15 +1721,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.chemical_thruster.header", "Pushing a Vessel with a Chemical Thruster");
         add("void_reclaimer.ponder.chemical_thruster.text_1", "A Chemical Thruster pushes the vessel it is built into, away from its nozzle");
         add("void_reclaimer.ponder.chemical_thruster.text_2", "It needs a shaft turning at its back");
-        add("void_reclaimer.ponder.chemical_thruster.text_3", "Pumped pipes fill it with fuel");
+        add("void_reclaimer.ponder.chemical_thruster.text_3", "A Mechanical Pump fills it with fuel from a tank: a pipe alone moves nothing");
         add("void_reclaimer.ponder.chemical_thruster.text_4", "Redstone opens the throttle: the stronger the signal, the harder it pushes");
         add("void_reclaimer.ponder.chemical_thruster.text_5", "A pilot at a Helm sets the throttle too, and off-centre it also turns the vessel");
         add("void_reclaimer.ponder.electrolyzer.header", "Splitting Water with the Electrolyzer");
         add("void_reclaimer.ponder.electrolyzer.text_1", "The Electrolyzer runs from a shaft through two opposite sides");
         add("void_reclaimer.ponder.electrolyzer.text_2", "The faster the shaft turns, the faster it works");
-        add("void_reclaimer.ponder.electrolyzer.text_3", "Pumped pipes fill it with Water");
+        add("void_reclaimer.ponder.electrolyzer.text_3", "A Mechanical Pump fills it with Water from a tank: a pipe alone moves nothing");
         add("void_reclaimer.ponder.electrolyzer.text_4", "Each cycle splits the Water into Oxygen Gas and twice as much Hydrogen Gas");
-        add("void_reclaimer.ponder.electrolyzer.text_5", "Pumped pipes draw the gases off. If they aren't drawn off, it stops when it is full");
+        add("void_reclaimer.ponder.electrolyzer.text_5", "A second pump draws the gases off. If they aren't drawn off, it stops when it is full");
         add("milestone.void_reclaimer.restoration", "Restoration");
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");

@@ -32,6 +32,15 @@ BURNER = {'Name': 'create:blaze_burner', 'Properties': {'blaze': 'smouldering', 
 COG_UP = {'Name': 'create:cogwheel', 'Properties': {'axis': 'y', 'waterlogged': 'false'}}
 BASIN = {'Name': 'create:basin', 'Properties': {'facing': 'down'}}
 LEVER = {'Name': 'minecraft:lever', 'Properties': {'face': 'floor', 'facing': 'north', 'powered': 'false'}}
+MOTOR_SOUTH = {'Name': 'create:creative_motor', 'Properties': {'facing': 'south', 'waterlogged': 'false'}}
+# A cogwheel turning a Mechanical Pump beside it: a pump meshes as a small cogwheel does, along its own axis.
+COG_Z = {'Name': 'create:cogwheel', 'Properties': {'axis': 'z', 'waterlogged': 'false'}}
+SHAFT_Z = {'Name': 'create:shaft', 'Properties': {'axis': 'z', 'waterlogged': 'false'}}
+
+
+def pump(facing):
+    # A Mechanical Pump pushes the way it faces.
+    return {'Name': 'create:mechanical_pump', 'Properties': {'facing': facing, 'waterlogged': 'false'}}
 
 
 def belt(part):
@@ -43,14 +52,20 @@ def machine(name):
 
 
 STRUCTURES = {
+    # A pipe from a tank moves nothing by itself (i094): a Mechanical Pump on each side, both pushing north, from the water tank in and from
+    # the machine out to the gas tank. A cogwheel over each pump, a shaft between them over the machine, and their own motor at the line's
+    # end over the water tank. The showcase's exhibit is built from this.
     'electrolyzer': {(2, 1, 2): machine('electrolyzer'), (1, 1, 2): SHAFT, (0, 1, 2): MOTOR,
-                     (2, 1, 3): PIPE, (2, 1, 4): TANK, (2, 1, 1): PIPE, (2, 1, 0): TANK},
+                     (2, 1, 3): pump('north'), (2, 1, 4): TANK, (2, 1, 1): pump('north'), (2, 1, 0): TANK,
+                     (2, 2, 3): COG_Z, (2, 2, 2): SHAFT_Z, (2, 2, 1): COG_Z, (2, 2, 4): MOTOR_NORTH},
     'spinner': {(2, 2, 2): machine('spinner'), (1, 2, 2): SHAFT, (0, 2, 2): MOTOR, (0, 1, 2): BASE,
                 (2, 3, 2): HOPPER_DOWN, (2, 4, 2): CHEST, (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
     'cloud_siphon': {(2, 2, 2): machine('cloud_siphon'), (1, 2, 2): SHAFT, (0, 2, 2): MOTOR, (0, 1, 2): BASE,
                      (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
+    # A pump from the tank, turned by a cogwheel and its own motor beside it (i098). The showcase's exhibit is built from this.
     'chemical_thruster': {(3, 1, 2): {'Name': 'void_reclaimer:chemical_thruster', 'Properties': {'facing': 'east'}},
-                          (2, 1, 2): MOTOR, (3, 1, 1): PIPE, (3, 1, 0): TANK, (3, 2, 2): LEVER},
+                          (2, 1, 2): MOTOR, (3, 1, 1): pump('south'), (3, 1, 0): TANK, (3, 2, 2): LEVER,
+                          (2, 1, 1): COG_Z, (2, 1, 0): MOTOR_SOUTH},
     # The mixer_heated rig with our Heater where the Blaze Burner stands: the scene lights it as it explains.
     'heater': {(1, 5, 2): MOTOR_DOWN, (1, 4, 2): COG_UP, (2, 4, 2): MIXER, (2, 2, 2): BASIN,
                (2, 1, 2): {'Name': 'void_reclaimer:heater', 'Properties': {'blaze': 'none'}}},
@@ -76,7 +91,8 @@ STRUCTURES = {
                    (1, 1, 3): {'Name': 'void_reclaimer:reaction_wheel_gyroscope'}},
     # The Chemical Thruster's layout with a Bio Engine in it.
     'bio_engine': {(3, 1, 2): {'Name': 'void_reclaimer:bio_engine', 'Properties': {'facing': 'east'}},
-                   (2, 1, 2): MOTOR, (3, 1, 1): PIPE, (3, 1, 0): TANK, (3, 2, 2): LEVER},
+                   (2, 1, 2): MOTOR, (3, 1, 1): pump('south'), (3, 1, 0): TANK, (3, 2, 2): LEVER,
+                   (2, 1, 1): COG_Z, (2, 1, 0): MOTOR_SOUTH},
     # A Holo Projector, and an Electrolyzer beside it for the readout of the device beside it.
     'holo_projector': {(2, 1, 2): {'Name': 'void_reclaimer:holo_projector', 'Properties': {'facing': 'north'}},
                        (3, 1, 2): machine('electrolyzer')},
