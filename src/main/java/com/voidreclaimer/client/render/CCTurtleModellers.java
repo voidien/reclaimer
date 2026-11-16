@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.render;
 
+import com.voidreclaimer.compat.cc.DustCollectorTurtleUpgrade;
 import com.voidreclaimer.compat.cc.FuelledToolUpgrade;
 import com.voidreclaimer.compat.cc.ProspectorTurtleUpgrade;
 import dan200.computercraft.api.client.turtle.RegisterTurtleModellersEvent;
@@ -21,5 +22,6 @@ public final class CCTurtleModellers {
     private static void onRegister(RegisterTurtleModellersEvent event) {
         event.register(FuelledToolUpgrade.TYPE, TurtleUpgradeModeller.flatItem());
         event.register(ProspectorTurtleUpgrade.TYPE, TurtleUpgradeModeller.flatItem());
+        event.register(DustCollectorTurtleUpgrade.TYPE, TurtleUpgradeModeller.flatItem());
     }
 }

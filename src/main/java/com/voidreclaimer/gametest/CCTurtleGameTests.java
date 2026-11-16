@@ -46,12 +46,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CCTurtleGameTests {
     private CCTurtleGameTests() {}
 
-    private static Holder.Reference<ITurtleUpgrade> upgrade(ServerLevel level, ResourceLocation id) {
+    static Holder.Reference<ITurtleUpgrade> upgrade(ServerLevel level, ResourceLocation id) {
         return level.registryAccess().registryOrThrow(ITurtleUpgrade.REGISTRY).getHolder(id).orElse(null);
     }
 
     /** A turtle at the position, as a player's item places it: CC's block and its own block entity, found by the one method it has for its access. */
-    private static ITurtleAccess turtle(ServerLevel level, BlockPos pos) throws ReflectiveOperationException {
+    static ITurtleAccess turtle(ServerLevel level, BlockPos pos) throws ReflectiveOperationException {
         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("computercraft", "turtle_normal"));
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
