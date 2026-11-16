@@ -68,4 +68,25 @@ class FabricatorSwitchLangTest {
             assertTrue(tip.contains("\nClick to"), "the output tooltip of " + mode + " does not say what a click does: " + tip);
         }
     }
+
+    @Test
+    void theKeepPanelAndItsGridButtonHaveTheirWords() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (String key : new String[] {"keep", "keep.tip", "keep.label", "keep.stop", "keep.none", "keep.holds", "keep.stocked", "keep.making", "keep.ready",
+                "keep.off", "keep.full"}) {
+            assertTrue(lang.has("screen.void_reclaimer.fabricator." + key), "no line for " + key);
+        }
+    }
+
+    /** A short order says why it waits: every reason a check can give but QUEUED (which the panel words as "ready") has a line. */
+    @Test
+    void everyReasonAnOrderCanBeShortForHasAWord() throws IOException {
+        JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
+        for (FabricatorRules.Result result : FabricatorRules.Result.values()) {
+            if (result != FabricatorRules.Result.QUEUED) {
+                String key = "screen.void_reclaimer.fabricator.keep.why." + result.name().toLowerCase(java.util.Locale.ROOT);
+                assertTrue(lang.has(key), "no line for " + key);
+            }
+        }
+    }
 }
