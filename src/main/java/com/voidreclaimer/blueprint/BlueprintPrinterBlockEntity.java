@@ -155,7 +155,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         return missing;
     }
 
-    /** Cells left to fill, in reach or not, as of the last pass. */
+    /** Cells left to fill, in reach or not, as of the last pass; a cell in a chunk that is not loaded counts as left. */
     public int left() {
         return left;
     }
@@ -293,10 +293,6 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         if (paused || level.hasNeighborSignal(worldPosition)) {
             return Status.PAUSED;
         }
-        int cost = energyPerBlock();
-        if (stored < cost) {
-            return Status.NO_POWER;
-        }
         if (cursor >= queue.size()) {
             if (!queue.isEmpty() && !passPrinted) {
                 // A whole pass printed nothing: say why, and look again a little later.
@@ -316,6 +312,11 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
                 return idleStatus;
             }
         }
+        // Power is looked at only once there is a cell to print, so a printer that is done, or has nothing in reach, says so with none.
+        int cost = energyPerBlock();
+        if (stored < cost) {
+            return Status.NO_POWER;
+        }
         List<Held> stores = held(StorageLinks.around(level, worldPosition));
         for (int checks = 0; checks < CHECKS && cursor < queue.size(); checks++) {
             BlockPos at = queue.get(cursor++);
@@ -331,8 +332,8 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         List<BlockPos> all = SchematicPrint.left(level, plan);
         double reach = range() * range();
         Vec3 centre = worldPosition.getCenter();
-        left = all.size();
-        queue = all.stream().filter(at -> at.getCenter().distanceToSqr(centre) <= reach).toList();
+        left = all.size() + SchematicPrint.unloaded(level, plan); // a cell in a chunk not loaded counts, so it can't read done early
+        queue =all.stream().filter(at -> at.getCenter().distanceToSqr(centre) <= reach).toList();
         cursor = 0;
         passPrinted = false;
         passMissing = ItemStack.EMPTY;
