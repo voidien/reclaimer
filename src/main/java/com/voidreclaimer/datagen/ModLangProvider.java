@@ -1681,6 +1681,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll");
         add("void_reclaimer.ponder.helm.text_3", "It flies through the vessel's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
         add("void_reclaimer.ponder.helm.text_4", "Hold %1$s to look around without turning the vessel, and press %2$s to get up");
+        add("void_reclaimer.ponder.blueprint_printer.header", "Printing a Blueprint");
+        add("void_reclaimer.ponder.blueprint_printer.text_1", "The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic");
+        add("void_reclaimer.ponder.blueprint_printer.text_2", "Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back");
+        add("void_reclaimer.ponder.blueprint_printer.text_3", "It pays for each block as Create's Schematicannon does, from the storage touching it, and spends Forge Energy on each");
+        add("void_reclaimer.ponder.blueprint_printer.text_4", "It prints one block at a time, the lowest first, within its reach");
+        add("void_reclaimer.ponder.blueprint_printer.text_5", "A redstone signal or a computer pauses it. Goggles, or a right-click with an empty hand, say what it waits for");
+        add("void_reclaimer.ponder.blueprint_printer.text_6", "It prints in open space only, not aboard a vessel and not onto one. Once it is printed, assemble the vessel as any other");
         add("void_reclaimer.ponder.shield_pylon.header", "Charging a Shield Pylon");
         add("void_reclaimer.ponder.shield_pylon.text_1", "A Shield Pylon stands in one of the planet's corner sectors, once every sector is healed and a Data Monolith stands");
         add("void_reclaimer.ponder.shield_pylon.text_2", "Set down, it shows a ghost to fill with Pylon Stone. It narrows as it rises, 60 blocks in all: only its base is shown here");

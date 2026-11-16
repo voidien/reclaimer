@@ -100,6 +100,13 @@ STRUCTURES = {
                     ((2, 2, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'north'}}),
                     ((1, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}}),
                     ((3, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}})]),
+    # A Blueprint Printer with a chest beside it and a lever on it, and the vessel it prints: the helm's small ship, which the scene shows a
+    # block at a time, the deck first.
+    'blueprint_printer': dict([((0, 1, 2), {'Name': 'void_reclaimer:blueprint_printer'}), ((0, 1, 3), CHEST), ((0, 2, 2), LEVER)]
+                              + [((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(2, 5) for z in range(1, 4)]
+                              + [((3, 2, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'north'}}),
+                                 ((2, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}}),
+                                 ((4, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}})]),
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},
