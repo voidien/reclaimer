@@ -14,6 +14,8 @@ public final class ModTags {
     public static final TagKey<Item> NANITE_FILL = ItemTags.create(VoidReclaimer.id("nanite_fill"));
     /** Items that hold a body's design: Save, Apply and Queue missing on the Body tab act on the first one in the inventory. Body Blueprint by default. */
     public static final TagKey<Item> BODY_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("body_blueprints"));
+    /** Items that save a whole ship or station as a blueprint (a Create schematic) when used on any of its blocks: Create's Empty Schematic by default. */
+    public static final TagKey<Item> SAVES_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("saves_blueprints"));
     /** Modules that give a body a seat of its own. */
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
     /**

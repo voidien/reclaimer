@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "create:empty_schematic",
+      "required": false
+    }
+  ]
+}

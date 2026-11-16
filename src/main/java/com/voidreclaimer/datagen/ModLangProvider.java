@@ -372,6 +372,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
+        add("message.void_reclaimer.ship_blueprint.saved", "Saved this vessel's %s blocks as blueprint %s");
+        add("message.void_reclaimer.ship_blueprint.refused", "This vessel can't be saved as a blueprint");
+        add("message.void_reclaimer.ship_blueprint.failed", "Couldn't save the blueprint: see the log");
+        add("message.void_reclaimer.ship_blueprint.empty", "Nothing aboard to save");
         // A title is drawn at four times the font's size and its subtitle at twice: each fits a GUI 320 wide (HudShortFormsTest).
         add("title.void_reclaimer.shield_up", "Shield Up");
         add("title.void_reclaimer.shield_up.subtitle", "The storms are over.");
