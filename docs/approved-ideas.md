@@ -45,7 +45,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Tests and CI
 
-- (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin.
+- (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin. *Measured 2026-11-16, no code (`docs/progress/i021-measured.md`): a batch's tests already ask for their chunks in the same tick, and a fresh world is no slower; only fetching the next batch's chunks early could save time (up to about 40 s of 210), and that waits on the owner.*
 
 ### UI and HUD
 
