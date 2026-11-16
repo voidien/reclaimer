@@ -37,6 +37,8 @@ local function look()
   local totals, names, items = {}, {}, 0
   for _, store in ipairs({ peripheral.find("inventory") }) do
     local ok, held = pcall(store.list)
+    -- a store that went away is left out, but Ctrl+T reaches a call as an error too, and it still ends the program
+    if not ok and tostring(held):find("Terminated", 1, true) then error("Terminated", 0) end
     if ok and type(held) == "table" then
       names[#names + 1] = peripheral.getName(store)
       for _, stack in pairs(held) do

@@ -65,6 +65,8 @@ local function read(kind, device)
     end
     return row
   end)
+  -- a machine that went away is left out, but Ctrl+T reaches a call as an error too, and it still ends the program
+  if not ok and tostring(row):find("Terminated", 1, true) then error("Terminated", 0) end
   if ok then return row end
 end
 

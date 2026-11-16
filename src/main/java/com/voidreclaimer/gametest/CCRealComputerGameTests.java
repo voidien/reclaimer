@@ -173,8 +173,11 @@ public final class CCRealComputerGameTests {
         return startComputerWith(helper, level, computerAt, id, startup(command, seconds), foundScripts);
     }
 
-    /** The same with the whole {@code startup.lua} given: {@link #startupUntil} for a program a test stops by what it has done. */
-    private static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
+    /**
+     * The same with the whole {@code startup.lua} given: {@link #startupUntil} for a program a test stops by what it has done. A test of
+     * another class puts a real computer aboard its own rig with it ({@code AeronauticsGameTests.aRealComputerDockedHearsOfTheDockAfterItsRestart}).
+     */
+    static WritableMount startComputerWith(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String startupLua, String... foundScripts) throws IOException {
         WritableMount folder = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + id, 1_000_000L);
         if (folder.exists("out.txt")) {
             folder.delete("out.txt");
