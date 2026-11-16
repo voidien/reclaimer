@@ -140,9 +140,9 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Clamps:** a Mag Clamp block for ships, and the Mag Boots for bodies.
   - **Antenna reach:** hop shell to shell, open your machines' screens in relay range, take over a helper drone, and a range module.
   - **Blueprints:** save a ship or station, project it as a ghost, have nanites fill it from stock, and share it as a file.
-  - **Ores:** veins grow richer the further out.
+  - **Ores:** veins grow richer the further out (built 2026-11-16: `docs/design/machines-and-materials.md`, "Richer far out").
   - **Wear:** ship blocks wear and are repaired, repair drones mend stations, and bases left alone stay safe.
-  - **Ion thrusters:** weak in air.
+  - **Ion thrusters:** weak in air (built 2026-11-16: `docs/design/ships-and-stations.md`, "Ion Thrusters in air").
   - **Rover:** the Offroad wheels tested on Ruined Earth, and a rover exhibit with recipes.
   - **Oxygen:** a greenhouse, and oxygen as a Spire input.
   - **A component economy** (plates, motors, circuits).
@@ -203,7 +203,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 8. Late: drifting asteroids, lightning, the modular body, the jump drive.
 9. After the approved work (the owner, 2026-11-11): the Colossus, a size class above the Mech (`docs/design/body.md`, "Colossus").
 
-Fill-ins at any time: ion weak in air, richer veins, the rover test, the walker exhibit. The survival route (on paper it reaches Starship since the Solar Tracker, 2026-11-08: `docs/progression.md` and `docs/reachability.md`) does not jump ahead, by the owner's call.
+Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer veins (built 2026-11-16, `veinRicher*`), the rover test, the walker exhibit. The survival route (on paper it reaches Starship since the Solar Tracker, 2026-11-08: `docs/progression.md` and `docs/reachability.md`) does not jump ahead, by the owner's call.
 
 **Approved 2026-11-08, not yet placed in the order above** (the owner places them):
 - **The CC: Tweaked track:** computer events, ship control at the Helm (raw input and autopilot; the player wins; wired in; remote ships through a computer over the Relay modem), turtle upgrades, the Relay modem, data cores as disks, storage CC can see, a sky sensor block, drone jobs, and a cortex-module spike; then (approved the same day, "CC and scripting as much as possible") a vessel sensor, **old scripts found in wrecks** (the owner's favourite), a survey scanner, programs shipped with the mod, orbit telemetry, a railgun cargo network, scripted shells, a CC showcase exhibit and Create Display Link sources. In `docs/design/ships-and-stations.md`, "CC: Tweaked track". Docs only so far.

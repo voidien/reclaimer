@@ -1234,6 +1234,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.thruster.slow", "Its shaft is too slow to feed it fuel");
         add("goggles.void_reclaimer.thruster.not_here", "It only fires on Earth, where there is air to burn");
         add("goggles.void_reclaimer.thruster.off", "Switched off in the settings");
+        add("goggles.void_reclaimer.thruster.in_air", "Air weakens it: %s%% of its push here");
         add("goggles.void_reclaimer.gyroscope.turning", "Turning the vessel, %s° a second faster each second");
         add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.helm.pilot", "Pilot: %s");
@@ -2212,6 +2213,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");
         // The same for a turtle that carries the Ore Prospector (CC track item 3).
         add("upgrade.void_reclaimer.ore_prospector.adjective", "Prospecting");
+        // The same for a turtle that carries the Cloud Collector (CC track item 3).
+        add("upgrade.void_reclaimer.dust_collector.adjective", "Dust Collecting");
         // The word before "Pocket Computer" in the name of a pocket computer that carries the Cortex (CC track item 9).
         add("upgrade.void_reclaimer.cortex.adjective", "Cortex");
         add("replicator.void_reclaimer.description.cortex", "The AI's own computer chip. Craft it onto a pocket computer and the computer can read your body, its energy, dust and place, but never fly it.");

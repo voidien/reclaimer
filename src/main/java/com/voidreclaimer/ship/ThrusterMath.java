@@ -32,6 +32,16 @@ public final class ThrusterMath {
     /** The force to push with and the Forge Energy that cost. */
     public record IonDraw(double force, int energy) {}
 
+    /**
+     * How much of its force a thruster that air weakens keeps at Sable's air {@code pressure} (0 in space, 1 in full air): all of it
+     * in vacuum, {@code inFullAir} of it in full air or thicker, and in a straight line between, so thin air weakens it less.
+     */
+    public static double airShare(double pressure, double inFullAir) {
+        double air = pressure > 0.0 ? Math.min(1.0, pressure) : 0.0; // NaN reads as space
+        double full = Math.max(0.0, Math.min(1.0, inFullAir));
+        return 1.0 - (1.0 - full) * air;
+    }
+
     /** mB burned this tick: the fuel's rate, scaled the same way, so a thruster that pushes less burns less. */
     public static double burn(double fuelBurn, double throttle, double spin) {
         return fuelBurn * throttle * Math.min(1.0, Math.max(0.0, spin));
