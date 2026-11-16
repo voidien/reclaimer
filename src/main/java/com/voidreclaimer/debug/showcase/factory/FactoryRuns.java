@@ -42,10 +42,10 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * How a visitor starts each factory exhibit: its motors scrolled up as its label says, and fed where its label says to feed it (a
- * chest, a Depot, a tank, a Deployer's hand), with what it should make once it runs. {@link FactoryRunGameTests} starts each one on a
- * fresh build and waits for that.
+ * chest, a Depot, a tank, a Deployer's hand), with what it should make once it runs. {@code /void_reclaimer showcase run <exhibit>}
+ * starts a built one ({@link #begin}); {@link FactoryRunGameTests} starts each one the same way on a fresh build and waits for that.
  */
-final class FactoryRuns {
+public final class FactoryRuns {
     /** The speed every label asks for. */
     static final int RPM = 64;
 
@@ -181,6 +181,35 @@ final class FactoryRuns {
         item.prevBeltPosition = 0.5f;
         belt.getInventory().addItem(item);
         return true;
+    }
+
+    /** What {@link #begin} did. {@code placed} is false while something must still go on once the machines settle (a belt's first item). */
+    public record Outcome(boolean started, boolean placed, String text) {}
+
+    /** Every exhibit {@link #begin} can start, in the wing's order. */
+    public static List<String> ids() {
+        return runs().stream().map(Run::id).toList();
+    }
+
+    /**
+     * Starts the exhibit built at {@code site} all at once, as its label tells a visitor to, and says what it did. A room that is not as
+     * it was built (a block broken, a chest full) is said, not thrown.
+     */
+    public static Outcome begin(Site site) {
+        String id = site.exhibit().id();
+        Optional<Run> run = byId(id);
+        if (run.isEmpty()) {
+            return new Outcome(false, false, id + " has nothing to start; these do: " + String.join(", ", ids()));
+        }
+        try {
+            start(site, run.get());
+            if (!run.get().place().test(site)) {
+                return new Outcome(true, false, "Started " + id + ", but its belt has not set itself up yet: put the base on its first block");
+            }
+            return new Outcome(true, true, "Started " + id + ": its motors scrolled up and fed as its label says");
+        } catch (RuntimeException e) {
+            return new Outcome(false, false, "Could not start " + id + " (" + e + "): build it again with showcase build " + id);
+        }
     }
 
     /** The run of exhibit {@code id}, if it has one. */
