@@ -707,7 +707,7 @@ It prints the deployed schematic it holds, one block every `printerTicks`, from 
 | `getEnergyUse()` | Forge Energy each block costs |
 | `getRange()` | how far from it a cell may be, in blocks |
 | `getMissing()` | the id of the first item its last pass could not find beside it, or nil |
-| `getLeft()` | cells left to fill, in reach or not, as of its last pass |
+| `getLeft()` | cells left to fill, in reach or not, as of its last pass; a cell in a chunk that is not loaded counts as left |
 | `getPrinted()` | blocks it has printed |
 | `isPaused()`, `setPaused(paused)` | whether a computer has paused it, and a pause or a go-on (a redstone signal pauses it as well) |
 

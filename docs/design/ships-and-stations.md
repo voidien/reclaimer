@@ -460,9 +460,9 @@ Build-order step 6 (`docs/design/plans.md`). The owner's answers of 2026-11-15 (
 - **Paying:** each cell is paid as the Schematicannon pays (`ItemRequirement.of`), from the storage linked around it (`fabricator.StorageLinks.around`, the Fabricator's rule and setting, read up to `fabricator.storageSlots` slots). It also costs `blueprint.printerFePerBlock` (500 FE) from a buffer of `blueprint.printerFeBuffer` (20,000 FE) (Running page row `n1115b-printer-numbers`). Nothing is paid for a cell that is not placed.
 - **Passes:** it reads the plan in passes, so a big schematic is not read again every interval. A pass walks the cells left in reach, 64 of them each interval. A pass that prints nothing names the first item missing, or says every cell is blocked, and looks again 2 s later.
 - **Hooks:** before each cell it posts `BlueprintPrintEvent` (the Swarm posts it too), then NeoForge's place event.
-- **Status:** empty, unreadable, not deployed, no file, on a vessel, paused, no power, missing, blocked, far, printing, done. Goggles, Jade and CC (`BlueprintPrinterPeripheral`) read it.
+- **Status:** empty, unreadable, not deployed, no file, on a vessel, paused, no power, missing, blocked, far, printing, done. Goggles, Jade and CC (`BlueprintPrinterPeripheral`) read it. Power is looked at only once a cell is in reach, so a printer that is done, or has nothing in reach, says so with no FE.
 - **Unlock:** a Replicator recipe at Starship, at a placeholder price (`n1115b-printer-unlock`).
 - **Loading by hand (built, `blueprint/SchematicClicks`):** Create's client takes a right-click with a schematic in the main hand on any block but its own (`SchematicHandler.onMouseInput`), and cancels it. A client mixin (`mixin/SchematicClickMixin`) lets the click through when the schematic is deployed and the block is in `#void_reclaimer:takes_schematics`, as Create does for its Schematicannon. A schematic not yet deployed keeps Create's deploy tool.
-- **Known issues:** cells in unloaded chunks are not counted, so it can read done early.
+- **Unloaded chunks:** it reads no cell in a chunk that is not loaded (that would load it), but counts each one there as left (`SchematicPrint.unloaded`), so a schematic reaching into one reads far, not done, until the chunk loads.
 
 **Next:** polish.
