@@ -172,12 +172,14 @@ public final class CCRealTurtleGameTests {
     }
 
     /**
-     * A turtle that is not told which way it faces, facing west with the iron two blocks behind it (east), takes one step, scans again, works out its
-     * compass from how the ore moved, turns round, digs the iron from the next cell and walks home to face west again. Three scans, four steps and one
-     * dig. The turn is the part only a real turtle can say: a stand-in turns when it is asked, this one takes the game ticks CC gives it.
+     * A turtle that is not told which way it faces (no word given to {@code mine}), facing west with the iron two blocks behind it (east), is told by
+     * its Ore Prospector, which says west ({@code getFacing}, the owner's answer of 2026-11-16): it needs no step to find out, so it scans once,
+     * turns round, takes one step, digs the iron from the next cell, scans again (nothing more) and walks home to face west again. Two scans, two
+     * steps and one dig, where without the prospector's word it took a probe step and a third scan (the stand-in tests in {@code MineProgramTest}
+     * keep that way). The turn is the part only a real turtle can say: a stand-in turns when it is asked, this one takes the game ticks CC gives it.
      */
     @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_turtle")
-    public static void aRealTurtleThatIsNotToldWorksOutWhichWayItFacesAndComesHome(GameTestHelper helper) {
+    public static void aRealTurtleThatIsNotToldGoesByWhatItsProspectorSaysAndComesHome(GameTestHelper helper) {
         BlockPos at = new BlockPos(524_208, 80, 8);
         NaniteGameTests.inLoadedArea(helper, at, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
@@ -194,7 +196,7 @@ public final class CCRealTurtleGameTests {
                 List<String> lines = CCRealComputerGameTests.printed(helper, folder);
                 helper.assertTrue(lines.size() == 2, "mine printed " + lines.size() + " lines, not what it dug and where it ended: " + lines);
                 helper.assertTrue(lines.get(0).equals("Dug 1 block (1 asteroid_iron_ore) and turned for home: nothing more of it is in reach."), "what it dug: " + lines.get(0));
-                int left = FUEL - 3 * scan - 5;
+                int left = FUEL - 2 * scan - 3;
                 helper.assertTrue(lines.get(1).equals("Back where it started, with " + left + " of fuel left."), "where it ended: " + lines.get(1) + " (expected " + left + " left)");
                 helper.assertTrue(level.getBlockState(at.east(2)).isAir(), "the ore is still there");
                 helper.assertTrue(level.getBlockState(at).is(turtleBlock()), "the turtle is not back where it began");

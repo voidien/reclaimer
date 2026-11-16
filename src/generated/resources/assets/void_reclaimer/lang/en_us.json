@@ -1231,6 +1231,7 @@
   "message.void_reclaimer.dust_tank.full": "The tank has no room for your dust",
   "message.void_reclaimer.dust_tank.no_dust": "You carry no dust to store",
   "message.void_reclaimer.dust_tank.reserve_full": "Your reserve has no room for the tank's dust",
+  "message.void_reclaimer.dust_tank.spilled": "The tank spilled %s dust here: fly through it to gather it",
   "message.void_reclaimer.dust_tank.stored": "Stored %s dust in the tank",
   "message.void_reclaimer.dust_tank.took": "Took %s dust from the tank",
   "message.void_reclaimer.fabricator.cancelled": "Cancelled: %s. Its items are back",

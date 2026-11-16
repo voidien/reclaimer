@@ -40,7 +40,8 @@
     "ClickBreakReachMixin",
     "ClickUseReachMixin",
     "ScreenReachMixin",
-    "ScreenStillValidMixin"
+    "ScreenStillValidMixin",
+    "PropulsionThrusterAccessor"
   ],
   "client": [
     "AdvancementTabStartMixin",

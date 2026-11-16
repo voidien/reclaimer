@@ -32,6 +32,14 @@ class WirePowerTest {
     }
 
     @Test
+    void aPlateAsksAGeneratorForItsRoomUpToTheRate() {
+        assertEquals(RATE, WirePower.pull(2000, RATE), "at most the rate a step");
+        assertEquals(35, WirePower.pull(35, RATE), "at most the room it has");
+        assertEquals(0, WirePower.pull(0, RATE), "a full plate asks nothing");
+        assertEquals(0, WirePower.pull(-3, RATE), "never a negative ask");
+    }
+
+    @Test
     void aRunOfPlatesEvensOutFromTheEndItIsFedAt() {
         int[] run = new int[6];
         for (int step = 0; step < 200; step++) {

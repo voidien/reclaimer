@@ -120,6 +120,16 @@ public class HelmBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
+    /** A Helm that goes gives back the Create Propulsion thrusters it took: none is left firing at its last order (i100). */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
+                && level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
+            helm.givePropulsionBack(server);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new HelmBlockEntity(pos, state);

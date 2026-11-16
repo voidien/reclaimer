@@ -11,14 +11,17 @@ import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.turtle.TurtleUpgradeType;
 import dan200.computercraft.api.upgrades.UpgradeType;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 
 /**
  * The Ore Prospector as a turtle upgrade (CC track, item 3): a turtle that carries the module gets a peripheral on that side whose
@@ -102,6 +105,24 @@ public final class ProspectorTurtleUpgrade extends AbstractTurtleUpgrade {
         @LuaFunction
         public final int getScanFuel() {
             return turtle.isFuelNeeded() ? Config.PROSPECTOR_TURTLE_FUEL.get() : 0;
+        }
+
+        /**
+         * Which compass way the turtle faces, in the world's axes the marks of {@link #scan()} are in: {@code "north"}, {@code "east"},
+         * {@code "south"} or {@code "west"} (north is −z, east +x), or nil when it does not face along one. On a vessel it is the way the
+         * turtle faces in the world, from the vessel's turn, so it is nil on a vessel turned off any of the four ways. Costs nothing.
+         */
+        @LuaFunction @Nullable
+        public final String getFacing() {
+            Direction facing = turtle.getDirection();
+            Vector3d way = new Vector3d(facing.getStepX(), facing.getStepY(), facing.getStepZ());
+            if (turtle.getLevel() instanceof ServerLevel level) {
+                ServerSubLevel ship = Ships.shipAt(level, turtle.getPosition());
+                if (ship != null) {
+                    Ships.orientation(ship).transform(way);
+                }
+            }
+            return ProspectorReadings.compass(way.x, way.y, way.z);
         }
     }
 }

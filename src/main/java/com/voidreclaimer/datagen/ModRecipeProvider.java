@@ -38,7 +38,10 @@ public final class ModRecipeProvider extends RecipeProvider {
     @Override
     protected void buildRecipes(RecipeOutput output) {
         aeronautics(output);
-        replicator(output, "dust_sensor", ModItems.DUST_SENSOR.get(), 1, DustCost.of(10, 15, 0, 5), 20,
+        // The Awakening recipes whose dust covers a component also take one (the owner's answer of 2026-11-16, "every recipe whose dust covers a
+        // component, tier by tier from Awakening"): the Dust Sensor a circuit, the Mk I thruster two plates, the Rotor Arm a plate. Each keeps its old
+        // dust as the second price, for a body that holds none.
+        replicator(output, "dust_sensor", ModItems.DUST_SENSOR.get(), 1, DustCost.of(10, 15, 0, 5), Take.none().circuits(1), 20,
                 ReplicatorCategories.MODULES, Milestones.AWAKENING);
         replicator(output, "cloud_collector", ModItems.CLOUD_COLLECTOR.get(), 1, DustCost.of(30, 25, 15, 20), 60,
                 ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
@@ -218,7 +221,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 
         // Modules. The Mk I core and thruster are also craftable as spares.
         ResourceKey<ReplicatorCategory> parts = ReplicatorCategories.PARTS;
-        replicator(output, "thruster_mk1", ModItems.THRUSTER_MK1.get(), 1, DustCost.of(10, 5, 0, 0), 30, parts, Milestones.AWAKENING);
+        replicator(output, "thruster_mk1", ModItems.THRUSTER_MK1.get(), 1, DustCost.of(10, 5, 0, 0), Take.none().plates(2), 30, parts, Milestones.AWAKENING);
         replicator(output, "core_mk1", ModItems.CORE_MK1.get(), 1, DustCost.of(15, 10, 0, 5), 45, parts, Milestones.FIRST_DUST);
         replicator(output, "storage_mk1", ModItems.STORAGE_MK1.get(), 1, DustCost.of(8, 8, 0, 0), 30, parts, Milestones.FIRST_DUST);
         replicator(output, "brass_trim", ModItems.BRASS_TRIM.get(), 1, DustCost.of(5, 0, 0, 0), 10, parts, Milestones.FIRST_STRUCTURE);
@@ -280,7 +283,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 
         // Drone sections: the hull costs what the Drone frame did; limbs are cheap spares.
         replicator(output, "drone_hull", ModItems.DRONE_HULL.get(), 1, DustCost.of(20, 10, 0, 0), 60, parts, Milestones.FIRST_DUST);
-        replicator(output, "rotor_arm", ModItems.ROTOR_ARM.get(), 1, DustCost.of(5, 2, 0, 0), 15, parts, Milestones.AWAKENING);
+        replicator(output, "rotor_arm", ModItems.ROTOR_ARM.get(), 1, DustCost.of(5, 2, 0, 0), Take.none().plates(1), 15, parts, Milestones.AWAKENING);
         replicator(output, "sensor_dome", ModItems.SENSOR_DOME.get(), 1, DustCost.of(4, 4, 0, 0), 15, parts, Milestones.FIRST_DUST);
         replicator(output, "tool_claw", ModItems.TOOL_CLAW.get(), 1, DustCost.of(5, 3, 0, 0), 15, parts, Milestones.FIRST_DUST);
         replicator(output, "body_blueprint", ModItems.BODY_BLUEPRINT.get(), 1, DustCost.of(2, 3, 0, 0), 10, ReplicatorCategories.TOOLS,
@@ -601,9 +604,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.COPPER_INGOT, 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1),
                         // A Create part (the owner's answer of 2026-11-14): a Shaft or an Andesite Alloy, so a motor is not made without Create.
+                        // It is worth 2 Metallic (6 before it: the owner's answers of 2026-11-15, "by what an alloy is worth", and 2026-11-16, "2 Metallic").
                         new net.neoforged.neoforge.common.crafting.SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(
                                 com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), com.simibubi.create.AllBlocks.SHAFT.get()), 1)),
-                DustCost.of(5, 2, 0, 0), 10f, 120);
+                DustCost.of(4, 2, 0, 0), 10f, 120);
         fabricating(output, "circuit", new ItemStack(ModMaterials.CIRCUIT.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 1),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 2),

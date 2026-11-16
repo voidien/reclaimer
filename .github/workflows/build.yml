@@ -176,6 +176,9 @@ jobs:
       - name: A ship saved under a script comes back held
         run: tools/restart-test.sh aero aShipSavedUnderAScriptIsHeld
 
+      - name: A vessel saved mid-flight is held on its Propulsion thrusters
+        run: tools/restart-test.sh aero aVesselSavedMidFlightIsHeldOnItsPropulsion
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7

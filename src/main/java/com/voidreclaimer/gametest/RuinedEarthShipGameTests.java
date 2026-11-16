@@ -11,6 +11,8 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.shipSelector;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.showcase.Placed;
+import com.voidreclaimer.debug.showcase.earth.RoverExhibit;
 import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.EarthWind;
 import com.voidreclaimer.earth.RuinedEarth;
@@ -670,6 +672,72 @@ public final class RuinedEarthShipGameTests {
                         helper.fail("the hull fell past the ground, to " + where + "; " + info);
                     } else if (velocity.lengthSqr() > 0.0) {
                         helper.fail("the landed hull is still awake, moving " + velocity + " at " + where + "; " + info);
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        });
+    }
+
+    /** How far a driven rover rolls along its wheels in {@link #SAMPLE_TICKS} at the least: at {@link #ROVER_RPM} it rolls about three. */
+    private static final double ROVER_ROLLED = 2.0;
+    /** How far it may stray across its wheels in that time. */
+    private static final double ROVER_STRAYED = 0.5;
+    /** Its motor's speed: slow, so it stays on its floor (at 64 it rolled 23 blocks in two seconds, 2026-11-16). */
+    private static final int ROVER_RPM = 8;
+
+    /**
+     * Offroad's wheels drive a rover over Earth's ground ({@code n1116r-rover-walker}): the showcase's rover ({@link RoverExhibit}), four
+     * Wheel Mounts facing out with a Tire put on each by a player's click, both axles turned by one creative motor, assembled into a vessel
+     * standing on a stone floor. Built from Offroad's blocks and items by their ids alone: Offroad belongs to the Simulated Project, whose code we do not read.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aRoverDrivesOnEarth(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(124_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = earth(server);
+        for (int dx : new int[] {-16, 0, 16}) {
+            earth.setChunkForced((pos.getX() + dx) >> 4, pos.getZ() >> 4, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            prepare(server, earth, pos);
+            List<String> log = new ArrayList<>();
+            BlockPos floorFrom = pos.offset(-9, -2, -4), floorTo = pos.offset(9, -2, 4);
+            for (BlockPos floor : BlockPos.betweenClosed(floorFrom, floorTo)) {
+                earth.setBlockAndUpdate(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            }
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            // The showcase's rover, built a block lower so its axles are at pos: its one motor turns both axles the same way through a row
+            // of three cogwheels. With a motor per side, facing away from each other, the same speed on both turned it on the spot (2026-11-16).
+            BlockPos anchor = pos.below(RoverExhibit.AXLE);
+            for (Placed part : RoverExhibit.blocks()) {
+                earth.setBlockAndUpdate(anchor.offset(part.at()), part.state());
+            }
+            BlockPos motor = anchor.offset(RoverExhibit.MOTOR);
+            log.addAll(command(server, earth, pos, "data merge block " + motor.getX() + " " + motor.getY() + " " + motor.getZ() + " {ScrollValue:" + ROVER_RPM + "}"));
+            List<BlockPos> mounts = RoverExhibit.MOUNTS.stream().map(anchor::offset).toList();
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, x + 0.5, y + 3, z + 0.5);
+            RoverExhibit.putTiresOn(earth, anchor, player);
+            TestPlayers.remove(player);
+            helper.runAfterDelay(10, () -> {
+                for (BlockPos mount : mounts) {
+                    log.add("mount " + mount + " " + kinetics(earth, List.of(mount)) + " nbt " + command(server, earth, pos, "data get block " + mount.getX() + " " + mount.getY() + " " + mount.getZ()));
+                }
+                log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
+                watch(helper, server, earth, pos, log, () -> shipKinetics(earth, pos) + command(server, earth, pos, "sable info " + shipSelector(pos)), (first, second, state) -> {
+                    for (BlockPos floor : BlockPos.betweenClosed(floorFrom, floorTo)) {
+                        earth.setBlockAndUpdate(floor, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    }
+                    double rolled = Math.abs(second.x - first.x);
+                    double strayed = Math.abs(second.z - first.z);
+                    if (rolled < ROVER_ROLLED) {
+                        helper.fail("the rover rolled " + String.format("%.2f", rolled) + " blocks, from " + first + " to " + second
+                                + "; " + state + "; setup: " + log);
+                    } else if (strayed > ROVER_STRAYED) {
+                        helper.fail("the rover strayed " + String.format("%.2f", strayed) + " blocks across its wheels, from " + first + " to " + second + "; " + state);
+                    } else if (second.y < floorFrom.getY() + 1) {
+                        helper.fail("the rover fell through the floor, to " + second + "; " + state);
                     } else {
                         helper.succeed();
                     }
