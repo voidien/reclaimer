@@ -1818,6 +1818,32 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theBlueprintPrinterIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(62_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.BlueprintPrinterPeripheral();
+            var printer = place(level, pos, ModBlocks.BLUEPRINT_PRINTER.get(), com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Blueprint Printer", "getStatus", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getRange",
+                    "getMissing", "getLeft", "getPrinted", "isPaused", "setPaused");
+            helper.assertTrue("empty".equals(lua.getStatus(printer)) && lua.getMissing(printer) == null && lua.getPrinted(printer) == 0 && lua.getLeft(printer) == 0,
+                    "a fresh printer reads " + lua.getStatus(printer) + ", missing " + lua.getMissing(printer));
+            helper.assertTrue(lua.getEnergyCapacity(printer) == com.voidreclaimer.Config.PRINTER_FE_BUFFER.get(), "its buffer reads " + lua.getEnergyCapacity(printer));
+            helper.assertTrue(lua.getEnergyUse(printer) == com.voidreclaimer.Config.PRINTER_FE_PER_BLOCK.get(), "its use reads " + lua.getEnergyUse(printer));
+            helper.assertTrue(lua.getRange(printer) == com.voidreclaimer.Config.PRINTER_RANGE.get(), "its range reads " + lua.getRange(printer));
+            printer.energy().receiveEnergy(700, false);
+            helper.assertTrue(lua.getEnergy(printer) == 700, "its energy reads " + lua.getEnergy(printer));
+            helper.assertTrue(!lua.isPaused(printer), "a fresh printer is paused");
+            lua.setPaused(printer, true);
+            helper.assertTrue(lua.isPaused(printer) && printer.paused(), "setPaused did not pause it");
+            lua.setPaused(printer, false);
+            helper.assertTrue(!lua.isPaused(printer), "setPaused(false) left it paused");
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theRailgunIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(61_048, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {

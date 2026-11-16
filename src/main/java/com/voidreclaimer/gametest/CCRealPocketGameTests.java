@@ -103,7 +103,7 @@ public final class CCRealPocketGameTests {
                     folder.delete("out.txt");
                 }
                 CCRealComputerGameTests.write(folder, "readings.lua", READINGS);
-                CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup("readings", 0));
+                CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup("readings"));
                 pocket = pocketWithCortex(level, POCKET_COMPUTER);
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
@@ -155,7 +155,7 @@ public final class CCRealPocketGameTests {
                 if (folder.exists("out.txt")) {
                     folder.delete("out.txt");
                 }
-                CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup("status", 0));
+                CCRealComputerGameTests.write(folder, "startup.lua", CCRealComputerGameTests.startup("status"));
                 pocket = pocketWithCortex(level, POCKET_COMPUTER + 1);
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);

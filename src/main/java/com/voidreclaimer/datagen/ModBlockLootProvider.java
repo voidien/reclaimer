@@ -36,6 +36,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.UPLINK_SEAT.get());
         dropSelf(ModBlocks.RELAY.get());
         dropSelf(ModBlocks.CHARGING_PAD.get());
+        dropSelf(ModBlocks.BLUEPRINT_PRINTER.get());
         dropSelf(ModBlocks.HEATER.get());
         dropSelf(ModBlocks.FABRICATOR.get());
         // Not its dust: broken, the tank lets that out where it stood (dust/DustSpills). Copied here too, an explosion or a drill, which make

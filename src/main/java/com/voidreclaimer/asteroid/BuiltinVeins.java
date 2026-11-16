@@ -74,7 +74,8 @@ public final class BuiltinVeins {
     }
 
     private static void stone(Map<ResourceKey<AsteroidVein>, AsteroidVein> veins, String name, List<ResourceLocation> kinds, double minRadius, double share, double width) {
-        veins.put(key(name), new AsteroidVein(VoidReclaimer.id("asteroid_" + name), kinds, minRadius, share, width, 0.0));
+        // Stone and ice are building blocks, not riches: they fill the same share near spawn and far out.
+        veins.put(key(name), new AsteroidVein(VoidReclaimer.id("asteroid_" + name), kinds, minRadius, share, width, 0.0, 0.0));
     }
 
     private static void rich(Map<ResourceKey<AsteroidVein>, AsteroidVein> veins, String name, ResourceLocation kind) {

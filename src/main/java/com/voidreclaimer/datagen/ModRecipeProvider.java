@@ -59,6 +59,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // Where vessels and stations open, so a blueprint saved from one can be printed (placeholder price, Running page row n1115b-printer-unlock).
+        replicator(output, "blueprint_printer", ModItems.BLUEPRINT_PRINTER.get(), 1, DustCost.of(50, 40, 20, 60), Take.none().motors(1).circuits(2), 60,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "asteroid_tug", ModItems.ASTEROID_TUG.get(), 1, DustCost.of(50, 40, 10, 60), Take.none().motors(2).circuits(1), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "uplink_seat", ModItems.UPLINK_SEAT.get(), 1, DustCost.of(40, 30, 20, 40), Take.none().circuits(1), 60,

@@ -34,6 +34,8 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     private int lastEnergy;
     /** On a client, the throttle it fires at as the server said, in percent, or -1 when it isn't firing: a Helm's command is the server's alone. */
     private int firingSeen = -1;
+    /** On a client, the share of its force the air lets it keep as the server said, in percent. */
+    private int airSeen = 100;
     /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
 
@@ -50,6 +52,19 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     protected abstract int fePerTick();
 
     protected abstract int feBuffer();
+
+    /** The share of {@link #baseForce} the air around it lets it push with, 0 to 1, on the server: all of it unless a subclass says. */
+    protected double airShare() {
+        return 1.0;
+    }
+
+    /** The air's share in percent: the server's own, or on a client what the server said. */
+    private int airPercent() {
+        if (level != null && level.isClientSide) {
+            return airSeen;
+        }
+        return (int) Math.round(airShare() * 100.0);
+    }
 
     /** Forge Energy input; nothing can be taken out. */
     public IEnergyStorage energy() {
@@ -85,10 +100,10 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         }
     }
 
-    /** Force at full throttle with the energy it has: full with any charge (the next tick's draw will say). */
+    /** Force at full throttle with the energy it has and the air it is in: full with any charge (the next tick's draw will say). */
     @Override
     public double maxForce() {
-        return stored > 0 ? baseForce() : 0.0;
+        return stored > 0 ? baseForce() * airShare() : 0.0;
     }
 
     @Override
@@ -136,7 +151,8 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
             force = 0.0;
             return;
         }
-        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(baseForce(), fePerTick(), throttle, stored);
+        // Air weakens the push, not the draw: in air it takes the same energy for less.
+        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(baseForce() * airShare(), fePerTick(), throttle, stored);
         force = draw.force();
         if (draw.energy() > 0) {
             stored -= draw.energy();
@@ -182,6 +198,10 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         } else {
             MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "thruster.idle");
         }
+        int air = airPercent();
+        if (enabled() && air < 100) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GOLD, "thruster.in_air", air);
+        }
         MachineGoggles.energy(lines, stored, feBuffer());
     }
 
@@ -190,6 +210,7 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.putInt("firing", firing());
+        tag.putInt("air", airPercent());
         return tag;
     }
 
@@ -218,6 +239,9 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         stored = Math.max(0, tag.getInt("energy"));
         if (tag.contains("firing")) {
             firingSeen = tag.getInt("firing");
+        }
+        if (tag.contains("air")) {
+            airSeen = tag.getInt("air");
         }
     }
 

@@ -40,7 +40,8 @@ public final class StorageCapabilityGameTests {
     private static final BlockPos SPOT = new BlockPos(520_000, 80, 0);
 
     /** What a block entity holds for itself, with no capability on purpose: {@code "Class.field"} (or {@code "Class"} for all its fields) to why. */
-    private static final Map<String, String> KEPT_INSIDE = Map.of();
+    private static final Map<String, String> KEPT_INSIDE = Map.of(
+            "BlueprintPrinterBlockEntity.slot", "one schematic, loaded by hand: a hopper or funnel below would pull it out mid-print (a default taken alone, Running page row n1115b-printer-controls)");
 
     private record Kind(String name, BlockCapability<?, Direction> capability, List<Class<?>> types, List<String> ccFunctions) {}
 

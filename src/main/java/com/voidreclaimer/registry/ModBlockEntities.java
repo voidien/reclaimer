@@ -109,6 +109,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.fabricator.FabricatorBlockEntity::new, ModBlocks.FABRICATOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.dust.DustTankBlockEntity>> DUST_TANK = BLOCK_ENTITIES.register("dust_tank",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.dust.DustTankBlockEntity::new, ModBlocks.DUST_TANK.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity>> BLUEPRINT_PRINTER = BLOCK_ENTITIES.register("blueprint_printer",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity::new, ModBlocks.BLUEPRINT_PRINTER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.helper.ChargingPadBlockEntity>> CHARGING_PAD = BLOCK_ENTITIES.register("charging_pad",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.helper.ChargingPadBlockEntity::new, ModBlocks.CHARGING_PAD.get()).build(null));
 

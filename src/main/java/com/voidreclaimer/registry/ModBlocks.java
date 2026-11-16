@@ -222,6 +222,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.dust.DustTankBlock> DUST_TANK = BLOCKS.registerBlock("dust_tank",
             com.voidreclaimer.dust.DustTankBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** Prints a deployed schematic from the storage beside it, on Forge Energy (the owner's answers of 2026-11-15). */
+    public static final DeferredBlock<com.voidreclaimer.blueprint.BlueprintPrinterBlock> BLUEPRINT_PRINTER = BLOCKS.registerBlock("blueprint_printer",
+            com.voidreclaimer.blueprint.BlueprintPrinterBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
     public static final DeferredBlock<com.voidreclaimer.helper.ChargingPadBlock> CHARGING_PAD = BLOCKS.registerBlock("charging_pad",
             com.voidreclaimer.helper.ChargingPadBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());

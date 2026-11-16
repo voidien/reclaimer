@@ -66,6 +66,7 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
 | `artificial_mass` | A ship with two of them drawn to a Gravity Generator's field and stopping when a lever switches them off; worth a scene once the pull lands |
 | `asteroid_tug` | On a ship, facing a rock: redstone or a sneak-use grabs it and the ship carries it, off again lets go; too big a rock is refused |
+| `blueprint_printer` | A deployed schematic loaded into it, a chest of blocks and power beside it, and the blueprint rising layer by layer; worth a scene once a player can load it by hand |
 | `gravity_generator` | Point and plane fields, the face it stands on, the radius and power; worth a scene once its pull lands |
 | `hull_battery` | A Hull Battery on a run of wired plates: charged from a Solar Panel at one end while the run is fuller, then lighting the lamps along it once the panel is in shadow |
 

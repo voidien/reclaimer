@@ -244,6 +244,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHARGING_PAD.get(), "Charging Pad");
         add(ModItems.HEATER.get(), "Heater");
         add(ModItems.FABRICATOR.get(), "Fabricator");
+        add(ModItems.BLUEPRINT_PRINTER.get(), "Blueprint Printer");
         add(ModItems.DUST_TANK.get(), "Dust Tank");
         add("goggles.void_reclaimer.dust_tank.empty", "Empty");
         add("goggles.void_reclaimer.dust_tank.kind", "%s: %s / %s");
@@ -376,6 +377,22 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_blueprint.refused", "This vessel can't be saved as a blueprint");
         add("message.void_reclaimer.ship_blueprint.failed", "Couldn't save the blueprint: see the log");
         add("message.void_reclaimer.ship_blueprint.empty", "Nothing aboard to save");
+        add("message.void_reclaimer.blueprint_printer.state", "Blueprint Printer: %s. %s / %s FE, %s blocks printed");
+        add("message.void_reclaimer.blueprint_printer.inserted", "The printer takes the schematic");
+        add("message.void_reclaimer.blueprint_printer.keeps_unread", "It holds a schematic that can't be read (a missing mod?) and takes no other");
+        add("goggles.void_reclaimer.blueprint_printer.printed", "%s blocks printed");
+        add("status.void_reclaimer.blueprint_printer.empty", "No schematic: use a deployed one on it");
+        add("status.void_reclaimer.blueprint_printer.unreadable", "Its schematic can't be read (a missing mod?)");
+        add("status.void_reclaimer.blueprint_printer.not_deployed", "Its schematic is not deployed");
+        add("status.void_reclaimer.blueprint_printer.no_file", "Its schematic's file is gone");
+        add("status.void_reclaimer.blueprint_printer.on_a_vessel", "Prints in open space only, not aboard a vessel");
+        add("status.void_reclaimer.blueprint_printer.paused", "Paused");
+        add("status.void_reclaimer.blueprint_printer.no_power", "Needs %s FE a block");
+        add("status.void_reclaimer.blueprint_printer.missing", "Missing %s in the storage beside it");
+        add("status.void_reclaimer.blueprint_printer.blocked", "Every cell in reach is blocked");
+        add("status.void_reclaimer.blueprint_printer.far", "Nothing left within %s blocks");
+        add("status.void_reclaimer.blueprint_printer.printing", "Printing, %s blocks left");
+        add("status.void_reclaimer.blueprint_printer.done", "Done");
         // A title is drawn at four times the font's size and its subtitle at twice: each fits a GUI 320 wide (HudShortFormsTest).
         add("title.void_reclaimer.shield_up", "Shield Up");
         add("title.void_reclaimer.shield_up.subtitle", "The storms are over.");
@@ -1190,6 +1207,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.waiting", "%s is done: no room to put it");
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
+        add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
         add("goggles.void_reclaimer.relay.online", "Online");
@@ -1216,6 +1234,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.thruster.slow", "Its shaft is too slow to feed it fuel");
         add("goggles.void_reclaimer.thruster.not_here", "It only fires on Earth, where there is air to burn");
         add("goggles.void_reclaimer.thruster.off", "Switched off in the settings");
+        add("goggles.void_reclaimer.thruster.in_air", "Air weakens it: %s%% of its push here");
         add("goggles.void_reclaimer.gyroscope.turning", "Turning the vessel, %s° a second faster each second");
         add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.helm.pilot", "Pilot: %s");
@@ -2125,6 +2144,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click it with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
+        add("replicator.void_reclaimer.description.blueprint_printer", "Prints a deployed schematic, a saved blueprint or any Create schematic, block by block from the storage beside it, on Forge Energy. Use the schematic on it to load it; sneak with an empty hand to take it back.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");

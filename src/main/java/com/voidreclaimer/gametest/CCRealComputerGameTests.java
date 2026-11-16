@@ -54,7 +54,8 @@ import org.joml.Quaterniond;
  * with the terminal redirected into a window, and writes what the window shows to {@code out.txt}, which the test reads back through the
  * same mount. The peripheral is the real block beside the computer, found by the real {@code peripheral.find}, and every table it returns
  * is converted to Lua by CC's own code. The old scripts found on data cores run the same way: the shipped file is copied from the data packs into the
- * computer's folder (the disk path is {@code CCDataDiskGameTests}'), and a program that never ends by itself is stopped after a few seconds.
+ * computer's folder (the disk path is {@code CCDataDiskGameTests}'), and a program that never ends by itself is stopped once it has shown
+ * what the test reads ({@link #startupUntil}).
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -72,14 +73,12 @@ public final class CCRealComputerGameTests {
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
     /**
-     * Runs a program with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending with {@code END}.
-     * A program that never ends on its own (a monitor) is stopped after {@code seconds}, when that is above 0.
+     * Runs a program that ends on its own with the terminal redirected into a window, then writes the window's lines to {@code out.txt}, ending
+     * with {@code END}. A program that never ends on its own (a monitor) goes through {@link #startupUntil}: there is no stop after so many
+     * seconds, which raced the computer's own thread (2026-11-15).
      */
-    static String startup(String command, int seconds) {
-        String run = seconds > 0
-                ? "parallel.waitForAny(function() shell.run(\"%s\") end, function() sleep(%d) end)".formatted(command, seconds)
-                : "shell.run(\"%s\")".formatted(command);
-        return wrapped(run);
+    static String startup(String command) {
+        return wrapped("shell.run(\"%s\")".formatted(command));
     }
 
     /**
@@ -87,7 +86,9 @@ public final class CCRealComputerGameTests {
      * program yields. A stop after so many seconds counts game ticks (CC's timers do), which the GameTest server runs as fast as it can,
      * while the program runs on CC's own thread in real time: under load the ticks were gone before the program had done what the test
      * reads (2026-11-15). A stop on what the program has done waits for it, and the test's own timeout is the bound. The condition may call
-     * {@code lines(path)}, how many lines a file holds (0 for none).
+     * {@code lines(path)}, how many lines a file holds (0 for none); {@code shows(text)}, whether a line of the window holds {@code text}; and
+     * {@code heldFor(asks, ok)}, whether {@code ok} has held on more than {@code asks} asks (a tick each), so a program runs on a while after
+     * it has shown its first lines.
      */
     static String startupUntil(String command, String until) {
         return wrapped("""
@@ -97,6 +98,17 @@ public final class CCRealComputerGameTests {
                   while file.readLine() do count = count + 1 end
                   file.close()
                   return count
+                end
+                local function shows(text)
+                  for y = 1, 40 do
+                    if window.getLine(y):find(text, 1, true) then return true end
+                  end
+                  return false
+                end
+                local held = 0
+                local function heldFor(asks, ok)
+                  if ok then held = held + 1 end
+                  return held > asks
                 end
                 parallel.waitForAny(function() shell.run("%s") end, function() repeat sleep(0.05) until %s end)""".formatted(command, until));
     }
@@ -161,16 +173,7 @@ public final class CCRealComputerGameTests {
 
     /** Puts the computer, with its program and its peripheral blocks around it, in place and turns it on. */
     private static WritableMount startComputer(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String command) throws IOException {
-        return startComputer(helper, level, computerAt, id, command, 0);
-    }
-
-    /**
-     * The same, for a program that is not in the ROM but a found script (a path under {@code found_scripts/} of ours): the shipped file, read from
-     * the data packs as the archive reads it, is copied into the computer's folder under its own name, and the program is stopped after
-     * {@code seconds} if it never ends.
-     */
-    private static WritableMount startComputer(GameTestHelper helper, ServerLevel level, BlockPos computerAt, int id, String command, int seconds, String... foundScripts) throws IOException {
-        return startComputerWith(helper, level, computerAt, id, startup(command, seconds), foundScripts);
+        return startComputerWith(helper, level, computerAt, id, startup(command));
     }
 
     /**
@@ -236,6 +239,7 @@ public final class CCRealComputerGameTests {
                 return;
             }
             helper.succeedWhen(() -> {
+                pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.size() == 4, "survey printed " + lines.size() + " lines, not the count, the heads and two rocks: " + lines);
                 helper.assertTrue(lines.get(0).startsWith("2 of 2 blocks in reach (") && lines.get(0).endsWith(" blocks), nearest first"), "the count line: " + lines.get(0));
@@ -270,6 +274,7 @@ public final class CCRealComputerGameTests {
                 return;
             }
             helper.succeedWhen(() -> {
+                pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.size() == 1, "vessels printed " + lines.size() + " lines, not the count alone: " + lines);
                 helper.assertTrue(lines.get(0).startsWith("0 vessels in reach (") && lines.get(0).endsWith(" blocks), nearest first"), "the count line: " + lines.get(0));
@@ -282,7 +287,7 @@ public final class CCRealComputerGameTests {
     /**
      * The found script {@code roll-call} (the mind kind's second log), run as shipped by a real computer with a real Relay beside it and a real
      * Uplink Seat on its other side: the roll names the Relay, which has no power, and says it is dark and unshielded; then the seat, free and
-     * unshielded. The script never ends by itself, so the computer stops it after four seconds.
+     * unshielded. The script never ends by itself, so the computer stops it once it says it listens.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_computer")
     public static void aRealComputerRunsRollCallBesideARealRelayAndARealSeat(GameTestHelper helper) {
@@ -295,12 +300,13 @@ public final class CCRealComputerGameTests {
             level.setBlock(seatAt, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3);
             WritableMount folder;
             try {
-                folder = startComputer(helper, level, computerAt, ROLL_CALL_COMPUTER, "roll-call", 4, "void_reclaimer/mind/2/roll-call.lua");
+                folder = startComputerWith(helper, level, computerAt, ROLL_CALL_COMPUTER, startupUntil("roll-call", "shows('Listening.')"), "void_reclaimer/mind/2/roll-call.lua");
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
                 return;
             }
             helper.succeedWhen(() -> {
+                pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.size() == 6, "roll-call printed " + lines.size() + " lines, not the roll, the Relay, the count, the seat and the listening line: " + lines);
                 helper.assertTrue(lines.get(0).equals("Roll call: 1 relay."), "the roll: " + lines.get(0));
@@ -330,12 +336,13 @@ public final class CCRealComputerGameTests {
             level.setBlock(relayAt, ModBlocks.RELAY.get().defaultBlockState(), 3);
             WritableMount folder;
             try {
-                folder = startComputer(helper, level, computerAt, ADVISORY_COMPUTER, "advisory 1", 3, "void_reclaimer/mind/1/advisory.lua");
+                folder = startComputerWith(helper, level, computerAt, ADVISORY_COMPUTER, startupUntil("advisory 1", "shows('steady')"), "void_reclaimer/mind/1/advisory.lua");
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
                 return;
             }
             helper.succeedWhen(() -> {
+                pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.size() >= 3, "advisory printed " + lines.size() + " lines: " + lines);
                 helper.assertTrue(lines.get(0).equals("Counting 1 store. Hold Ctrl+T to stop."), "the first line: " + lines.get(0));
@@ -426,14 +433,15 @@ public final class CCRealComputerGameTests {
      * (the owner's answer of 2026-11-14, n1113v: the real-computer tests extend to the found scripts). {@code HeldDecks}' ship stands still
      * half of a found black hole's reach out, so it falls straight in (a ship sent round at the speed of a circle leaves the few chunks a
      * test keeps loaded within a second, and its computer stops ticking), a computer is set on it beside the Helm and turned on with
-     * {@code orbit-keeper 1}, which looks every second and is stopped after four. What the real Helm reads, the real computer's Lua gets through
+     * {@code orbit-keeper 1}, which looks every second and is stopped once it has warned. What the real Helm reads, the real computer's Lua gets through
      * CC's own conversion, and the keeper says it: the black hole's kind, a closest pass of nothing, a farthest pass where the vessel is,
      * and the warning that the closest pass is inside the edge.
      *
      * <p>It has a batch of its own (2026-11-15): a computer's program runs in real time, but a test's timeout counts game ticks, and the GameTest
      * server ticks as fast as it can (800 ticks in three seconds). Beside the dock test's computer, which keeps CC's computer thread busy for
      * longer, this one did not finish its four seconds before its 800 ticks were gone, three runs in three when the real-computer tests were run
-     * alone (the full suite, whose other tests slow the ticks, passed); alone it takes 150 ticks.
+     * alone (the full suite, whose other tests slow the ticks, passed); alone it takes 150 ticks. Since then it is stopped by what it has
+     * said, not after four seconds, and each tick of its wait gives the computer real time ({@link #pace}).
      */
     @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_orbit")
     public static void aRealComputerRunsTheOrbitKeeperAboardAVesselRoundAFoundBlackHole(GameTestHelper helper) {
@@ -462,7 +470,7 @@ public final class CCRealComputerGameTests {
             BlockPos computerAt = helmAt.north();
             WritableMount folder;
             try {
-                folder = startComputer(helper, space, computerAt, ORBIT_KEEPER_COMPUTER, "orbit-keeper 1", 4, "void_reclaimer/mind/3/orbit-keeper.lua");
+                folder = startComputerWith(helper, space, computerAt, ORBIT_KEEPER_COMPUTER, startupUntil("orbit-keeper 1", "shows('Careful:')"), "void_reclaimer/mind/3/orbit-keeper.lua");
             } catch (IOException e) {
                 deck.remove(space);
                 BlackHoles.forget(space, found.spot());
@@ -470,6 +478,7 @@ public final class CCRealComputerGameTests {
                 return;
             }
             helper.succeedWhen(() -> {
+                pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.get(0).equals("Watching the orbit every 1 second. Hold Ctrl+T to stop."), "the first line: " + lines);
                 // The lines are longer than the test's 100-column window, so CC's print wraps them at a space: they are joined to read whole.
@@ -516,13 +525,16 @@ public final class CCRealComputerGameTests {
             helper.assertTrue(HullDoors.setOpen(level, openDoor, true), "the first door would not open");
             WritableMount folder;
             try {
-                folder = startComputer(helper, level, computerAt, SHELTER_COMPUTER, "shelter", 10, "void_reclaimer/ship/4/shelter.lua");
+                folder = startComputerWith(helper, level, computerAt, SHELTER_COMPUTER, startupUntil("shelter", "shows('Clear:')"), "void_reclaimer/ship/4/shelter.lua");
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
                 return;
             }
             helper.startSequence()
-                    .thenWaitUntil(() -> helper.assertTrue(ListeningComputers.count(level, skyAt) == 1, "the computer does not listen to the Sky Sensor yet"))
+                    .thenWaitUntil(() -> {
+                        pace();
+                        helper.assertTrue(ListeningComputers.count(level, skyAt) == 1, "the computer does not listen to the Sky Sensor yet");
+                    })
                     // The program reads the weather just after it listens: a warning inside that gap would be heard twice.
                     .thenIdle(20)
                     .thenExecute(() -> {
@@ -530,7 +542,10 @@ public final class CCRealComputerGameTests {
                                 "the doors are not as the test set them: the first open " + HullDoors.isOpen(level, openDoor) + ", the second open " + HullDoors.isOpen(level, shutDoor));
                         helper.assertTrue(SpaceWeatherTicker.start(level, STORM), "no such weather");
                     })
-                    .thenWaitUntil(() -> helper.assertTrue(!HullDoors.isOpen(level, openDoor), "the program has not shut the open door for the warning"))
+                    .thenWaitUntil(() -> {
+                        pace();
+                        helper.assertTrue(!HullDoors.isOpen(level, openDoor), "the program has not shut the open door for the warning");
+                    })
                     .thenExecute(() -> {
                         helper.assertTrue(!HullDoors.isOpen(level, shutDoor), "the door that was shut before the warning stands open");
                         // The warning's two seconds and the storm's three; the server's own clock may have run some of them.
@@ -539,10 +554,14 @@ public final class CCRealComputerGameTests {
                         }
                         helper.assertTrue(SpaceWeatherTicker.of(level).weather().isEmpty(), "the storm did not end: " + SpaceWeatherTicker.of(level));
                     })
-                    .thenWaitUntil(() -> helper.assertTrue(HullDoors.isOpen(level, openDoor), "the program has not opened the door it shut when the storm ended"))
-                    .thenExecute(() -> helper.assertTrue(!HullDoors.isOpen(level, shutDoor), "the program opened the door that was shut before the storm"))
-                    // The program is stopped after ten seconds; then the computer writes what its window shows.
                     .thenWaitUntil(() -> {
+                        pace();
+                        helper.assertTrue(HullDoors.isOpen(level, openDoor), "the program has not opened the door it shut when the storm ended");
+                    })
+                    .thenExecute(() -> helper.assertTrue(!HullDoors.isOpen(level, shutDoor), "the program opened the door that was shut before the storm"))
+                    // The program is stopped once it has said the sky is clear; then the computer writes what its window shows.
+                    .thenWaitUntil(() -> {
+                        pace();
                         List<String> lines = printed(helper, folder);
                         helper.assertTrue(lines.equals(List.of("Watching the sky. Hold Ctrl+T to stop.", "Sheltering: 1 doors shut", "Clear: 1 doors open")),
                                 "shelter printed " + lines);
@@ -562,7 +581,7 @@ public final class CCRealComputerGameTests {
      * Electrolyzer and Spinner and a real Holo Projector beside it. Only the siphon's shaft is given a speed (a lone block has no network to turn
      * it) and its output is filled by hand: what the program asks of the three real peripherals ({@code getSpeed}, {@code getDensity},
      * {@code getItems}, {@code getProgress}) comes back through CC's own calls, and the board it writes is read from the real projector. It looks
-     * every second, and the computer stops it after four.
+     * every second, and the computer stops it 60 ticks after its first line, so it looks again after the first board and must say no change.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_furnaces")
     public static void aRealComputerRunsFurnacesBesideRealMachinesAndWritesTheBoardOnARealProjector(GameTestHelper helper) {
@@ -585,12 +604,13 @@ public final class CCRealComputerGameTests {
             siphon.inventory().setStackInSlot(2, new ItemStack(Items.ICE, 3));
             WritableMount folder;
             try {
-                folder = startComputer(helper, level, computerAt, FURNACES_COMPUTER, "furnaces 1", 4, "void_reclaimer/ship/2/furnaces.lua");
+                folder = startComputerWith(helper, level, computerAt, FURNACES_COMPUTER, startupUntil("furnaces 1", "heldFor(60, shows('The Furnaces:'))"), "void_reclaimer/ship/2/furnaces.lua");
             } catch (IOException e) {
                 helper.fail("setting up the computer: " + e);
                 return;
             }
             helper.succeedWhen(() -> {
+                pace();
                 siphon.setSpeed(64f); // a block with no source may lose its speed, so it is given again each tick
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of("The Furnaces: 3 machines, 1 turning. Writing the board every 1 second. Hold Ctrl+T to stop.")),
@@ -798,6 +818,7 @@ public final class CCRealComputerGameTests {
                 return;
             }
             helper.succeedWhen(() -> {
+                pace();
                 List<String> lines = printed(helper, folder);
                 helper.assertTrue(lines.equals(List.of(
                         "vr s => {\"urvey \",\"tatus \"}",
