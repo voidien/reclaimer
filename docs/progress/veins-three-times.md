@@ -1,7 +1,0 @@
-## 2026-11-16: richer veins grow to three times at most (n1116v-amount)
-The owner's answer on the Running page (`n1116v-amount`, "Three times at most"): `asteroids.veinRicherMost` now defaults to 3 (was 2, a default taken alone in richer-veins-far). Veins fill their own share within 2,000 blocks of spawn, across, twice it at 12,000, and on along the same straight line to three times it from 22,000. `AsteroidVeins.richness` already went past double when the most allowed it, so only the default changed. A vein's `richer_far` still scales it, and no vein fills more than all the rock. The owner's other three answers on the veins keep them as built: more of the rock is ore (`n1116v-meaning`), every ore, rich rock and Void Alloy but not stones, ice or snow (`n1116v-which`), and distance measured across (`n1116v-across`).
-
-`docs/design/machines-and-materials.md` ("Richer far out") says three; the config's comment says where it is reached. Test: `AsteroidVeinsTest.theDefaultsGrowToThreeTimesAtMost` reads the config's defaults (as before at 2,000, twice at 12,000, three times at 22,000 and a million). The GameTest `veinsAreRicherFarOut` sets its own numbers and is unchanged.
-
-## Known issues
-- **A config file written before this change keeps `veinRicherMost = 2.0`:** NeoForge leaves a value already in `void_reclaimer-common.toml` alone, so an existing install stays at twice until the line is changed or removed. Only rock not yet generated changes either way.
