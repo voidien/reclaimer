@@ -302,6 +302,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
+    public static final ModConfigSpec.IntValue VEIN_RICHER_FROM;
+    public static final ModConfigSpec.IntValue VEIN_RICHER_DOUBLE_AT;
+    public static final ModConfigSpec.DoubleValue VEIN_RICHER_MOST;
     public static final ModConfigSpec.DoubleValue MACHINE_ORE_SHARE;
     public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
     public static final ModConfigSpec.IntValue PROSPECTOR_TURTLE_FUEL;
@@ -974,6 +977,13 @@ public final class Config {
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
+        // An approved fill-in (the Space Engineers answers, 2026-11-08): veins grow richer the further out. The numbers are a default taken alone.
+        VEIN_RICHER_FROM = BUILDER.comment("Blocks from spawn, across, within which asteroid veins fill their own share of the rock. Further out they fill more (a vein's richer_far says how much more). Only rock not yet generated changes.")
+                .defineInRange("veinRicherFrom", 2_000, 0, 30_000_000);
+        VEIN_RICHER_DOUBLE_AT = BUILDER.comment("Blocks from spawn, across, at which veins fill twice their share, rising in a straight line from veinRicherFrom. No more than veinRicherFrom turns the richer veins off.")
+                .defineInRange("veinRicherDoubleAt", 12_000, 0, 30_000_000);
+        VEIN_RICHER_MOST = BUILDER.comment("The most times their share veins fill, however far out.")
+                .defineInRange("veinRicherMost", 2.0, 1.0, 10.0);
         MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
                 .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);

@@ -1,5 +1,6 @@
 {
   "block": "minecraft:emerald_ore",
   "share": 0.002,
-  "width": 3.0
+  "width": 3.0,
+  "richer_far": 0.0
 }

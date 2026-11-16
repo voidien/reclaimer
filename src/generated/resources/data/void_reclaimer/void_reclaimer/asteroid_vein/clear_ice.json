@@ -3,6 +3,7 @@
   "kinds": [
     "void_reclaimer:ice"
   ],
+  "richer_far": 0.0,
   "share": 0.05,
   "width": 6.0
 }

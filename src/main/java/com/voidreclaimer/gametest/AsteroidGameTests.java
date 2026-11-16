@@ -60,6 +60,7 @@ public final class AsteroidGameTests {
     public static void veinsAreWhereTheFieldSays(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         AsteroidBody body = firstBody(fieldOf(space), AsteroidBody.Size.LARGE);
+        double richness = AsteroidChunkGenerator.veinRichness(fieldOf(space), body);
         var all = space.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.ASTEROID_VEIN);
         helper.assertTrue(all.stream().anyMatch(vein -> vein.block().equals(net.minecraft.resources.ResourceLocation.parse("minecraft:emerald_ore"))), "the test pack's vein didn't load");
         var veins = com.voidreclaimer.asteroid.AsteroidVeins.of(body, all.stream().toList());
@@ -73,7 +74,7 @@ public final class AsteroidGameTests {
                 for (int z = middle.getZ() & ~15; z < (middle.getZ() & ~15) + 16; z++) {
                     for (int y = middle.getY() - 16; y <= middle.getY() + 16; y++) {
                         if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
-                            var vein = com.voidreclaimer.asteroid.AsteroidVeins.at(body, veins, x + 0.5, y + 0.5, z + 0.5);
+                            var vein = com.voidreclaimer.asteroid.AsteroidVeins.at(body, veins, richness, x + 0.5, y + 0.5, z + 0.5);
                             BlockState found = space.getBlockState(new BlockPos(x, y, z));
                             BlockState wanted = vein == null ? AsteroidChunkGenerator.blockFor(body.kind()) : net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(vein.block()).defaultBlockState();
                             if (new BlockPos(x, y, z).equals(com.voidreclaimer.space.NaturalGravity.core(body, com.voidreclaimer.space.NaturalFields.rules()))) {
@@ -89,6 +90,86 @@ public final class AsteroidGameTests {
             helper.assertTrue(checked > 500 && ore > 0, "checked " + checked + " blocks, " + ore + " of them ore");
             helper.succeed();
         });
+    }
+
+    /**
+     * Richer veins far out (an approved fill-in; {@code asteroids.veinRicher*}): with the config making every rock twice as rich, the
+     * generator writes more ore into a body's middle chunk than with it off, each block as the field says at that richness, while a
+     * pack's vein with {@code richer_far} 0 (the test pack's emerald, first in the veins' order) is where it was. The mod's stones read 0.
+     * Its own batch, as it sets config: no other test's chunks generate while the veins are richer.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "vein_richer_config")
+    public static void veinsAreRicherFarOut(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = fieldOf(space);
+        AsteroidBody body = firstBody(field, AsteroidBody.Size.LARGE);
+        var registry = space.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.ASTEROID_VEIN);
+        java.util.List<com.voidreclaimer.api.asteroid.AsteroidVein> all = registry.stream().toList();
+        var emerald = all.stream().filter(vein -> vein.block().equals(net.minecraft.resources.ResourceLocation.parse("minecraft:emerald_ore"))).findFirst().orElse(null);
+        helper.assertTrue(emerald != null && emerald.richerFar() == 0.0, "the test pack's vein didn't load with richer_far 0: " + emerald);
+        var granite = registry.get(VoidReclaimer.id("granite"));
+        helper.assertTrue(granite != null && granite.richerFar() == 0.0, "the mod's granite grows richer far out: " + granite);
+        var veins = com.voidreclaimer.asteroid.AsteroidVeins.of(body, all);
+        BlockPos middle = BlockPos.containing(body.center());
+        int from = Config.VEIN_RICHER_FROM.get();
+        int doubleAt = Config.VEIN_RICHER_DOUBLE_AT.get();
+        double most = Config.VEIN_RICHER_MOST.get();
+        try {
+            Config.VEIN_RICHER_DOUBLE_AT.set(0); // off
+            helper.assertTrue(AsteroidChunkGenerator.veinRichness(field, body) == 1.0, "with the richer veins off the rock is " + AsteroidChunkGenerator.veinRichness(field, body));
+            var near = generated(space, field, middle, all);
+            Config.VEIN_RICHER_FROM.set(0);
+            Config.VEIN_RICHER_DOUBLE_AT.set(1);
+            Config.VEIN_RICHER_MOST.set(2.0);
+            double richness = AsteroidChunkGenerator.veinRichness(field, body);
+            helper.assertTrue(richness == 2.0, "every rock should be twice as rich, not " + richness);
+            var far = generated(space, field, middle, all);
+            int nearOre = 0;
+            int farOre = 0;
+            int checked = 0;
+            BlockPos core = com.voidreclaimer.space.NaturalGravity.core(body, com.voidreclaimer.space.NaturalFields.rules());
+            for (int x = middle.getX() & ~15; x < (middle.getX() & ~15) + 16; x++) {
+                for (int z = middle.getZ() & ~15; z < (middle.getZ() & ~15) + 16; z++) {
+                    for (int y = middle.getY() - 48; y <= middle.getY() + 48; y++) {
+                        BlockPos pos = new BlockPos(x, y, z);
+                        if (!body.contains(x + 0.5, y + 0.5, z + 0.5) || pos.equals(core)) {
+                            continue;
+                        }
+                        var poor = com.voidreclaimer.asteroid.AsteroidVeins.at(body, veins, 1.0, x + 0.5, y + 0.5, z + 0.5);
+                        var rich = com.voidreclaimer.asteroid.AsteroidVeins.at(body, veins, richness, x + 0.5, y + 0.5, z + 0.5);
+                        helper.assertTrue(far.getBlockState(pos).equals(stateOf(body, rich)), "twice as rich, at " + pos + " the field says " + stateOf(body, rich) + " and the chunk has " + far.getBlockState(pos));
+                        helper.assertTrue(near.getBlockState(pos).equals(stateOf(body, poor)), "near spawn, at " + pos + " the field says " + stateOf(body, poor) + " and the chunk has " + near.getBlockState(pos));
+                        helper.assertTrue(near.getBlockState(pos).is(Blocks.EMERALD_ORE) == far.getBlockState(pos).is(Blocks.EMERALD_ORE), "the emerald with richer_far 0 moved at " + pos);
+                        nearOre += poor != null && poor.richerFar() > 0.0 ? 1 : 0;
+                        farOre += rich != null && rich.richerFar() > 0.0 ? 1 : 0;
+                        checked++;
+                    }
+                }
+            }
+            helper.assertTrue(checked > 500 && nearOre > 20, "checked " + checked + " blocks, " + nearOre + " of them ore near spawn");
+            helper.assertTrue(farOre > nearOre * 1.5, "twice as rich gave " + farOre + " ore blocks to " + nearOre + " near spawn");
+            helper.succeed();
+        } finally {
+            Config.VEIN_RICHER_FROM.set(from);
+            Config.VEIN_RICHER_DOUBLE_AT.set(doubleAt);
+            Config.VEIN_RICHER_MOST.set(most);
+        }
+    }
+
+    /** What the generator puts where {@code vein} is, or the body's own rock. */
+    private static BlockState stateOf(AsteroidBody body, @javax.annotation.Nullable com.voidreclaimer.api.asteroid.AsteroidVein vein) {
+        return vein == null ? AsteroidChunkGenerator.blockFor(body.kind())
+                : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(vein.block()).map(net.minecraft.world.level.block.Block::defaultBlockState)
+                        .orElse(AsteroidChunkGenerator.blockFor(body.kind()));
+    }
+
+    /** A chunk as the generator fills it now with {@code veins}, whatever an older run left in the world. */
+    private static net.minecraft.world.level.chunk.ProtoChunk generated(ServerLevel space, AsteroidField field, BlockPos in,
+                                                                        java.util.List<com.voidreclaimer.api.asteroid.AsteroidVein> veins) {
+        var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(in), net.minecraft.world.level.chunk.UpgradeData.EMPTY, space,
+                space.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME), null);
+        AsteroidChunkGenerator.fillAsteroids(field, chunk, veins);
+        return chunk;
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)

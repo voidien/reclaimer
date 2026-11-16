@@ -101,6 +101,15 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
         });
     }
 
+    /**
+     * How many times as rich as near spawn {@code body}'s veins are, by how far across its middle lies from the field's spawn and the
+     * {@code asteroids.veinRicher*} config: the whole body alike, so it reads the same from any of its chunks.
+     */
+    public static double veinRichness(AsteroidField field, AsteroidBody body) {
+        double across = Math.hypot(body.center().x - field.spawn().x, body.center().z - field.spawn().z);
+        return AsteroidVeins.richness(across, Config.VEIN_RICHER_FROM.get(), Config.VEIN_RICHER_DOUBLE_AT.get(), Config.VEIN_RICHER_MOST.get());
+    }
+
     /** Places the blocks of every body that crosses {@code chunk}, with {@code veins} through them. Public for tests. */
     public static void fillAsteroids(AsteroidField field, ChunkAccess chunk, List<AsteroidVein> veins) {
         fillAsteroids(field, chunk, veins, com.voidreclaimer.space.NaturalFields.rules());
@@ -134,12 +143,13 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
                 }
                 BlockState rock = blockFor(body.kind());
                 List<AsteroidVein> here = AsteroidVeins.of(body, veins);
+                double richness = veinRichness(field, body);
                 BlockPos core = com.voidreclaimer.space.NaturalGravity.core(body, gravity);
                 for (int x = fromX; x <= toX; x++) {
                     for (int z = fromZ; z <= toZ; z++) {
                         for (int y = fromY; y <= toY; y++) {
                             if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
-                                AsteroidVein vein = AsteroidVeins.at(body, here, x + 0.5, y + 0.5, z + 0.5);
+                                AsteroidVein vein = AsteroidVeins.at(body, here, richness, x + 0.5, y + 0.5, z + 0.5);
                                 BlockState state = vein == null ? rock : BuiltInRegistries.BLOCK.getOptional(vein.block()).map(Block::defaultBlockState).orElse(rock);
                                 if (core != null && core.getX() == x && core.getY() == y && core.getZ() == z) {
                                     state = ModBlocks.DENSE_CORE.get().defaultBlockState();

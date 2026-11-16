@@ -4,5 +4,6 @@
     "void_reclaimer:carbon"
   ],
   "min_radius": 18.0,
+  "richer_far": 0.0,
   "share": 0.02
 }

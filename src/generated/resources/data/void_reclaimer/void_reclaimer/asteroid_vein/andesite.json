@@ -4,6 +4,7 @@
     "void_reclaimer:silicate",
     "void_reclaimer:metallic"
   ],
+  "richer_far": 0.0,
   "share": 0.04,
   "width": 7.0
 }
