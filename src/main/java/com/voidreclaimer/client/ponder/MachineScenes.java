@@ -840,6 +840,37 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /**
+     * Structure {@code ponder/solar_tracker_mk2.nbt}: a Solar Tracker Mk II on a stand turning an Alternator. Its lines are what
+     * {@code SolarTrackerGameTests.aMk2TrackerTurnsFasterWithMoreStress} shows, its Fabricator recipe and the config's numbers.
+     */
+    static void solarTrackerMk2(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("solar_tracker_mk2", "Making Forge Energy with a Solar Tracker Mk II");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos tracker = util.grid().at(1, 2, 2);
+        BlockPos alternator = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 1, 2, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().position(tracker), 32f);
+        scene.overlay().showText(90).text("The Solar Tracker Mk II is made in the Fabricator from a Solar Tracker and a High-Output Solar Sail").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(tracker));
+        scene.idle(100);
+        scene.overlay().showText(90).text("It follows the same sunlight, at 32 RPM with up to 2,048 stress units in deep space's sun").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(tracker, Direction.WEST));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 2, 2, 2, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 2, 2, 2, 2, 2), 32f);
+        scene.overlay().showText(90).text("That is enough to run one Alternator, which turns its rotation into Forge Energy").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(alternator));
+        scene.idle(100);
+    }
+
     /** Structure {@code ponder/holo_projector.nbt}: a Holo Projector, and an Electrolyzer beside it. */
     static void holoProjector(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
