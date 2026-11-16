@@ -1,6 +1,5 @@
 package com.voidreclaimer.blueprint;
 
-import com.simibubi.create.content.schematics.SchematicInstances;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import com.voidreclaimer.Config;
@@ -288,7 +287,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         if (Ships.inPlots(level, worldPosition)) {
             return Status.ON_A_VESSEL; // printing onto a ship, or from one, comes later (the owner's answers)
         }
-        SchematicLevel plan = SchematicInstances.get(level, schematic);
+        SchematicLevel plan = SchematicPrint.plan(level, schematic);
         if (plan == null) {
             return Status.NO_FILE;
         }
