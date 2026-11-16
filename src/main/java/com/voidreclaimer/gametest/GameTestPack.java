@@ -80,6 +80,10 @@ public final class GameTestPack {
     static final Map<net.minecraft.core.BlockPos, Integer> HELD_ENERGY = new ConcurrentHashMap<>();
     /** The most Forge Energy a stand-in battery holds. */
     static final int ENERGY_ROOM = 1_000_000;
+    /** Positions whose stand-in battery only gives (a generator): it refuses energy and says so ({@code canReceive} false), and is pulled from, not pushed into. */
+    static final java.util.Set<net.minecraft.core.BlockPos> GIVES_ONLY = ConcurrentHashMap.newKeySet();
+    /** What a stand-in battery has given out in all (not a simulated take) since a test last cleared its position: the power handed back in is not counted out. */
+    static final Map<net.minecraft.core.BlockPos, Integer> EXTRACTED = new ConcurrentHashMap<>();
     /** Positions whose stand-in battery is one and the same object (a multiblock's store, offered on every block it has): a test puts it here. */
     static final Map<net.minecraft.core.BlockPos, net.neoforged.neoforge.energy.IEnergyStorage> ONE_BATTERY = new ConcurrentHashMap<>();
     /** Positions whose stand-in dust source says it holds dust but takes none out: a source that breaks its word between the question and the taking. */
@@ -150,6 +154,9 @@ public final class GameTestPack {
         return new net.neoforged.neoforge.energy.IEnergyStorage() {
             @Override
             public int receiveEnergy(int maxReceive, boolean simulate) {
+                if (GIVES_ONLY.contains(at)) {
+                    return 0;
+                }
                 int held = HELD_ENERGY.getOrDefault(at, 0);
                 int taken = Math.max(0, Math.min(maxReceive, ENERGY_ROOM - held));
                 if (!simulate && taken > 0) {
@@ -164,6 +171,7 @@ public final class GameTestPack {
                 int given = Math.max(0, Math.min(maxExtract, held));
                 if (!simulate && given > 0) {
                     HELD_ENERGY.put(at, held - given);
+                    EXTRACTED.merge(at, given, Integer::sum);
                 }
                 return given;
             }
@@ -185,7 +193,7 @@ public final class GameTestPack {
 
             @Override
             public boolean canReceive() {
-                return true;
+                return !GIVES_ONLY.contains(at);
             }
         };
     }
