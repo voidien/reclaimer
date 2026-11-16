@@ -1709,6 +1709,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.asteroid_tug.text_3", "The vessel carries it and feels its mass, and no drill can mine it while it is held");
         add("void_reclaimer.ponder.asteroid_tug.text_4", "Let go, the rock stays a vessel of its own and drifts as it was. A Docking Clamp can anchor it to a station as blocks");
         add("void_reclaimer.ponder.asteroid_tug.text_5", "A rock bigger than its limit, 500 blocks by default, stays as it is");
+        add("void_reclaimer.ponder.hull_battery.header", "Storing a Vessel's Power in a Hull Battery");
+        add("void_reclaimer.ponder.hull_battery.text_1", "Wired Hull Plates carry Forge Energy through a hull: each evens out with the plates it touches and hands power to what is beside it");
+        add("void_reclaimer.ponder.hull_battery.text_2", "A Solar Panel on one end fills the run, and the Hull Lamps on it light");
+        add("void_reclaimer.ponder.hull_battery.text_3", "A Hull Battery stores 100,000 FE. On a run it evens out by how full each is, so it charges while the run is fuller");
+        add("void_reclaimer.ponder.hull_battery.text_4", "Each plate serves the next plates and the lamps first and its batteries last, so an empty battery takes only what they leave");
+        add("void_reclaimer.ponder.hull_battery.text_5", "With the panel in the dark, the run empties and the battery feeds it, so the lamps stay lit while it holds a charge");
+        add("void_reclaimer.ponder.hull_battery.text_6", "Right-click it, or wear Engineer's Goggles, to read its charge");
         add("void_reclaimer.ponder.blueprint_printer.header", "Printing a Blueprint");
         add("void_reclaimer.ponder.blueprint_printer.text_1", "The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic");
         add("void_reclaimer.ponder.blueprint_printer.text_2", "Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back");
