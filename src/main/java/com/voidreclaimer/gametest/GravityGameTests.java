@@ -232,7 +232,16 @@ public final class GravityGameTests {
             // only once its own neighbours are in, and on a fresh world under a full run its fall was never ticked (full CI, 2026-11-10).
             BlockPos sand = pos.offset(2, 3, 2);
             helper.assertTrue(sand.getX() >> 4 == pos.getX() >> 4 && sand.getZ() >> 4 == pos.getZ() >> 4, "the sand is outside the chunk the test waited for");
-            level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+            // Placed once the field covers its spot, not in the tick the generator is: FallingBlockMixin cancels a sand's tick while its spot is
+            // zero-G, and placing sand schedules the one tick it gets, so sand whose tick ran before the generator lit never fell and nothing
+            // ticked it again (full CI, 2026-11-10, and again 2026-11-16 on 6e8deab4b with the fix above in). One delayed step, not
+            // onEachTick: that schedules a callback for every tick up to the timeout at once, which a GameTest's own scheduled callback may
+            // not do (the test server crashed in GameTestInfo.tickInternal's iteration).
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(!com.voidreclaimer.space.ZeroGravity.isZeroG(level, sand),
+                        "the field does not cover the sand's spot after 10 ticks, the generator is " + (generator.isLit() ? "lit" : "dark"));
+                level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+            });
             var shell = com.voidreclaimer.link.BodyHost.spawn(level, new Vec3(pos.getX() + 0.5, floor + 3, pos.getZ() + 2.5),
                     com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), null);
             helper.runAfterDelay(60, () -> {
