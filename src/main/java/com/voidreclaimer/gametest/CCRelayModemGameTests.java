@@ -149,6 +149,8 @@ public final class CCRelayModemGameTests {
             } finally {
                 RelayModems.closeAll(relay.id(), computer);
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                // A row of a block that was here stays on the list once its area is unloaded: a later test's chain would meet it.
+                forget(level, relay.id());
             }
             helper.succeed();
         });
@@ -240,8 +242,8 @@ public final class CCRelayModemGameTests {
                                     RelayModems.closeAll(id, computer);
                                 }
                             }
-                            forget(level, near, chain, far, dark);
                             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            forget(level, near, chain, far, dark, sender.id());
                         }
                     })
                     .thenSucceed();
@@ -292,8 +294,8 @@ public final class CCRelayModemGameTests {
                         } finally {
                             level.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, com.voidreclaimer.weather.WeatherState.NONE);
                             RelayModems.closeAll(edge, listener);
-                            forget(level, edge);
                             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            forget(level, edge, sender.id());
                         }
                     })
                     .thenSucceed();
@@ -314,8 +316,8 @@ public final class CCRelayModemGameTests {
             BlockPos pingRelay = pingAt.east();
             BlockPos pongAt = pingAt.east(8);
             BlockPos pongRelay = pongAt.west();
-            placeCharged(level, pingRelay);
-            placeCharged(level, pongRelay);
+            UUID pingId = placeCharged(level, pingRelay).id();
+            UUID pongId = placeCharged(level, pongRelay).id();
             WritableMount ping;
             WritableMount pong;
             try {
@@ -347,6 +349,7 @@ public final class CCRelayModemGameTests {
                 for (BlockPos at : new BlockPos[] {pingAt, pingRelay, pongAt, pongRelay}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
+                forget(level, pingId, pongId);
             });
         });
     }
