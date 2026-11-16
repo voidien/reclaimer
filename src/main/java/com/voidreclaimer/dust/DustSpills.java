@@ -65,18 +65,21 @@ public final class DustSpills {
 
     /**
      * Lets {@code dust} out at {@code at}, from the tank that stood at {@code block}. The puff reaches the disk at the level's next tick edge
-     * ({@link #saveSoon}): the tank's chunk can save without it long before an autosave, and the dust would be gone with neither.
+     * ({@link #saveSoon}): the tank's chunk can save without it long before an autosave, and the dust would be gone with neither. Returns
+     * how much dust went out, all kinds together, after the {@link DustSpillEvent}'s listeners: 0 when they stopped it.
      */
-    public static void spill(ServerLevel level, BlockPos block, Vec3 at, DustData dust) {
+    public static float spill(ServerLevel level, BlockPos block, Vec3 at, DustData dust) {
         if (dust.amounts().isEmpty()) {
-            return;
+            return 0f;
         }
         DustSpillEvent event = NeoForge.EVENT_BUS.post(new DustSpillEvent(level, block, at, dust.amounts()));
         if (event.isCanceled() || event.getDust().isEmpty()) {
-            return;
+            return 0f;
         }
-        store(level, DustSpill.add(of(level), at, new DustData(event.getDust()), radius()));
+        DustData out = new DustData(event.getDust());
+        store(level, DustSpill.add(of(level), at, out, radius()));
         saveSoon(level);
+        return out.total();
     }
 
     /** Takes away every puff that holds {@code point}, gathered or not: for a test's tidy-up. */
