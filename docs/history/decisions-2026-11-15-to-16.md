@@ -1,0 +1,183 @@
+# Decisions pending, 2026-11-15 to 2026-11-16, answered
+
+Moved word for word from `PROGRESS.md`'s "Decisions pending (for the owner)" on 2026-11-16 (the owner's answer `b1116-prune-lists`; the list's own rule: an answered row's bullets leave it for `docs/history/`): 87 lines whose rows the owner answered on the Running Decisions page (https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs), and empty or header lines. Several read the opposite of what was finally built (among them the veins, the spill message, the ion draw and the Motor's price): the answer and what came of it are on the page's "Answered already" list, which wins over the text here.
+
+## Answered by the owner
+
+- **How rich and how big a spill is (default: 3 blocks out, 100 times a cloud).** At a cloud's own rates a full tank (1,000 of a kind) would take some 1,700 passes through a 6-block puff, so a puff is a hundred times richer: 10 dust a second of each kind held still, about 60 a pass flying through. Both are config (`dust.spillRadius`, `dust.spillRichness`).
+  - *Moved 2026-11-16 (answered):* Row n1115d-spill-size: "Keep: 3 blocks out, 100 times a cloud (recommended)"; page: "How big and how rich a spill is ... Kept as built."
+- **Every kind at once (default: yes).** A body inside gathers each kind the puff holds at the full rate together, not one kind after another, so a mixed tank empties as fast as a single-kind one.
+  - *Moved 2026-11-16 (answered):* Row n1115d-spill-kinds-merge: "Keep: every kind at once (recommended)"
+- **A tank broken inside a puff adds to it (default: yes).** The puff keeps its first middle and holds all the dust, past any one tank's room; one broken farther off makes a puff of its own.
+  - *Moved 2026-11-16 (answered):* Row n1115d-spill-kinds-merge: "Keep: a tank broken inside a puff adds to it (recommended)"
+- **No drag, no Dust Sensor marks, no message (default: none).** A puff shows itself only by the dust meter filling. Ideas below.
+  - *Moved 2026-11-16 (answered):* Row n1115d-spill-shows: "A line in the action bar to whoever broke it (recommended)"; built 3fa9dfb02 (spill-shows)
+- **A listener that cancels a spill loses the dust (default: lost).** `DustSpillEvent` is told after the tank is emptied, so an addon that cancels it, or keeps some back, has to put that dust somewhere itself.
+  - *Moved 2026-11-16 (answered):* Row n1115d-spill-edges ("Three edge cases of a spill"): "Keep: all three as built (recommended)"
+- **A creative pick still copies a tank's dust (default: kept).** Creative's middle-click copies `held_dust` onto the item, so a creative player can copy a full tank.
+  - *Moved 2026-11-16 (answered):* Row n1115d-spill-edges: "Keep: all three as built (recommended)"
+- **A puff that holds only a kind no mod knows stays saved (default: kept).** Nobody can gather it until the mod is back (CLAUDE.md, extensibility rule 9), so its small row stays in the level's data.
+  - *Moved 2026-11-16 (answered):* Row n1115d-spill-edges: "Keep: all three as built (recommended)"
+- **A Shaft or an Andesite Alloy is worth 1 Metallic** (default taken alone, 2026-11-15; the owner's row said "by what an alloy is worth now" and gave no number). So the Motor's Metallic fell by 1 (6 to 5) and what it stands for fell from 10 to 9. A different number is two edits (`ModRecipeProvider.components` and `ComponentPrices.EQUIVALENT`, which `ComponentPricesTest` keeps in step) and a `runData`.
+  - *Moved 2026-11-16 (answered):* Row n1115d-motor-alloy-worth: "2 Metallic"; built 93cfb115a (motor-alloy-2); ComponentPrices.java:91 MOTOR = DustCost.of(8, 2, 0, 0)
+- **Every recipe that takes a motor now costs 1 Metallic more dust per motor** (a consequence of the same answer): the dust bill of a part is the dust-only price, and the Create part is an item the Fabricator wants. If the owner wants those recipes to cost the same as before instead, `ComponentPrices.EQUIVALENT` stays at 10 and the Motor's price is lowered in the Fabricator alone (a Motor made from dust and an alloy would then stand for 10 but cost 9 and an alloy, a small discount): say so and it is a revert of the equivalent and the 25 recipes.
+  - *Moved 2026-11-16 (answered):* Row n1115d-motor-recipes-cost: "Keep: 1 more Metallic per motor (recommended)"
+- **A computer uses a milestone only while the Fabricator's placer is in the game** (default taken alone, 2026-11-15). The same "placer online" rule as for the learned crafting recipes (PR 18), so a computer's reach does not depend on what a player who is away once reached. Alternative: remember the milestones the placer reached the last time they were online (a copy kept on the block), so the computer keeps working while they are away. Reversible: `StorageCrafting.placerReached`.
+  - *Moved 2026-11-16 (answered):* Row n1115d-fab-milestones-online: "Keep: only while the placer is online (recommended)"
+- **A Fabricator with no saved placer uses no milestone** (default taken alone, 2026-11-15), as for the learned recipes: a block placed before it remembered, or by a machine, has none until it is broken and placed again by a player.
+  - *Moved 2026-11-16 (answered):* Row n1115d-fab-no-placer: "Keep: no dust and no milestones until a player places it (recommended)"
+- **A Fabricator with no saved placer takes no player's dust** (default taken alone, 2026-11-15). It matches how a computer's recipes are treated (a block placed before it remembered, or by a machine, has no owner and stays out of reach until it is broken and placed again by a player). Alternative: let it take from the nearest player as before. Reversible: one line in `BodyDust.addNear`.
+  - *Moved 2026-11-16 (answered):* Row n1115d-fab-no-placer: "Keep: no dust and no milestones until a player places it (recommended)"
+- **The placer pays only while in reach** (default, 2026-11-15): "only the player who placed it" kept with the earlier "if I am near it" (`bodyDustRange`, 8). Alternative: the placer pays from anywhere in the world while in the game (set the range to 64, its largest, to try it).
+  - *Moved 2026-11-16 (answered):* Row n1115d-fab-placer-range: "Keep: only within 8 blocks (recommended)"
+- **Only three steps of height, not a scale (default: three).** A map colour has four shades, and only one is brighter than the middle one, so the cross can say above, level or below, not how far beyond the band. The fourth, darkest shade could mark a vessel far below (say past a quarter of the map's width), but nothing would mark far above, so I left it out. Other ways to show how far would be a number under the map or a small tick beside the cross.
+  - *Moved 2026-11-16 (answered):* Row n1115d-holo-height-steps: "Keep: three steps, above, level, below (recommended)"
+- **A cut button label's tooltip (2026-11-15, label-fit):** your answer said shrink, then cut with "...". I also gave a cut label a tooltip with the whole label, as the Replicator's cut recipe names have, unless the button was built with a tooltip of its own. Default: keep it. Remove it if you'd rather the cut stand alone.
+  - *Moved 2026-11-16 (answered):* Row n1115d-label-fit-tooltip: "Keep: a tooltip with the whole label (recommended)"
+- **Which recipes before Expansion take components** (the other half of "Every recipe, from the very start", not built): a recipe can take a component only when its dust price covers what that stands for (a Plate 2 Metallic, a Motor 9 and 2 Silicate, a Circuit 4 and 8), so the cheapest First Dust recipes cannot. How many could (a count of the generated recipes that take no component yet, whose dust covers one plate, circuit or motor): First Dust 21 recipes (a plate in 16, a circuit in 11, a motor in 11), Awakening 4, First Structure 14 (a plate in 14, a circuit in 4), Diversified 16 (15, 9, 10), Expansion 20, Starship 13, Earthfall 50, the Dyson tiers 19 (all three) and a handful of schematics and Restoration ones. Default: none yet; the format now lets any recipe take them with a second price, so it is a list of recipes and what they take, and a `ComponentPricesTest` that today says nothing before Expansion takes a component.
+  - *Moved 2026-11-16 (answered):* Row n1115e-reprice-early-components: "Every recipe whose dust covers a component, tier by tier from Awakening (recommended)"; Awakening built 0c92856bd (early-components-awakening)
+- **The component price wins whenever the body can pay it** (default, 2026-11-15): "the cheaper one it can pay" read as fewer dust, which the component price always is (its dust is the dust-only price less what the components stand for). A body that has the components but would rather keep them has no way to choose the dust-only price; the screen shows which it pays. A superconductor comes from a Huge asteroid, so a body that saved one loses it to an Ion Drive it could have paid for in dust (the reviewer's point). Alternative: a toggle on the Replicate button or a held-Shift for "dust alone", or never spending a component of a late tier by itself when the dust-only price is payable.
+  - *Moved 2026-11-16 (answered):* Row n1115e-reprice-component-wins: "A held Shift on Replicate pays dust alone (recommended)"; built ae23f2fc3 (replicate-shift-dust)
+- **A blueprint pays the dust-only price of a component recipe** (default, 2026-11-15), so a missing part whose recipe takes components is queued rather than skipped. Alternative: leave those parts to be made by hand.
+  - *Moved 2026-11-16 (answered):* Row n1115e-reprice-blueprint-dust-only: "Keep: the dust-only price (recommended)"
+- **A thruster a computer already flies is left to the computer** (default for the plan, `n1115f-i100-computer`): one in `PERIPHERAL` mode when the pilot sits is not taken.
+  - *Moved 2026-11-16 (answered):* Row n1115f-i100-computer: "Leave them to the computer (recommended)"; built ce9d1280a
+- **Vector thrusters at their current swing** (default for the plan, `n1115f-i100-vector`): a first version counts their push where it points now and does not steer them.
+  - *Moved 2026-11-16 (answered):* Row n1115f-i100-vector: "At their current swing, not steered (recommended)"; built ce9d1280a
+- **Built in a session you attend, or in a stretch** (`n1115f-i100-when`): the plan's default is a stretch, with the reviewer and a full CI straight after, since it touches only our own saved data.
+  - *Moved 2026-11-16 (answered):* Row n1115f-i100-when: "In a stretch, reviewer and full CI after (recommended)"; done ce9d1280a
+- **What "a `roll-call` that also lists links and the ion shield's state" lists** (`docs/approved-ideas.md`, n1113v, the CC track; not built, 2026-11-15). Today `roll-call` (the mind kind's "Handover" log) calls the roll of every Relay on its network and already says per relay whether it is lit, its reach, its energy and ", shielded" when it has an Ion Shield Upgrade. The Relay peripheral has no function that names links, and the Uplink Seat (the thing a link comes from) has `isOccupied()`, `getOccupant()`, `getRange()` and `isShielded()` but no events. Default if the owner says build it as it is: `roll-call` also calls the roll of every Uplink Seat on the network ("seat: free, or linked to <name>, reaches N blocks, shielded or not"), says "unshielded" outright for a relay or seat without the upgrade, and re-reads the seats whenever a relay changes (a seat has no events to wait on). Alternative: a new read-only `getLinks()` on the Relay naming the players linked through it. Either way the real-computer test in `CCRealComputerGameTests` (the Omen's file) would gain a seat on the wired network.
+  - *Moved 2026-11-16 (answered):* Row n1115g-rollcall-seats: "Also list every Uplink Seat: free or linked to whom, its reach, shielded or not (recommended)"; built ac255ace1 (cc-rollcall)
+- **What "pull as well as push" means for the Wired plate and Conduit** (`docs/approved-ideas.md`, n1113v; not built, 2026-11-15). Today a plate or conduit takes Forge Energy from any side and passes it on to the wired blocks and the power takers it touches, never back, and it never reaches into a neighbour (so whatever touches a run has to push into it, as a Hull Battery does, i099). Default if the owner says build it: a run also pulls from a neighbour that offers energy (any block with an energy capability it can extract from), at the rate it passes it on, so a conduit touching a source is a wire with no cable; the plate's buffer and the "never back" rule stay. Alternative: leave it push only and let the Hull Battery's own push (i099) do it. It touches `WiredPlateBlockEntity` and the energy balance beside the Hull Battery, so it wants the owner's yes on the rate.
+  - *Moved 2026-11-16 (answered):* Row n1115g-wired-pull: "A run also pulls from a neighbour that offers energy, at the rate it passes it on (recommended)"; built 6e8deab4b (wired-pull)
+- **`mine`'s defaults, taken alone (Running page rows `n1115m-*`):** digs 8 blocks when no count is given (the turtle's fuel, the bag and the reach are what end it, not the count); the compass is an optional word (`north`, `east`, `south`, `west`), and without it the turtle takes one step and works it out; it digs each ore from the cell beside it and does not step into it; a dig is taken to cost 8 fuel until the first dig shows the real cost; it does not sweep for veins beyond what the prospector shows (the nearest block of each ore), it goes on to the nearest again after each dig. Safest reversible: each is a line in the program.
+  - *Moved 2026-11-16 (answered):* Rows n1115m-mine-count ("Keep: 8 blocks..."), n1115m-mine-compass ("Keep: an optional word..." + "Also add getFacing()..."), n1115m-mine-small ("Keep all four as built"); getFacing built 1feb40b25
+- **Also list every Uplink Seat, and no new `getLinks()` on the Relay (Running page row `n1115g-rollcall-seats`, taken alone, the recommended option).** The other ways: give the Relay a `getLinks()` naming the players linked through it (a change to the Relay and to how links are kept), both, or leave `roll-call` as it was.
+  - *Moved 2026-11-16 (answered):* Row n1115g-rollcall-seats: "Also list every Uplink Seat... (recommended)"; page: "What roll-call lists besides relays ... Kept as built."
+- **A shielded or unshielded word on every line,** where the old line said "shielded" only when it was and nothing when dark. The other way: keep the old lines and say "unshielded" only on the seats.
+  - *Moved 2026-11-16 (answered):* Row n1115g-rollcall-seats, picked "...shielded or not (recommended)". The row's source default (PROGRESS.md:520, unit 496) already offered "says 'unshielded' outright for a relay or seat without the upgrade"; built ac255ace1.
+- **A seat's change is noticed at the next Relay change, not by a timer.** A timer would see a link taken or dropped at once, at the price of waking the script every few seconds.
+  - *Moved 2026-11-16 (answered):* Row n1115g-rollcall-seats (recommended picked). Its source default (PROGRESS.md:520, unit 496) said roll-call "re-reads the seats whenever a relay changes (a seat has no events to wait on)"; built ac255ace1.
+- **What opens the printer, and its price** (`n1115b-printer-unlock`): default, a Replicator recipe at Starship (where ships begin), with a placeholder price of 50/40/20/60 dust, a motor and two circuits.
+  - *Moved 2026-11-16 (answered):* Row n1115b-printer-unlock: "A Replicator recipe at Starship (recommended)"
+- **Its numbers** (`n1115b-printer-numbers`): default, 500 FE a block, a 20,000 FE buffer, a 32-block reach and one block every 4 ticks (5 a second), all in the config's `blueprint` section.
+  - *Moved 2026-11-16 (answered):* Row n1115b-printer-numbers: "500 FE a block, 32 blocks, 5 a second (recommended)"
+- **Its controls** (`n1115b-printer-controls`): default, no screen. A deployed schematic used on it loads it, and sneaking with an empty hand takes it out. A redstone signal or a computer pauses it. Its slot is no item capability, so hoppers and funnels can't load it, and a hopper below can't pull the schematic out mid-print. It is the first entry in `StorageCapabilityGameTests.KEPT_INSIDE`.
+  - *Moved 2026-11-16 (answered):* Row n1115b-printer-controls: "No screen, skip what it can't pay for (recommended)"
+- **Should a saved blueprint also be copied to the game's own `schematics/` folder,** so Create's Schematic Table lists it and it is easy to find and share? Default taken: no, it goes only to `schematics/uploaded/<player>/`, where it deploys at once; a copy is a small later PR.
+  - *Moved 2026-11-16 (answered):* Row n1115b-blueprint-copy: "Only to uploaded/<player> (recommended)"
+- **The action is `turtle.attack()`, the dust goes into a Dust Tank block.** Other ways: a peripheral with a `collect()` function that fills a Dust Tank item in the turtle's inventory; or `turtle.dig()`.
+  - *Moved 2026-11-16 (answered):* Row n1116d-action: "attack() into the Dust Tank it faces (recommended)"; built f1229516b
+- **The numbers:** 0.2 dust a scoop at full density, 1 fuel. Other ways: faster and dearer, or a scoop that scales with the turtle's speed.
+  - *Moved 2026-11-16 (answered):* Row n1116d-numbers: no box ticked, note ".4 dust and 1 fuel"; built 09e76d0a9 (dust-turtle-scoop, 0.4 dust a scoop)
+- **The Cloud Collector is the upgrade's item,** though its module raises raw items from a body's dust. Other ways: the Dust Sensor, or a new item.
+  - *Moved 2026-11-16 (answered):* Row n1116d-item: "The Cloud Collector (recommended)"
+- **A storm thins a message the way it thins a link,** and a chain shielded from end to end holds. Item 4 said "ion-stormed relays go dark", which the owner's answer of 2026-11-11 turned down for the link (a storm thins and darkens no Relay). Other ways: a storm never touches a message; or a storm darkens every unshielded relay for modem messages.
+  - *Moved 2026-11-16 (answered):* Row n1116m-storm: "Thin it as a link is thinned (recommended)"
+- **A message costs no energy.** A relay already uses energy each tick while it runs. Other way: a few Forge Energy from the sender's buffer for each `transmit`, which would make a chatty script drain a relay.
+  - *Moved 2026-11-16 (answered):* Row n1116m-cost: "A few FE from the sender's buffer for each message", note "Not excessive"; built 81234089b (relay-modem-cost, 5 FE, relayModemMessageFe)
+- **Only relays in one dimension carry a message.** The graph has no portal bridges yet (a seat's link does not cross them either). Other way: the lit portal pair joins two networks.
+  - *Moved 2026-11-16 (answered):* Row n1116m-dimension: "One dimension (recommended)"
+- **The distance is the straight line between the two relays,** 0 on one relay. Other way: the length of the chain.
+  - *Moved 2026-11-16 (answered):* Row n1116m-distance: "The straight line between the two relays (recommended)"
+- **`isWireless()` is true.** A relay's modem is a radio. Other way: false, which would keep GPS-style scripts that want a wireless modem from using it.
+  - *Moved 2026-11-16 (answered):* Row n1116m-wireless: "True (recommended)"
+- **The dust goes into a Dust Tank touching the turtle, and a dig with a refund and no tank is refused.** Other ways: the refund is lost when there is no tank (the dig goes ahead); or it goes into a Dust Tank item in the turtle's inventory.
+  - *Moved 2026-11-16 (answered):* Row n1116s-dust: "Into a Dust Tank touching the turtle; refuse a dig with nowhere to put it (recommended)"; built 11861a196
+- **The refund is the player's rule** (half the Replicator cost). Other way: a turtle gets less, or more, as it has no body to wear.
+  - *Moved 2026-11-16 (answered):* Row n1116s-refund: "The same as a body's tool (recommended)"
+- **One fuel a dig,** as the drill. Other way: dearer, since a dig returns dust.
+  - *Moved 2026-11-16 (answered):* Row n1116s-fuel: "1 fuel a dig (recommended)"
+- **A Data Core comes out whole,** as it does for a body. Other way: a turtle breaks it like anything else and leaves a shard.
+  - *Moved 2026-11-16 (answered):* Row n1116s-core: "Whole, as for a body (recommended)"
+- **The Empty Schematic's recipe** (Running page row `n1115b-empty-schematic`): default taken, the Fabricator from the start, 2 Silicate and 4 Carbon dust. Other choices: a milestone gate (for example after the first ship is assembled), or paper and dye recipes of their own.
+  - *Moved 2026-11-16 (answered):* Row n1115b-empty-schematic: "A Fabricator recipe, open from the start (recommended)"
+- **The line says how many orders, not how they stand.** Default: "Standing orders: 3". The other way: "Standing orders: 3 (1 short)", which needs the server to work out how each stands (a dry run of each short order) for every Fabricator a player looks at, not only for one with a screen open. The screen's Orders tab already shows how each stands.
+  - *Moved 2026-11-16 (answered):* Row n1116o-goggles-count: "How many orders (recommended)"
+- **Where Keep lives:** a button in the Grid beside Make (the owner's plan, `docs/design/replicator-and-tools.md`: "the Grid's Make with a Keep beside it, and a list of orders"), opening a panel, rather than a field on every list row. The Orders tab (the next PR) edits what the list holds. Default: the Grid button and its panel only. Other way: a Keep key on each list row (Ctrl-click, say).
+  - *Moved 2026-11-16 (answered):* Row n1116o-keep-place: "The Grid's Keep button and a panel (recommended)"
+- **The amount's starting point:** one stack of what the recipe makes (the order's own amount when it has one). Other way: 1, or the whole queue.
+  - *Moved 2026-11-16 (answered):* Row n1116o-keep-start: "One stack of what the recipe makes (recommended)"
+- **Who is told of a refusal:** nobody; the Keep button is grey where the server would refuse (off, full), and the server's other refusals (a milestone not reached, a recipe not learned) are not shown: the panel then goes on saying there is no order. A message on the action bar would tell the player why. Default: none, as the star of the Patterns tab does it.
+  - *Moved 2026-11-16 (answered):* Row n1116o-keep-refusal: "Nobody is told; grey where it would fail (recommended)"
+- **An order from the screen follows the same gate as a pattern** (`mayPattern`): a recipe the player could queue now. Default: yes, because an order crafts with no body and a gate on the screen keeps it from being a way round a milestone. A computer's order is not gated by a player (a computer has no body); the owner's earlier answer for orders (milestones count through the placer, `StorageCrafting.placerReached`) still applies when the order runs. The other way: any recipe the Fabricator runs, as a computer may.
+  - *Moved 2026-11-16 (answered):* Row n1116o-order-gate: "The same gate as a pattern (recommended)"
+- **The orders are sent as a list the menu holds, as the patterns are**, not in the block's updates: the update goes about once a second while the block works, and an order list could be 256 long. Default: a second payload, one more kind of thing the menu sends.
+  - *Moved 2026-11-16 (answered):* Row n1116o-order-payload: "The menu sends them (recommended)"
+- **The held counts come from the server, in the order payload** (the plan was to count them on the client from the storage list the menu already gets). That list leaves out what a job would never take (`StorageLinks.compact`) and the fuller view comes only while the Storage tab is open, so a client count would not match what the order's check holds; the server's `StockOrders.standings` is what `getStock` reports and what the check uses. The cost: the menu looks at how the orders stand about once a second while a screen is open (the same work as a computer calling `getStock`, and `StorageCrafting`'s dry run for each short order), and sends only when it differs.
+  - *Moved 2026-11-16 (answered):* Row n1116o-order-held: "Counted on the server (recommended)"
+- **A click on an Orders row opens the Keep panel** (change or stop) and does not queue a job, though a click on the List's row queues one. Default: yes, because in this tab a row is a standing order, not something to make now; a right-click still plans a tree. The other way: queue, as the List does, with the Keep panel on a different click.
+  - *Moved 2026-11-16 (answered):* Row n1116o-tab-click: "Open the Keep panel (recommended)"
+- **The Orders tab lists only the recipes the screen's list has.** An order for a recipe the player can't see is counted but not shown. Default: leave it. The other way: a row for each order, with the recipe's id for one the screen can't resolve (more code, and a row that can't be queued or opened).
+  - *Moved 2026-11-16 (answered):* Row n1116o-tab-hidden: "Leave it out of the tab (recommended)"
+- **Ion Thruster in air, how weak (default taken alone, 2026-11-16):** in full air it keeps 0.2 of its push (`ionAirThrust`), like Create Propulsion's thrusters at sea level. Other choices: weaker (0, ion does nothing in air) or milder (0.5).
+  - *Moved 2026-11-16 (answered):* Row n1116i-ion-share: "Keep: 0.2 of its push in full air (recommended)"
+- **Ion Thruster in air, push or energy (default taken alone, 2026-11-16):** air weakens the push and leaves the draw, so in air it pays the same FE for less. Other choice: it draws less too, so it is only weaker, not wasteful.
+  - *Moved 2026-11-16 (answered):* Row n1116i-ion-draw: "The draw falls with the push (weaker, not wasteful)"; built 77a97846d (ion-draw-falls)
+- **Ion Thruster in air, thin air (default taken alone, 2026-11-16):** the share goes in a straight line with Sable's pressure, so the unrestored Ruined Earth's thin air (0.5) leaves 60% and Ion Thrusters get weaker as Earth heals. Other choice: a step (full below some pressure, the share above it).
+  - *Moved 2026-11-16 (answered):* Row n1116i-ion-thin: "Keep: a straight line with the air pressure (recommended)"
+- **RCS Thrusters in air (default taken alone, 2026-11-16):** not weakened: they are small and steer, and a ship on Earth still needs to turn. Other choice: weaken them by the same share.
+  - *Moved 2026-11-16 (answered):* Row n1116i-rcs-air: "Keep: not weakened (recommended)"
+- **Richer veins, how much and where (default taken alone, 2026-11-16):** as before within 2,000 blocks of spawn, twice the ore at 12,000, no more than twice (`asteroids.veinRicherFrom`, `veinRicherDoubleAt`, `veinRicherMost`). Other choices: start at spawn itself; three times at most; richer by step at set distances.
+  - *Moved 2026-11-16 (answered):* Row n1116v-amount: "Three times at most"; built abd9568b1 (veins-three-times, veinRicherMost 3.0)
+- **Richer veins, what "richer" means (default taken alone, 2026-11-16):** more of the rock is ore (bigger lumps), the ore blocks themselves unchanged. Other choices: the same ore but more dust or raw ore per block; or new rarer ores only far out.
+  - *Moved 2026-11-16 (answered):* Row n1116v-meaning: "Keep: more of the rock is ore, bigger lumps of the same blocks (recommended)"
+- **Richer veins, which veins (default taken alone, 2026-11-16):** every ore, rich rock and Void Alloy grow richer; stones, ice and snow do not. Other choice: Void Alloy stays as rare everywhere (its `richer_far` 0).
+  - *Moved 2026-11-16 (answered):* Row n1116v-which: "Keep: every ore, the rich rock and Void Alloy; not stones, ice or snow (recommended)"
+- **Richer veins, by distance across (default taken alone, 2026-11-16):** distance from spawn is measured across (x and z), as wrecks are, not up and down. Other choice: straight-line distance.
+  - *Moved 2026-11-16 (answered):* Row n1116v-across: "Keep: across the map (x and z), as for wrecks (recommended)"
+- **The rover test and the walker exhibit (default taken alone, 2026-11-16):** the two fill-ins left from the Space Engineers answers (`docs/design/plans.md`) are not built. Both need to know how Offroad's wheels and Aeronautics' walker parts work, and both come from the Simulated Project, whose AGENTS.md declines AI work on its code (the same rule as Sable). Default: not built until you say a test and an exhibit that only place their blocks by their public ids, without reading their code, are fine. Other choice: build both that way now.
+  - *Moved 2026-11-16 (answered):* Row n1116r-rover-walker: "Build both now, placing the blocks by id and reading none of their code"; rover built 36371fbd3 (rover-test); walker skipped per row n1116r-walker-skip
+- **i021: close it, or reshape it as "fetch the next batch's chunks early"?** Default taken: leave i021 open with the measurement noted on its line in `docs/approved-ideas.md`, and build nothing. Row `n1116h-i021-measured`.
+  - *Moved 2026-11-16 (answered):* Row n1116h-i021-measured: "Leave it open with the measurement noted, build nothing (recommended)"; bdbff1967
+- **A thruster at rest counts as no force until it has fired steadily** (the default taken, the safest: nothing fires that was not asked to). The alternatives: a short pulse of every taken thruster as the Helm first takes it, to learn its force at once (it would jolt the vessel a little as the pilot sits); or, the reviewer's idea, a starting force from Propulsion's own config (its base thrust per kind and the multiblock multipliers), corrected by the learned value once it fires. Row `n1116h-i100-maxforce`.
+  - *Moved 2026-11-16 (answered):* Row n1116h-i100-maxforce: "Leave it so: nothing fires that was not asked to (recommended)"
+- **Keep the saved list?** Your answer `n1113j-i100-not-built` asked for a saved list so a thruster would not load firing, but Propulsion 1.1.5 loads every thruster as `NORMAL`, so it never does. The list is kept (the default taken, as you asked): after a load it lets the Helm give back each thruster's input from before it took it. Dropping it would make the code smaller and take one restart run out of each full CI. Row `n1116h-i100-saved-list`.
+  - *Moved 2026-11-16 (answered):* Row n1116h-i100-saved-list: "Keep the saved list (recommended)"
+- `n1116h-propulsion-solid-fuel`: should the Helm's readout count a Propulsion solid fuel thruster's fuel (items, so a second "fuel" unit beside mB)? Default: left out, as built; the HUD's fuel is mB of liquid.
+  - *Moved 2026-11-16 (answered):* Row n1116h-propulsion-solid-fuel: "Left out, as built (recommended)"
+- **Does a message have to leave a Relay its next tick?** (Running page row `n1116m-reserve`.) I added the stop above to the owner's answer, so a chatty script cannot put a Relay out. The cost of it: a Relay low on power stops sending a little before it would have gone dark by itself. It is one line (`RelayPower.canSend`) to drop if the owner wants a message to take whatever is there.
+  - *Moved 2026-11-16 (answered):* Row n1116m-reserve: "Keep: a message never takes a Relay's next tick of energy (recommended)"
+- **The walker exhibit is skipped** (Running page row `n1116r-walker-skip`). Aeronautics, Simulated and Offroad have no leg or walker block to place by id; the nearest is Simulated's steering wheel. Default: not built; it is built when one of those mods, or another Create addon the owner picks, adds a walker block.
+  - *Moved 2026-11-16 (answered):* Row n1116r-walker-skip: "Skip it until a mod adds a walker block (recommended)"; page: "Kept as built (the Omen, 36371fbd3)"
+
+## Not ideas or calls (empty lines, review notes, meta notes)
+
+- None: this PR takes no default of the owner's. The readings list (energy, dust, position, the cloud, the body) is the item's own wording, "energy, dust, position, the nearest cloud"; the body's table is the one addition (the PR after this says why, with the carrier item).
+  - *Moved 2026-11-16 (noise):* A "None:" line: the PR took no default and there is nothing to ask.
+- None: the test-only change takes no default of the owner's.
+  - *Moved 2026-11-16 (noise):* A "None:" line: "the test-only change takes no default of the owner's."
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
+- None: the owner said yes at the briefing. `survey`'s word stays uncompleted (it is any word in an ore's name).
+  - *Moved 2026-11-16 (noise):* A "None:" line: "the owner said yes at the briefing"; nothing to ask.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+  - *Moved 2026-11-16 (noise):* Header; every bullet under it (515-517) moves as answered.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+  - *Moved 2026-11-16 (noise):* Header; every bullet under it (519-523) moves as answered.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+  - *Moved 2026-11-16 (noise):* Header; every bullet under it (525-528) moves as answered.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+  - *Moved 2026-11-16 (noise):* Header; every bullet under it (532-534) moves as answered.
+Defaults taken alone while the owner is away (the stretch of 2026-11-15; each is on the Running Decisions page):
+  - *Moved 2026-11-16 (noise):* Header; every bullet under it (536-538) moves as answered.
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+  - *Moved 2026-11-16 (noise):* Header; every bullet under it (540-541) moves as answered.
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
+- None new. The row `n1115b-blueprint-copy` (copy a saved blueprint to the game's own `schematics/` folder; default no) no longer has the hologram riding on it: the hologram shows without the copy, so the row is only about the Schematic Table listing it and finding the file to share.
+  - *Moved 2026-11-16 (noise):* "None new." plus a meta note about row n1115b-blueprint-copy, which is answered ("Only to uploaded/<player> (recommended)").
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
+- None new. The reading above needs no answer unless the owner meant otherwise.
+  - *Moved 2026-11-16 (noise):* "None new." plus a note that the reading needs no answer: nothing to ask.
+- None new.
+  - *Moved 2026-11-16 (noise):* Bare "None new."
