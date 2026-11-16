@@ -198,7 +198,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 3. Phases 3 to 6, with Track G woven in.
 4. G-force, then click rewind, then smaller saves (a save-format change, after 1.9).
 5. Fabricator step 3, then components and a reprice, then the items waiting on prices.
-6. Blueprints and the projector, then antenna reach, then the Mag Clamp.
+6. Blueprints and the projector (building since 2026-11-15, as Create schematics: `docs/design/ships-and-stations.md`, "Blueprints"), then antenna reach, then the Mag Clamp.
 7. Block wear and repair, then the watch drone, then oxygen.
 8. Late: drifting asteroids, lightning, the modular body, the jump drive.
 9. After the approved work (the owner, 2026-11-11): the Colossus, a size class above the Mech (`docs/design/body.md`, "Colossus").

@@ -1,0 +1,19 @@
+## Blueprints: save a ship or station as a Create schematic (2026-11-15, build-order step 6, PR 1)
+- The owner's four briefing answers of 2026-11-15 (Blueprints now; Create schematic files with no contents; print in open space, then assemble; the Nanite Swarm first, then a printer block from linked storage for FE a block) are in `docs/design/ships-and-stations.md`, "Blueprints (`blueprint/`)", with the Create API the next PRs reuse.
+- `blueprint/ShipBlueprints`: an item of the new tag `#void_reclaimer:saves_blueprints` (Create's Empty Schematic) used on any block of a ship or station saves the whole ship. The click is cancelled on both sides, so it opens nothing; the server posts the new `api.event.BlueprintSaveEvent` (cancellable, `setName`), reads every block of the ship (`StationAssembly.blocksOf`) into a `StructureTemplate` over their box in the plot, leaving air out, and keeps of each block entity only what Create's schematics print in survival (`BlockHelper.prepareBlockEntityData`). The file goes to Create's uploaded folder, `schematics/uploaded/<player>/<ship name>.nbt`, as Create's instant schematics do, and one Empty Schematic becomes the written Schematic (`SchematicItem.create`), deployable at once. The action bar says how many blocks were saved and under what file, or that it was refused, failed (see the log) or found nothing aboard.
+- Lang keys are `message.void_reclaimer.ship_blueprint.*`: the Body Blueprint already has `message.void_reclaimer.blueprint.saved` and `.refused`, and datagen refused the duplicate.
+- `BlueprintGameTests` (main suite, X 540,000 and 541,000): a 5 x 5 deck with a chest holding a diamond, as a ship. An Empty Schematic used on a deck block writes `held_deck_540000.nbt`; Create reads it back as 5 x 2 x 5 (`SCHEMATIC_BOUNDS`), it holds the ship's 26 blocks, the chest's entry has no items, the Schematic names its owner and the Empty Schematic is used up. A player whose save a listener cancels (`TestEventListeners.REFUSE_BLUEPRINT`) clicking the chest gets no file, no Schematic, keeps the Empty Schematic, and the chest does not open.
+- **Seen to fail** (`tools/fault.py`, one cold run of four, all caught): saving without stripping the contents failed with "the chest was saved with its items" (the diamond in the schematic); a click that is not cancelled failed with "the click opened the chest"; a save that goes on when the event is cancelled failed with "a refused save wrote 1 files"; an Empty Schematic that is not used up failed with "the Empty Schematic was not used up".
+- Docs: `docs/design/ships-and-stations.md` (new "Blueprints" section), `structure.md` (`blueprint/`), `extension-points.md` (the tag and the event), `plans.md` (step 6 building).
+
+## Known issues
+- **The Empty Schematic can't be reached in survival:** Create makes it from paper and light blue dye, and neither can be made in space (`tools/reachability.py`). The next PR gives it a Fabricator recipe.
+- The file is saved on the server, in Create's uploaded folder. In singleplayer that is the game folder's `schematics/uploaded/<player>/`, so it can be copied out and shared, but Create's Schematic Table, which lists the client's `schematics/` folder, does not show it. A copy there (an S2C payload) is a possible later PR.
+- Create's limits on a player's uploaded schematics (its server config's `maxSchematics` and `maxTotalSchematicSize`) are not applied to blueprints: each save adds a file.
+- Create shows the deployed hologram only while the Schematic is held (Create's own behaviour).
+
+## Decisions pending (for the owner)
+- **Should a saved blueprint also be copied to the game's own `schematics/` folder,** so Create's Schematic Table lists it and it is easy to find and share? Default taken: no, it goes only to `schematics/uploaded/<player>/`, where it deploys at once; a copy is a small later PR.
+
+## Ideas for the owner
+- None new.
