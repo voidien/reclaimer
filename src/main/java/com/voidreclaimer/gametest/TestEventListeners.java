@@ -179,6 +179,16 @@ public final class TestEventListeners {
         }
     }
 
+    /** A ship this player saves as a blueprint is refused. */
+    public static final String REFUSE_BLUEPRINT = "vr_test_refuse_blueprint";
+
+    @SubscribeEvent
+    static void refuseBlueprint(com.voidreclaimer.api.event.BlueprintSaveEvent event) {
+        if (event.player().getTags().contains(REFUSE_BLUEPRINT)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     static void refuseHold(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
         if (event.getEntity().getTags().contains(REFUSE_HOLD)) {
