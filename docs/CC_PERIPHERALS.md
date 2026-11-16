@@ -904,6 +904,8 @@ end
 | `getPosition()` | `{ x, y, z }`: where the body is in the world; on a vessel, the vessel's place in the world. `nil` in a vessel's plot with no vessel loaded there |
 | `getCloud()` | the Sky Sensor's cloud table for the body's place: `{ inside, kind, density }` (`kind` only when inside) |
 | `getBody()` | `{ size, scale, mass, massBudget, overloaded, coreTier, maxHealth, energyCapacity, dustCapacity, slots, maxSpeed, acceleration }`: `maxSpeed` in blocks a second, `acceleration` in blocks a second each second |
+| `getWeather()` | the Sky Sensor's weather table for the dimension the body is in: `{ state, id, strength, secondsLeft }` (`state` is `"calm"`, `"warning"` or `"active"`; a calm sky has only `strength = 0` and `secondsLeft = 0`; `secondsLeft` counts to the start while it warns, to the end once it is here) |
+| `getParts()` | what is fitted to the body, by item id: `{ coreSocket, sections, modules, activeTool }`: `sections` maps each socket's id to its section's item id, `modules` is a list of `{ socket, kind, index, item }` (an empty mount is left out; sorted by socket, then kind, then index), `activeTool` is the index of the tool module in use. Which parts there are, not what they do |
 
 ## Coming next
 Item upgrades: the Dust Collector and Salvage Tool turtle upgrades, and a Dust Sensor pocket computer upgrade, each as its own step (CC track, item 3).
