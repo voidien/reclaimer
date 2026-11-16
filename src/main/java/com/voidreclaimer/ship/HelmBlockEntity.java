@@ -1116,7 +1116,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         int count = 0;
         for (BlockPos at : Ships.blocksOf(server, ship)) {
             BlockEntity entity = server.getBlockEntity(at);
-            if (entity instanceof ThrusterLike) {
+            // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
+            if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;
             } else if (holder == null && entity instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
                 holder = clamp;
