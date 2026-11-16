@@ -208,6 +208,40 @@ public final class GravityGameTests {
     }
 
     /**
+     * Sand placed in deep space with no field over it stays where it is, since {@code FallingBlockMixin} cancels the one tick it is given
+     * and {@code HeldFalling} notes it; a Gravity Generator that lights under it afterwards gives the tick back, and the sand falls onto
+     * the floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "gravity_holding_off")
+    public static void aHeldSandFallsWhenAGeneratorLightsUnderIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(293_400, 80, 0);
+        com.voidreclaimer.Config.HOLD_BODIES.set(false);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, -1, 4))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            // In the generator's own chunk, as the floor test's sand is (a chunk next to it may not tick blocks yet on a fresh world).
+            BlockPos sand = pos.offset(2, 3, 2);
+            level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(level.getBlockState(sand).is(Blocks.SAND), "sand fell with no field over it: " + level.getBlockState(sand));
+                helper.assertTrue(com.voidreclaimer.space.HeldFalling.holds(level, sand), "the held sand was not noted");
+                GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 8, 0.5);
+                helper.runAfterDelay(70, () -> {
+                    helper.assertTrue(generator.isLit(), "the generator is dark with " + generator.storedEnergy() + " FE");
+                    helper.assertTrue(level.getBlockState(sand.below(3)).is(Blocks.SAND) && level.getBlockState(sand).isAir(),
+                            "the sand did not fall once the field lit: " + level.getBlockState(sand.below(3)) + " on the floor, "
+                                    + level.getBlockState(sand) + " where it was");
+                    helper.assertTrue(!com.voidreclaimer.space.HeldFalling.holds(level, sand), "the fallen sand is still noted as held");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A plane field on a floor at half strength: a pig, a dropped item and a parked shell come down onto the floor, the pig with half of
      * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again. With
      * config {@code gravity.holdBodies} off: with it on, the field holds them in the world's frame instead ({@code HeldWorldGameTests}).
