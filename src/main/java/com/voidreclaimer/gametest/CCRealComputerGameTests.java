@@ -768,4 +768,44 @@ public final class CCRealComputerGameTests {
             });
         });
     }
+
+    private static final int COMPLETION_COMPUTER = 5_226_008;
+
+    /**
+     * CC runs every file in {@code /rom/autorun} as a computer starts, and ours sets the Tab completion of {@code vr} and {@code mine}: a real
+     * computer starts with the ROM it mounts, and its own shell answers {@code shell.complete} with what the autorun file set.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_completion")
+    public static void aRealComputerCompletesVrAndMineWithTab(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(525_408, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            WritableMount folder;
+            try {
+                folder = startComputer(helper, level, computerAt, COMPLETION_COMPUTER, "ask");
+                write(folder, "ask.lua", """
+                        local function show(list)
+                          local parts = {}
+                          for i, text in ipairs(list or {}) do parts[i] = '"' .. text .. '"' end
+                          return "{" .. table.concat(parts, ",") .. "}"
+                        end
+                        for _, line in ipairs({ "vr s", "vr mine e", "vr survey e", "mine iron 20 w" }) do
+                          print(line .. " => " .. show(shell.complete(line)))
+                        end
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of(
+                        "vr s => {\"urvey \",\"tatus \"}",
+                        "vr mine e => {\"ast \"}",
+                        "vr survey e => {}",
+                        "mine iron 20 w => {\"est \"}")), "the shell completed " + lines);
+                level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
 }
