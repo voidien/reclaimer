@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -56,5 +57,30 @@ class ProspectorReadingsTest {
         Map<String, Object> mark = ProspectorReadings.marks(List.of(new ProspectorReadings.Seen(new BlockPos(3, 0, 0), id("c"))), origin, from).get(0);
         assertEquals(2.6, (Double) mark.get("distance"), 1e-9);
         assertEquals(3, mark.get("x"));
+    }
+
+    @Test
+    void theFourCompassWaysHaveTheirWordsInTheWorldsAxes() {
+        // x east, z south: north is -z, as the marks' offsets and the mine program's compass have it
+        assertEquals("north", ProspectorReadings.compass(0, 0, -1));
+        assertEquals("east", ProspectorReadings.compass(1, 0, 0));
+        assertEquals("south", ProspectorReadings.compass(0, 0, 1));
+        assertEquals("west", ProspectorReadings.compass(-1, 0, 0));
+    }
+
+    @Test
+    void aWayNearEnoughToAnAxisIsNamedAndOneBetweenTwoOrUpOrDownIsNot() {
+        // a vessel a little off true still names its way: 10 degrees off east is east
+        double ten = Math.toRadians(10);
+        assertEquals("east", ProspectorReadings.compass(Math.cos(ten), 0, Math.sin(ten)));
+        assertEquals("north", ProspectorReadings.compass(Math.sin(ten), 0, -Math.cos(ten)));
+        // 45 degrees, and a way up or down, or none, is no compass way
+        assertNull(ProspectorReadings.compass(1, 0, 1));
+        assertNull(ProspectorReadings.compass(0, 1, 0));
+        assertNull(ProspectorReadings.compass(0, -1, 0));
+        assertNull(ProspectorReadings.compass(0, 0, 0));
+        // 30 degrees off east is too far, 15 is near enough
+        assertNull(ProspectorReadings.compass(Math.cos(Math.toRadians(30)), 0, Math.sin(Math.toRadians(30))));
+        assertEquals("east", ProspectorReadings.compass(Math.cos(Math.toRadians(15)), 0, Math.sin(Math.toRadians(15))));
     }
 }

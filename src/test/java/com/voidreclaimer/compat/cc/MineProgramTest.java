@@ -34,13 +34,15 @@ class MineProgramTest {
     /**
      * The world and the turtle. {@code __t} is the turtle's cell and its compass facing (0 north, 1 east, 2 south, 3 west); {@code __fuel},
      * {@code __scanFuel} and {@code __digFuel} are what it has and what a scan and a dig burn; {@code __bag} fills towards {@code __space}.
+     * The prospector's {@code getFacing} names the compass way when {@code __facing} is set, and gives nil when not (a vessel turned off every
+     * way); {@code __prospectorTable.getFacing = nil} takes the function away, as an older prospector had it.
      */
     private static final String WORLD = """
             __world, __hard, __dug = {}, {}, {}
             __t = { x = 0, y = 0, z = 0, c = 1 }
             __fuel, __scanFuel, __digFuel, __range = 1000, 10, 1, 128
             __bag, __space = 0, 100
-            __tool, __prospector = true, true
+            __tool, __prospector, __facing = true, true, false
             local DIRS = { [0] = { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
             local function key(x, y, z) return x .. "," .. y .. "," .. z end
             function __put(x, y, z, name) __world[key(x, y, z)] = name end
@@ -107,6 +109,10 @@ class MineProgramTest {
             local prospector = {
               getScanFuel = function() return __scanFuel end,
               getRange = function() return __range end,
+              getFacing = function()
+                if __facing then return ({ [0] = "north", "east", "south", "west" })[__t.c] end
+                return nil
+              end,
               scan = function()
                 if not spend(__scanFuel) then error("Out of fuel", 0) end
                 local nearest = {}
@@ -130,6 +136,7 @@ class MineProgramTest {
                 return list
               end,
             }
+            __prospectorTable = prospector
             peripheral = { find = function(kind) if kind == "void_reclaimer:ore_prospector" and __prospector then return prospector end end }
             """;
 
@@ -335,6 +342,49 @@ class MineProgramTest {
         assertEquals(1, count(ran.dug(), "minecraft:gold_ore"), ran.toString());
         assertEquals(0, count(ran.dug(), "minecraft:iron_ore"));
         assertTrue(ran.home());
+    }
+
+    @Test
+    void theGamesOwnFacingNeedsNeitherAWordNorAStepToFindItOut() throws IOException {
+        int[][] ores = { { 5, 0, 0 }, { -4, 0, 2 }, { 2, 3, -5 }, { 0, 0, 3 } };
+        for (int facing = 0; facing < 4; facing++) {
+            for (int[] at : ores) {
+                String world = "__t.c = " + facing + "\n" + rock(7) + ore(at[0], at[1], at[2], "iron_ore");
+                Ran told = mine("__facing = true\n" + world, "iron", "1");
+                String where = "facing " + facing + ", ore at " + java.util.Arrays.toString(at) + ": " + told;
+                assertEquals(1, count(told.dug(), "minecraft:iron_ore"), where);
+                assertTrue(told.home() && told.facing() == facing, where);
+                assertEquals("Dug 1 block (1 iron_ore), as many as asked.", told.said().get(0), "no note when nothing was typed: " + where);
+                // without it the turtle takes a step and scans again to learn the way: the game's word saves the second scan, and the step
+                Ran guessed = mine(world, "iron", "1");
+                assertTrue(Integer.parseInt(told.fuel()) > Integer.parseInt(guessed.fuel()), "it spent less fuel knowing: " + where + " against " + guessed);
+            }
+        }
+    }
+
+    @Test
+    void theGamesFacingWinsOverAWordTypedAndTheTurtleSaysSo() throws IOException {
+        // the turtle faces east and is told north: the ore east of it is found anyway, and the first thing said is why
+        Ran ran = mine("__facing = true\n" + rock(6) + ore(4, 0, 0, "iron_ore"), "iron", "north", "1");
+        assertEquals("It faces east, not as told: going by the game.", ran.said().get(0));
+        assertEquals(1, count(ran.dug(), "minecraft:iron_ore"), ran.toString());
+        assertTrue(ran.home() && ran.facing() == 1, ran.toString());
+        // the same word as the game's says nothing
+        Ran same = mine("__facing = true\n" + rock(6) + ore(4, 0, 0, "iron_ore"), "iron", "east", "1");
+        assertTrue(same.said().get(0).startsWith("Dug 1 block"), same.said().toString());
+    }
+
+    @Test
+    void aFacingTheGameCannotNameOrAPeripheralWithoutOneLeavesTheTypedWordAndTheStepAsTheyWere() throws IOException {
+        // nil (the stand-in's default): the typed word is used
+        Ran typed = mine("__t.c = 1\n" + rock(6) + ore(4, 0, 0, "iron_ore"), "iron", "east", "1");
+        assertEquals(List.of("Dug 1 block (1 iron_ore), as many as asked.", "Back where it started, with 980 of fuel left."), typed.said());
+        // no function at all, and no word: the step and the second scan
+        for (int facing = 0; facing < 4; facing++) {
+            Ran ran = mine("__prospectorTable.getFacing = nil\n__t.c = " + facing + "\n" + rock(7) + ore(5, 0, 0, "iron_ore"), "iron", "1");
+            assertEquals(1, count(ran.dug(), "minecraft:iron_ore"), "facing " + facing + ": " + ran);
+            assertTrue(ran.home() && ran.facing() == facing, ran.toString());
+        }
     }
 
     @Test

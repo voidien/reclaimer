@@ -35,4 +35,27 @@ final class ProspectorReadings {
         }
         return out;
     }
+
+    /**
+     * How near a compass axis a way must lie to be named by it: the share of the way's length that lies along that axis. 0.95 is about 18
+     * degrees either side, so a vessel that is only a little off true still names its way, and one turned further names none.
+     */
+    static final double COMPASS_ALIGNMENT = 0.95;
+
+    /**
+     * The compass word for a way in world axes ({@code x} east, {@code y} up, {@code z} south): {@code north}, {@code east}, {@code south} or
+     * {@code west}, or null when the way is not along one of them (it points up or down, has no length, or lies between two axes). The
+     * words are the ones the {@code mine} program takes, and the axes the prospector's marks are in.
+     */
+    @javax.annotation.Nullable
+    static String compass(double x, double y, double z) {
+        double length = Math.sqrt(x * x + y * y + z * z);
+        if (length < 1.0E-6) {
+            return null;
+        }
+        if (Math.abs(x) >= Math.abs(z)) {
+            return Math.abs(x) / length >= COMPASS_ALIGNMENT ? (x > 0 ? "east" : "west") : null;
+        }
+        return Math.abs(z) / length >= COMPASS_ALIGNMENT ? (z > 0 ? "south" : "north") : null;
+    }
 }
