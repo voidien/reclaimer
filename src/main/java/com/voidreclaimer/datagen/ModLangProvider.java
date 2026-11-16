@@ -1601,6 +1601,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.charging_pad.text_1", "A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach");
         add("void_reclaimer.ponder.charging_pad.text_2", "It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach");
         add("void_reclaimer.ponder.charging_pad.text_3", "Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges");
+        add("void_reclaimer.ponder.solar_tracker.header", "Turning Shafts by Sunlight");
+        add("void_reclaimer.ponder.solar_tracker.text_1", "The Solar Tracker is the first rotation in space: with sunlight above it, it turns at 16 RPM");
+        add("void_reclaimer.ponder.solar_tracker.text_2", "Deep space's sun gives its full 256 stress units, enough for two Mechanical Presses; weaker light gives a share");
+        add("void_reclaimer.ponder.solar_tracker.text_3", "A solid block above it, or a vessel's hull straight overhead, puts it in the dark, and it stops");
+        add("void_reclaimer.ponder.solar_tracker.text_4", "Four of them, or one Solar Tracker Mk II at 32 RPM, run an Alternator for the first Forge Energy");
         add("void_reclaimer.ponder.helper_drone.header", "Ferrying Items with a Helper Drone");
         add("void_reclaimer.ponder.helper_drone.text_1", "A Helper Drone carries items from one inventory to another on its own");
         add("void_reclaimer.ponder.helper_drone.text_2", "Sneak-use the drone on the inventory to take from");
