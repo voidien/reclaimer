@@ -1,11 +1,6 @@
 package com.voidreclaimer.debug.showcase.factory;
 
-import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllRecipeTypes;
-import com.simibubi.create.content.fluids.pump.PumpBlock;
-import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
-import com.simibubi.create.content.kinetics.simpleRelays.CogWheelBlock;
-import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
 import com.simibubi.create.content.processing.basin.BasinRecipe;
 import com.simibubi.create.content.processing.recipe.HeatCondition;
 import com.voidreclaimer.debug.showcase.Placed;
@@ -23,12 +18,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
  * The factory's machines that stand as their Ponder rigs do, each with what a visitor needs to run it: a hopper and chest to feed a
- * Basin, a Millstone or the wheels (items don't fall in deep space), pumps for the Electrolyzer, a projector reading the machine.
+ * Basin, a Millstone or the wheels (items don't fall in deep space), a projector reading the machine.
  */
 final class Machines {
     private Machines() {}
@@ -41,22 +35,7 @@ final class Machines {
                 "a pump feeds it in, and the other pump",
                 "draws the gas off into the near tank.",
                 "Goggles show its three tanks."),
-                Machines::pumps, Machines::pumpDrive, level -> Supplies.buckets(Fluids.WATER, 8), (site, plan) -> {});
-    }
-
-    /** The rig's pipes become pumps, both pushing north: from the water tank in, and from the machine out to the gas tank. */
-    private static Map<BlockPos, BlockState> pumps(Site site) {
-        BlockState pump = AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(PumpBlock.FACING, Direction.NORTH);
-        return Map.of(new BlockPos(2, 1, 3), pump, new BlockPos(2, 1, 1), pump);
-    }
-
-    /** A cogwheel over each pump on one line with a shaft between, and their own motor at the line's end over the water tank. */
-    private static List<Placed> pumpDrive(Site site) {
-        BlockState cog = AllBlocks.COGWHEEL.getDefaultState().setValue(CogWheelBlock.AXIS, Direction.Axis.Z);
-        return List.of(new Placed(new BlockPos(2, 2, 3), cog),
-                new Placed(new BlockPos(2, 2, 2), AllBlocks.SHAFT.getDefaultState().setValue(ShaftBlock.AXIS, Direction.Axis.Z)),
-                new Placed(new BlockPos(2, 2, 1), cog),
-                new Placed(new BlockPos(2, 2, 4), AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING, Direction.NORTH)));
+                RigExhibit::none, level -> Supplies.buckets(Fluids.WATER, 8));
     }
 
     static RigExhibit spinner() {
