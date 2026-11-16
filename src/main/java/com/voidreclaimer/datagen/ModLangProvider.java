@@ -1429,6 +1429,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
         add("replicator.void_reclaimer.two_prices", "Dust alone, or less dust with these:");
+        add("replicator.void_reclaimer.shift_dust", "Shift-click Replicate to pay dust alone.");
         // What the narrator reads for a recipe row (client/screen/RecipeRows).
         add("narrator.void_reclaimer.recipe.locked", "Locked. %s");
         add("narrator.void_reclaimer.recipe.new", "New design");

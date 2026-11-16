@@ -17,6 +17,7 @@ import com.voidreclaimer.ship.ThrustAllocator;
 import dan200.computercraft.api.lua.LuaException;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
+import dev.propulsionteam.propulsionsimulated.content.thruster.ion_thruster.IonThrusterBlockEntity;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
@@ -138,13 +139,15 @@ public final class PropulsionHoldGameTests {
             new Spot(1, -1, 1, "south", true), new Spot(1, -1, -3, "north", true));
     /** The digital input the Helm's two are left at before it takes them: what it must give back. */
     private static final float OLD_INPUT = 0.25f;
+    /** The energy the takeover test's stern thruster, an ion one W leaves shut, is given: the Helm's readout must show it. */
+    private static final int CHARGE = 2_000;
 
     /**
-     * i100: the Helm flies Create Propulsion's thrusters and gives them back. A keel with a Helm facing north, a creative thruster at the
-     * stern and one at the bow, each in its own {@code NORMAL} mode at a digital input of {@link #OLD_INPUT}, and two more a computer flies
+     * i100: the Helm flies Create Propulsion's thrusters and gives them back. A keel with a Helm facing north, an ion thruster at the
+     * stern and a creative one at the bow, each in its own {@code NORMAL} mode at a digital input of {@link #OLD_INPUT}, and two more a computer flies
      * ({@code PERIPHERAL} already, at 0). With a pilot holding W the Helm takes its two, opens one, and the vessel goes north, while the
      * computer's two are left as they were. When the pilot gets up the Helm's two are {@code NORMAL} again at {@link #OLD_INPUT}, and the
-     * Helm's list of what it took is empty.
+     * Helm's list of what it took is empty. The stern thruster is an ion one, given {@link #CHARGE} FE, and the Helm's readout shows its energy.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHelmFliesPropulsionThrustersAndGivesThemBack(GameTestHelper helper) {
@@ -159,6 +162,9 @@ public final class PropulsionHoldGameTests {
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
             keel(server, space, pos, SPOTS, log);
+            BlockPos stern = SPOTS.get(0).from(pos.above());
+            log.addAll(command(server, space, pos, "setblock " + stern.getX() + " " + stern.getY() + " " + stern.getZ()
+                    + " createpropulsion:ion_thruster[facing=" + SPOTS.get(0).facing() + "]"));
             helper.runAfterDelay(10, () -> {
                 log.addAll(command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
                 nameShip(server, space, pos);
@@ -173,6 +179,9 @@ public final class PropulsionHoldGameTests {
                         }
                         thruster.setControlMode(spot.computers() ? AbstractThrusterBlockEntity.ControlMode.PERIPHERAL : AbstractThrusterBlockEntity.ControlMode.NORMAL);
                         thruster.setDigitalInput(spot.computers() ? 0f : OLD_INPUT);
+                        if (thruster instanceof IonThrusterBlockEntity ion) {
+                            ion.getEnergyHandler(null).receiveEnergy(CHARGE, false);
+                        }
                     }
                     String before = states(space, at, SPOTS);
                     ServerPlayer player = AeronauticsGameTests.pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(
@@ -190,6 +199,8 @@ public final class PropulsionHoldGameTests {
                         int takenFlying = helm.propulsionTaken();
                         // The goggles count every Propulsion thruster aboard with ours, the computer's two among them.
                         int counted = helm.getUpdateTag(space.registryAccess()).getCompound("goggles").getInt("thrusters");
+                        HelmBlockEntity.Readout readout = helm.readout();
+                        int capacity = ((IonThrusterBlockEntity) space.getBlockEntity(SPOTS.get(0).from(at))).getTotalEnergyCapacityForComputer();
                         ServerSubLevel ship = shipNamed(space, pos);
                         RigidBodyHandle body = ship == null ? null : RigidBodyHandle.of(ship);
                         double north = body == null || !body.isValid() ? 0.0 : -body.getLinearVelocity(new Vector3d()).z();
@@ -227,6 +238,9 @@ public final class PropulsionHoldGameTests {
                                         + "; " + seen);
                             } else if (counted != SPOTS.size()) {
                                 helper.fail("the Helm's goggles counted " + counted + " thrusters aboard, not the " + SPOTS.size() + " Propulsion ones");
+                            } else if (readout.energy() <= 0 || readout.energyCapacity() != capacity) {
+                                helper.fail("the Helm's readout showed " + readout.energy() + " of " + readout.energyCapacity()
+                                        + " FE, not the ion thruster's charge of " + CHARGE + " in its " + capacity);
                             } else {
                                 helper.succeed();
                             }

@@ -80,6 +80,24 @@ class ReplicatorPricesTest {
     }
 
     @Test
+    void aHeldShiftPaysTheDustAloneOfARecipeThatHasItWhateverTheBodyHolds() {
+        // 2 iron held and dust for either: the component price is the cheaper, and a held Shift still takes the dust alone
+        assertFalse(ReplicatorPrices.choose(TWO, DustData.of(100, 0, 0, 0), IRON).dustOnly());
+        ReplicatorPrices.Chosen alone = ReplicatorPrices.dustAlone(TWO);
+        assertTrue(alone.dustOnly());
+        assertEquals(DustCost.of(30, 0, 0, 0), alone.recipe().cost());
+        assertTrue(alone.recipe().inputs().isEmpty(), "it takes no items, so the iron stays");
+        assertEquals(RecipeInputs.NOTHING, alone.plan());
+    }
+
+    @Test
+    void aRecipeWithOnePriceHasNoDustAlone() {
+        ReplicatorRecipe one = new ReplicatorRecipe(List.of(new ItemStack(Items.STONE)), DustCost.of(10, 0, 0, 0), 5, ReplicatorCategories.BLOCKS,
+                Milestones.AWAKENING, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(Items.IRON_INGOT, 2)));
+        assertNull(ReplicatorPrices.dustAlone(one));
+    }
+
+    @Test
     void aTieInDustTakesTheOneThatSpendsNoItems() {
         ReplicatorRecipe tie = new ReplicatorRecipe(List.of(new ItemStack(Items.STONE)), DustCost.of(30, 0, 0, 0), 5, ReplicatorCategories.BLOCKS,
                 Milestones.AWAKENING, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(Items.IRON_INGOT, 2)))

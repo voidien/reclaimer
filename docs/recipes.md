@@ -15,9 +15,9 @@ Available from the start
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `scaffold` | Scaffold x8 | blocks | 0 / 8 / 0 / 0 | 5 s |  |  |  |
-| `dust_sensor` | Dust Sensor | modules | 10 / 15 / 0 / 5 | 20 s |  | 1 |  |
-| `rotor_arm` | Rotor Arm | parts | 5 / 2 / 0 / 0 | 15 s |  | 1 |  |
-| `thruster_mk1` | Thruster Mk I | parts | 10 / 5 / 0 / 0 | 30 s |  | 1 |  |
+| `dust_sensor` | Dust Sensor | modules | 6 / 7 / 0 / 5 | 20 s | 1 #void_reclaimer:components/circuit | 1 |  |
+| `rotor_arm` | Rotor Arm | parts | 3 / 2 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
+| `thruster_mk1` | Thruster Mk I | parts | 6 / 5 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 1 |  |
 
 ### First Dust
 
