@@ -49,11 +49,14 @@ class HiddenLayersTest {
     }
 
     @Test
-    void theDeathScreenHidesTheMarksAndNothingElse() {
+    void theDeathScreenHidesTheMarksAndTheBootLinesAndNothingElse() {
         for (ResourceLocation mark : HiddenLayers.MARKS) {
             assertTrue(HiddenLayers.hiddenOnTheDeathScreen(mark, true), mark + " shows through the death screen");
             assertFalse(HiddenLayers.hiddenOnTheDeathScreen(mark, false), mark + " is hidden with no death screen");
         }
+        assertEquals(BootLayer.ID, HiddenLayers.BOOT, "the boot lines' layer id moved");
+        assertTrue(HiddenLayers.hiddenOnTheDeathScreen(BootLayer.ID, true), "SYSTEMS ONLINE shows through the death screen");
+        assertFalse(HiddenLayers.hiddenOnTheDeathScreen(BootLayer.ID, false), "the boot lines are hidden with no death screen");
         for (String other : List.of("void_reclaimer:dust_meter", "void_reclaimer:top_centre", "void_reclaimer:pilot", "minecraft:chat")) {
             assertFalse(HiddenLayers.hiddenOnTheDeathScreen(ResourceLocation.parse(other), true), other + " is not a mark");
         }
