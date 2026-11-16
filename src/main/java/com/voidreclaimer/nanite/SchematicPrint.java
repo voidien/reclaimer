@@ -172,6 +172,17 @@ public final class SchematicPrint {
         return out;
     }
 
+    /** The schematic's cells, not air in the plan, in chunks that are not loaded: {@link #left} can't read them, so they may still be empty. */
+    public static int unloaded(ServerLevel level, SchematicLevel plan) {
+        int out = 0;
+        for (Map.Entry<BlockPos, BlockState> entry : plan.getBlockMap().entrySet()) {
+            if (!entry.getValue().isAir() && !level.hasChunkAt(entry.getKey().offset(plan.anchor))) {
+                out++;
+            }
+        }
+        return out;
+    }
+
     private record Paid(ItemStack stack) {}
 
     /**

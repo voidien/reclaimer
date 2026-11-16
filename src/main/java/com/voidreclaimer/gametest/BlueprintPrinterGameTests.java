@@ -56,9 +56,11 @@ public final class BlueprintPrinterGameTests {
     }
 
     /**
-     * With no power it waits; out of range it prints nothing; then it prints the deck one block an interval, the bottom first, paying each
-     * from the chest beside it and {@code printerFePerBlock}. A block it can't pay for is skipped and named, a cell a mod refuses
-     * ({@code BlueprintPrintEvent}) is left; with the iron topped up and the refusal gone it finishes, the chest printed empty, and is done.
+     * Out of range it prints nothing and says so, with no power too; in range with no power it waits; then it prints the deck one block an
+     * interval, the bottom first, paying each from the chest beside it and {@code printerFePerBlock}. A block it can't pay for is skipped
+     * and named, a cell a mod refuses ({@code BlueprintPrintEvent}) is left; with the iron topped up and the refusal gone it finishes, the
+     * chest printed empty, and is done, and still says done once a block costs more than it holds. Moved to where no chunk is loaded, it
+     * counts every cell there as left, so it reads far, not done, and loads nothing.
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = "blueprint_printer")
     public static void thePrinterPrintsABlueprintFromTheStorageBesideIt(GameTestHelper helper) {
@@ -98,6 +100,7 @@ public final class BlueprintPrinterGameTests {
                     Runnable tidy = () -> {
                         TestEventListeners.REFUSED_PRINTS.remove(chestAt);
                         Config.PRINTER_RANGE.set(Config.PRINTER_RANGE.getDefault());
+                        Config.PRINTER_FE_PER_BLOCK.set(Config.PRINTER_FE_PER_BLOCK.getDefault());
                         printer.clearContent();
                         supply.clearContent();
                         space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
@@ -111,21 +114,22 @@ public final class BlueprintPrinterGameTests {
                     };
                     int cost = Config.PRINTER_FE_PER_BLOCK.get();
                     int full = Config.PRINTER_FE_BUFFER.get();
+                    Config.PRINTER_RANGE.set(1.0);
                     helper.runAfterDelay(12, () -> {
                         try {
-                            helper.assertTrue(printer.status() == Status.NO_POWER, "with no power it reads " + printer.status());
-                            helper.assertTrue(printed(space, anchor).isEmpty(), "it printed with no power");
-                            printer.energy().receiveEnergy(full, false);
-                            Config.PRINTER_RANGE.set(1.0);
+                            // Power is looked at only once a cell is in reach: with none in reach it says so, power or none.
+                            helper.assertTrue(printer.status() == Status.FAR, "with every cell out of range and no power it reads " + printer.status());
+                            helper.assertTrue(printed(space, anchor).isEmpty(), "it printed out of range");
+                            Config.PRINTER_RANGE.set(Config.PRINTER_RANGE.getDefault());
                         } catch (RuntimeException e) {
                             tidy.run();
                             throw e;
                         }
-                        helper.runAfterDelay(12, () -> {
+                        helper.runAfterDelay(52, () -> { // past the printer's 40 idle ticks, so it has looked again
                             try {
-                                helper.assertTrue(printer.status() == Status.FAR, "with every cell out of range it reads " + printer.status());
-                                helper.assertTrue(printed(space, anchor).isEmpty() && printer.storedEnergy() == full, "it printed out of range");
-                                Config.PRINTER_RANGE.set(Config.PRINTER_RANGE.getDefault());
+                                helper.assertTrue(printer.status() == Status.NO_POWER, "with cells in reach and no power it reads " + printer.status());
+                                helper.assertTrue(printed(space, anchor).isEmpty(), "it printed with no power");
+                                printer.energy().receiveEnergy(full, false);
                                 TestEventListeners.REFUSED_PRINTS.add(chestAt);
                             } catch (RuntimeException e) {
                                 tidy.run();
@@ -158,10 +162,36 @@ public final class BlueprintPrinterGameTests {
                                         helper.assertTrue(printer.storedEnergy() == full - 26 * cost && printer.printed() == 26,
                                                 "26 blocks cost " + (full - printer.storedEnergy()) + " FE, and it counts " + printer.printed());
                                         helper.assertTrue(printer.status() == Status.DONE && printer.left() == 0, "finished, it reads " + printer.status());
-                                        helper.succeed();
-                                    } finally {
+                                        Config.PRINTER_FE_PER_BLOCK.set(full); // more than the 7,000 FE it has left
+                                    } catch (RuntimeException e) {
                                         tidy.run();
+                                        throw e;
                                     }
+                                    helper.runAfterDelay(52, () -> {
+                                        BlockPos far = anchor.offset(0, 0, 4096);
+                                        try {
+                                            helper.assertTrue(printer.status() == Status.DONE, "done, with less FE than a block costs, it reads " + printer.status());
+                                            helper.assertTrue(!space.hasChunkAt(far), "the chunk at " + far + " is loaded, so this can't test an unloaded one");
+                                            ItemStack moved = printer.take();
+                                            moved.set(AllDataComponents.SCHEMATIC_ANCHOR, far);
+                                            SchematicInstances.clearHash(moved);
+                                            helper.assertTrue(printer.insert(moved) != null, "it did not take the blueprint back");
+                                        } catch (RuntimeException e) {
+                                            tidy.run();
+                                            throw e;
+                                        }
+                                        helper.runAfterDelay(12, () -> {
+                                            try {
+                                                // Deployed where no chunk is loaded, every cell is unread: it counts them, so it is not done.
+                                                helper.assertTrue(printer.status() == Status.FAR && printer.left() == 26,
+                                                        "deployed in a chunk not loaded it reads " + printer.status() + " with " + printer.left() + " left");
+                                                helper.assertTrue(!space.hasChunkAt(far), "the printer loaded the chunk at " + far);
+                                                helper.succeed();
+                                            } finally {
+                                                tidy.run();
+                                            }
+                                        });
+                                    });
                                 });
                             });
                         });

@@ -23,8 +23,8 @@
 ## Known issues
 - **Fixed in the next PR (`blueprint-printer-click`):** Create's client took every right-click with a schematic in the main hand on any block but its own Schematicannon and Deployer (`SchematicHandler.onMouseInput`), so a player could not load the printer by hand.
 - **It pays only while the Fabricator's storage links are on.** It uses the Fabricator's `fabricator.storageLinks` setting: with that off, the printer has no storage to pay from.
-- **Cells in chunks that are not loaded are not counted,** so a schematic that reaches into one can read done while those cells are still empty.
-- **Power is checked first:** a printer with no FE reads "no power", even when its schematic is done.
+- **Fixed in `printer-done-unpowered`:** cells in chunks that were not loaded were not counted, so a schematic that reached into one could read done while those cells were still empty.
+- **Fixed in `printer-done-unpowered`:** power was checked first, so a printer with no FE read "no power" even when its schematic was done.
 - Printing onto a ship's plot comes later (the owner's answers of 2026-11-15).
 
 ## Placeholder textures
