@@ -135,6 +135,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlock(ModBlocks.FABRICATOR.get(), fabricator);
         simpleBlockItem(ModBlocks.FABRICATOR.get(), fabricator);
         simpleBlockWithItem(ModBlocks.DUST_TANK.get(), cubeAll(ModBlocks.DUST_TANK.get()));
+        simpleBlockWithItem(ModBlocks.BLUEPRINT_PRINTER.get(), models().cubeColumn("blueprint_printer", modLoc("block/blueprint_printer_side"), modLoc("block/blueprint_printer_top")));
         var relay = models().cubeAll("relay", modLoc("block/relay"));
         var relayLit = models().cubeAll("relay_lit", modLoc("block/relay_lit"));
         getVariantBuilder(ModBlocks.RELAY.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()

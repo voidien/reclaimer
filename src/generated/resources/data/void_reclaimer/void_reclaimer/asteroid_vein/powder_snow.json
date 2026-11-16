@@ -4,6 +4,7 @@
     "void_reclaimer:ice"
   ],
   "min_radius": 18.0,
+  "richer_far": 0.0,
   "share": 0.02,
   "width": 4.0
 }

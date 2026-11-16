@@ -697,6 +697,20 @@ Read-only: dust goes in and out by hand, or to a Fabricator.
 | `getTotal()` | all it holds, every kind together |
 | `getCapacity()` | the most it holds of each kind (`dust.tankCapacity`) |
 
+## Blueprint Printer (`BlueprintPrinterPeripheral`)
+It prints the deployed schematic it holds, one block every `printerTicks`, from the storage beside it (see "Blueprints" in `docs/design/ships-and-stations.md`). A computer reads what it is doing and pauses it; the schematic goes in and out by hand.
+
+| Function | Returns |
+|---|---|
+| `getStatus()` | what it is doing: `empty`, `unreadable`, `not_deployed`, `no_file`, `on_a_vessel`, `paused`, `no_power`, `missing`, `blocked`, `far`, `printing` or `done` |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyUse()` | Forge Energy each block costs |
+| `getRange()` | how far from it a cell may be, in blocks |
+| `getMissing()` | the id of the first item its last pass could not find beside it, or nil |
+| `getLeft()` | cells left to fill, in reach or not, as of its last pass; a cell in a chunk that is not loaded counts as left |
+| `getPrinted()` | blocks it has printed |
+| `isPaused()`, `setPaused(paused)` | whether a computer has paused it, and a pause or a go-on (a redstone signal pauses it as well) |
+
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.
 
@@ -858,6 +872,8 @@ end
 | `scan()` | the nearest block of each ore within `getRange()` blocks, through any rock, nearest first, as a list of `{ x, y, z, block, distance }`: `x`, `y`, `z` are blocks from the turtle (x east, y up, z south), `block` is the ore's id and `distance` its middle's distance from the turtle's. It reads the real blocks, so a mined vein is gone, and only chunks that are loaded. On a vessel it is the world around the vessel's place; a turtle in a vessel's plot with no vessel reads an empty list (and pays nothing). Each scan burns `getScanFuel()` of the turtle's fuel; short of it, the error `Out of fuel` |
 | `getRange()` | how far `scan()` reaches, the config `prospectorRange` (128) |
 | `getScanFuel()` | what one `scan()` burns of the turtle's fuel: the config `prospectorTurtleFuel` (10), or 0 for a turtle that needs no fuel |
+
+- **Dust Collecting Turtle** (the Cloud Collector, `data/void_reclaimer/computercraft/turtle_upgrade/dust_collector.json`; type `void_reclaimer:dust_collector`, registered in CC's own registry of turtle upgrade types by `CCCompat.registerUpgradeTypes`): craft a turtle with a Cloud Collector in the grid. It is a tool, not a peripheral, and its action is **`turtle.attack()`** (`attackUp()`, `attackDown()` too; `turtle.dig()` does nothing with it, so a pickaxe on the other side still digs): the turtle scoops the dust cloud it sits in into the **Dust Tank** the call faces (the tank the Fabricator draws from, so a Dust Tank beside the turtle is the store). A scoop is the cloud's density at the turtle's place times the config `dustCollectorTurtleScoop` (0.2 dust at full density, about half a dust a second at a turtle's pace), of the cloud's own kind, and burns the config `dustCollectorTurtleFuel` (1) of the turtle's fuel (none for a turtle that needs no fuel). It answers `true`, or `false` and why: `Not in a dust cloud`, `No Dust Tank there`, `The tank has no room for it` (a tank takes the whole scoop or none of it), `Out of fuel`; a failed scoop costs nothing. Read what the tank holds with CC's `peripheral.wrap` of the tank (`getDust()` on the Dust Tank). On a vessel the cloud is the one at the vessel's place in the world.
 
 - **Cortex Pocket Computer** (the Cortex, `data/void_reclaimer/computercraft/pocket_upgrade/cortex.json`; type `void_reclaimer:cortex`, registered in CC's own registry of pocket upgrade types by `CCCompat.registerUpgradeTypes`): craft a CC pocket computer with a Cortex in the grid (CC's own recipe; the Cortex comes from the Replicator). The computer then has a peripheral on its back (`peripheral.find("void_reclaimer:cortex")`) that reads the body that holds it: the AI's own, never anything that flies it or changes it. Held by anything but a player (a lectern, a dropped computer, a block), every function but `isHeld()` gives the error `The cortex is not held by a body`. A computer in a parked Remote Shell's pack does not tick, so it reads nothing there.
 

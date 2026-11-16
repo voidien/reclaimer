@@ -68,4 +68,16 @@ class ThrusterMathTest {
         assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 80, 0.0, 1000));
         assertEquals(new ThrusterMath.IonDraw(0.0, 0), ThrusterMath.ionDraw(60, 0, 1.0, 1000), "a zero draw config turns it off");
     }
+
+    @Test
+    void airWeakensAnIonThrusterFromFullInSpaceToItsShareInFullAir() {
+        assertEquals(1.0, ThrusterMath.airShare(0.0, 0.2), EPS, "space");
+        assertEquals(0.2, ThrusterMath.airShare(1.0, 0.2), EPS, "full air");
+        assertEquals(0.6, ThrusterMath.airShare(0.5, 0.2), EPS, "half air, as on a Ruined Earth not yet restored");
+        assertEquals(0.2, ThrusterMath.airShare(3.0, 0.2), EPS, "thicker than full is no weaker");
+        assertEquals(1.0, ThrusterMath.airShare(-1.0, 0.2), EPS, "no less than vacuum");
+        assertEquals(1.0, ThrusterMath.airShare(Double.NaN, 0.2), EPS, "an unreadable pressure is space, never a NaN force");
+        assertEquals(1.0, ThrusterMath.airShare(1.0, 1.0), EPS, "a share of 1 turns the weakening off");
+        assertEquals(0.0, ThrusterMath.airShare(1.0, 0.0), EPS);
+    }
 }

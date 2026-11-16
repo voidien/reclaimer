@@ -51,7 +51,7 @@ public final class CCCompat {
 
         /** Every generic source we register; tests check against it. */
         public static List<dan200.computercraft.api.lua.GenericSource> all() {
-            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new AsteroidTugPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new WiredPlatePeripheral(), new HullBatteryPeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral(), new DustTankPeripheral());
+            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new AsteroidTugPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new WiredPlatePeripheral(), new HullBatteryPeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral(), new DustTankPeripheral(), new BlueprintPrinterPeripheral());
         }
 
         static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -81,6 +81,7 @@ public final class CCCompat {
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("ore_prospector"), () -> ProspectorTurtleUpgrade.TYPE);
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("fuelled_tool"), () -> FuelledToolUpgrade.TYPE);
             event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("salvage_tool"), () -> SalvageTurtleUpgrade.TYPE);
+            event.register(dan200.computercraft.api.turtle.ITurtleUpgrade.typeRegistry(), VoidReclaimer.id("dust_collector"), () -> DustCollectorTurtleUpgrade.TYPE);
             event.register(dan200.computercraft.api.pocket.IPocketUpgrade.typeRegistry(), VoidReclaimer.id("cortex"), () -> CortexPocketUpgrade.TYPE);
         }
 

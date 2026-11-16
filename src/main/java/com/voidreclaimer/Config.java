@@ -68,6 +68,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_TANK_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
+    public static final ModConfigSpec.DoubleValue DUST_COLLECTOR_TURTLE_SCOOP;
+    public static final ModConfigSpec.IntValue DUST_COLLECTOR_TURTLE_FUEL;
     public static final ModConfigSpec.DoubleValue DUST_SPILL_RADIUS;
     public static final ModConfigSpec.DoubleValue DUST_SPILL_RICHNESS;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
@@ -303,6 +305,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
+    public static final ModConfigSpec.IntValue VEIN_RICHER_FROM;
+    public static final ModConfigSpec.IntValue VEIN_RICHER_DOUBLE_AT;
+    public static final ModConfigSpec.DoubleValue VEIN_RICHER_MOST;
     public static final ModConfigSpec.DoubleValue MACHINE_ORE_SHARE;
     public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
     public static final ModConfigSpec.IntValue PROSPECTOR_TURTLE_FUEL;
@@ -360,6 +365,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ION_THRUST;
     public static final ModConfigSpec.IntValue ION_FE_PER_TICK;
     public static final ModConfigSpec.IntValue ION_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue ION_AIR_THRUST;
     public static final ModConfigSpec.DoubleValue GYRO_TURN;
     public static final ModConfigSpec.DoubleValue GYRO_TURN_MASS;
     public static final ModConfigSpec.DoubleValue HELM_KEY_RATE;
@@ -421,6 +427,12 @@ public final class Config {
 
     public static final ModConfigSpec.LongValue DYSON_LATTICE_START;
     public static final ModConfigSpec.LongValue DYSON_SHELL_TOTAL;
+    // The Blueprint Printer (the owner's answers of 2026-11-15: a printer block that fills a schematic from linked storage for FE a block).
+    // Placeholder numbers, a default taken alone (Running page row n1115b-printer-numbers).
+    public static final ModConfigSpec.IntValue PRINTER_FE_PER_BLOCK;
+    public static final ModConfigSpec.IntValue PRINTER_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue PRINTER_RANGE;
+    public static final ModConfigSpec.IntValue PRINTER_TICKS;
 
     static {
         BUILDER.comment("Where new and respawning players appear in void_reclaimer:deep_space.").push("spawn");
@@ -509,6 +521,14 @@ public final class Config {
         DUST_SCOOP = BUILDER
                 .comment("Dust per block travelled at full density (flying through a cloud scoops dust).")
                 .defineInRange("scoop", 0.1, 0.0, 1000.0);
+        // The Dust Collecting Turtle (CC track, item 3; a default taken alone, docs/progress/cc-dust-collector.md): an attack takes a turtle about
+        // 0.4 seconds, so 0.2 at full density is half a dust a second, between a body holding still (0.1) and one flying at 10 blocks a second (1).
+        DUST_COLLECTOR_TURTLE_SCOOP = BUILDER
+                .comment("Dust a Dust Collecting Turtle's attack scoops into the Dust Tank it faces, at full density; less in a thinner cloud.")
+                .defineInRange("dustCollectorTurtleScoop", 0.2, 0.0, 1000.0);
+        DUST_COLLECTOR_TURTLE_FUEL = BUILDER
+                .comment("Turtle fuel one scoop of a Dust Collecting Turtle costs. 0 makes it free; so does CC's need_fuel set to false.")
+                .defineInRange("dustCollectorTurtleFuel", 1, 0, 100_000);
         // A broken Dust Tank's dust spills as a puff about 6 blocks across (the owner's answer of 2026-11-14). At a cloud's rates a full tank
         // would take some 1,700 passes to gather, so a puff is far richer: 10 dust a second of each kind held still, 10 a block flying.
         DUST_SPILL_RADIUS = BUILDER
@@ -972,6 +992,13 @@ public final class Config {
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
+        // An approved fill-in (the Space Engineers answers, 2026-11-08): veins grow richer the further out. The numbers are a default taken alone.
+        VEIN_RICHER_FROM = BUILDER.comment("Blocks from spawn, across, within which asteroid veins fill their own share of the rock. Further out they fill more (a vein's richer_far says how much more). Only rock not yet generated changes.")
+                .defineInRange("veinRicherFrom", 2_000, 0, 30_000_000);
+        VEIN_RICHER_DOUBLE_AT = BUILDER.comment("Blocks from spawn, across, at which veins fill twice their share, rising in a straight line from veinRicherFrom. No more than veinRicherFrom turns the richer veins off.")
+                .defineInRange("veinRicherDoubleAt", 12_000, 0, 30_000_000);
+        VEIN_RICHER_MOST = BUILDER.comment("The most times their share veins fill, however far out.")
+                .defineInRange("veinRicherMost", 2.0, 1.0, 10.0);
         MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
                 .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
@@ -1049,6 +1076,7 @@ public final class Config {
         ION_THRUST = BUILDER.comment("Force of an Ion Thruster at full throttle.").defineInRange("ionThrust", 60.0, 0.0, 1_000_000.0);
         ION_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an Ion Thruster uses at full throttle.").defineInRange("ionFePerTick", 80, 0, 1_000_000);
         ION_FE_BUFFER = BUILDER.comment("Forge Energy an Ion Thruster can hold.").defineInRange("ionFeBuffer", 8000, 1, 100_000_000);
+        ION_AIR_THRUST = BUILDER.comment("The share of its force an Ion Thruster keeps in full air (Sable's air pressure 1, a restored Ruined Earth), for the same energy: all of it in space, and in between in thin air. Create Propulsion's thrusters keep a fifth at sea level.").defineInRange("ionAirThrust", 0.2, 0.0, 1.0);
         toggle("gyroscopeTurn", "A placed Reaction Wheel Gyroscope turns vessels.");
         GYRO_TURN = BUILDER.comment("Degrees per second squared one Reaction Wheel Gyroscope changes a very light vessel's spin by. It goes by the vessel's own inertia, so shape doesn't matter.").defineInRange("gyroTurn", 12.0, 0.0, 1000.0);
         GYRO_TURN_MASS = BUILDER.comment("The vessel mass at which a Reaction Wheel Gyroscope gives half of gyroTurn: heavier vessels want more of them.").defineInRange("gyroTurnMass", 1000.0, 1.0, 100_000_000.0);
@@ -1095,6 +1123,13 @@ public final class Config {
                 .defineInRange("latticeStart", com.voidreclaimer.dyson.DysonTiers.DEFAULT_LATTICE_START, 1L, 1_000_000_000L);
         DYSON_SHELL_TOTAL = BUILDER.comment("Shell truss modules that complete the sphere (skybox tier 4). Never below latticeStart.")
                 .defineInRange("shellTotal", com.voidreclaimer.dyson.DysonTiers.DEFAULT_SHELL_TOTAL, 1L, 1_000_000_000L);
+        BUILDER.pop();
+
+        BUILDER.comment("Blueprint Printer.").push("blueprint");
+        PRINTER_FE_PER_BLOCK = BUILDER.comment("Forge Energy the Blueprint Printer spends on each block it prints.").defineInRange("printerFePerBlock", 500, 0, 1_000_000);
+        PRINTER_FE_BUFFER = BUILDER.comment("Forge Energy a Blueprint Printer holds.").defineInRange("printerFeBuffer", 20_000, 1, 100_000_000);
+        PRINTER_RANGE = BUILDER.comment("How far from a Blueprint Printer it prints a cell, in blocks.").defineInRange("printerRange", 32.0, 1.0, 256.0);
+        PRINTER_TICKS = BUILDER.comment("Ticks between two blocks a Blueprint Printer prints.").defineInRange("printerTicks", 4, 1, 1200);
         BUILDER.pop();
     }
 

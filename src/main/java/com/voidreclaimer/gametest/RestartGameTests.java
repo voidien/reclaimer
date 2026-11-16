@@ -3,6 +3,9 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.SavedPattern;
+import com.voidreclaimer.fabricator.StockOrder;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.BodySnapshot;
 import com.voidreclaimer.link.HostRole;
@@ -11,11 +14,14 @@ import com.voidreclaimer.link.Links;
 import com.voidreclaimer.link.ShellReach;
 import com.voidreclaimer.link.ShellRecovery;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -1526,5 +1532,55 @@ public final class RestartGameTests {
             helper.assertTrue(charged, "the Anchor's reserve came back as " + facts);
             helper.succeed();
         }));
+    }
+
+    /** Two Fabricators, one for the standing orders and one for the saved patterns, each in a chunk of its own. */
+    private static final BlockPos ORDERS_SPOT = new BlockPos(216_200, 300, 8);
+    private static final BlockPos PATTERNS_SPOT = ORDERS_SPOT.east(16);
+    private static final ResourceLocation STICK = ResourceLocation.withDefaultNamespace("stick");
+    private static final ResourceLocation BOWL = ResourceLocation.withDefaultNamespace("bowl");
+    private static final ResourceLocation CHEST = ResourceLocation.withDefaultNamespace("chest");
+    private static final ResourceLocation OAK_PLANKS = ResourceLocation.withDefaultNamespace("oak_planks");
+
+    /**
+     * A Fabricator's standing orders and saved patterns outlive a crash (the T14's hand-over, 2026-11-15). Neither is an item: both are
+     * saved with the block only. Each list is given to its own Fabricator, in a chunk of its own. Each chunk is saved once with its
+     * Fabricator new, and again once its list is given, as an autosave would find it, so a change that did not mark its block changed
+     * would leave that second save nothing to write. Then the JVM halts. After the restart both lists come back whole, in the order given.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFabricatorsOrdersAndPatternsOutliveACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ChunkPos patternsChunk = new ChunkPos(PATTERNS_SPOT);
+        space.setChunkForced(patternsChunk.x, patternsChunk.z, true);
+        NaniteGameTests.inLoadedArea(helper, ORDERS_SPOT, 1, () -> {
+            space.setBlock(ORDERS_SPOT, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            space.setBlock(PATTERNS_SPOT, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            var orders = (FabricatorBlockEntity) space.getBlockEntity(ORDERS_SPOT);
+            var patterns = (FabricatorBlockEntity) space.getBlockEntity(PATTERNS_SPOT);
+            space.getChunkSource().save(true);
+            helper.assertTrue(orders.setOrder(new StockOrder(STICK, 16), 8) && orders.setOrder(new StockOrder(BOWL, 4), 8), "the orders were refused");
+            helper.assertTrue(patterns.savePattern(CHEST, 8) && patterns.savePattern(OAK_PLANKS, 8), "the patterns were refused");
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFabricatorsOrdersAndPatternsOutliveACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        List<ChunkPos> chunks = List.of(new ChunkPos(ORDERS_SPOT), new ChunkPos(PATTERNS_SPOT));
+        chunks.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, true));
+        helper.runAfterDelay(5, () -> {
+            var orders = space.getBlockEntity(ORDERS_SPOT) instanceof FabricatorBlockEntity found ? found.orders() : null;
+            var patterns = space.getBlockEntity(PATTERNS_SPOT) instanceof FabricatorBlockEntity found
+                    ? found.savedPatterns().stream().map(SavedPattern::recipe).toList() : null;
+            chunks.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+            helper.assertTrue(orders != null && patterns != null, "a Fabricator did not come back: orders " + orders + ", patterns " + patterns);
+            helper.assertTrue(orders.equals(List.of(new StockOrder(STICK, 16), new StockOrder(BOWL, 4))), "the standing orders came back as " + orders);
+            helper.assertTrue(patterns.equals(List.of(CHEST, OAK_PLANKS)), "the saved patterns came back as " + patterns);
+            helper.succeed();
+        });
     }
 }

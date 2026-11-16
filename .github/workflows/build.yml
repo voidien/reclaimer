@@ -111,6 +111,7 @@ jobs:
           - aJoinedHalfStaysGoneAfterACrash
           - aSalvagedWreckIsNotDoubledByACrash
           - aFabricatorJobSurvivesACrashLikeAChest
+          - aFabricatorsOrdersAndPatternsOutliveACrash
           - aSalvagedSavedWreckIsNotDoubled
           - aSalvagedOldWreckIsNotDoubled
           - aScrappedShellStaysAWreckAfterACrash
