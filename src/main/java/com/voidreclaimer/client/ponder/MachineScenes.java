@@ -1071,7 +1071,7 @@ final class MachineScenes {
         scene.idle(110);
 
         scene.overlay().showControls(util.vector().topOf(generator), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
-        scene.overlay().showText(110).text("Right-click it for its screen: pull toward itself or onto its face, a sphere or a box, its size up to 64 blocks by default, and a strength from -100% to 100%")
+        scene.overlay().showText(110).text("Right-click it for its screen: pull toward itself or onto its face, a sphere or a box, its size up to 64 blocks by default, and a strength from -100 to 100 percent")
                 .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(generator));
         scene.idle(120);
         scene.overlay().showText(90).text("Pulling toward itself it draws things in from every side, and a negative strength pushes them away instead")

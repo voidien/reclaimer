@@ -1706,7 +1706,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.gravity_generator.text_1", "The Gravity Generator brings gravity back in a sphere around it, on any face it is built on");
         add("void_reclaimer.ponder.gravity_generator.text_2", "It runs on Forge Energy, here from a Solar Panel: more for a bigger field and a stronger pull");
         add("void_reclaimer.ponder.gravity_generator.text_3", "On a floor it pulls flat onto that face: items, XP, mobs and players come down, and a body stands and walks there");
-        add("void_reclaimer.ponder.gravity_generator.text_4", "Right-click it for its screen: pull toward itself or onto its face, a sphere or a box, its size up to 64 blocks by default, and a strength from -100% to 100%");
+        add("void_reclaimer.ponder.gravity_generator.text_4", "Right-click it for its screen: pull toward itself or onto its face, a sphere or a box, its size up to 64 blocks by default, and a strength from -100 to 100 percent");
         add("void_reclaimer.ponder.gravity_generator.text_5", "Pulling toward itself it draws things in from every side, and a negative strength pushes them away instead");
         add("void_reclaimer.ponder.gravity_generator.text_6", "A redstone signal switches it off, and it lets go of what it held");
         add("void_reclaimer.ponder.gravity_generator.text_7", "Built into a vessel, its field moves and turns with it");
