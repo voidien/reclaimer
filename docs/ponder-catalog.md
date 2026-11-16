@@ -43,6 +43,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Station Anchor | `station_anchor` | Holding a First Station Still with a Station Anchor |
 | Blueprint Printer | `blueprint_printer` | Printing a Blueprint |
 | Hull Battery | `hull_battery` | Storing a Vessel's Power in a Hull Battery |
+| Sliding Hatch | `sliding_hatch` | Building a Door from Sliding Hatches |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -65,7 +66,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | Block | Why a scene would help |
 |---|---|
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
-| `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
 
 Not worth a scene: `ship_light` (the Hull Lamp and Light Strip; the goggles say why one is dark), `wired_plate` (the Wired Hull Plate; a right-click and the goggles say its charge), `dust_tank` (the Dust Tank; a click stores, a sneaking click takes back, and the action bar and goggles say how much), `vessel_sensor` (the Vessel Sensor; a cable feeds it and a computer reads it, `getEnergy()` says its charge). Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built), `dense_core` (found at the middle of a big asteroid; its small field has no settings).
