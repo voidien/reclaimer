@@ -58,6 +58,7 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.HULL_BATTERY.getId(), "hull_battery", MachineScenes::hullBattery);
         helper.addStoryBoard(ModBlocks.HELM.getId(), "helm", MachineScenes::helm);
         helper.addStoryBoard(ModBlocks.ASTEROID_TUG.getId(), "asteroid_tug", MachineScenes::asteroidTug);
+        helper.addStoryBoard(ModBlocks.STATION_ANCHOR.getId(), "station_anchor", MachineScenes::stationAnchor);
         helper.addStoryBoard(ModBlocks.TERRAFORMING_SPIRE.getId(), "terraforming_spire", MachineScenes::terraformingSpire);
         helper.addStoryBoard(ModBlocks.LAUNCH_CONTROLLER.getId(), "launch_controller", MachineScenes::launchController);
         helper.addStoryBoard(ModBlocks.DATA_MONOLITH.getId(), "data_monolith", MachineScenes::dataMonolith);
