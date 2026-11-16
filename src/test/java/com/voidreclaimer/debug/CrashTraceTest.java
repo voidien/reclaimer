@@ -16,7 +16,7 @@ class CrashTraceTest {
     }
 
     private static CrashTrace.Block block(String own, double lost, String met) {
-        return new CrashTrace.Block(own, lost, met, 30.0, 0.0, 30.0, 30.0, true);
+        return new CrashTrace.Block(own, lost, met, 30.0, 0.0, 30.0, 30.0, true, true);
     }
 
     private static boolean has(List<String> lines, String text) {
@@ -108,7 +108,7 @@ class CrashTraceTest {
         CrashTrace trace = new CrashTrace();
         CrashTrace.Tick hit = tick(200, 60.0);
         hit.over = 1;
-        hit.block(new CrashTrace.Block("1.5, 2.5, 3.5", 40.0, null, 0.0, 0.0, 0.0, 0.0, false));
+        hit.block(new CrashTrace.Block("1.5, 2.5, 3.5", 40.0, null, 0.0, 0.0, 0.0, 0.0, false, true));
         trace.record(hit);
         List<String> lines = trace.lines("deck");
         assertTrue(has(lines, "lost 40.0: met nothing within reach"), lines.toString());
@@ -135,12 +135,25 @@ class CrashTraceTest {
         // The stop rule counts 55 of the block's loss, but the sweep says the ship closed at 30: 30 is what counts.
         CrashTrace.Tick hit = tick(200, 60.0);
         hit.over = 1;
-        hit.block(new CrashTrace.Block("1.5, 2.5, 3.5", 55.0, "the world's block at 1.5, 4.5, 3.5", 55.0, 0.0, 55.0, 30.0, true));
+        hit.block(new CrashTrace.Block("1.5, 2.5, 3.5", 55.0, "the world's block at 1.5, 4.5, 3.5", 55.0, 0.0, 55.0, 30.0, true, true));
         hit.contacts = 1;
         CrashTrace trace = new CrashTrace();
         trace.record(hit);
         List<String> lines = trace.lines("deck");
         assertTrue(has(lines, "the stop rule counts 55.0 (30.0 after the sweep's cap), counts as a contact"), lines.toString());
+    }
+
+    @Test
+    void aBlockWhoseBoxTouchedNothingSaysSoAndNotTheStopRule() {
+        // Braked from 24 to a dead stop 0.8 short of a wall (i150): the stop rule counts 24, the touch test drops it.
+        CrashTrace.Tick hit = tick(200, 60.0);
+        hit.over = 1;
+        hit.block(new CrashTrace.Block("1.5, 2.5, 3.5", 24.0, "the world's block at 1.5, 4.5, 3.5", 24.0, 0.0, 24.0, 0.0, false, false));
+        CrashTrace trace = new CrashTrace();
+        trace.record(hit);
+        List<String> lines = trace.lines("deck");
+        assertTrue(has(lines, "the stop rule counts 24.0, but its box touches no block of it, no contact"), lines.toString());
+        assertFalse(has(lines, "after the sweep's cap"), lines.toString());
     }
 
     @Test
