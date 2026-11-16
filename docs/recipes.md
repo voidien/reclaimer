@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-195 rows, with the 16 envelope colours as one and shells at the default price. 98 open in survival today.
+200 rows, with the 16 envelope colours as one and shells at the default price. 98 open in survival today.
 
 ## Replicator
 
@@ -270,13 +270,18 @@ Step through the Atmospheric Portal onto ruined Earth
 | `aeronautics_<colour>_envelope` | Envelope (16 colours) x4 | blocks | 20 / 10 / 0 / 10 | 20 s |  |  |  |
 | `aeronautics_<colour>_envelope_encased_shaft` | Envelope Encased Shaft (16 colours) | blocks | 10 / 5 / 0 / 15 | 15 s |  |  |  |
 | `aeronautics_gyroscopic_propeller_bearing` | Gyroscopic Propeller Bearing | blocks | 20 / 30 / 40 / 80 | 90 s |  |  |  |
+| `offroad_large_tire` | Large Tire | blocks | 15 / 10 / 0 / 50 | 30 s |  |  |  |
 | `aeronautics_levitite` | Levitite | blocks | 20 / 10 / 60 / 20 | 60 s |  |  |  |
 | `monolith_stone` | Monolith Stone x16 | blocks | 30 / 20 / 10 / 20 | 15 s | 1 Micro-Alloy Sheet |  |  |
+| `offroad_monstrous_tire` | Monstrous Tire | blocks | 30 / 15 / 0 / 90 | 45 s |  |  |  |
 | `aeronautics_mounted_potato_cannon` | Mounted Potato Cannon | blocks | 10 / 20 / 20 / 40 | 60 s |  |  |  |
 | `aeronautics_pearlescent_levitite` | Pearlescent Levitite | blocks | 30 / 20 / 90 / 30 | 90 s |  |  |  |
 | `aeronautics_propeller_bearing` | Propeller Bearing | blocks | 10 / 20 / 10 / 50 | 45 s |  |  |  |
+| `offroad_small_tire` | Small Tire | blocks | 5 / 3 / 0 / 15 | 10 s |  |  |  |
 | `aeronautics_smart_propeller` | Smart Propeller | blocks | 10 / 40 / 20 / 30 | 45 s |  |  |  |
 | `aeronautics_steam_vent` | Steam Vent | blocks | 40 / 10 / 0 / 30 | 40 s |  |  |  |
+| `offroad_tire` | Tire | blocks | 10 / 5 / 0 / 30 | 20 s |  |  |  |
+| `offroad_wheel_mount` | Wheel Mount | blocks | 40 / 20 / 0 / 10 | 45 s |  |  |  |
 | `aeronautics_wooden_propeller` | Wooden Propeller | blocks | 0 / 20 / 0 / 10 | 20 s |  |  |  |
 | `airship_envelope` | Airship Envelope x4 | parts | 20 / 10 / 0 / 10 | 20 s |  |  |  |
 | `airship_propeller` | Airship Propeller | parts | 10 / 40 / 10 / 30 | 40 s |  |  |  |

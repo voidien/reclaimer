@@ -30,7 +30,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
 | 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, Gravity Generator (it takes a Dense Core, dug from the middle of a big asteroid), Launch Controller, Spire |
 | 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III |
-| 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
+| 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, Offroad wheels, airship kit, Monolith |
 | 7b | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |
 | 7c | First Green (locked) | The first sector of ruined Earth healed | Bio Engine |
 | 7d | Standing (locked) | A Data Monolith rises on healed ground | A log, nothing else |

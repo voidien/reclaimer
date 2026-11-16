@@ -474,6 +474,20 @@ public final class ModRecipeProvider extends RecipeProvider {
             aero(output, colour + "_envelope", 4, DustCost.of(20, 10, 0, 10), 20);
             aero(output, colour + "_envelope_encased_shaft", 1, DustCost.of(10, 5, 0, 15), 15);
         }
+        // Create Offroad's wheels (bundled with Aeronautics), for a rover on ruined Earth: the mount is a Create kinetic block that holds a tire, and the
+        // tires are rubber, so they lean on carbon. Placeholder prices and one gate, Earthfall, as the rest of the Aeronautics parts.
+        offroad(output, "wheel_mount", DustCost.of(40, 20, 0, 10), 45);
+        offroad(output, "small_tire", DustCost.of(5, 3, 0, 15), 10);
+        offroad(output, "tire", DustCost.of(10, 5, 0, 30), 20);
+        offroad(output, "large_tire", DustCost.of(15, 10, 0, 50), 30);
+        offroad(output, "monstrous_tire", DustCost.of(30, 15, 0, 90), 45);
+    }
+
+    private static void offroad(RecipeOutput output, String id, DustCost cost, int seconds) {
+        net.minecraft.resources.ResourceLocation key = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("offroad", id);
+        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key)
+                .orElseThrow(() -> new IllegalStateException("Create Offroad item missing in datagen: " + key));
+        replicator(output, "offroad_" + id, item, 1, cost, seconds, ReplicatorCategories.BLOCKS, Milestones.EARTHFALL);
     }
 
     private static void aero(RecipeOutput output, String id, int count, DustCost cost, int seconds) {
