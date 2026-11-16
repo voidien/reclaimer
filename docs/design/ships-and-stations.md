@@ -461,6 +461,7 @@ Build-order step 6 (`docs/design/plans.md`). The owner's answers of 2026-11-15 (
 - **Hooks:** before each cell it posts `BlueprintPrintEvent` (the Swarm posts it too), then NeoForge's place event.
 - **Status:** empty, unreadable, not deployed, no file, on a vessel, paused, no power, missing, blocked, far, printing, done. Goggles, Jade and CC (`BlueprintPrinterPeripheral`) read it.
 - **Unlock:** a Replicator recipe at Starship, at a placeholder price (`n1115b-printer-unlock`).
-- **Known issues:** Create's client takes a right-click with a schematic in the main hand on any block but its own (`SchematicHandler.onMouseInput`), so a player can't load the printer by hand until the next PR. Cells in unloaded chunks are not counted, so it can read done early.
+- **Loading by hand (built, `blueprint/SchematicClicks`):** Create's client takes a right-click with a schematic in the main hand on any block but its own (`SchematicHandler.onMouseInput`), and cancels it. A client mixin (`mixin/SchematicClickMixin`) lets the click through when the schematic is deployed and the block is in `#void_reclaimer:takes_schematics`, as Create does for its Schematicannon. A schematic not yet deployed keeps Create's deploy tool.
+- **Known issues:** cells in unloaded chunks are not counted, so it can read done early.
 
-**Next:** letting a schematic in the hand load the printer past Create's click: a client mixin on `SchematicHandler.onMouseInput`, for the blocks of a new tag, `void_reclaimer:takes_schematics`. Then polish.
+**Next:** polish.
