@@ -1,0 +1,16 @@
+## Blueprints: the Nanite Swarm prints a deployed schematic (2026-11-15, build-order step 6, PR 3)
+- `nanite/SchematicPrint`: with no Monolith ghost in reach, using the Swarm prints a deployed Create schematic (a blueprint, or any other) from the offhand or the pack, found by its components (`SCHEMATIC_FILE`, `SCHEMATIC_ANCHOR`, `SCHEMATIC_DEPLOYED`), never by item. Create's `SchematicInstances.get` gives the plan already turned and moved to the world. When any of its box is within `nanite.printReach`, each use fills `nanite.printCells` free cells (air, or what a block replaces), lowest first and then nearest the anchor, leaving the body's columns open, as a ghost is printed. Each cell costs what Create's Schematicannon takes for it (`ItemRequirement.of`: the block's item, durability for a tool), from the offhand and then the pack, nothing in creative, and is placed as the Schematicannon places it (`BlockHelper.placeSchematicBlock`, contents stripped), then NeoForge's place event, which can cancel the cell. It costs `nanite.naniteEnergy` a block and needs power, as a ghost does, and the action bar says when there is nothing to print with, something is in the way, or nothing is left in reach. A finished schematic, one out of reach, or one deployed in a ship's plot is no ghost, so the Swarm builds as usual.
+- `GhostPrint.use` falls through to it when no Monolith ghost is near; `bodyFor`, `inReach` and `reply` are package-private for it.
+- `SchematicPrintGameTests.theSwarmPrintsADeployedBlueprintFromTheBottomUp` (main suite, X 542,000): a 5 x 5 iron deck with a chest holding a diamond is saved from a ship, and the Schematic is deployed 8 blocks off. From beyond the reach the Swarm finds no ghost; in reach with nothing to carry it prints nothing; with 1 iron in the offhand and 30 in the pack and a chest, one use prints 2 cells on the bottom layer, the offhand first; uses until done print all 26 cells, the chest empty, 25 iron and the chest paid; then it is no ghost.
+- **Seen to fail** (`tools/fault.py`, one cold run of four, all caught): with the payment left out it failed with "the offhand went first" (nothing was taken); with the reach check left out, "it reached a blueprint too far off"; with `GhostPrint.use` not falling through to it, "with nothing to print with it did not stop at the blueprint"; and with the order turned upside down, "it did not start at the bottom" (the chest came first).
+
+## Known issues
+- **Only a click in empty space prints:** the client routes a click to the Swarm near a Monolith ghost (`ClientNaniteController.printing`), but it can't see a blueprint (Create's client reads its own `schematics/` folder, and a blueprint is saved in `schematics/uploaded/<player>/`), so a plain right-click on a block uses the block, and the Swarm's one-block outline still shows near a blueprint.
+- **Create shows the deployed hologram only while the Schematic is in the main hand,** and the Swarm needs an empty main hand, so the player sees what is left only by switching to it.
+- Printing onto a ship's plot comes later (the owner's answers of 2026-11-15).
+
+## Decisions pending (for the owner)
+- None new.
+
+## Ideas for the owner
+- A small client PR could show the Swarm the blueprint too (sending the plan's cells to the client once, as an outline like a ghost's), which fixes both known issues above.

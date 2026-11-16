@@ -1,0 +1,213 @@
+package com.voidreclaimer.nanite;
+
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.schematics.SchematicInstances;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.simibubi.create.foundation.utility.BlockHelper;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.registry.ModSounds;
+import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.ship.Ships;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.createmod.catnip.levelWrappers.SchematicLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
+
+/**
+ * The Nanite Swarm printing a deployed schematic, a blueprint or any other Create schematic (the owner's answers of 2026-11-15): with one
+ * deployed in the pack and in reach, using the Swarm fills its next cells by itself, from the bottom up, from what the body carries, as it
+ * fills a Monolith's ghost ({@link GhostPrint}). Each cell takes what Create's Schematicannon would take for it
+ * ({@code ItemRequirement.of}), from the offhand and then the pack, and is placed as the Schematicannon places it
+ * ({@code BlockHelper.placeSchematicBlock}). It fills only cells that are free (air, or what a block replaces): a wrong block stays.
+ */
+public final class SchematicPrint {
+    private SchematicPrint() {}
+
+    /** Whether {@code stack} is a Create schematic deployed somewhere: it names a file and an anchor and says it is deployed. */
+    public static boolean isDeployed(ItemStack stack) {
+        return stack.has(AllDataComponents.SCHEMATIC_FILE) && stack.has(AllDataComponents.SCHEMATIC_ANCHOR)
+                && Boolean.TRUE.equals(stack.get(AllDataComponents.SCHEMATIC_DEPLOYED));
+    }
+
+    /** The first deployed schematic in {@code player}'s offhand or pack, or empty. */
+    public static ItemStack deployed(Player player) {
+        if (isDeployed(player.getOffhandItem())) {
+            return player.getOffhandItem();
+        }
+        for (ItemStack stack : player.getInventory().items) {
+            if (isDeployed(stack)) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** One use of the Swarm on the deployed schematic in reach, or {@link GhostPrint.Result#NO_GHOST} when there is none or it is done. */
+    public static GhostPrint.Result use(ServerPlayer player) {
+        ItemStack schematic = deployed(player);
+        if (schematic.isEmpty()) {
+            return GhostPrint.Result.NO_GHOST;
+        }
+        ServerLevel level = player.serverLevel();
+        SchematicLevel plan = SchematicInstances.get(level, schematic);
+        // Printing onto a ship comes later (the owner's answers): a schematic deployed in a plot is not printed.
+        if (plan == null || Ships.inPlots(level, plan.anchor)) {
+            return GhostPrint.Result.NO_GHOST;
+        }
+        Vec3 eyes = player.getEyePosition();
+        if (!near(plan, eyes)) {
+            return GhostPrint.Result.NO_GHOST;
+        }
+        List<BlockPos> left = left(level, plan);
+        if (left.isEmpty()) {
+            return GhostPrint.Result.NO_GHOST;
+        }
+        if (!Energy.canPowerSystems(player)) {
+            GhostPrint.reply(player, "message.void_reclaimer.nanite.no_power");
+            return GhostPrint.Result.NOTHING;
+        }
+        List<AABB> body = GhostPrint.bodyFor(player, plan.anchor);
+        int placed = 0;
+        boolean wanting = false;
+        for (BlockPos at : left) {
+            if (placed >= Config.PRINT_CELLS.get()) {
+                break;
+            }
+            if (!level.hasChunkAt(at) || !GhostPrint.inReach(eyes, at) || GhostPrint.overBody(at, body)) {
+                continue;
+            }
+            BlockState want = plan.getBlockState(at);
+            ItemRequirement needs = ItemRequirement.of(want, plan.getBlockEntity(at));
+            if (needs.isInvalid()) {
+                continue; // Create can't print it either: a block with no item
+            }
+            List<Paid> paid = pay(player, needs, true);
+            if (paid == null) {
+                wanting = true;
+                continue;
+            }
+            if (!level.isUnobstructed(want, at, CollisionContext.empty())) {
+                continue;
+            }
+            BlockState was = level.getBlockState(at);
+            BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, at);
+            ItemStack used = paid.isEmpty() ? ItemStack.EMPTY : paid.get(0).stack().copyWithCount(1);
+            BlockHelper.placeSchematicBlock(level, want, at, used, BlockHelper.prepareBlockEntityData(level, want, plan.getBlockEntity(at)));
+            if (EventHooks.onBlockPlace(player, snapshot, Direction.UP)) {
+                snapshot.restore();
+                continue;
+            }
+            if (level.getBlockState(at) == was) {
+                continue;
+            }
+            pay(player, needs, false);
+            com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
+            Replicator.countBlockPlaced(player);
+            placed++;
+        }
+        if (placed > 0) {
+            level.playSound(null, player.blockPosition(), ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.2f);
+        }
+        if (placed == 0) {
+            if (wanting) {
+                GhostPrint.reply(player, "message.void_reclaimer.nanite.print_empty");
+            } else {
+                left.stream().filter(at -> GhostPrint.inReach(eyes, at)).findFirst().ifPresentOrElse(
+                        at -> GhostPrint.reply(player, "message.void_reclaimer.nanite.print_blocked", at.getX(), at.getY(), at.getZ()),
+                        () -> GhostPrint.reply(player, "message.void_reclaimer.nanite.print_far"));
+            }
+        }
+        return placed > 0 ? GhostPrint.Result.PRINTED : GhostPrint.Result.NOTHING;
+    }
+
+    /** Whether any of the schematic's box is within the Swarm's reach of {@code eyes}. */
+    static boolean near(SchematicLevel plan, Vec3 eyes) {
+        BoundingBox box = plan.getBounds().moved(plan.anchor.getX(), plan.anchor.getY(), plan.anchor.getZ());
+        double reach = Config.PRINT_REACH.get();
+        double dx = Math.max(0, Math.max(box.minX() - eyes.x, eyes.x - box.maxX() - 1));
+        double dy = Math.max(0, Math.max(box.minY() - eyes.y, eyes.y - box.maxY() - 1));
+        double dz = Math.max(0, Math.max(box.minZ() - eyes.z, eyes.z - box.maxZ() - 1));
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
+    }
+
+    /** The schematic's cells still to fill, in the world: not air in the plan, free in the world; lowest first, then nearest the anchor. */
+    static List<BlockPos> left(ServerLevel level, SchematicLevel plan) {
+        List<BlockPos> out = new ArrayList<>();
+        for (Map.Entry<BlockPos, BlockState> entry : plan.getBlockMap().entrySet()) {
+            if (entry.getValue().isAir()) {
+                continue;
+            }
+            BlockPos at = entry.getKey().offset(plan.anchor);
+            if (!level.hasChunkAt(at)) {
+                continue; // reading it would load its chunk, and a cell there is out of reach anyway
+            }
+            BlockState now = level.getBlockState(at);
+            if (now != entry.getValue() && now.canBeReplaced()) {
+                out.add(at.immutable());
+            }
+        }
+        out.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingDouble(at -> at.distSqr(plan.anchor)));
+        return out;
+    }
+
+    private record Paid(ItemStack stack) {}
+
+    /**
+     * Pays {@code needs} from the offhand, then the pack: consumed items are taken, a tool loses durability. With {@code dryRun}, only
+     * whether it could, and with what. Null when it can't. A creative body pays nothing.
+     */
+    @Nullable
+    private static List<Paid> pay(ServerPlayer player, ItemRequirement needs, boolean dryRun) {
+        List<Paid> out = new ArrayList<>();
+        for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
+            ItemStack from = source(player, one);
+            if (from == null) {
+                if (player.getAbilities().instabuild) {
+                    out.add(new Paid(one.stack));
+                    continue;
+                }
+                return null;
+            }
+            out.add(new Paid(from));
+            if (!dryRun && !player.getAbilities().instabuild) {
+                if (one.usage == ItemRequirement.ItemUseType.DAMAGE) {
+                    from.hurtAndBreak(1, player.serverLevel(), player, item -> {});
+                } else {
+                    from.shrink(one.stack.getCount());
+                }
+            }
+        }
+        return out;
+    }
+
+    @Nullable
+    private static ItemStack source(ServerPlayer player, ItemRequirement.StackRequirement one) {
+        int count = one.usage == ItemRequirement.ItemUseType.DAMAGE ? 1 : one.stack.getCount();
+        if (one.matches(player.getOffhandItem()) && player.getOffhandItem().getCount() >= count) {
+            return player.getOffhandItem();
+        }
+        for (ItemStack stack : player.getInventory().items) {
+            if (one.matches(stack) && stack.getCount() >= count) {
+                return stack;
+            }
+        }
+        return null;
+    }
+}
