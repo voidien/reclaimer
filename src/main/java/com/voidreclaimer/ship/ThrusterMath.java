@@ -17,16 +17,18 @@ public final class ThrusterMath {
     }
 
     /**
-     * What an Ion Thruster draws and pushes this tick: the throttle sets both, and a buffer that cannot cover the draw gives
-     * a proportional push instead of none.
+     * What an Ion Thruster draws and pushes this tick: the throttle and the {@code air} share it keeps ({@link #airShare}) set both,
+     * so air makes it weaker, not wasteful (the owner, 2026-11-16, {@code n1116i-ion-draw}), and a buffer that cannot cover the draw
+     * gives a proportional push instead of none.
      */
-    public static IonDraw ionDraw(double baseForce, int fePerTick, double throttle, int stored) {
-        int wanted = (int) Math.ceil(fePerTick * Math.max(0.0, Math.min(1.0, throttle)));
+    public static IonDraw ionDraw(double baseForce, int fePerTick, double throttle, int stored, double air) {
+        double share = Math.max(0.0, Math.min(1.0, air));
+        int wanted = (int) Math.ceil(fePerTick * Math.max(0.0, Math.min(1.0, throttle)) * share - 1e-9);
         if (wanted <= 0 || stored <= 0) {
             return new IonDraw(0.0, 0);
         }
         int used = Math.min(stored, wanted);
-        return new IonDraw(baseForce * throttle * used / (double) wanted, used);
+        return new IonDraw(baseForce * share * throttle * used / (double) wanted, used);
     }
 
     /** The force to push with and the Forge Energy that cost. */

@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
  * Hides the HUD layers named in the client config ({@code hud.hiddenLayers}, docs/design/ui.md, "Hiding a layer"): any layer by id, ours or
  * vanilla's, by cancelling NeoForge's {@link RenderGuiLayerEvent.Pre}. The list is read again only when the config changes. Create's goggles readout is
  * hidden while the player pilots, whatever the list says, unless {@code hud.gogglesAtHelm} is on ({@link #hiddenAtTheHelm}), and the
- * marks of things in the world while the death screen is up ({@link #hiddenOnTheDeathScreen}). A hidden stacking slot notes that it
+ * marks of things in the world and the boot lines while the death screen is up ({@link #hiddenOnTheDeathScreen}). A hidden stacking slot notes that it
  * showed nothing, so the chat and the pinned objective don't keep making room for it.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -79,9 +79,15 @@ public final class HiddenLayers {
             VoidReclaimer.id("ore_prospector"), VoidReclaimer.id("death_marker"), VoidReclaimer.id("way_home"),
             VoidReclaimer.id("station_markers"), DebugMarkers.ID, VoidReclaimer.id("dust_sensor"));
 
-    /** Whether {@code layer} gives way to the death screen: the marks do, the meters and the rest of the HUD stay. */
+    /**
+     * The "Systems online" boot lines ({@link BootLayer}): "SYSTEMS ONLINE" and the frame's name showed through the death screen and
+     * sat over its "Signal lost" line, so they give way to it as the marks do ({@code n1115d-death-boot-lines}, 2026-11-16).
+     */
+    static final ResourceLocation BOOT = VoidReclaimer.id("boot");
+
+    /** Whether {@code layer} gives way to the death screen: the marks and the boot lines do, the meters and the rest of the HUD stay. */
     static boolean hiddenOnTheDeathScreen(ResourceLocation layer, boolean deathScreen) {
-        return deathScreen && MARKS.contains(layer);
+        return deathScreen && (MARKS.contains(layer) || BOOT.equals(layer));
     }
 
     private static Set<ResourceLocation> hidden() {

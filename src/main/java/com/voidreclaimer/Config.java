@@ -1083,7 +1083,7 @@ public final class Config {
         ION_THRUST = BUILDER.comment("Force of an Ion Thruster at full throttle.").defineInRange("ionThrust", 60.0, 0.0, 1_000_000.0);
         ION_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an Ion Thruster uses at full throttle.").defineInRange("ionFePerTick", 80, 0, 1_000_000);
         ION_FE_BUFFER = BUILDER.comment("Forge Energy an Ion Thruster can hold.").defineInRange("ionFeBuffer", 8000, 1, 100_000_000);
-        ION_AIR_THRUST = BUILDER.comment("The share of its force an Ion Thruster keeps in full air (Sable's air pressure 1, a restored Ruined Earth), for the same energy: all of it in space, and in between in thin air. Create Propulsion's thrusters keep a fifth at sea level.").defineInRange("ionAirThrust", 0.2, 0.0, 1.0);
+        ION_AIR_THRUST = BUILDER.comment("The share of its force an Ion Thruster keeps in full air (Sable's air pressure 1, a restored Ruined Earth), and of the energy it draws: all of it in space, and in between in thin air. Create Propulsion's thrusters keep a fifth at sea level.").defineInRange("ionAirThrust", 0.2, 0.0, 1.0);
         toggle("gyroscopeTurn", "A placed Reaction Wheel Gyroscope turns vessels.");
         GYRO_TURN = BUILDER.comment("Degrees per second squared one Reaction Wheel Gyroscope changes a very light vessel's spin by. It goes by the vessel's own inertia, so shape doesn't matter.").defineInRange("gyroTurn", 12.0, 0.0, 1000.0);
         GYRO_TURN_MASS = BUILDER.comment("The vessel mass at which a Reaction Wheel Gyroscope gives half of gyroTurn: heavier vessels want more of them.").defineInRange("gyroTurnMass", 1000.0, 1.0, 100_000_000.0);

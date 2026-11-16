@@ -78,7 +78,7 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
             turning = STILL;
             return;
         }
-        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(rate, Config.GYRO_FE_PER_TICK.get(), throttle, stored);
+        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(rate, Config.GYRO_FE_PER_TICK.get(), throttle, stored, 1.0);
         turning = draw.force() > 0.0 ? affordable.normalize(draw.force()) : STILL;
         if (draw.energy() > 0) {
             stored -= draw.energy();
