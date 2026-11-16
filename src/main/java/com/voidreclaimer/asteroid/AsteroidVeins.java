@@ -22,21 +22,46 @@ public final class AsteroidVeins {
                 .toList();
     }
 
-    /** The vein at the block centred on (x, y, z), of {@code veins} from {@link #of}, or null for plain rock. */
+    /** The vein at the block centred on (x, y, z), of {@code veins} from {@link #of}, or null for plain rock, as near spawn. */
     @Nullable
     public static AsteroidVein at(AsteroidBody body, List<AsteroidVein> veins, double x, double y, double z) {
+        return at(body, veins, 1.0, x, y, z);
+    }
+
+    /**
+     * The same in a body {@code richness} times as rich as near spawn ({@link #richness}): each vein fills its {@link #share} of the
+     * rock there.
+     */
+    @Nullable
+    public static AsteroidVein at(AsteroidBody body, List<AsteroidVein> veins, double richness, double x, double y, double z) {
         double out = body.outwards(x, y, z);
         for (AsteroidVein vein : veins) {
             // Surface noise pushes rock out past 1, and a vein with no depth goes all the way out with it.
             if (vein.depth() <= 0.0 || out <= 1.0 - vein.depth()) {
                 long seed = body.noiseSeed() ^ (vein.block().hashCode() * 0x9E3779B97F4A7C15L);
                 double width = vein.width();
-                if (AsteroidBody.noise(seed, x / width, y / width, z / width) > noiseAbove(vein.share())) {
+                if (AsteroidBody.noise(seed, x / width, y / width, z / width) > noiseAbove(share(vein, richness))) {
                     return vein;
                 }
             }
         }
         return null;
+    }
+
+    /**
+     * How many times as rich as near spawn a body {@code distance} blocks out is: 1 up to {@code from}, 2 at {@code doubleAt}, and on
+     * in a straight line up to {@code most}. A {@code doubleAt} no further than {@code from} turns it off.
+     */
+    public static double richness(double distance, double from, double doubleAt, double most) {
+        if (!(distance > from) || doubleAt <= from) {
+            return 1.0;
+        }
+        return Math.min(Math.max(1.0, most), 1.0 + (distance - from) / (doubleAt - from));
+    }
+
+    /** The share of the rock {@code vein} fills where the rock is {@code richness} times as rich, by its own {@code richer_far}; all of it at most. */
+    public static double share(AsteroidVein vein, double richness) {
+        return Math.min(1.0, vein.share() * (1.0 + (Math.max(1.0, richness) - 1.0) * vein.richerFar()));
     }
 
     /** The noise value that {@code share} of the rock lies above. */

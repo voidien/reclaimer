@@ -3,6 +3,7 @@
   "kinds": [
     "void_reclaimer:silicate"
   ],
+  "richer_far": 0.0,
   "share": 0.03,
   "width": 7.0
 }
