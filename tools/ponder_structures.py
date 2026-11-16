@@ -201,8 +201,9 @@ STRUCTURES['data_monolith'] = raised({'Name': 'void_reclaimer:data_monolith', 'P
 
 def pylon_base():
     """A Shield Pylon's base, the first 8 of its 60 layers: 9 wide round the pylon at (5, 1, 5), facing east, with the shape's four tunnels
-    (MonolithShape.open) at the bottom. On the two sides the camera sees, a Quantum Receiver's shaft runs in the west tunnel and a pipe from a
-    tank in the north one."""
+    (MonolithShape.open) at the bottom. On the two sides the camera sees, a Quantum Receiver's shaft runs in the west tunnel and a pipe in the
+    north one. The pipe's pump stands outside the stone, where a cogwheel has room: a tank on top, the pump under it pushing down, and the pipe
+    bending from under the pump into the tunnel."""
     tunnels = {(5 + k, 1, 5) for k in range(-4, 5)} | {(5, 1, 5 + k) for k in range(-4, 5)}
     parts = {(5, 1, 5): {'Name': 'void_reclaimer:shield_pylon', 'Properties': {'facing': 'east'}}}
     for x in range(1, 10):
@@ -215,7 +216,12 @@ def pylon_base():
     parts[(0, 1, 5)] = machine('quantum_receiver')
     for z in range(1, 5):
         parts[(5, 1, z)] = PIPE
-    parts[(5, 1, 0)] = TANK
+    parts[(5, 1, 0)] = {'Name': 'create:fluid_pipe', 'Properties': {'north': 'false', 'south': 'true', 'east': 'false', 'west': 'false',
+                                                                    'up': 'true', 'down': 'false', 'waterlogged': 'false'}}
+    parts[(5, 2, 0)] = pump('down')
+    parts[(5, 3, 0)] = TANK
+    parts[(6, 2, 0)] = COG_UP
+    parts[(6, 3, 0)] = MOTOR_DOWN
     return parts
 
 

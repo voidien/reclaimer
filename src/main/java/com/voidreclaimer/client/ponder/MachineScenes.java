@@ -978,7 +978,10 @@ final class MachineScenes {
         scene.idle(100);
     }
 
-    /** Structure {@code ponder/shield_pylon.nbt}: a pylon's base, 8 of its 60 layers, with a Receiver's shaft and a slurry pipe in the near tunnels. */
+    /**
+     * Structure {@code ponder/shield_pylon.nbt}: a pylon's base, 8 of its 60 layers, with a Receiver's shaft and a slurry pipe in the near tunnels; the
+     * pipe's pump stands outside the stone under its tank, turned by a cogwheel beside it.
+     */
     static void shieldPylon(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("shield_pylon", "Charging a Shield Pylon");
@@ -989,7 +992,7 @@ final class MachineScenes {
 
         BlockPos pylon = util.grid().at(5, 1, 5);
         Selection shaft = util.select().fromTo(0, 1, 5, 4, 1, 5);
-        Selection pipe = util.select().fromTo(5, 1, 0, 5, 1, 4);
+        Selection pipe = util.select().fromTo(5, 1, 0, 5, 1, 4).add(util.select().fromTo(5, 2, 0, 6, 3, 0));
         scene.world().showSection(util.select().position(pylon), Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(90).text("A Shield Pylon stands in one of the planet's corner sectors, once every sector is healed and a Data Monolith stands")
@@ -1013,8 +1016,9 @@ final class MachineScenes {
 
         scene.world().showSection(pipe, Direction.SOUTH);
         scene.idle(10);
+        turnPumps(scene, util.select().position(5, 2, 0), util.select().fromTo(6, 2, 0, 6, 3, 0));
         scene.overlay().showText(100).text("Pipe Bio-Nutrient Slurry down one of the other two, and give it Shield Cells by hand or a funnel on any of its stones")
-                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(5, 1, 0)));
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(5, 2, 0), Direction.NORTH));
         scene.idle(110);
 
         scene.overlay().showText(90).text("With all four pylons charged, a right-click on one, or the Monolith's screen, raises the Climate Shield")
