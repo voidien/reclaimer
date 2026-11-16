@@ -1,5 +1,6 @@
 package com.voidreclaimer.ship;
 
+import com.voidreclaimer.debug.PropulsionReadout;
 import com.voidreclaimer.mixin.PropulsionThrusterAccessor;
 import dev.propulsionteam.propulsionsimulated.PropulsionConfig;
 import dev.propulsionteam.propulsionsimulated.content.thruster.AbstractThrusterBlockEntity;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -190,6 +192,57 @@ public final class PropulsionThrusters {
             changed = true;
         }
         return changed;
+    }
+
+    /**
+     * Where each thruster on {@code taken} stands now, for {@code debug propulsion}: its place from the Helm in the Helm's frame and in the
+     * level, whether it is there, and the mode and input it has now beside the ones the Helm will give back.
+     */
+    public static List<PropulsionReadout.Row> rows(ServerLevel level, BlockPos helm, Direction facing, List<Taken> taken) {
+        ControlMode[] modes = ControlMode.values();
+        List<PropulsionReadout.Row> rows = new ArrayList<>(taken.size());
+        for (Taken one : taken) {
+            BlockPos at = helm.offset(world(one.offset(), facing));
+            String old = modes[Math.max(0, Math.min(modes.length - 1, one.mode()))].name().toLowerCase(Locale.ROOT);
+            if (!level.isLoaded(at)) {
+                rows.add(new PropulsionReadout.Row(one.offset(), at, PropulsionReadout.State.UNLOADED, old, one.input(), "", 0f));
+            } else if (level.getBlockEntity(at) instanceof AbstractThrusterBlockEntity thruster && thruster.isController()) {
+                PropulsionThrusterAccessor read = (PropulsionThrusterAccessor) thruster;
+                rows.add(new PropulsionReadout.Row(one.offset(), at, PropulsionReadout.State.THERE, old, one.input(),
+                        read.void_reclaimer$controlMode().name().toLowerCase(Locale.ROOT), read.void_reclaimer$digitalInput()));
+            } else {
+                rows.add(new PropulsionReadout.Row(one.offset(), at, PropulsionReadout.State.GONE, old, one.input(), "", 0f));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * {@code debug propulsion forget}: takes thruster number {@code index} of {@code taken} (all of them when {@code index} is negative)
+     * off the list. One that is there goes back to its old mode and input, as {@link #giveBack} does; one in an unloaded chunk, or gone,
+     * is only forgotten (Propulsion loads every thruster as {@code NORMAL}). Returns how many were given back and how many only forgotten.
+     */
+    public static int[] forget(ServerLevel level, BlockPos helm, Direction facing, List<Taken> taken, int index) {
+        List<Taken> chosen = new ArrayList<>();
+        if (index < 0) {
+            chosen.addAll(taken);
+        } else if (index < taken.size()) {
+            chosen.add(taken.get(index));
+        }
+        int total = chosen.size();
+        int back = 0;
+        for (PropulsionReadout.Row row : rows(level, helm, facing, chosen)) {
+            if (row.state() == PropulsionReadout.State.THERE) {
+                back++;
+            }
+        }
+        giveBack(level, helm, facing, chosen);
+        if (index < 0) {
+            taken.clear();
+        } else if (total > 0) {
+            taken.remove(index);
+        }
+        return new int[] {back, total - back};
     }
 
     /** {@code offset} (from the Helm, in the level) in the frame of a Helm facing {@code facing}: as it would be from a Helm facing north. */

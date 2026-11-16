@@ -218,6 +218,37 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * {@code debug propulsion [at <pos>] [forget [<index>]]}: the Create Propulsion thrusters a Helm took and has not given back, and a way
+     * to give one (or all) back by hand. The Helm is the one {@code at} names, or else the one the player sits at. {@code forget} is the
+     * list's index, or -1 for all; null only reads.
+     */
+    private static int propulsion(CommandSourceStack source, net.minecraft.core.BlockPos at, Integer forget)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        com.voidreclaimer.ship.HelmBlockEntity helm = null;
+        if (at != null) {
+            helm = source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity found ? found : null;
+        } else {
+            net.minecraft.server.level.ServerPlayer player = source.getPlayerOrException();
+            if (player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat
+                    && player.level().getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
+                helm = found;
+            }
+        }
+        if (helm == null) {
+            source.sendFailure(Component.literal(at == null ? "You are not at a Helm: sit at one, or name it with `at <pos>`" : "No Helm at " + at.toShortString()));
+            return 0;
+        }
+        net.minecraft.server.level.ServerLevel level = source.getLevel();
+        if (forget != null) {
+            int[] done = helm.forgetPropulsion(level, forget);
+            source.sendSuccess(() -> Component.literal(com.voidreclaimer.debug.PropulsionReadout.forgot(done[0], done[1])), true);
+            return done[0] + done[1];
+        }
+        com.voidreclaimer.debug.PropulsionReadout.lines(helm.propulsionRows(level)).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return helm.propulsionTaken();
+    }
+
     private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lines(player.getScoreboardName(), player.level().getGameTime())
                 .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -562,6 +593,23 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("propulsion")
+                                .executes(ctx -> propulsion(ctx.getSource(), null, null))
+                                .then(Commands.literal("forget")
+                                        .executes(ctx -> propulsion(ctx.getSource(), null, -1))
+                                        .then(Commands.argument("index", IntegerArgumentType.integer(0))
+                                                .executes(ctx -> propulsion(ctx.getSource(), null, IntegerArgumentType.getInteger(ctx, "index")))))
+                                .then(Commands.literal("at")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> propulsion(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), null))
+                                                .then(Commands.literal("forget")
+                                                        .executes(ctx -> propulsion(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"), -1))
+                                                        .then(Commands.argument("index", IntegerArgumentType.integer(0))
+                                                                .executes(ctx -> propulsion(ctx.getSource(),
+                                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                                        IntegerArgumentType.getInteger(ctx, "index"))))))))
                         .then(Commands.literal("speedcheck")
                                 .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
