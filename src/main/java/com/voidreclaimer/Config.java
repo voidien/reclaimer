@@ -20,6 +20,11 @@ public final class Config {
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
+    public static final ModConfigSpec.DoubleValue MAG_CLAMP_RANGE;
+    public static final ModConfigSpec.DoubleValue MAG_CLAMP_CLOSE_SPEED;
+    public static final ModConfigSpec.DoubleValue MAG_CLAMP_PULL;
+    public static final ModConfigSpec.IntValue MAG_CLAMP_FE_BUFFER;
+    public static final ModConfigSpec.IntValue MAG_CLAMP_PULL_FE;
     public static final ModConfigSpec.DoubleValue HELM_HOLD_CLOSING;
     public static final ModConfigSpec.DoubleValue HELM_HOLD_TOP_SPEED;
     public static final ModConfigSpec.DoubleValue HELM_HOLD_BRAKING;
@@ -650,6 +655,18 @@ public final class Config {
                 .defineInRange("moduleRoomFloor", 0.05, 0.01, 1.0);
         BUILDER.pop();
 
+        // The owner's picks on the Antenna and Mag Clamp page (2026-11-16): a gentle pull from 4 blocks, under 1 block a second, on FE.
+        BUILDER.comment("The Mag Clamp (ship/MagClampBlockEntity) and its pull (ship/MagClampPull).").push("magClamp");
+        MAG_CLAMP_RANGE = BUILDER.comment("How far in front of its face, in blocks, a Mag Clamp that is on reaches for another vessel to pull in. 0 turns the pull off: it only locks to what touches it.")
+                .defineInRange("range", 4.0, 0.0, 16.0);
+        MAG_CLAMP_CLOSE_SPEED = BUILDER.comment("The most speed, in blocks a second, a Mag Clamp's pull brings the two vessels together at.")
+                .defineInRange("closeSpeed", 0.8, 0.05, 10.0);
+        MAG_CLAMP_PULL = BUILDER.comment("How fast a Mag Clamp's pull raises the speed the two vessels close at, in blocks a second each second. Each takes its share by mass: a light vessel pulled to a heavy one does the moving.")
+                .defineInRange("pull", 1.0, 0.0, 100.0);
+        MAG_CLAMP_FE_BUFFER = BUILDER.comment("Forge Energy a Mag Clamp holds.").defineInRange("feBuffer", 4000, 1, 100_000_000);
+        MAG_CLAMP_PULL_FE = BUILDER.comment("Forge Energy a Mag Clamp's pull takes each tick it pulls. Holding a vessel it locked to takes none. 0 makes the pull free.")
+                .defineInRange("pullFePerTick", 10, 0, 1_000_000);
+        BUILDER.pop();
         BUILDER.comment("The Helm.").push("ship");
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);

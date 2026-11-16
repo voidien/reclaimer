@@ -886,8 +886,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             helm.lastMouse = PilotMouse.NONE;
             // A parked vessel at rest costs a look at its speed, not a walk through its thrusters.
             RigidBodyHandle resting = RigidBodyHandle.of(ship);
-            if (helm.matched != null) {
-                // Matching a vessel is not resting: it goes on below.
+            if (helm.matched != null || !MagClampPull.waysOn(server, ship).isEmpty()) {
+                // Matching a vessel, or being pulled in by a Mag Clamp, is not resting: it goes on below.
             } else if (resting == null || !resting.isValid() || resting.getLinearVelocity(new Vector3d()).lengthSquared() == 0.0
                     && resting.getAngularVelocity(new Vector3d()).length() < HOLD_DEADBAND) {
                 ShipKeeper.letRest(ship, true, true);
@@ -924,6 +924,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         boolean moving = false;
         // That velocity in the ship's frame, or null: toward a speed that is not zero nothing is taken off for nothing.
         Vector3d wantedShip = null;
+        // Whether Mag Clamps are pulling the vessel in (ship/MagClampPull): it is not coming to rest.
+        boolean pulled = false;
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
@@ -970,6 +972,17 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             toShip.transform(body.getLinearVelocity(velocity));
             toShip.transform(body.getAngularVelocity(spin));
+            // A Mag Clamp pulling the vessel in: the dampener leaves the pull's closing alone, up to the clamp's closing speed, and still
+            // holds the rest (the owner's call, row n1116s-mag-clamp-helm).
+            List<Vec3> pulls = MagClampPull.waysOn(server, ship);
+            if (!pulls.isEmpty()) {
+                pulled = true;
+                List<Vector3d> ways = new ArrayList<>(pulls.size());
+                for (Vec3 way : pulls) {
+                    ways.add(toShip.transform(new Vector3d(way.x, way.y, way.z)));
+                }
+                drift = MagClampPullMath.leaveOut(drift, ways, Config.MAG_CLAMP_CLOSE_SPEED.get());
+            }
         }
         FlightSettings settings = parking ? PARKED : script != null ? script.settings(facing != null, moving) : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
         // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
@@ -980,7 +993,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         boolean holdDrift = settings.dampener() && !input.moves();
         boolean holdTurn = (settings.rcsLock() || settings.aimSteering()) && !input.turns();
         // A vessel keeping pace with another is not coming to rest.
-        ShipKeeper.letRest(ship, holdDrift && matchedSpeed == null, holdTurn);
+        ShipKeeper.letRest(ship, holdDrift && matchedSpeed == null && !pulled, holdTurn);
         Vector3d slow = ThrustAllocator.slowAxes(drift, TAKE_OFF_BAND);
         if (wantedShip != null) {
             slow = Autopilot.atRest(slow, wantedShip);

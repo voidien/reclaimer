@@ -1,7 +1,9 @@
 package com.voidreclaimer.ship;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.station.SensorEnergy;
 import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -17,19 +19,31 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * The Mag Clamp, built into a ship or station (`docs/design/ships-and-stations.md`, "Mag Clamp"): turned on, by redstone or a computer,
  * it locks to another ship whose solid block touches its face, by a fixed joint as the two lie, so they move as one; turned off, it lets
- * go, and the other ship drifts on as it was. It holds until let go or until the clamp breaks. Locking to the world's blocks, the pull
- * from a distance and the Helm key are later steps.
+ * go, and the other ship drifts on as it was. It holds until let go or until the clamp breaks. On and free, with another ship's solid
+ * block in front of its face within reach, it pulls the two gently together on its Forge Energy ({@link MagClampPull}) until they touch
+ * and it locks. Locking to the world's blocks and the Helm key are later steps.
  */
 public class MagClampBlockEntity extends BlockEntity {
     /** Ticks between looks: for something to lock to while on, or to hold again after a load. */
     static final int LOOK_TICKS = 5;
 
     /** What the clamp last did or found, for the peripheral and the message on use. */
-    public enum Status { IDLE, NOT_ON_SHIP, NOTHING_THERE, LOCKED, RELEASED, LOST, FAILED }
+    public enum Status { IDLE, NOT_ON_SHIP, NOTHING_THERE, LOCKED, RELEASED, LOST, FAILED, PULLING, NO_ENERGY, STALLED }
+
+    /** What a pulling clamp pulls toward: the other ship, and the point on it, in that ship's own plot. */
+    public record Aim(UUID ship, Vec3 local) {}
+
+    /** How far apart the points it tries along the line in front of its face are, in blocks. */
+    private static final double REACH_STEP = 0.25;
+    /** A pull closing slower than this, in blocks a second, at {@link #STALL_LOOKS} looks in a row is going nowhere: it stops, and pays no more. */
+    private static final double STALL_SPEED = 0.01;
+    private static final int STALL_LOOKS = 20;
+    private static final String ENERGY = "energy";
 
     /** The ship held, or null. */
     @Nullable
@@ -46,6 +60,15 @@ public class MagClampBlockEntity extends BlockEntity {
     /** The joint that holds it while both are loaded; made again from where they are after a load. Not saved. */
     @Nullable
     private PhysicsConstraintHandle joint;
+    /** What it pulls toward while on and free, found at each look; read by the ship layer's pull. Not saved. */
+    @Nullable
+    private volatile Aim aim;
+    private final IEnergyStorage energy = new Energy();
+    private int stored;
+    /** The ship it last pulled, and how many looks in a row the two closed at under {@link #STALL_SPEED}. Not saved. */
+    @Nullable
+    private UUID pulling;
+    private int slowLooks;
 
     public MagClampBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MAG_CLAMP.get(), pos, state);
@@ -89,6 +112,35 @@ public class MagClampBlockEntity extends BlockEntity {
         }
     }
 
+    /** What it pulls toward now, or null while it is not pulling. */
+    @Nullable
+    public Aim aim() {
+        return aim;
+    }
+
+    /** Whether it is pulling another ship in. */
+    public boolean isPulling() {
+        return aim != null;
+    }
+
+    /** The middle of the clamp's face, in its own (plot) coordinates: where it pulls from. */
+    public Vec3 faceLocal() {
+        return Vec3.atCenterOf(worldPosition).add(Vec3.atLowerCornerOf(facing().getNormal()).scale(0.5));
+    }
+
+    /** Forge Energy input; nothing can be taken out. */
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.MAG_CLAMP_FE_BUFFER.get();
+    }
+
     /** The cell in front of the clamp's face, in the clamp's own (plot) coordinates. */
     public BlockPos front() {
         return worldPosition.relative(facing());
@@ -103,6 +155,7 @@ public class MagClampBlockEntity extends BlockEntity {
             return;
         }
         boolean on = clamp.isOn();
+        clamp.aim = null;
         if (clamp.isLocked()) {
             if (clamp.elsewhere() || MagClamps.gone(clamp.held)) {
                 // Carried to another level without it, or its ship was removed for good: it will never be there again.
@@ -115,12 +168,22 @@ public class MagClampBlockEntity extends BlockEntity {
             }
         } else if (on) {
             Status was = clamp.status;
-            if (clamp.lock() == Status.NOTHING_THERE && was == Status.LOST) {
+            Status now = clamp.lock();
+            if (now == Status.NOTHING_THERE) {
+                now = clamp.reachOut(server);
+            }
+            if (now == Status.NOTHING_THERE && was == Status.LOST) {
                 // A loss stays to be read, by a computer or a click, until the clamp finds something or is turned off.
                 clamp.set(Status.LOST);
             }
-        } else if (clamp.status == Status.NOT_ON_SHIP || clamp.status == Status.NOTHING_THERE || clamp.status == Status.FAILED) {
+        } else if (clamp.status == Status.NOT_ON_SHIP || clamp.status == Status.NOTHING_THERE || clamp.status == Status.FAILED
+                || clamp.status == Status.PULLING || clamp.status == Status.NO_ENERGY || clamp.status == Status.STALLED) {
             clamp.set(Status.IDLE);
+        }
+        if (!on || clamp.isLocked()) {
+            // Turned off, or holding: a pull that stalled may be tried again.
+            clamp.pulling = null;
+            clamp.slowLooks = 0;
         }
     }
 
@@ -175,16 +238,93 @@ public class MagClampBlockEntity extends BlockEntity {
         }
         Vec3 face = Vec3.atCenterOf(worldPosition).add(Vec3.atLowerCornerOf(facing().getNormal()).scale(0.6));
         for (Vec3 local : new Vec3[] {face, Vec3.atCenterOf(front)}) {
+            ServerSubLevel ship = solidShipAt(server, own, own.logicalPose().transformPosition(local));
+            if (ship != null) {
+                return ship;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Looks along the line in front of its face, up to config {@code magClamp.range} blocks, for another ship's solid block to pull in,
+     * past nothing of its own ship. Found, it pays a look's pull ({@link #LOOK_TICKS} ticks of {@code magClamp.pullFePerTick}) and pulls
+     * until the next look; without the energy it pulls nothing.
+     */
+    private Status reachOut(ServerLevel server) {
+        ServerSubLevel own = Ships.shipAt(server, worldPosition);
+        double range = Config.MAG_CLAMP_RANGE.get();
+        if (own == null || !(range > 0.0)) {
+            return Status.NOTHING_THERE;
+        }
+        Vec3 normal = Vec3.atLowerCornerOf(facing().getNormal());
+        Vec3 face = faceLocal();
+        for (double along = 0.1; along <= range; along += REACH_STEP) {
+            Vec3 local = face.add(normal.scale(along));
+            BlockPos cell = BlockPos.containing(local);
+            if (Ships.shipAt(server, cell) == own && !server.getBlockState(cell).getCollisionShape(server, cell).isEmpty()) {
+                // Its own hull is in the way.
+                return set(Status.NOTHING_THERE);
+            }
             Vec3 point = own.logicalPose().transformPosition(local);
-            for (ServerSubLevel ship : SubLevelContainer.getContainer(server).getAllSubLevels()) {
-                if (ship == own || ship.isRemoved()) {
-                    continue;
+            ServerSubLevel other = solidShipAt(server, own, point);
+            if (other != null) {
+                if (MagClampPull.heldAboard(server, own, other.getUniqueId())) {
+                    // Another clamp of this ship holds it already: there is nothing to pull it in by.
+                    return set(Status.NOTHING_THERE);
                 }
-                BlockPos cell = BlockPos.containing(ship.logicalPose().transformPositionInverse(point));
-                // From far away a ship's coordinates run on past its plot, and a block found there is another ship's.
-                if (Ships.shipAt(server, cell) == ship && !server.getBlockState(cell).getCollisionShape(server, cell).isEmpty()) {
-                    return ship;
+                if (stalled(own, other, face, point)) {
+                    return set(Status.STALLED);
                 }
+                int left = SensorEnergy.afterUse(stored, Config.MAG_CLAMP_PULL_FE.get() * LOOK_TICKS);
+                if (left < 0) {
+                    return set(Status.NO_ENERGY);
+                }
+                if (left != stored) {
+                    stored = left;
+                    setChanged();
+                }
+                aim = new Aim(other.getUniqueId(), other.logicalPose().transformPositionInverse(point));
+                return set(Status.PULLING);
+            }
+        }
+        return set(Status.NOTHING_THERE);
+    }
+
+    /**
+     * Whether pulling {@code other} has gone nowhere: the two closed at under {@link #STALL_SPEED} at {@link #STALL_LOOKS} looks in a row
+     * (held by something stronger, or against rock between them). It stays so, paying nothing, until the clamp is turned off and on, or
+     * finds another ship.
+     */
+    private boolean stalled(ServerSubLevel own, ServerSubLevel other, Vec3 faceLocal, Vec3 point) {
+        if (!other.getUniqueId().equals(pulling)) {
+            pulling = other.getUniqueId();
+            slowLooks = 0;
+        }
+        if (slowLooks >= STALL_LOOKS) {
+            return true;
+        }
+        Vec3 face = own.logicalPose().transformPosition(faceLocal);
+        Vec3 between = point.subtract(face);
+        double distance = between.length();
+        double closing = distance > 1.0e-6
+                ? MagClampPullMath.closing(ShipPush.hullSpeed(own, face), ShipPush.hullSpeed(other, point), between.scale(1.0 / distance))
+                : Double.NaN;
+        slowLooks = closing < STALL_SPEED ? slowLooks + 1 : 0;
+        return slowLooks >= STALL_LOOKS;
+    }
+
+    /** The ship other than {@code own} with a solid block at {@code point}, in the world, or null. */
+    @Nullable
+    private static ServerSubLevel solidShipAt(ServerLevel server, ServerSubLevel own, Vec3 point) {
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(server).getAllSubLevels()) {
+            if (ship == own || ship.isRemoved()) {
+                continue;
+            }
+            BlockPos cell = BlockPos.containing(ship.logicalPose().transformPositionInverse(point));
+            // From far away a ship's coordinates run on past its plot, and a block found there is another ship's.
+            if (Ships.shipAt(server, cell) == ship && !server.getBlockState(cell).getCollisionShape(server, cell).isEmpty()) {
+                return ship;
             }
         }
         return null;
@@ -246,6 +386,7 @@ public class MagClampBlockEntity extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
+        MagClampPull.add(this);
         if (held != null && level instanceof ServerLevel && !elsewhere()) {
             MagClamps.hold(held, worldPosition);
         }
@@ -254,6 +395,8 @@ public class MagClampBlockEntity extends BlockEntity {
     /** The clamp is going, unloaded or broken: its joint goes with it, and is made again when it loads. */
     @Override
     public void setRemoved() {
+        aim = null;
+        MagClampPull.remove(this);
         dropJoint();
         if (held != null && level instanceof ServerLevel) {
             MagClamps.letGo(held, worldPosition);
@@ -273,6 +416,7 @@ public class MagClampBlockEntity extends BlockEntity {
         anchor = held == null ? null : RockJoints.loadAnchor(tag, "anchor");
         heldLevel = held == null ? null : RockJoints.loadLevel(tag, "held_level");
         computerOn = tag.getBoolean("computer_on");
+        stored = Math.max(0, tag.getInt(ENERGY));
         status = held == null ? Status.IDLE : Status.LOCKED;
     }
 
@@ -285,5 +429,43 @@ public class MagClampBlockEntity extends BlockEntity {
             RockJoints.saveLevel(tag, "held_level", heldLevel);
         }
         tag.putBoolean("computer_on", computerOn);
+        tag.putInt(ENERGY, stored);
+    }
+
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = SensorEnergy.accepted(stored, energyCapacity(), maxReceive);
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
     }
 }

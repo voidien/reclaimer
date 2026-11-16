@@ -99,7 +99,8 @@ public class MagClampBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         MagClampBlockEntity.Status status = clamp.status();
-        boolean good = status == MagClampBlockEntity.Status.LOCKED || status == MagClampBlockEntity.Status.RELEASED || status == MagClampBlockEntity.Status.IDLE;
+        boolean good = status == MagClampBlockEntity.Status.LOCKED || status == MagClampBlockEntity.Status.RELEASED || status == MagClampBlockEntity.Status.IDLE
+                || status == MagClampBlockEntity.Status.PULLING;
         player.displayClientMessage(Component.translatable("message.void_reclaimer.mag_clamp." + status.name().toLowerCase(java.util.Locale.ROOT))
                 .withStyle(good ? ChatFormatting.AQUA : ChatFormatting.RED), true);
         return InteractionResult.CONSUME;

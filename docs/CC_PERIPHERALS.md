@@ -312,13 +312,16 @@ What redstone does, and what it holds.
 | `getComputerOn()`, `setOn(on)` | whether a computer turned it on; turns it on or off from the computer (saved). It locks or lets go at its next look, within a quarter of a second |
 | `isLocked()` | whether the clamp holds a ship |
 | `isHeldFast()` | whether the held ship is held fast now: `false` while it is not loaded, until the clamp holds it again |
-| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `nothing_there` (no other ship's solid block touches its face), `locked`, `released`, `lost` (the held ship drifted off while one of them was not loaded, or was removed for good), `failed` |
+| `isPulling()` | whether the clamp is pulling another ship in, one whose solid block lies in front of its face within reach (config `magClamp.range`, 4 blocks) |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy stored, and how much it holds: the pull takes config `magClamp.pullFePerTick` (10) each tick it pulls; holding takes none |
+| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `nothing_there` (no other ship's solid block in front of its face within reach), `pulling`, `no_energy` (a ship to pull, but too little energy), `stalled` (the pull brought it no closer for 5 seconds: it stops and pays nothing until turned off and on), `locked`, `released`, `lost` (the held ship drifted off while one of them was not loaded, or was removed for good), `failed` |
 
 ```lua
 -- Locks the clamp, and says whether it caught anything.
 local clamp = peripheral.find("void_reclaimer:mag_clamp")
 clamp.setOn(true)
 sleep(0.5)
+while clamp.isPulling() do sleep(0.25) end
 print(clamp.isLocked() and "Locked on" or clamp.getStatus())
 ```
 

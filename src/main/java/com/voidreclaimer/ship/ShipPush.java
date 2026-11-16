@@ -150,7 +150,7 @@ public final class ShipPush {
     }
 
     /** How fast the hull at {@code point} is moving, in the world, in blocks a second: the ship's speed and what its spin adds there. */
-    private static Vec3 hullSpeed(ServerSubLevel ship, Vec3 point) {
+    static Vec3 hullSpeed(ServerSubLevel ship, Vec3 point) {
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body == null || !body.isValid()) {
             return Vec3.ZERO;

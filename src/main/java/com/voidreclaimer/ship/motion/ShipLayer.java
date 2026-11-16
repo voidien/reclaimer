@@ -20,7 +20,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * The ship layer's one owner of what it does to ships ({@code ship.motion}): after each of Sable's physics steps, on the server thread, it
  * walks the ships of the level that stepped once, and gives each step its turn in a fixed order, so no two fight over a ship. Through
  * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving,
- * then dust clouds' drag, then Earth's thin air giving back the drag it would not have taken ({@code earth/EarthDrag}), then a test black hole's pull ({@code debug/DebugAttractor}), then fields' pull on mass blocks ({@code station/MassPull}), then a Station Anchor's hold ({@code station/AnchorHold}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
+ * then dust clouds' drag, then Earth's thin air giving back the drag it would not have taken ({@code earth/EarthDrag}), then a test black hole's pull ({@code debug/DebugAttractor}), then fields' pull on mass blocks ({@code station/MassPull}), then Mag Clamps' pull ({@code ship/MagClampPull}, planned once before the ships are walked), then a Station Anchor's hold ({@code station/AnchorHold}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
  * ({@link ShipResume}), then the sweep of fast ships' paths.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -111,6 +111,8 @@ public final class ShipLayer {
             return;
         }
         countStep(level);
+        // Planned once for the step, from the speeds before any of it, so each of a clamp's two ships gets the same pull in its own place below.
+        com.voidreclaimer.ship.MagClampPull.plan(level, seconds);
         Set<UUID> here = new HashSet<>();
         // A copy: an addon's handler for a ship event may assemble or remove ships while the list is walked.
         for (SubLevel any : new ArrayList<>(container.getAllSubLevels())) {
@@ -132,11 +134,13 @@ public final class ShipLayer {
             com.voidreclaimer.debug.DebugAttractor.pull(level, ship, handle, seconds);
             com.voidreclaimer.blackhole.BlackHolePull.pull(level, ship, handle, seconds);
             com.voidreclaimer.station.MassPull.push(level, ship, handle, seconds);
+            com.voidreclaimer.ship.MagClampPull.pull(level, ship, handle);
             com.voidreclaimer.station.AnchorHold.hold(level, ship, handle);
             ShipSpeedLimit.limit(level, ship, handle);
             ShipResume.remember(level, ship, handle);
         }
         ShipResume.endStep(level, here);
+        com.voidreclaimer.ship.MagClampPull.endStep(level);
         ShipPrecision.keepOnly(level, here);
         ShipKeeper.keepOnly(level, here);
         ShipDustDrag.keepOnly(level, here);

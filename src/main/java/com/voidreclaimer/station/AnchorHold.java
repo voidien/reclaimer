@@ -137,6 +137,16 @@ public final class AnchorHold {
         return new int[] {count, place};
     }
 
+    /** Whether an Anchor aboard {@code ship} holds it this step: what a push gives it is taken off again ({@code ship/MagClampPull}). */
+    public static boolean holdsNow(ServerLevel level, ServerSubLevel ship) {
+        for (StationAnchorBlockEntity anchor : aboard(level, ship)) {
+            if (anchor.holds()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** One physics step for {@code ship} (from {@code ShipLayer}, after every push and before the speed limit). */
     public static void hold(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle) {
         List<StationAnchorBlockEntity> anchors = aboard(level, ship);

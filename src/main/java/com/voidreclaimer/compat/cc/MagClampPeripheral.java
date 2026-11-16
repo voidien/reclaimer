@@ -43,7 +43,25 @@ public final class MagClampPeripheral implements GenericPeripheral {
         return clamp.jointHolds();
     }
 
-    /** What the clamp last did or found: idle, not_on_ship, nothing_there, locked, released, lost or failed. */
+    /** Whether the clamp is pulling another ship in, from up to four blocks in front of its face. */
+    @LuaFunction(mainThread = true)
+    public final boolean isPulling(MagClampBlockEntity clamp) {
+        return clamp.isPulling();
+    }
+
+    /** Forge Energy stored: the pull takes it each tick it pulls; holding takes none. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergy(MagClampBlockEntity clamp) {
+        return clamp.storedEnergy();
+    }
+
+    /** Forge Energy it can hold. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergyCapacity(MagClampBlockEntity clamp) {
+        return clamp.energyCapacity();
+    }
+
+    /** What the clamp last did or found: idle, not_on_ship, nothing_there, pulling, no_energy, stalled, locked, released, lost or failed. */
     @LuaFunction(mainThread = true)
     public final String getStatus(MagClampBlockEntity clamp) {
         return clamp.status().name().toLowerCase(Locale.ROOT);
