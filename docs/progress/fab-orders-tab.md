@@ -1,0 +1,13 @@
+## 2026-11-16: Fabricator orders from the screen, PR 3: the Orders tab
+Third of the screen's orders (PR 1, `fab-orders-sync`, the server side; PR 2, `fab-orders-keep`, the Keep panel). Client only. The goggles line follows.
+
+- **A fifth stop on the toggle beside the title:** List, Grid, Storage, Patterns, **Orders**, List. The tab is the list with only the recipes this Fabricator holds a standing order for, as the Patterns tab is the list with only the saved ones; the search box filters it too, and the keyboard reaches its rows as it reaches the list's.
+- **A row** shows what the recipe makes and, in the star's place at the right end, what the Fabricator holds of what it keeps (`12/64`), cyan when it is stocked, plain while it is making more or about to queue a job, and in the caution colour when it is short and can't be queued (items missing, the queue full, no energy, no dust). Its tooltip says the item, what it holds of what it keeps, how that stands in words, and "Click: change or stop this order". A click, or Enter on a focused row, opens the Keep panel for that recipe (PR 2): change the amount, Stop, or Back to the tab. A right-click still opens the tree panel. The numbers come from the server (`FabricatorOrdersPayload`, PR 1), so they follow the storage about once a second and a computer's changes.
+- **Empty:** "No standing orders: lay a recipe out in the Grid and press Keep".
+- **What it does not show:** an order for a recipe that is not in the screen's list (a crafting recipe the world has taken away, or one of ours behind a milestone the player has not reached, which a computer may have ordered) is not a row, though it counts against the most orders (the Keep panel's "Orders are full: N of M" counts it). Orders the server can't read are not rows either.
+- **Tests:** `FabricatorSwitchLangTest` (the new words). The screen itself is seen in the test client (`debug screen fabricator`).
+
+## Decisions pending (for the owner)
+Defaults taken alone while the owner is away (each is on the Running Decisions page):
+- **A click on an Orders row opens the Keep panel** (change or stop) and does not queue a job, though a click on the List's row queues one. Default: yes, because in this tab a row is a standing order, not something to make now; a right-click still plans a tree. The other way: queue, as the List does, with the Keep panel on a different click.
+- **The Orders tab lists only the recipes the screen's list has.** An order for a recipe the player can't see is counted but not shown. Default: leave it. The other way: a row for each order, with the recipe's id for one the screen can't resolve (more code, and a row that can't be queued or opened).
