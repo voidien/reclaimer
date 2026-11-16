@@ -1372,6 +1372,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.timed_out", "the shell's surroundings took too long to load");
         add("link.void_reclaimer.result.waiting", "a link is on its way already");
         add("link.void_reclaimer.result.out_of_range", "the signal does not reach it");
+        add("link.void_reclaimer.result.not_at_station", "only a link from a seat at a station can hop, so wake first");
+        add("link.void_reclaimer.result.same_shell", "you are in that shell already");
         add("link.void_reclaimer.result.cancelled", "something stopped it");
         add("link.void_reclaimer.result.failed", "something went wrong, and the move was undone");
         add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");

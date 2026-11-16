@@ -639,7 +639,9 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onLinkStarted(com.voidreclaimer.api.event.ShellLinkEvent.Started event) {
-        LINK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add("started");
+        // A hop is a start too, heard here: a listener on Started must hear it.
+        LINK_EVENTS.computeIfAbsent(event.getPlayer().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
+                .add(event instanceof com.voidreclaimer.api.event.ShellLinkEvent.Hopped hop ? "hopped from " + hop.getLeft() : "started");
         if (event.getPlayer().getTags().contains(THROW_AFTER_LINK)) {
             throw new IllegalStateException("a broken addon's listener");
         }

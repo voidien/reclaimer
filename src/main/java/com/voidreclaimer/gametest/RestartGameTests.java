@@ -148,6 +148,85 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID HOP_PLAYER = new UUID(0x7E57L, 0x4097L);
+    private static final BlockPos HOP_SPOT = new BlockPos(389_400, 80, 0);
+
+    /**
+     * A hop ends by saving the player file, and a crash comes before either shell's chunk is saved again: the player must come back in
+     * the new shell, linked from the seat, the shell left must come back from the outbox, and the copy of the new one that was on the
+     * disk from before the hop must go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHopOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, HOP_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, HOP_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, HOP_SPOT.getX() + 0.5, HOP_SPOT.getY() + 2, HOP_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            space.setBlock(HOP_SPOT.east(2), ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            space.setBlock(HOP_SPOT, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3);
+            var seat = (com.voidreclaimer.link.UplinkSeatBlockEntity) space.getBlockEntity(HOP_SPOT);
+            BodyHost first = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            BodyHost next = BodyHost.spawn(space, player.position().add(0.0, 0.0, -4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(space.getData(ModAttachments.STATIONS).seatShare(player.position(), com.voidreclaimer.Config.STATION_RANGE.get()) > 0.0,
+                            "the Station Core was never listed"))
+                    .thenExecute(() -> {
+                        // Both shells reach the disk as they stand, so the one hopped to has a copy there from before the hop.
+                        space.save(null, true, false);
+                        seat.connect(player, first.getUUID());
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link from the seat"))
+                    .thenExecute(() -> {
+                        // What the Drone carries must come back in it from the outbox, and must not come along into the Mech.
+                        player.getInventory().clearContent();
+                        player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3));
+                        helper.assertTrue(Links.hop(player, next) == Links.Result.LINKED, "no hop");
+                        RestartTests.crash();
+                    });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHopOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, HOP_PLAYER);
+        LinkState state = Links.state(player);
+        helper.assertTrue(state.linked(), "the player file does not know about the hop's link");
+        LinkState.Link link = state.link().orElseThrow();
+        helper.assertTrue(link.seat().isPresent(), "the link lost its seat");
+        helper.assertTrue(state.outboxes().size() == 1, "the player file holds " + state.outboxes().size() + " outboxes");
+        LinkState.Outbox outbox = state.outboxes().get(0);
+        UUID left = outbox.shell();
+        UUID worn = link.shell();
+        helper.assertFalse(left.equals(worn), "the outbox holds the shell worn");
+        helper.assertTrue(state.known(worn).filter(known -> known.epoch() == link.epoch()).isPresent(), "the list is behind the link");
+        // Waits for the chunk's entities to load, and then past each shell's own check, which runs once a second.
+        NaniteGameTests.inEntityTickingArea(helper, HOP_SPOT, 1, () -> helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(left) instanceof BodyHost shell && shell.epoch() == outbox.epoch(), "the shell left is lost"))
+                .thenExecuteAfter(60, () -> {
+                    boolean oldCopy = space.getEntity(worn) != null;
+                    BodyHost shell = (BodyHost) space.getEntity(left);
+                    HostRole role = shell.role();
+                    var registries = space.registryAccess();
+                    boolean leftIsDrone = Bodies.chassis(registries, Bodies.data(shell)).equals(Bodies.chassis(registries, Bodies.preset(BuiltinBodies.DRONE)));
+                    int leftIngots = LinkHopGameTests.ingots(shell);
+                    boolean wearsMech = Bodies.chassis(registries, Bodies.data(player)).equals(Bodies.chassis(registries, Bodies.preset(BuiltinBodies.MECH)));
+                    boolean ingotsCame = player.getInventory().contains(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+                    shell.discard();
+                    space.removeBlock(HOP_SPOT, false);
+                    space.removeBlock(HOP_SPOT.east(2), false);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                    helper.assertFalse(oldCopy, "the old copy of the shell worn came back");
+                    helper.assertTrue(role == HostRole.SHELL, "the shell left came back as a " + role);
+                    helper.assertTrue(leftIsDrone && leftIngots == 3, "the shell left came back as " + (leftIsDrone ? "the Drone" : "another body") + " with " + leftIngots + " of 3 ingots");
+                    helper.assertTrue(wearsMech && !ingotsCame, "the player came back " + (wearsMech ? "in the Mech" : "not in the Mech") + (ingotsCame ? ", with the Drone's ingots" : ""));
+                    helper.succeed();
+                }));
+    }
+
     private static final UUID WOKEN_PLAYER = new UUID(0x7E57L, 0xB0B2L);
     private static final BlockPos WOKEN_SPOT = new BlockPos(75_700, 80, 0);
 

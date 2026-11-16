@@ -91,6 +91,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         Link withSeatEnd(long value) {
             return new Link(shell, epoch, home, from, seat, since, shielded, value);
         }
+
+        /** The same link to another shell, at its own link number: a hop. The main body, its seat and the seat's charge go on as they were. */
+        Link withShell(UUID value, long newEpoch) {
+            return new Link(value, newEpoch, home, from, seat, since, shielded, seatEnd);
+        }
     }
 
     /**

@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 
-/** Remote control, on the game bus and the server side: a player linking to a shell, and coming back from one. */
+/** Remote control, on the game bus and the server side: a player linking to a shell, hopping to another, and coming back from one. */
 public abstract class ShellLinkEvent extends Event {
     private final ServerPlayer player;
     private final UUID shell;
@@ -24,17 +24,42 @@ public abstract class ShellLinkEvent extends Event {
         return shell;
     }
 
-    /** Before anything changes. Cancel to refuse the link: nothing moves, and the link ends {@code CANCELLED}. */
+    /** Before anything changes, for a link and for a hop alike. Cancel to refuse it: nothing moves, and it ends {@code CANCELLED}. */
     public static class Pre extends ShellLinkEvent implements ICancellableEvent {
         public Pre(ServerPlayer player, UUID shell) {
             super(player, shell);
         }
     }
 
-    /** After the player is in the shell and that is saved. */
+    /**
+     * After the player is in the shell and that is saved. The player may have been in another shell already: a {@link Hopped} is a
+     * Started too, so Started and {@link Ended} do not pair one to one by shell. A link that hops from A to B and then wakes fires
+     * Started(A), Hopped(B) and Ended(B), with no Ended for A: a listener that marks a shell taken on Started frees the one in
+     * {@link Hopped#getLeft()} on a hop.
+     */
     public static class Started extends ShellLinkEvent {
         public Started(ServerPlayer player, UUID shell) {
             super(player, shell);
+        }
+    }
+
+    /**
+     * After the player went straight from one shell to another without waking (a hop, from a seat at a station) and that is saved. It is
+     * a {@link Started} for the new shell, so a listener that follows which shell the player is in needs nothing more. No {@link Ended}
+     * is fired for the shell left behind, because the player did not come back to the main body: that shell is back in the world where
+     * it was, dormant.
+     */
+    public static class Hopped extends Started {
+        private final UUID left;
+
+        public Hopped(ServerPlayer player, UUID shell, UUID left) {
+            super(player, shell);
+            this.left = left;
+        }
+
+        /** The shell the player left, the same id as ever. */
+        public UUID getLeft() {
+            return left;
         }
     }
 

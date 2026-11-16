@@ -74,7 +74,7 @@ import org.slf4j.Logger;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Links {
-    /** How a move ended. Only {@link #LINKED} and {@link #WOKEN} changed anything. */
+    /** How a move ended. Only {@link #LINKED} (a hop's too) and {@link #WOKEN} changed anything. */
     public enum Result {
         LINKED, WOKEN,
         /** Already in a shell: wake first. */
@@ -107,6 +107,10 @@ public final class Links {
         WAITING,
         /** The seat's signal does not reach the shell. */
         OUT_OF_RANGE,
+        /** A hop needs a link from a seat that stands at a station (a Station Core, or an Anchor's share). */
+        NOT_AT_STATION,
+        /** A hop to the shell the player is in already. */
+        SAME_SHELL,
         /** An addon said no ({@link ShellLinkEvent.Pre}). */
         CANCELLED,
         /** Something threw part way, and the move was undone. */
@@ -118,9 +122,12 @@ public final class Links {
         }
     }
 
-    /** A waiting move. No shell means a wake, and {@code end} says why. */
-    /** A link or a wake to make at the end of the tick; {@code gone} for a shell lost for good, which leaves no wreck. */
-    private record Move(UUID player, @Nullable ResourceKey<Level> shellLevel, @Nullable UUID shell, @Nullable UUID seat, ShellLinkEvent.Reason end, boolean gone, Consumer<Result> then) {}
+    /**
+     * A link or a wake to make at the end of the tick. No shell means a wake, and {@code end} says why; {@code gone} for a shell lost for
+     * good, which leaves no wreck. {@code hop} goes to the shell from the one the player is in ({@link #hop}).
+     */
+    private record Move(UUID player, @Nullable ResourceKey<Level> shellLevel, @Nullable UUID shell, @Nullable UUID seat, ShellLinkEvent.Reason end, boolean gone, boolean hop,
+                        Consumer<Result> then) {}
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Queue<Move> MOVES = new ArrayDeque<>();
@@ -142,7 +149,17 @@ public final class Links {
 
     /** {@link #requestLink(ServerPlayer, BodyHost, Consumer)} from the Uplink Seat with id {@code seat}, if any. */
     static void requestLink(ServerPlayer player, BodyHost shell, @Nullable UUID seat, Consumer<Result> then) {
-        MOVES.add(new Move(player.getUUID(), shell.level().dimension(), shell.getUUID(), seat, ShellLinkEvent.Reason.LEFT, false, then));
+        MOVES.add(new Move(player.getUUID(), shell.level().dimension(), shell.getUUID(), seat, ShellLinkEvent.Reason.LEFT, false, false, then));
+    }
+
+    /** Asks for {@link #hop} at the end of this tick; {@code then} hears how it went. */
+    static void requestHop(ServerPlayer player, BodyHost shell, Consumer<Result> then) {
+        MOVES.add(new Move(player.getUUID(), shell.level().dimension(), shell.getUUID(), null, ShellLinkEvent.Reason.LEFT, false, true, then));
+    }
+
+    /** Asks for {@link #hop} to a shell anywhere, by the player's list of shells, from the shell they are in: see {@link ShellReach}. */
+    public static void requestHop(ServerPlayer player, UUID shell, Consumer<Result> then) {
+        ShellReach.requestHop(player, shell, then);
     }
 
     /** Asks for {@link #link} to a shell anywhere, by the player's list of shells: see {@link ShellReach}. */
@@ -162,7 +179,7 @@ public final class Links {
 
     /** {@link #requestWake(ServerPlayer, Consumer)} for {@code why}, which {@link ShellLinkEvent.Ended} reports. */
     static void requestWake(ServerPlayer player, ShellLinkEvent.Reason why, Consumer<Result> then) {
-        MOVES.add(new Move(player.getUUID(), null, null, null, why, false, then));
+        MOVES.add(new Move(player.getUUID(), null, null, null, why, false, false, then));
     }
 
     @SubscribeEvent
@@ -200,7 +217,7 @@ public final class Links {
             event.setCanceled(true);
             player.setHealth(1f);
             boolean gone = event.getSource().is(ModTags.LEAVES_NO_WRECK);
-            MOVES.add(new Move(player.getUUID(), null, null, null, ShellLinkEvent.Reason.BODY_LOST, gone, result -> {
+            MOVES.add(new Move(player.getUUID(), null, null, null, ShellLinkEvent.Reason.BODY_LOST, gone, false, result -> {
                 if (result == Result.WOKEN) {
                     player.displayClientMessage(Component.translatable(gone ? "message.void_reclaimer.link.gone" : "message.void_reclaimer.link.lost"), false);
                 } else if (result != Result.NOT_LINKED) {
@@ -466,7 +483,10 @@ public final class Links {
             return wake(player, move.end(), move.gone());
         }
         ServerLevel level = server.getLevel(move.shellLevel());
-        return level != null && level.getEntity(move.shell()) instanceof BodyHost shell ? link(player, shell, move.seat()) : Result.NOT_A_SHELL;
+        if (level == null || !(level.getEntity(move.shell()) instanceof BodyHost shell)) {
+            return Result.NOT_A_SHELL;
+        }
+        return move.hop() ? hop(player, shell) : link(player, shell, move.seat());
     }
 
     /** Puts {@code player} in {@code shell}. The main body goes into the player file and the shell leaves the world. */
@@ -528,6 +548,91 @@ public final class Links {
         settle(player);
         saveNow(player.server);
         tell(new ShellLinkEvent.Started(player, id));
+        return Result.LINKED;
+    }
+
+    /** Whether {@code link} may hop: it came from a seat, the seat still stands, and it is at a station (a Station Core, or an Anchor's share). */
+    static boolean mayHop(MinecraftServer server, LinkState.Link link) {
+        return link.seat().isPresent() && link.seatEnd() == 0L && stationShare(server, link.from()) > 0.0;
+    }
+
+    /**
+     * Takes {@code player} straight from the shell they are in to {@code shell}, without waking: a perk of a seat at a station (the owner's
+     * picks of 2026-11-16, the Antenna page). It costs nothing. One move: the shell left is put back where it was, dormant, with a wake's
+     * save order (on record in the outbox before it is in the world), and the new one is taken with a link's. The main body stays in the
+     * seat, so the link keeps its start, seat and charge. Its signal is read from the seat, as every link's is.
+     */
+    public static Result hop(ServerPlayer player, BodyHost shell) {
+        LinkState state = state(player);
+        if (!present(player)) {
+            return Result.PLAYER_GONE;
+        }
+        Optional<LinkState.Link> found = state.link();
+        if (found.isEmpty()) {
+            return Result.NOT_LINKED;
+        }
+        LinkState.Link link = found.get();
+        if (link.shell().equals(shell.getUUID())) {
+            return Result.SAME_SHELL;
+        }
+        if (!mayHop(player.server, link)) {
+            return Result.NOT_AT_STATION;
+        }
+        // A wake waiting behind this move is for the shell the player is in now: a lost body's above all, which must not land on the next one.
+        if (MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() == null)) {
+            return Result.WAITING;
+        }
+        if (shell.isRemoved() || shell.isDeadOrDying() || shell.role() != HostRole.SHELL || stale(shell)) {
+            return Result.NOT_A_SHELL;
+        }
+        if (!player.getUUID().equals(shell.owner())) {
+            return Result.NOT_YOURS;
+        }
+        ServerLevel there = (ServerLevel) shell.level();
+        if (!mayEnter(player, there)) {
+            return Result.CANNOT_REACH;
+        }
+        if (!Signal.read(player.server, link.from(), place(shell)).reachable()) {
+            return Result.OUT_OF_RANGE;
+        }
+        if (refused(player, shell.getUUID())) {
+            return Result.CANCELLED;
+        }
+        LinkState.Place at = place(player);
+        ServerLevel left = player.serverLevel();
+        BodySnapshot taken = BodySnapshot.take(player);
+        CompoundTag takenTag = saved(taken, player);
+        if (takenTag == null) {
+            return Result.FAILED;
+        }
+        BodySnapshot body = BodySnapshot.of(shell);
+        if (!arrive(player, there, shell.position(), shell.getYRot(), shell.getXRot())) {
+            return Result.CANNOT_REACH;
+        }
+        LinkState.Outbox outbox = new LinkState.Outbox(link.shell(), link.epoch(), takenTag, at, false);
+        player.setData(ModAttachments.LINK, state.withOutbox(outbox));
+        Optional<BodyHost> put = putBack(left, at, link, taken, player);
+        if (put.isEmpty()) {
+            LOGGER.warn("Shell {} could not be put back in the world yet: it stays in the outbox", link.shell());
+        }
+        // An old copy can be linked to when the outbox cannot be read, and the list must not go back with it.
+        long epoch = Math.max(shell.epoch(), state.known(shell.getUUID()).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
+        player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutOutbox(shell.getUUID()).withLink(link.withShell(shell.getUUID(), epoch))
+                .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, false, false))
+                .withKnown(new LinkState.KnownShell(shell.getUUID(), epoch, place(shell), false, false)));
+        if (!wear(player, body)) {
+            put.ifPresent(BodyHost::discard);
+            wear(player, taken);
+            arrive(player, left, at.position(), at.yaw(), at.pitch());
+            player.setData(ModAttachments.LINK, state);
+            return Result.FAILED;
+        }
+        put.ifPresent(host -> Outboxes.settled(host.getUUID()));
+        UUID id = shell.getUUID();
+        shell.discard();
+        settle(player);
+        saveNow(player.server);
+        tell(new ShellLinkEvent.Hopped(player, id, link.shell()));
         return Result.LINKED;
     }
 

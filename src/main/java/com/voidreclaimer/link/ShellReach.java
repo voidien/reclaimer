@@ -35,9 +35,12 @@ public final class ShellReach {
     /** Three chunks by three: a shell can sit on a chunk's edge, and the list only knows where it was at the last save. */
     private static final int RADIUS = 1;
 
-    /** @param order what to do with the shell when it turns up, instead of linking */
+    /**
+     * @param order what to do with the shell when it turns up, instead of linking
+     * @param hop   whether to hop to it from the shell the player is in ({@link Links#hop}), instead of linking
+     */
     private record Waiting(UUID player, UUID shell, @Nullable UUID seat, ResourceKey<Level> dimension, ChunkPos chunk, long until, Consumer<Links.Result> then,
-                           @Nullable Consumer<BodyHost> order) {}
+                           @Nullable Consumer<BodyHost> order, boolean hop) {}
 
     /** At most one for each player. Lives on the server thread. */
     private static final List<Waiting> WAITING = new ArrayList<>();
@@ -57,6 +60,31 @@ public final class ShellReach {
         request(player, shell, null, LIMIT_TICKS, then, order);
     }
 
+    /**
+     * Finds {@code shell} for a hop from the shell the player is in. What can be told before any chunk loads is refused here, the signal
+     * read from the seat the link came from; {@link Links#hop} asks it all again when the shell turns up.
+     */
+    static void requestHop(ServerPlayer player, UUID shell, Consumer<Links.Result> then) {
+        LinkState state = Links.state(player);
+        Optional<LinkState.Link> link = state.link();
+        Optional<LinkState.KnownShell> known = state.known(shell).filter(entry -> !entry.gone() && !entry.wrecked());
+        if (link.isEmpty()) {
+            then.accept(Links.Result.NOT_LINKED);
+        } else if (link.get().shell().equals(shell)) {
+            then.accept(Links.Result.SAME_SHELL);
+        } else if (!Links.mayHop(player.server, link.get())) {
+            then.accept(Links.Result.NOT_AT_STATION);
+        } else if (known.isEmpty()) {
+            then.accept(Links.Result.NOT_A_SHELL);
+        } else if (waiting(player)) {
+            then.accept(Links.Result.WAITING);
+        } else if (!Signal.read(player.server, link.get().from(), known.get().at()).reachable()) {
+            then.accept(Links.Result.OUT_OF_RANGE);
+        } else {
+            add(player, shell, null, known.get().at(), LIMIT_TICKS, then, null, true);
+        }
+    }
+
     /** {@link #request} with a limit of a test's choosing. */
     public static void request(ServerPlayer player, UUID shell, int limitTicks, Consumer<Links.Result> then) {
         request(player, shell, null, limitTicks, then);
@@ -73,15 +101,23 @@ public final class ShellReach {
             then.accept(Links.Result.ALREADY_LINKED);
         } else if (known.isEmpty()) {
             then.accept(Links.Result.NOT_A_SHELL);
-        } else if (WAITING.stream().anyMatch(waiting -> waiting.player().equals(player.getUUID()))) {
+        } else if (waiting(player)) {
             then.accept(Links.Result.WAITING);
         } else if (seat != null && !Signal.read(player.server, Links.place(player), known.get().at()).reachable()) {
             then.accept(Links.Result.OUT_OF_RANGE);
         } else {
-            LinkState.Place at = known.get().at();
-            ChunkPos chunk = new ChunkPos(BlockPos.containing(at.position()));
-            WAITING.add(new Waiting(player.getUUID(), shell, seat, at.dimension(), chunk, player.server.getTickCount() + (long) limitTicks, then, order));
+            add(player, shell, seat, known.get().at(), limitTicks, then, order, false);
         }
+    }
+
+    private static boolean waiting(ServerPlayer player) {
+        return WAITING.stream().anyMatch(waiting -> waiting.player().equals(player.getUUID()));
+    }
+
+    private static void add(ServerPlayer player, UUID shell, @Nullable UUID seat, LinkState.Place at, int limitTicks, Consumer<Links.Result> then,
+                            @Nullable Consumer<BodyHost> order, boolean hop) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(at.position()));
+        WAITING.add(new Waiting(player.getUUID(), shell, seat, at.dimension(), chunk, player.server.getTickCount() + (long) limitTicks, then, order, hop));
     }
 
     @SubscribeEvent
@@ -108,6 +144,8 @@ public final class ShellReach {
             WAITING.remove(waiting);
             if (waiting.order() != null) {
                 waiting.order().accept(shell);
+            } else if (waiting.hop()) {
+                Links.requestHop(player, shell, waiting.then());
             } else {
                 Links.requestLink(player, shell, waiting.seat(), waiting.then());
             }
