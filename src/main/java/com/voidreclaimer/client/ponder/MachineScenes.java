@@ -1034,6 +1034,63 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /**
+     * Structure {@code ponder/gravity_generator.nbt}: a lit Gravity Generator standing on the floor, a Solar Panel west of it and a lever east.
+     * Its lines are what {@code GravityGameTests} shows and the config's limit.
+     */
+    static void gravityGenerator(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("gravity_generator", "Bringing Gravity Back with a Gravity Generator");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos generator = util.grid().at(2, 1, 2);
+        BlockPos panel = util.grid().at(1, 1, 2);
+        BlockPos lever = util.grid().at(3, 1, 2);
+        scene.world().showSection(util.select().position(generator), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("The Gravity Generator brings gravity back in a sphere around it, on any face it is built on")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(generator));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(panel), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("It runs on Forge Energy, here from a Solar Panel: more for a bigger field and a stronger pull")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(panel));
+        scene.idle(100);
+
+        // Items come down onto the floor, as in GravityGameTests.aFloorFieldBringsThingsDownAndLetsGoWhenOff.
+        scene.world().createItemEntity(util.vector().centerOf(1, 4, 3), Vec3.ZERO,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+        scene.world().createItemEntity(util.vector().centerOf(3, 4, 1), Vec3.ZERO,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE));
+        scene.idle(10);
+        scene.overlay().showText(100).text("On a floor it pulls flat onto that face: items, XP, mobs and players come down, and a body stands and walks there")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 0, 3)));
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(generator), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(110).text("Right-click it for its screen: pull toward itself or onto its face, a sphere or a box, its size up to 64 blocks by default, and a strength from -100% to 100%")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(generator));
+        scene.idle(120);
+        scene.overlay().showText(90).text("Pulling toward itself it draws things in from every side, and a negative strength pushes them away instead")
+                .placeNearTarget().pointAt(util.vector().centerOf(generator));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.world().modifyBlock(generator, state -> state.setValue(com.voidreclaimer.station.GravityGeneratorBlock.LIT, false)
+                .setValue(com.voidreclaimer.station.GravityGeneratorBlock.POWERED, true), false);
+        scene.overlay().showText(80).text("A redstone signal switches it off, and it lets go of what it held")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(90);
+        scene.overlay().showText(80).text("Built into a vessel, its field moves and turns with it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(generator));
+        scene.idle(90);
+    }
+
     /** Structure {@code ponder/station.nbt}: a Station Core in a ring of casing, a Docking Clamp facing east with a lever, and a small ship off east. */
     static void station(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
