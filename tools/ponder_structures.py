@@ -123,6 +123,14 @@ STRUCTURES = {
                               + [((3, 2, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'north'}}),
                                  ((2, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}}),
                                  ((4, 1, 4), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'south'}})]),
+    # An Airship Propeller on a small gondola of casing: its motor drives it through a Clutch with a lever on top, the propeller's blades
+    # facing west, to Ponder's camera (it pushes its vessel east, away from its blades, as RuinedEarthShipGameTests' bench measured), clear
+    # of the deck and the plate.
+    'airship_propeller': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(2, 4) for z in range(1, 4)]
+                              + [((3, 2, 2), {'Name': 'create:creative_motor', 'Properties': {'facing': 'west', 'waterlogged': 'false'}}),
+                                 ((2, 2, 2), {'Name': 'create:clutch', 'Properties': {'axis': 'x', 'powered': 'false'}}),
+                                 ((2, 3, 2), LEVER),
+                                 ((1, 2, 2), {'Name': 'void_reclaimer:airship_propeller', 'Properties': {'facing': 'west', 'reversed': 'false'}})]),
     # The one-pass line the showcase's assembly exhibit builds from the Zero-G Precision Frame's recipe (AssemblyExhibit.layout), which the
     # factory_run_assembly GameTest runs: a machine for each step of both loops (deploy Graphite, deploy a Sheet, press, twice) over a belt
     # two longer, a Depot at its end, and the belt's motor south of its start, so 64 RPM runs it east under the machines.

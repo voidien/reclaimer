@@ -1640,6 +1640,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.bio_engine.text_2", "It burns Purified Water or, better, Bio-Nutrient Slurry, pumped in from a tank");
         add("void_reclaimer.ponder.bio_engine.text_3", "As a thruster does, it needs a turning shaft, and redstone or a Helm opens its throttle");
         add("void_reclaimer.ponder.bio_engine.text_4", "It only fires on ruined Earth, where there is air to burn its fuel with");
+        add("void_reclaimer.ponder.airship_propeller.header", "Pushing an Airship with a Propeller");
+        add("void_reclaimer.ponder.airship_propeller.text_1", "The Airship Propeller pushes a vessel through the air, half again as hard as an Andesite Propeller");
+        add("void_reclaimer.ponder.airship_propeller.text_2", "A turning shaft drives it: the faster it turns, the harder it pushes, away from the side its blades face");
+        add("void_reclaimer.ponder.airship_propeller.text_3", "No Helm flies it: a Clutch on redstone, or which propellers turn, is how an airship is steered");
+        add("void_reclaimer.ponder.airship_propeller.text_4", "It needs air: in space it gives no push at all");
+        add("void_reclaimer.ponder.airship_propeller.text_5", "Ruined Earth's air starts thin and thickens with every sector a Terraforming Spire heals, so it pushes harder there in time");
         add("void_reclaimer.display_source.device", "Device Readout");
         add("void_reclaimer.display_source.device.none", "No reading");
         add("void_reclaimer.display_source.sky", "Sky Readout");
