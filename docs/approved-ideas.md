@@ -57,7 +57,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Workflow and tools
 
 - ~~(b1116-tools) **`tools/stretch-status.sh`** (the owner, 2026-11-16): main's head, the full-CI count and last green run, each worktree's branch and whether it is clean, and the running heavy jobs, in one command for a fresh conversation's first step.~~ **Built 2026-11-16 (stretch-status).**
-- (b1116-client-look) **`tools/ship.sh` warns** when a branch adds player text (`en_us.json` lines) and its progress note has neither a `Client look:` line nor a `Not seen in a client:` line with a reason (the owner, 2026-11-16).
+- ~~(b1116-client-look) **`tools/ship.sh` warns** when a branch adds player text (`en_us.json` lines) and its progress note has neither a `Client look:` line nor a `Not seen in a client:` line with a reason (the owner, 2026-11-16).~~ **Built 2026-11-16 (ship-client-look).**
 - (b1116-prune-lists) **The fold leaves out "None new." lines** as it does a bare "- None." (the owner, 2026-11-16); and the two top lists of `PROGRESS.md` are pruned, built, answered and noise lines moving word for word to `docs/history/`.
 - (b1116-known-issues) **`docs/known-issues.md`, by area** (the owner, 2026-11-16): one triage of the Known issues sections in `PROGRESS.md` into a file of open issues, each closed by the PR that fixes it.
 
