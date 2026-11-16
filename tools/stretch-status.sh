@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Where things stand, as a fresh conversation's first command (the owner, 2026-11-16, b1116-tools): the time, main's head,
+# the full-CI line and count from main's HANDOFF.md, each worktree's branch and state, the heavy jobs running and the heavy
+# lock. Read only: it fetches origin and changes no checkout. VR_STATUS_NO_FETCH=1 skips the fetch; VR_HEAVY_LOCK moves the
+# lock it reads, as for tools/heavy.sh.
+#   tools/stretch-status.sh
+set -u
+here=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
+lock=${VR_HEAVY_LOCK:-/tmp/void-reclaimer-heavy.lock}
+[ "${VR_STATUS_NO_FETCH:-}" = 1 ] || git -C "$here" fetch -q origin 2>/dev/null || echo "fetch: failed, showing the last fetched main"
+
+echo "now:    $(date '+%a %Y-%m-%d %H:%M %Z')"
+echo "main:   $(git -C "$here" log --oneline -1 origin/main 2>/dev/null | cut -c1-110)"
+handoff=$(git -C "$here" show origin/main:HANDOFF.md 2>/dev/null)
+ci=$(grep -m1 '^\*\*Full CI\*\*' <<< "$handoff" | sed -E 's/\*\*//g; s/ When it runs.*//' | cut -c1-140)
+count=$(grep -o -m1 'Code merges since: [0-9]*' <<< "$handoff")
+echo "CI:     ${ci:-no Full CI line in HANDOFF.md} | ${count:-no counter}"
+
+# Only this worktree and those with work in them (changes, or a commit not on main); the rest are counted.
+echo "worktrees (this one, and any with changes or commits not on main):"
+quiet=0
+while read -r tree; do
+    [ -d "$tree" ] || continue
+    branch=$(git -C "$tree" symbolic-ref --short -q HEAD || echo "detached $(git -C "$tree" rev-parse --short HEAD)")
+    changed=$(git -C "$tree" status --porcelain 2>/dev/null | wc -l)
+    if git -C "$tree" merge-base --is-ancestor HEAD origin/main 2>/dev/null; then on="on main"; else on="NOT on main"; fi
+    if [ "$tree" != "$here" ] && [ "$changed" -eq 0 ] && [ "$on" = "on main" ]; then quiet=$((quiet + 1)); continue; fi
+    state=$([ "$changed" -eq 0 ] && echo clean || echo "$changed changed")
+    printf '  %-24s %-32s %-12s %s\n' "$(basename "$tree")" "$branch" "$state" "$on"
+done < <(git -C "$here" worktree list --porcelain | awk '/^worktree /{print $2}')
+echo "  ($quiet more, clean and on main)"
+
+# The bracket trick keeps pgrep from matching this script's own command line.
+jobs=$(pgrep -af '[G]radleWrapperMain|[d]evlaunch|[B]ootstrapLauncher|tools/(verify|ci-local|gametest|land|ship|restart-test|showcase)[.]sh' || true)
+if [ -z "$jobs" ]; then
+    echo "heavy:  none running"
+else
+    echo "heavy:"
+    while read -r pid rest; do
+        printf '  pid %-8s %s (in %s)\n' "$pid" "$(sed -E 's/^\S*java\s.*?(GradleWrapperMain|devlaunch\S*|BootstrapLauncher)/\1/' <<< "$rest" | cut -c1-70)" "$(readlink "/proc/$pid/cwd" 2>/dev/null || echo ?)"
+    done <<< "$jobs"
+fi
+if flock -n "$lock" true 2>/dev/null; then echo "lock:   free ($lock)"; else echo "lock:   HELD ($lock): tools/heavy.sh jobs wait"; fi
