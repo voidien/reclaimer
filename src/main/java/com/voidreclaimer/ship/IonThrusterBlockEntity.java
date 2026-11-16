@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
-/** An Ion Thruster: the main electric engine. Air weakens it ({@code ionAirThrust}): full in space, a fifth in full air. */
+/** An Ion Thruster: the main electric engine. Air weakens it ({@code ionAirThrust}): full in space, a fifth in full air, and it draws the same share. */
 public class IonThrusterBlockEntity extends ElectricThrusterBlockEntity {
     /** Ticks between two looks at the air: it changes only as a ship climbs or a sector is restored. */
     private static final int AIR_TICKS = 20;

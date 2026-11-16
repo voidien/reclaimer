@@ -41,6 +41,8 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
     private static final String HELD = "held_dust";
 
     private DustData held = DustData.EMPTY;
+    /** What its last spill let out, all kinds together, until the player who broke it is told ({@link #tellSpilled}); never saved. */
+    private float spilled;
     private final Source source = new Source();
 
     public DustTankBlockEntity(BlockPos pos, BlockState state) {
@@ -104,6 +106,7 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
      * it has no place in the world, and nothing spills.
      */
     public void spill(ServerLevel level) {
+        spilled = 0f;
         if (held.amounts().isEmpty()) {
             return;
         }
@@ -115,7 +118,18 @@ public class DustTankBlockEntity extends BlockEntity implements com.simibubi.cre
         DustData out = held;
         held = DustData.EMPTY;
         setChanged();
-        DustSpills.spill(level, worldPosition, at != null ? at : Vec3.atCenterOf(worldPosition), out);
+        spilled = DustSpills.spill(level, worldPosition, at != null ? at : Vec3.atCenterOf(worldPosition), out);
+    }
+
+    /**
+     * Tells {@code player}, who broke it, in the action bar how much dust it spilled, so dust broken out by accident is known to be there
+     * still (the owner, 2026-11-16, {@code n1115d-spill-shows}). Nothing when it spilled none: empty, or a listener stopped it.
+     */
+    void tellSpilled(ServerPlayer player) {
+        if (spilled > 0f) {
+            tell(player, "spilled", DustTransfer.shown(spilled));
+        }
+        spilled = 0f;
     }
 
     /** Emptied without a spill: replaced by {@code /setblock} or {@code /fill}. */

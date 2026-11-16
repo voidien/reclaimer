@@ -151,8 +151,8 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
             force = 0.0;
             return;
         }
-        // Air weakens the push, not the draw: in air it takes the same energy for less.
-        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(baseForce() * airShare(), fePerTick(), throttle, stored);
+        // Air weakens the push and the draw alike: in air it pushes less and takes less for it.
+        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(baseForce(), fePerTick(), throttle, stored, airShare());
         force = draw.force();
         if (draw.energy() > 0) {
             stored -= draw.energy();

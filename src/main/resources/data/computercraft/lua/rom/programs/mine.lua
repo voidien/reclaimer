@@ -5,7 +5,8 @@
 -- mine [word] [count] [north|east|south|west]
 --   word     only ore with this in its name ("mine iron"); without one, the nearest ore of any kind
 --   count    how many blocks to dig at most (default 8)
---   compass  which way the turtle faces. Without it the turtle works that out itself: it takes one step and scans again.
+--   compass  which way the turtle faces. The Ore Prospector knows it (getFacing), and then a word given is not needed and loses to it. When it does
+--            not (a vessel turned off a compass way), the word given is used; without one the turtle works it out itself: one step, and a scan again.
 --
 -- It stops when it has dug what was asked, when nothing more is in reach, when its last slot is taken, when it meets something it cannot break, or
 -- when the fuel left would only just get it home. Each scan burns fuel too (the prospector's own cost); it counts that as well.
@@ -180,6 +181,17 @@ end
 
 -- The compass way the turtle faced when it began: nil until known.
 local origin = given
+-- The game knows it, when the prospector says so (and it is not a vessel turned off a compass way): that word wins over one typed, and the turtle
+-- needs no step to find out. Without it, the typed word, or the step, as before.
+do
+  local ok, facing = pcall(function() return prospector.getFacing and prospector.getFacing() or nil end)
+  if ok and COMPASS[facing] then
+    if given and given ~= COMPASS[facing] then
+      print("It faces " .. facing .. ", not as told: going by the game.")
+    end
+    origin = COMPASS[facing]
+  end
+end
 local tallies, order = {}, {}
 local mined, why = 0, nil
 local skipped = {}

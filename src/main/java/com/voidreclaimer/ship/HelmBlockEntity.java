@@ -51,9 +51,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final String CONTROLLER = "helm";
     /** Below this speed (blocks per second) or spin (radians per second) a hold treats the ship as stopped. */
-    static final double HOLD_DEADBAND = 0.05;
+    public static final double HOLD_DEADBAND = 0.05;
     /** The speed or spin at which a hold reaches full throttle; below it the hold eases off in proportion. */
-    static final double HOLD_RAMP = 1.0;
+    public static final double HOLD_RAMP = 1.0;
     /**
      * An axis drifting slower than this has its drift taken off outright, in blocks a second. Twice the dead band, so it overlaps the
      * speeds where the holds still push. Just over the dead band they ask a thruster for about {@link ThrustAllocator#DEAD_ZONE}, and
