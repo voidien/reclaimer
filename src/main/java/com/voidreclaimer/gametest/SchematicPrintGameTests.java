@@ -7,21 +7,30 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blueprint.ShipBlueprints;
 import com.voidreclaimer.nanite.GhostPrint;
+import com.voidreclaimer.nanite.SchematicPrint;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -134,6 +143,76 @@ public final class SchematicPrintGameTests {
                     TestPlayers.remove(player);
                 }
             });
+        });
+    }
+
+    /**
+     * The box a deployed schematic fills, read from its components alone ({@code SchematicPrint.box}, which the client has with no file), is
+     * where Create places its blocks, for a 4 x 3 x 2 schematic turned and mirrored every way; and the Swarm's click goes to it
+     * ({@code SchematicPrint.inReach}) from beside it, in the pack or the offhand, but not from out of reach or once it is not deployed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDeployedSchematicsBoxIsReadFromItsComponents(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(545_000, 230, 3_000);
+        BlockPos anchor = pos.offset(8, 0, -2);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 12, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, anchor.getX() - 2.5, anchor.getY(), anchor.getZ() + 1.0);
+            String owner = player.getGameProfile().getName();
+            Path path = ShipBlueprints.folder(owner).resolve("boxed_545000.nbt");
+            List<BlockPos> blocks = List.of(pos, pos.offset(1, 0, 0), pos.offset(2, 0, 0), pos.offset(3, 0, 0), pos.offset(3, 1, 0),
+                    pos.offset(3, 2, 0), pos.offset(0, 0, 1));
+            try {
+                // An L that reaches each side of its 4 x 3 x 2 box, so a turn or a mirror read wrongly moves the box.
+                blocks.forEach(at -> space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3));
+                StructureTemplate template = new StructureTemplate();
+                template.fillFromWorld(space, pos, new Vec3i(4, 3, 2), false, Blocks.AIR);
+                Files.createDirectories(path.getParent());
+                NbtIo.writeCompressed(template.save(new CompoundTag()), path);
+                blocks.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+
+                ItemStack schematic = SchematicItem.create(space, path.getFileName().toString(), owner);
+                schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
+                schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, anchor);
+                for (Rotation rotation : Rotation.values()) {
+                    for (Mirror mirror : Mirror.values()) {
+                        schematic.set(AllDataComponents.SCHEMATIC_ROTATION, rotation);
+                        schematic.set(AllDataComponents.SCHEMATIC_MIRROR, mirror);
+                        SchematicInstances.clearHash(schematic);
+                        SchematicLevel plan = SchematicInstances.get(space, schematic);
+                        helper.assertTrue(plan != null, "Create could not read the schematic");
+                        BoundingBox placed = plan.getBounds().moved(anchor.getX(), anchor.getY(), anchor.getZ());
+                        BoundingBox read = SchematicPrint.box(schematic);
+                        helper.assertTrue(placed.equals(read), rotation + " and " + mirror + ": the box read was " + read + ", Create placed " + placed);
+                    }
+                }
+
+                schematic.set(AllDataComponents.SCHEMATIC_ROTATION, Rotation.NONE);
+                schematic.set(AllDataComponents.SCHEMATIC_MIRROR, Mirror.NONE);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(9, schematic);
+                helper.assertTrue(SchematicPrint.inReach(player), "a click beside the schematic in the pack did not go to it");
+                double reach = Config.PRINT_REACH.get();
+                player.teleportTo(anchor.getX() - reach - 6.0, anchor.getY(), anchor.getZ() + 1.0);
+                helper.assertFalse(SchematicPrint.inReach(player), "a click " + (reach + 6.0) + " blocks off went to the schematic");
+                player.teleportTo(anchor.getX() - 2.5, anchor.getY(), anchor.getZ() + 1.0);
+                player.getInventory().setItem(9, ItemStack.EMPTY);
+                player.setItemInHand(InteractionHand.OFF_HAND, schematic);
+                helper.assertTrue(SchematicPrint.inReach(player), "a click beside the schematic in the offhand did not go to it");
+                schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, false);
+                helper.assertFalse(SchematicPrint.inReach(player), "a click went to a schematic not deployed");
+                helper.succeed();
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            } finally {
+                blocks.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException e) {
+                    VoidReclaimer.LOGGER.warn("Couldn't delete the test schematic {}", path, e);
+                }
+                TestPlayers.remove(player);
+            }
         });
     }
 }

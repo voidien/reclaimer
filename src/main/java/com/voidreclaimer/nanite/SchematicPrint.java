@@ -18,13 +18,17 @@ import javax.annotation.Nullable;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -59,6 +63,36 @@ public final class SchematicPrint {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    /**
+     * The box a deployed schematic fills in the world, from its components alone (its anchor, size, turn and mirror), as Create places it
+     * (about the anchor, with no pivot): the client knows it without the file. Null without an anchor or a size.
+     */
+    @Nullable
+    public static BoundingBox box(ItemStack stack) {
+        BlockPos anchor = stack.get(AllDataComponents.SCHEMATIC_ANCHOR);
+        Vec3i size = stack.get(AllDataComponents.SCHEMATIC_BOUNDS);
+        if (anchor == null || size == null || size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) {
+            return null;
+        }
+        Rotation rotation = stack.getOrDefault(AllDataComponents.SCHEMATIC_ROTATION, Rotation.NONE);
+        Mirror mirror = stack.getOrDefault(AllDataComponents.SCHEMATIC_MIRROR, Mirror.NONE);
+        BlockPos from = StructureTemplate.transform(BlockPos.ZERO, mirror, rotation, BlockPos.ZERO);
+        BlockPos to = StructureTemplate.transform(new BlockPos(size.getX() - 1, size.getY() - 1, size.getZ() - 1), mirror, rotation, BlockPos.ZERO);
+        return BoundingBox.fromCorners(from, to).moved(anchor.getX(), anchor.getY(), anchor.getZ());
+    }
+
+    /**
+     * Whether a use of the Swarm goes to a deployed schematic: one in the offhand or pack ({@link #deployed}), deployed in open space, its box
+     * within reach of the eyes. The client asks, so a right-click on a block near one prints, as near a Monolith's ghost
+     * ({@code ClientNaniteController}); the server then reads the plan itself and may find it done.
+     */
+    public static boolean inReach(Player player) {
+        ItemStack schematic = deployed(player);
+        BoundingBox box = schematic.isEmpty() ? null : box(schematic);
+        return box != null && !Ships.inPlots(player.level(), schematic.get(AllDataComponents.SCHEMATIC_ANCHOR))
+                && near(box, player.getEyePosition());
     }
 
     /** One use of the Swarm on the deployed schematic in reach, or {@link GhostPrint.Result#NO_GHOST} when there is none or it is done. */
@@ -144,7 +178,11 @@ public final class SchematicPrint {
 
     /** Whether any of the schematic's box is within the Swarm's reach of {@code eyes}. */
     static boolean near(SchematicLevel plan, Vec3 eyes) {
-        BoundingBox box = plan.getBounds().moved(plan.anchor.getX(), plan.anchor.getY(), plan.anchor.getZ());
+        return near(plan.getBounds().moved(plan.anchor.getX(), plan.anchor.getY(), plan.anchor.getZ()), eyes);
+    }
+
+    /** Whether any of {@code box}, in the world, is within the Swarm's reach of {@code eyes}. */
+    private static boolean near(BoundingBox box, Vec3 eyes) {
         double reach = Config.PRINT_REACH.get();
         double dx = Math.max(0, Math.max(box.minX() - eyes.x, eyes.x - box.maxX() - 1));
         double dy = Math.max(0, Math.max(box.minY() - eyes.y, eyes.y - box.maxY() - 1));
