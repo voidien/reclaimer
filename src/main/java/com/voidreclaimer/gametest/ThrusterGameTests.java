@@ -288,6 +288,43 @@ public final class ThrusterGameTests {
         });
     }
 
+    /**
+     * Air weakens an Ion Thruster ({@code ionAirThrust}): on Earth it pushes with its share of the air there, a Helm counts on no more,
+     * it draws the same energy, and the goggles say why. In space it pushes in full ({@link #anOpenIonThrusterDrawsEnergyAndPushes}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void anIonThrusterIsWeakInAir(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        BlockPos pos = new BlockPos(32, 200, 9_000);
+        earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            try {
+                earth.setBlock(pos, ModBlocks.ION_THRUSTER.get().defaultBlockState(), 3);
+                IonThrusterBlockEntity thruster = (IonThrusterBlockEntity) earth.getBlockEntity(pos);
+                double pressure = dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData.getAirPressure(earth,
+                        new org.joml.Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5));
+                double full = Config.ION_THRUST.get();
+                double expected = full * com.voidreclaimer.ship.ThrusterMath.airShare(pressure, Config.ION_AIR_THRUST.get());
+                helper.assertTrue(expected < full * 0.9, "the air at " + pos + " is too thin to test: " + pressure);
+                thruster.energy().receiveEnergy(1000, false);
+                earth.setBlock(pos.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                tickIon(thruster, 10);
+                helper.assertTrue(Math.abs(thruster.force() - expected) < 1e-6, "in air of " + pressure + " it pushes " + thruster.force() + ", not " + expected);
+                helper.assertTrue(Math.abs(thruster.maxForce() - expected) < 1e-6, "a Helm counts on " + thruster.maxForce() + ", not " + expected);
+                helper.assertTrue(thruster.storedEnergy() == 1000 - 10 * Config.ION_FE_PER_TICK.get(), "in air it drew " + (1000 - thruster.storedEnergy()) + " FE");
+                List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+                thruster.addMachineLines(lines);
+                helper.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
+                        && said.getKey().equals("goggles.void_reclaimer.thruster.in_air")), "the goggles don't say the air weakens it: " + lines);
+                helper.succeed();
+            } finally {
+                earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                earth.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+                earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theRcsThrusterIsAWeakerElectricThruster(GameTestHelper helper) {
         BlockPos pos = new BlockPos(61_800, 80, 0);
