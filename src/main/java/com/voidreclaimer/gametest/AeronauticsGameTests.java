@@ -512,7 +512,7 @@ public final class AeronauticsGameTests {
      * held. After assembly the Helm lives in the ship's plot, so it is found by scanning that ship's block entities; the
      * pilot stands where the Helm is in the world.
      */
-    private static ServerPlayer pilot(GameTestHelper helper, ServerLevel space, BlockPos pos, com.voidreclaimer.ship.PilotInput keys) {
+    static ServerPlayer pilot(GameTestHelper helper, ServerLevel space, BlockPos pos, com.voidreclaimer.ship.PilotInput keys) {
         dev.ryanhcode.sable.sublevel.ServerSubLevel ship = null;
         for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (("vr_test_" + pos.getX()).equals(sub.getName())) {
@@ -550,7 +550,7 @@ public final class AeronauticsGameTests {
     }
 
     /** The Helm of this test's own ship (named after {@code pos}), wherever its plot put it. */
-    private static com.voidreclaimer.ship.HelmBlockEntity helmOf(GameTestHelper helper, ServerLevel space, BlockPos pos) {
+    static com.voidreclaimer.ship.HelmBlockEntity helmOf(GameTestHelper helper, ServerLevel space, BlockPos pos) {
         var ship = shipNamed(space, pos);
         helper.assertTrue(ship != null, "no ship named vr_test_" + pos.getX());
         for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
