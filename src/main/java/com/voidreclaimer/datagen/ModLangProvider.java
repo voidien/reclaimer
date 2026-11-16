@@ -1747,6 +1747,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.shield_pylon.text_3", "A tunnel runs in from each side at the bottom. A shaft down the two along the way it faces charges it, and only a Quantum Receiver's does");
         add("void_reclaimer.ponder.shield_pylon.text_4", "Pipe Bio-Nutrient Slurry down one of the other two, and give it Shield Cells by hand or a funnel on any of its stones");
         add("void_reclaimer.ponder.shield_pylon.text_5", "With all four pylons charged, a right-click on one, or the Monolith's screen, raises the Climate Shield");
+        add("void_reclaimer.ponder.artificial_mass.header", "Pulling a Vessel by Gravity with Artificial Mass");
+        add("void_reclaimer.ponder.artificial_mass.text_1", "An Artificial Mass block gives the vessel it is built into something for gravity fields to pull on: a vessel without one is never pulled");
+        add("void_reclaimer.ponder.artificial_mass.text_2", "Right-click it to set its mass from 0 to 1. It runs on Forge Energy, more for more mass, and has mass only while it runs");
+        add("void_reclaimer.ponder.artificial_mass.text_3", "Every field that reaches a running block pulls its vessel by it: a Gravity Generator's, a big asteroid's or a Dense Core's. A pull off the centre of mass turns the vessel");
+        add("void_reclaimer.ponder.artificial_mass.text_4", "A redstone signal switches it off: the pull stops, and the vessel drifts on at the speed it had");
+        add("void_reclaimer.ponder.artificial_mass.text_5", "A vessel's own Gravity Generator pulling its own mass blocks is a gravity drive: nothing pushes back");
         add("void_reclaimer.ponder.assembly.header", "Making Parts by Sequenced Assembly");
         add("void_reclaimer.ponder.assembly.text_1", "Some of our parts, such as the Zero-G Precision Frame, are made by Create's Sequenced Assembly");
         add("void_reclaimer.ponder.assembly.text_2", "The part rides the belt under a Deployer, a Mechanical Press and a Spout, which each do their step in the order its recipe says");
