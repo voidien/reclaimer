@@ -93,6 +93,10 @@ STRUCTURES = {
     'backup_core': {(2, 1, 2): {'Name': 'void_reclaimer:backup_core'}},
     # A Steam Turbine with a shaft out of each end and a hopper on top, which the scene shows when it feeds the fuel.
     'steam_turbine': {(2, 1, 2): machine('steam_turbine'), (1, 1, 2): SHAFT, (3, 1, 2): SHAFT, (2, 2, 2): HOPPER_DOWN},
+    # A Fabricator with a chest touching it on the east, a Solar Panel on the west (each on a block of stone), and below it a hopper into a chest
+    # (the Spinner's layout): the scene shows the chest, the output's hopper and the panel one at a time.
+    'fabricator': {(2, 2, 2): {'Name': 'void_reclaimer:fabricator'}, (3, 1, 2): BASE, (3, 2, 2): dict(CHEST, Properties=dict(CHEST['Properties'], facing='south')),
+                   (1, 1, 2): BASE, (1, 2, 2): {'Name': 'void_reclaimer:solar_panel'}, (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
     # A seat, and a lit Relay in the far corner for the line about range.
     'uplink_seat': {(1, 1, 3): {'Name': 'void_reclaimer:uplink_seat'}, (4, 1, 0): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'true'}}},
     # A Cargo Railgun with a lever beside it, and its Catcher across the plate: the scene links them and fires.

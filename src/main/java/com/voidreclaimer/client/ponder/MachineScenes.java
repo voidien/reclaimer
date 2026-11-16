@@ -871,6 +871,52 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /**
+     * Structure {@code ponder/fabricator.nbt}: a Fabricator, a chest touching it on the east, a Solar Panel touching it on the west and, below it, a
+     * hopper into a chest. Its lines are what {@code docs/design/replicator-and-tools.md} ("Fabricator") and the Fabricator's GameTests show: a job
+     * takes its items when queued ({@code aFabricatorMakesSticksFromPlanks}), from a chest touching it before the body, and not from one two blocks
+     * away ({@code aFabricatorPaysFromAChestTouchingIt}); what it makes goes into output slots that pipes, funnels and hoppers only take from; Forge
+     * Energy makes it faster and idle it spends none ({@code forgeEnergyMakesItFaster}); its own recipes also take dust and body energy, each
+     * once its milestone is reached ({@code ourOwnRecipeTakesItemsDustAndEnergy}).
+     */
+    static void fabricator(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("fabricator", "Crafting in Space with the Fabricator");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos machine = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().position(machine), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("The Fabricator crafts with no table. Right-click it, pick a recipe and queue it: the items come out of your body when it is queued").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(machine));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(3, 1, 2, 3, 2, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("A chest touching it pays a job before your body does, and a cancel gives each item back to where it came from. A chest two blocks away is not reached").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 2, 2), Direction.UP));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 2, 2, 1, 3), Direction.UP);
+        scene.idle(15);
+        scene.overlay().showText(100).text("It makes one job at a time into its output slots, and hoppers, funnels and pipes only take from them: nothing goes in").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.DOWN));
+        scene.idle(110);
+
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 1, 2, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("Forge Energy from any side, such as a Solar Panel, makes it work faster, and an idle Fabricator spends none").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 2, 2)));
+        scene.idle(110);
+
+        scene.overlay().showText(100).text("Its own recipes for parts and machines take dust and a little body energy as well, and open as you reach their milestones").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.NORTH));
+        scene.idle(110);
+        scene.markAsFinished();
+    }
+
     /** Structure {@code ponder/holo_projector.nbt}: a Holo Projector, and an Electrolyzer beside it. */
     static void holoProjector(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

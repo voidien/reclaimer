@@ -1748,6 +1748,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.sliding_hatch.text_4", "Open, its blocks are empty and a vessel flies through. A wider door takes longer to open");
         add("void_reclaimer.ponder.sliding_hatch.text_5", "A redstone signal at any of its blocks holds the whole door open, even against a computer, and it shuts when the last signal goes");
         add("void_reclaimer.ponder.sliding_hatch.text_6", "A computer can send a door partway and set its speed, from a quarter to four times the usual");
+        add("void_reclaimer.ponder.fabricator.header", "Crafting in Space with the Fabricator");
+        add("void_reclaimer.ponder.fabricator.text_1", "The Fabricator crafts with no table. Right-click it, pick a recipe and queue it: the items come out of your body when it is queued");
+        add("void_reclaimer.ponder.fabricator.text_2", "A chest touching it pays a job before your body does, and a cancel gives each item back to where it came from. A chest two blocks away is not reached");
+        add("void_reclaimer.ponder.fabricator.text_3", "It makes one job at a time into its output slots, and hoppers, funnels and pipes only take from them: nothing goes in");
+        add("void_reclaimer.ponder.fabricator.text_4", "Forge Energy from any side, such as a Solar Panel, makes it work faster, and an idle Fabricator spends none");
+        add("void_reclaimer.ponder.fabricator.text_5", "Its own recipes for parts and machines take dust and a little body energy as well, and open as you reach their milestones");
         add("void_reclaimer.ponder.blueprint_printer.header", "Printing a Blueprint");
         add("void_reclaimer.ponder.blueprint_printer.text_1", "The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic");
         add("void_reclaimer.ponder.blueprint_printer.text_2", "Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back");
