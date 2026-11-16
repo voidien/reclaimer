@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.link.ShellOrder;
+import com.voidreclaimer.network.HopShellPayload;
 import com.voidreclaimer.network.OrderShellPayload;
 import com.voidreclaimer.network.PickShellPayload;
 import com.voidreclaimer.network.RecoverShellPayload;
@@ -15,7 +16,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The Uplink Seat's list of shells: one button each, greyed out when it cannot be reached. */
+/**
+ * The Uplink Seat's list of shells: one button each, greyed out when it cannot be reached. From inside a shell (the Uplink key) it is the
+ * hop picker: a pick hops, and only a shell ready to link to can be picked; orders and recovery stay at a seat.
+ */
 public final class ShellPickerScreen extends Screen {
     private static final int WIDTH = 300;
     private static final int ROW_HEIGHT = 22;
@@ -28,6 +32,7 @@ public final class ShellPickerScreen extends Screen {
 
     private final java.util.Optional<BlockPos> seat;
     private final List<ShellRow> rows;
+    private final boolean hop;
     private int page;
     /** The shell whose recovery is waiting for a second click. */
     private UUID confirming;
@@ -36,9 +41,10 @@ public final class ShellPickerScreen extends Screen {
     private int panelHeight;
 
     public ShellPickerScreen(ShellListPayload payload) {
-        super(Component.translatable("screen.void_reclaimer.uplink.title"));
+        super(Component.translatable(payload.hop() ? "screen.void_reclaimer.uplink.hop_title" : "screen.void_reclaimer.uplink.title"));
         seat = payload.seat();
         rows = List.copyOf(payload.rows());
+        hop = payload.hop();
     }
 
     @Override
@@ -48,13 +54,15 @@ public final class ShellPickerScreen extends Screen {
         panelHeight = TOP_MARGIN + count * ROW_HEIGHT + BOTTOM_MARGIN;
         left = (width - WIDTH) / 2;
         top = (height - panelHeight) / 2;
+        int orders = hop ? 0 : ShellOrder.values().length;
         for (int i = 0; i < count; i++) {
             ShellRow row = rows.get(page * ROWS_ON_A_PAGE + i);
             int y = top + TOP_MARGIN + i * ROW_HEIGHT;
-            Button button = Button.builder(label(row), b -> pick(row)).bounds(left + 10, y, WIDTH - 20 - ShellOrder.values().length * ORDER_WIDTH, 20).build(KitButton::new);
-            button.active = row.ready() || row.recoverable();
+            Button button = Button.builder(label(row), b -> pick(row)).bounds(left + 10, y, WIDTH - 20 - orders * ORDER_WIDTH, 20).build(KitButton::new);
+            button.active = row.ready() || (!hop && row.recoverable());
             addRenderableWidget(button);
-            for (ShellOrder order : ShellOrder.values()) {
+            for (int o = 0; o < orders; o++) {
+                ShellOrder order = ShellOrder.values()[o];
                 String name = "screen.void_reclaimer.uplink.order." + order.id();
                 Button give = Button.builder(Component.translatable(name + ".short"), b -> PacketDistributor.sendToServer(new OrderShellPayload(seat, row.shell(), order)))
                         .bounds(left + WIDTH - 10 - (ShellOrder.values().length - order.ordinal()) * ORDER_WIDTH, y, ORDER_WIDTH, 20)
@@ -92,6 +100,11 @@ public final class ShellPickerScreen extends Screen {
     }
 
     private void pick(ShellRow row) {
+        if (hop) {
+            PacketDistributor.sendToServer(new HopShellPayload(row.shell()));
+            onClose();
+            return;
+        }
         if (row.recoverable() && !row.shell().equals(confirming)) {
             confirming = row.shell();
             init();

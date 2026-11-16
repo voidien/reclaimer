@@ -84,6 +84,8 @@ public final class DebugScreens {
     public static final List<Entry> ENTRIES = List.of(
             new Entry("shell_picker", "the Uplink Seat's list: eleven shells over two pages, ready, out of range, a wreck, an old copy and another dimension",
                     DebugScreens::shellPicker),
+            new Entry("hop_picker", "the same list as the hop picker opens it from inside a shell: no order buttons, and only the shells ready to link to lit",
+                    DebugScreens::hopPicker),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith),
             new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
                     DebugScreens::stationCore),
@@ -172,6 +174,10 @@ public final class DebugScreens {
     private static Screen shellPicker(Minecraft mc) {
         // No seat, so the picker does not close itself when the player is far from one.
         return new ShellPickerScreen(new ShellListPayload(Optional.empty(), shellRows()));
+    }
+
+    private static Screen hopPicker(Minecraft mc) {
+        return new ShellPickerScreen(new ShellListPayload(Optional.empty(), shellRows(), true));
     }
 
     /** The numbers of a Monolith as the menu's client side holds them, with the widest text each line can say. */

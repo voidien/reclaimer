@@ -38,7 +38,7 @@ public final class ModKeyMappings {
     /** Takes a body apart, or joins it to its half. Y: J was the Relic Scan's as well, and Y is bound by nothing else in the pack. */
     public static final KeyMapping SEPARATE = new KeyMapping("key.void_reclaimer.separate",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
-    /** Opens the picker for the seat a body carries. */
+    /** Opens the picker for the seat a body carries; in a shell linked from a seat at a station, the hop picker ({@code link/HopPicker}). */
     public static final KeyMapping OPEN_UPLINK = new KeyMapping("key.void_reclaimer.open_uplink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     /** Leaves a shell and goes home (H for home). */

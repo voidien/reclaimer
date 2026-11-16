@@ -8,9 +8,12 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.debug.ItemCensus;
 import com.voidreclaimer.link.BodySnapshot;
 import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HopPicker;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.ShellRow;
+import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
@@ -255,6 +258,43 @@ public final class LinkHopGameTests {
             helper.assertTrue(scene.events().equals(List.of("started", "hopped from " + scene.first(), "hopped from " + scene.next())), "reported " + scene.events());
             scene.finish(helper);
         }));
+    }
+
+    /**
+     * The hop picker's rows: the shells a hop reaches, measured from the seat (as a hop's signal is read), not from the shell worn, and
+     * without the shell worn, each with the number the seat gives it. A pick hops; the shell left is then the one listed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theHopPickerListsFromTheSeatAndAPickHops(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(390_600, 80, 0), true, (scene, sequence) -> {
+            ServerPlayer player = scene.player();
+            sequence.thenExecute(() -> {
+                        List<ShellRow> rows = Signal.hopRows(player);
+                        helper.assertTrue(rows.size() == 1 && rows.get(0).shell().equals(scene.next()), "the hop rows are " + rows);
+                        ShellRow row = rows.get(0);
+                        helper.assertTrue(Math.abs(row.distance() - 4.0) < 0.5, "the next shell is listed " + row.distance() + " blocks off, not 4 from the seat");
+                        helper.assertTrue(row.ready() && row.number() == number(player, scene.next()), "the row: " + row);
+                        HopPicker.pick(player, scene.next());
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().filter(link -> link.shell().equals(scene.next())).isPresent(), "the pick did not hop"))
+                    .thenExecute(() -> {
+                        List<ShellRow> rows = Signal.hopRows(player);
+                        helper.assertTrue(rows.size() == 1 && rows.get(0).shell().equals(scene.first()) && rows.get(0).number() == number(player, scene.first()),
+                                "after the hop the rows are " + rows);
+                        scene.finish(helper);
+                    });
+        });
+    }
+
+    /** The shell's place on the player's list, from 1, as the seat numbers it. */
+    private static int number(ServerPlayer player, UUID shell) {
+        List<LinkState.KnownShell> shells = Links.state(player).shells();
+        for (int i = 0; i < shells.size(); i++) {
+            if (shells.get(i).shell().equals(shell)) {
+                return i + 1;
+            }
+        }
+        return -1;
     }
 
     private static void refusedChangedNothing(GameTestHelper helper, Scene scene) {
