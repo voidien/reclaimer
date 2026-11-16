@@ -66,3 +66,5 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 Blocks with a block entity. Every one that teaches something has a scene now (i080's last, the Fabricator's, is above); the rest:
 
 Not worth a scene: `ship_light` (the Hull Lamp and Light Strip; the goggles say why one is dark), `wired_plate` (the Wired Hull Plate; a right-click and the goggles say its charge), `dust_tank` (the Dust Tank; a click stores, a sneaking click takes back, and the action bar and goggles say how much), `vessel_sensor` (the Vessel Sensor; a cable feeds it and a computer reads it, `getEnergy()` says its charge). Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built), `dense_core` (found at the middle of a big asteroid; its small field has no settings).
+
+A scene to come: `mag_clamp` (the Mag Clamp; one is worth making once its pull from a distance and the Helm key are in, the T14's to make, as Ponder is).

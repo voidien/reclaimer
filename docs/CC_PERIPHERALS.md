@@ -303,6 +303,25 @@ local status = tug.grab()
 print(status == "holding" and ("Holding " .. tug.getHeldBlocks() .. " blocks") or status)
 ```
 
+## Mag Clamp (`MagClampPeripheral`)
+What redstone does, and what it holds.
+
+| Function | Returns |
+|---|---|
+| `isOn()` | whether the clamp is on: turned on by a computer, or by redstone |
+| `getComputerOn()`, `setOn(on)` | whether a computer turned it on; turns it on or off from the computer (saved). It locks or lets go at its next look, within a quarter of a second |
+| `isLocked()` | whether the clamp holds a ship |
+| `isHeldFast()` | whether the held ship is held fast now: `false` while it is not loaded, until the clamp holds it again |
+| `getStatus()` | what the clamp last did or found: `idle`, `not_on_ship`, `nothing_there` (no other ship's solid block touches its face), `locked`, `released`, `lost` (the held ship drifted off while one of them was not loaded, or was removed for good), `failed` |
+
+```lua
+-- Locks the clamp, and says whether it caught anything.
+local clamp = peripheral.find("void_reclaimer:mag_clamp")
+clamp.setOn(true)
+sleep(0.5)
+print(clamp.isLocked() and "Locked on" or clamp.getStatus())
+```
+
 ## Docking Clamp (`DockingClampPeripheral`)
 What sneak-use and redstone do.
 

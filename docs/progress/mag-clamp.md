@@ -1,0 +1,15 @@
+## The Mag Clamp, part 1: the block and the lock (2026-11-16)
+
+The Antenna and Mag Clamp page's picks of 2026-11-16 (the owner's /solo briefing: build on the recommended ones): a new small block for any ship or station that locks to anything solid, on by redstone or a computer (and later a Helm key), with a gentle pull, a fixed joint, holding until let go or broken. This PR is the block and the lock to another ship.
+
+- **What:** `ship/MagClampBlock` + `MagClampBlockEntity`; on by redstone or a computer; locks to another ship's solid block at its face by a fixed joint as the two lie (`RockJoints.join`); off or broken, lets go. Saved: `held_ship`, `anchor`, `held_level`, `computer_on`; the joint is made again after a load if the held ship still lies there, else `LOST`. `ship/MagClamps` lets a held ship removed for good go as lost.
+- **CC:** `compat/cc/MagClampPeripheral` (`isOn`, `getComputerOn`, `setOn`, `isLocked`, `isHeldFast`, `getStatus`), rows in `docs/CC_PERIPHERALS.md`.
+- **Tests:** `MagClampGameTests`: `aMagClampLocksAnotherShipAndLetsItGo` (nothing at the face locks nothing; turned on by a computer it locks the ship at its face, which then comes along; saved and loaded it holds the same ship; turned off it lets go and is left behind), `aMagClampLetsAShipRemovedForGoodGoAsLost`, `aBrokenMagClampLetsItsShipGo`, the restart pair `aMagClampHoldsOverARestart` (listed in `build.yml`), and `CCPeripheralGameTests.theMagClampIsAPeripheral`. **9 of 9 faults caught:** `letGo` keeping the joint; no release when off; a ship removed for good not marked gone; `isOn` ignoring the computer; the peripheral's `setOn` doing nothing; no joint made again after a load; `held_ship` or `computer_on` not saved (the round trip in the first test: the restart pair alone missed it, since a clamp still on locks again by touch).
+- **A loss stays readable:** a clamp that lost its ship and is still on keeps `LOST` while it finds nothing new (first seen as `NOTHING_THERE` overwriting it at the next look).
+- **Placeholder art:** `block/mag_clamp_face`, `mag_clamp_side`, `mag_clamp_back` (the Docking Clamp's, tinted blue-grey and copper), listed in `docs/art/ASSETS.md`.
+- **No recipe:** the T14 owns prices; it was sent the id `void_reclaimer:mag_clamp` (Starship tier, a placeholder price). The Replicator description is in the lang already.
+- **Still to come:** the pull from 4 blocks on FE, the Helm key, events, the world's blocks.
+
+## Decisions pending (for the owner)
+- **`n1116s-mag-clamp-world`: how a Mag Clamp locks to the world's blocks.** The pick says "anything solid, the world's blocks included", but our code has no joint to the world, only between two ships. Default taken: part 1 locks only to other ships; the world's blocks wait for a later part, which will look for a way (for example a still, anchored ship of the block touched) and come back here if none is clean.
+- **`n1116s-mag-clamp-on`: what turns it on.** Default taken: redstone or a computer, either one (the computer's on is saved); right-click only says what it is doing, so a click never drops a ship by surprise. The Helm key comes in a later part.

@@ -138,6 +138,11 @@ public final class ModBlocks {
             com.voidreclaimer.station.DockingClampBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
 
+    /** Built into a ship or station, locks to another ship touching its face while on (redstone or a computer), by a fixed joint. */
+    public static final DeferredBlock<com.voidreclaimer.ship.MagClampBlock> MAG_CLAMP = BLOCKS.registerBlock("mag_clamp",
+            com.voidreclaimer.ship.MagClampBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER));
+
     /** Built into a ship, grabs the rock its face touches while powered, and tows it. */
     public static final DeferredBlock<com.voidreclaimer.asteroid.AsteroidTugBlock> ASTEROID_TUG = BLOCKS.registerBlock("asteroid_tug",
             com.voidreclaimer.asteroid.AsteroidTugBlock::new,

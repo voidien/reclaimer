@@ -67,6 +67,7 @@ public final class VoidReclaimer {
         com.voidreclaimer.space.hold.Holds.init();
         com.voidreclaimer.ship.motion.ShipResume.init();
         com.voidreclaimer.asteroid.TowedRocks.init();
+        com.voidreclaimer.ship.MagClamps.init();
         com.voidreclaimer.compat.hypertube.HypertubeTrips.init();
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
                 event.put(com.voidreclaimer.registry.ModEntities.BODY_HOST.get(), com.voidreclaimer.link.BodyHost.attributes().build()));
