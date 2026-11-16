@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
@@ -12,12 +13,14 @@ import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.pocket.AbstractPocketUpgrade;
 import dan200.computercraft.api.pocket.IPocketAccess;
 import dan200.computercraft.api.upgrades.UpgradeType;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The cortex (CC track, item 9) as a pocket computer upgrade: a pocket computer that carries the Cortex gets a peripheral on its back whose
  * functions read the body that holds the computer, the AI's own: its energy, its dust, where it is, the dust cloud around it and what it is
- * made of. Readings only: nothing here reaches flight input or changes the body (the item's own rule). The upgrade is the Cortex item, listed
+ * made of (its size and mass, and what is fitted to it). Readings only: nothing here reaches flight input or changes the body (the item's own rule). The upgrade is the Cortex item, listed
  * in the datapack entry {@code computercraft/pocket_upgrade/cortex.json}; its type is registered with CC's own registry of pocket upgrade
  * types ({@link CCCompat#registerUpgradeTypes}). The holder is whoever carries the computer, a body only when that is a player: the same
  * computer on a lectern, dropped, or in a block, reads the error {@code "The cortex is not held by a body"}.
@@ -135,6 +138,38 @@ public final class CortexPocketUpgrade extends AbstractPocketUpgrade {
         @LuaFunction(mainThread = true)
         public final Map<String, Object> getBody() throws LuaException {
             return CortexReadings.body(Bodies.stats(body()));
+        }
+
+        /**
+         * The dimension's weather, as the Sky Sensor tells it: {@code state} ({@code "calm"}, {@code "warning"} or {@code "active"}), and
+         * when there is some, its {@code id}, {@code strength} (0 to 1) and {@code secondsLeft} (to its start while it warns, to its end
+         * once it is here). The same table a Sky Sensor's {@code getWeather()} gives, for the dimension the body is in.
+         */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getWeather() throws LuaException {
+            return SkyReadings.weather(SkyReadings.weatherOf(body().level()));
+        }
+
+        /**
+         * What is fitted to the body, by item id: {@code coreSocket}, {@code sections} (each socket's id to its section's item), {@code modules}
+         * (a list of {@code {socket, kind, index, item}}, an empty mount left out) and {@code activeTool}. Which parts there are, not what they do.
+         */
+        @LuaFunction(mainThread = true)
+        public final Map<String, Object> getParts() throws LuaException {
+            BodyData data = body().getData(ModAttachments.BODY);
+            Map<String, ResourceLocation> sections = new LinkedHashMap<>();
+            data.sections().forEach((socket, stack) -> {
+                if (!stack.isEmpty()) {
+                    sections.put(socket, BuiltInRegistries.ITEM.getKey(stack.getItem()));
+                }
+            });
+            Map<BodyData.Mount, ResourceLocation> modules = new LinkedHashMap<>();
+            data.modules().forEach((mount, stack) -> {
+                if (!stack.isEmpty()) {
+                    modules.put(mount, BuiltInRegistries.ITEM.getKey(stack.getItem()));
+                }
+            });
+            return CortexReadings.parts(data.coreSocket(), sections, modules, data.activeTool());
         }
 
         @Nullable
