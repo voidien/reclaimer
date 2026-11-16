@@ -51,6 +51,29 @@ public final class CCDustCollectorTurtleGameTests {
         return result.isSuccess() ? "(it worked)" : String.valueOf(result.getErrorMessage());
     }
 
+    private static void refusedWith(GameTestHelper helper, String reason, TurtleCommandResult result, String what) {
+        helper.assertTrue(reason.equals(refused(result)), what + ": " + refused(result));
+    }
+
+    private static void done(GameTestHelper helper, TurtleCommandResult result, String what) {
+        helper.assertTrue(result.isSuccess(), what + ": " + refused(result));
+    }
+
+    /**
+     * A place inside the cloud where its density is well under 1 (at the centre it clamps to 1, where a scoop that ignored the density would pass
+     * the test), searched along a line out from the centre.
+     */
+    private static BlockPos thinSpot(DustField field, DustCloud cloud) {
+        for (int step = 1; step <= 40; step++) {
+            BlockPos spot = BlockPos.containing(cloud.center().add(cloud.radius() * step / 40.0, 0, 0));
+            DustField.Sample sample = field.sample(Vec3.atCenterOf(spot));
+            if (sample.inCloud() && sample.cloud().kind().equals(cloud.kind()) && sample.density() > 0.1 && sample.density() < 0.8) {
+                return spot;
+            }
+        }
+        throw new IllegalStateException("no spot of the cloud has a density between 0.1 and 0.8");
+    }
+
     /** A place no cloud reaches, searched along a line away from the origin. */
     private static BlockPos emptySpot(DustField field) {
         for (int step = 1; step < 64; step++) {
@@ -70,7 +93,7 @@ public final class CCDustCollectorTurtleGameTests {
     @GameTest(template = "empty", timeoutTicks = 200, batch = "cc_dust_collector_turtle")
     public static void aTurtleWithTheCloudCollectorScoopsTheCloudIntoTheTankItFaces(GameTestHelper helper) {
         DustCloud cloud = DustGameTests.findCloud(DustGameTests.field(helper));
-        BlockPos pos = BlockPos.containing(cloud.center());
+        BlockPos pos = thinSpot(DustGameTests.field(helper), cloud);
         NaniteGameTests.inLoadedArea(helper, pos, 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var collector = CCTurtleGameTests.upgrade(level, VoidReclaimer.id("dust_collector"));
@@ -89,29 +112,31 @@ public final class CCDustCollectorTurtleGameTests {
             DustTankBlockEntity above = tank(level, pos.above());
             ResourceLocation kind = cloud.kind();
             DustField.Sample sample = DustField.of(level).sample(Vec3.atCenterOf(pos));
-            helper.assertTrue(sample.inCloud() && sample.cloud().kind().equals(kind), "the turtle is not in the cloud it was put in the middle of");
+            helper.assertTrue(sample.inCloud() && sample.cloud().kind().equals(kind), "the turtle is not in the cloud it was put in");
             float scoop = (float) (sample.density() * Config.DUST_COLLECTOR_TURTLE_SCOOP.get());
             int cost = Config.DUST_COLLECTOR_TURTLE_FUEL.get();
             helper.assertTrue(scoop > 0f && cost > 0 && turtle.isFuelNeeded(), "a scoop of " + scoop + " dust for " + cost + " fuel, with fuel needed: " + turtle.isFuelNeeded());
 
-            helper.assertTrue(!use(turtle, TurtleVerb.DIG, Direction.NORTH).isSuccess(), "the collector dug");
-            helper.assertTrue("Out of fuel".equals(refused(use(turtle, TurtleVerb.ATTACK, Direction.NORTH))), "a turtle with no fuel was not refused: " + refused(use(turtle, TurtleVerb.ATTACK, Direction.NORTH)));
+            refusedWith(helper, "Out of fuel", use(turtle, TurtleVerb.ATTACK, Direction.NORTH), "a turtle with no fuel was not refused");
             helper.assertTrue(front.held().get(kind) == 0f, "a refused scoop put dust in the tank");
 
             turtle.setFuelLevel(3 * cost + cost / 2);
-            helper.assertTrue(use(turtle, TurtleVerb.ATTACK, Direction.NORTH).isSuccess(), "the scoop in front: " + refused(use(turtle, TurtleVerb.ATTACK, Direction.NORTH)));
+            helper.assertTrue(!use(turtle, TurtleVerb.DIG, Direction.NORTH).isSuccess(), "the collector dug");
+            helper.assertTrue(front.held().get(kind) == 0f && turtle.getFuelLevel() == 3 * cost + cost / 2,
+                    "a dig scooped or burnt fuel: " + front.held().get(kind) + " in the tank, " + turtle.getFuelLevel() + " fuel left");
+            done(helper, use(turtle, TurtleVerb.ATTACK, Direction.NORTH), "the scoop in front");
             helper.assertTrue(Math.abs(front.held().get(kind) - scoop) < 1.0E-4f, "the tank holds " + front.held().get(kind) + " of " + kind + ", not " + scoop);
             helper.assertTrue(turtle.getFuelLevel() == 2 * cost + cost / 2, "a scoop did not burn " + cost + " fuel: " + turtle.getFuelLevel() + " left");
-            helper.assertTrue(use(turtle, TurtleVerb.ATTACK, Direction.UP).isSuccess(), "the scoop above: " + refused(use(turtle, TurtleVerb.ATTACK, Direction.UP)));
+            done(helper, use(turtle, TurtleVerb.ATTACK, Direction.UP), "the scoop above");
             helper.assertTrue(Math.abs(above.held().get(kind) - scoop) < 1.0E-4f, "the tank above holds " + above.held().get(kind) + ", not " + scoop);
             helper.assertTrue(front.held().get(kind) - scoop < 1.0E-4f, "the scoop above went into the tank in front");
 
-            helper.assertTrue("No Dust Tank there".equals(refused(use(turtle, TurtleVerb.ATTACK, Direction.EAST))), "a side with no tank: " + refused(use(turtle, TurtleVerb.ATTACK, Direction.EAST)));
+            refusedWith(helper, "No Dust Tank there", use(turtle, TurtleVerb.ATTACK, Direction.EAST), "a side with no tank");
             helper.assertTrue(turtle.getFuelLevel() == cost + cost / 2, "a refused scoop burnt fuel: " + turtle.getFuelLevel() + " left");
 
             // A tank takes the whole scoop or none of it.
             helper.assertTrue(front.dustSource().give(Map.of(kind, DustTankBlockEntity.capacity() - front.held().get(kind)), false), "the tank could not be filled to the brim");
-            helper.assertTrue("The tank has no room for it".equals(refused(use(turtle, TurtleVerb.ATTACK, Direction.NORTH))), "a full tank: " + refused(use(turtle, TurtleVerb.ATTACK, Direction.NORTH)));
+            refusedWith(helper, "The tank has no room for it", use(turtle, TurtleVerb.ATTACK, Direction.NORTH), "a full tank");
             helper.assertTrue(turtle.getFuelLevel() == cost + cost / 2, "a scoop into a full tank burnt fuel: " + turtle.getFuelLevel() + " left");
 
             level.removeBlock(pos.north(), false);
