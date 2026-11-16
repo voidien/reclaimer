@@ -156,6 +156,8 @@ public final class ShipBlueprints {
             return;
         }
         ItemStack written = SchematicItem.create(level, saved.file(), owner);
+        // The client's Create reads only its own folder: the file goes with the Schematic, so the hologram shows from the start.
+        BlueprintFiles.send(player, owner, saved.file());
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }

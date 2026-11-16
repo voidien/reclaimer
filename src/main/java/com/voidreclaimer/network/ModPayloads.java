@@ -67,5 +67,7 @@ public final class ModPayloads {
         registrar.playToClient(RelicScanPayload.Result.TYPE, RelicScanPayload.Result.STREAM_CODEC, RelicScanPayload.Result::handle);
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(DeathShellsPayload.TYPE, DeathShellsPayload.STREAM_CODEC, DeathShellsPayload::handle);
+        registrar.playToServer(BlueprintFilePayload.TYPE, BlueprintFilePayload.STREAM_CODEC, BlueprintFilePayload::handle);
+        registrar.playToClient(BlueprintFilePayload.Data.TYPE, BlueprintFilePayload.Data.STREAM_CODEC, BlueprintFilePayload.Data::handle);
     }
 }

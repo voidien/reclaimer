@@ -3,12 +3,16 @@ package com.voidreclaimer.gametest;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blueprint.BlueprintFiles;
 import com.voidreclaimer.blueprint.ShipBlueprints;
+import com.voidreclaimer.network.BlueprintFilePayload;
 import com.voidreclaimer.station.StationAssembly;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +24,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -96,6 +102,7 @@ public final class BlueprintGameTests {
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
                 String owner = player.getGameProfile().getName();
                 ItemStack empty = AllItems.EMPTY_SCHEMATIC.asStack();
+                List<CustomPacketPayload> sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
                 useOn(player, space, deckAt, empty);
 
                 ItemStack written = findSchematic(player);
@@ -103,8 +110,10 @@ public final class BlueprintGameTests {
                 Vec3i bounds = written.get(AllDataComponents.SCHEMATIC_BOUNDS);
                 Path path = file == null ? null : ShipBlueprints.folder(owner).resolve(file);
                 CompoundTag data = null;
+                byte[] raw = null;
                 if (path != null && Files.exists(path)) {
                     try (InputStream in = Files.newInputStream(path)) {
+                        raw = Files.readAllBytes(path);
                         data = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
                     } catch (IOException e) {
                         throw new IllegalStateException(e);
@@ -129,6 +138,10 @@ public final class BlueprintGameTests {
                 helper.assertTrue(owner.equals(ownerOf), "the Schematic's owner is " + ownerOf + ", not " + owner);
                 helper.assertTrue(data != null, "no blueprint file at " + path);
                 helper.assertTrue(emptyUsed, "the Empty Schematic was not used up");
+                // The client's Create reads only its own folder, so the file goes to the player with the Schematic (BlueprintFiles).
+                helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof BlueprintFilePayload.Data told && told.owner().equals(owner)
+                        && told.file().equals(file) && Arrays.equals(told.bytes(), raw),
+                        "the saver's client was sent " + sent.stream().map(BlueprintGameTests::describe).toList() + ", not the blueprint's " + file);
                 // Create read the file to give the Schematic its size: the 5 x 5 deck and the chest on it.
                 helper.assertTrue(new Vec3i(5, 2, 5).equals(bounds), "Create read the blueprint's size as " + bounds);
                 ListTag blocks = data.getList("blocks", Tag.TAG_COMPOUND);
@@ -180,6 +193,73 @@ public final class BlueprintGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * A client is sent a blueprint's file when it asks for one it lacks (Create's client reads only its own folder), but only one its
+     * player carries, by a plain name in its owner's folder, that exists.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aClientIsSentOnlyABlueprintItsPlayerCarries(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(544_000, 230, 3_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            String owner = player.getGameProfile().getName();
+            String file = "carried_544000.nbt";
+            Path path = ShipBlueprints.folder(owner).resolve(file);
+            byte[] raw;
+            try {
+                Files.createDirectories(path.getParent());
+                try (java.io.OutputStream out = Files.newOutputStream(path)) {
+                    NbtIo.writeCompressed(new StructureTemplate().save(new CompoundTag()), out);
+                }
+                raw = Files.readAllBytes(path);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            List<CustomPacketPayload> sent = TestPlayers.record(player, BlueprintFilePayload.Data.TYPE);
+            BlueprintFiles.answer(player, owner, file);
+            String notCarried = sent.stream().map(BlueprintGameTests::describe).toList().toString();
+            sent.clear();
+            // Anywhere in the inventory, not only the hand.
+            player.getInventory().setItem(20, schematic(owner, file));
+            BlueprintFiles.answer(player, owner, file);
+            boolean carriedSent = sent.size() == 1 && sent.get(0) instanceof BlueprintFilePayload.Data told && Arrays.equals(told.bytes(), raw);
+            String carried = sent.stream().map(BlueprintGameTests::describe).toList().toString();
+            sent.clear();
+            // Carried, but naming a file outside the owner's folder, or one that isn't there.
+            player.getInventory().setItem(21, schematic(owner, "../" + owner + "/" + file));
+            BlueprintFiles.answer(player, owner, "../" + owner + "/" + file);
+            player.getInventory().setItem(22, schematic(owner, "gone_544000.nbt"));
+            BlueprintFiles.answer(player, owner, "gone_544000.nbt");
+            String others = sent.stream().map(BlueprintGameTests::describe).toList().toString();
+            boolean othersRefused = sent.size() == 2 && sent.stream().allMatch(told -> ((BlueprintFilePayload.Data) told).bytes().length == 0);
+            try {
+                Files.deleteIfExists(path);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            TestPlayers.remove(player);
+
+            helper.assertTrue(notCarried.equals("[" + owner + "/" + file + ": refused]"), "a blueprint the player doesn't carry: " + notCarried);
+            helper.assertTrue(carriedSent, "a blueprint the player carries: " + carried + ", not its " + raw.length + " bytes");
+            helper.assertTrue(othersRefused, "a path out of the folder and a missing file: " + others);
+            helper.succeed();
+        });
+    }
+
+    /** A payload of {@code BlueprintFilePayload.Data} in words, for a failure's message. */
+    private static String describe(CustomPacketPayload payload) {
+        return payload instanceof BlueprintFilePayload.Data data
+                ? data.owner() + "/" + data.file() + ": " + (data.bytes().length == 0 ? "refused" : data.bytes().length + " bytes")
+                : String.valueOf(payload);
+    }
+
+    private static ItemStack schematic(String owner, String file) {
+        ItemStack stack = AllItems.SCHEMATIC.asStack();
+        stack.set(AllDataComponents.SCHEMATIC_OWNER, owner);
+        stack.set(AllDataComponents.SCHEMATIC_FILE, file);
+        return stack;
     }
 
     /**
