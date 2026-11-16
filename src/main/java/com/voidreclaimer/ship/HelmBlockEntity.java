@@ -2,6 +2,7 @@ package com.voidreclaimer.ship;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.debug.HelmTrace;
+import com.voidreclaimer.debug.PropulsionReadout;
 import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.network.HelmReadoutPayload;
 import io.netty.buffer.ByteBuf;
@@ -1297,6 +1298,34 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** How many Create Propulsion thrusters this Helm has taken and not given back. */
     public int propulsionTaken() {
         return propulsion.size();
+    }
+
+    /** Where each Propulsion thruster this Helm took stands now, in the order of its list: the rows of {@code debug propulsion}. */
+    public List<PropulsionReadout.Row> propulsionRows(ServerLevel server) {
+        return PropulsionThrusters.rows(server, worldPosition, facing(), propulsion);
+    }
+
+    /**
+     * {@code debug propulsion forget}: gives thruster number {@code index} of the list (all of them when it is negative) back to its old
+     * mode and input where it is, and forgets it either way. In the plot of a vessel that is gone it only forgets, as
+     * {@link #givePropulsionBack} does. Returns how many were given back and how many only forgotten.
+     */
+    public int[] forgetPropulsion(ServerLevel server, int index) {
+        if (index >= propulsion.size()) {
+            return new int[] {0, 0};
+        }
+        if (Ships.lingering(server, worldPosition)) {
+            int all = index < 0 ? propulsion.size() : 1;
+            if (index < 0) {
+                propulsion.clear();
+            } else {
+                propulsion.remove(index);
+            }
+            return new int[] {0, all};
+        }
+        int[] done = PropulsionThrusters.forget(server, worldPosition, facing(), propulsion, index);
+        setChanged();
+        return done;
     }
 
     @Override

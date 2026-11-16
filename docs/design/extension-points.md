@@ -255,6 +255,7 @@ An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rul
 - `ShellPrices` (`link`): the settings of the `link.shellPrices` config choice. Each is a preset of recipes, and new prices come from datapack recipes.
 - `RelicScanner.Size` (`relic`): what a Relic Scanner tells apart, read from a design's length. Each is a word on the HUD, not content.
 - `Bearing.Way` (`station`): where a station preview's nearest problem lies from the player (ahead, behind, left, right, above, below). Each is a word in a message, not content.
+- `PropulsionReadout.State` (`debug`): whether a thruster on a Helm's taken list stands there, is gone, or is in a chunk that is not loaded, for the `debug propulsion` lines. Each is a word in a chat line, not content, and is never saved.
 - `Archives.State` (`relic`): what a Monolith's archive slot is doing, for its screen. Each is a line of text, not content.
 - `HelperStatus` (`helper`): what the mark over a helper drone says while its item is held (idle, working, waiting, blocked, going to charge, charging, working while low, its ship not loaded, its ship too fast). Each is a word over the drone, not content; an unknown synced value reads as idle.
 - `ShipLink.Reach` (`helper`): how a drone can get to a chest on a ship (it is not on one, it can be followed, its vessel is gone, or too fast), the verdict of a pure function of the plot, the load and the speed. Each is a status the drone shows, not content, and is never saved.

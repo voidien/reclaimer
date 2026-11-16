@@ -8,9 +8,13 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.shipNamed;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.HelmPeripheral;
+import com.voidreclaimer.debug.PropulsionReadout;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PilotAxes;
+import com.voidreclaimer.ship.PropulsionThrusters;
 import com.voidreclaimer.ship.ShipTickets;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.ThrustAllocator;
@@ -26,7 +30,10 @@ import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -433,6 +440,69 @@ public final class PropulsionHoldGameTests {
             log.addAll(command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ()
                     + " createpropulsion:creative_thruster[facing=" + spot.facing() + "]"));
         }
+    }
+
+    /**
+     * {@code debug propulsion}: a Helm whose saved list holds three thrusters (one standing there, deaf as the Helm left it; one where
+     * no thruster is; one in a chunk that is not loaded) lists them with where each stands, {@code forget 0} gives the standing one back
+     * to its old mode and input and drops it, and {@code forget} alone forgets the other two without touching anything. No ship: the
+     * list is the Helm's saved one, as a Helm broken in flight leaves it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theDebugPropulsionListsWhatAHelmTookAndForgetsIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(128_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            space.setBlock(pos, ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), 3);
+            BlockPos stands = pos.offset(0, -1, 2);
+            space.setBlock(stands, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("createpropulsion:creative_thruster"))
+                    .defaultBlockState(), 3);
+            if (!(space.getBlockEntity(pos) instanceof HelmBlockEntity helm)
+                    || !(space.getBlockEntity(stands) instanceof AbstractThrusterBlockEntity thruster)) {
+                helper.fail("no Helm at " + pos + " or no Propulsion thruster at " + stands);
+                return;
+            }
+            // As a Helm that flew it leaves it: taken, deaf to redstone, at 0; the old mode and input waiting on the list.
+            thruster.setControlMode(AbstractThrusterBlockEntity.ControlMode.PERIPHERAL);
+            thruster.setDigitalInput(0f);
+            int normal = AbstractThrusterBlockEntity.ControlMode.NORMAL.ordinal();
+            CompoundTag tag = helm.saveWithFullMetadata(space.registryAccess());
+            tag.put("propulsion_taken", PropulsionThrusters.save(List.of(
+                    new PropulsionThrusters.Taken(new BlockPos(0, -1, 2), normal, OLD_INPUT),
+                    new PropulsionThrusters.Taken(new BlockPos(4, -1, 2), normal, 0.5f),
+                    new PropulsionThrusters.Taken(new BlockPos(0, -1, 3_200), normal, 1f))));
+            helm.loadWithComponents(tag, space.registryAccess());
+            String at = pos.getX() + " " + pos.getY() + " " + pos.getZ();
+            List<String> listed = command(server, space, pos, "void_reclaimer debug propulsion at " + at);
+            String all = String.join("\n", listed);
+            List<PropulsionReadout.Row> rows = helm.propulsionRows(space);
+            if (rows.size() != 3 || rows.get(0).state() != PropulsionReadout.State.THERE || !"peripheral".equals(rows.get(0).nowMode())
+                    || !"normal".equals(rows.get(0).oldMode()) || rows.get(0).oldInput() != OLD_INPUT
+                    || rows.get(1).state() != PropulsionReadout.State.GONE || rows.get(2).state() != PropulsionReadout.State.UNLOADED) {
+                helper.fail("the Helm's list did not read there, gone and unloaded: " + rows + "; the command said " + all);
+                return;
+            }
+            if (!all.contains("taken 3 Propulsion thrusters") || !all.contains("now peripheral at 0%")) {
+                helper.fail("the command did not list the three thrusters: " + all);
+                return;
+            }
+            int[] first = helm.forgetPropulsion(space, 0);
+            boolean back = mode(space, thruster) == normal && input(space, thruster) == OLD_INPUT;
+            if (first[0] != 1 || first[1] != 0 || !back || helm.propulsionTaken() != 2) {
+                helper.fail("forget 0 gave back " + first[0] + " and dropped " + first[1] + ", the thruster is now mode " + mode(space, thruster)
+                        + " input " + input(space, thruster) + ", " + helm.propulsionTaken() + " left on the list");
+                return;
+            }
+            List<String> forgot = command(server, space, pos, "void_reclaimer debug propulsion at " + at + " forget");
+            if (helm.propulsionTaken() != 0 || !String.join("\n", forgot).contains("forgot 2 more")) {
+                helper.fail("forget did not drop the other two: " + helm.propulsionTaken() + " left; the command said " + forgot);
+                return;
+            }
+            helper.succeed();
+        });
     }
 
     /** {@code PERIPHERAL}'s ordinal, as Propulsion saves a thruster's mode. */
