@@ -1086,6 +1086,54 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/artificial_mass.nbt}: a lit Gravity Generator on the floor, and above it a small vessel, a deck of casing with
+     * two lit Artificial Mass blocks and a lever between them. Its lines are what {@code MassPullGameTests} shows and "Artificial Mass" in
+     * {@code docs/design/world-and-dust.md}.
+     */
+    static void artificialMass(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("artificial_mass", "Pulling a Vessel by Gravity with Artificial Mass");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos generator = util.grid().at(2, 1, 2);
+        BlockPos lever = util.grid().at(2, 5, 2);
+        scene.world().showSection(util.select().position(generator), Direction.DOWN);
+        var vessel = scene.world().showIndependentSection(util.select().fromTo(1, 4, 1, 3, 5, 3).substract(util.select().position(lever)),
+                Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(100).text("An Artificial Mass block gives the vessel it is built into something for gravity fields to pull on: a vessel without one is never pulled")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 5, 2)));
+        scene.idle(110);
+
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(3, 5, 2)), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick();
+        scene.overlay().showText(100).text("Right-click it to set its mass from 0 to 1. It runs on Forge Energy, more for more mass, and has mass only while it runs")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(3, 5, 2)));
+        scene.idle(110);
+
+        scene.world().moveSection(vessel, new Vec3(0, -1, 0), 40);
+        scene.overlay().showText(110).text("Every field that reaches a running block pulls its vessel by it: a Gravity Generator's, a big asteroid's or a Dense Core's. A pull off the centre of mass turns the vessel")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(generator));
+        scene.idle(120);
+
+        scene.world().showSectionAndMerge(util.select().position(lever), Direction.DOWN, vessel);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        for (BlockPos mass : new BlockPos[] {util.grid().at(1, 5, 2), util.grid().at(3, 5, 2)}) {
+            scene.world().modifyBlock(mass, state -> state.setValue(com.voidreclaimer.station.ArtificialMassBlock.LIT, false)
+                    .setValue(com.voidreclaimer.station.ArtificialMassBlock.POWERED, true), false);
+        }
+        scene.world().moveSection(vessel, new Vec3(0, -0.5, 0), 20);
+        scene.overlay().showText(90).text("A redstone signal switches it off: the pull stops, and the vessel drifts on at the speed it had")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 5, 2)).add(0, -1.5, 0));
+        scene.idle(100);
+        scene.overlay().showText(90).text("A vessel's own Gravity Generator pulling its own mass blocks is a gravity drive: nothing pushes back")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(generator));
+        scene.idle(100);
+    }
+
+    /**
      * Structure {@code ponder/asteroid_tug.nbt}: a small vessel with an Asteroid Tug at its bow facing a rock of six asteroid blocks. Its
      * lines are what {@code AsteroidTugGameTests} shows (the grab, the carry, no mining while held, letting go, a clamp anchoring it, too big
      * a rock left as it is) and the config's limit.
