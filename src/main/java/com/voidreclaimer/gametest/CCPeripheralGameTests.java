@@ -1936,7 +1936,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.MagClampPeripheral();
             var clamp = place(level, pos, ModBlocks.MAG_CLAMP.get(), com.voidreclaimer.ship.MagClampBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Mag Clamp", "isOn", "getComputerOn", "setOn", "isLocked", "isHeldFast", "getStatus");
+            requireMethods(helper, Lookup.of(level, pos), "Mag Clamp", "isOn", "getComputerOn", "setOn", "isLocked", "isHeldFast", "getStatus", "isPulling", "getEnergy", "getEnergyCapacity");
             helper.assertTrue(!lua.isOn(clamp) && !lua.getComputerOn(clamp) && !lua.isLocked(clamp) && !lua.isHeldFast(clamp) && "idle".equals(lua.getStatus(clamp)),
                     "a fresh clamp reads wrongly");
             lua.setOn(clamp, true);

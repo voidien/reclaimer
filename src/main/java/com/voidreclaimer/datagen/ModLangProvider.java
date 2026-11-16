@@ -610,13 +610,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.tug.no_mining", "A towed rock can't be mined. Let it go first.");
         add("message.void_reclaimer.mag_clamp.idle", "The clamp is off.");
         add("message.void_reclaimer.mag_clamp.not_on_ship", "The clamp must be built into a vessel or station.");
-        add("message.void_reclaimer.mag_clamp.nothing_there", "No other vessel is touching the clamp's face.");
+        add("message.void_reclaimer.mag_clamp.nothing_there", "No other vessel is in front of the clamp's face.");
+        add("message.void_reclaimer.mag_clamp.pulling", "Pulling a vessel in.");
+        add("message.void_reclaimer.mag_clamp.no_energy", "Not enough energy to pull.");
+        add("message.void_reclaimer.mag_clamp.stalled", "The pull brings the vessel no closer. Turn the clamp off and on to try again.");
         add("message.void_reclaimer.mag_clamp.locked", "Locked on.");
         add("message.void_reclaimer.mag_clamp.released", "Let go.");
         add("message.void_reclaimer.mag_clamp.lost", "The clamp lost what it held.");
         add("message.void_reclaimer.mag_clamp.failed", "The clamp could not lock on.");
         add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel with its face forward and fly its face into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 8,000 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
-        add("replicator.void_reclaimer.description.mag_clamp", "Build it into a vessel or station with its face outward. Turned on by redstone or a computer, it locks fast to another vessel touching its face, as the two lie, so they move as one. Turned off, it lets go, and the other drifts on as it was.");
+        add("replicator.void_reclaimer.description.mag_clamp", "Build it into a vessel or station with its face outward. Turned on by redstone or a computer, it pulls in another vessel up to four blocks in front of its face, gently and on Forge Energy, and locks fast to it once they touch, as the two lie, so they move as one. Holding takes no energy. Turned off, it lets go, and the other drifts on as it was.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
         add("container.void_reclaimer.station", "Station");
         add("container.void_reclaimer.station_anchor", "Outpost");

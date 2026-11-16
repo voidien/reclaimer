@@ -9,6 +9,7 @@ import com.voidreclaimer.ship.MagClampBlockEntity.Status;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3d;
 
 /** The Mag Clamp (`docs/design/ships-and-stations.md`, "Mag Clamp"; the owner's picks of 2026-11-16, the Antenna and Mag Clamp page). */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -140,6 +142,60 @@ public final class MagClampGameTests {
     }
 
     /**
+     * A clamp turned on, with energy, and another ship 2 blocks past its face: it pulls the two together gently, never closing faster
+     * than config {@code magClamp.closeSpeed} (0.8 blocks a second), pays for the pull in Forge Energy, and locks once they touch.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "mag_clamp")
+    public static void aMagClampPullsAShipInGentlyAndLocks(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        twoShips(helper, space, AREA.offset(120, 0, 0), 2, (ship, other, clamp) -> {
+            int full = clamp.energyCapacity();
+            clamp.energy().receiveEnergy(full, false);
+            clamp.setComputerOn(true);
+            Pulled seen = new Pulled();
+            watchPull(helper, ship, other, clamp, seen, 240, () -> {
+                String said = String.format(Locale.ROOT, "after %d ticks: %s, fastest closing %.3f blocks a second, pulling seen %s, energy %d of %d",
+                        seen.ticks, clamp.status(), seen.fastest, seen.pulling, clamp.storedEnergy(), full);
+                VoidReclaimer.LOGGER.info("MAG CLAMP pull: {}", said);
+                helper.assertTrue(seen.pulling, "the clamp never pulled: " + said);
+                helper.assertTrue(clamp.isLocked() && clamp.jointHolds() && clamp.status() == Status.LOCKED
+                        && other.getUniqueId().equals(clamp.held()), "the clamp did not pull the ship in and lock: " + said);
+                helper.assertTrue(seen.fastest > 0.2 && seen.fastest < 0.95, "the two did not close gently: " + said);
+                // Equal and opposite: the pair as a whole gains no speed. A pull given to one ship only would show here.
+                helper.assertTrue(seen.momentum < 0.15 * seen.shared * 0.8, String.format(Locale.ROOT,
+                        "the pair gained momentum %.3f (reduced mass %.2f): the pull was not equal and opposite; %s", seen.momentum, seen.shared, said));
+                helper.assertTrue(clamp.storedEnergy() < full, "the pull took no energy: " + said);
+                // Saved and loaded, it keeps what is left of its energy.
+                MagClampBlockEntity copy = new MagClampBlockEntity(clamp.getBlockPos(), clamp.getBlockState());
+                copy.loadWithComponents(clamp.saveWithoutMetadata(space.registryAccess()), space.registryAccess());
+                helper.assertTrue(copy.storedEnergy() == clamp.storedEnergy(),
+                        "saved and loaded, the clamp has " + copy.storedEnergy() + " FE, not " + clamp.storedEnergy());
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A clamp turned on without energy pulls nothing: the other ship stays where it lay, and the clamp says why. */
+    @GameTest(template = "empty", timeoutTicks = 160, batch = "mag_clamp")
+    public static void aMagClampWithoutEnergyPullsNothing(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        twoShips(helper, space, AREA.offset(160, 0, 0), 2, (ship, other, clamp) -> {
+            Vec3 from = onShip(ship, other);
+            clamp.setComputerOn(true);
+            helper.runAfterDelay(30, () -> {
+                double moved = onShip(ship, other).distanceTo(from);
+                String said = String.format(Locale.ROOT, "%s, pulling %s, the other ship moved %.3f blocks toward it, energy %d",
+                        clamp.status(), clamp.isPulling(), moved, clamp.storedEnergy());
+                helper.assertTrue(clamp.status() == Status.NO_ENERGY && !clamp.isPulling() && !clamp.isLocked(), "without energy the clamp: " + said);
+                helper.assertTrue(moved < 0.05, "without energy the other ship was pulled: " + said);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A clamp holding a ship, both kept loaded by tickets, and the server stops and saves. Its joint is not saved: what the clamp saved
      * has to make it again after the restart ({@link #aMagClampHoldsOverARestartAfterRestart}).
      */
@@ -203,6 +259,17 @@ public final class MagClampGameTests {
 
     /** A ship with a clamp facing east, and a two-block ship against its face that the clamp, turned on, has locked to. */
     private static void lockedPair(GameTestHelper helper, ServerLevel space, BlockPos pos, Locked then) {
+        twoShips(helper, space, pos, 0, (ship, other, clamp) -> {
+            clamp.setComputerOn(true);
+            helper.runAfterDelay(12, () -> {
+                helper.assertTrue(clamp.isLocked() && clamp.jointHolds(), "turned on, the clamp did not lock: " + clamp.status());
+                then.run(ship, other, clamp);
+            });
+        });
+    }
+
+    /** A ship with a clamp facing east, still off, and a two-block ship {@code gap} blocks past its face, both still. */
+    private static void twoShips(GameTestHelper helper, ServerLevel space, BlockPos pos, int gap, Locked then) {
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 8))) {
                 if (!space.getBlockState(at).isAir()) {
@@ -215,16 +282,59 @@ public final class MagClampGameTests {
             helper.assertTrue(ship != null, "the clamp's ship was not made");
             MagClampBlockEntity clamp = clampOf(space, ship);
             helper.assertTrue(clamp != null, "no clamp aboard the ship");
-            space.setBlock(pos.offset(2, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
-            space.setBlock(pos.offset(3, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
-            ServerSubLevel other = assemble(space, pos.offset(2, 0, 0));
+            space.setBlock(pos.offset(2 + gap, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(pos.offset(3 + gap, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            ServerSubLevel other = assemble(space, pos.offset(2 + gap, 0, 0));
             helper.assertTrue(other != null && other != ship, "the other ship was not made");
-            clamp.setComputerOn(true);
-            helper.runAfterDelay(12, () -> {
-                helper.assertTrue(clamp.isLocked() && clamp.jointHolds(), "turned on, the clamp did not lock: " + clamp.status());
-                then.run(ship, other, clamp);
-            });
+            then.run(ship, other, clamp);
         });
+    }
+
+    /** What a pull test saw, tick by tick. */
+    private static final class Pulled {
+        double fastest;
+        boolean pulling;
+        int ticks;
+        /** The most the pair's momentum along x strayed from none while it closed: equal and opposite pulls make none. */
+        double momentum;
+        /** The pair's reduced mass, to judge that by. */
+        double shared;
+    }
+
+    /**
+     * Once a tick (each look scheduling the next, never {@code onEachTick} from inside a scheduled call), until the clamp holds fast or
+     * {@code ticks} run out: the fastest the two ships closed at, and whether the clamp was seen pulling.
+     */
+    private static void watchPull(GameTestHelper helper, ServerSubLevel ship, ServerSubLevel other, MagClampBlockEntity clamp, Pulled seen,
+            int ticks, Runnable then) {
+        seen.fastest = Math.max(seen.fastest, closing(ship, other));
+        seen.pulling |= clamp.isPulling() || clamp.status() == Status.PULLING;
+        double a = mass(ship);
+        double b = mass(other);
+        seen.shared = a * b / Math.max(a + b, 1.0e-9);
+        if (!clamp.isLocked()) {
+            seen.momentum = Math.max(seen.momentum, Math.abs(a * speedX(ship) + b * speedX(other)));
+        }
+        seen.ticks++;
+        if ((clamp.isLocked() && clamp.jointHolds()) || ticks <= 0) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> watchPull(helper, ship, other, clamp, seen, ticks - 1, then));
+        }
+    }
+
+    /** How fast the clamp's ship (west) and the other (east) close along x, in blocks a second. */
+    private static double closing(ServerSubLevel ship, ServerSubLevel other) {
+        return speedX(ship) - speedX(other);
+    }
+
+    private static double mass(ServerSubLevel ship) {
+        return ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
+    }
+
+    private static double speedX(ServerSubLevel ship) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        return body == null || !body.isValid() ? 0.0 : body.getLinearVelocity(new Vector3d()).x;
     }
 
     @AfterBatch(batch = "mag_clamp")
