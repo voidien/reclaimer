@@ -141,6 +141,12 @@ public final class ModCommands {
         return 1;
     }
 
+    /** Debug: a hop from the shell the player is in to a shell by its id, with every rule of a real one (a seat at a station, the signal). */
+    private static int linkHop(CommandSourceStack source, ServerPlayer player, java.util.UUID shell) {
+        com.voidreclaimer.link.Links.requestHop(player, shell, result -> reportLink(source, result));
+        return 1;
+    }
+
     private static int linkWake(CommandSourceStack source, ServerPlayer player) {
         com.voidreclaimer.link.Links.requestWake(player, result -> reportLink(source, result));
         return 1;
@@ -873,6 +879,11 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("shell", net.minecraft.commands.arguments.UuidArgument.uuid())
                                                 .executes(ctx -> linkReach(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        net.minecraft.commands.arguments.UuidArgument.getUuid(ctx, "shell"))))))
+                        .then(Commands.literal("hop")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("shell", net.minecraft.commands.arguments.UuidArgument.uuid())
+                                                .executes(ctx -> linkHop(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         net.minecraft.commands.arguments.UuidArgument.getUuid(ctx, "shell"))))))
                         .then(Commands.literal("force")
                                 .then(Commands.argument("player", EntityArgument.player())

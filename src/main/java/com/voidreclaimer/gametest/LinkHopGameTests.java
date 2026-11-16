@@ -1,0 +1,266 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.Chassis;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.debug.ItemCensus;
+import com.voidreclaimer.link.BodySnapshot;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.UplinkSeatBlockEntity;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** A hop: from a seat at a station, straight from one shell to the next without waking (the owner's picks of 2026-11-16, the Antenna page). */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class LinkHopGameTests {
+    private LinkHopGameTests() {}
+
+    /**
+     * A player linked from a seat at {@code pos} to a Drone, {@code first}, with a Mech, {@code next}, four blocks the other way. With
+     * {@code station}, a Station Core stands two blocks east, listed before the link is made.
+     */
+    record Scene(ServerPlayer player, ServerLevel level, BlockPos seat, BlockPos core, UUID first, UUID next) {
+        BodyHost nextShell() {
+            return (BodyHost) level.getEntity(next);
+        }
+
+        List<String> events() {
+            return TestEventListeners.LINK_EVENTS.getOrDefault(player.getUUID(), List.of());
+        }
+
+        void finish(GameTestHelper helper) {
+            for (UUID id : List.of(first, next)) {
+                if (level.getEntity(id) != null) {
+                    level.getEntity(id).discard();
+                }
+            }
+            level.removeBlock(seat, false);
+            level.removeBlock(core, false);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        }
+    }
+
+    private static void linkedAtASeat(GameTestHelper helper, BlockPos pos, boolean station, BiConsumer<Scene, GameTestSequence> test) {
+        NaniteGameTests.inEntityTickingArea(helper, pos, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            BlockPos core = pos.east(2);
+            level.setBlock(core, Blocks.AIR.defaultBlockState(), 3);
+            if (station) {
+                level.setBlock(core, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            }
+            level.setBlock(pos, ModBlocks.UPLINK_SEAT.get().defaultBlockState(), 3);
+            UplinkSeatBlockEntity seat = (UplinkSeatBlockEntity) level.getBlockEntity(pos);
+            BodyHost first = BodyHost.spawn(level, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            BodyHost next = BodyHost.spawn(level, player.position().add(0.0, 0.0, -4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
+            Scene scene = new Scene(player, level, pos, core, first.getUUID(), next.getUUID());
+            GameTestSequence sequence = helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(!station || level.getData(ModAttachments.STATIONS).seatShare(player.position(), Config.STATION_RANGE.get()) > 0.0,
+                            "the Station Core was never listed"))
+                    .thenExecute(() -> seat.connect(player, first.getUUID()))
+                    .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().filter(link -> link.shell().equals(first.getUUID())).isPresent(), "no link from the seat"));
+            test.accept(scene, sequence);
+        });
+    }
+
+    static int ingots(BodyHost shell) {
+        int count = 0;
+        for (int i = 0; i < shell.items().size(); i++) {
+            ItemStack stack = ItemStack.parseOptional(shell.registryAccess(), shell.items().getCompound(i));
+            count += stack.is(Items.IRON_INGOT) ? stack.getCount() : 0;
+        }
+        return count;
+    }
+
+    /**
+     * The hop by the player's list, as the picker asks for it: the player wears the next shell where it stood, the one left is back in
+     * the world with what it carried and its link number, on record in the outbox, and the link keeps its seat, start and main body. A
+     * wake then lands at the seat in the main body, and puts the second shell back. A listener on Started hears the hop, and nothing ends.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHopAtAStationGoesStraightToTheNextShell(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(388_000, 80, 0), true, (scene, sequence) -> {
+            ServerPlayer player = scene.player();
+            ServerLevel level = scene.level();
+            AtomicReference<Links.Result> result = new AtomicReference<>();
+            AtomicReference<LinkState.Link> before = new AtomicReference<>();
+            long nextEpoch = scene.nextShell().epoch();
+            Chassis mech = Bodies.chassis(level.registryAccess(), Bodies.data(scene.nextShell()));
+            Vec3 nextAt = scene.nextShell().position();
+            sequence.thenExecute(() -> {
+                        before.set(Links.state(player).link().orElseThrow());
+                        player.getInventory().clearContent();
+                        player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+                        Links.requestHop(player, scene.next(), result::set);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(result.get() != null, "the hop never ran"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(result.get() == Links.Result.LINKED, "the hop ended " + result.get());
+                        LinkState state = Links.state(player);
+                        LinkState.Link link = state.link().orElseThrow();
+                        LinkState.Link was = before.get();
+                        helper.assertTrue(link.shell().equals(scene.next()), "the link is to " + link.shell());
+                        helper.assertTrue(link.epoch() == nextEpoch + 1, "the link number is " + link.epoch() + ", the shell's was " + nextEpoch);
+                        helper.assertTrue(link.seat().equals(was.seat()) && link.since() == was.since() && link.from().equals(was.from()) && link.home().equals(was.home()),
+                                "the hop changed the main body's side of the link: " + was + " became " + link);
+                        helper.assertTrue(level.getEntity(scene.next()) == null, "the shell worn is still in the world");
+                        helper.assertTrue(Bodies.chassis(level.registryAccess(), Bodies.data(player)).equals(mech), "the player does not wear the Mech");
+                        helper.assertTrue(player.position().distanceTo(nextAt) < 0.01, "the player is at " + player.position() + ", the Mech stood at " + nextAt);
+                        helper.assertFalse(player.getInventory().contains(new ItemStack(Items.IRON_INGOT)), "the Drone's ingots came along");
+                        helper.assertTrue(level.getEntity(scene.first()) instanceof BodyHost, "the shell left is not back in the world");
+                        BodyHost left = (BodyHost) level.getEntity(scene.first());
+                        helper.assertTrue(left.role() == HostRole.SHELL && left.epoch() == was.epoch(), "the shell left is a " + left.role() + " at " + left.epoch());
+                        helper.assertTrue(ingots(left) == 3, "the shell left holds " + ingots(left) + " of 3 ingots");
+                        helper.assertTrue(state.outbox(scene.first()).filter(outbox -> outbox.epoch() == was.epoch()).isPresent(), "the shell left is not in the outbox");
+                        helper.assertTrue(state.known(scene.first()).filter(known -> !known.wrecked() && !known.gone()).isPresent(), "the list lost the shell left");
+                        helper.assertTrue(scene.events().equals(List.of("started", "hopped from " + scene.first())), "reported " + scene.events());
+                        helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                        helper.assertTrue(player.position().distanceTo(was.from().position()) < 0.01, "the wake landed at " + player.position());
+                        helper.assertFalse(Bodies.chassis(level.registryAccess(), Bodies.data(player)).equals(mech), "the main body is still the Mech");
+                        helper.assertTrue(level.getEntity(scene.next()) instanceof BodyHost, "the wake did not put the Mech back");
+                        helper.assertTrue(scene.events().equals(List.of("started", "hopped from " + scene.first(), "ended LEFT")), "reported " + scene.events());
+                        scene.finish(helper);
+                    });
+        });
+    }
+
+    /** Away from a station a hop is refused, by the list and on the spot, and so is one to the shell the player is in: nothing moves. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHopNeedsASeatAtAStation(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(388_400, 80, 0), false, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            AtomicReference<Links.Result> asked = new AtomicReference<>();
+            Links.requestHop(player, scene.next(), asked::set);
+            helper.assertTrue(asked.get() == Links.Result.NOT_AT_STATION, "a hop by the list away from a station: " + asked.get());
+            helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.NOT_AT_STATION, "a hop away from a station went ahead");
+            Links.requestHop(player, scene.first(), asked::set);
+            helper.assertTrue(asked.get() == Links.Result.SAME_SHELL, "a hop to the shell worn: " + asked.get());
+            refusedChangedNothing(helper, scene);
+        }));
+    }
+
+    /** A seat broken while the player is away takes the perk with it, at a station too. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHopNeedsTheSeatToStand(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(388_800, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            scene.level().removeBlock(scene.seat(), false);
+            helper.assertTrue(Links.hop(scene.player(), scene.nextShell()) == Links.Result.NOT_AT_STATION, "a hop from a broken seat went ahead");
+            refusedChangedNothing(helper, scene);
+        }));
+    }
+
+    /**
+     * A wake asked for before a hop runs comes first: it is for the shell worn, and a lost body's must not land on the next one. The hop
+     * is refused, and the wake then puts the first shell back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHopWaitsForAWakeAlreadyAsked(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(389_000, 80, 0), true, (scene, sequence) -> {
+            ServerPlayer player = scene.player();
+            AtomicReference<Links.Result> woken = new AtomicReference<>();
+            sequence.thenExecute(() -> {
+                        Links.requestWake(player, woken::set);
+                        helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.WAITING, "a hop went ahead of a wake asked for first");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(woken.get() != null, "the wake never ran"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(woken.get() == Links.Result.WOKEN, "the wake ended " + woken.get());
+                        helper.assertTrue(scene.level().getEntity(scene.first()) instanceof BodyHost, "the wake did not put the first shell back");
+                        helper.assertTrue(scene.nextShell() != null && !scene.nextShell().isRemoved(), "the next shell was taken");
+                        helper.assertTrue(scene.events().equals(List.of("started", "ended LEFT")), "reported " + scene.events());
+                        scene.finish(helper);
+                    });
+        });
+    }
+
+    /**
+     * A failure partway through a hop is undone: the player stays in the first shell where they were, with what it carried, no copy of
+     * it stands in the world, the next shell is untouched, and nothing ends. The hop can then be tried again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFailureDuringAHopIsUndone(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(389_800, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+            ItemCensus everything = census(scene);
+            Vec3 at = player.position();
+            player.addTag(TestEventListeners.THROW_ON_BODY_CHANGE);
+            helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.FAILED, "the failure was not reported");
+            helper.assertTrue(Links.state(player).link().filter(link -> link.shell().equals(scene.first())).isPresent(), "the link moved");
+            helper.assertTrue(scene.level().getEntity(scene.first()) == null, "a copy of the first shell is in the world while the player wears it");
+            helper.assertTrue(Links.state(player).outbox(scene.first()).isEmpty(), "the first shell is left in the outbox");
+            helper.assertTrue(scene.nextShell() != null && !scene.nextShell().isRemoved(), "the next shell was taken");
+            helper.assertTrue(player.position().distanceTo(at) < 0.01, "the player did not stay: " + player.position());
+            helper.assertTrue(census(scene).equals(everything), "items changed: " + census(scene) + ", were " + everything);
+            helper.assertTrue(scene.events().equals(List.of("started")), "reported " + scene.events());
+            helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.LINKED, "the hop cannot be tried again");
+            scene.finish(helper);
+        }));
+    }
+
+    /** What the player, the main body in the link and the next shell carry between them. */
+    private static ItemCensus census(Scene scene) {
+        var access = scene.player().registryAccess();
+        ItemCensus home = ItemCensus.of(BodySnapshot.load(Links.state(scene.player()).link().orElseThrow().home(), access).orElseThrow(), access);
+        return ItemCensus.of(scene.player()).plus(home).plus(ItemCensus.of(BodySnapshot.of(scene.nextShell()), access));
+    }
+
+    /**
+     * A listener of {@code ShellLinkEvent.Pre} refuses a hop as it does a link, and nothing moves. Let through, a hop there and back
+     * leaves only the second shell in the outbox: the first one's record goes as the player takes it again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aListenerRefusesAHopAndAHopThereAndBackKeepsOneOutbox(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(390_200, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            player.addTag(TestEventListeners.REFUSE_LINK);
+            helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.CANCELLED, "a refused hop went ahead");
+            helper.assertTrue(Links.state(player).link().filter(link -> link.shell().equals(scene.first())).isPresent(), "a refused hop changed the link");
+            helper.assertTrue(scene.nextShell() != null && !scene.nextShell().isRemoved(), "a refused hop took the shell");
+            player.removeTag(TestEventListeners.REFUSE_LINK);
+            helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.LINKED, "no hop there");
+            BodyHost first = (BodyHost) scene.level().getEntity(scene.first());
+            helper.assertTrue(first != null, "the first shell is not back in the world");
+            helper.assertTrue(Links.hop(player, first) == Links.Result.LINKED, "no hop back");
+            LinkState state = Links.state(player);
+            helper.assertTrue(state.link().filter(link -> link.shell().equals(scene.first())).isPresent(), "the link is not back to the first shell");
+            helper.assertTrue(state.outboxes().size() == 1 && state.outbox(scene.next()).isPresent(), "the outboxes are " + state.outboxes());
+            helper.assertTrue(scene.level().getEntity(scene.first()) == null, "the first shell is in the world while the player wears it");
+            helper.assertTrue(scene.nextShell() != null, "the second shell is not back in the world");
+            helper.assertTrue(scene.events().equals(List.of("started", "hopped from " + scene.first(), "hopped from " + scene.next())), "reported " + scene.events());
+            scene.finish(helper);
+        }));
+    }
+
+    private static void refusedChangedNothing(GameTestHelper helper, Scene scene) {
+        helper.assertTrue(Links.state(scene.player()).link().filter(link -> link.shell().equals(scene.first())).isPresent(), "a refused hop changed the link");
+        helper.assertTrue(scene.nextShell() != null && !scene.nextShell().isRemoved(), "a refused hop took the shell");
+        helper.assertTrue(scene.events().equals(List.of("started")), "reported " + scene.events());
+        scene.finish(helper);
+    }
+}

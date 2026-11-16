@@ -105,6 +105,7 @@ jobs:
           - aLandedShellIsNotDoubledByACrash
           - aLandedShellOutlivesACrash
           - aWokenShellOutlivesACrash
+          - aHopOutlivesACrash
           - aShellsQueuedItemsOutliveACrash
           - aMainBodyWreckOutlivesACrash
           - aSeparatedHalfOutlivesACrash
