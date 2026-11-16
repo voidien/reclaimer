@@ -2193,6 +2193,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");
         // The same for a turtle that carries the Ore Prospector (CC track item 3).
         add("upgrade.void_reclaimer.ore_prospector.adjective", "Prospecting");
+        // The same for a turtle that carries the Cloud Collector (CC track item 3).
+        add("upgrade.void_reclaimer.dust_collector.adjective", "Dust Collecting");
         // The word before "Pocket Computer" in the name of a pocket computer that carries the Cortex (CC track item 9).
         add("upgrade.void_reclaimer.cortex.adjective", "Cortex");
         add("replicator.void_reclaimer.description.cortex", "The AI's own computer chip. Craft it onto a pocket computer and the computer can read your body, its energy, dust and place, but never fly it.");
