@@ -290,7 +290,7 @@ public final class ThrusterGameTests {
 
     /**
      * Air weakens an Ion Thruster ({@code ionAirThrust}): on Earth it pushes with its share of the air there, a Helm counts on no more,
-     * it draws the same energy, and the goggles say why. In space it pushes in full ({@link #anOpenIonThrusterDrawsEnergyAndPushes}).
+     * it draws the same share of its energy ({@code n1116i-ion-draw}), and the goggles say why. In space it pushes in full ({@link #anOpenIonThrusterDrawsEnergyAndPushes}).
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void anIonThrusterIsWeakInAir(GameTestHelper helper) {
@@ -311,7 +311,11 @@ public final class ThrusterGameTests {
                 tickIon(thruster, 10);
                 helper.assertTrue(Math.abs(thruster.force() - expected) < 1e-6, "in air of " + pressure + " it pushes " + thruster.force() + ", not " + expected);
                 helper.assertTrue(Math.abs(thruster.maxForce() - expected) < 1e-6, "a Helm counts on " + thruster.maxForce() + ", not " + expected);
-                helper.assertTrue(thruster.storedEnergy() == 1000 - 10 * Config.ION_FE_PER_TICK.get(), "in air it drew " + (1000 - thruster.storedEnergy()) + " FE");
+                double share = com.voidreclaimer.ship.ThrusterMath.airShare(pressure, Config.ION_AIR_THRUST.get());
+                int perTick = (int) Math.ceil(Config.ION_FE_PER_TICK.get() * share - 1e-9);
+                int drew = 1000 - thruster.storedEnergy();
+                helper.assertTrue(drew == 10 * perTick && drew < 10 * Config.ION_FE_PER_TICK.get(),
+                        "in air of " + pressure + " it drew " + drew + " FE, not " + 10 * perTick + " (the air's share of a full draw)");
                 List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
                 thruster.addMachineLines(lines);
                 helper.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents said
