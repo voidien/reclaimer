@@ -1620,6 +1620,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.backup_core.text_2", "After a death, pick it on the death screen: you come back here, and it spends one of its charges");
         add("void_reclaimer.ponder.backup_core.text_3", "Right-click it to name it, and to charge it with dust. Sunlight charges it too, slowly");
         add("void_reclaimer.ponder.backup_core.text_4", "Engineer's Goggles show its charges and the sunlight towards the next");
+        add("void_reclaimer.ponder.steam_turbine.header", "Turning Shafts with a Steam Turbine");
+        add("void_reclaimer.ponder.steam_turbine.text_1", "The Steam Turbine boils melted ice with Carbon Flakes, and turns at 64 RPM with 4,096 stress units while it burns");
+        add("void_reclaimer.ponder.steam_turbine.text_2", "Put ice in by hand, hopper or funnel: Ice, Packed Ice, snow or Raw Ice Shards melt into its 16,000 mB tank");
+        add("void_reclaimer.ponder.steam_turbine.text_3", "Carbon Flakes are its fuel. It lights a piece only when it has water, and each burns for 20 seconds");
+        add("void_reclaimer.ponder.steam_turbine.text_4", "With no water or no fuel it stands still, and a dry tank keeps its fuel; Engineer's Goggles say why it stopped");
         add("void_reclaimer.ponder.uplink_seat.header", "Running a Remote Shell from an Uplink Seat");
         add("void_reclaimer.ponder.uplink_seat.text_1", "An Uplink Seat lets you leave your body here and run a Remote Shell from afar");
         add("void_reclaimer.ponder.uplink_seat.text_2", "Right-click it to pick a shell: each shows how far off it is and its signal");
