@@ -481,6 +481,7 @@
   "goggles.void_reclaimer.energy": "Energy: %s / %s FE",
   "goggles.void_reclaimer.fabricator.idle": "Idle",
   "goggles.void_reclaimer.fabricator.making": "Making %s, %s%%",
+  "goggles.void_reclaimer.fabricator.orders": "Standing orders: %s",
   "goggles.void_reclaimer.fabricator.output": "%s items to take",
   "goggles.void_reclaimer.fabricator.powered": "On Forge Energy: %sx as fast",
   "goggles.void_reclaimer.fabricator.queue": "Queue: %s of %s",
