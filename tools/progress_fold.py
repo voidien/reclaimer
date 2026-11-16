@@ -3,8 +3,8 @@
 
 Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never conflict over the same spot in PROGRESS.md.
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
-their bullets to those sections of PROGRESS.md, less a bare "- None." or "None." (and a fold drops any such line already
-in the list); every other section goes in before "## Phases".
+their bullets to those sections of PROGRESS.md, less a bare "- None.", "None." or "- None new." (and a fold drops any
+such line already in the list); every other section goes in before "## Phases".
 Files fold in name order.
 """
 import pathlib
@@ -12,8 +12,9 @@ import sys
 
 PHASES = "## Phases"
 LISTS = ("## Ideas for the owner", "## Decisions pending (for the owner)")
-# A note with nothing to ask says "- None." (or "None."): that says nothing in the list (owner, 2026-11-13).
-NONE = ("- None.", "- None", "None.", "None")
+# A note with nothing to ask says "- None." (or "None."): that says nothing in the list (owner, 2026-11-13). Nor does
+# "- None new.", which 23 notes put in the lists before it was left out too (owner, 2026-11-16, `b1116-prune-lists`).
+NONE = ("- None.", "- None", "None.", "None", "- None new.", "- None new", "None new.", "None new")
 
 
 def sections(text):
