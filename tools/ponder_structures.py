@@ -138,7 +138,8 @@ STRUCTURES = {
     'crusher': {(1, 2, 2): WHEEL, (3, 2, 2): WHEEL, (1, 2, 3): MOTOR_NORTH, (3, 2, 3): MOTOR_NORTH, (2, 1, 2): {'Name': 'create:depot'}},
     'deployer': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): DEPLOYER, (2, 1, 2): {'Name': 'create:depot'}},
     # A belt sets itself up when it is placed, so it needs no block entity data. The block at its end stops an item under the Spout.
-    'assembly': {(0, 1, 1): {'Name': 'create:creative_motor', 'Properties': {'facing': 'south', 'waterlogged': 'false'}},
+    # Its motor stands south of the belt's start facing north, so a positive speed runs the belt east, under the machines.
+    'assembly': {(0, 1, 3): MOTOR_NORTH,
                  (0, 1, 2): belt('start'), (1, 1, 2): belt('middle'), (2, 1, 2): belt('middle'), (3, 1, 2): belt('end'), (4, 1, 2): BASE,
                  (0, 3, 2): MOTOR, (1, 3, 2): DEPLOYER, (2, 3, 2): PRESS, (3, 3, 2): {'Name': 'create:spout'}},
 }
