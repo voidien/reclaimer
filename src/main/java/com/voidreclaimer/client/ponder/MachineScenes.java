@@ -1330,6 +1330,59 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /**
+     * Structure {@code ponder/hull_battery.nbt}: a run of five Wired Hull Plates, a Solar Panel on its far end, a Hull Battery on its middle and two
+     * Hull Lamps on its near end, dark, for the scene to light; a stone over the panel for the scene to show.
+     */
+    static void hullBattery(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("hull_battery", "Storing a Vessel's Power in a Hull Battery");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos panel = util.grid().at(4, 2, 2);
+        BlockPos battery = util.grid().at(2, 2, 2);
+        BlockPos roof = util.grid().at(4, 3, 2);
+        Selection lamps = util.select().fromTo(0, 2, 2, 1, 2, 2);
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 4, 1, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("Wired Hull Plates carry Forge Energy through a hull: each evens out with the plates it touches and hands power to what is beside it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 1, 2)));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(panel), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(lamps, Direction.DOWN);
+        scene.idle(15);
+        for (int x = 0; x <= 1; x++) {
+            scene.world().modifyBlock(util.grid().at(x, 2, 2), state -> state.setValue(com.voidreclaimer.hull.ShipLightBlock.LIT, true), false);
+        }
+        scene.overlay().showText(90).text("A Solar Panel on one end fills the run, and the Hull Lamps on it light").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(0, 2, 2)));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(battery), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("A Hull Battery stores 100,000 FE. On a run it evens out by how full each is, so it charges while the run is fuller")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(battery));
+        scene.idle(100);
+        scene.overlay().showText(90).text("Each plate serves the next plates and the lamps first and its batteries last, so an empty battery takes only what they leave")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(battery, Direction.WEST));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(roof), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("With the panel in the dark, the run empties and the battery feeds it, so the lamps stay lit while it holds a charge")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(roof));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(battery), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(70).text("Right-click it, or wear Engineer's Goggles, to read its charge").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(battery, Direction.NORTH));
+        scene.idle(80);
+    }
+
     /** Structure {@code ponder/heater.nbt}, the heated mixer rig with our Heater: what our mixed parts are made on. */
     static void mixing(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

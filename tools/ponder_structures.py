@@ -135,6 +135,13 @@ STRUCTURES = {
                            + [((1, 1, 2), {'Name': 'void_reclaimer:station_anchor', 'Properties': {'facing': 'west'}}),
                               ((1, 2, 2), {'Name': 'void_reclaimer:solar_panel'}),
                               ((4, 1, 2), {'Name': 'create:brass_casing'}), ((4, 1, 3), {'Name': 'create:brass_casing'})]),
+    # A run of five Wired Hull Plates along x: a Solar Panel on the far end, a Hull Battery on the middle, two Hull Lamps on the near end (dark, for
+    # the scene to light), and a stone over the panel that the scene shows to put it in the dark.
+    'hull_battery': dict([((x, 1, 2), {'Name': 'void_reclaimer:wired_hull_plate', 'Properties': {'waterlogged': 'false'}}) for x in range(0, 5)]
+                         + [((x, 2, 2), {'Name': 'void_reclaimer:hull_lamp', 'Properties': {'lit': 'false', 'powered': 'false', 'color': 'white'}})
+                            for x in range(0, 2)]
+                         + [((2, 2, 2), {'Name': 'void_reclaimer:hull_battery'}), ((4, 2, 2), {'Name': 'void_reclaimer:solar_panel'}),
+                            ((4, 3, 2), {'Name': 'minecraft:stone'})]),
     # A small ship: a deck of casing, a Helm on it facing north, two Ion Thrusters at the stern and a Gyroscope under the deck's middle.
     'helm': dict([((x, 1, z), {'Name': 'create:andesite_casing'}) for x in range(1, 4) for z in range(1, 4) if (x, z) != (2, 3)]
                  + [((2, 1, 3), {'Name': 'void_reclaimer:reaction_wheel_gyroscope'}),

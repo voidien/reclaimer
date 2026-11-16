@@ -1719,6 +1719,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.station_anchor.text_3", "It runs on Forge Energy, taken in on any face, here from a Solar Panel. Charged, with its hold switched on, it holds its station still");
         add("void_reclaimer.ponder.station_anchor.text_4", "Every hit is paid for from its reserve, four times as much for one twice as fast, and a steady push bit by bit");
         add("void_reclaimer.ponder.station_anchor.text_5", "Empty, it lets go and the station drifts. Charged again, it takes hold on its own where it is, and its owner is warned when it runs low and when it runs out");
+        add("void_reclaimer.ponder.hull_battery.header", "Storing a Vessel's Power in a Hull Battery");
+        add("void_reclaimer.ponder.hull_battery.text_1", "Wired Hull Plates carry Forge Energy through a hull: each evens out with the plates it touches and hands power to what is beside it");
+        add("void_reclaimer.ponder.hull_battery.text_2", "A Solar Panel on one end fills the run, and the Hull Lamps on it light");
+        add("void_reclaimer.ponder.hull_battery.text_3", "A Hull Battery stores 100,000 FE. On a run it evens out by how full each is, so it charges while the run is fuller");
+        add("void_reclaimer.ponder.hull_battery.text_4", "Each plate serves the next plates and the lamps first and its batteries last, so an empty battery takes only what they leave");
+        add("void_reclaimer.ponder.hull_battery.text_5", "With the panel in the dark, the run empties and the battery feeds it, so the lamps stay lit while it holds a charge");
+        add("void_reclaimer.ponder.hull_battery.text_6", "Right-click it, or wear Engineer's Goggles, to read its charge");
         add("void_reclaimer.ponder.blueprint_printer.header", "Printing a Blueprint");
         add("void_reclaimer.ponder.blueprint_printer.text_1", "The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic");
         add("void_reclaimer.ponder.blueprint_printer.text_2", "Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back");
