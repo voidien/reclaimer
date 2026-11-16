@@ -152,6 +152,17 @@ public final class ShipCrashGameTests {
                 (space, deck, wall) -> brake(helper, space, deck, wall, new double[] {24, 7, 2.5, 0}, 0, space.getGameTime()));
     }
 
+    /**
+     * A touch, not only a stop (i150): a deck going 24 and stopped dead in a tick, 0.8 short of a glass wall two blocks off, lost all its
+     * speed toward the wall but never touched it. The quarter rule alone counted that as a crash; nothing breaks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aShipStoppedDeadShortOfAWallBreaksNothing(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 6_800), new Quaterniond(), 2,
+                (space, deck, wall) -> brake(helper, space, deck, wall, new double[] {24, 0}, 0, space.getGameTime()));
+    }
+
     /** Sets the deck going at {@code speeds[step]}, the next a tick later, a new task each time; then waits and looks. */
     private static void brake(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall, double[] speeds, int step,
             long start) {
@@ -187,6 +198,22 @@ public final class ShipCrashGameTests {
         byAWall(helper, new BlockPos(5_000, 200, 5_800), new Quaterniond().rotateY(Math.toRadians(10)), 1, (space, deck, wall) -> {
             ShipSpeed.set(deck.ship(), new Vec3(12, 0, 0));
             helper.runAfterDelay(20, () -> end(helper, space, deck, wall, "a corner-first crash at 12", true));
+        });
+    }
+
+    /**
+     * A corner that hits first goes off along the wall (i150's review): a deck yawed 45 degrees and spinning at 90 degrees a second, flown
+     * at 15 into a glass wall a block off, under the sweep's speed. Its corner block's change of speed points well off the wall's normal,
+     * so the look along it can meet the glass beside the one it touches; the touch test looks through every block of the wall its box
+     * reaches, so it still breaks some.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aSpinningCornerFirstCrashStillBreaks(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 7_000), new Quaterniond().rotateY(Math.toRadians(45)), 1, (space, deck, wall) -> {
+            ShipSpeed.set(deck.ship(), new Vec3(15, 0, 0));
+            ShipSpeed.spin(deck.ship(), new Vec3(0, 90, 0));
+            helper.runAfterDelay(20, () -> end(helper, space, deck, wall, "a spinning corner-first crash at 15", true));
         });
     }
 

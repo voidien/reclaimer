@@ -24,10 +24,11 @@ public final class CrashTrace {
 
     /**
      * A hull block that lost more speed than the gate, and what it found along the way it lost it. {@code met} is null when it found
-     * nothing within reach. {@code stop} is what the stop rule counts of its loss, {@code counted} that after the sweep's cap.
+     * nothing within reach. {@code stop} is what the stop rule counts of its loss, {@code counted} that after the sweep's cap and the
+     * touch test. {@code touching} is false when its box touched no block of what it met (i150), so it counted nothing.
      */
     public record Block(String own, double lost, @Nullable String met, double closingBefore, double closingNow, double stop, double counted,
-            boolean counts) {}
+            boolean counts, boolean touching) {}
 
     /** One tick. Filled in as the check goes: the change first, then each block, then the result. */
     public static final class Tick {
@@ -184,6 +185,11 @@ public final class CrashTrace {
     private static String blockLine(Block block) {
         if (block.met() == null) {
             return String.format(Locale.ROOT, "    hull block at %s lost %.1f: met nothing within reach", block.own(), block.lost());
+        }
+        if (!block.touching()) {
+            return String.format(Locale.ROOT, "    hull block at %s lost %.1f: met %s, closing %.1f before and %.1f now, the stop rule counts %.1f,"
+                    + " but its box touches no block of it, no contact", block.own(), block.lost(), block.met(), block.closingBefore(),
+                    block.closingNow(), block.stop());
         }
         return String.format(Locale.ROOT, "    hull block at %s lost %.1f: met %s, closing %.1f before and %.1f now, the stop rule counts %.1f%s, %s", block.own(),
                 block.lost(), block.met(), block.closingBefore(), block.closingNow(), block.stop(),

@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.ShipCrashEvent;
 import com.voidreclaimer.body.CrashRules;
+import com.voidreclaimer.body.CrashTouch;
 import com.voidreclaimer.debug.CrashTrace;
 import com.voidreclaimer.registry.ModBlocks;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -27,12 +28,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 /**
  * Ships breaking things. Each tick the server compares each ship's speed and spin with the last tick's: a ship whose blocks' speeds may
@@ -52,6 +56,11 @@ import org.joml.Vector3d;
 public final class ShipCrash {
     /** How far past its own blocks a ship reaches into what it hit, in blocks. */
     private static final double REACH = 1.5;
+    /**
+     * How far past its cell a block's shape is looked for when the touch test looks through the cells near a hull block (i150): half a
+     * block, a fence's or a wall's top. The block the march met is taken at its whole shape, however far it reaches.
+     */
+    private static final double SHAPE_REACH = 0.5;
     /** A ship with no mass on record counts as this. */
     public static final double NO_MASS = 10.0;
     /** Each ship's motion at the last tick. */
@@ -198,22 +207,27 @@ public final class ShipCrash {
                     // A real stop against it, and then no more than this block's own speed lost: two ships closing at 400 each break
                     // what their own 200 would.
                     Stop stopped = stopAgainst(met, way, was, is, motions);
-                    double stop = Math.min(lost, stopped.lost());
+                    double ruled = Math.min(lost, stopped.lost());
+                    // And only if it touches a block of what it met (i150): a ship braked to a stop short of a wall never hit it. Any block
+                    // of the same owner its box reaches will do, as a corner that hits first goes off along the wall. A stop by the sweep
+                    // of fast ships met it already, by the sweep's own reckoning; a stop under the gate counts nothing either way.
+                    Met touched = !Double.isNaN(closed) || ruled <= safe ? met : touched(level, ship, block, at, is, met, others, motions);
+                    double stop = touched == null ? 0.0 : ruled;
                     // Stopped by the sweep: how fast it closed, as above.
                     double counted = Double.isNaN(closed) ? stop : Math.min(stop, closed);
-                    if (counted > safe) {
-                        contacts.add(new Contact(met.pos(), block.immutable(), counted));
+                    if (touched != null && counted > safe) {
+                        contacts.add(new Contact(touched.pos(), block.immutable(), counted));
                         speed = Math.max(speed, counted);
                     }
                     if (traced != null) {
-                        traced.block(new CrashTrace.Block(where(at), lost, describe(others, met), stopped.before(), stopped.now(), stop, counted,
-                                counted > safe));
+                        traced.block(new CrashTrace.Block(where(at), lost, describe(others, touched == null ? met : touched), stopped.before(),
+                                stopped.now(), ruled, counted, counted > safe, touched != null));
                     }
                     break;
                 }
             }
             if (!found && traced != null) {
-                traced.block(new CrashTrace.Block(where(at), lost, null, 0.0, 0.0, 0.0, 0.0, false));
+                traced.block(new CrashTrace.Block(where(at), lost, null, 0.0, 0.0, 0.0, 0.0, false, true));
             }
         }
         if (traced != null) {
@@ -290,6 +304,91 @@ public final class ShipCrash {
         double closingBefore = was.subtract(otherWas).dot(way);
         double closingNow = is.subtract(otherIs).dot(way);
         return new Stop(closingBefore, closingNow, CrashRules.stopSpeed(closingBefore, closingNow));
+    }
+
+    /**
+     * The block of what the hull block {@code block} (at {@code at}, going {@code is}) met that it touches (i150): {@code met} itself if
+     * it does, else the nearest block of the same owner, the world or that ship, that its box reaches, as a corner that hits first goes
+     * off along the wall; null if it touches none. Its box is turned as its ship is and grown by {@link CrashTouch#GROW}, by a tick at the
+     * speed the two part or close at now (a ship that bounced has gone that far since) and by how far its own shape reaches past its
+     * cell; each met block's box by how far its shape does, as a fence's top.
+     */
+    @Nullable
+    private static Met touched(ServerLevel level, ServerSubLevel ship, BlockPos block, Vec3 at, Vec3 is, Met met, List<ServerSubLevel> others,
+            Map<UUID, Motion> motions) {
+        ServerSubLevel owner = null;
+        Vector3dc[] metAxes = CrashTouch.worldAxes();
+        Vec3 otherIs = Vec3.ZERO;
+        if (met.ship() != null) {
+            for (ServerSubLevel other : others) {
+                if (other.getUniqueId().equals(met.ship())) {
+                    owner = other;
+                    metAxes = axes(Ships.orientation(other));
+                    break;
+                }
+            }
+            if (owner == null) {
+                // Not among the ships near, so it can't be looked at: it counts, as before the touch test.
+                return met;
+            }
+            Motion otherNow = motions.get(met.ship());
+            if (otherNow != null) {
+                otherIs = otherNow.at(met.centre(), otherNow.centre());
+            }
+        }
+        Vector3dc[] hullAxes = axes(Ships.orientation(ship));
+        double grow = CrashTouch.GROW + is.subtract(otherIs).length() / 20.0 + overhang(level, block);
+        Vector3d hull = new Vector3d(at.x, at.y, at.z);
+        if (CrashTouch.touches(hull, hullAxes, grow, new Vector3d(met.centre().x, met.centre().y, met.centre().z), metAxes,
+                overhang(level, met.pos()))) {
+            return met;
+        }
+        // Every cell its box could reach, in the owner's own frame (the world's, or that ship's plot): its centre and edges taken there.
+        Vec3 from = owner == null ? at : owner.logicalPose().transformPositionInverse(at);
+        Vector3dc[] ownAxes = owner == null ? hullAxes : inFrame(hullAxes, Ships.orientation(owner));
+        ServerSubLevel ownerShip = owner;
+        int[] cell = CrashTouch.nearestTouched(new Vector3d(from.x, from.y, from.z), ownAxes, grow, SHAPE_REACH, (x, y, z) -> {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (level.getBlockState(pos).isAir() || (ownerShip == null ? Ships.inPlots(level, pos) : !sameShip(Ships.shipAt(level, pos), ownerShip))) {
+                return Double.NaN;
+            }
+            return overhang(level, pos);
+        });
+        if (cell == null) {
+            return null;
+        }
+        BlockPos pos = new BlockPos(cell[0], cell[1], cell[2]);
+        return new Met(pos, owner == null ? Vec3.atCenterOf(pos) : owner.logicalPose().transformPosition(Vec3.atCenterOf(pos)), met.ship());
+    }
+
+    /** Edges in the world, {@code world}, as a ship turned {@code turn} sees them in its own plot. */
+    private static Vector3dc[] inFrame(Vector3dc[] world, org.joml.Quaterniondc turn) {
+        org.joml.Quaterniond back = turn.conjugate(new org.joml.Quaterniond());
+        Vector3dc[] own = new Vector3dc[world.length];
+        for (int i = 0; i < world.length; i++) {
+            own[i] = back.transform(new Vector3d(world[i]));
+        }
+        return own;
+    }
+
+    private static boolean sameShip(@Nullable ServerSubLevel found, ServerSubLevel ship) {
+        return found != null && found.getUniqueId().equals(ship.getUniqueId());
+    }
+
+    /** How far the collision shape of the block at {@code pos} reaches past its cell: half a block for a fence, see {@link CrashTouch#overhang}. */
+    private static double overhang(ServerLevel level, BlockPos pos) {
+        VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (shape.isEmpty()) {
+            return 0.0;
+        }
+        AABB bounds = shape.bounds();
+        return CrashTouch.overhang(bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ);
+    }
+
+    /** A block's edges in the world, for a ship turned {@code turn}. */
+    private static Vector3dc[] axes(org.joml.Quaterniondc turn) {
+        return new Vector3dc[] {turn.transform(new Vector3d(1.0, 0.0, 0.0)), turn.transform(new Vector3d(0.0, 1.0, 0.0)),
+                turn.transform(new Vector3d(0.0, 0.0, 1.0))};
     }
 
     /** A ship's centre of mass in the world, or its pose's place if it has none on record. */
