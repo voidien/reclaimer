@@ -200,6 +200,8 @@ Moved word for word from `PROGRESS.md`'s "Ideas for the owner" on 2026-11-16 (th
 
 ## Duplicates (the entry named stays in the list)
 
+- **Keyboard access to the star** (a key on the focused row, say Shift+Enter, to save or forget its pattern). Not built without a yes.
+  - *Moved 2026-11-16 (duplicate):* the star half of "Reach the star and the tree panel by keyboard", which stays in the list (an agent's note from the prune).
 - **A recycle path for parts from an old body** (the T14 and its reviewer): a part whose issue number no longer fits could give a little dust back in the Replicator instead of sitting useless.
   - *Moved 2026-11-16 (duplicate):* Same ask as the entry that stays: - **A recycle path for old-issue parts:** they now sit in chests unused. The Replicator could take them back for a littl...
 - **`debug pushes`** (the reviewer's): the last few pushes on the nearest ship: who, mass, speed, impulse, cancelled or not. Nothing in `docs/debug-commands.md` shows pushes today.
