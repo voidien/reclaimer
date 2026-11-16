@@ -1740,6 +1740,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.iris_hatch.text_3", "Fully open, the circle reaches the corners and the whole square is clear for a shuttle");
         add("void_reclaimer.ponder.iris_hatch.text_4", "A hand or redstone works it as it does a Sliding Hatch: a signal at any segment holds the whole iris open");
         add("void_reclaimer.ponder.iris_hatch.text_5", "A computer can open it partway and set its speed. Half open, the middle lets things through and the corners stay shut");
+        add("void_reclaimer.ponder.sliding_hatch.header", "Building a Door from Sliding Hatches");
+        add("void_reclaimer.ponder.sliding_hatch.text_1", "Touching Sliding Hatches that lie the same way and slide the same way are one door, up to 16 by 16, that opens and shuts as one");
+        add("void_reclaimer.ponder.sliding_hatch.text_2", "A hatch placed beside a door takes that door's slide, so a door grows a block at a time");
+        add("void_reclaimer.ponder.sliding_hatch.text_3", "A hand opens or shuts the whole door: every panel slides the door's whole width, into the wall beside it");
+        add("void_reclaimer.ponder.sliding_hatch.text_4", "Open, its blocks are empty and a vessel flies through. A wider door takes longer to open");
+        add("void_reclaimer.ponder.sliding_hatch.text_5", "A redstone signal at any of its blocks holds the whole door open, even against a computer, and it shuts when the last signal goes");
+        add("void_reclaimer.ponder.sliding_hatch.text_6", "A computer can send a door partway and set its speed, from a quarter to four times the usual");
         add("void_reclaimer.ponder.blueprint_printer.header", "Printing a Blueprint");
         add("void_reclaimer.ponder.blueprint_printer.text_1", "The Blueprint Printer prints a deployed schematic by itself: a blueprint saved from a vessel, or any Create schematic");
         add("void_reclaimer.ponder.blueprint_printer.text_2", "Right-click it with the deployed schematic to load it. Sneak-use it with an empty hand to take it back");
