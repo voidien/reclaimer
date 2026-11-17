@@ -67,6 +67,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "asteroid_tug", ModItems.ASTEROID_TUG.get(), 1, DustCost.of(50, 40, 10, 60), Take.none().motors(2).circuits(1), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // The Mag Clamp reached main with no recipe, so it could not be made: the Starship tier, where ships begin (the owner's pick of 2026-11-16, the
+        // Next Stretch Calls page), at a placeholder a little above the Docking Clamp (a default taken alone, Running page row t1116a-mag-clamp-price).
+        replicator(output, "mag_clamp", ModItems.MAG_CLAMP.get(), 1, DustCost.of(60, 40, 20, 60), Take.none().motors(2).circuits(1), 90,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "uplink_seat", ModItems.UPLINK_SEAT.get(), 1, DustCost.of(40, 30, 20, 40), Take.none().circuits(1), 60,
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), Take.none().circuits(2).cells(1), 90,

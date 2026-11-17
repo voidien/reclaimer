@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-200 rows, with the 16 envelope colours as one and shells at the default price. 98 open in survival today.
+201 rows, with the 16 envelope colours as one and shells at the default price. 98 open in survival today.
 
 ## Replicator
 
@@ -199,6 +199,7 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit |  |  |
 | `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 64 / 41 / 20 / 60 | 60 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |
 | `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |
+| `mag_clamp` | Mag Clamp | blocks | 40 / 28 / 20 / 60 | 90 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit |  |  |
 | `probe_casing` | Probe Casing | blocks | 22 / 20 / 0 / 10 | 30 s | 4 #void_reclaimer:components/plate |  |  |
 | `probe_launcher` | Probe Launcher | blocks | 158 / 108 / 60 / 110 | 180 s | 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate |  |  |
 | `relay` | Relay | blocks | 34 / 21 / 30 / 50 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell |  |  |

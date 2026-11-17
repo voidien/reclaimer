@@ -220,8 +220,25 @@ public final class ModCommands {
             source.sendFailure(Component.literal(player.getScoreboardName() + " is not at a Helm"));
             return 0;
         }
-        helm.trace().lines().forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        helmLines(source, helm);
         return 1;
+    }
+
+    /** {@code debug helm at <pos>}: the same for a Helm named by where it stands, so one a computer flies, with nobody in its chair, can be read. */
+    private static int helmAt(CommandSourceStack source, net.minecraft.core.BlockPos at) {
+        if (!(source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm)) {
+            source.sendFailure(Component.literal("No Helm at " + at.toShortString()));
+            return 0;
+        }
+        helmLines(source, helm);
+        return 1;
+    }
+
+    /** Who flies the Helm, then the last two seconds of its steering. */
+    private static void helmLines(CommandSourceStack source, com.voidreclaimer.ship.HelmBlockEntity helm) {
+        java.util.List<String> lines = new java.util.ArrayList<>(helm.flyerLines(source.getLevel().getGameTime()));
+        lines.addAll(helm.trace().lines());
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
     }
 
     /**
@@ -253,6 +270,12 @@ public final class ModCommands {
         }
         com.voidreclaimer.debug.PropulsionReadout.lines(helm.propulsionRows(level)).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return helm.propulsionTaken();
+    }
+
+    /** {@code debug issued [player]}: the starter issue a player is on and the issued parts in their body and inventory ({@code body/IssuedParts}). */
+    private static int issued(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.body.IssuedParts.countLines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
     }
 
     private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
@@ -597,6 +620,10 @@ public final class ModCommands {
                 .then(Commands.literal("debug")
                         .then(Commands.literal("helm")
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.literal("at")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .executes(ctx -> helmAt(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("propulsion")
@@ -616,6 +643,10 @@ public final class ModCommands {
                                                                 .executes(ctx -> propulsion(ctx.getSource(),
                                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                         IntegerArgumentType.getInteger(ctx, "index"))))))))
+                        .then(Commands.literal("issued")
+                                .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> issued(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("speedcheck")
                                 .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -1063,6 +1094,10 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> replicatorUnread(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("fabricator")
+                        .then(Commands.literal("info")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> fabricatorInfo(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("unreadable")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> fabricatorUnreadable(ctx.getSource(),
@@ -1537,6 +1572,16 @@ public final class ModCommands {
      * Gives the Fabricator at {@code pos} an item it can't read (an id that names nothing, or a component that does), kept with
      * its output as a gone mod's would be: to see its unread count, the break warning and the save. Returns what it now holds unread.
      */
+    /** {@code fabricator info <pos>}: one Fabricator's modes, last push, orders, dust sources and jobs ({@code fabricator/FabricatorInfo}). */
+    private static int fabricatorInfo(CommandSourceStack source, net.minecraft.core.BlockPos pos) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator)) {
+            source.sendFailure(Component.literal("No Fabricator at " + pos.toShortString()));
+            return 0;
+        }
+        com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return fabricator.jobs().size();
+    }
+
     private static int fabricatorUnreadable(CommandSourceStack source, net.minecraft.core.BlockPos pos, boolean component) {
         if (!(source.getLevel().getBlockEntity(pos) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator)) {
             source.sendFailure(Component.literal("No Fabricator at " + pos.toShortString()));

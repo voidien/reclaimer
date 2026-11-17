@@ -67,6 +67,40 @@ public final class IssuedParts {
                 : player.getData(ModAttachments.HOME_DUST_CAPACITY) >= 0f;
     }
 
+    /**
+     * For {@code debug issued}: the starter issue {@code player} is on, and the issued parts in the body they are in (its sections, modules
+     * and waiting parts) and in their inventory, each place's count split into this issue's and other issues'.
+     */
+    public static java.util.List<String> countLines(Player player) {
+        int current = current(player);
+        BodyData body = Bodies.data(player);
+        java.util.List<ItemStack> inBody = new java.util.ArrayList<>(body.sections().values());
+        inBody.addAll(body.modules().values());
+        inBody.addAll(body.pending());
+        java.util.List<ItemStack> carried = new java.util.ArrayList<>();
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            carried.add(player.getInventory().getItem(slot));
+        }
+        return java.util.List.of(player.getScoreboardName() + " is on starter issue " + current + (inShell(player) ? ", in a shell" : ", in the main body"),
+                "In the body: " + count(inBody, current), "In the inventory: " + count(carried, current));
+    }
+
+    private static String count(java.util.List<ItemStack> stacks, int current) {
+        int now = 0;
+        int other = 0;
+        for (ItemStack stack : stacks) {
+            Integer issue = stack.isEmpty() ? null : stack.get(ModDataComponents.ISSUED.get());
+            if (issue != null) {
+                if (issue == current) {
+                    now += stack.getCount();
+                } else {
+                    other += stack.getCount();
+                }
+            }
+        }
+        return (now + other) + " issued (" + now + " of this issue, " + other + " of another)";
+    }
+
     /** Gives {@code player} a new starter body, issued under the next number, so the parts of every body before it no longer fit. */
     public static void issueStarter(ServerPlayer player) {
         int next = current(player) + 1;
