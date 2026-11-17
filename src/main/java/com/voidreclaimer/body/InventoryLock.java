@@ -54,6 +54,11 @@ public final class InventoryLock {
         return false;
     }
 
+    /** How many main-inventory slots the body opens, as the body panel says it: a flown drone's body its one, any other its parts' count. */
+    public static int openSlots(Player player) {
+        return BodyRules.droneBody(Bodies.data(player)) ? DRONE_SLOTS : Bodies.stats(player).inventorySlots();
+    }
+
     /** Whether main-inventory slot {@code index} (0..35) is locked. Other indices (armor, offhand) never are. */
     public static boolean isLocked(Player player, int index) {
         return isLocked(player, index, Bodies.stats(player).inventorySlots());
