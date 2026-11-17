@@ -1779,8 +1779,8 @@ public final class HeldPlayerGameTests {
     /**
      * The rule for a big body aboard (plan step 6.1b): a Shuttle flies in a deck's plane field while its thrusters are on; switched off
      * (X) where two posts stand in its nacelles it is not taken, as it doesn't fit; switched off where it fits whole it is parked, falls
-     * onto the deck on its own boxes and rides; switched on again it is let go and flies. A Titan, whose size class doesn't park aboard,
-     * is never taken.
+     * onto the deck on its own boxes and rides; switched on again it is let go and flies. A body of the test pack's {@code barge}, a size
+     * class with a hit box but no {@code parks_aboard}, is never taken: every built-in big body parks since the Titan's PR.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule")
     public static void aSwitchedOffShuttleParksWhereItFits(GameTestHelper helper) {
@@ -1830,22 +1830,27 @@ public final class HeldPlayerGameTests {
                         Holds.decide(player);
                         seen[3] = Holds.isHeld(player);
                         boolean flies = ThrusterFlight.isActive(player);
-                        // A Titan, in the same field with its thrusters off, well over the posts.
-                        Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
+                        // A barge (the test pack's: one hit box, a size class that doesn't park), in the same field with its thrusters off,
+                        // well over the posts.
+                        com.voidreclaimer.api.body.Chassis barge = player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
+                                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "barge"));
+                        com.voidreclaimer.body.BodyData bargeBody = barge == null ? null : Bodies.basic(barge);
+                        helper.assertTrue(bargeBody != null, "the test pack's barge has no basic body");
+                        Bodies.store(player, bargeBody);
                         Vec3 high = deck.world(deck.local(0.0, 6.0, 0.0));
                         player.setPos(high.x, high.y, high.z);
                         com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
                         Holds.decide(player);
                         seen[4] = Holds.isHeld(player);
                         String facts = String.format(Locale.ROOT, "held flying %s, among the posts %s, parked where it fits %s, resting %s with its feet %.4f "
-                                + "over the deck, held switched on again %s (flying %s), a Titan held %s", seen[0], seen[1], seen[2], rests, feet, seen[3], flies, seen[4]);
+                                + "over the deck, held switched on again %s (flying %s), a barge held %s", seen[0], seen[1], seen[2], rests, feet, seen[3], flies, seen[4]);
                         VoidReclaimer.LOGGER.info("HOLD park rule: {}", facts);
                         helper.assertTrue(!seen[0], "a Shuttle with its thrusters on was held: " + facts);
                         helper.assertTrue(!seen[1], "a Shuttle that doesn't fit was held: " + facts);
                         helper.assertTrue(seen[2], "a switched-off Shuttle that fits was not parked: " + facts);
                         helper.assertTrue(rests && Math.abs(feet - 0.4625) <= 0.01, "it did not come to rest on its hull: " + facts);
                         helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
-                        helper.assertTrue(!seen[4], "a Titan, which doesn't park aboard, was held: " + facts);
+                        helper.assertTrue(!seen[4], "a barge, whose size class doesn't park aboard, was held: " + facts);
                         helper.succeed();
                     } finally {
                         Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
@@ -1929,6 +1934,164 @@ public final class HeldPlayerGameTests {
                         TestPlayers.remove(player);
                         deck.remove(space);
                     }
+                });
+            });
+        });
+    }
+
+    /**
+     * Held bodies 6.2, the Titan: it parks aboard by the Shuttle's rule. It is 32 blocks wide, 61 long and 22 tall at scale 8, and only
+     * its neck reaches down to its feet, so a deck 61 blocks square holds it, with a field of radius 56 round it. With its thrusters on
+     * it is not held; switched off where a post stands in its neck it is not taken; switched off where it fits whole it is parked and
+     * comes to rest on its own boxes, its lowest one on the deck; switched on again it is let go and flies. The deck is not turned: a
+     * turned one would swing the Titan's far corners out of the cube {@code HeldDecks.build} clears.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule_titan")
+    public static void aSwitchedOffTitanParksWhereItFits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_000, 230, 3_800);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 30, new Quaterniond(), (level, top) -> {
+                HeldDecks.generatorOn(level, top, new BlockPos(7, 0, -2), 56);
+                for (int y = 0; y < 3; y++) {
+                    level.setBlock(top.offset(12, y, 12), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
+                var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
+                boolean[] seen = new boolean[4];
+                Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
+                player.setYRot(0f);
+                player.setYHeadRot(0f);
+                Holds.decide(player);
+                seen[0] = Holds.isHeld(player);
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                // Over the post: it would stand in its neck.
+                Vec3 among = deck.world(deck.local(12.0, 1.0, 12.0));
+                player.setPos(among.x, among.y, among.z);
+                Holds.decide(player);
+                seen[1] = Holds.isHeld(player);
+                Vec3 clear = deck.world(deck.local(0.0, 1.0, 0.0));
+                player.setPos(clear.x, clear.y, clear.z);
+                Holds.decide(player);
+                Hold taken = Holds.of(player);
+                seen[2] = taken != null && taken.big() && taken.byRule;
+                // A field this wide runs the generator's buffer down in about 60 ticks: filled again, it lasts the fall.
+                var generator = HeldDecks.generatorAboard(space, deck);
+                if (generator != null) {
+                    generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                }
+                tick(helper, 0, 50, at -> {
+                    if (Holds.isHeld(player)) {
+                        Holds.decide(player);
+                        Holds.travel(player);
+                    }
+                }, () -> {
+                    try {
+                        Hold hold = Holds.of(player);
+                        boolean rests = hold != null && hold.big() && hold.grounded;
+                        double feet = hold == null ? Double.NaN : deck.above(player);
+                        double lowest = hold == null ? Double.NaN : lowest(player, hold) - deck.top().y;
+                        com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                        Holds.decide(player);
+                        seen[3] = Holds.isHeld(player);
+                        boolean flies = ThrusterFlight.isActive(player);
+                        String facts = String.format(Locale.ROOT, "held flying %s, over the post %s, parked where it fits %s, resting %s with its feet "
+                                + "%.4f and its lowest box %.4f over the deck, held switched on again %s (flying %s), a generator aboard %s", seen[0],
+                                seen[1], seen[2], rests, feet, lowest, seen[3], flies, generator != null);
+                        VoidReclaimer.LOGGER.info("HOLD Titan park rule: {}", facts);
+                        helper.assertTrue(!seen[0], "a Titan with its thrusters on was held: " + facts);
+                        helper.assertTrue(!seen[1], "a Titan that doesn't fit was held: " + facts);
+                        helper.assertTrue(seen[2], "a switched-off Titan that fits was not parked: " + facts);
+                        // Its neck is its lowest box, level with its feet.
+                        helper.assertTrue(rests && Math.abs(lowest) <= 0.01 && Math.abs(feet) <= 0.01, "it did not come to rest on its neck: " + facts);
+                        helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
+                        helper.succeed();
+                    } finally {
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        Holds.release(player);
+                        TestPlayers.remove(player);
+                        deck.remove(space);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * Held bodies 6.2, the Titan's halves (item 12 of {@code docs/design/hit-boxes.md}, the first rules to try): a parked Titan that
+     * comes apart and goes back together on its deck. Its drive half leaves as a shell where it stood and, being of the Titan's size
+     * class, is parked there; the saucer, whose lowest box is 9.5 blocks over its feet, is the player's and is let go. The two join
+     * again. Where the whole then stands is only logged: the join puts it at the saucer's feet, which may have drifted into the deck
+     * (a known issue, the Running page's row n1117f-titan-join-place).
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "held_big_titan_split")
+    public static void aParkedTitanComesApartAndJoinsAgainOnItsDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_000, 230, 4_200);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 30, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(7, 0, -2), 56));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
+                var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
+                player.setYRot(0f);
+                player.setYHeadRot(0f);
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                Holds.decide(player);
+                boolean parked = Holds.of(player) != null && Holds.of(player).big();
+                var generator = HeldDecks.generatorAboard(space, deck);
+                java.util.function.IntConsumer step = at -> {
+                    if (generator != null && at % 40 == 0) {
+                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+                    }
+                    if (Holds.isHeld(player)) {
+                        Holds.decide(player);
+                        Holds.travel(player);
+                    }
+                };
+                String[] facts = new String[3];
+                double[] driveFeet = {Double.NaN};
+                tick(helper, 0, 30, step, () -> {
+                    facts[0] = String.format(Locale.ROOT, "parked %s, its feet %.4f over the deck", parked, deck.above(player));
+                    var apart = com.voidreclaimer.link.Links.separate(player);
+                    var known = com.voidreclaimer.link.Links.state(player).shells();
+                    var half = known.isEmpty() ? null : space.getEntity(known.get(known.size() - 1).shell());
+                    tick(helper, 0, 60, step, () -> {
+                        Hold saucer = Holds.of(player);
+                        Hold drive = half == null ? null : Holds.of(half);
+                        driveFeet[0] = half == null ? Double.NaN : deck.above(half);
+                        facts[1] = String.format(Locale.ROOT, "apart %s; the saucer held %s (big %s), its feet %.4f and lowest box %.4f over the deck; the drive "
+                                + "half %s, held %s (big %s), its feet %.4f over the deck", apart, saucer != null, saucer != null && saucer.big(), deck.above(player),
+                                saucer == null ? Double.NaN : lowest(player, saucer) - deck.top().y, half == null ? "missing" : "there", drive != null,
+                                drive != null && drive.big(), half == null ? Double.NaN : deck.above(half));
+                        var together = com.voidreclaimer.link.Links.separate(player);
+                        tick(helper, 0, 30, step, () -> {
+                            try {
+                                Hold whole = Holds.of(player);
+                                double lowest = whole == null ? Double.NaN : lowest(player, whole) - deck.top().y;
+                                facts[2] = String.format(Locale.ROOT, "together %s; held %s (big %s), its feet %.4f and lowest box %.4f over the deck, the half "
+                                        + "gone %s", together, whole != null, whole != null && whole.big(), deck.above(player), lowest, half == null || half.isRemoved());
+                                String all = String.join("; then ", facts);
+                                VoidReclaimer.LOGGER.info("HOLD Titan split: {}", all);
+                                helper.assertTrue(parked, "the Titan was not parked: " + all);
+                                helper.assertTrue(apart == com.voidreclaimer.link.Links.Result.SEPARATED && half != null, "it did not come apart: " + all);
+                                helper.assertTrue(facts[1].contains("half there, held true (big true)") && Math.abs(driveFeet[0]) <= 0.01,
+                                        "the drive half was not parked where the Titan stood: " + all);
+                                helper.assertTrue(together == com.voidreclaimer.link.Links.Result.REJOINED && half.isRemoved(), "it did not join again: " + all);
+                                helper.succeed();
+                            } finally {
+                                Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                                Holds.release(player);
+                                TestPlayers.remove(player);
+                                deck.remove(space);
+                            }
+                        });
+                    });
                 });
             });
         });
