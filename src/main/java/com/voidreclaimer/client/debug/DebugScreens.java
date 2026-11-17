@@ -8,6 +8,7 @@ import com.voidreclaimer.client.screen.AssemblyScreen;
 import com.voidreclaimer.client.screen.BackupCoreScreen;
 import com.voidreclaimer.client.screen.BodyInventoryScreen;
 import com.voidreclaimer.client.screen.FabricatorScreen;
+import com.voidreclaimer.client.screen.FarScreensScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ProbeScreen;
@@ -196,7 +197,7 @@ public final class DebugScreens {
         for (int number = 10; number <= 11; number++) {
             rows.add(farRow(space, number, "fabricator", number * 130, com.voidreclaimer.link.FarScreenRow.READY, 0.5f));
         }
-        return new com.voidreclaimer.client.screen.FarScreensScreen(rows);
+        return new FarScreensScreen(rows);
     }
 
     private static com.voidreclaimer.link.FarScreenRow farRow(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, int number,
