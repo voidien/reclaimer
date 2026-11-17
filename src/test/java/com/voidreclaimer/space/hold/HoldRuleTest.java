@@ -208,6 +208,10 @@ class HoldRuleTest {
         Vec3 far = new Vec3(0, Math.cos(0.4), Math.sin(0.4));
         assertEquals(exact, HoldRule.claimedUp(far, exact), "an up 23 degrees off is not taken");
         assertEquals(exact, HoldRule.claimedUp(null, exact), "a move with no swept up");
+        org.junit.jupiter.api.Assertions.assertTrue(HoldRule.takesUp(near, exact), "taken: 17 degrees off");
+        org.junit.jupiter.api.Assertions.assertFalse(HoldRule.takesUp(far, exact), "refused: 23 degrees off");
+        org.junit.jupiter.api.Assertions.assertFalse(HoldRule.takesUp(null, exact), "no claim is none taken");
+        org.junit.jupiter.api.Assertions.assertFalse(HoldRule.takesUp(new Vec3(Double.NaN, 1, 0), exact), "NaN is never taken");
         assertEquals(exact, HoldRule.claimedUp(near.scale(1.01), exact), "an up that is not a unit vector");
         assertEquals(exact, HoldRule.claimedUp(new Vec3(Double.NaN, 1, 0), exact), "NaN");
         assertEquals(exact, HoldRule.claimedUp(new Vec3(0, Double.POSITIVE_INFINITY, 0), exact), "infinity");
