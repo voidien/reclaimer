@@ -374,6 +374,13 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** The machines whose screens this player may open from afar (`link/FarScreens`). Saved, kept on death. Server only. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.link.FarScreens>> FAR_SCREENS = ATTACHMENT_TYPES.register("far_screens",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.link.FarScreens.NONE)
+                    .serialize(com.voidreclaimer.link.FarScreens.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** How clean the link is, 1 with no static. For the HUD, and not saved: it is worked out again every second. */
     public static final Supplier<AttachmentType<Float>> LINK_SIGNAL = ATTACHMENT_TYPES.register("link_signal",
             () -> AttachmentType.builder(() -> 1f)
