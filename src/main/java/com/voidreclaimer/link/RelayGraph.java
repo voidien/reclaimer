@@ -65,14 +65,36 @@ public final class RelayGraph {
      * count at worst.
      */
     public Reading signal(Node seat, Place target, double band) {
-        int seatIndex = nodes.length;
-        int count = nodes.length + 1;
-        double[] best = new double[count];
-        int[] hops = new int[count];
-        boolean[] taken = new boolean[count];
+        double[] best = new double[nodes.length + 1];
+        int[] hops = new int[nodes.length + 1];
         Arrays.fill(best, -1);
-        best[seatIndex] = 1;
+        best[nodes.length] = 1;
+        return search(seat, best, hops, target, band);
+    }
 
+    /**
+     * The signal at {@code target} from {@code body}, which passes nothing on itself (far machine screens): over a chain that starts at
+     * any node reaching the body, that first hop counted as the rest are. A body that carries the signal on is one of the nodes, so it
+     * reaches itself at full strength. {@link Reading#hops} counts the nodes on the chain.
+     */
+    public Reading reach(Place body, Place target, double band) {
+        double[] best = new double[nodes.length + 1];
+        int[] hops = new int[nodes.length + 1];
+        Arrays.fill(best, -1);
+        for (int i = 0; i < nodes.length; i++) {
+            best[i] = hop(nodes[i], body, band);
+            hops[i] = 1;
+        }
+        return search(null, best, hops, target, band);
+    }
+
+    /**
+     * The search both reads share, from the chains already in {@code best} and {@code hops}: one per node, then {@code seat}'s, last
+     * (null: no seat, and its chain is -1).
+     */
+    private Reading search(Node seat, double[] best, int[] hops, Place target, double band) {
+        int seatIndex = nodes.length;
+        boolean[] taken = new boolean[nodes.length + 1];
         double bestAtTarget = -1;
         int hopsAtTarget = 0;
         while (true) {
