@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
+import org.joml.Matrix3d;
 import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
@@ -322,5 +323,86 @@ class ShipStopsTest {
             }
             return world;
         }
+    }
+
+    /** How many random turns {@link #theTurnStopTakesOffOnlyTheTurnIntoTheWall} tries: a million before a change to it lands. */
+    private static final int TURN_STOPS = 200_000;
+
+    /**
+     * The turn stop (n1116z-i113-turn-stop): whatever the spin, the arm, the wall and the ship's inertia, it takes off exactly the turn's
+     * closing at the point (or what is asked, if less), by the smallest change of spin or as a push on that point would, never adds a
+     * closing, and never adds turning energy; it leaves a turn that does not close alone.
+     */
+    @Test
+    void theTurnStopTakesOffOnlyTheTurnIntoTheWall() {
+        Random random = new Random(20261117L);
+        for (int i = 0; i < TURN_STOPS; i++) {
+            Vector3d spin = gaussian(random).mul(Math.exp(random.nextGaussian() * 2.0));
+            Vector3d arm = gaussian(random).mul(Math.exp(random.nextGaussian() * 2.0));
+            Vector3d way = gaussian(random).normalize();
+            Matrix3d inverse = random.nextInt(5) == 0 ? null : randomInverseInertia(random);
+            Vector3d u = new Vector3d(arm).cross(way);
+            double own = spin.dot(u);
+            int pick = random.nextInt(3);
+            double asked = pick == 0 ? own : pick == 1 ? own * random.nextDouble() : own * (1.0 + 3.0 * random.nextDouble());
+            Vector3d change = ShipStops.turnStop(spin, arm, way, asked, inverse);
+            Vector3d after = new Vector3d(spin).add(change);
+            String what = String.format(Locale.ROOT, "spin %s arm %s way %s asked %.6f inverse %s", spin, arm, way, asked, inverse);
+            if (asked <= ShipStops.NOT_CLOSING || own <= 0.0 || u.lengthSquared() < 1.0E-12) {
+                assertEquals(0.0, change.length(), 0.0, "nothing to stop, but it turned: " + what);
+                continue;
+            }
+            double scale = Math.max(1.0, Math.abs(own));
+            assertEquals(own - Math.min(asked, own), after.dot(u), 1.0E-9 * scale, "it took off the wrong amount: " + what);
+            Vector3d pushed = inverse == null ? new Vector3d(u) : inverse.transform(u, new Vector3d());
+            boolean smallest = new Vector3d(change).cross(u).length() <= 1.0E-9 * change.length() * u.length() + 1.0E-15;
+            boolean push = new Vector3d(change).cross(pushed).length() <= 1.0E-9 * change.length() * pushed.length() + 1.0E-15;
+            assertTrue(smallest || push, "it turned another way than the smallest change or a push: " + what);
+            assertTrue(after.dot(u) >= -1.0E-9 * scale, "it bounced the turn back out: " + what);
+            Matrix3d inertia = inverse == null ? new Matrix3d() : new Matrix3d(inverse).invert();
+            double before = spin.dot(inertia.transform(spin, new Vector3d()));
+            double now = after.dot(inertia.transform(after, new Vector3d()));
+            assertTrue(now <= before * (1.0 + 1.0E-9) + 1.0E-12, "the turn gained energy, " + before + " to " + now + ": " + what);
+        }
+    }
+
+    /**
+     * The review's case (2026-11-17): a 41 x 1 x 9 deck rolling about its long axis at 2 rad/s with a corner on a floor. Stopping that
+     * corner's turn by the smallest change of spin, unweighed, put spin on the heavy axes: 1.8 times the energy, and the far corner then
+     * drove into the floor at 17 b/s from a 9 b/s touch. Weighed by its inertia, it keeps half its energy and the far corner closes at about
+     * the 9 b/s it closed at already.
+     */
+    @Test
+    void aDeckRolledOntoAFloorRocksNoHarderThanItTouched() {
+        double mass = 41 * 9;
+        Matrix3d inverse = new Matrix3d().scaling(12.0 / (mass * (1 + 81)), 12.0 / (mass * (41 * 41 + 81)), 12.0 / (mass * (41 * 41 + 1)));
+        Vector3d spin = new Vector3d(2, 0, 0);
+        Vector3d way = new Vector3d(0, -1, 0);
+        Vector3d corner = new Vector3d(20.5, -0.5, 4.5);
+        Vector3d far = new Vector3d(-20.5, -0.5, 4.5);
+        double closing = new Vector3d(spin).cross(corner).dot(way);
+        assertTrue(closing > 8.9, "the corner does not close: " + closing);
+        Vector3d after = new Vector3d(spin).add(ShipStops.turnStop(spin, corner, way, closing, inverse));
+        Matrix3d inertia = new Matrix3d(inverse).invert();
+        double before = spin.dot(inertia.transform(spin, new Vector3d()));
+        double now = after.dot(inertia.transform(after, new Vector3d()));
+        assertTrue(now < before, "the touch added turning energy: " + before + " to " + now);
+        assertTrue(new Vector3d(after).cross(corner).dot(way) <= 1.0E-9, "the corner still closes");
+        double farClosing = new Vector3d(after).cross(far).dot(way);
+        // The far corner was closing as fast before (the deck rolls flat onto the floor); it is met in its turn, with less energy each time.
+        assertTrue(farClosing < 1.1 * closing, "the far corner drives in at " + farClosing + ", harder than the touch's " + closing);
+    }
+
+    /** A positive-definite inverse inertia, about any axes, from a nearly round ship to a long thin one, light or heavy. */
+    private static Matrix3d randomInverseInertia(Random random) {
+        Matrix3d a = new Matrix3d(random.nextGaussian(), random.nextGaussian(), random.nextGaussian(), random.nextGaussian(), random.nextGaussian(),
+                random.nextGaussian(), random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+        Matrix3d m = new Matrix3d(a).mul(new Matrix3d(a).transpose());
+        m.add(new Matrix3d().scaling(0.01 + random.nextDouble()));
+        return m.scale(Math.exp(random.nextGaussian() * 3.0));
+    }
+
+    private static Vector3d gaussian(Random random) {
+        return new Vector3d(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
     }
 }
