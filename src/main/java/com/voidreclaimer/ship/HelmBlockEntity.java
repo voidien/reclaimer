@@ -1291,6 +1291,23 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         dockedTo = "";
     }
 
+    /**
+     * The Docking Clamp that holds this Helm's vessel, or null when none does: the clamp whose docked blocks include this Helm, which
+     * {@code names} looks for each second. For the main thread.
+     */
+    @Nullable
+    public DockingClampBlockEntity holdingClamp() {
+        if (!(level instanceof ServerLevel server) || Ships.shipAt(server, worldPosition) == null) {
+            return null;
+        }
+        for (BlockPos at : Ships.blocksOf(server, Ships.shipAt(server, worldPosition))) {
+            if (server.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
+                return clamp;
+            }
+        }
+        return null;
+    }
+
     /** A name as the Helm reads it: cut to {@code NAME_LIMIT} characters. */
     public static String limited(String name) {
         return name.length() <= NAME_LIMIT ? name : name.substring(0, NAME_LIMIT);

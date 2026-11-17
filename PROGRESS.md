@@ -368,6 +368,12 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (n1117a-turn-chain-fuzz) A "turn chain" fuzz beside `ShipStopsTest`'s chains: random inertia and several contacts on one face, checking energy and that passes settle (finding 3's case).
 - (n1117a-scene-roll) A `scene roll`: a long deck pitched 2° rolling at 2 rad/s onto a floor, read with `debug sweep` and `debug crash`.
 - (n1117a-sweep-branch) `debug sweep` says which branch each turn stop took (smallest change or push), with the change of spin times the reach beside it: whether a stop on a short arm swung the tips, and whether the crash's flag came from a real turn stop.
+- (n1117e-link-drone-readout) **A `link drone <player>` debug readout:** the link's or outbox's drone tag (number, stack, battery, job, dimension) beside the live drone's place and the outbox's. From 2b's review; three of its findings would have shown at a glance.
+- (n1117e-drone-limits-first) **Land drone takeover PR 3 (the body's limits) before 2c and PR 4 make takeovers reachable in survival:** until slot 0 is the only slot, a drone body is a nine-slot hotbar that sends everything home as you leave. From 2b's review.
+- (n1117e-drone-results) **Own results for "this drone carries something that can't be read" and "a hop from a drone body", in place of "not a shell"**, so the player reads the real reason. From 2b's review.
+- (n1117e-link-event-drone) **`ShellLinkEvent.isDrone()`,** so an addon tells a drone link from a shell link without reading `LinkState`. From 2b's review.
+- (n1117d-clamp-cc-event) **A CC event for the Mag Clamp, `vr_mag_locked` and `vr_mag_let_go` (with the reason)**, beside the game-bus events built in `mag-clamp-events`. A docking script could then wait for the lock instead of polling `getStatus`, as the Cargo Railgun's `listen()` lets a script wait for a shot.
+- (n1117d-drone-recall-key) **After drone takeover: a key in a drone body that sends it home to its Charging Pad as you leave it**, so a drone flown far off with a low battery is not left to drift. It would reuse the drone's own home trip (`helper/HomeTrip`).
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -9884,6 +9890,172 @@ The owner answered the Running page's row `n1116z-ap-vr-here` "Build it" (2026-1
 
 ### Ideas for the owner
 - (n1117b-helm-get-cloud) **A `getCloud()` on the Helm** so `here` can say the cloud beside a Helm, not only on a pocket computer's Cortex: the cloud is sampled at a place (`SkyReadings.cloud(DustField.Sample)`) and the Helm has its place, so it is a few lines and a `Helm` row in `CC_PERIPHERALS.md`. Say if you want it.
+
+## 2026-11-17: the owner's last six answers of the 11-17 stretch (all kept)
+The owner answered the six open rows of the Running Decisions page (v195), every one "Keep (recommended)", with no notes. All six are in "Answered" (v196), and the page has no open rows.
+- `n1117c-clamp-key`: Ctrl+P at a Helm, one switch shared with computers (as built, `mag-clamp-helm-key`).
+- `n1117d-drone-entity`: the drone becomes the body for the link (the plan, `docs/design/plans.md`, "Next, drone takeover").
+- `n1117d-drone-list`: your drones go on the shell list, marked as drones.
+- `n1117d-drone-death`: a drone body that dies leaves a wreck as a shell does.
+- `t1117b-face-keeps-speed` (the T14's): `faceVelocity` keeps its way down to 0.05 blocks/s (as built, `helm-face-hysteresis`).
+- `t1117b-vr-here-lines` (the T14's): `vr here` says what it says as built (`vr-here`).
+
+So the drone takeover plan stands as written, and its PR 1 (drones on the shell list) can be built.
+The three `n1117d-drone-*` bullets under "Decisions pending" in `PROGRESS.md` (folded from `drone-takeover-plan` by `closing-1117b`) are answered by this entry, as is the `n1117c-clamp-key` line in the `mag-clamp-helm-key` entry.
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: a real computer burns the orbit keeper on a real vessel, and the keeper's burn works on a Helm nobody flies (`ap-burn-test`)
+The owner's approved item of the Helm's autopilot follow-ups (`n1116z-ap-burn-test`, "a GameTest of the orbit keeper's burn on a real ship"). The burn had unit tests with stand-in peripherals and no run on a real Helm; the first real run found the burn could not start.
+
+- **The bug the test found.** `orbit-keeper burn` refused with "It cannot burn: the vessel has no thruster" on every Helm nobody flies (no pilot, no script, parking hold off, the keeper's own warning says the hold must be off): such a Helm only looks at the vessel with no thruster list, so `getThrusterCount()` read 0 (and no fuel, no push), and the keeper checked before it took the Helm. A parked Helm would have counted them, but its hold brakes the orbit the keeper wants to lift.
+- **The fix, in the script.** `cannotBurn` takes the Helm first, with its dampener off as the burn does, asks the Helm for its thrusters (each call to the Helm takes a tick, so it has looked again; three asks at most), and lets go with `clearInput` when the vessel cannot burn. The pilot check stays first, so a seated pilot's Helm is not taken.
+- **Test.** GameTest `aRealComputerBurnsTheOrbitKeeperToLiftAVesselsClosestPassRoundAFoundBlackHole` (`CCRealComputerGameTests`, computer id 5_226_011, batch `cc_real_burn`): a real computer beside the Helm of `AeronauticsGameTests.holdHull`'s vessel (ion engines and RCS jets, charged), ten edge radii out from a found black hole and sent sideways at the speed whose closest pass is the edge. The keeper says its orbit, burns on the far side and says "Closest pass lifted from A to B blocks", with B past A and past one and a half edges, and lets the Helm go. The test holds each tick to a twentieth of a second for as long as it waits (a burn flies by game time and the computer runs in real time), and the vessel and the hole are removed at the end. `holdHull` is package-private now.
+- **Unit tests.** `LuaProgramsTest`'s four keeper-burn tests count the take of the Helm by the check, and one new case checks that a refused burn flies nothing and lets the Helm go.
+- **Docs.** `docs/CC_PERIPHERALS.md` (the orbit keeper's row).
+- Not seen in a client: the keeper is a computer program.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- **A Helm nobody flies could count its thrusters** (a script's `getThrusterCount()`, `getTranslation()` and `getSupplies()` read 0 and empty on it, because its readout is made with no thrusters to save the walk through them): a script that reads them before it takes the Helm is told a vessel has none. The keeper now works round it; a count every second or so would be cheap and would mend it for every script. Not built, the Helm's tick being the hottest code of the mod.
+
+## 2026-11-17: the full CIs on `84ed4e072` and `4ea631be9` are green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran twice on the Omen during the 11-17 stretch, each straight after a merge that changes saved data. **`84ed4e072`**, after drone takeover PR 1 (a player's helper drones on the shell list): **green in 1191 s**, its 45 restart tests in two lanes in 786 s. **`4ea631be9`**, after drone takeover PR 2a (`fc8c00d2b`: a drone's link number and its tag in the link and the outbox, and a new restart pair), with the T14's scene-dock merged just before it: **green in 1234 s**, its 46 restart tests in two lanes in 810 s. One record for both, so the first was not recorded only to be passed at once.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the runs, and the merge count is set back to the game-code merges since `4ea631be9`: 0.
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: the full CI on `c0d915789` is green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran on the Omen on `c0d915789`, main at the end of the 11-17 stretch. It was taken early, at 9 game-code merges of 10, because the Omen was idle: far screens PRs 3b and 3c, the Mag Clamp's events and Helm key, and the T14's Helm autopilot items. **Green in 1165 s**, its 44 restart tests in two lanes in 760 s.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the run, and the merge count is set back to the game-code merges since it: 1 (vr-here, the T14's Lua `vr here`).
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: `ap-face-hysteresis` and `ap-vr-here` are marked built, and the notes of the rest of the stretch are folded
+A docs-only PR at the end of the T14's stretch (`n1116z-ap`), after `closing-1117`.
+
+- **`docs/approved-ideas.md`:** in the autopilot list, `ap-face-hysteresis` (`helm-face-hysteresis`) and `ap-vr-here` (`vr-here`) say **built 2026-11-17** and the PR that built them.
+- **`PROGRESS.md`:** `python3 tools/progress_fold.py` folded the 8 notes written since `closing-1117` in (the T14's `helm-face-hysteresis`, `vr-here`, `answers-1117b` and `closing-1117`, and four of the Omen's).
+- **Left in the list, unbuilt:** `ap-state-class`, `ap-match-owns-target`, `ap-scene-dock`, `ap-burn-test`, `ap-docked-ship-events`, `ap-docked-here` and `ap-moved-handover`.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: a script starting on a docked ship learns where it is (`ap-docked-here`)
+The owner's approved item `n1116z-ap-docked-here`, on top of `docked-ship-events`. A script that starts on a ship a clamp already holds (the computer restarted after the dock, or the server did) heard nothing of the dock and had to ask `isDocked()` and then look for the clamp.
+
+- **What it does.** A computer that starts listening (`listen()`) to the Helm of a ship a Docking Clamp already holds is told `vr_docked_here` once: the station's name (`""` for a station with none), then the clamp's middle in the world as x, y and z. It is told to that computer alone, not to the others already listening. A computer that is handed the dock's own `vr_docked` (the one kept for the restarted computer, ten seconds) hears that and no `vr_docked_here`; listening again, which answers false, tells nothing.
+- **How.** `HelmPeripheral.listen` stays a plain function and tells the event a tick later from the server's thread, which reads the ship and its clamp (an event queued while a call waits on the main thread is thrown away by CC, which a real computer's restart test showed): `HelmBlockEntity.holdingClamp()` finds the clamp whose docked blocks include the Helm (the loop `names()` runs each second, for the caller to ask once), `ListeningComputers.holds` says whether a `vr_docked` is kept for the Helm, and `ListeningComputers.tell` queues an event on one computer as `queue` does for a block's listeners.
+- **Tests.** GameTest `aScriptStartingOnADockedShipLearnsWhereItIs` (spot 427_000, aero suite): a computer listening to the Helm of a free ship hears nothing; after the dock, the first is handed `vr_docked` alone, a second hears `vr_docked_here` with the station's name and the clamp's middle, listening again tells nothing, and the first is not told twice. Fault checks: told even with the dock's event kept, told on every listen, and no clamp found each fail it.
+- **Docs.** `docs/CC_PERIPHERALS.md` (the Helm's `listen()` row and events table) and `docs/design/ships-and-stations.md` (the events table).
+- Not seen in a client: a CC event, nothing a player sees changes.
+
+### Decisions pending (for the owner)
+- **What `vr_docked_here` carries.** Default: the station's name, then the clamp's middle in the world (x, y, z), as the idea said ("the station's name and the clamp's place"); the world's coordinates, not the clamp's block in the station's own plot, which a player cannot use. Told to the one computer that starts listening, and not when it is handed the dock's own event.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: the docked ship's own computer hears `vr_docked` and `vr_undocked` (`ap-docked-ship-events`)
+The owner's approved item of the Helm's autopilot follow-ups (`n1116z-ap-docked-ship-events`, "Build it"). Until now only a computer listening to the Docking Clamp heard a docking, so a ship's own computer could read `isDocked()` but never be told, and could not shut its engines down on arrival.
+
+- **What it does.** A computer listening to a Helm (`listen()`) of a ship that docks hears `vr_docked` with the name of the station that holds it (what `getDockedTo()` then reads, `""` for a station with none). When the clamp lets the ship go, a computer listening to a Helm of the new ship hears `vr_undocked` with the name of the station it left. The clamp's own computers hear both as before, with the ship's name.
+- **How.** Docking and letting go move the vessel's blocks, and its computers with them, and CC starts a moved computer again with nothing listening. So `CCEventBridge.holdAtHelms` keeps the event at each Helm's new place for `DOCKED_END_HELD_TICKS` (ten seconds, the time a docked autopilot end already waits) and gives it to the first computer that calls `listen()` there, once (`ListeningComputers.hold`). On a dock the Helms are the ones among `ShipDockedEvent.getBlocks()`, now in the station's plot; on letting go they are the Helms of the new ship (`ShipUndockedEvent.getVessel()`). `HelmBlockEntity.limited` is public so the event's name is cut as `getDockedTo()`'s is.
+- **Tests.** GameTest `aDockedShipsOwnComputerHearsItDockAndLetGo` (spot 426_000, aero suite): a ship with a Helm docks at a station named `DockHelmHears`; the event is kept for the Helm, the first computer to listen hears `vr_docked` and the station's name, a second hears nothing; the clamp lets go, and a computer at the new ship's Helm hears `vr_undocked` and the same name. Fault checks: no hold on the dock, no hold on the letting go, and an empty station name each fail it.
+- **Two older tests changed.** `aDockedVesselsComputerHearsOfTheDockWhenItListensAgain` and `aDockedEndIsNotKeptPastItsTime` (the docked end waits for a listener) counted one event kept at the docked Helm; there are now two, the end and `vr_docked`, so they expect "kept 2" and, in time, hear both. The first verify of this PR failed on them: they were not run beside the new test.
+- **Docs.** `docs/CC_PERIPHERALS.md` (the Helm's events, and the clamp's `vr_docked`) and `docs/design/ships-and-stations.md` (the events table).
+- Not seen in a client: a CC event, nothing a player sees changes.
+
+### Decisions pending (for the owner)
+- **What the ship's own `vr_docked` carries and how long it waits.** Default: the station's name (the idea's own words, and what `getDockedTo()` reads), kept ten seconds for the restarted computer, handed over once, and also told when a broken clamp lets the ship go. Changing any is a few lines in `CCEventBridge`.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: drone takeover, PR 2a: a drone's link number and outbox
+The first half of the takeover's server PR (`docs/design/plans.md`, "Next, drone takeover", item 2a). Saved data only: nothing takes a drone over yet, so nothing a player sees changes. A takeover discards the drone while its tag rides in the link, and a crash before its chunk saves would leave the old copy on disk, so drones get the shells' link numbers first.
+- **`HelperDrone.linkEpoch`**, saved as `link_epoch` (written only once above 0; 0 for a drone never flown and for a save from before it). A drone row's epoch is now the drone's (`KnownShell.drone(id, epoch, place)`).
+- **`LinkState.Link.drone` and `LinkState.Outbox.drone`**, new optional saved fields: the drone's whole saved tag. Empty for a shell and for a save from before them. A hop (`Link.withShell`) leaves the drone's tag with the body left. `Link.flyingADrone()` says which body is flown.
+- **Old copies (`DroneRows.replaced`, `DroneRows.stale`), as for a shell:** a copy older than its owner's link, or than an outbox holding a drone (or a body that reads, as a lost drone body's wreck will), or whose row is gone, removes itself (looked at on its first tick and once a second after). One only its row is newer than, or whose row is no longer a drone's (a wreck's), stays, since the newer one may be lost, but does no work and gives nothing up: no pick-up, no knock-down. An old copy never brings the row back to itself (`noted`, `note`), and its end never takes the row off (`forget`), so 2b's discard keeps the row once the row has the new number. A newer copy arriving where an older one is held takes its place.
+- **A drone's outbox (`Outboxes`):** looked for as a drone with at least the outbox's number, rebuilt from its tag where the outbox says (`HelperDrone.restore`, which takes the old copy out first), and ended after two saves with the drone there, its row taking over. `link outboxes` reads a drone's number too.
+- Docs: plans.md (2a done; 2b's tag goes into the link), `link/CLAUDE.md` (an old copy never takes a drone's row off or back).
+
+Tests: GameTests `DroneEpochGameTests`: `anOldDroneCopyGivesWayToALinkOrAnOutboxThatHoldsANewerOne` (a newer link or outbox replaces it, the same number does not; the outbox makes the drone again at its place with its stack, number and owner, and the row follows), `anOldDroneCopyWaitsWhenOnlyItsRowIsNewerAndAGoneRowRemovesIt` (no pick-up, no knock-down, no item, no charge beside a drone that charges, the row stays newer through a note and the old copy's end; a wreck's row holds its drone back too; a gone row removes its drone), `aNewerDroneCopyArrivingTakesTheOlderOnesPlace`. Restart pair `aDroneOutboxOutlivesACrash` (added to CI's restart list): a drone on disk, then its newer copy only in the player file's outbox in the next chunk, and a crash; after it, one drone, the newer one, where it was put back with its stack. Unit test in `LinkStateTest`: the drone's tag through a save in the link and the outbox, kept by every change but a hop, and a save from before the fields has none.
+
+Fault checks (`tools/fault.py`, 7 of 7 caught): an old copy that goes on working past its stale flag (its battery charged), `forget` ignoring the number (the old copy's end took the newer row off), `replaced` ignoring the outbox (an outbox's newer copy let the old one pass), no give-way on arrival (the older copy kept its place), the stale guard off pick-up and off knock-down (each caught alone), and a drone outbox that ends without rebuilding its drone (the restart pair: the newer drone is not there).
+Not seen in a client: nothing a player sees changes (saved data and old-copy rules only).
+
+## 2026-11-17: drone takeover, PR 1: your drones on the shell list
+The first PR of drone takeover (`docs/design/plans.md`, "Remote control", "Next, drone takeover"; the owner's answer `n1117d-drone-list`, a row on the shell list marked as a drone).
+- **`LinkState.KnownShell.drone`**, a new saved field (`drone`, false in a save from before it). `KnownShell.drone(id, place)` makes a row with no link number. A drone's row never passes the signal on (`withRelays`), and `LinkState.withoutKnown` takes a row off, only ever a drone's.
+- **`link/DroneRows`:** an owned drone's row is noted whenever the drone arrives in a level (placed, or its chunk loaded, so a drone placed before this gets one too) and refreshed at each save of its level (`Outboxes.saved`). Any removal that ends the drone for good takes the row off (`EntityLeaveLevelEvent` with a removal that `shouldDestroy`): picked up by hand, knocked down to its item, killed. An unload or a change of dimension keeps it. All only while the owner is online, as for a shell.
+- **Until the takeover (PR 2) can fly one,** the seat's picker and the hop (`Signal.rows`), the probe chart (`ProbeChart.points`) and the wreck marks (`WreckFinder.marks`) pass drone rows by. `link shells` names them "a helper drone". The seat numbers its shells as before.
+- Docs: plans.md (PR 1 done, and what PR 2 must keep), `link/CLAUDE.md` (a drone's row is not a shell's), debug-commands.md.
+
+Tests: GameTests `DroneRowsGameTests`: `anOwnedDroneIsListedUntilItIsPickedUpOrKnockedDown` (listed as a drone where it stands, an ownerless one not; left out of the picker, the probe chart and the wreck marks; off the list once picked up or knocked down), `aDroneUnloadedKeepsItsRow` (an unload keeps the row, a return moves it, a discard takes it off), `aSaveKeepsTrackOfADrone` (own batch). Restart pair `aDroneRowOutlivesACrash` (added to CI's restart list): the row is in the player file after a crash, at the saved place, and the drone back in its chunk is its owner's. Unit tests in `LinkStateTest`: a drone row through a save, a row from before the field reads as a shell, no relay, and `withoutKnown` takes only that row.
+Seen to fail (`tools/fault.py`, 7 of 7 caught): the leave listener taking any removal for an end, `forget` leaving the row, the join listener noting nothing, the picker showing drones, the save not refreshing a drone's row, the probe chart and the wreck marks showing drones.
+Filters run: `DroneRows` 3 of 3, the restart pair, `LinkStateTest` 19 of 19.
+No reviewer: the field is optional and read as false, and each reader of the list was checked by hand (the stale-copy rules, the outboxes, recovery and reach only ever look up a shell's own id). The full CI follows, since it changes saved data.
+Known: a drone ended while its owner is offline keeps its row until PR 2 decides what a row with no drone means, as a shell destroyed with its owner offline does (plans.md, "Done, the shell list").
+Not seen in a client: nothing a player sees changes yet, except one more word in `link shells`.
+
+## 2026-11-17: drone takeover, where the drone's speed cap goes
+The plan's last open code question (`docs/design/plans.md`, "Next, drone takeover", PR 3) is answered, docs only. The drone body's top speed goes in `flight/Handling.of`, the one place both sides read top speed, the server's speed check included. The afterburner's factor already works there, so the drone needs a flag the client has, and the number (`helper.speed`, in the common config) must reach the client too.
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: drone takeover, PR 2b: flying one of your helper drones
+The takeover itself (`docs/design/plans.md`, "Next, drone takeover", item 2b; the owner's answers `n1117d-drone-entity` and `n1117d-drone-death`), on top of 2a's link numbers and outboxes. Server only: the seat's picker does not list drones yet (2c and PR 4), so a drone is reached with `link force` or `link reach`.
+- **`Links.link(player, HelperDrone)`** (and `requestLink`, the move queue, `ShellReach` for a link by id): the checks of a shell's link (owner, not an old copy, the dimension, `ShellLinkEvent.Pre`), then the drone's whole tag goes into the link, the link and the row take a new number, the player wears the drone body and the drone is discarded; its row stays, as 2a made sure. A drone carrying a stack that can't be read is not taken (there is no slot for it).
+- **`link/DroneBodies`:** the drone body is the starter Drone (Mk I core, one Mk I thruster) less its Tool Claw, every part issued under `ISSUE` (-1), a number no main body has: its wreck leaves them out and one taken off fits nothing. Energy is the battery's share of its capacity, the stack is in slot 0. `back` reads the drone again from the body (battery from the energy left, the stack from slot 0, the link's number) and gathers everything else (more items, pending items, any part not its own, a gone mod's items as saved); `wreck` is the lost body's wreck: the Helper Drone item, the stack and the rest, and nothing of the body.
+- **`Links.wake` for a drone body:** leaving, or losing the signal, makes the drone again where the body was (`HelperDrone.restore`) with an outbox holding its tag, and the rest goes home with the player as pending items (`BodySnapshot.withUnreadPending`), in the same player-file save. A body that dies leaves a wreck under the drone's id (`Wrecks.make` as a main body's, so issued parts stay out), and the list a wreck's row, also when the level would not take it yet (the outbox brings it back as a wreck). Gone for good, nothing is put back and the row is gone, drone mark kept.
+- **What the review found, fixed here:** a drone's end for good (picked up, knocked down, killed) takes its outbox off with its row (`DroneRows.forget`), as a shell's does, or the next start made it again beside the item; a put-back drone goes on with its job at once, so its outbox follows it once a second and when its chunk unloads (`DroneRows.moved`, `Outbox.movedTo`), or the outbox's one look a session made it again where it was left; a drone body's own parts can't be taken off or swapped out (`IssuedParts.DRONE_BODY`, `BodyRules`: `REQUIRED`), and one found in the body goes nowhere, or each takeover freed a set; a drone body's wreck leaves out only its own parts (`Wrecks.make` with a filter), so a main body's issued part it held is kept; a gone mod's section or module goes home as its item, not its socket entry; a drone put back in another dimension than its links were made in comes back idle with no links (the owner's rule of 2026-11-13 for a drone released); the link keeps no second copy of the drone's stack (it is in slot 0) and a drone's outbox no body (its items went home); and a takeover whose body could not be worn nor the main body put back discards the drone, its tag in the link being the copy the wake makes again.
+- **Not yet (2c):** a hop to a drone or from a drone body is refused (`NOT_A_SHELL`); orders by id refuse a drone. `link force` takes a drone; `ShellLinkEvent` fires for a drone with its id (api doc, extension-points.md).
+- Docs: plans.md (2b done, 2c), debug-commands.md (`link force`, `link reach`), extension-points.md and the `ShellLinkEvent` javadoc.
+
+Tests: GameTests `DroneTakeoverGameTests`: `aDroneFlownAndLeftIsADroneAgainWithWhatItsBodyHeld` (the drone, with a job, leaves the world; link and row at number 1; no claw, only its own parts, none of which comes off, slot 0 holds the stack, energy is the battery's half; flown off and left, the drone is back where the body was, at number 1, with slot 0's new stack, the energy left as its battery, its owner and job, an outbox; an extra item came home as pending; started and ended LEFT reported), `aDroneBodyThatDiesLeavesAWreckHoldingTheDroneAndItsStack` (linked by id through `ShellReach`; death wakes the player, a wreck where the body died, no drone left, a wreck's row, nothing fell, and salvage gives exactly the Helper Drone item and the stack), `aDroneLeftTakesItsOutboxAlongAndAPickUpEndsIt` (links made in the overworld are dropped when it is left in deep space; moved 40 blocks, its outbox follows; picked up, its outbox and row go, and a fresh look makes nothing). Restart pair `aFlownDroneOutlivesACrash` (added to CI's restart list): a drone on disk, taken over, a crash; after it the player is still in the drone body, the old copy has removed itself, and leaving makes the one drone again with its stack.
+
+Fault checks (`tools/fault.py`, 10 of 10 caught): a drone's end that leaves its outbox (its outbox outlived it), no `DroneRows.moved` in the tick (the outbox stayed where it was left), a drone body's module that can be taken off, links kept in another dimension, a wreck that leaves out every issued part (the main body's thruster was lost), a takeover that does not take the drone out of the world, a leave that sends nothing home, a death that makes no wreck of the drone, `ShellReach` refusing a drone, and (the restart pair) a takeover at the drone's own number, so its old copy on disk stays beside the link.
+Not seen in a client: nothing a player sees changes yet beyond the link itself (server only; a drone is reached with `link force` or `link reach`, and the picker lists drones in 2c and PR 4).
+
+Known issues: an old copy a crash left on disk, in a chunk something else keeps loaded, can work for up to a second before its owner's player file is read (`DroneRows.stale` needs the owner online); waiting for the owner would idle every drone whose owner is away. A drone picked up just before a crash, before its chunk saved, comes back beside the item (its row is taken off, not marked gone, since PR 1). The seat's reach to a drone (2c) will read its row's place, which a working drone outruns between saves: note the drone first.
+
+## 2026-11-17: held bodies 6.2, the first steps written down
+Big bodies aboard, step 6.2 (`docs/design/hit-boxes.md`, item 12), comes after drone takeover in the owner's order. Its two PRs are now written down, docs only. First the Frigate: `.parking()` on the `ship` size class, the 6.1b test's "a Ship is never taken" check moved to the Titan, and a new parking GameTest on a deck big enough for the Frigate. Then the Titan and its drive half, which shares its size class, with a split and a join while parked to try first.
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: a `matchVelocity` command keeps its own vessel (`ap-match-owns-target`)
+The owner's approved item of the Helm's autopilot follow-ups (`n1116z-ap-match-owns-target`, "Build it", where "Later" was recommended). `Autopilot.MatchVelocity` kept pace with the vessel in the Helm's one match slot: the command wrote the slot when it was given and cleared it when it ended, so a script's `matchNearestVessel()` match and its `matchVelocity()` command shared one slot, and each could lose the other's vessel.
+
+- **What changed.** `Autopilot.MatchVelocity` is now a record with the vessel's id, the nearest other vessel in range when the script gave the command. The Helm's tick keeps pace with that vessel (`HelmBlockEntity.commandVessel`, the same keeping range as a match), and the command ends `out_of_range` when it is gone or too far, as before. The command no longer writes or clears the Helm's own match (`matched`, which a pilot's Ctrl+Z and a script's `matchNearestVessel()` make). Gone with it: the clears on `clearAutopilot`, a replaced command, a script lost or let go, a clamp or a pilot ending the command, and `dropCommandsMatch` / `dropPaceCommand`.
+- **What a script sees.** `getAutopilot().vessel` names the command's own vessel (left out while it is out of range). `getMatchedVessel()` is the Helm's match only, so after `matchVelocity()` alone it is nil. `clearMatchedVessel()` and a `matchNearestVessel()` that finds none no longer end a `matchVelocity` command (they ended it as `cleared`); end it with `clearAutopilot()`.
+- **Tests.** The three tests that read the shared slot are rewritten for the new rule (`aScriptsMatchVelocityKeepsPaceAndTellsOfItsEnd`, `aRefusedMatchVelocityKeepsTheMatchItHad`, `anotherComputersMatchVelocityKeepsItsMatchUntilAPilotSits`), and GameTest `aMatchVelocityCommandAndTheHelmsMatchAreTwoThings` (spot 428_000, aero) makes a match and a command, clears the match (the command stands), makes the match again and ends the command (the match stands). `AutopilotTest` builds the command with a vessel.
+- **Docs.** `docs/CC_PERIPHERALS.md` (`clearMatchedVessel`, `matchVelocity`, `getAutopilot`) and the javadoc of `HelmAutopilotEndedEvent.CLEARED` and `Autopilot.MatchVelocity`.
+- Not seen in a client: nothing a player sees changes (a pilot's Ctrl+Z match is the same slot as before).
+
+### Decisions pending (for the owner)
+- **What `clearMatchedVessel()` does to a `matchVelocity()` command.** Default: nothing (the command has its own vessel, so it stands); a script that relied on it to end the command calls `clearAutopilot()`. The other way is to keep ending the command when the Helm's match is cleared, which keeps the two tied. A script that read `getMatchedVessel()` after `matchVelocity()` now reads `getAutopilot().vessel`.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: `scene dock` stages a dock (`ap-scene-dock`)
+The owner's approved item of the Helm's autopilot follow-ups (`n1116z-ap-scene-dock`, "Build it"), the reviewer's idea: `docs/debug-commands.md` had `scene station` and `scene ship` and nothing that stages a dock, so the in-game check of a dock was a dozen commands.
+
+- **What it does.** `/void_reclaimer scene dock` builds a station named Test Dock (a core, a block between, and a Docking Clamp looking south with a redstone block over it) and the scene ship (Test Dock Ship, the one `scene ship` builds) 26 blocks south of the clamp with its bow to it, and moves you to a view from the side. With CC loaded a Computer beside the ship's Helm is switched on with `shell.run("dock")` as its startup (`compat/cc/DockSceneComputer`, named only when CC is loaded), so the ship flies in by the Helm's own `approachDock`; the move into the station restarts the computer and `dock` says where it is. Without CC, `debug sit` and `debug helm script <pos> command dock` do the same. Built once: building again goes back to it, docked or not; a Test Dock Ship with no Helm left is renamed and a new one is built.
+- **How.** `TestScenes.Scene.DOCK` (last in the enum, so no scene's spot moves), `TestScenes.dock`, and `buildShip`, the body of the `ship` scene taken out so both build the same ship under their own name.
+- **Tests.** GameTest `theDockSceneStandsAShipOffAFreePoweredClampAndBuildingItAgainMakesNoSecond` (aero suite, at the scene's own origin): built twice, one station and one ship, the clamp free, a redstone block on the station, the Helm's approach is that clamp, and with CC a Computer on the ship. `DebugCommandsListedTest` needs `dock` in `docs/debug-commands.md`, which it is.
+- **Docs.** `docs/debug-commands.md` (the scene list and what `dock` stages).
+- Not seen in a client: the test client is not run in the stretch. The first in-game look is `tools/client-test/quick.sh cmd "/void_reclaimer scene dock"` then a shot.
+
+### Decisions pending (for the owner)
+- **Whether the scene's computer docks the ship at once.** Default: yes (its startup is `dock`, as the real-computer dock test's), so the ship is already on its way when you arrive. The other way is a computer that waits for you to type `dock`; it is one line in `DockSceneComputer.STARTUP`.
+
+### Ideas for the owner
+- None.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

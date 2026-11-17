@@ -130,6 +130,12 @@ public final class CCEventBridge {
      */
     public static final String DOCKED = "vr_docked";
     /**
+     * Told once to a computer that starts listening to a Helm whose ship a Docking Clamp already holds, when no {@link #DOCKED} was kept
+     * for it: the station's name, then the clamp's middle in the world as x, y and z. A script that starts docked, or too late for the
+     * dock's own event, learns where it is without asking {@code isDocked()} and looking for the clamp (n1116z-ap-docked-here).
+     */
+    public static final String DOCKED_HERE = "vr_docked_here";
+    /**
      * A Docking Clamp let its ship go. To a computer listening to the clamp: the ship's name, or an empty string; not told for a clamp that
      * was broken, which has no computer left. To a computer listening to a Helm of the ship let go: the name of the station it left, or an
      * empty string, told when the clamp was broken as well. The computer starts again with the new ship, so the event waits for it
@@ -402,7 +408,7 @@ public final class CCEventBridge {
     }
 
     /** The name of the station the clamp is built into, as a docked Helm reads it ({@code getDockedTo()}): an empty string when it has none. */
-    private static String stationName(ServerLevel level, BlockPos clamp) {
+    static String stationName(ServerLevel level, BlockPos clamp) {
         ServerSubLevel station = Ships.shipAt(level, clamp);
         return station == null || station.getName() == null ? "" : HelmBlockEntity.limited(station.getName());
     }

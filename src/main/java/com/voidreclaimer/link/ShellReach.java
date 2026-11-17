@@ -149,6 +149,14 @@ public final class ShellReach {
             } else {
                 Links.requestLink(player, shell, waiting.seat(), waiting.then());
             }
+        } else if (level.getEntity(waiting.shell()) instanceof com.voidreclaimer.helper.HelperDrone drone && !DroneRows.stale(drone)) {
+            // A drone takes a link and nothing else yet: orders are a shell's, and the hop to a drone is drone takeover 2c's.
+            if (waiting.order() != null || waiting.hop()) {
+                end(waiting, Links.Result.NOT_A_SHELL);
+            } else {
+                WAITING.remove(waiting);
+                Links.requestLink(player, drone, waiting.seat(), waiting.then());
+            }
         } else if (read(level, waiting.chunk())) {
             Links.noteMissing(player, waiting.shell());
             end(waiting, Links.Result.NOT_FOUND);

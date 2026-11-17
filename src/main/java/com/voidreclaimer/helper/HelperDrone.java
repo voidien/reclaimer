@@ -531,6 +531,9 @@ public class HelperDrone extends Entity implements GeoEntity {
                 return;
             }
             oldCopy = DroneRows.stale(this);
+            if (!oldCopy) {
+                DroneRows.moved(this);
+            }
         }
         if (oldCopy) {
             return;

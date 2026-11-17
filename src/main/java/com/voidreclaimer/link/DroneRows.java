@@ -72,9 +72,37 @@ public final class DroneRows {
         ServerPlayer owner = owner(drone);
         if (owner != null) {
             LinkState state = Links.state(owner);
-            if (state.known(drone.getUUID()).filter(row -> row.drone() && !row.gone() && row.epoch() <= drone.linkEpoch()).isPresent()) {
-                owner.setData(ModAttachments.LINK, state.withoutKnown(drone.getUUID()));
+            UUID id = drone.getUUID();
+            LinkState after = state;
+            if (state.known(id).filter(row -> row.drone() && !row.gone() && row.epoch() <= drone.linkEpoch()).isPresent()) {
+                after = after.withoutKnown(id);
             }
+            // Its outbox too, as a shell's ends when the shell does: left, it would make the drone again at the next start.
+            if (state.outbox(id).filter(outbox -> outbox.drone().isPresent() && outbox.epoch() <= drone.linkEpoch()).isPresent()) {
+                after = after.withoutOutbox(id);
+            }
+            if (after != state) {
+                owner.setData(ModAttachments.LINK, after);
+            }
+        }
+    }
+
+    /**
+     * Keeps a put-back drone's outbox where the drone is. A shell put back stays where it was left, but a drone goes on with its job at
+     * once, and the outbox's one look a session would not find it at a place it has left: it would make the drone again there, beside
+     * itself. Called once a second from the drone's tick and when its chunk unloads. Only the copy the outbox holds moves it.
+     */
+    public static void moved(HelperDrone drone) {
+        ServerPlayer owner = owner(drone);
+        if (owner == null) {
+            return;
+        }
+        LinkState state = Links.state(owner);
+        Optional<LinkState.Outbox> outbox = state.outbox(drone.getUUID())
+                .filter(found -> found.drone().isPresent() && found.epoch() <= drone.linkEpoch() && found.at().dimension() == drone.level().dimension());
+        if (outbox.isPresent() && !new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(outbox.get().at().position()))
+                .equals(drone.chunkPosition())) {
+            owner.setData(ModAttachments.LINK, state.withOutbox(outbox.get().movedTo(drone.position())));
         }
     }
 
@@ -139,9 +167,12 @@ public final class DroneRows {
     @SubscribeEvent
     static void onEntityLeave(EntityLeaveLevelEvent event) {
         Entity entity = event.getEntity();
-        if (!event.getLevel().isClientSide() && entity instanceof HelperDrone drone && entity.getRemovalReason() != null
-                && entity.getRemovalReason().shouldDestroy()) {
-            forget(drone);
+        if (!event.getLevel().isClientSide() && entity instanceof HelperDrone drone && entity.getRemovalReason() != null) {
+            if (entity.getRemovalReason().shouldDestroy()) {
+                forget(drone);
+            } else if (entity.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+                moved(drone);
+            }
         }
     }
 }
