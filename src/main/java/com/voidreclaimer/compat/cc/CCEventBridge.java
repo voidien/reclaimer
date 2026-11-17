@@ -102,7 +102,9 @@ public final class CCEventBridge {
 
     /**
      * A command this Helm's script gave its autopilot ended, whatever ended it: the command's name, then how it ended
-     * ({@code "out_of_range"}, {@code "not_ready"}, {@code "cleared"}, {@code "pilot"} and the rest: {@code HelmAutopilotEndedEvent}'s reasons).
+     * ({@code "out_of_range"}, {@code "not_ready"}, {@code "cleared"}, {@code "pilot"} and the rest: {@code HelmAutopilotEndedEvent}'s reasons),
+     * then the command's number (the one {@code getAutopilot()} read while it stood) and whether the Helm's own script caused the end
+     * ({@code true} for a command it cleared or took the place of itself; n1116z-ap-command-serial and -self-flag).
      */
     public static final String AUTOPILOT_DONE = "vr_autopilot_done";
     /**
@@ -333,10 +335,12 @@ public final class CCEventBridge {
     /** To the computers listening to that one Helm, the script's own among them if it listens: the command was the Helm's. */
     @SubscribeEvent
     static void onHelmAutopilotEnded(HelmAutopilotEndedEvent event) {
-        ListeningComputers.queue(event.getLevel(), event.getHelm(), AUTOPILOT_DONE, event.getCommand(), event.getReason());
+        double serial = event.getSerial();
+        ListeningComputers.queue(event.getLevel(), event.getHelm(), AUTOPILOT_DONE, event.getCommand(), event.getReason(), serial, event.isByScript());
         // A dock moved the Helm and its computer, which CC starts again there with nothing listening: the end waits for it at the new place.
         if (event.getMovedTo() != null) {
-            ListeningComputers.hold(event.getLevel(), event.getMovedTo(), DOCKED_END_HELD_TICKS, AUTOPILOT_DONE, event.getCommand(), event.getReason());
+            ListeningComputers.hold(event.getLevel(), event.getMovedTo(), DOCKED_END_HELD_TICKS, AUTOPILOT_DONE, event.getCommand(), event.getReason(), serial,
+                    event.isByScript());
         }
     }
 

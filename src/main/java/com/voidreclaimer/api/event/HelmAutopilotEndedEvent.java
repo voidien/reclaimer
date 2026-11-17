@@ -64,6 +64,8 @@ public class HelmAutopilotEndedEvent extends Event {
     private final String reason;
     @Nullable
     private final BlockPos movedTo;
+    private final long serial;
+    private final boolean byScript;
 
     public HelmAutopilotEndedEvent(ServerLevel level, BlockPos helm, @Nullable UUID ship, String command, String reason) {
         this(level, helm, ship, command, reason, null);
@@ -71,6 +73,17 @@ public class HelmAutopilotEndedEvent extends Event {
 
     /** An end that moved the Helm: {@code movedTo} is its block now ({@link #getMovedTo}). */
     public HelmAutopilotEndedEvent(ServerLevel level, BlockPos helm, @Nullable UUID ship, String command, String reason, @Nullable BlockPos movedTo) {
+        this(level, helm, ship, command, reason, movedTo, 0, CLEARED.equals(reason));
+    }
+
+    /**
+     * An end with its command's number and whether the script caused it ({@link #getSerial}, {@link #isByScript}); the shorter forms say
+     * 0 (not numbered) and that a {@link #CLEARED} end is the script's.
+     */
+    public HelmAutopilotEndedEvent(ServerLevel level, BlockPos helm, @Nullable UUID ship, String command, String reason, @Nullable BlockPos movedTo,
+            long serial, boolean byScript) {
+        this.serial = serial;
+        this.byScript = byScript;
         this.movedTo = movedTo == null ? null : movedTo.immutable();
         this.level = level;
         this.helm = helm.immutable();
@@ -115,5 +128,23 @@ public class HelmAutopilotEndedEvent extends Event {
      */
     public String getReason() {
         return reason;
+    }
+
+    /**
+     * The number the ended command had at its Helm: each new command a script gives takes the next number, and a command given again by the
+     * same computer under the same name (a renewal) keeps its own. Told to a script, it tells this command's end from an older one's. 0 for
+     * an end that was not numbered. Not saved: the numbers start again with a Helm that loads.
+     */
+    public long getSerial() {
+        return serial;
+    }
+
+    /**
+     * Whether the Helm's own script caused this end: it ended its command ({@link #CLEARED}) or gave another that took its place, as against
+     * the world's doing ({@link #OUT_OF_RANGE}, {@link #DOCKED}, {@link #PILOT}, {@link #SCRIPT_LOST}...) or another computer's
+     * ({@link #REPLACED} by a computer that is not the script).
+     */
+    public boolean isByScript() {
+        return byScript;
     }
 }
