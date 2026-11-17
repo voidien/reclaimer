@@ -1,6 +1,8 @@
 package com.voidreclaimer.ship.motion;
 
 import com.voidreclaimer.body.BodyBoxes;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,6 +21,10 @@ import org.joml.Vector3dc;
 public final class ShipSweep {
     /** Boxes that only touch the swept path still count. */
     private static final double TOUCH = 1.0E-6;
+    /** How many pieces a turning ship's box is cut into along one of its axes at most ({@link #pieces}). */
+    static final int MOST_CUTS = 16;
+    /** How many pieces one box is cut into at most: past this they are made bigger. */
+    static final int MOST_PIECES = 64;
 
     private ShipSweep() {}
 
@@ -39,9 +45,18 @@ public final class ShipSweep {
 
     /** The same, leaving out the obstacles at the indices in {@code skip}. */
     public static Optional<Hit> firstHit(List<BodyBoxes.Box> ship, Vector3dc step, List<Obstacle> obstacles, Set<Integer> skip) {
+        return firstHit(ship, Collections.nCopies(ship.size(), step), obstacles, skip);
+    }
+
+    /**
+     * The same, each of {@code ship}'s boxes going its own step in {@code steps}: a ship that turns moves each part of itself its own way
+     * ({@link #pieces}).
+     */
+    public static Optional<Hit> firstHit(List<BodyBoxes.Box> ship, List<? extends Vector3dc> steps, List<Obstacle> obstacles, Set<Integer> skip) {
         Hit best = null;
         for (int b = 0; b < ship.size(); b++) {
             BodyBoxes.Box box = ship.get(b);
+            Vector3dc step = steps.get(b);
             AABB bounds = box.bounds();
             AABB swept = bounds.expandTowards(step.x(), step.y(), step.z()).inflate(TOUCH);
             double deepest = deepest(box, bounds, obstacles, skip);
@@ -57,6 +72,69 @@ public final class ShipSweep {
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    /**
+     * How far the furthest corner of {@code bounds} is from {@code centre}: no part of a ship inside {@code bounds} turning about
+     * {@code centre} is further from it, so its turn moves no part faster than its spin times this.
+     */
+    public static double farthest(Vector3dc centre, AABB bounds) {
+        double x = Math.max(Math.abs(bounds.minX - centre.x()), Math.abs(bounds.maxX - centre.x()));
+        double y = Math.max(Math.abs(bounds.minY - centre.y()), Math.abs(bounds.maxY - centre.y()));
+        double z = Math.max(Math.abs(bounds.minZ - centre.z()), Math.abs(bounds.maxZ - centre.z()));
+        return Math.sqrt(x * x + y * y + z * z);
+    }
+
+    /**
+     * A turning ship's {@code boxes} cut into pieces for a sweep: a piece is swept along how fast its own middle goes, so one long box
+     * turning about its middle, whose ends go opposite ways, is not swept as if it stood still. Each is cut along its own axes until no
+     * corner of a piece goes more than {@code tolerance} blocks further in a step of {@code seconds} than the piece's middle, at
+     * {@code spin} radians a second; at most {@link #MOST_CUTS} pieces along an axis and {@link #MOST_PIECES} in all, a little less close
+     * past that. The boxes as they are when that is already so.
+     */
+    public static List<BodyBoxes.Box> pieces(List<BodyBoxes.Box> boxes, double spin, double seconds, double tolerance) {
+        double turn = spin * seconds;
+        if (turn <= 0.0) {
+            return boxes;
+        }
+        // A corner as far as h from a piece's middle goes at most turn * h further than the middle; a piece whose half sizes are each at
+        // most this has its corners no further than tolerance / turn from its middle.
+        double most = tolerance / turn / Math.sqrt(3.0);
+        List<BodyBoxes.Box> pieces = new ArrayList<>();
+        for (BodyBoxes.Box box : boxes) {
+            Vector3dc half = box.half();
+            double size = most;
+            int nx = cuts(half.x(), size);
+            int ny = cuts(half.y(), size);
+            int nz = cuts(half.z(), size);
+            // A big box at a fast spin: bigger pieces, each swept a little less closely, rather than thousands.
+            while (nx * ny * nz > MOST_PIECES) {
+                size *= 1.25;
+                nx = cuts(half.x(), size);
+                ny = cuts(half.y(), size);
+                nz = cuts(half.z(), size);
+            }
+            if (nx * ny * nz == 1) {
+                pieces.add(box);
+                continue;
+            }
+            Vector3d small = new Vector3d(half.x() / nx, half.y() / ny, half.z() / nz);
+            for (int i = 0; i < nx; i++) {
+                for (int j = 0; j < ny; j++) {
+                    for (int k = 0; k < nz; k++) {
+                        Vector3d offset = new Vector3d(-half.x() + small.x * (2 * i + 1), -half.y() + small.y * (2 * j + 1), -half.z() + small.z * (2 * k + 1));
+                        box.turn().transform(offset);
+                        pieces.add(new BodyBoxes.Box(box.socket(), offset.add(box.middle()), small, box.turn(), box.speed()));
+                    }
+                }
+            }
+        }
+        return pieces;
+    }
+
+    /** How many pieces a box is cut into along an axis {@code half} long each way, so each is at most {@code most} each way. */
+    private static int cuts(double half, double most) {
+        return (int) Math.max(1, Math.min(MOST_CUTS, Math.ceil(half / most - 1.0E-9)));
     }
 
     /**

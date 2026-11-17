@@ -11,3 +11,4 @@ Read `docs/design/ships-and-stations.md`, "The ship layer", before changing anyt
 - **Tests that fly ships fast** call `ShipSpeedLimitGameTests.sweepSetup()`, because config defaults don't reach an existing toml. They restore it in an `@AfterBatch`.
 - **Measure motion from `ShipHistory`, not a test's own per-tick tasks.** Several tasks that reschedule themselves skip ticks, and at 200 b/s the history, sampled once a tick, can miss a mid-tick bounce by a step.
 - **See what the sweep did** with `debug sweep [ship]`, `debug sweep passes <count>` and the ship overlay (O in photo mode) before guessing; **what a crash did** with `debug crash [ship]`.
+- **A turn is swept in pieces** (`ShipSweep.pieces`), and a share holds back spin with speed. A meeting at once goes by straight speed only, or a spinning tip holds its ship at a wall.
