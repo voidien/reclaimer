@@ -34,6 +34,7 @@ class LuaProgramsTest {
     private static final String MANIFEST_FILE = FOUND + "ship/7/manifest.lua";
     private static final String DISPATCH_FILE = FOUND + "ship/7/dispatch.lua";
     private static final String ORBIT_KEEPER_FILE = FOUND + "mind/3/orbit-keeper.lua";
+    private static final String FORMATION_FILE = FOUND + "ship/6/formation.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -2319,5 +2320,122 @@ class LuaProgramsTest {
                 ask(mine, 3, "west", "mine", "iron", "20")
                 ask(mine, 1, "iron", "mine")
                 """), "the four directions, the rest of one, a whole one gives its space, and a word that is no direction gives nothing");
+    }
+
+    /**
+     * A Helm with a vessel that may or may not be in range: {@code __near} is the name of the one {@code matchVelocity} would find (nil: none, ""
+     * a vessel with no name), {@code __command} what {@code getAutopilot} reads. Each call that changes the Helm is written to the output.
+     */
+    private static final String FORMATION = """
+            __steps = {}
+            __pilot = nil
+            __docked = false
+            __near = nil
+            __command = nil
+            local function note(name)
+              return function() __out[#__out + 1] = "helm: " .. name end
+            end
+            __devices["void_reclaimer:helm"] = {
+              isOnShip = function() return true end,
+              getPilot = function() return __pilot end,
+              isDocked = function() return __docked end,
+              getAutopilot = function() return __command end,
+              matchVelocity = function()
+                __out[#__out + 1] = "helm: matchVelocity"
+                if __near == nil then return false end
+                __command = { command = "matchVelocity", serial = 1, vessel = __near }
+                return true
+              end,
+              clearAutopilot = function() __out[#__out + 1] = "helm: clearAutopilot"; __command = nil end,
+              clearInput = note("clearInput"),
+            }
+            function sleep()
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              step()
+            end
+            """;
+
+    private static LuaRun.Result formation(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + FORMATION + setup, "formation.lua", Files.readString(ROOT.resolve(FORMATION_FILE)), args);
+    }
+
+    private static final String FORMATION_FIRST = "Keeping pace with the nearest vessel, looking every 2 seconds. Hold Ctrl+T to stop.";
+
+    @Test
+    void formationFindsALeadKeepsPaceSaysWhenItIsLostLooksForAnotherAndLetsGoOnCtrlT() throws IOException {
+        LuaRun.Result result = formation("""
+                __steps = {
+                  function() end,
+                  function() __near = "Lead" end,
+                  function() end,
+                  function() __command = nil; __near = nil end,
+                  function() __near = "Wing" end,
+                }
+                """);
+        assertTrue(ctrlT(result), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+        assertEquals(List.of(
+                FORMATION_FIRST,
+                "helm: matchVelocity",
+                "No other vessel in range: looking.",
+                "helm: matchVelocity",
+                "helm: matchVelocity",
+                "Keeping pace with Lead.",
+                "helm: matchVelocity",
+                "Lost Lead: it is out of range or gone. Looking for another.",
+                "helm: matchVelocity",
+                "Keeping pace with Wing.",
+                "helm: clearAutopilot",
+                "helm: clearInput"), result.out());
+    }
+
+    @Test
+    void formationAsksOnlyOnceWhileItsMatchStandsAndSaysTheSameLeadOnce() throws IOException {
+        LuaRun.Result result = formation("""
+                __near = "Lead"
+                __steps = { function() end, function() end, function() end }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                FORMATION_FIRST,
+                "helm: matchVelocity",
+                "Keeping pace with Lead.",
+                "helm: clearAutopilot",
+                "helm: clearInput"), result.out(), "four looks, one request: a standing match is not asked for again, nor said again");
+    }
+
+    @Test
+    void formationNamesALeadWithNoNameAndWaitsOutAPilotAndAClampBeforeTakingTheHelm() throws IOException {
+        LuaRun.Result result = formation("""
+                __near = ""
+                __pilot = "Ada"
+                __steps = {
+                  function() __pilot = nil; __docked = true end,
+                  function() __docked = false end,
+                }
+                """);
+        assertTrue(ctrlT(result), result.error());
+        assertEquals(List.of(
+                FORMATION_FIRST,
+                "A pilot sits at the Helm: waiting for the chair to be empty.",
+                "The ship is docked: waiting for the clamp to let go.",
+                "helm: matchVelocity",
+                "Keeping pace with a vessel with no name.",
+                "helm: clearAutopilot",
+                "helm: clearInput"), result.out(), "it asks for no match while a pilot sits or a clamp holds the ship");
+    }
+
+    @Test
+    void formationLooksEveryTheSecondsAskedForAndNeverLessThanOne() throws IOException {
+        assertEquals("Keeping pace with the nearest vessel, looking every 5 seconds. Hold Ctrl+T to stop.", formation("", "5").out().get(0));
+        assertEquals("Keeping pace with the nearest vessel, looking every 1 second. Hold Ctrl+T to stop.", formation("", "0").out().get(0));
+    }
+
+    @Test
+    void formationSaysSoWithNoHelmOrAHelmOnNoShip() throws IOException {
+        LuaRun.Result none = LuaRun.run(PERIPHERALS, "formation.lua", Files.readString(ROOT.resolve(FORMATION_FILE)));
+        assertEquals(List.of("ERR: formation: no Helm found. Put this computer beside one, or on its wired network."), none.out());
+        LuaRun.Result loose = formation("__devices[\"void_reclaimer:helm\"].isOnShip = function() return false end");
+        assertEquals(List.of("ERR: formation: this Helm is not built into a ship, so there is nothing to fly in line."), loose.out());
     }
 }

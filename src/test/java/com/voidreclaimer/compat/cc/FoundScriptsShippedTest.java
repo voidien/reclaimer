@@ -229,6 +229,23 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void formationIsOnTheShipKindBesideLastBurnInItsSixthLog() {
+        FoundScripts.Script formation = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/6/formation.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), formation.kind());
+        assertEquals(6, formation.order(), "log 6 of the ship kind is Last Burn, which the program's comment names");
+    }
+
+    @Test
+    void formationCallsOnlyWhatTheHelmPeripheralOffersAndTheAutopilotNamesItReads() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/6/formation.lua");
+        Set<String> called = all(Pattern.compile("\\bhelm\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("getPilot", "isDocked", "getAutopilot", "matchVelocity", "clearAutopilot", "clearInput")), "the pattern still finds the program's Helm calls: " + called);
+        assertSubset(called, offered(CC + "HelmPeripheral.java"), "formation.lua calls what the Helm peripheral lacks");
+        assertTrue(read(CC + "HelmPeripheral.java").contains("out.put(\"vessel\""), "getAutopilot names the vessel a match keeps pace with, which the program reads");
+        assertTrue(read("src/main/java/com/voidreclaimer/ship/Autopilot.java").contains("record MatchVelocity("), "the command's name the program checks for exists");
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
