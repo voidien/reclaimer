@@ -1710,6 +1710,125 @@ public final class StationGameTests {
     }
 
     /**
+     * A script that starts on a docked ship learns where it is (n1116z-ap-docked-here): a computer that listens to the Helm of a ship a
+     * clamp holds, and was not handed the dock's own {@code vr_docked}, hears {@code vr_docked_here} with the station's name and the clamp's
+     * middle in the world, once. One that listens to a Helm no clamp holds, or that is handed the dock's event, hears no such thing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aScriptStartingOnADockedShipLearnsWhereItIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(427_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 6) + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("DockHereLearns");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    String vessel = "vr_test_" + pos.getX();
+                    var visitor = shipNamed(space, vessel);
+                    var clamp = clampOf(space, "DockHereLearns");
+                    helper.assertTrue(visitor != null && clamp != null, "no visitor or no clamp");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        String problem;
+                        try {
+                            problem = learnedWhereItIs(space, clamp, visitor);
+                        } catch (RuntimeException e) {
+                            problem = "it threw " + e;
+                        }
+                        remove(server, space, pos, "DockHereLearns");
+                        if (shipNamed(space, vessel) != null) {
+                            remove(server, space, pos, vessel);
+                        }
+                        helper.assertTrue(problem == null, problem);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Lets the server's queued tasks run until {@code done} or a few hundred tries: a computer is told {@code vr_docked_here} a tick after it
+     * listens, from the server's thread ({@code HelmPeripheral.listen}), and this test is on that thread.
+     */
+    private static void settle(ServerLevel space, java.util.function.BooleanSupplier done) {
+        int[] tries = {0};
+        space.getServer().managedBlock(() -> done.getAsBoolean() || ++tries[0] > 200);
+    }
+
+    /** What went wrong with {@code vr_docked_here} on {@code visitor}'s Helm as {@code clamp} docks it, or null. */
+    private static String learnedWhereItIs(ServerLevel space, com.voidreclaimer.station.DockingClampBlockEntity clamp, dev.ryanhcode.sable.sublevel.ServerSubLevel visitor) {
+        var lua = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        com.voidreclaimer.ship.HelmBlockEntity free = null;
+        for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, visitor)) {
+            if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
+                free = helm;
+            }
+        }
+        if (free == null) {
+            return "no Helm on the visitor";
+        }
+        var before = new CCPeripheralGameTests.TestComputer("front");
+        lua.listen(free, before);
+        settle(space, () -> false);
+        com.voidreclaimer.compat.cc.ListeningComputers.stop(free, before);
+        if (!before.events.isEmpty()) {
+            return "a computer listening to the Helm of a ship no clamp holds heard " + CCPeripheralGameTests.describe(before);
+        }
+        var status = clamp.dock();
+        if (status != com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED) {
+            return "the clamp did not dock: " + status;
+        }
+        var station = com.voidreclaimer.ship.Ships.shipAt(space, clamp.getBlockPos());
+        com.voidreclaimer.ship.HelmBlockEntity docked = helmHeldBy(space, station, clamp);
+        if (docked == null) {
+            return "no Helm of the visitor aboard the station";
+        }
+        var told = new CCPeripheralGameTests.TestComputer("top");
+        var starting = new CCPeripheralGameTests.TestComputer("left");
+        lua.listen(docked, told);
+        if (!"[[vr_docked, top, DockHereLearns]]".equals(CCPeripheralGameTests.describe(told))) {
+            return "the computer handed the dock heard " + CCPeripheralGameTests.describe(told) + ", not the dock alone";
+        }
+        boolean added = lua.listen(docked, starting);
+        settle(space, () -> !starting.events.isEmpty());
+        if (!added || starting.events.size() != 1) {
+            return "a computer starting on the docked ship heard " + CCPeripheralGameTests.describe(starting);
+        }
+        Object[] here = starting.events.get(0);
+        var middle = com.voidreclaimer.ship.Ships.worldCentre(space, clamp.getBlockPos());
+        if (here.length != 6 || !"vr_docked_here".equals(here[0]) || !com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_HERE.equals(here[0]) || !"left".equals(here[1])
+                || !"DockHereLearns".equals(here[2]) || !(here[3] instanceof Double hx) || !(here[4] instanceof Double hy) || !(here[5] instanceof Double hz)
+                || Math.abs(hx - middle.x) > 1.0E-6 || Math.abs(hy - middle.y) > 1.0E-6 || Math.abs(hz - middle.z) > 1.0E-6) {
+            return "the docked script was told " + CCPeripheralGameTests.describe(starting) + ", not the station and the clamp's middle " + middle;
+        }
+        boolean again = lua.listen(docked, starting);
+        settle(space, () -> false);
+        if (again || starting.events.size() != 1) {
+            return "listening again told it once more: " + CCPeripheralGameTests.describe(starting);
+        }
+        if (told.events.size() != 1) {
+            return "a computer already listening was told too: " + CCPeripheralGameTests.describe(told);
+        }
+        com.voidreclaimer.compat.cc.ListeningComputers.stop(docked, told);
+        com.voidreclaimer.compat.cc.ListeningComputers.stop(docked, starting);
+        return null;
+    }
+
+    /**
      * A Helm shows the way in to the nearest free clamp (docking mode, UI 5.3): the station's name, how far the hull is from the
      * clamp's face, and how far off it is turned, against the tolerance. When the clamp then turns the ship away for being turned
      * too far, the readout says why.
