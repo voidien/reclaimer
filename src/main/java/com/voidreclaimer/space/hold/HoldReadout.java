@@ -46,6 +46,10 @@ public final class HoldReadout {
         if (hold.sweptUp != null && hold.sweptUp.distanceToSqr(hold.exactUp) > 1.0E-18) {
             out.add(String.format(Locale.ROOT, "  its box stands along %s, %.2f° from its exact up (still turning, or at the up its client turned to)", vec(hold.sweptUp), degrees(hold.sweptUp, hold.exactUp)));
         }
+        if (hold.upsWithin + hold.upsOver > 0) {
+            out.add(String.format(Locale.ROOT, "  ups its client claimed: %d within %.0f° of its exact up, %d over (refused where its box turns), the widest %.1f°",
+                    hold.upsWithin, HoldRule.MOST_SWEPT_OFF, hold.upsOver, hold.widestUp));
+        }
         if (hold.look != null) {
             out.add(String.format(Locale.ROOT, "  look in the frame: yaw %.1f, pitch %.1f", hold.look.yaw(), hold.look.pitch()));
         }

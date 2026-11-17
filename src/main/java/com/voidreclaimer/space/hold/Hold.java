@@ -61,6 +61,31 @@ public final class Hold {
      * a hold with this mark takes its up from the spin ({@code Holds.refreshUp}). Not saved.
      */
     public boolean spin;
+    /**
+     * The ups its client claimed its box turned to, with its moves, since it was taken: within {@link HoldRule#MOST_SWEPT_OFF} of the
+     * server's exact up, over it (refused where its box turns), and the widest a finite one was, in degrees. For {@code debug held}, to
+     * see whether 20 degrees is enough near a point field's middle. Not saved.
+     */
+    public int upsWithin;
+    public int upsOver;
+    public double widestUp;
+
+    /** Counts one claimed up of a move ({@link #upsWithin}); a move with none counts nothing. */
+    void noteClaimedUp(@javax.annotation.Nullable Vec3 claimed) {
+        if (claimed == null) {
+            return;
+        }
+        if (HoldRule.takesUp(claimed, exactUp)) {
+            upsWithin++;
+        } else {
+            upsOver++;
+        }
+        double length = claimed.length() * exactUp.length();
+        if (Double.isFinite(length) && length > 0.0) {
+            widestUp = Math.max(widestUp, Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, claimed.dot(exactUp) / length)))));
+        }
+    }
+
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
     public boolean byRule;
     /**

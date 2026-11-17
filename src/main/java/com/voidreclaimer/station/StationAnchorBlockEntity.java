@@ -46,6 +46,9 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Nullable
     private UUID held;
     /** Whether its owner has been told the reserve is low, and that it ran out, since it was last above each. */
+    /** Where its station's centre stood when it took hold, for {@code debug anchor}: not saved, so after a load, where it stood then. */
+    @Nullable
+    private net.minecraft.world.phys.Vec3 tookHoldAt;
     private boolean toldLow;
     private boolean toldEmpty;
     /** On a client, what the server last said: {@link AnchorRules#state} and the reserve's percent. */
@@ -317,7 +320,48 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             }
         }
         anchor.tell(server);
+        if (anchor.held != null && anchor.tookHoldAt == null && ship != null) {
+            // Held as it was saved: the shift is measured from where it stood as it loaded.
+            anchor.tookHoldAt = centre(ship);
+        }
         anchor.warn(server);
+    }
+
+    private static net.minecraft.world.phys.Vec3 centre(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var at = ship.logicalPose().position();
+        return new net.minecraft.world.phys.Vec3(at.x(), at.y(), at.z());
+    }
+
+    /**
+     * {@code debug anchor}: what it is doing, its reserve and upkeep, its station's stops ({@link AnchorHold#stopLines}), how far the
+     * station has shifted since it took hold, and its chest.
+     */
+    public java.util.List<String> debugLines() {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        String[] states = {"not a station", "holding", "switched to drift", "empty: drifting"};
+        int state = state();
+        lines.add(String.format(java.util.Locale.ROOT, "Station Anchor at %s: %s; switch %s; told it holds: %s", worldPosition.toShortString(),
+                state >= 0 && state < states.length ? states[state] : "state " + state, hold ? "hold" : "drift", held != null ? "yes" : "no"));
+        var ship = station();
+        int holders = 0;
+        if (ship != null && level instanceof net.minecraft.server.level.ServerLevel server) {
+            holders = AnchorHold.holders(server, ship, this)[0];
+        }
+        lines.add(String.format(java.util.Locale.ROOT, "Reserve: %d of %d FE (%d%%); the station's upkeep %d FE/t, its share %d FE/t, %d Anchors hold it", stored,
+                energyCapacity(), reservePercent(), stationUpkeep(), energyPerTick(), holders));
+        if (ship != null && level instanceof net.minecraft.server.level.ServerLevel server) {
+            lines.addAll(AnchorHold.stopLines(server, ship));
+            if (tookHoldAt != null) {
+                net.minecraft.world.phys.Vec3 shift = centre(ship).subtract(tookHoldAt);
+                lines.add(String.format(java.util.Locale.ROOT, "Shifted %.3f blocks since it took hold (%.3f, %.3f, %.3f)", shift.length(), shift.x, shift.y, shift.z));
+            } else {
+                lines.add("Shifted: not holding");
+            }
+        } else {
+            lines.add("No station: no stops, no shift");
+        }
+        lines.add(String.format(java.util.Locale.ROOT, "Chest: %d of %d slots filled", chestFilled(), chestSlots()));
+        return lines;
     }
 
     /**
@@ -334,6 +378,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
             com.voidreclaimer.ship.motion.ShipEvents.ask(new com.voidreclaimer.api.event.ShipLetGoEvent(server, held, worldPosition, hold && ship != null && stored <= 0), "the Anchor has let go all the same");
         }
         held = now;
+        tookHoldAt = now != null ? centre(ship) : null;
         setChanged();
         if (now != null) {
             AnchorHold.forgetLetGo(server, id);
