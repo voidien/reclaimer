@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
@@ -45,11 +46,20 @@ public final class HelmPeripheral implements GenericPeripheral {
      * and {@code vr_ship_resumed}, for the Helm's own {@code vr_pilot_seated}, {@code vr_pilot_left} and {@code vr_autopilot_done}, and for
      * {@code vr_black_hole_found}, which the listening Helms of the finder's own vessel hear ({@link CCEventBridge}).
      * False if it was listening already. Not kept over a restart of the computer or the server. A Helm that is not built into a ship
-     * hears nothing of a ship.
+     * hears nothing of a ship. A ship a Docking Clamp holds already, whose {@code vr_docked} the computer did not get, tells the one that
+     * starts listening {@code vr_docked_here}: the station's name and the clamp's middle in the world (x, y, z).
      */
-    @LuaFunction
+    @LuaFunction(mainThread = true)
     public final boolean listen(HelmBlockEntity block, IComputerAccess computer) {
-        return ListeningComputers.listen(block, computer);
+        Level level = block.getLevel();
+        boolean docking = level != null && ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.DOCKED);
+        boolean added = ListeningComputers.listen(block, computer);
+        var clamp = added && !docking && level instanceof ServerLevel ? block.holdingClamp() : null;
+        if (clamp != null) {
+            Vec3 at = Ships.worldCentre(level, clamp.getBlockPos());
+            ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName((ServerLevel) level, clamp.getBlockPos()), at.x, at.y, at.z);
+        }
+        return added;
     }
 
     /** Ends {@link #listen} for the calling computer; false if it was not listening. */
