@@ -38,7 +38,7 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
         int energyPerTick();
     }
 
-    /** The numbers the client gets, each in 16 bits: the strength in thousandths, the use in two halves. */
+    /** The numbers the client gets, each in 16 bits: the strength in thousandths (negative pushes away), the use in two halves. */
     private static final int D_MODE = 0;
     private static final int D_BOX = 1;
     private static final int D_RADIUS = 2;
@@ -51,6 +51,8 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
     private static final int D_USE_LOW = 9;
     private static final int D_USE_HIGH = 10;
     public static final int DATA = 11;
+    /** The largest strength a 16-bit number holds in thousandths, either way; a field's own is -1 up to 1. */
+    private static final double STRENGTH_ROOM = Short.MAX_VALUE / 1000.0;
     /** Swaps the shape, sphere or box. */
     public static final int SHAPE = 0;
     /** Swaps the mode, point or plane. */
@@ -104,7 +106,7 @@ public class GravityGeneratorMenu extends AbstractContainerMenu implements Gravi
                     case D_WIDTH -> generator.width();
                     case D_HEIGHT -> generator.height();
                     case D_DEPTH -> generator.depth();
-                    case D_STRENGTH -> (int) Math.round(Math.max(0.0, Math.min(Short.MAX_VALUE / 1000.0, generator.strength())) * 1000.0);
+                    case D_STRENGTH -> (int) Math.round(Math.max(-STRENGTH_ROOM, Math.min(STRENGTH_ROOM, generator.strength())) * 1000.0);
                     case D_LIT -> generator.isLit() ? 1 : 0;
                     case D_POWERED -> generator.isPowered() ? 1 : 0;
                     case D_USE_LOW -> StationAnchorMenu.low(generator.energyPerTick());

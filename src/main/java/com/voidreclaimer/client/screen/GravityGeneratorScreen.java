@@ -15,8 +15,9 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * A Gravity Generator's settings (the owner's answer of 2026-11-10): which way it pulls, its shape, a sphere's radius or a box's three
  * sides, and its strength, each on a row with a button or a pair of steppers; under them, what it uses and whether it runs, and a button that
- * shows the field in the world as phantom blocks ({@link GravityPreviewRenderer}). The numbers
- * are the client's own copy of the block entity, which the server sends on every change.
+ * shows the field in the world as phantom blocks ({@link GravityPreviewRenderer}). The numbers are the menu's
+ * ({@link GravityGeneratorMenu.Settings}), so a screen opened from afar shows them too; the field button needs the client's own copy of
+ * the block, so it shows only at the block.
  */
 public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGeneratorMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
@@ -61,12 +62,21 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         return new GravityGeneratorScreen(menu, inventory, title, picture);
     }
 
+    /** The client's own copy of the generator, for the field preview: none for a screen opened from afar, which may be in another dimension. */
     @javax.annotation.Nullable
     private GravityGeneratorBlockEntity generator() {
         if (picture != null) {
             return picture;
         }
+        if (menu.far() != null) {
+            return null;
+        }
         return minecraft.level != null && minecraft.level.getBlockEntity(menu.pos()) instanceof GravityGeneratorBlockEntity found ? found : null;
+    }
+
+    /** What the screen shows: the picture's made-up generator, or the menu's numbers. */
+    private GravityGeneratorMenu.Settings settings() {
+        return picture != null ? picture : menu;
     }
 
     private void press(int button) {
@@ -130,18 +140,20 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        GravityGeneratorMenu.Settings settings = settings();
+        boolean point = settings.mode() == GravityMode.POINT;
+        mode.setMessage(Component.translatable(KEY + "mode." + settings.mode().id()));
+        shape.setMessage(Component.translatable(KEY + "shape." + (settings.isBox() ? "box" : "sphere")));
+        shape.active = !point;
+        shape.setTooltip(point ? pointIsRound : null);
         GravityGeneratorBlockEntity generator = generator();
+        preview.visible = generator != null;
         if (generator != null) {
-            boolean point = generator.mode() == GravityMode.POINT;
-            mode.setMessage(Component.translatable(KEY + "mode." + generator.mode().id()));
-            shape.setMessage(Component.translatable(KEY + "shape." + (generator.isBox() ? "box" : "sphere")));
-            shape.active = !point;
-            shape.setTooltip(point ? pointIsRound : null);
             preview.setMessage(Component.translatable(KEY + (GravityPreviewRenderer.shown(generator) ? "preview.hide" : "preview.show")));
-            for (int setting = GravityGeneratorMenu.RADIUS; setting <= GravityGeneratorMenu.STRENGTH; setting++) {
-                for (Button button : steppers[setting]) {
-                    button.visible = shows(setting, generator.isBox());
-                }
+        }
+        for (int setting = GravityGeneratorMenu.RADIUS; setting <= GravityGeneratorMenu.STRENGTH; setting++) {
+            for (Button button : steppers[setting]) {
+                button.visible = shows(setting, settings.isBox());
             }
         }
         super.render(graphics, mouseX, mouseY, partialTick);
@@ -174,10 +186,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, LEFT, 6, Kit.ACCENT, false);
-        GravityGeneratorBlockEntity generator = generator();
-        if (generator == null) {
-            return;
-        }
+        GravityGeneratorMenu.Settings generator = settings();
         row(graphics, 0, "mode");
         row(graphics, 1, "shape");
         IntSupplier[] sizes = {generator::radius, generator::width, generator::height, generator::depth};

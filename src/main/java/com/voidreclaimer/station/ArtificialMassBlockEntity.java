@@ -24,7 +24,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * gravity fields pull on. Its one setting, the mass from 0 to 1, is kept with the block and sent to clients for the goggles.
  */
 public class ArtificialMassBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.PulledMass {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.PulledMass,
+        ArtificialMassMenu.Readings, com.voidreclaimer.link.FarMenus.Host {
     private static final String ENERGY = "energy";
     private static final String MASS = "mass";
     /** In the update tag only: the gravity where it stands, for a client's goggles. Never saved. */
@@ -196,13 +197,14 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
     @Override
     @javax.annotation.Nullable
     public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
-        return player.isSpectator() ? null : new ArtificialMassMenu(id, this);
+        return player.isSpectator() ? null : new ArtificialMassMenu(id, inventory, this);
     }
 
-    /** Tells the client's menu where the block is. */
+    /** Tells the client's menu where the block is, and whether it is opened from afar. */
     @Override
     public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
+        com.voidreclaimer.link.FarMenus.write(menu, buffer);
     }
 
     /** Create's goggles. */
