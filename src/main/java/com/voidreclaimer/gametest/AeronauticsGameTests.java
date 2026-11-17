@@ -2523,6 +2523,115 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * CC item 2, n1116z-ap-speed-cap and n1116z-ap-acceleration: a computer reads the Helm's speed cap and the ship's acceleration, the
+     * numbers the pilot's HUD is sent. The cap is the config's; the acceleration is the stern engine's push over the ship's mass, so above
+     * zero on a ship that has an engine, and both read 0 on a Helm that is on no ship.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aScriptReadsTheSpeedCapAndTheAcceleration(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(386_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                double cap = peripheral.getSpeedCap(helm);
+                double push = peripheral.getAcceleration(helm);
+                // The Helm is idle (no pilot, no script): its readout looks at no thruster, and the call still tells.
+                if (cap != com.voidreclaimer.Config.HELM_SPEED_CAP.get()) {
+                    removeShip(server, space, pos);
+                    helper.fail("getSpeedCap says " + cap + ", the config says " + com.voidreclaimer.Config.HELM_SPEED_CAP.get());
+                } else if (!(push > 0.0)) {
+                    removeShip(server, space, pos);
+                    helper.fail("getAcceleration says " + push + " on an idle Helm of a ship with an engine");
+                } else {
+                    // A script at the Helm makes it look at its thrusters: the readout the pilot's HUD is sent then agrees.
+                    peripheral.setDampener(helm, new CCPeripheralGameTests.TestComputer("back"), true);
+                    helper.runAfterDelay(5, () -> {
+                        double seen = helm.readout().acceleration();
+                        removeShip(server, space, pos);
+                        if (Math.abs(seen - push) > 0.01 * push) {
+                            helper.fail("getAcceleration said " + push + " on an idle Helm and the readout of the Helm flying says " + seen);
+                        } else {
+                            helper.succeed();
+                        }
+                    });
+                }
+            });
+        }));
+    }
+
+    /**
+     * n1116z-ap-goggles-waits: the goggles say "A computer has the Helm" while the script flies the vessel, and "A computer waits for the
+     * Helm" while a pilot sits at it (the script is there, and not kept). The state the Helm sends the goggles is 3 then, and 1 once the pilot
+     * has left.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theGogglesSayAComputerWaitsWhileAPilotSits(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        int[] says = {-1, -1};
+        holdShip(helper, new BlockPos(392_000, 200, 3_000), false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            var registries = player.level().registryAccess();
+            peripheral.setDampener(helm, computer, true);
+            says[0] = helm.getUpdateTag(registries).getCompound("goggles").getInt("script");
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> says[1] = helm.getUpdateTag(registries).getCompound("goggles").getInt("script"));
+        }, log -> {
+            if (says[0] != 3) {
+                helper.fail("with a pilot in the chair the goggles are sent script state " + says[0] + ", not 3 (a computer waits)");
+            } else if (says[1] != 1) {
+                helper.fail("once the pilot left the goggles are sent script state " + says[1] + ", not 1 (a computer has the Helm)");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * n1116z-ap-clear-loss-hold: after a script is lost the Helm holds the vessel, and a script's {@code setParked(false)} ends that hold
+     * (the parking switch itself stays off); {@code setParked(false)} with no hold changes nothing, and {@code setParked(true)} leaves a hold
+     * standing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void setParkedFalseEndsTheHoldALostScriptLeft(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(387_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                peripheral.setParked(helm, false);
+                helper.assertTrue(!peripheral.isHoldingAfterScriptLoss(helm), "setParked(false) on a Helm that lost nothing started a hold");
+                peripheral.setDampener(helm, computer, true);
+                computer.attached = false;
+                helper.runAfterDelay(25, () -> {
+                    helper.assertTrue(helm.script() == null && peripheral.isHoldingAfterScriptLoss(helm), "the lost script left no hold: " + helm.script());
+                    peripheral.setParked(helm, true);
+                    boolean stood = peripheral.isHoldingAfterScriptLoss(helm);
+                    peripheral.setParked(helm, false);
+                    boolean ended = !peripheral.isHoldingAfterScriptLoss(helm) && !peripheral.isParked(helm);
+                    removeShip(server, space, pos);
+                    if (!stood) {
+                        helper.fail("setParked(true) ended the hold a lost script left");
+                    } else if (!ended) {
+                        helper.fail("setParked(false) did not end the hold, or left the parking switch on");
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        }));
+    }
+
+    /**
      * The holds ship, its pilot gone, flown by a script with its dampener off, shoved, and then the script's computer is lost.
      * {@code mode} is the Helm's {@code setOnScriptLoss}. {@code then} gets the Helm and the ship's last speeds.
      */
