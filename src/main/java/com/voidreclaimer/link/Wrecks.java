@@ -3,6 +3,7 @@ package com.voidreclaimer.link;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.registry.ModAttachments;
+import java.util.function.Predicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -34,12 +35,21 @@ public final class Wrecks {
      * a set (body.IssuedParts). A shell's wreck keeps them: scrapping a shell built from them gives them back.
      */
     static void make(BodyHost shell, boolean mainBody) {
+        make(shell, mainBody ? (Predicate<ItemStack>) IssuedParts::issued : null);
+    }
+
+    /**
+     * {@link #make(BodyHost, boolean)} leaving out what {@code leaveOut} names: a flown drone body's wreck leaves out only the body's own
+     * parts ({@code DroneBodies.own}), so a main body's issued part it held is kept, as leaving it would have taken that part home. With
+     * none ({@code null}), a shell's wreck, everything is kept.
+     */
+    static void make(BodyHost shell, @javax.annotation.Nullable Predicate<ItemStack> leaveOut) {
         HolderLookup.Provider registries = shell.registryAccess();
-        ListTag contents = mainBody ? IssuedParts.withoutIssued(shell.items(), registries) : shell.items();
+        ListTag contents = leaveOut == null ? shell.items() : IssuedParts.without(shell.items(), leaveOut, registries);
         BodyData body = shell.getData(ModAttachments.BODY);
-        body.sections().values().forEach(stack -> add(contents, stack, mainBody, registries));
-        body.modules().values().forEach(stack -> add(contents, stack, mainBody, registries));
-        body.pending().forEach(stack -> add(contents, stack, mainBody, registries));
+        body.sections().values().forEach(stack -> add(contents, stack, leaveOut, registries));
+        body.modules().values().forEach(stack -> add(contents, stack, leaveOut, registries));
+        body.pending().forEach(stack -> add(contents, stack, leaveOut, registries));
         // Parts and items from a mod that has gone go in as saved, and salvage leaves them until the mod comes back. The wreck's body
         // is only its look, so it lets them go: kept in both, they would be two once the mod is back.
         BodyData.Unread unread = body.unread();
@@ -90,8 +100,8 @@ public final class Wrecks {
         }
     }
 
-    private static void add(ListTag contents, ItemStack stack, boolean leaveOutIssued, HolderLookup.Provider registries) {
-        if (!stack.isEmpty() && !(leaveOutIssued && IssuedParts.issued(stack))) {
+    private static void add(ListTag contents, ItemStack stack, @javax.annotation.Nullable Predicate<ItemStack> leaveOut, HolderLookup.Provider registries) {
+        if (!stack.isEmpty() && (leaveOut == null || !leaveOut.test(stack))) {
             contents.add(stack.save(registries));
         }
     }

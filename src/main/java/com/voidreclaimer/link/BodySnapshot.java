@@ -52,6 +52,11 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         return new BodySnapshot(body.withPending(all), energy, tether, items, selected, health, effects);
     }
 
+    /** With {@code more}, items from a mod that has gone, kept as saved among the body's pending items. */
+    public BodySnapshot withUnreadPending(List<Tag> more) {
+        return more.isEmpty() ? this : new BodySnapshot(body.plusUnreadPending(more), energy, tether, items, selected, health, effects);
+    }
+
     public BodySnapshot withEnergy(EnergyData value) {
         return new BodySnapshot(body, value, tether, items, selected, health, effects);
     }

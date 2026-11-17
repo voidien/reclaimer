@@ -127,6 +127,10 @@ public final class ModCommands {
 
     /** Debug: a link with no seat or signal. The move runs at the end of the tick, so a command's result only says it was asked for. */
     private static int linkForce(CommandSourceStack source, ServerPlayer player, net.minecraft.world.entity.Entity target) {
+        if (target instanceof com.voidreclaimer.helper.HelperDrone drone) {
+            com.voidreclaimer.link.Links.requestLink(player, drone, result -> reportLink(source, result));
+            return 1;
+        }
         if (!(target instanceof com.voidreclaimer.link.BodyHost shell)) {
             source.sendFailure(Component.translatable("commands.void_reclaimer.link.not_a_shell"));
             return 0;
