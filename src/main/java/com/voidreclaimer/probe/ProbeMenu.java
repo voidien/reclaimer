@@ -1,5 +1,6 @@
 package com.voidreclaimer.probe;
 
+import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.registry.ModMenus;
 import com.voidreclaimer.registry.ModTags;
 import net.minecraft.core.BlockPos;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -17,8 +19,11 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
-/** A Probe Launcher's slots and numbers. */
-public class ProbeMenu extends AbstractContainerMenu {
+/**
+ * A Probe Launcher's slots and numbers. Opened from afar ({@link FarMenus}) it is controls only: no player inventory, no slot clicks, and
+ * the launcher is the one it was opened on, wherever that is.
+ */
+public class ProbeMenu extends AbstractContainerMenu implements FarMenus.Menu {
     public static final int ENERGY_PERCENT = 0;
     public static final int SPEED = 1;
     public static final int RANGE = 2;
@@ -57,23 +62,29 @@ public class ProbeMenu extends AbstractContainerMenu {
     /** On the server, the launcher it was opened on: a new one put in the same place is not this one, and its slots are not these. */
     @javax.annotation.Nullable
     private final ProbeLauncherBlockEntity launcher;
+    /** How it was opened from afar, or null when by hand. */
+    @javax.annotation.Nullable
+    private final FarMenus.Check far;
 
     /** On the client: the slots and numbers arrive from the server. */
     public ProbeMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, new ItemStackHandler(1), new ItemStackHandler(1), new ItemStackHandler(ProbeLauncherBlockEntity.COIL_SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos(), null);
+        this(id, inventory, new ItemStackHandler(1), new ItemStackHandler(1), new ItemStackHandler(ProbeLauncherBlockEntity.COIL_SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos(), null,
+                FarMenus.read(buffer));
     }
 
     /** On the server, for {@code launcher}. */
     public ProbeMenu(int id, Inventory inventory, ProbeLauncherBlockEntity launcher) {
-        this(id, inventory, launcher.payload(), launcher.casings(), launcher.coils(), launcher.menuData(), launcher.getBlockPos(), launcher);
+        this(id, inventory, launcher.payload(), launcher.casings(), launcher.coils(), launcher.menuData(), launcher.getBlockPos(), launcher,
+                FarMenus.opening(inventory.player));
     }
 
     private ProbeMenu(int id, Inventory inventory, IItemHandler payload, IItemHandler casings, IItemHandler coils, ContainerData data, BlockPos pos,
-                      @javax.annotation.Nullable ProbeLauncherBlockEntity launcher) {
+                      @javax.annotation.Nullable ProbeLauncherBlockEntity launcher, @javax.annotation.Nullable FarMenus.Check far) {
         super(ModMenus.PROBE_LAUNCHER.get(), id);
         this.pos = pos;
         this.data = data;
         this.launcher = launcher;
+        this.far = far;
         addSlot(new SavingSlot(payload, 0, SLOT_X, PAYLOAD_Y));
         addSlot(new SavingSlot(casings, 0, SLOT_X + STEP, PAYLOAD_Y));
         for (int row = 0; row < COIL_ROWS; row++) {
@@ -81,13 +92,16 @@ public class ProbeMenu extends AbstractContainerMenu {
                 addSlot(new SavingSlot(coils, row * COIL_COLUMNS + col, SLOT_X + col * STEP, COILS_Y + row * STEP));
             }
         }
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < COLUMNS; col++) {
-                addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, INVENTORY_Y + row * STEP));
+        // From afar the body's own slots are not offered: nothing goes to or from it.
+        if (far == null) {
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < COLUMNS; col++) {
+                    addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, INVENTORY_Y + row * STEP));
+                }
             }
-        }
-        for (int col = 0; col < COLUMNS; col++) {
-            addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
+            for (int col = 0; col < COLUMNS; col++) {
+                addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
+            }
         }
         addDataSlots(data);
     }
@@ -115,9 +129,22 @@ public class ProbeMenu extends AbstractContainerMenu {
         return pos;
     }
 
+    /** On the server, the launcher it was opened on, in whichever level that is; on the client, null. */
+    @javax.annotation.Nullable
+    public ProbeLauncherBlockEntity launcher() {
+        return launcher;
+    }
+
+    @javax.annotation.Nullable
+    @Override
+    public FarMenus.Check far() {
+        return far;
+    }
+
+    /** Through the launcher it was opened on, never the player's level: from afar that may be another dimension. */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (!(player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher)) {
+        if (launcher == null || launcher.isRemoved()) {
             return false;
         }
         if (id == FIRE) {
@@ -138,6 +165,9 @@ public class ProbeMenu extends AbstractContainerMenu {
     /** A click with shift sends a stack to the slot that takes it, or back to the inventory. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (far != null) {
+            return ItemStack.EMPTY;
+        }
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
@@ -163,8 +193,19 @@ public class ProbeMenu extends AbstractContainerMenu {
         return original;
     }
 
+    /** From afar a slot takes no click of any kind: no item moves, by hand, by key or by drag. */
+    @Override
+    public void clicked(int slot, int button, ClickType type, Player player) {
+        if (far == null) {
+            super.clicked(slot, button, type, player);
+        }
+    }
+
     @Override
     public boolean stillValid(Player player) {
+        if (far != null) {
+            return far.stillValid(player, found -> launcher != null && found == launcher && !launcher.isRemoved());
+        }
         boolean there = launcher == null ? player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity
                 : player.level().getBlockEntity(pos) == launcher && !launcher.isRemoved();
         return there && player.canInteractWithBlock(pos, REACH);

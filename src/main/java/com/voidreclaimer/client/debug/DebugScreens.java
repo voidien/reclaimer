@@ -399,10 +399,14 @@ public final class DebugScreens {
         return new BodyInventoryScreen(menu, mc.player.getInventory(), Component.translatable("menu.void_reclaimer.inventory"));
     }
 
-    /** What the server writes after a block's menu opens: where the block is, which a client menu reads and a made-up one does not use. */
+    /**
+     * What the server writes after a block's menu opens: where the block is, which a client menu reads and a made-up one does not use, and
+     * that it was opened by hand ({@code FarMenus.write}), which a far-screen menu reads next.
+     */
     private static FriendlyByteBuf atOrigin() {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBlockPos(BlockPos.ZERO);
+        buffer.writeBoolean(false);
         return buffer;
     }
 }
