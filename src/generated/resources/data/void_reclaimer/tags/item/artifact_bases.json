@@ -3,6 +3,7 @@
     "void_reclaimer:dust_sensor",
     "void_reclaimer:storm_scanner",
     "void_reclaimer:signal_mapper",
+    "void_reclaimer:range_module",
     "void_reclaimer:wreck_finder",
     "void_reclaimer:ore_prospector",
     "void_reclaimer:relic_scanner",

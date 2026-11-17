@@ -64,6 +64,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.SLURRY_FEED).add(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO,
                 net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.APPLE);
         tag(ModTags.SIGNAL_MAPPER_MODULES).add(ModItems.SIGNAL_MAPPER.get());
+        tag(ModTags.RANGE_MODULES).add(ModItems.RANGE_MODULE.get());
         tag(ModTags.DUST_SENSOR_MODULES).add(ModItems.DUST_SENSOR.get());
         tag(ModTags.UPLINK_MODULES).add(ModItems.UPLINK_MODULE.get());
         tag(ModTags.NANITE_FILL).add(ModItems.SCAFFOLD.get());

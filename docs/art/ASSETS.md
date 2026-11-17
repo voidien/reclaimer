@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
 |---|---|---|---|---|---|---|
-| Tools & modules | 66 | 52 | 0 | 12 | 2 | 0 |
+| Tools & modules | 67 | 53 | 0 | 12 | 2 | 0 |
 | Body sections | 46 | 16 | 0 | 30 | 0 | 0 |
 | Materials | 34 | 9 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
@@ -97,11 +97,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 31 | 0 | 31 | 0 | 0 | 0 |
+| Missing module models | 32 | 0 | 32 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
-### Tools & modules (66)
+### Tools & modules (67)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -160,6 +160,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | gyro_stabiliser | `item/gyro_stabiliser.png` | 16x16 | no | placeholder | squat brass gimbal ring with a spinning steel flywheel in its middle |  |
 | ion_shielding | `item/ion_shielding.png` | 16x16 | no | placeholder | thin brass cage around a glowing cyan coil, with a copper earth strap |  |
 | signal_mapper | `item/signal_mapper.png` | 16x16 | no | placeholder | small brass slate with a glowing cyan grid and three bright dots on it |  |
+| range_module | `item/range_module.png` | 16x16 | no | placeholder | short brass mast with a cyan antenna tip and two thin rings round it, giving off faint waves |  |
 | storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
 | deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
 | landing_module | `item/landing_module.png` | 16x16 | no | placeholder | stubby andesite landing strut with a brass foot and a small downward vent |  |
@@ -561,12 +562,13 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (31)
+### Missing module models (32)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
 | storm_scanner | `geo/module/storm_scanner.geo.json` | 64x64 tex | missing | small brass dish on a stubby mast with a cyan lightning-shaped needle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | signal_mapper | `geo/module/signal_mapper.geo.json` | 64x64 tex | missing | small brass slate with a glowing cyan grid and three bright dots on it; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| range_module | `geo/module/range_module.geo.json` | 64x64 tex | missing | short brass mast with a cyan antenna tip and two thin rings round it, giving off faint waves; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | wreck_finder | `geo/module/wreck_finder.geo.json` | 64x64 tex | missing | small brass compass with an amber needle in a dark casing; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | ore_prospector | `geo/module/ore_prospector.geo.json` | 64x64 tex | missing | stubby brass probe with a dark grip and a pale teal crystal set in its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | relic_scanner | `geo/module/relic_scanner.geo.json` | 64x64 tex | missing | a long dark antenna with a dish and one amber lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
