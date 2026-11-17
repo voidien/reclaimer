@@ -101,11 +101,12 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         }
 
         /**
-         * The same link to another shell, at its own link number: a hop. The main body, its seat and the seat's charge go on as they were.
-         * The drone's tag belongs to the body left, so it does not come along.
+         * The same link to another body, at its own link number: a hop. The main body's seat and the seat's charge go on as they were. The
+         * drone's tag belongs to the body left, so it does not come along: {@code newDrone} is the tag of the drone taken, if a drone is.
+         * {@code newHome} is the main body, with anything a drone body left held added to it.
          */
-        Link withShell(UUID value, long newEpoch) {
-            return new Link(value, newEpoch, home, from, seat, since, shielded, seatEnd, Optional.empty());
+        Link withShell(UUID value, long newEpoch, CompoundTag newHome, Optional<CompoundTag> newDrone) {
+            return new Link(value, newEpoch, newHome, from, seat, since, shielded, seatEnd, newDrone);
         }
 
         /** Whether the body flown is a helper drone's, not a shell's. */
