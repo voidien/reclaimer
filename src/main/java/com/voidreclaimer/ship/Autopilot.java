@@ -176,6 +176,21 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         /** How near its waiting spot the hull counts as waiting, blocks: a vessel still on its way there is not kept waiting yet. */
         static final double WAITING_WITHIN = 1.0;
 
+        /** A phase of the docking, as {@link #phase} names it: the clamp would take the vessel and the hull flies in to its face. */
+        public static final String CLOSING = "closing";
+        /** A phase: the clamp would not take the vessel and the hull is at the spot it waits at. */
+        public static final String WAITING = "waiting";
+        /** A phase: the clamp would not take the vessel yet, and the hull is still on its way to the spot it waits at. */
+        public static final String APPROACHING = "approaching";
+
+        /**
+         * Which phase of the docking this tick is: {@link #CLOSING} while the clamp would take the vessel, else {@link #WAITING} at its
+         * waiting spot ({@link #waiting}), else {@link #APPROACHING} on the way there (n1116z-ap-autopilot-phase).
+         */
+        public static String phase(Dock dock) {
+            return dock.ready() ? CLOSING : waiting(dock) ? WAITING : APPROACHING;
+        }
+
         /**
          * Whether the vessel waits this tick: the clamp would not take it, and the hull is at the spot it waits at,
          * {@link #STAND_OFF} blocks out. The Helm counts these ticks ({@link Dock#waited}).

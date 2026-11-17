@@ -182,10 +182,10 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** Whether a CC event is {@code name}, from the side "back", with exactly {@code values}. */
     /**
-     * The table {@code getAutopilot} gave, without its {@code serial}: the tests that print it pin the command and its numbers, not the number
-     * (the serial has a test of its own, {@link #aCommandHasANumberAndItsEndSaysWhoCausedIt}).
+     * The table {@code getAutopilot} gave, without its {@code serial}, {@code vessel} and {@code phase}: the tests that print it pin the command and
+     * its numbers, not the number (the serial has a test of its own, {@link #aCommandHasANumberAndItsEndSaysWhoCausedIt}; the vessel and the phase
+     * are read by the tests of the matching and the docking).
      */
     private static java.util.Map<String, Object> unnumbered(@javax.annotation.Nullable java.util.Map<String, Object> autopilot) {
         if (autopilot == null) {
@@ -193,6 +193,8 @@ public final class AeronauticsGameTests {
         }
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>(autopilot);
         out.remove("serial");
+        out.remove("vessel");
+        out.remove("phase");
         return out;
     }
 
@@ -202,6 +204,7 @@ public final class AeronauticsGameTests {
                 && event[4] instanceof Number number && number.doubleValue() >= 1 && event[5] instanceof Boolean;
     }
 
+    /** Whether a CC event is {@code name}, from the side "back", with exactly {@code values}. */
     private static boolean reads(Object[] event, String name, Object... values) {
         if (event.length != values.length + 2 || !name.equals(event[0]) || !"back".equals(event[1])) {
             return false;
@@ -3522,7 +3525,8 @@ public final class AeronauticsGameTests {
         BlockPos pos = new BlockPos(354_000, 200, 3_000);
         String[] said = new String[3];
         boolean[] kept = new boolean[2];
-        approachDock(helper, pos, true, said, kept, (docked, ended) -> {
+        java.util.Set<String> phases = new java.util.LinkedHashSet<>();
+        approachDock(helper, pos, true, said, kept, (rig, clamp) -> notePhase(phases, rig), (docked, ended) -> {
             if (kept[0]) {
                 helper.fail("approachDock answered true with no clamp in range");
             } else if (!kept[1] || !"{command=approachDock}".equals(said[0])) {
@@ -3531,10 +3535,21 @@ public final class AeronauticsGameTests {
                 helper.fail("the clamp did not take the ship; " + said[1]);
             } else if (!ended.equals(List.of("approachDock docked"))) {
                 helper.fail("the ship docked, the game bus was told " + ended);
+            } else if (!phases.contains("closing") || !List.of("approaching", "waiting", "closing").containsAll(phases)) {
+                // Not lined up it is on its way or waits; once the clamp would take it, it closes: the last phase before the dock.
+                helper.fail("getAutopilot().phase on the way in read " + phases + ", which must hold closing and no other word than approaching and waiting");
             } else {
                 helper.succeed();
             }
         });
+    }
+
+    /** Notes the phase {@code getAutopilot()} gives the Helm of {@code rig} this tick, if it gives one. */
+    private static void notePhase(java.util.Set<String> phases, DockRig rig) {
+        var command = rig.peripheral().getAutopilot(rig.helm());
+        if (command != null && command.get("phase") != null) {
+            phases.add(String.valueOf(command.get("phase")));
+        }
     }
 
     /**
@@ -3911,13 +3926,16 @@ public final class AeronauticsGameTests {
         BlockPos pos = new BlockPos(355_000, 200, 3_000);
         String[] said = new String[3];
         boolean[] kept = new boolean[2];
-        approachDock(helper, pos, false, said, kept, (docked, ended) -> {
+        java.util.Set<String> phases = new java.util.LinkedHashSet<>();
+        approachDock(helper, pos, false, said, kept, (rig, clamp) -> notePhase(phases, rig), (docked, ended) -> {
             if (!kept[1] || docked || !ended.isEmpty()) {
                 helper.fail("at a clamp with no signal approachDock was kept " + kept[1] + ", docked " + docked + ", ends told " + ended);
             } else if (!"{command=approachDock}".equals(said[2])) {
                 helper.fail("waiting off the clamp the Helm said " + said[2]);
             } else if (!said[1].startsWith("waits")) {
                 helper.fail("the ship does not wait lined up three blocks out: " + said[1]);
+            } else if (!phases.contains("waiting") || phases.contains("closing") || !List.of("approaching", "waiting").containsAll(phases)) {
+                helper.fail("off a clamp that would not take it getAutopilot().phase read " + phases + ", which must hold waiting and never closing");
             } else {
                 helper.succeed();
             }
@@ -4443,6 +4461,7 @@ public final class AeronauticsGameTests {
         var computer = new CCPeripheralGameTests.TestComputer("back");
         boolean[] kept = new boolean[4];
         String[] said = new String[7];
+        String[] named = new String[1];
         org.joml.Vector3d[] pace = new org.joml.Vector3d[2];
         java.util.UUID[] id = new java.util.UUID[1];
         holdShip(helper, pos, false, (player, ship) -> {
@@ -4477,6 +4496,9 @@ public final class AeronauticsGameTests {
                 peripheral.setDampener(helm, computer, false);
                 kept[1] = peripheral.matchVelocity(helm, computer) && peripheral.hasControl(helm, computer);
                 said[0] = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
+                // The table names the vessel itself (n1116z-ap-autopilot-match-vessel), so a script needs no second call.
+                var standing = peripheral.getAutopilot(helm);
+                named[0] = standing == null ? "no command" : String.valueOf(standing.get("vessel"));
                 // The match is the command's: it goes when the script ends the command, and when it gives another.
                 said[4] = peripheral.clearAutopilot(helm, computer) + " " + peripheral.getMatchedVessel(helm);
                 peripheral.matchVelocity(helm, computer);
@@ -4512,6 +4534,8 @@ public final class AeronauticsGameTests {
                 helper.fail("matchVelocity answered true with no vessel in range");
             } else if (!kept[1] || !("{command=matchVelocity} of " + targetName).equals(said[0])) {
                 helper.fail("beside a vessel matchVelocity was kept " + kept[1] + ", and the Helm said " + said[0]);
+            } else if (!targetName.equals(named[0])) {
+                helper.fail("getAutopilot().vessel read " + named[0] + ", not the matched vessel " + targetName);
             } else if (!"true null".equals(said[4])) {
                 helper.fail("clearAutopilot ended matchVelocity and left the match: " + said[4]);
             } else if (!"{command=faceVelocity} of null".equals(said[5]) || !kept[3]) {

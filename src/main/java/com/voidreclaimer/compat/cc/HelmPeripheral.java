@@ -305,6 +305,14 @@ public final class HelmPeripheral implements GenericPeripheral {
             out.put("x", spot.x());
             out.put("y", spot.y());
             out.put("z", spot.z());
+        } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.MatchVelocity) {
+            // The vessel it keeps pace with, named as getMatchedVessel names it ("" for one with no name); none while there is no match.
+            String vessel = getMatchedVessel(helm);
+            if (vessel != null) {
+                out.put("vessel", vessel);
+            }
+        } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.ApproachDock && helm.dockPhase() != null) {
+            out.put("phase", helm.dockPhase());
         }
         return out;
     }

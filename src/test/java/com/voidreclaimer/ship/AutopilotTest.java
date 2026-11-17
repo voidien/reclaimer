@@ -196,6 +196,24 @@ class AutopilotTest {
     }
 
     @Test
+    void aDockingIsInOneOfThreePhasesByTheClampAndWhereTheHullIs() {
+        org.joml.Quaterniond square = new org.joml.Quaterniond();
+        Vector3d north = new Vector3d(0, 0, -1);
+        Vector3d out = new Vector3d(0, 0, 1);
+        // Five blocks out and the clamp not ready: still on its way to the waiting spot.
+        assertEquals("approaching", Autopilot.ApproachDock.phase(dock(square, north, 5, false, false)));
+        // At the spot three blocks out, or half a block off it, and the clamp not ready: waiting.
+        assertEquals("waiting", Autopilot.ApproachDock.phase(new Autopilot.Dock(new Vector3d(0, 0, -3), out, new Vector3d(), square, north, false, false)));
+        assertEquals("waiting", Autopilot.ApproachDock.phase(new Autopilot.Dock(new Vector3d(0.5, 0, -3), out, new Vector3d(), square, north, false, false)));
+        // The clamp would take the vessel: closing, wherever the hull is.
+        assertEquals("closing", Autopilot.ApproachDock.phase(new Autopilot.Dock(new Vector3d(0, 0, -3), out, new Vector3d(), square, north, true, false)));
+        assertEquals("closing", Autopilot.ApproachDock.phase(dock(square, north, 5, true, false)));
+        assertEquals("approaching", Autopilot.ApproachDock.APPROACHING);
+        assertEquals("waiting", Autopilot.ApproachDock.WAITING);
+        assertEquals("closing", Autopilot.ApproachDock.CLOSING);
+    }
+
+    @Test
     void approachDockGivesUpAfterWaitingThirtySecondsOffAClampThatWouldNotTakeIt() {
         Autopilot.ApproachDock command = new Autopilot.ApproachDock();
         org.joml.Quaterniond square = new org.joml.Quaterniond();
