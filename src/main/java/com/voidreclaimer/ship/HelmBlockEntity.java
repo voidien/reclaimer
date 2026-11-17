@@ -109,11 +109,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      */
     private final List<PropulsionThrusters.Taken> propulsion = new ArrayList<>();
     /**
-     * The vessel this Helm matches speed with (server only, not saved): its dampener, a pilot's or the parking hold's, stops the drift
-     * relative to that vessel, so the two fly together. Dropped when that vessel goes or gets too far off ({@link SpeedMatch#inRange}).
+     * The script flying this Helm, the hold after its loss and the vessel this Helm matches speed with ({@link HelmScriptState}): the script
+     * and the match are server only and not saved; the match's dampener, a pilot's or the parking hold's, stops the drift relative to that
+     * vessel, so the two fly together, and is dropped when that vessel goes or gets too far off ({@link SpeedMatch#inRange}).
      */
-    @Nullable
-    private java.util.UUID matched;
+    private final HelmScriptState state = new HelmScriptState();
     /**
      * The script flying this Helm (server only, not saved), or null: a computer's six axes, its dampener and its RCS lock, used only
      * while nobody sits here and no clamp holds the vessel. Both holds are on for a computer new to the Helm. {@code computer} is whatever the computer side knows its computer by, compared with
@@ -153,13 +153,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
     }
 
-    @Nullable
-    private Script script;
-    /**
-     * The game time the script last set anything (not saved). The dead man's switch (the owner's answer of 2026-11-11): a script
-     * that sets nothing for {@link Config#HELM_SCRIPT_TIMEOUT} ticks is lost, as one whose computer went.
-     */
-    private long scriptRenewed;
     /**
      * The pilot the Helm last told the game bus of (saved), or null: a change from it is a {@code HelmPilotEvent}. Saved because a Helm
      * is written out and read back when its vessel docks, with its pilot still seated, and because a pilot seated when the server
@@ -168,17 +161,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     private java.util.UUID toldPilot;
     private String toldPilotName = "";
-    /**
-     * What a Helm does when its script's computer is lost (saved): false, the default, it holds the vessel as the parking hold would;
-     * true, it coasts, an empty Helm.
-     */
-    private boolean coastOnScriptLoss;
-    /**
-     * Whether the Helm holds its vessel after losing its script (saved): until a pilot sits or a script speaks again (input, a hold setting or a command). Saved as on
-     * while a script flies a Helm that holds, too: a computer forgets its script's hold on the Helm over a restart, so a vessel saved
-     * under a script comes back as one that lost it.
-     */
-    private boolean lossHold;
     /** When a pilot was last told the match was lost to distance (server only, not saved; n1116z-ap-match-end-hud). */
     private long matchLostTold = -1;
     /**
@@ -404,10 +386,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * (n1116z-ap-clear-loss-hold). True if there was a hold to end. A pilot's hand or a script that speaks again ends it too.
      */
     public boolean endLossHold() {
-        if (!lossHold) {
+        if (!state.endLossHold()) {
             return false;
         }
-        lossHold = false;
         setChanged();
         return true;
     }
@@ -418,7 +399,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      */
     @Nullable
     public String dockPhase() {
-        return script != null && script.autopilot() instanceof Autopilot.ApproachDock ? dockPhase : null;
+        return state.command() instanceof Autopilot.ApproachDock ? dockPhase : null;
     }
 
     /**
@@ -428,13 +409,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      */
     @Nullable
     public Boolean faceReached() {
-        return script != null && (script.autopilot() instanceof Autopilot.FaceDirection || script.autopilot() instanceof Autopilot.FaceVelocity) ? faceReached : null;
+        return state.command() instanceof Autopilot.FaceDirection || state.command() instanceof Autopilot.FaceVelocity ? faceReached : null;
     }
 
     /** The script at this Helm, or null. */
     @Nullable
     public Script script() {
-        return script;
+        return state.script();
     }
 
     /** The number of the autopilot command that stands, rising with each new command, or 0 with none (n1116z-ap-command-serial). */
@@ -464,27 +445,21 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      */
     public void scriptInput(Computer computer, PilotAxes axes) {
         Autopilot before = command();
-        Script mine = scriptOf(computer);
-        scriptArrives();
-        script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, mine.dampener(), mine.rcsLock(), mine.autopilot());
+        changed(state.input(computer, axes, scriptCanFly(), now()));
         tellTaken(before);
     }
 
     /** {@code computer} sets its dampener, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptDampener(Computer computer, boolean dampener) {
         Autopilot before = command();
-        Script mine = scriptOf(computer);
-        scriptArrives();
-        script = new Script(computer, mine.axes(), dampener, mine.rcsLock(), mine.autopilot());
+        changed(state.dampener(computer, dampener, now()));
         tellTaken(before);
     }
 
     /** {@code computer} sets its RCS lock, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptRcsLock(Computer computer, boolean rcsLock) {
         Autopilot before = command();
-        Script mine = scriptOf(computer);
-        scriptArrives();
-        script = new Script(computer, mine.axes(), mine.dampener(), rcsLock, mine.autopilot());
+        changed(state.rcsLock(computer, rcsLock, now()));
         tellTaken(before);
     }
 
@@ -496,13 +471,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * same computer's command of the same name: that one goes on, given again.
      */
     public boolean scriptAutopilot(Computer computer, Autopilot command) {
-        Autopilot before = command();
         long beforeSerial = commands.standing();
-        boolean own = script != null && script.computer().equals(computer);
-        Script mine = scriptOf(computer);
-        scriptArrives();
-        boolean kept = scriptCanFly();
-        script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
+        HelmScriptState.Given given = state.give(computer, command, scriptCanFly(), now());
+        changed(given.changed());
+        Autopilot before = given.before();
+        boolean own = given.own();
+        boolean kept = given.kept();
         if (!command.equals(before)) {
             // Another way, or another command: what the last tick found of the old one says nothing of it.
             faceReached = null;
@@ -529,7 +503,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** The command this Helm's script holds, or null. */
     @Nullable
     private Autopilot command() {
-        return script == null ? null : script.autopilot();
+        return state.command();
     }
 
     /** Tells the game bus that {@code command}, no longer this Helm's, ended for {@code reason}; nothing for no command. */
@@ -567,7 +541,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         ServerSubLevel nearest = ship == null || !scriptCanFly() ? null : nearestVessel((ServerLevel) level, ship);
         if (nearest == null) {
             // Refused, and nothing is touched: not the match it had, not its command. Its own script has still spoken.
-            if (script != null && script.computer().equals(computer)) {
+            if (state.owns(computer)) {
                 scriptArrives();
             }
             return false;
@@ -581,14 +555,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * and when a command would not be kept.
      */
     public boolean scriptApproachDock(Computer computer) {
-        if (script != null && script.computer().equals(computer) && script.autopilot() instanceof Autopilot.ApproachDock) {
+        if (state.owns(computer) && state.command() instanceof Autopilot.ApproachDock standing) {
             // Given again while it stands: the same command to the same clamp, and the script has spoken.
-            return scriptAutopilot(computer, script.autopilot());
+            return scriptAutopilot(computer, standing);
         }
         ServerSubLevel ship = level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
         DockingClampBlockEntity clamp = ship == null || !scriptCanFly() ? null : DockingApproach.nearestClamp((ServerLevel) level, ship, Config.DOCKING_RANGE.get());
         if (clamp == null) {
-            if (script != null && script.computer().equals(computer)) {
+            if (state.owns(computer)) {
                 scriptArrives();
             }
             return false;
@@ -607,31 +581,21 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** {@code computer} ends its command: true if it had one. It keeps the Helm, with its axes and its holds. */
     public boolean clearAutopilot(Computer computer) {
-        if (script == null || !script.computer().equals(computer) || script.autopilot() == null) {
+        if (!state.owns(computer) || state.command() == null) {
             return false;
         }
         scriptArrives();
-        Autopilot ended = script.autopilot();
-        script = new Script(computer, script.axes(), script.dampener(), script.rcsLock(), null);
+        Autopilot ended = state.endCommand();
         tellEnded(ended, Autopilot.CLEARED);
         return true;
     }
 
-    /** What {@code computer} has set at this Helm, or what a computer new to it starts with. */
-    private Script scriptOf(Computer computer) {
-        if (script != null && script.computer().equals(computer)) {
-            return script;
-        }
-        return Script.fresh(computer);
-    }
-
     /** {@code computer} lets go of this Helm: true if it was its script. The Helm is then empty, or parked. */
     public boolean clearScript(Computer computer) {
-        if (script == null || !script.computer().equals(computer)) {
+        if (!state.owns(computer)) {
             return false;
         }
-        Autopilot ended = script.autopilot();
-        script = null;
+        Autopilot ended = state.release();
         setChanged();
         tellEnded(ended, Autopilot.CLEARED);
         return true;
@@ -642,50 +606,46 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * after an earlier loss ends, and what is saved changes.
      */
     private void scriptArrives() {
-        scriptRenewed = level == null ? 0 : level.getGameTime();
-        if (script == null || lossHold) {
-            lossHold = false;
+        changed(state.arrive(now()));
+    }
+
+    /** The game time, or 0 for a Helm in no level. */
+    private long now() {
+        return level == null ? 0 : level.getGameTime();
+    }
+
+    /** Marks the block changed when what is saved did. */
+    private void changed(boolean saved) {
+        if (saved) {
             setChanged();
         }
     }
 
-    /** Whether the script has set nothing for longer than the dead man's switch allows; never with the switch off (0). */
-    private boolean scriptTimedOut(long gameTime) {
-        int timeout = Config.HELM_SCRIPT_TIMEOUT.get();
-        return timeout > 0 && gameTime - scriptRenewed > timeout;
-    }
-
     /** The script's computer is gone, or it stopped renewing: its input is dropped, and the Helm holds the vessel or lets it coast, as it was set to. */
     private void scriptLost() {
-        Autopilot ended = command();
-        script = null;
-        lossHold = !coastOnScriptLoss;
+        Autopilot ended = state.lose();
         setChanged();
         tellEnded(ended, Autopilot.SCRIPT_LOST);
     }
 
     /** Whether a Helm that loses its script lets the vessel coast; false, the default, it holds it. */
     public boolean coastsOnScriptLoss() {
-        return coastOnScriptLoss;
+        return state.coastsOnLoss();
     }
 
     public void setCoastOnScriptLoss(boolean coast) {
-        if (coastOnScriptLoss != coast) {
-            coastOnScriptLoss = coast;
-            // A Helm already holding after a loss follows its setting: told to coast, it lets go.
-            lossHold &= !coast;
-            setChanged();
-        }
+        // A Helm already holding after a loss follows its setting: told to coast, it lets go.
+        changed(state.setCoastOnLoss(coast));
     }
 
     /** Whether the Helm holds its vessel because its script was lost. */
     public boolean holdsAfterScriptLoss() {
-        return lossHold;
+        return state.holdsAfterLoss();
     }
 
     /** Whether {@code computer}'s input flies the vessel now: it is this Helm's script, nobody sits here and no clamp holds the vessel. */
     public boolean scriptFlies(Computer computer) {
-        return script != null && script.computer().equals(computer) && scriptCanFly() && readout.onShip();
+        return state.owns(computer) && scriptCanFly() && readout.onShip();
     }
 
     private boolean scriptCanFly() {
@@ -709,8 +669,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (ship == null) {
             return null;
         }
-        if (helm.matched != null) {
-            helm.matched = null;
+        if (helm.state.matching()) {
+            helm.state.unmatch();
             return new Match(null, true);
         }
         ServerSubLevel nearest = helm.matchNearest(server, ship);
@@ -721,7 +681,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     public ServerSubLevel matchNearest(ServerLevel server, ServerSubLevel ship) {
         ServerSubLevel nearest = nearestVessel(server, ship);
-        matched = nearest == null ? null : nearest.getUniqueId();
+        state.match(nearest == null ? null : nearest.getUniqueId());
         return nearest;
     }
 
@@ -745,24 +705,24 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** Ends the speed match the Helm holds (a pilot's, or a script's {@code matchNearestVessel}); a {@code matchVelocity} command has its own vessel and goes on. */
     public void clearMatch() {
-        matched = null;
+        state.unmatch();
     }
 
     /** The vessel this Helm matches speed with, or null: the match is dropped here once that vessel is gone or too far off. */
     @Nullable
     public ServerSubLevel matchedVessel() {
-        if (matched == null || !(level instanceof ServerLevel server)) {
+        if (!state.matching() || !(level instanceof ServerLevel server)) {
             return null;
         }
         ServerSubLevel ship = Ships.shipAt(server, worldPosition);
         boolean outOfRange = false;
-        if (ship != null && com.voidreclaimer.space.hold.Holds.ship(server, matched) instanceof ServerSubLevel other && other != ship) {
+        if (ship != null && com.voidreclaimer.space.hold.Holds.ship(server, state.matched()) instanceof ServerSubLevel other && other != ship) {
             if (SpeedMatch.inRange(SpeedMatch.gap(ship.boundingBox(), other.boundingBox()), Config.HELM_MATCH_RANGE.get(), true)) {
                 return other;
             }
             outOfRange = true;
         }
-        matched = null;
+        state.unmatch();
         if (outOfRange) {
             tellMatchLost(server);
         }
@@ -918,13 +878,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         List<String> lines = new ArrayList<>();
         Player sitting = pilot();
         if (sitting != null) {
-            lines.add("Flown by " + sitting.getScoreboardName() + ", in the chair" + (script == null ? "" : "; a computer's script waits for the chair to empty"));
-        } else if (script != null) {
+            lines.add("Flown by " + sitting.getScoreboardName() + ", in the chair" + (state.script() == null ? "" : "; a computer's script waits for the chair to empty"));
+        } else if (state.script() != null) {
             lines.add(docked ? "A clamp holds the vessel: the computer's script waits"
                     : !readout.onShip() ? "A computer's script, on no vessel: nothing flies" : "Flown by a computer's script");
         } else {
-            lines.add("Flown by nobody: " + (lossHold ? "holding, its script was lost" : parked ? "parked, holding" : "coasting"));
+            lines.add("Flown by nobody: " + (state.holdsAfterLoss() ? "holding, its script was lost" : parked ? "parked, holding" : "coasting"));
         }
+        Script script = state.script();
         if (script != null) {
             PilotAxes axes = script.axes();
             lines.add("Script: " + script.computer().describe() + ", dampener " + (script.dampener() ? "on" : "off") + ", RCS lock "
@@ -933,9 +894,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                     axes.surge(), axes.sway(), axes.heave(), axes.roll(), axes.pitch(), axes.yaw()));
             int timeout = Config.HELM_SCRIPT_TIMEOUT.get();
             lines.add(timeout <= 0 ? "Dead man's switch: off"
-                    : "Dead man's switch: " + Math.max(0L, timeout - (gameTime - scriptRenewed)) + " of " + timeout + " ticks left");
+                    : "Dead man's switch: " + Math.max(0L, timeout - (gameTime - state.renewed())) + " of " + timeout + " ticks left");
         }
-        lines.add("If its script is lost: " + (coastOnScriptLoss ? "it coasts" : "it holds"));
+        lines.add("If its script is lost: " + (state.coastsOnLoss() ? "it coasts" : "it holds"));
         return lines;
     }
 
@@ -976,25 +937,20 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // A script's input is not kept while it cannot fly: the vessel must not lurch under an old order when the pilot gets up or the
         // clamp lets go. The script is still the Helm's, and sets its input again.
         // Its command goes the same way: a pilot taking the seat ends it, and so does a clamp that holds the vessel.
-        if (helm.script != null && (helm.script.axes().isActive() || helm.script.autopilot() != null) && !helm.scriptCanFly()) {
-            Autopilot ended = helm.script.autopilot();
-            helm.script = helm.script.idle();
-            helm.tellEnded(ended, pilot != null ? Autopilot.PILOT : Autopilot.DOCKED);
+        if (helm.state.busy() && !helm.scriptCanFly()) {
+            helm.tellEnded(helm.state.idle(), pilot != null ? Autopilot.PILOT : Autopilot.DOCKED);
         }
         // Nothing tells the Helm that its script's computer was shut down, moved or cut off, so it asks. And a script that has set
         // nothing for too long is lost too, its computer still on or not: a program that crashed must not fly on.
-        if (helm.script != null && (level.getGameTime() % SCRIPT_TICKS == 0 && !helm.script.computer().attached() || helm.scriptTimedOut(level.getGameTime()))) {
+        if (helm.state.lost(level.getGameTime(), level.getGameTime() % SCRIPT_TICKS == 0, Config.HELM_SCRIPT_TIMEOUT.get())) {
             helm.scriptLost();
         }
         // A pilot's hand ends the hold after a loss: from here the Helm is the pilot's, and theirs to park.
-        if (helm.lossHold && pilot != null) {
-            helm.lossHold = false;
-            helm.setChanged();
-        }
+        helm.changed(helm.state.pilotEndsLossHold(pilot != null));
         // A script flies an empty Helm as a pilot would, with its own six axes; the parking hold is for a Helm with neither, and so
         // is the hold after a script's loss, which is the parking hold without its switch.
-        Script script = ship != null && helm.scriptCanFly() ? helm.script : null;
-        boolean parking = pilot == null && script == null && ship != null && (helm.parked || helm.lossHold) && !helm.docked;
+        Script script = ship != null && helm.scriptCanFly() ? helm.state.script() : null;
+        boolean parking = pilot == null && script == null && ship != null && (helm.parked || helm.state.holdsAfterLoss()) && !helm.docked;
         if (pilot == null) {
             // No pilot, no mouse: the next one to sit must not turn by the last one's sweep. An empty and a parked Helm forget it
             // below, as they always did; this is for a Helm its script flies.
@@ -1014,7 +970,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             helm.lastMouse = PilotMouse.NONE;
             // A parked vessel at rest costs a look at its speed, not a walk through its thrusters.
             RigidBodyHandle resting = RigidBodyHandle.of(ship);
-            if (helm.matched != null || !MagClampPull.waysOn(server, ship).isEmpty()) {
+            if (helm.state.matching() || !MagClampPull.waysOn(server, ship).isEmpty()) {
                 // Matching a vessel, or being pulled in by a Mag Clamp, is not resting: it goes on below.
             } else if (resting == null || !resting.isValid() || resting.getLinearVelocity(new Vector3d()).lengthSquared() == 0.0
                     && resting.getAngularVelocity(new Vector3d()).length() < HOLD_DEADBAND) {
@@ -1081,8 +1037,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             String ended = vessel == null ? null : command.ended(vessel);
             if (ended != null) {
                 // The command's own end: the Helm drops it and says so. The script keeps the Helm, its axes and its holds.
-                helm.script = new Script(script.computer(), script.axes(), script.dampener(), script.rcsLock(), null);
-                script = helm.script;
+                helm.state.endCommand();
+                script = helm.state.script();
                 vessel = null;
                 CommandLog.End end = helm.commands.end(0, command.name(), ended, false);
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended,
@@ -1417,7 +1373,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     private DockingApproach approach(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
         long now = server.getGameTime();
-        if (script != null && script.autopilot() instanceof Autopilot.ApproachDock) {
+        if (state.command() instanceof Autopilot.ApproachDock) {
             if (approachClamp != null && (approachClamp.isRemoved() || approachClamp.isHolding())) {
                 approachClamp = null;
             }
@@ -1454,7 +1410,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         Player pilot = pilot();
         return new Goggles(pilot == null ? "" : pilot.getName().getString(), Ships.shipAt(server, worldPosition) != null, vessel, docked, dockedTo, thrusters, parked,
-                script != null ? (scriptCanFly() ? Goggles.SCRIPT : Goggles.SCRIPT_WAITS) : lossHold ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT);
+                state.script() != null ? (scriptCanFly() ? Goggles.SCRIPT : Goggles.SCRIPT_WAITS) : state.holdsAfterLoss() ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT);
     }
 
     @Override
@@ -1526,7 +1482,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putBoolean(PARKED_TAG, parked);
-        if (coastOnScriptLoss) {
+        if (state.coastsOnLoss()) {
             tag.putBoolean(SCRIPT_COAST_TAG, true);
         }
         if (toldPilot != null) {
@@ -1537,7 +1493,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             tag.put(PROPULSION_TAG, PropulsionThrusters.save(propulsion));
         }
         // A script flying now will be gone when this is read: a Helm that holds is saved as holding.
-        if (lossHold || (script != null && !coastOnScriptLoss)) {
+        if (state.savesAsHolding()) {
             tag.putBoolean(LOSS_HOLD_TAG, true);
         }
     }
@@ -1553,8 +1509,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         chairTurned = tag.getBoolean(CHAIR_TURNED);
         parked = tag.getBoolean(PARKED_TAG);
         // Only the server saves these two; a client's update tag has neither, and a client steers nothing.
-        coastOnScriptLoss = tag.getBoolean(SCRIPT_COAST_TAG);
-        lossHold = tag.getBoolean(LOSS_HOLD_TAG) && !coastOnScriptLoss;
+        state.loadSaved(tag.getBoolean(SCRIPT_COAST_TAG), tag.getBoolean(LOSS_HOLD_TAG));
         toldPilot = tag.hasUUID(TOLD_PILOT_TAG) ? tag.getUUID(TOLD_PILOT_TAG) : null;
         toldPilotName = tag.getString(TOLD_PILOT_NAME_TAG);
         // Only the server saves it: a client's update tag leaves it empty, and a client flies nothing.
