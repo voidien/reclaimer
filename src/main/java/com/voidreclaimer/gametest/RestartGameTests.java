@@ -148,6 +148,30 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID FAR_SCREENS_PLAYER = new UUID(0xFA2L, 0x5C2EL);
+    private static final BlockPos FAR_SCREEN_SPOT = new BlockPos(75_800, 80, 0);
+
+    /** A machine joins the far screens list with a save of the player file, so a crash right after must still find it there. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFarScreenListOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, FAR_SCREENS_PLAYER);
+        player.setData(ModAttachments.FAR_SCREENS, com.voidreclaimer.link.FarScreens.NONE);
+        com.voidreclaimer.link.FarScreenPlaces.note(player, net.minecraft.core.GlobalPos.of(space.dimension(), FAR_SCREEN_SPOT));
+        RestartTests.crash();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFarScreenListOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, FAR_SCREENS_PLAYER);
+        var list = player.getData(ModAttachments.FAR_SCREENS);
+        player.setData(ModAttachments.FAR_SCREENS, com.voidreclaimer.link.FarScreens.NONE);
+        TestPlayers.remove(player);
+        helper.assertTrue(list.has(net.minecraft.core.GlobalPos.of(space.dimension(), FAR_SCREEN_SPOT)), "the crash lost the far screen place: " + list);
+        helper.succeed();
+    }
+
     private static final UUID HOP_PLAYER = new UUID(0x7E57L, 0x4097L);
     private static final BlockPos HOP_SPOT = new BlockPos(389_400, 80, 0);
 

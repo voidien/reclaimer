@@ -93,6 +93,7 @@ jobs:
         test:
           - aCrashKeepsOnlyWhatWasSaved
           - aLinkOutlivesACrash
+          - aFarScreenListOutlivesACrash
           - aRelayListOutlivesARestart
           - aPulseHoldsItsSectorOverARestart
           - aProbeOutlivesARestart

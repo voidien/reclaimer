@@ -21,6 +21,8 @@ public final class ModBlocks {
     /** Blocks the Salvage Tool can dismantle for a dust refund: things the AI built, never natural rock. */
     /** Blocks no crash breaks. */
     public static final TagKey<Block> CRASH_PROOF = BlockTags.create(VoidReclaimer.id("crash_proof"));
+    /** Machines whose screens open from afar, over the network (far machine screens, the Antenna page's `ar1116-screens-which`). */
+    public static final TagKey<Block> FAR_SCREENS = BlockTags.create(VoidReclaimer.id("far_screens"));
     /** Ground a Monolith's villagers dig away to build a house. Anything else in the way, they build around. */
     public static final TagKey<Block> VILLAGE_CLEARS = BlockTags.create(VoidReclaimer.id("village_clears"));
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
