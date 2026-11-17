@@ -77,14 +77,17 @@ public final class FarMenus {
                 return true;
             }
             ServerLevel level = server.server.getLevel(place.dimension());
-            if (level == null || !level.isLoaded(place.pos()) || !there.test(level.getBlockEntity(place.pos()))) {
+            // A removed ship's plot lingers with its block entities in place: its blocks are nowhere in the world now, it has no world
+            // place to read the network at, and Sable refuses a block update there, which a button would send (the review of 2026-11-17).
+            if (level == null || !level.isLoaded(place.pos()) || Ships.lingering(level, place.pos()) || !there.test(level.getBlockEntity(place.pos()))) {
                 return false;
             }
             long now = server.server.getTickCount();
             if (now >= readAt) {
                 readAt = now + EVERY_TICKS;
                 reached = reaches(server, level, place.pos());
-                if (reached) {
+                // A plot's chunks are its ship's, loaded with it: only a place in the world is held.
+                if (reached && !Ships.inPlots(level, place.pos())) {
                     hold(level, place.pos());
                 }
             }
@@ -122,7 +125,10 @@ public final class FarMenus {
      */
     @Nullable
     public static Component open(ServerPlayer player, GlobalPos place) {
-        if (player.isSpectator() || !FarScreenPlaces.checked(player).has(place)) {
+        if (player.isSpectator() || !player.isAlive()) {
+            return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
+        }
+        if (!FarScreenPlaces.checked(player).has(place)) {
             return Component.translatable("message.void_reclaimer.far_screen.not_listed");
         }
         ServerLevel level = player.server.getLevel(place.dimension());
@@ -130,20 +136,22 @@ public final class FarMenus {
         if (level == null) {
             return Component.translatable("message.void_reclaimer.far_screen.not_loaded");
         }
-        if (Ships.inPlots(level, pos)) {
-            if (!level.isLoaded(pos) || Ships.shipAt(level, pos) == null) {
-                return Component.translatable("message.void_reclaimer.far_screen.not_loaded");
-            }
-        } else {
+        boolean plot = Ships.inPlots(level, pos);
+        if (plot && (!level.isLoaded(pos) || Ships.shipAt(level, pos) == null)) {
+            return Component.translatable("message.void_reclaimer.far_screen.not_loaded");
+        }
+        // Reach first: a place in the world needs no chunk for it, and a refused open must load nothing (a client can send this again
+        // and again).
+        if (!reaches(player, level, pos)) {
+            return Component.translatable("message.void_reclaimer.far_screen.out_of_reach");
+        }
+        if (!plot) {
             // Loaded now, on the server thread, and held while the screen is open.
             hold(level, pos);
             level.getChunk(pos);
         }
         if (!level.getBlockState(pos).is(ModBlocks.FAR_SCREENS) || !(level.getBlockEntity(pos) instanceof Host host)) {
             return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
-        }
-        if (!reaches(player, level, pos)) {
-            return Component.translatable("message.void_reclaimer.far_screen.out_of_reach");
         }
         Component refusal = host.farRefusal();
         if (refusal != null) {
@@ -155,12 +163,20 @@ public final class FarMenus {
         } finally {
             OPENING.remove();
         }
-        return far(player.containerMenu) ? null : Component.translatable("message.void_reclaimer.far_screen.cannot_open");
+        if (far(player.containerMenu)) {
+            return null;
+        }
+        // A host whose menu did not read {@link #opening} opened one by hand, with the body's slots: not left open.
+        if (player.containerMenu != player.inventoryMenu) {
+            player.closeContainer();
+        }
+        return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
     }
 
     /** Whether the network reaches the block at {@code pos} from {@code player}'s body: aboard a ship, where the ship has it now. */
     static boolean reaches(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        return Signal.fromBody(player, level.dimension(), Ships.worldCentre(level, pos)).reachable();
+        net.minecraft.world.phys.Vec3 at = Ships.worldCentre(level, pos);
+        return at != null && Signal.fromBody(player, level.dimension(), at).reachable();
     }
 
     private static void hold(ServerLevel level, BlockPos pos) {
