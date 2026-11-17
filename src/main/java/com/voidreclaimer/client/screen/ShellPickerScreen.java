@@ -80,9 +80,11 @@ public final class ShellPickerScreen extends Screen {
     }
 
     private Component label(ShellRow row) {
+        // A drone is numbered among the shells, and named as what it is.
+        String kind = row.drone() ? "screen.void_reclaimer.uplink.drone_" : "screen.void_reclaimer.uplink.";
         Component where = row.sameDimension()
-                ? Component.translatable("screen.void_reclaimer.uplink.here", row.number(), Math.round(row.distance()))
-                : Component.translatable("screen.void_reclaimer.uplink.elsewhere", row.number(), dimensionName(row.dimension()));
+                ? Component.translatable(kind + "here", row.number(), Math.round(row.distance()))
+                : Component.translatable(kind + "elsewhere", row.number(), dimensionName(row.dimension()));
         if (row.shell().equals(confirming)) {
             return Component.translatable("screen.void_reclaimer.uplink.confirm_recover");
         }

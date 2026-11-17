@@ -152,30 +152,30 @@ public final class Signal {
         return nodes;
     }
 
-    /** What a player at a seat can see of their shells: everything on their list that has not gone. */
+    /**
+     * What a player at a seat can see of their shells and helper drones: everything on their list that has not gone. Drones and shells are
+     * numbered together, in the order they went on the list (the owner's answer {@code n1117g-drone-numbers}).
+     */
     public static List<ShellRow> rows(ServerPlayer player) {
-        return rows(player, Links.place(player), null);
+        return rows(player, Links.place(player), null, true);
     }
 
     /**
      * What a player in a shell can hop to ({@link HopPicker}): the rows the seat would show, measured from the seat the link came from,
-     * as a hop's signal is read, and without the shell worn. Empty when not linked.
+     * as a hop's signal is read, and without the body worn. Shells only: the hop to a drone is drone takeover 2c's second part. Empty when
+     * not linked.
      */
     public static List<ShellRow> hopRows(ServerPlayer player) {
-        return Links.state(player).link().map(link -> rows(player, link.from(), link.shell())).orElse(List.of());
+        return Links.state(player).link().map(link -> rows(player, link.from(), link.shell(), false)).orElse(List.of());
     }
 
-    private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, @javax.annotation.Nullable java.util.UUID worn) {
+    private static List<ShellRow> rows(ServerPlayer player, LinkState.Place here, @javax.annotation.Nullable java.util.UUID worn, boolean drones) {
         List<ShellRow> rows = new ArrayList<>();
         int number = 0;
         for (LinkState.KnownShell known : Links.state(player).shells()) {
-            if (known.drone()) {
-                // Nothing can fly a drone yet (drone takeover, PR 2): no row, and no number taken from the shells after it.
-                continue;
-            }
-            // Numbered as the seat numbers them, so a shell keeps its number in both lists.
+            // Numbered as the seat numbers them, so a row keeps its number in every list, even one that leaves drones out.
             number++;
-            if (!known.gone() && !known.shell().equals(worn)) {
+            if (!known.gone() && !known.shell().equals(worn) && (drones || !known.drone())) {
                 rows.add(ShellRow.of(known, number, here, read(player.server, here, known.at())));
             }
         }

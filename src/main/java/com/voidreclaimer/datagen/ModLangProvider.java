@@ -1367,6 +1367,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.uplink.hop_title", "Hop to a shell");
         add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks");
         add("screen.void_reclaimer.uplink.elsewhere", "Shell %s, in %s");
+        add("screen.void_reclaimer.uplink.drone_here", "Drone %s, %s blocks");
+        add("screen.void_reclaimer.uplink.drone_elsewhere", "Drone %s, in %s");
         add("screen.void_reclaimer.uplink.signal", "%s%%");
         add("screen.void_reclaimer.uplink.out_of_range", "out of range");
         add("screen.void_reclaimer.uplink.wreck", "a wreck");
