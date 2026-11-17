@@ -487,9 +487,11 @@ public final class ShipSweeper {
                     // Touching and closing: where they touch, inside both, both turning as they go.
                     Vector3d at = ShipSweep.touching(boxes.get(hit.box()), obstacle.box());
                     double point = pointClosing(moving, owner, at, into);
-                    if (point <= ShipStops.NOT_CLOSING) {
-                        // The point that touches parts from it (a long ship pivoting off a corner it hit): this piece is done with it and
-                        // nothing is held back for it, or the ship would hang on the wall step after step. Its other pieces may still meet it.
+                    if (heldClosing(moving, owner, at, into) <= ShipStops.NOT_CLOSING) {
+                        // The point that touches parts from it this step, each going its share (a long ship pivoting off a corner it hit):
+                        // this piece is done with it and nothing is held back for it, or the ship would hang on the wall step after step. Its
+                        // other pieces may still meet it. At their shares, not full speed: a ship pushing one held to its share at a wall
+                        // goes at the same speed, but further this step, so it still closes on it and is slowed below.
                         traced.unchanged++;
                         pairs.add(ShipSweep.pair(hit.box(), hit.obstacle()));
                         continue;
@@ -532,14 +534,18 @@ public final class ShipSweeper {
                         }
                         continue;
                     }
-                    // Another ship, met by a turn alone: left to Sable's contact, as before. Only this piece is done with it.
-                    traced.unchanged++;
-                    pairs.add(ShipSweep.pair(hit.box(), hit.obstacle()));
-                    continue;
+                    if (owner == null || heldClosing(moving, owner, null, into) <= ShipStops.NOT_CLOSING) {
+                        // Another ship, met by a turn alone: left to Sable's contact, as before. Only this piece is done with it.
+                        traced.unchanged++;
+                        pairs.add(ShipSweep.pair(hit.box(), hit.obstacle()));
+                        continue;
+                    }
+                    // Another ship that goes less far this step than this one (a ship pushed into a wall, held to its share there): slowed
+                    // to keep to it, as at a meeting partway, below.
                 }
                 // Slowed for the step so that, at its end, it is as far into the other as where they meet and a little more: going no
                 // further along the way in than the other goes, slowed or not. By the box that met's own step, its turn included (a
-                // meeting at once was stopped above, never shared).
+                // meeting at once was stopped above, or is with a ship that goes less far this step).
                 Vector3d step = steps.get(hit.box());
                 double ours = moving.full(boxes.get(hit.box()), seconds).dot(into);
                 double theirs = obstacle.step().dot(into);
@@ -589,6 +595,18 @@ public final class ShipSweeper {
             }
             return ShipSweep.closing(relative, straight, way);
         };
+    }
+
+    /**
+     * How fast {@code ours} closes on {@code theirs} (null: the world's blocks) along {@code way} this step, each going only its share:
+     * at the point {@code at}, both turns included, or by their middles when {@code at} is null.
+     */
+    private static double heldClosing(Moving ours, @Nullable Moving theirs, @Nullable Vector3dc at, Vector3dc way) {
+        double closing = (at == null ? new Vector3d(ours.velocity) : ours.pointVelocity(at)).dot(way) * ours.share;
+        if (theirs != null) {
+            closing -= (at == null ? new Vector3d(theirs.velocity) : theirs.pointVelocity(at)).dot(way) * theirs.share;
+        }
+        return closing;
     }
 
     /**

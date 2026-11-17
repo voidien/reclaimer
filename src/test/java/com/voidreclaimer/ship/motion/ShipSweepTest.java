@@ -179,7 +179,8 @@ class ShipSweepTest {
         double ends = Math.sqrt(17 * 17 + 0.5 * 0.5 + 0.5 * 0.5);
         assertEquals(ends, ShipSweep.farthest(new Vector3d(), turned), 1e-9);
         assertTrue(ShipSweep.farthest(new Vector3d(), turned.bounds()) >= ends - 1e-9, "its world box reaches as far");
-        // A square ring of four such sides (a ring spun for gravity, merged into boxes): its world box reaches the square root of 2 too far.
+        // A square ring of four such sides: its farthest corner, only a little short of its world box's (24.75).
+        // The measured reach gains on rounder rings, whose world box has corners far outside the ring.
         double ring = 0.0;
         for (int side = 0; side < 4; side++) {
             BodyBoxes.Box wall = new BodyBoxes.Box("", new Quaterniond().rotateY(side * Math.PI / 2).transform(new Vector3d(0, 0, 17)),
