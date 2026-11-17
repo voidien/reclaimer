@@ -935,6 +935,42 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * Climbing and dropping back, over and over, drives no ship (the reviewer agent's idea of 2026-11-11, p1116-debug-batch): a held
+     * player dropped from rest eight times from 2 to 9 blocks above a sleeping deck, inside its field, pushes it by nothing in all, so no
+     * small push adds up into a drive. Each drop is a hard landing that wakes the deck; its speed along its own down and how far it has
+     * gone that way after them all must both be next to nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "held_player_drop_loop")
+    public static void climbingAndDroppingOverAndOverDrivesNoShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(342_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                Vec3 down = deck.ship().logicalPose().transformNormal(new Vec3(0, -1, 0));
+                Vec3 from = deck.world(deck.top());
+                dropLoop(helper, deck, 0, () -> {
+                    double speed = speedAlong(deck, down);
+                    double gone = deck.world(deck.top()).subtract(from).dot(down);
+                    deck.remove(space);
+                    String facts = String.format(Locale.ROOT, "after eight drops from rest the deck goes %.6f b/s along its down and has gone %.6f blocks that way", speed, gone);
+                    helper.assertTrue(Math.abs(speed) < 1.0e-4 && Math.abs(gone) < 1.0e-3, "climbing and dropping drove the ship: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Drop {@code done} of eight: from rest, 2 blocks up and one more each time. */
+    private static void dropLoop(GameTestHelper helper, HeldDecks.Deck deck, int done, Runnable then) {
+        if (done == 8) {
+            then.run();
+            return;
+        }
+        landOn(helper, deck, 2.0 + done, 1, 0.0, () -> dropLoop(helper, deck, done + 1, then));
+    }
+
+    /**
      * A mob that comes into a ship's field already falling and lands hard pushes the deck too, with a mass by its size (the owner's
      * answers of 2026-11-11): a cow's landing moves a sleeping deck along its own down, and a calf's, an eighth of the cow's box, far
      * less. Before that, on the same deck, three landings push nothing: an armour stand's, since only mobs and bodies have a mass here;
