@@ -273,6 +273,17 @@ public final class ModCommands {
     }
 
     /** {@code debug issued [player]}: the starter issue a player is on and the issued parts in their body and inventory ({@code body/IssuedParts}). */
+    /** {@code debug landing [player]}: the last hard landings on the deck that holds the player, and what each pushed. */
+    private static int landing(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
+        if (hold == null || !(com.voidreclaimer.space.hold.Holds.ship(player.level(), hold.ship) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel deck)) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + " is not held by a ship: stand on a deck"));
+            return 0;
+        }
+        com.voidreclaimer.ship.ShipPush.landingLines(deck, player.level().getGameTime()).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int issued(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         com.voidreclaimer.body.IssuedParts.countLines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
@@ -643,6 +654,10 @@ public final class ModCommands {
                                                                 .executes(ctx -> propulsion(ctx.getSource(),
                                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                         IntegerArgumentType.getInteger(ctx, "index"))))))))
+                        .then(Commands.literal("landing")
+                                .executes(ctx -> landing(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> landing(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("issued")
                                 .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
