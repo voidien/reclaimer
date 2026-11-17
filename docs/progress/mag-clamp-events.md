@@ -8,3 +8,4 @@ Tests: GameTest `MagClampGameTests.aMagClampTellsOfItsLocksAndAListenerCanRefuse
 Seen to fail (`tools/fault.py`, 4 of 4 caught): a cancelled lock that locks anyway, a broken clamp told as released, a loss told as released, and no let-go posted at all.
 Filters run: `MagClamp`, 8 of 8.
 Known: computers listening to a clamp hear nothing new (no `vr_mag_locked` yet), as a CC event was not asked for.
+Not seen in a client: the one new line is the "refused" message on use, which only an addon or a test listener can bring about; the message path is the one every other status takes.
