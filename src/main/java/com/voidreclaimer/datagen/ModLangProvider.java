@@ -103,6 +103,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.separate.rejoined", "Rejoined.");
         add("message.void_reclaimer.separate.no_half_near", "The other half is too far off to join.");
         add("message.void_reclaimer.separate.parts_in_the_way", "A part fitted since the halves came apart is in the way. Take it off first.");
+        add("message.void_reclaimer.separate.no_room", "The whole body won't fit where the other half is parked.");
         add("message.void_reclaimer.separate.refused", "The body can't do that now.");
         add("key.void_reclaimer.unlink", "Leave Shell");
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
@@ -1394,6 +1395,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.no_half", "this body does not come apart");
         add("link.void_reclaimer.result.no_half_near", "the other half is too far off to join");
         add("link.void_reclaimer.result.parts_in_the_way", "a part fitted while apart is where the other half goes");
+        add("link.void_reclaimer.result.no_room", "the whole body would not fit where the other half is parked");
         add("link.void_reclaimer.result.not_a_shell", "that is not a shell, or it is gone");
         add("link.void_reclaimer.result.not_yours", "that shell is not yours");
         add("link.void_reclaimer.result.cannot_reach", "you cannot go where it is");
