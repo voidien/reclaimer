@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""tools/ideas_built.py (p1116-ideas-built-tool) on a scratch git repository: an idea counts by a command's literal added after
+its date, or a name a later commit message names; a name built before the idea, on its own day, or an idea with no date, does not.
+
+    python3 tools/test_ideas_built.py
+"""
+import contextlib
+import io
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ideas_built  # noqa: E402
+
+IDEAS = """# Progress
+## Ideas for the owner
+- **Count issued parts (2026-11-07):** a `debug issued <player>` command.
+- **Old context (2026-11-07):** `debug held` could say more.
+- **A spin event (2026-11-08):** a `BodySpinEvent` for addons.
+- **Same day (2026-11-09):** a `SameDayThing` helper and a `debug sameday` command.
+- **No date:** a `debug undated` command and `UndatedThing`.
+## Decisions pending (for the owner)
+- **Not an idea (2026-11-07):** `debug decided`.
+"""
+
+
+def commit(repo, date, message, path=None, text=None):
+    if path:
+        file = pathlib.Path(repo, path)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text or "")
+        subprocess.run(["git", "add", path], cwd=repo, check=True)
+    env = dict(os.environ, GIT_AUTHOR_DATE=date + "T12:00:00", GIT_COMMITTER_DATE=date + "T12:00:00")
+    subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", message], cwd=repo, env=env, check=True)
+
+
+class IdeasBuilt(unittest.TestCase):
+    def setUp(self):
+        self.repo = tempfile.mkdtemp()
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+        subprocess.run(["git", "config", "user.email", "t@t"], cwd=self.repo, check=True)
+        subprocess.run(["git", "config", "user.name", "t"], cwd=self.repo, check=True)
+        java = "src/main/java/Cmd.java"
+        commit(self.repo, "2026-11-01", "start", java, 'literal("held")\n')
+        commit(self.repo, "2026-11-09", "SameDayThing written down", java, 'literal("held")\nliteral("decided")\nliteral("sameday")\n')
+        commit(self.repo, "2026-11-12", "debug-issued: counts parts", java,
+               'literal("held")\nliteral("decided")\nliteral("sameday")\nliteral("issued")\nliteral("undated")\n')
+        commit(self.repo, "2026-11-13", "spin: fires BodySpinEvent; UndatedThing too")
+        pathlib.Path(self.repo, "PROGRESS.md").write_text(IDEAS)
+
+    def run_tool(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ideas_built.main([], cwd=self.repo)
+        return out.getvalue()
+
+    def test_a_command_added_after_the_idea_counts(self):
+        out = self.run_tool()
+        self.assertIn("Count issued parts", out)
+        self.assertRegex(out, r'debug issued: literal\("issued"\) added in [0-9a-f]+ \(2026-11-12\)')
+
+    def test_a_name_in_a_later_commit_message_counts(self):
+        self.assertRegex(self.run_tool(), r"BodySpinEvent: named in [0-9a-f]+ \(2026-11-13\)")
+
+    def test_context_built_before_the_same_day_and_no_date_do_not(self):
+        out = self.run_tool()
+        self.assertNotIn("Old context", out)
+        self.assertNotIn("SameDayThing", out)
+        self.assertNotIn("debug sameday", out)
+        self.assertNotIn("UndatedThing", out)
+        self.assertNotIn("debug undated", out)
+        self.assertNotIn("Not an idea", out)
+        self.assertIn("2 of 5 ideas look built; 1 have no date and were left out.", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
