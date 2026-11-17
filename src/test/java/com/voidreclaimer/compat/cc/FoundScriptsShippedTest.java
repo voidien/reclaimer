@@ -260,6 +260,21 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void weatherNoteIsOnTheShipKindBesideShelterAndReadsTheKeysTheSkySensorGives() throws IOException {
+        FoundScripts.Script note = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/4/weather-note.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), note.kind());
+        assertEquals(4, note.order(), "log 4 of the ship kind is The Rain, which the program's comment names");
+        String program = read(SCRIPTS + "void_reclaimer/ship/4/weather-note.lua");
+        assertSubset(all(Pattern.compile("\\bsky\\.(\\w+)"), program), offered(CC + "SkySensorPeripheral.java"), "weather-note.lua calls what the Sky Sensor lacks");
+        assertTrue(read(CC + "SkySensorPeripheral.java").contains("super(level, pos, \"sky_sensor\")"), "the Sky Sensor's real type is void_reclaimer:sky_sensor, which the file as found gets wrong on purpose");
+        String readings = read(CC + "SkyReadings.java");
+        for (String key : List.of("state", "id", "strength", "secondsLeft")) {
+            assertTrue(readings.contains("out.put(\"" + key + "\""), "getWeather gives " + key + ", which the program reads once mended");
+            assertTrue(program.contains("weather." + key), "the program reads " + key);
+        }
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());
