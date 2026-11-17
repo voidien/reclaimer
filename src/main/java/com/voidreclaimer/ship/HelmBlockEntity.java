@@ -184,6 +184,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * n1116z-ap-command-serial, -last-end and -self-flag).
      */
     private final CommandLog commands = new CommandLog();
+    /** The docking phase of the Helm's last tick (server only, not saved; n1116z-ap-autopilot-phase). */
+    @Nullable
+    private String dockPhase;
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
     /**
@@ -382,6 +385,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    /**
+     * The phase of the docking a script's {@code approachDock} is in, as of the Helm's last tick: {@link Autopilot.ApproachDock#phase}, or
+     * null with no such command or before the Helm has ticked since it was given (n1116z-ap-autopilot-phase).
+     */
+    @Nullable
+    public String dockPhase() {
+        return script != null && script.autopilot() instanceof Autopilot.ApproachDock ? dockPhase : null;
     }
 
     /** The script at this Helm, or null. */
@@ -1011,6 +1023,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             Autopilot command = script == null ? null : script.autopilot();
             Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, otherBody == null ? null : otherBody.getLinearVelocity(new Vector3d()),
                     command instanceof Autopilot.ApproachDock ? helm.dock(server, ship, frame) : null);
+            helm.dockPhase = vessel == null || vessel.dock() == null ? null : Autopilot.ApproachDock.phase(vessel.dock());
             String ended = vessel == null ? null : command.ended(vessel);
             if (ended != null) {
                 // The command's own end: the Helm drops it and says so. The script keeps the Helm, its axes and its holds.
