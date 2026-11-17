@@ -38,6 +38,7 @@ class LuaProgramsTest {
     private static final String FORMATION_FILE = FOUND + "ship/6/formation.lua";
     private static final String FUEL_GAUGE_FILE = FOUND + "ship/6/fuel-gauge.lua";
     private static final String WEATHER_NOTE_FILE = FOUND + "ship/4/weather-note.lua";
+    private static final String BRAKING_FILE = FOUND + "ship/6/braking.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -2874,5 +2875,58 @@ class LuaProgramsTest {
         assertEquals(List.of("Warning: ion storm in 1 second, strength 100%."), soon.out(), "one second is not plural");
         assertEquals(List.of("Warning: ion storm in 89 seconds, strength 100%."), weatherNote(fixed, "{ state = \"warning\", id = \"void_reclaimer:ion_storm\", strength = 1, secondsLeft = 89 }").out(), "under 90 it counts seconds");
         assertEquals(List.of("Warning: ion storm in 2 minutes, strength 100%."), weatherNote(fixed, "{ state = \"warning\", id = \"void_reclaimer:ion_storm\", strength = 1, secondsLeft = 90 }").out(), "from 90 it counts minutes");
+    }
+
+    /** The one line of {@code braking} that is broken on purpose: the Helm's push is already in blocks per second each second, and the speed beside it is too. */
+    private static final String BRAKING_BROKEN = "local push = helm.getAcceleration() / 20\n";
+    private static final String BRAKING_FIXED = "local push = helm.getAcceleration()\n";
+
+    private static LuaRun.Result braking(String source, double speed, double push, boolean onShip) {
+        return LuaRun.run(PERIPHERALS + """
+                __devices["void_reclaimer:helm"] = {
+                  isOnShip = function() return %s end,
+                  getVelocity = function() return { surge = %s, sway = 0, heave = 0, speed = %s } end,
+                  getAcceleration = function() return %s end,
+                }
+                """.formatted(onShip, speed, speed, push), "braking.lua", source);
+    }
+
+    /**
+     * The third script broken on purpose, of a third kind: {@code fuel-gauge} stops with an error, {@code weather-note} denies a sensor, and this one
+     * runs to its end and prints numbers that look like any others, twenty times too big, because the push is divided by a tick rate the speed beside
+     * it was never given. The unfixed and the mended file run side by side, so the break is the one the file's own comment points a player at (the
+     * units) and the mend is deleting five characters.
+     */
+    @Test
+    void brakingIsBrokenOnPurposeByAUnitSlipAndWorksOnceThatLineIsMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(BRAKING_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(BRAKING_BROKEN), -1).length - 1, "the unit slip is in the file once");
+        LuaRun.Result unfixed = braking(broken, 40, 20, true);
+        assertNull(unfixed.error(), "the file as found does not crash: its numbers are only wrong");
+        assertEquals(List.of(
+                "Speed: 40.0 blocks per second.",
+                "Push: 1.0 blocks per second, each second, at the most.",
+                "To stop: 40.0 seconds and 800 blocks at best. Start the burn that far out, and further to keep one correction back."), unfixed.out(),
+                "a ship that stops in two seconds and forty blocks is told forty seconds and eight hundred, as the file's own comment says");
+        String fixed = broken.replace(BRAKING_BROKEN, BRAKING_FIXED);
+        assertEquals(5, broken.length() - fixed.length(), "the mend deletes ' / 20' and nothing else");
+        assertEquals(List.of(
+                "Speed: 40.0 blocks per second.",
+                "Push: 20.0 blocks per second, each second, at the most.",
+                "To stop: 2.0 seconds and 40 blocks at best. Start the burn that far out, and further to keep one correction back."), braking(fixed, 40, 20, true).out());
+    }
+
+    @Test
+    void brakingMendedRoundsTheDistanceUpAndSaysSoWhenThereIsNothingToStopOrNoPush() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(BRAKING_FILE)).replace(BRAKING_BROKEN, BRAKING_FIXED);
+        LuaRun.Result odd = braking(fixed, 12.5, 5, true);
+        assertNull(odd.error(), "mended, it runs");
+        assertEquals("To stop: 2.5 seconds and 16 blocks at best. Start the burn that far out, and further to keep one correction back.", odd.out().get(2), "15.6 blocks is told as 16: never short");
+        assertEquals(List.of("At rest: nothing to stop."), braking(fixed, 0.04, 5, true).out(), "under a twentieth of a block per second is at rest");
+        assertEquals("To stop: 0.0 seconds and 1 block at best. Start the burn that far out, and further to keep one correction back.", braking(fixed, 0.05, 5, true).out().get(2), "a twentieth is not at rest, and one block is not plural");
+        assertEquals(List.of("The thrusters give no push I can read, so there is no figure to give."), braking(fixed, 40, 0, true).out(), "no push, no division by nothing");
+        assertEquals(List.of("ERR: braking: this Helm is not built into a ship, so there is nothing to stop."), braking(fixed, 40, 20, false).out());
+        LuaRun.Result none = LuaRun.run(PERIPHERALS, "braking.lua", fixed);
+        assertEquals(List.of("ERR: braking: no Helm found. Put this computer beside one, or on its wired network."), none.out());
     }
 }

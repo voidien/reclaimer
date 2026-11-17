@@ -2023,9 +2023,9 @@ public final class HeldPlayerGameTests {
     /**
      * Held bodies 6.2, the Titan's halves (item 12 of {@code docs/design/hit-boxes.md}, the first rules to try): a parked Titan that
      * comes apart and goes back together on its deck. Its drive half leaves as a shell where it stood and, being of the Titan's size
-     * class, is parked there; the saucer, whose lowest box is 9.5 blocks over its feet, is the player's and is let go. The two join
-     * again. Where the whole then stands is only logged: the join puts it at the saucer's feet, which may have drifted into the deck
-     * (a known issue, the Running page's row n1117f-titan-join-place).
+     * class, is parked there; the saucer, whose lowest box is 9.5 blocks over its feet, is the player's and is let go. With a block
+     * where the whole's top would stand, they stay apart; with it gone, the whole takes the parked half's place and stays parked, its
+     * neck on the deck (the owner's answer n1117f-titan-join-place).
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "held_big_titan_split")
     public static void aParkedTitanComesApartAndJoinsAgainOnItsDeck(GameTestHelper helper) {
@@ -2069,20 +2069,35 @@ public final class HeldPlayerGameTests {
                                 + "half %s, held %s (big %s), its feet %.4f over the deck", apart, saucer != null, saucer != null && saucer.big(), deck.above(player),
                                 saucer == null ? Double.NaN : lowest(player, saucer) - deck.top().y, half == null ? "missing" : "there", drive != null,
                                 drive != null && drive.big(), half == null ? Double.NaN : deck.above(half));
+                        // A block where the whole's top box would stand, parked in the half's place: the join is refused.
+                        BlockPos inTheWay = drive == null ? null : BlockPos.containing(deck.world(topOfWhole(player, drive)));
+                        if (inTheWay != null) {
+                            space.setBlock(inTheWay, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                        }
+                        var blocked = com.voidreclaimer.link.Links.separate(player);
+                        boolean halfStayed = half != null && !half.isRemoved();
+                        if (inTheWay != null) {
+                            space.setBlock(inTheWay, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        }
                         var together = com.voidreclaimer.link.Links.separate(player);
                         tick(helper, 0, 30, step, () -> {
                             try {
                                 Hold whole = Holds.of(player);
                                 double lowest = whole == null ? Double.NaN : lowest(player, whole) - deck.top().y;
-                                facts[2] = String.format(Locale.ROOT, "together %s; held %s (big %s), its feet %.4f and lowest box %.4f over the deck, the half "
-                                        + "gone %s", together, whole != null, whole != null && whole.big(), deck.above(player), lowest, half == null || half.isRemoved());
+                                facts[2] = String.format(Locale.ROOT, "with a block in the way %s (the half stayed %s); together %s; held %s (big %s), its feet "
+                                        + "%.4f and lowest box %.4f over the deck, the half gone %s", blocked, halfStayed, together, whole != null,
+                                        whole != null && whole.big(), deck.above(player), lowest, half == null || half.isRemoved());
                                 String all = String.join("; then ", facts);
                                 VoidReclaimer.LOGGER.info("HOLD Titan split: {}", all);
                                 helper.assertTrue(parked, "the Titan was not parked: " + all);
                                 helper.assertTrue(apart == com.voidreclaimer.link.Links.Result.SEPARATED && half != null, "it did not come apart: " + all);
                                 helper.assertTrue(facts[1].contains("half there, held true (big true)") && Math.abs(driveFeet[0]) <= 0.01,
                                         "the drive half was not parked where the Titan stood: " + all);
+                                helper.assertTrue(blocked == com.voidreclaimer.link.Links.Result.NO_ROOM && halfStayed,
+                                        "a join with no room for the whole was not refused: " + all);
                                 helper.assertTrue(together == com.voidreclaimer.link.Links.Result.REJOINED && half.isRemoved(), "it did not join again: " + all);
+                                helper.assertTrue(whole != null && whole.big() && Math.abs(lowest) <= 0.01 && Math.abs(deck.above(player)) <= 0.01,
+                                        "the whole did not stay parked in the half's place, its neck on the deck: " + all);
                                 helper.succeed();
                             } finally {
                                 Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
@@ -2227,6 +2242,28 @@ public final class HeldPlayerGameTests {
     }
 
     /** The lowest point of a parked big body's hit boxes, along its deck's up, in the ship's coordinates. */
+    /** The middle of the highest hit box of {@code player}'s whole body, a Titan, stood parked where {@code half} is, in the frame's coordinates. */
+    private static Vec3 topOfWhole(ServerPlayer player, Hold half) {
+        com.voidreclaimer.body.BodyView view = Bodies.preview(Bodies.preset(BuiltinBodies.TITAN, true), player.registryAccess());
+        Vec3 top = null;
+        double highest = -Double.MAX_VALUE;
+        for (com.voidreclaimer.body.BodyBoxes.Box box : com.voidreclaimer.space.hold.BigBoxes.stand(view.chassis(),
+                socket -> !view.data().section(socket).isEmpty(), FrameLook.basis(Direction.UP), half.feet, half.yaw, view.stats().scale())) {
+            Vec3 middle = Vec3.ZERO;
+            double up = -Double.MAX_VALUE;
+            List<Vec3> corners = com.voidreclaimer.body.BodyBoxes.corners(box);
+            for (Vec3 corner : corners) {
+                middle = middle.add(corner.scale(1.0 / corners.size()));
+                up = Math.max(up, corner.y);
+            }
+            if (up > highest) {
+                highest = up;
+                top = middle;
+            }
+        }
+        return top;
+    }
+
     private static double lowest(ServerPlayer player, Hold hold) {
         com.voidreclaimer.body.BodyView view = Bodies.view(player);
         double lowest = Double.MAX_VALUE;
