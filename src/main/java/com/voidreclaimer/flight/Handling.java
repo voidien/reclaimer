@@ -22,4 +22,10 @@ public final class Handling {
                 stats.sideBrakeForce(), stats.sideThrust()) : stats;
         return BodyRules.droneBody(Bodies.data(player)) ? FlightPhysics.capTopSpeed(burned, DroneSpeed.of(player)) : burned;
     }
+
+    /** The body's own handling with no burn, as the body panel shows it: a flown drone's body still capped at the drone's speed, as in {@link #of}. */
+    public static FlightStats unburned(Player player) {
+        FlightStats stats = Bodies.stats(player).flight();
+        return BodyRules.droneBody(Bodies.data(player)) ? FlightPhysics.capTopSpeed(stats, DroneSpeed.of(player)) : stats;
+    }
 }
