@@ -401,6 +401,9 @@ Older ones are in `docs/history/`: 2026-11-07 to 2026-11-12 in `decisions-2026-1
 - (n1117a-far-seat) **"A seat's range" counts only for the seat a shell is linked from.** Your answer counts a seat's range; nothing lists the seats, so the main body, not linked, can't be reached by one. Default: the linked seat only (`Signal.fromBody`). Asked: should every placed seat count, which needs a saved list of seats like the relays'?
 - (n1117a-far-api) **`FarMenus.Host` and `FarMenus.Menu` stay in `link`, not in `api`, until the other menus are done.** An addon's machine in the tag is refused ("can't be opened from afar") until then. Default: move them to `api` with the last menu PR, once their shape has held for every menu of ours.
 - **What "the network reaches you" means for the main body** (mine, 2026-11-16, for `ar1116-screens-from`): inside a powered Relay's range, or a seat's range too. Default for PR 2: a lit Relay's range, a Range Module's, or a seat's, since those are the network's nodes today. A seat's reach then also lets you open screens from beside your own seat.
+- `n1117d-drone-entity`: what the player flies. Default taken: the drone becomes the body for the link, as a shell does. The `HelperDrone` leaves the world and its saved tag rides in the link and its outbox. It is made again from that tag on any end, so there is one copy, a crash rebuilds it, and its job pauses by not running. The other choices: riding the drone with the camera on it, or a stand-in entity beside the parked drone.
+- `n1117d-drone-list`: how a drone is found. Default taken: on the shell list, marked as a drone, so the picker, the signal rows and the hop need no second list. The other choice is a list of its own.
+- `n1117d-drone-death`: a drone body that dies. Default taken: a wreck as a shell's, holding the Helper Drone item and its stack. The other choice is the drone dropping as an item where it died.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -9790,6 +9793,97 @@ Before this, a ship spinning in place was never swept: the gate read its straigh
   - `debug sweep` could say why a ship is fast (speed or turn), its reach, and its piece and obstacle counts.
   - A `scene` with a spin-gravity ring and docked vessels, to measure the sweep's cost before rings get big in play.
   - A turn stop against another ship, which is now Sable's contact alone.
+
+## 2026-11-17: the owner's answers to the T14's six Running-page rows
+The owner answered all 11 rows of the Running Decisions page (v192), every one "Keep (recommended)" (the Omen's message of 2026-11-17). Six were the T14's autopilot rows; nothing changes in code, and the "Decisions pending" bullets for them in this file are settled as built:
+- **t1117a-last-end-where:** `getLastAutopilotEnd()` stays a separate call from `getAutopilot()`.
+- **t1117a-self-flag-lost:** a lost script (`script_lost`) is not the script's own doing: `byScript` is false for it.
+- **t1117a-self-flag-name:** the flag stays `byScript` (Lua table, the fourth value of `vr_autopilot_done`, `HelmAutopilotEndedEvent.isByScript()`).
+- **t1117a-dock-phases:** `approaching`, `waiting` and `closing`.
+- **t1117a-match-lost-gone:** the pilot is told only when a match ends for distance, not when the vessel is gone.
+- **t1117b-face-reached-band:** `reached` stays within 2 degrees (`Autopilot.FACING_REACHED_DEGREES`).
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: the autopilot items built in the 2026-11-17 stretch are marked, and the progress notes are folded
+A docs-only PR at the end of the T14's stretch (`n1116z-ap`).
+
+- **`docs/approved-ideas.md`:** in the autopilot list, `ap-command-serial`, `ap-last-end`, `ap-self-flag` (`helm-command-log`), `ap-match-end-hud` (`helm-match-lost`), `ap-autopilot-match-vessel`, `ap-autopilot-phase` (`helm-phase-vessel`), `ap-face-velocity-matched` (`helm-face-matched`) and `ap-face-reached` (`helm-face-reached`) say **built 2026-11-17** and the PR that built them. Only this PR edits that line, so the PRs that built the items did not conflict over it (`helm-readings` marked its own).
+- **`PROGRESS.md`:** `python3 tools/progress_fold.py` folded the 22 notes of the stretch (the T14's and the Omen's) in.
+- **Not built, left in the list:** `ap-state-class`, `ap-match-owns-target`, `ap-scene-dock`, `ap-burn-test`, `ap-docked-*` and `ap-moved-handover`: each is larger or riskier than the facing items, and `ap-state-class` rewrites the Helm's script state and wants the reviewer.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: drone takeover, the plan
+The plan for taking over a helper drone, the next item of build order step 6 (`docs/design/plans.md`, "Remote control", "Next, drone takeover"). It is docs only, with no code. It builds on the Antenna page's three answers (`ar1116-drone-body`, `ar1116-drone-job`, `ar1116-drone-range`, all as recommended) and splits the work into four PRs: your drones on the shell list (saved data), the takeover on the server (reviewer), the drone body's limits, and the picker rows and HUD on the client (order as corrected by `drone-takeover-pr1-detail`).
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: drone takeover, the body made exact
+The plan (`docs/design/plans.md`, "Next, drone takeover") is now pinned to the code, docs only. An earlier version of this note, merged as 04080ed22, had a `helper_drone` chassis reusing the Drone's parts. That cannot work: a core section names its chassis (`SectionStats.chassis`), so the Drone Hull always means the Drone, and a second chassis would need a hull item and art of its own. Now:
+- The drone body is the Drone chassis's own basic body less the Tool Claw.
+- Its limits are rules on the link, read while the body worn is a drone's: one open slot in `InventoryLock` (not a `BodyStats` field, since that public `api` record would break for addons), no tools (`BodyRules`), and the drone's top speed.
+- The PRs are now: drones on the list, the takeover (reviewer), the body's limits, then the client.
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: `faceVelocity` lets go of a way later than it takes it up (`n1116z-ap-face-hysteresis`)
+The owner answered the Running page's row `n1116z-ap-face-hysteresis` "Build it" (2026-11-17). A ship that drifts at about 0.1 blocks a second, the speed under which `faceVelocity` has no way to face, took its wish away and gave it back every few ticks: the nose set off after a way, stopped, set off again.
+
+- **The change:** `Autopilot.Situation` gains `faced`, whether the command wanted a way of the nose on the tick before (the 8-argument constructor keeps working, with `faced` false; `Situation.faced(boolean)` copies it). `FaceVelocity` takes a way up at `SLOWEST` (0.1 blocks a second) as before and, once it has one, keeps it down to the new `KEEPS` (0.05). The Helm counts it: `HelmBlockEntity.faceWanted` is set each tick from whether the command had a way, and reset when the script gives another command (the same command given again, as a script does for its dead man's switch, keeps it). It is not saved: a Helm that loads takes the way up at 0.1 again.
+- **Only `faceVelocity` reads it.** `faceDirection` and the other commands ask for the same whatever `faced` is. No other command has a band; `reached` (the 2 degrees of `ap-face-reached`) is a separate number that is not affected.
+- **Tests:** `AutopilotTest` (`faceVelocityKeepsItsWishDownToHalfTheSlowestOnceItHasOne`, `facedIsOnlyWhatTheCommandAsksOfASpeed`) and the GameTest `AeronauticsGameTests.aScriptsFaceVelocityKeepsItsWayWhenTheShipSlowsDown` (spot 425_000: the nose turns onto a north-east way at 0.42 blocks a second, the ship is slowed to 0.07 north, and the nose turns back north).
+- **Docs:** `docs/CC_PERIPHERALS.md` (the `faceVelocity()` row) and `docs/design/ships-and-stations.md` (the autopilot table row).
+
+### Decisions pending (for the owner)
+- **Is 0.05 the right lower speed?** The row named a "band against flicker" and no number. The default is half of `SLOWEST`: a ship that has a way keeps it until it is at less than half the speed that takes one up, which keeps the nose steady about 0.1 and still lets it go when the ship has stopped. It is one constant (`Autopilot.FaceVelocity.KEEPS`).
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: the Mag Clamp, part 3: events
+The events step of the Mag Clamp (`docs/design/ships-and-stations.md`, "Mag Clamp"; build order step 6, "with the clamp's Helm key and events between").
+- **`api.event.MagClampEvent`**, shaped as the tug's `RockTowEvent`: `Lock` (cancellable) is posted in `MagClampBlockEntity.lock` once the clamp found another vessel's solid block at its face and before the joint is made; cancelled, nothing is joined and the clamp reads the new status `REFUSED` (message "The clamp was kept from locking on.", CC `getStatus` "refused"), and it pulls nothing while that vessel touches it. `LetGo` (told only) carries a `Reason`: `RELEASED` (turned off), `BROKEN` (`broken()`), `LOST` (the held vessel removed for good, the clamp carried to another level, or the vessel no longer at the face after a load). A hold made again after a load fires nothing; an unload is no let-go.
+- `docs/design/extension-points.md`: the event's row, and `MagClampEvent.LetGo.Reason` under "Fixed sets".
+- Built before the Helm key (the other half of "the clamp's Helm key and events"), because the T14's Helm PRs were landing in `HelmBlockEntity` the same hour.
+
+Tests: GameTest `MagClampGameTests.aMagClampTellsOfItsLocksAndAListenerCanRefuseOne` (batch `mag_clamp`: a refused lock, then a lock, a release and a break, each told in order with the right vessel and reason) and a loss check added to `aMagClampLetsAShipRemovedForGoodGoAsLost`; the test listener (`TestEventListeners.REFUSE_MAG_LOCK`) refuses every clamp on a ship named `vr_test_refuse_mag_lock`.
+Seen to fail (`tools/fault.py`, 4 of 4 caught): a cancelled lock that locks anyway, a broken clamp told as released, a loss told as released, and no let-go posted at all.
+Filters run: `MagClamp`, 8 of 8.
+Known: computers listening to a clamp hear nothing new (no `vr_mag_locked` yet), as a CC event was not asked for.
+Not seen in a client: the one new line is the "refused" message on use, which only an addon or a test listener can bring about; the message path is the one every other status takes.
+
+## 2026-11-17: the Mag Clamp, part 4: the Helm key
+The Helm key step of the Mag Clamp (`docs/design/ships-and-stations.md`, "Mag Clamp"; build order step 6, "with the clamp's Helm key and events between"; with part 3, the events, both are built).
+- **Ctrl+P at a Helm** (`ModKeyMappings.TOGGLE_MAG_CLAMPS`, `ToggleFlightSettingPayload.Setting.MAG_CLAMPS`): `ship/MagClamps.toggleAtHelm` finds the Helm the player sits at and switches every loaded Mag Clamp built into its vessel (`MagClampPull.aboard`) on, or, when any is on already, all off. The action bar says how many ("Mag Clamps: ON (2 aboard)"), how many redstone keeps on after an off, or that the vessel has none.
+- The key and a computer share one switch on each clamp (`setOn`, saved as `computer_on`), the last to set it winning; redstone keeps a clamp on whatever the switch says.
+- Lang: the key and four messages. Docs: ships-and-stations.md (part 4), ui.md, plans.md.
+
+Decisions pending: `n1117c-clamp-key`: which key. Default taken: Ctrl+P (Space Engineers locks landing gear on P; our P is the parking hold, and Ctrl+Z the speed match beside it). Also asked there: the key and a computer share one switch (the other choice: a switch of the Helm's own, so a computer's on can't be undone from the chair).
+
+Tests: GameTest `MagClampGameTests.theHelmKeySwitchesEveryClampAboard` (batch `mag_clamp`): two clamps aboard switched on, then off; another vessel's clamp left alone; with one clamp on already the key switches all off.
+Seen to fail (`tools/fault.py`, 2 of 2 caught): the first press switching off (any-on read as all-on), and clamps of every vessel counted as aboard.
+Filters run: `MagClamp,theHelmKey`, 9 of 9.
+Not seen in a client: the key and its action-bar line were not pressed in a client; the press goes the way of Ctrl+Z's speed match, through the same payload.
+
+## 2026-11-17: `vr here` says where the computer stands (`n1116z-ap-vr-here`)
+The owner answered the Running page's row `n1116z-ap-vr-here` "Build it" (2026-11-17), changing the earlier "say if you want it". A script or a player had to run `status` on a pocket computer, or write calls to the Helm by hand, to learn where the ship was and what was near.
+
+- **The program:** `here` (`rom/programs/here.lua`, its help page `help/here.txt`) and `vr here`, with `here` in the table of `vr` and in the Tab completion of the autorun file. It reads the Helm beside the computer and the Cortex of a pocket computer a body holds, and says what it finds in one paged text (`docs/CC_PERIPHERALS.md`, under `status`): the vessel (docked to a station, or the Helm on no ship), the place, the nose's compass heading and pitch, the speed, the nearest black hole found and whether it pulls here, and the cloud. The place is the Helm's when both are there. A Cortex no body holds counts as none, as `status` treats it.
+- **Tests:** `LuaProgramsTest` (six `here*` tests on CC's Lua VM against stand-ins for the Helm and the Cortex, and the `vr` list, run and completion tests with the new command) and `ShippedProgramsTest` (it is in the ROM with a help page, and it finds the Helm and the Cortex by their real types, calls only what each offers and reads only keys their tables have).
+- **No Java changed:** the program calls what the Helm and the Cortex already offer.
+
+### Decisions pending (for the owner)
+- **What should `here` say?** The row named "the vessel, the Helm's heading and speed, the cloud and the black hole near, from the Cortex or the Helm" and no wording. The default is the lines above, in that order, one a fact; a line is cheap to add, drop or reword (`here.lua`, and the `LuaProgramsTest` expectations).
+
+### Ideas for the owner
+- (n1117b-helm-get-cloud) **A `getCloud()` on the Helm** so `here` can say the cloud beside a Helm, not only on a pocket computer's Cortex: the cloud is sampled at a place (`SkyReadings.cloud(DustField.Sample)`) and the Helm has its place, so it is a few lines and a `Helm` row in `CC_PERIPHERALS.md`. Say if you want it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
