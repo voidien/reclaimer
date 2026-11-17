@@ -38,6 +38,7 @@ class LuaProgramsTest {
     private static final String FUEL_GAUGE_FILE = FOUND + "ship/6/fuel-gauge.lua";
     private static final String WEATHER_NOTE_FILE = FOUND + "ship/4/weather-note.lua";
     private static final String BRAKING_FILE = FOUND + "ship/6/braking.lua";
+    private static final String STOWAGE_FILE = FOUND + "ship/7/stowage.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -2577,5 +2578,102 @@ class LuaProgramsTest {
         assertEquals(List.of("ERR: braking: this Helm is not built into a ship, so there is nothing to stop."), braking(fixed, 40, 20, false).out());
         LuaRun.Result none = LuaRun.run(PERIPHERALS, "braking.lua", fixed);
         assertEquals(List.of("ERR: braking: no Helm found. Put this computer beside one, or on its wired network."), none.out());
+    }
+
+    /** The one line of {@code stowage} that is broken on purpose: it counts a store's slots up to the one before the last. */
+    private static final String STOWAGE_BROKEN = "for slot = 1, size - 1 do\n";
+    private static final String STOWAGE_FIXED = "for slot = 1, size do\n";
+
+    /**
+     * Stand-in stores for CC's own {@code inventory} peripheral: {@code __stores[name] = { size = n, items = { [slot] = { name = ..., count = ... } } }},
+     * found by {@code peripheral.find("inventory")} in no set order, each with {@code size()} and {@code list()} (the occupied slots only, as CC gives them).
+     */
+    private static final String STOWAGE = """
+            __stores = {}
+            peripheral = {
+              find = function(kind)
+                if kind ~= "inventory" then return nil end
+                local found = {}
+                for name, store in pairs(__stores) do
+                  found[#found + 1] = {
+                    __name = name,
+                    size = function() return store.size end,
+                    list = function()
+                      local held = {}
+                      for slot, stack in pairs(store.items) do held[slot] = { name = stack.name, count = stack.count } end
+                      return held
+                    end,
+                  }
+                end
+                return unpack(found)
+              end,
+              getName = function(store) return store.__name end,
+            }
+            """;
+
+    private static LuaRun.Result stowage(String source, String stores) {
+        return LuaRun.run(STOWAGE + stores, "stowage.lua", source);
+    }
+
+    /**
+     * The fourth script broken on purpose, of a fourth kind: {@code fuel-gauge} stops with an error, {@code weather-note} denies a sensor,
+     * {@code braking} prints numbers twenty times too big, and this one counts one short, quietly: its loop stops at the slot before the last, so a
+     * stack in a store's last slot is never on the list. The unfixed and the mended file run side by side, so the mend is the one the file's own
+     * comment points at (where each count starts and where it ends) and deletes four characters.
+     */
+    @Test
+    void stowageIsBrokenOnPurposeByAnOffByOneAndWorksOnceThatLineIsMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(STOWAGE_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(STOWAGE_BROKEN), -1).length - 1, "the off-by-one is in the file once");
+        String chest = """
+                __stores["minecraft:chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:stone", count = 64 },
+                  [2] = { name = "minecraft:diamond", count = 3 },
+                  [27] = { name = "minecraft:wheat_seeds", count = 8 },
+                } }
+                """;
+        LuaRun.Result unfixed = stowage(broken, chest);
+        assertNull(unfixed.error(), "the file as found does not crash: its count is only one slot short");
+        assertEquals(List.of(
+                "minecraft:chest_0: 2 of 27 slots in use, 67 items.",
+                "  64 minecraft:stone",
+                "  3 minecraft:diamond"), unfixed.out(), "the sack of seed in the last slot is not on the list, as the file's own comment says");
+        String fixed = broken.replace(STOWAGE_BROKEN, STOWAGE_FIXED);
+        assertEquals(4, broken.length() - fixed.length(), "the mend deletes ' - 1' and nothing else");
+        assertEquals(List.of(
+                "minecraft:chest_0: 3 of 27 slots in use, 75 items.",
+                "  64 minecraft:stone",
+                "  8 minecraft:wheat_seeds",
+                "  3 minecraft:diamond"), stowage(fixed, chest).out());
+    }
+
+    @Test
+    void stowageMendedCountsEachStoreOnceTheMostFirstAndSaysTheTotalForMoreThanOne() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(STOWAGE_FILE)).replace(STOWAGE_BROKEN, STOWAGE_FIXED);
+        assertEquals(List.of("minecraft:chest_0: 0 of 27 slots in use, 0 items."), stowage(fixed, "__stores[\"minecraft:chest_0\"] = { size = 27, items = {} }").out(), "an empty store says so, and no total for one");
+        assertEquals(List.of("minecraft:chest_0: 1 of 1 slot in use, 1 item.", "  1 minecraft:stone"),
+                stowage(fixed, "__stores[\"minecraft:chest_0\"] = { size = 1, items = { [1] = { name = \"minecraft:stone\", count = 1 } } }").out(), "one slot is one slot, and one is not plural");
+        assertEquals(List.of("minecraft:chest_0: 0 of 0 slots in use, 0 items."), stowage(fixed, "__stores[\"minecraft:chest_0\"] = { size = 0, items = {} }").out(), "a store with no slots has none to count");
+        assertEquals(List.of(
+                "barrel_0: 3 of 9 slots in use, 14 items.",
+                "  7 minecraft:apple",
+                "  7 minecraft:bread",
+                "chest_0: 3 of 27 slots in use, 148 items.",
+                "  74 minecraft:coal",
+                "  74 minecraft:stone",
+                "All 2 stores: 6 of 36 slots in use, 162 items."), stowage(fixed, """
+                __stores["chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:stone", count = 64 },
+                  [5] = { name = "minecraft:coal", count = 74 },
+                  [27] = { name = "minecraft:stone", count = 10 },
+                } }
+                __stores["barrel_0"] = { size = 9, items = {
+                  [1] = { name = "minecraft:apple", count = 2 },
+                  [2] = { name = "minecraft:bread", count = 7 },
+                  [9] = { name = "minecraft:apple", count = 5 },
+                } }
+                """).out(), "stores in the order of their names, a kind added up over its slots, equal counts by name, and a total after more than one");
+        LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "stowage.lua", fixed);
+        assertEquals(List.of("ERR: stowage: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
     }
 }
