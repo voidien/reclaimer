@@ -151,6 +151,9 @@ public final class ClientFlightController {
         while (ModKeyMappings.TOGGLE_MATCH_SPEED.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.MATCH_SPEED));
         }
+        while (ModKeyMappings.TOGGLE_MAG_CLAMPS.consumeClick()) {
+            PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.MAG_CLAMPS));
+        }
         while (ModKeyMappings.TOGGLE_PARKING_HOLD.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.PARKING_HOLD));
         }

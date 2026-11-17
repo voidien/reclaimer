@@ -28,6 +28,41 @@ public final class MagClamps {
     private MagClamps() {}
 
     /** The clamp at {@code clamp} holds {@code ship}. */
+    /**
+     * What the Helm's Mag Clamps key did: how many clamps aboard it switched, whether it switched them on, and how many of them redstone
+     * keeps on anyway after it switched them off.
+     */
+    public record Toggled(int clamps, boolean on, int keptOn) {}
+
+    /**
+     * The Helm's Mag Clamps key (Ctrl+P by default): every loaded clamp built into the vessel of the Helm {@code pilot} sits in is switched
+     * on, or, when any of them is switched on already, off. The key and a computer share one switch on each clamp ({@code setOn}), the last
+     * to set it winning; redstone keeps a clamp on whatever the switch says. Null when {@code pilot} sits at no Helm aboard a vessel.
+     */
+    @javax.annotation.Nullable
+    public static Toggled toggleAtHelm(net.minecraft.server.level.ServerPlayer pilot) {
+        if (!(pilot.getVehicle() instanceof HelmSeat seat) || !(pilot.level() instanceof ServerLevel server)
+                || !(server.getBlockEntity(seat.helmPos()) instanceof HelmBlockEntity helm)) {
+            return null;
+        }
+        dev.ryanhcode.sable.sublevel.ServerSubLevel ship = Ships.shipAt(server, helm.getBlockPos());
+        return ship == null ? null : toggle(server, ship.getUniqueId());
+    }
+
+    /** Switches every loaded clamp built into {@code ship} on, or off when any of them is switched on already. */
+    public static Toggled toggle(ServerLevel level, UUID ship) {
+        java.util.List<MagClampBlockEntity> clamps = MagClampPull.aboard(level, ship);
+        boolean on = clamps.stream().noneMatch(MagClampBlockEntity::computerOn);
+        int keptOn = 0;
+        for (MagClampBlockEntity clamp : clamps) {
+            clamp.setComputerOn(on);
+            if (!on && clamp.isOn()) {
+                keptOn++;
+            }
+        }
+        return new Toggled(clamps.size(), on, keptOn);
+    }
+
     static void hold(UUID ship, BlockPos clamp) {
         HELD.computeIfAbsent(ship, id -> new HashSet<>()).add(clamp.asLong());
     }
