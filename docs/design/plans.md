@@ -199,7 +199,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 3. Phases 3 to 6, with Track G woven in.
 4. G-force, then click rewind, then smaller saves (a save-format change, after 1.9).
 5. Fabricator step 3, then components and a reprice, then the items waiting on prices.
-6. Blueprints and the projector (built 2026-11-15/16, as Create schematics: `docs/design/ships-and-stations.md`, "Blueprints": saving, the Empty Schematic, Swarm printing including a click on a block, the Blueprint Printer; the projector is Create's own hologram, which now shows the vessel), then antenna reach, then the Mag Clamp (the owner answered all 20 rows of the "Antenna and Mag Clamp" page on recommended, https://claude.ai/artifact/J8DaDuhFS4rBMsuti7S6bM: built so far the hop, the Uplink key, the clamp's lock and pull and the range module; next, in the page's order, far machine screens (PRs 1 to 3 built 2026-11-17; the Fabricator and Monolith wait, see below) and drone takeover (planned 2026-11-17; PRs 1, 2a, 2b and 3 built: "Next, drone takeover" under "Remote control"), with the clamp's Helm key and events between (both built 2026-11-17); the owner, 2026-11-16, `b1116-step6`).
+6. Blueprints and the projector (built 2026-11-15/16, as Create schematics: `docs/design/ships-and-stations.md`, "Blueprints": saving, the Empty Schematic, Swarm printing including a click on a block, the Blueprint Printer; the projector is Create's own hologram, which now shows the vessel), then antenna reach, then the Mag Clamp (the owner answered all 20 rows of the "Antenna and Mag Clamp" page on recommended, https://claude.ai/artifact/J8DaDuhFS4rBMsuti7S6bM: built so far the hop, the Uplink key, the clamp's lock and pull and the range module; next, in the page's order, far machine screens (PRs 1 to 3 built 2026-11-17; the Fabricator and Monolith wait, see below) and drone takeover (built 2026-11-17, PRs 1 to 4: "Done, drone takeover" under "Remote control"), with the clamp's Helm key and events between (both built 2026-11-17); the owner, 2026-11-16, `b1116-step6`).
 7. Block wear and repair, then the watch drone, then oxygen.
 8. Late: drifting asteroids, lightning, the modular body, the jump drive.
 9. After the approved work (the owner, 2026-11-11): the Colossus, a size class above the Mech (`docs/design/body.md`, "Colossus").
@@ -296,7 +296,7 @@ Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer
      - **3c, done (2026-11-17, `client/screen/FarScreensScreen`):** the list screen on a key (unbound until the owner picks one, `n1117b-far-key`), which asks for the rows and sends the open. `docs/progress/far-screens-screen.md`.
 
   Settled (the owner, 2026-11-17, `n1116z-far-screens-reach`): a body is reached inside a lit Relay's, a Range Module's or a seat's range. A seat counts only as the one a shell is linked from, since nothing lists the seats (asked, `n1117a-far-seat`).
-- **Next, drone takeover (plan of 2026-11-17; PRs 1 to 3 built; PR 4, the client, left).** The Antenna page's three rows, all as recommended:
+- **Done, drone takeover (plan of 2026-11-17; PRs 1 to 4 built, 2026-11-17).** The Antenna page's three rows, all as recommended:
   - `ar1116-drone-body`: a tiny body with the drone's speed, its battery and its one cargo stack, and no tools;
   - `ar1116-drone-job`: the drone's job is paused while you fly it, and taken up again when you leave;
   - `ar1116-drone-range`: reached as a shell is, anywhere the network reaches from your seat (hop included).
