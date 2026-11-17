@@ -273,6 +273,16 @@ public final class ModCommands {
     }
 
     /** {@code debug issued [player]}: the starter issue a player is on and the issued parts in their body and inventory ({@code body/IssuedParts}). */
+    /** {@code debug anchor <pos>}: a Station Anchor's reserve, its station's stops and how far the station has shifted since it took hold. */
+    private static int anchorAt(CommandSourceStack source, net.minecraft.core.BlockPos at) {
+        if (!(source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.station.StationAnchorBlockEntity anchor)) {
+            source.sendFailure(Component.literal("No Station Anchor at " + at.toShortString()));
+            return 0;
+        }
+        anchor.debugLines().forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int issued(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         com.voidreclaimer.body.IssuedParts.countLines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
@@ -643,6 +653,10 @@ public final class ModCommands {
                                                                 .executes(ctx -> propulsion(ctx.getSource(),
                                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                         IntegerArgumentType.getInteger(ctx, "index"))))))))
+                        .then(Commands.literal("anchor")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> anchorAt(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("issued")
                                 .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
