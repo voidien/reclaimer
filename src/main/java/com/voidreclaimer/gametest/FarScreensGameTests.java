@@ -21,12 +21,14 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -46,7 +48,10 @@ public final class FarScreensGameTests {
     private FarScreensGameTests() {
     }
 
-    /** Placed by the player joins; set by a command does not until a hand opens it; broken in a loaded chunk leaves, unloaded stays. */
+    /**
+     * Placed by the player joins; set by a command does not until a hand opens it; broken in a loaded chunk leaves, unloaded stays. Each
+     * row knows what its machine is, and a loaded chunk tells it again when the machine is swapped for another.
+     */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aMachineJoinsTheFarScreensListWhenPlacedOrOpenedByHand(GameTestHelper helper) {
         BlockPos placed = new BlockPos(178_900, 80, 0);
@@ -67,6 +72,8 @@ public final class FarScreensGameTests {
             GlobalPos placedAt = GlobalPos.of(level.dimension(), placed);
             GlobalPos openedAt = GlobalPos.of(level.dimension(), opened);
             helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).has(placedAt), "a placed machine did not join: " + player.getData(ModAttachments.FAR_SCREENS));
+            Optional<ResourceLocation> fabricator = Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.FABRICATOR.get()));
+            helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).kind(placedAt).equals(fabricator), "a placed machine's row says " + player.getData(ModAttachments.FAR_SCREENS).kind(placedAt));
             helper.assertTrue(!player.getData(ModAttachments.FAR_SCREENS).has(openedAt), "a machine nobody placed or opened joined");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -74,17 +81,21 @@ public final class FarScreensGameTests {
                     new BlockHitResult(Vec3.atCenterOf(opened), Direction.UP, opened, false));
             player.closeContainer();
             helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).has(openedAt), "a machine opened by hand did not join");
+            helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).kind(openedAt).equals(fabricator), "a machine opened by hand's row says " + player.getData(ModAttachments.FAR_SCREENS).kind(openedAt));
 
             GlobalPos unloaded = GlobalPos.of(level.dimension(), new BlockPos(178_900, 80, 900_000));
             FarScreenPlaces.note(player, unloaded);
             level.setBlock(placed, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(opened, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
             FarScreens checked = FarScreenPlaces.checked(player);
             level.setBlock(opened, Blocks.AIR.defaultBlockState(), 3);
             player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
             TestPlayers.remove(player);
             helper.assertTrue(!checked.has(placedAt), "a machine broken in a loaded chunk stayed: " + checked);
             helper.assertTrue(checked.has(openedAt), "a machine still standing left: " + checked);
-            helper.assertTrue(checked.has(unloaded), "a machine in a chunk that is not loaded left: " + checked);
+            helper.assertTrue(checked.kind(openedAt).equals(Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.PROBE_LAUNCHER.get()))),
+                    "a machine swapped for another still says " + checked.kind(openedAt));
+            helper.assertTrue(checked.has(unloaded) && checked.kind(unloaded).isEmpty(), "a machine in a chunk that is not loaded left, or got a kind: " + checked);
             helper.succeed();
         });
     }
@@ -283,6 +294,100 @@ public final class FarScreensGameTests {
                     deck.remove(space);
                 }
                 space.setData(ModAttachments.RELAYS, Relays.of(space).without(SHIP_ROW));
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    private static final String CHEST_BATCH = "far_screens_chests";
+    private static final UUID CHEST_NEAR_ROW = new UUID(178_000L, 1L);
+    private static final UUID CHEST_FAR_ROW = new UUID(178_000L, 2L);
+
+    @AfterBatch(batch = CHEST_BATCH)
+    public static void afterChests(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(CHEST_NEAR_ROW).without(CHEST_FAR_ROW));
+        }
+    }
+
+    /**
+     * The paged chests, the Station Core's and the Station Anchor's, open from afar as a view and its controls (far screens PR 2b): a page
+     * of the chest and no body slots, the client's menu read from the same bytes, no click, key or shift-click moving an item, the page
+     * buttons and the Anchor's hold switch working, and closed when the block goes. By hand they keep the body's slots.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = CHEST_BATCH)
+    public static void thePagedChestsOpenFromAfarAsAViewAndTheirControls(GameTestHelper helper) {
+        BlockPos core = new BlockPos(178_000, 80, 0);
+        BlockPos anchor = core.east(3);
+        NaniteGameTests.inLoadedArea(helper, core, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(core).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(178_000, 80, 900_000);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            Relays.note(level, new RelayList.Entry(CHEST_NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+            Relays.note(level, new RelayList.Entry(CHEST_FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+            try {
+                for (BlockPos pos : List.of(core, anchor)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(pos, (pos == core ? ModBlocks.STATION_CORE : ModBlocks.STATION_ANCHOR).get().defaultBlockState(), 3);
+                    var host = (com.voidreclaimer.station.PagedChestMenu.Host) level.getBlockEntity(pos);
+                    var provider = (net.minecraft.world.MenuProvider) host;
+                    String what = pos == core ? "the Station Core" : "the Station Anchor";
+
+                    player.openMenu(provider);
+                    helper.assertTrue(player.containerMenu instanceof com.voidreclaimer.station.PagedChestMenu hand && hand.far() == null
+                            && hand.slots.size() == com.voidreclaimer.station.PagedChestMenu.PAGE_SLOTS + 36, what + " by hand has " + player.containerMenu.slots.size() + " slots");
+                    player.closeContainer();
+
+                    GlobalPos place = GlobalPos.of(level.dimension(), pos);
+                    FarScreenPlaces.note(player, place);
+                    Component refusal = FarMenus.open(player, place);
+                    helper.assertTrue(refusal == null && player.containerMenu instanceof com.voidreclaimer.station.PagedChestMenu, what + " did not open from afar: " + key(refusal));
+                    var menu = (com.voidreclaimer.station.PagedChestMenu) player.containerMenu;
+                    helper.assertTrue(menu.far() != null && menu.slots.size() == com.voidreclaimer.station.PagedChestMenu.PAGE_SLOTS,
+                            what + " from afar has " + menu.slots.size() + " slots, the body's among them");
+                    var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                    provider.writeClientSideData(menu, written);
+                    net.minecraft.world.inventory.AbstractContainerMenu client = pos == core
+                            ? new com.voidreclaimer.station.StationCoreMenu(menu.containerId, player.getInventory(), written)
+                            : new com.voidreclaimer.station.StationAnchorMenu(menu.containerId, player.getInventory(), written);
+                    helper.assertTrue(client.slots.size() == menu.slots.size() && written.readableBytes() == 0 && ((FarMenus.Menu) client).far() != null,
+                            what + "'s client menu has " + client.slots.size() + " slots, " + written.readableBytes() + " bytes unread");
+
+                    host.chest().setStackInSlot(0, new ItemStack(Items.STONE, 5));
+                    host.chest().setStackInSlot(40, new ItemStack(Items.STONE, 1));
+                    player.getInventory().setItem(0, new ItemStack(Items.DIRT));
+                    menu.clicked(0, 0, ClickType.PICKUP, player);
+                    menu.clicked(0, 0, ClickType.SWAP, player);
+                    ItemStack shifted = menu.quickMoveStack(player, 0);
+                    helper.assertTrue(host.chest().getStackInSlot(0).getCount() == 5 && menu.getCarried().isEmpty() && shifted.isEmpty()
+                            && player.getInventory().getItem(0).is(Items.DIRT) && player.getInventory().countItem(Items.STONE) == 0,
+                            "an item moved from afar in " + what + ": chest " + host.chest().getStackInSlot(0) + ", carried " + menu.getCarried());
+                    helper.assertTrue(menu.clickMenuButton(player, com.voidreclaimer.station.PagedChestMenu.NEXT) && menu.page() == 1,
+                            what + "'s next page did nothing from afar: page " + menu.page() + " of " + menu.pages());
+                    if (pos == anchor) {
+                        var found = (com.voidreclaimer.station.StationAnchorBlockEntity) host;
+                        boolean hold = found.holdSwitch();
+                        helper.assertTrue(menu.clickMenuButton(player, com.voidreclaimer.station.StationAnchorMenu.HOLD) && found.holdSwitch() != hold,
+                                "the Anchor's hold switch did nothing from afar");
+                    }
+                    helper.assertTrue(menu.stillValid(player), what + "'s far screen closed at once");
+                    host.chest().setStackInSlot(0, ItemStack.EMPTY);
+                    host.chest().setStackInSlot(40, ItemStack.EMPTY);
+                    level.removeBlock(pos, false);
+                    helper.assertTrue(!menu.stillValid(player), what + "'s far screen stayed open with it gone");
+                    player.closeContainer();
+                    player.getInventory().setItem(0, ItemStack.EMPTY);
+                }
+                helper.succeed();
+            } finally {
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(CHEST_NEAR_ROW).without(CHEST_FAR_ROW));
+                level.removeBlock(core, false);
+                level.removeBlock(anchor, false);
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
                 TestPlayers.remove(player);
             }

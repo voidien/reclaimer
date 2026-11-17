@@ -1325,6 +1325,7 @@
   "message.void_reclaimer.mag_clamp.pulling": "Pulling a vessel in.",
   "message.void_reclaimer.mag_clamp.released": "Let go.",
   "message.void_reclaimer.mag_clamp.stalled": "The pull brings the vessel no closer. Turn the clamp off and on to try again.",
+  "message.void_reclaimer.match_speed_lost": "Matching speed: OFF. The vessel is more than %s blocks away; the dampener stops you dead.",
   "message.void_reclaimer.match_speed_none": "No vessel within %s blocks to match speed with.",
   "message.void_reclaimer.match_speed_off": "Matching speed: OFF. The dampener stops the vessel dead.",
   "message.void_reclaimer.match_speed_on": "Matching speed with %s. The dampener holds you beside it.",

@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout,
-        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider, PagedChestMenu.Host {
+        com.voidreclaimer.machine.HoldsItems, net.minecraft.world.MenuProvider, PagedChestMenu.Host, com.voidreclaimer.link.FarMenus.Host {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
@@ -166,10 +166,11 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return player.isSpectator() ? null : new StationAnchorMenu(id, inventory, this);
     }
 
-    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    /** Where it is and whether it is opened from afar, for the client's menu: written here, so every way of opening it sends it. */
     @Override
     public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
+        com.voidreclaimer.link.FarMenus.write(menu, buffer);
     }
 
     /** Forge Energy input; nothing can be taken out. */

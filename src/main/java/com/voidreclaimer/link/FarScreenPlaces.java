@@ -3,9 +3,13 @@ package com.voidreclaimer.link;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.Optional;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -14,8 +18,9 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * Fills a player's {@link FarScreens}: a {@code #void_reclaimer:far_screens} machine joins when the player places it or opens it by
- * hand. A row leaves only when a loaded chunk shows its block gone ({@link #checked}): a break event misses explosions, ships and other
- * breakers, and a chunk that is not loaded says nothing, as with the relay list.
+ * hand, with what it is. A row leaves only when a loaded chunk shows its block gone ({@link #checked}): a break event misses explosions,
+ * ships and other breakers, and a chunk that is not loaded says nothing, as with the relay list. A loaded chunk also tells what a row's
+ * machine is now, for a row saved before kinds were kept or a machine swapped for another.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class FarScreenPlaces {
@@ -26,7 +31,7 @@ public final class FarScreenPlaces {
     static void onPlaced(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && event.getLevel() instanceof ServerLevel level
                 && event.getPlacedBlock().is(ModBlocks.FAR_SCREENS)) {
-            note(player, GlobalPos.of(level.dimension(), event.getPos().immutable()));
+            note(player, GlobalPos.of(level.dimension(), event.getPos().immutable()), Optional.of(BuiltInRegistries.BLOCK.getKey(event.getPlacedBlock().getBlock())));
         }
     }
 
@@ -42,25 +47,47 @@ public final class FarScreenPlaces {
         note(player, GlobalPos.of(player.level().dimension(), event.getPos().immutable()));
     }
 
-    /** Adds {@code place} to the player's list. A new row goes to disk at once, so a crash right after keeps it; it happens once a machine. */
+    /**
+     * Adds {@code place} to the player's list, with what stands there when its chunk is loaded. A new row goes to disk at once, so a crash
+     * right after keeps it; it happens once a machine.
+     */
     public static void note(ServerPlayer player, GlobalPos place) {
-        FarScreens list = player.getData(ModAttachments.FAR_SCREENS);
-        if (list.has(place)) {
-            return;
-        }
-        player.setData(ModAttachments.FAR_SCREENS, list.with(place));
-        Links.saveNow(player.server);
+        ServerLevel level = player.server.getLevel(place.dimension());
+        note(player, place, level == null || !level.isLoaded(place.pos()) ? Optional.empty() : kindAt(level, place));
     }
 
-    /** The player's list with every row a loaded chunk shows gone dropped; an unloaded chunk, or a dimension not loaded, keeps its row. */
+    private static void note(ServerPlayer player, GlobalPos place, Optional<ResourceLocation> kind) {
+        FarScreens list = player.getData(ModAttachments.FAR_SCREENS);
+        FarScreens next = list.with(place, kind);
+        if (next == list) {
+            return;
+        }
+        player.setData(ModAttachments.FAR_SCREENS, next);
+        if (!list.has(place)) {
+            Links.saveNow(player.server);
+        }
+    }
+
+    /** The machine at {@code place}, in a loaded chunk: its block's id while it is one of the far screens machines. */
+    private static Optional<ResourceLocation> kindAt(ServerLevel level, GlobalPos place) {
+        BlockState state = level.getBlockState(place.pos());
+        return state.is(ModBlocks.FAR_SCREENS) ? Optional.of(BuiltInRegistries.BLOCK.getKey(state.getBlock())) : Optional.empty();
+    }
+
+    /**
+     * The player's list with every row a loaded chunk shows gone dropped, and what a loaded chunk shows there taken as its kind; an unloaded
+     * chunk, or a dimension not loaded, keeps its row as it is.
+     */
     public static FarScreens checked(ServerPlayer player) {
         FarScreens list = player.getData(ModAttachments.FAR_SCREENS);
         FarScreens next = list;
         for (GlobalPos place : list.places()) {
             ServerLevel level = player.server.getLevel(place.dimension());
-            if (level != null && level.isLoaded(place.pos()) && !level.getBlockState(place.pos()).is(ModBlocks.FAR_SCREENS)) {
-                next = next.without(place);
+            if (level == null || !level.isLoaded(place.pos())) {
+                continue;
             }
+            Optional<ResourceLocation> kind = kindAt(level, place);
+            next = kind.isEmpty() ? next.without(place) : next.with(place, kind);
         }
         if (next != list) {
             player.setData(ModAttachments.FAR_SCREENS, next);
