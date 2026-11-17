@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -147,9 +148,12 @@ public final class DroneHopGameTests {
             UUID id = drone.getUUID();
             helper.assertTrue(Links.hop(player, drone) == Links.Result.LINKED, "no hop to the drone");
             Vec3 at = player.position();
+            LinkState before = Links.state(player);
             player.addTag(TestEventListeners.THROW_ON_BODY_CHANGE);
             helper.assertTrue(Links.hop(player, (BodyHost) level.getEntity(scene.first())) == Links.Result.FAILED, "the failure was not reported");
             LinkState state = Links.state(player);
+            // The drone's row too: the list is put back whole, the drone flown at its number.
+            helper.assertTrue(state.equals(before), "the link and list are not as they were: " + before + " became " + state);
             helper.assertTrue(state.link().filter(link -> link.shell().equals(id) && link.flyingADrone()).isPresent(), "the link moved: " + state.link());
             helper.assertTrue(level.getEntity(id) == null, "a copy of the drone is in the world while the player flies it");
             helper.assertTrue(state.outbox(id).isEmpty(), "the drone is left in the outbox");
@@ -160,6 +164,47 @@ public final class DroneHopGameTests {
             helper.assertTrue(scene.events().equals(List.of("started", "hopped from " + scene.first())), "reported " + scene.events());
             helper.assertTrue(Links.hop(player, (BodyHost) level.getEntity(scene.first())) == Links.Result.LINKED, "the hop cannot be made after");
             helper.assertTrue(level.getEntity(id) instanceof HelperDrone back && back.carried().getCount() == 4, "the drone is not back with its stack");
+            finish(helper, scene);
+        }));
+    }
+
+    /**
+     * From a drone body, a main body in the link that can't be read refuses the hop before anything changes, as it refuses the wake: the
+     * player stays in the drone body where they were, with both its stacks, no copy of the drone stands in the world, the link and list
+     * are as they were, and nothing is reported. With the main body mended, the hop goes, and the second stack goes into it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHopFromADroneWithAnUnreadableMainBodyIsRefused(GameTestHelper helper) {
+        LinkHopGameTests.linkedAtASeat(helper, new BlockPos(164_600, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            ServerLevel level = scene.level();
+            HelperDrone drone = drone(scene, Vec3.atCenterOf(scene.seat()).add(-4.0, 2.0, 0.0), player.getUUID(), 4);
+            UUID id = drone.getUUID();
+            helper.assertTrue(Links.hop(player, drone) == Links.Result.LINKED, "no hop to the drone");
+            player.getInventory().setItem(1, new ItemStack(Items.GOLD_INGOT, 2));
+            LinkState good = Links.state(player);
+            LinkState.Link link = good.link().orElseThrow();
+            CompoundTag damaged = link.home().copy();
+            damaged.remove("body");
+            LinkState broken = good.withLink(new LinkState.Link(link.shell(), link.epoch(), damaged, link.from(), link.seat(), link.since(), link.shielded(),
+                    link.seatEnd(), link.drone()));
+            player.setData(ModAttachments.LINK, broken);
+            Vec3 at = player.position();
+            List<String> heard = List.copyOf(scene.events());
+            helper.assertTrue(Links.hop(player, (BodyHost) level.getEntity(scene.first())) == Links.Result.HOME_UNREADABLE,
+                    "a hop from a drone body with a main body that can't be read was not refused");
+            helper.assertTrue(Links.state(player).equals(broken), "the link or list changed: " + Links.state(player));
+            helper.assertTrue(level.getEntity(id) == null, "a copy of the drone is in the world while the player flies it");
+            helper.assertTrue(player.position().distanceTo(at) < 0.01, "the player moved: " + player.position());
+            helper.assertTrue(player.getInventory().getItem(0).is(Items.COBBLESTONE) && player.getInventory().getItem(0).getCount() == 4
+                    && player.getInventory().countItem(Items.GOLD_INGOT) == 2, "the drone body holds " + player.getInventory().getItem(0) + " and "
+                    + player.getInventory().countItem(Items.GOLD_INGOT) + " gold");
+            helper.assertTrue(scene.events().equals(heard), "reported " + scene.events());
+            player.setData(ModAttachments.LINK, good);
+            helper.assertTrue(Links.hop(player, (BodyHost) level.getEntity(scene.first())) == Links.Result.LINKED, "the hop cannot be made with the main body mended");
+            List<ItemStack> pending = BodySnapshot.load(Links.state(player).link().orElseThrow().home(), player.registryAccess()).orElseThrow().body().pending();
+            helper.assertTrue(count(pending, Items.GOLD_INGOT) == 2 && level.getEntity(id) instanceof HelperDrone back && back.carried().getCount() == 4,
+                    "after the hop the main body holds " + pending + " and the drone is " + level.getEntity(id));
             finish(helper, scene);
         }));
     }
@@ -192,6 +237,8 @@ public final class DroneHopGameTests {
                     .thenExecute(() -> seat.connect(player, drone.getUUID()))
                     .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().filter(LinkState.Link::flyingADrone).isPresent(), "no link to the drone from the seat"))
                     .thenExecute(() -> {
+                        // Something besides its stack, which goes into the main body in the link.
+                        player.getInventory().setItem(1, new ItemStack(Items.GOLD_INGOT, 2));
                         helper.assertTrue(Links.hop(player, shell) == Links.Result.LINKED, "no hop from the drone to the shell");
                         RestartTests.crash();
                     });
@@ -199,8 +246,9 @@ public final class DroneHopGameTests {
     }
 
     /**
-     * After the crash the player is in the shell, its old copy has gone, and the drone stands once, made again at the link's number with
-     * its stack, wherever its copy came from. A wake puts the shell back.
+     * After the crash the player is in the shell, holding nothing of the drone body's; its old copy has gone, and the drone stands once,
+     * made again at the link's number with its stack, wherever its copy came from. The drone body's other stack is in the main body in the
+     * link, and comes home once with the wake, which puts the shell back.
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aHopFromADroneOutlivesACrashAfterRestart(GameTestHelper helper) {
@@ -211,9 +259,16 @@ public final class DroneHopGameTests {
         LinkState.Outbox outbox = Links.state(player).outboxes().stream().filter(found -> found.drone().isPresent()).findFirst().orElse(null);
         helper.assertTrue(outbox != null, "the player file came back without the drone's outbox");
         UUID drone = outbox.shell();
+        List<ItemStack> inHome = link == null ? List.of() : BodySnapshot.load(link.home(), player.registryAccess()).map(body -> body.body().pending()).orElse(List.of());
+        helper.assertTrue(count(inHome, Items.GOLD_INGOT) == 2, "the main body in the link does not hold the drone body's other stack: " + inHome);
+        helper.assertTrue(player.getInventory().countItem(Items.GOLD_INGOT) == 0 && player.getInventory().countItem(Items.COBBLESTONE) == 0,
+                "the shell holds the drone body's things: " + player.getInventory().items);
         AABB around = new AABB(RESTART_SPOT).inflate(32.0);
+        // The drone is made again from its outbox once its chunk's entities load (Outboxes looks every 20 ticks).
         NaniteGameTests.inEntityTickingArea(helper, space, RESTART_SPOT, 1, () -> helper.startSequence()
-                .thenIdle(60)
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntitiesOfClass(HelperDrone.class, around).stream().anyMatch(found -> found.getUUID().equals(drone)),
+                        "the drone was never made again"))
+                .thenIdle(5)
                 .thenExecute(() -> {
                     helper.assertTrue(space.getEntitiesOfClass(BodyHost.class, around).stream().noneMatch(host -> host.getUUID().equals(link.shell())),
                             "the shell's old copy is still there beside the link");
@@ -224,6 +279,8 @@ public final class DroneHopGameTests {
                             "the drone came back at number " + back.linkEpoch() + " carrying " + back.carried());
                     helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
                     helper.assertTrue(space.getEntity(link.shell()) instanceof BodyHost, "the wake did not put the shell back");
+                    int gold = count(Bodies.data(player).pending(), Items.GOLD_INGOT) + player.getInventory().countItem(Items.GOLD_INGOT);
+                    helper.assertTrue(gold == 2, "the main body came home with " + gold + " gold, not the drone body's 2");
                     player.setData(ModAttachments.LINK, LinkState.NONE);
                     space.removeBlock(RESTART_SPOT, false);
                     space.removeBlock(RESTART_SPOT.east(2), false);

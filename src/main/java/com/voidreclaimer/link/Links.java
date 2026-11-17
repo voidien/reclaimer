@@ -731,6 +731,12 @@ public final class Links {
         if (!Signal.read(player.server, link.from(), place(target)).reachable()) {
             return Result.OUT_OF_RANGE;
         }
+        // From a drone body, what else it held goes into the main body in the link: one that can't be read refuses the hop here, before
+        // anyone is asked or anything changes, as it refuses the wake.
+        Optional<BodySnapshot> homeBody = link.flyingADrone() ? BodySnapshot.load(link.home(), player.registryAccess()) : Optional.empty();
+        if (link.flyingADrone() && homeBody.isEmpty()) {
+            return Result.HOME_UNREADABLE;
+        }
         if (refused(player, id)) {
             return Result.CANCELLED;
         }
@@ -744,11 +750,7 @@ public final class Links {
             return Result.FAILED;
         }
         CompoundTag home = link.home();
-        if (back != null && !(back.home().isEmpty() && back.homeUnread().isEmpty())) {
-            Optional<BodySnapshot> homeBody = BodySnapshot.load(home, player.registryAccess());
-            if (homeBody.isEmpty()) {
-                return Result.HOME_UNREADABLE;
-            }
+        if (back != null && homeBody.isPresent() && !(back.home().isEmpty() && back.homeUnread().isEmpty())) {
             home = saved(homeBody.get().withPending(back.home()).withUnreadPending(back.homeUnread()), player);
             if (home == null) {
                 return Result.FAILED;

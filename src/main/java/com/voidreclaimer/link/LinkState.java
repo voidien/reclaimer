@@ -173,8 +173,8 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param relays  whether it was left wearing a Range Module with the power for it, so while dormant it passes the signal on where
      *                {@code at} says ({@link RangeModule#nodes}); false for a save from before the field
      * @param drone   whether this is one of the owner's helper drones ({@link DroneRows}), not a shell: its link number is the drone's own
-     *                ({@code HelperDrone.linkEpoch}), it is never a wreck, and it is left out of the picker, the hop, the maps and the
-     *                wreck marks until drone takeover can fly one; false for a save from before the field
+     *                ({@code HelperDrone.linkEpoch}), it is never a wreck, it is on the seat's picker and the hop's (drone takeover 2c)
+     *                but not on the death screen's list, the maps or the wreck marks; false for a save from before the field
      */
     public record KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays,
                              boolean drone) {
