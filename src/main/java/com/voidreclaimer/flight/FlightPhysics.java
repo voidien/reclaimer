@@ -304,6 +304,13 @@ public final class FlightPhysics {
         return velocity.scale((speed - deceleration) / speed);
     }
 
+    /** {@code stats} with a top speed of no more than {@code cap} blocks a tick; a cap of 0 or less caps nothing (a number not known yet). */
+    public static FlightStats capTopSpeed(FlightStats stats, double cap) {
+        return cap > 0.0 && stats.maxSpeed() > cap
+                ? new FlightStats(stats.mass(), stats.thrust(), stats.brakeForce(), cap, stats.sideBrakeForce(), stats.sideThrust())
+                : stats;
+    }
+
     public static Vec3 capSpeed(Vec3 velocity, double maxSpeed) {
         if (velocity.lengthSqr() > maxSpeed * maxSpeed) {
             return velocity.normalize().scale(maxSpeed);

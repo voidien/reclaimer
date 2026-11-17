@@ -145,12 +145,15 @@ public final class BodyRules {
 
     // ---- modules ------------------------------------------------------------------------------------------
 
-    /** Whether {@code stack} may go on {@code mount}, replacing what is there. */
-    /** Whether {@code body} is a flown drone's: its core section is one of a drone body's own parts ({@link IssuedParts#droneBody}). */
-    static boolean droneBody(BodyData body) {
+    /**
+     * Whether {@code body} is a flown drone's: its core section is one of a drone body's own parts ({@link IssuedParts#droneBody}). Read from the
+     * synced body, so both sides agree (the slot lock, and the top speed in {@code flight.Handling}).
+     */
+    public static boolean droneBody(BodyData body) {
         return IssuedParts.droneBody(body.section(body.coreSocket()));
     }
 
+    /** Whether {@code stack} may go on {@code mount}, replacing what is there. */
     public static Check canInstallModule(BodyView view, BodyData.Mount mount, ItemStack stack) {
         ModuleStats module = Parts.module(stack);
         if (module == null) {

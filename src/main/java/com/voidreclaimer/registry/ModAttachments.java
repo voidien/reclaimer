@@ -92,6 +92,15 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, com.voidreclaimer.flight.AfterburnerState.STREAM_CODEC)
                     .build());
 
+    /**
+     * Transient: the server's {@code helper.speed}, a drone body's top speed in blocks a tick, synced to the owning player so its client caps
+     * flight alike ({@code flight.DroneSpeed}). 0 until the server sends it, which caps nothing.
+     */
+    public static final Supplier<AttachmentType<Float>> DRONE_SPEED = ATTACHMENT_TYPES.register("drone_speed",
+            () -> AttachmentType.builder(() -> 0f)
+                    .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.FLOAT)
+                    .build());
+
     /** Seconds left in the air filter a body is burning. Persisted and kept on death, as the body is, so a filter part used is not lost. */
     public static final Supplier<AttachmentType<Integer>> AIR_FILTER_SECONDS = ATTACHMENT_TYPES.register("air_filter_seconds",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());

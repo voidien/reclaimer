@@ -2,6 +2,7 @@ package com.voidreclaimer.flight;
 
 import com.voidreclaimer.api.body.FlightStats;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.world.entity.player.Player;
 
@@ -10,11 +11,15 @@ public final class Handling {
     private Handling() {
     }
 
-    /** Current handling for a player, from the assembled body and any burn in progress (both sides; the client has the synced body). */
+    /**
+     * Current handling for a player, from the assembled body and any burn in progress (both sides; the client has the synced body). A flown
+     * drone's body goes no faster than the drone itself ({@link DroneSpeed}), burn or not.
+     */
     public static FlightStats of(Player player) {
         FlightStats stats = Bodies.stats(player).flight();
         float factor = player.getData(ModAttachments.AFTERBURNER).speedFactor();
-        return factor > 1f ? new FlightStats(stats.mass(), stats.thrust(), stats.brakeForce(), stats.maxSpeed() * factor, stats.sideBrakeForce(),
-                stats.sideThrust()) : stats;
+        FlightStats burned = factor > 1f ? new FlightStats(stats.mass(), stats.thrust(), stats.brakeForce(), stats.maxSpeed() * factor,
+                stats.sideBrakeForce(), stats.sideThrust()) : stats;
+        return BodyRules.droneBody(Bodies.data(player)) ? FlightPhysics.capTopSpeed(burned, DroneSpeed.of(player)) : burned;
     }
 }
