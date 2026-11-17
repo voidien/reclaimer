@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.MagClampBlock;
@@ -112,10 +113,15 @@ public final class MagClampGameTests {
         ShipSpeedLimitGameTests.sweepSetup();
         ServerLevel space = TestPlayers.deepSpace(helper);
         lockedPair(helper, space, AREA.offset(40, 0, 0), (ship, other, clamp) -> {
+            ship.setName("vr_test_mag_lost");
+            java.util.UUID gone = other.getUniqueId();
             SubLevelContainer.getContainer(space).removeSubLevel(other, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
             helper.runAfterDelay(12, () -> {
                 helper.assertTrue(!clamp.isLocked() && !clamp.jointHolds() && clamp.status() == Status.LOST,
                         "the held ship was removed, yet the clamp: " + clamp.status() + (clamp.isLocked() ? ", still holding it" : ""));
+                List<MagClampEvent> told = told(ship);
+                helper.assertTrue(told.size() == 1 && told.get(0) instanceof MagClampEvent.LetGo lost && lost.isLost()
+                        && lost.getReason() == MagClampEvent.LetGo.Reason.LOST && gone.equals(lost.getHeld()), "told of the loss: " + told);
                 helper.succeed();
             });
         });
@@ -139,6 +145,44 @@ public final class MagClampGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * A clamp tells the game bus as it locks and lets go ({@code MagClampEvent}); a listener that cancels the lock keeps the two apart and
+     * the clamp reads refused (the test listener refuses every clamp on a ship named {@code vr_test_refuse_mag_lock}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 120, batch = "mag_clamp")
+    public static void aMagClampTellsOfItsLocksAndAListenerCanRefuseOne(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        twoShips(helper, space, AREA.offset(0, 0, 60), 0, (ship, other, clamp) -> {
+            ship.setName(TestEventListeners.REFUSE_MAG_LOCK);
+            Status refused = clamp.lock();
+            helper.assertTrue(refused == Status.REFUSED && !clamp.isLocked() && !clamp.jointHolds(), "a refused lock: " + refused);
+            List<MagClampEvent> told = told(ship);
+            helper.assertTrue(told.size() == 1 && told.get(0) instanceof MagClampEvent.Lock lock && other.getUniqueId().equals(lock.getHeld())
+                    && lock.getClamp().equals(clamp.getBlockPos()), "told of the refused lock: " + told);
+            ship.setName("vr_test_mag_told");
+            Status locked = clamp.lock();
+            helper.assertTrue(locked == Status.LOCKED && clamp.jointHolds(), "the lock let through: " + locked);
+            helper.assertTrue(clamp.release() == Status.RELEASED, "letting go: " + clamp.status());
+            told = told(ship);
+            helper.assertTrue(told.size() == 3 && told.get(1) instanceof MagClampEvent.Lock && told.get(2) instanceof MagClampEvent.LetGo letGo
+                    && letGo.getReason() == MagClampEvent.LetGo.Reason.RELEASED && !letGo.isLost() && other.getUniqueId().equals(letGo.getHeld()),
+                    "told of the lock and the let-go: " + told);
+            // Locked again, then broken while it holds: it lets go and says why.
+            helper.assertTrue(clamp.lock() == Status.LOCKED, "locked again: " + clamp.status());
+            space.destroyBlock(clamp.getBlockPos(), false);
+            told = told(ship);
+            helper.assertTrue(told.size() == 5 && told.get(4) instanceof MagClampEvent.LetGo broken && broken.getReason() == MagClampEvent.LetGo.Reason.BROKEN
+                    && other.getUniqueId().equals(broken.getHeld()), "told of the let-go of a broken clamp: " + told);
+            helper.succeed();
+        });
+    }
+
+    /** What the clamps of {@code ship} told the game bus, in order ({@code TestEventListeners.MAG_CLAMPS}). */
+    private static List<MagClampEvent> told(ServerSubLevel ship) {
+        return TestEventListeners.MAG_CLAMPS.stream().filter(event -> event.getClampShip().equals(ship.getUniqueId())).toList();
     }
 
     /**
