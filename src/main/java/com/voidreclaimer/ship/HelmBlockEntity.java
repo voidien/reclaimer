@@ -227,8 +227,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * it can fire. The client only hears them from the server, in the block's update tag.
      */
     record Goggles(String pilot, boolean onShip, String vessel, boolean docked, String dockedTo, int thrusters, boolean parked, int script) {
-        /** {@code script}: no script, a script at the Helm, or the hold after a script's loss. */
-        static final int NO_SCRIPT = 0, SCRIPT = 1, SCRIPT_LOST = 2;
+        /**
+         * {@code script}: no script, a script at the Helm that flies, the hold after a script's loss, or a script at the Helm that waits
+         * because a pilot sits or a clamp holds the vessel (n1116z-ap-goggles-waits).
+         */
+        static final int NO_SCRIPT = 0, SCRIPT = 1, SCRIPT_LOST = 2, SCRIPT_WAITS = 3;
         static final Goggles NONE = new Goggles("", false, "", false, "", 0, false, NO_SCRIPT);
 
         CompoundTag save() {
@@ -283,6 +286,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 say(lines, net.minecraft.ChatFormatting.AQUA, "helm.script");
             } else if (script == SCRIPT_LOST) {
                 say(lines, net.minecraft.ChatFormatting.GOLD, "helm.script_lost");
+            } else if (script == SCRIPT_WAITS) {
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.script_waits");
             }
         }
 
@@ -387,6 +392,19 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    /**
+     * Ends the hold the Helm keeps after a script was lost, if it keeps one: the Helm is then empty, or parked if the parking switch is on
+     * (n1116z-ap-clear-loss-hold). True if there was a hold to end. A pilot's hand or a script that speaks again ends it too.
+     */
+    public boolean endLossHold() {
+        if (!lossHold) {
+            return false;
+        }
+        lossHold = false;
+        setChanged();
+        return true;
     }
 
     /**
@@ -1311,6 +1329,27 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass()));
     }
 
+    /**
+     * The most the thrusters can speed the vessel up one way now, in blocks a second squared: their strongest push over the vessel's mass
+     * ({@link Readout#acceleration}), 0 on no ship. Worked out when asked, not read off the readout: with no pilot, parking hold or script
+     * the Helm's readout looks at no thruster (n1116z-ap-acceleration), and a script asks before it flies, to plan its burn.
+     */
+    public double acceleration() {
+        if (!(level instanceof ServerLevel server)) {
+            return 0.0;
+        }
+        ServerSubLevel ship = Ships.shipAt(server, worldPosition);
+        if (ship == null) {
+            return 0.0;
+        }
+        List<ThrustAllocator.Thruster> model = new ArrayList<>();
+        for (ThrusterLike t : Ships.thrustersOf(server, ship)) {
+            model.add(new ThrustAllocator.Thruster(new Vector3d(t.getBlockPos().getX() + 0.5, t.getBlockPos().getY() + 0.5, t.getBlockPos().getZ() + 0.5),
+                    Ships.unit(t.pushDirection()), t.maxForce()));
+        }
+        return acceleration(ThrustAllocator.strongestPush(model, frame(ship)), ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass());
+    }
+
     /** A push of {@code force} over a ship of {@code mass}, in blocks a second squared; 0 when the mass is not known. */
     static double acceleration(double force, double mass) {
         return mass > 0.0 && Double.isFinite(mass) ? force / mass : 0.0;
@@ -1389,7 +1428,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         Player pilot = pilot();
         return new Goggles(pilot == null ? "" : pilot.getName().getString(), Ships.shipAt(server, worldPosition) != null, vessel, docked, dockedTo, thrusters, parked,
-                script != null ? Goggles.SCRIPT : lossHold ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT);
+                script != null ? (scriptCanFly() ? Goggles.SCRIPT : Goggles.SCRIPT_WAITS) : lossHold ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT);
     }
 
     @Override
