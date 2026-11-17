@@ -25,6 +25,7 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> DUST_SENSOR = module("dust_sensor", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> STORM_SCANNER = module("storm_scanner", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.2f));
     public static final DeferredItem<ModuleItem> SIGNAL_MAPPER = module("signal_mapper", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
+    public static final DeferredItem<ModuleItem> RANGE_MODULE = module("range_module", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.2f));
     public static final DeferredItem<ModuleItem> WRECK_FINDER = module("wreck_finder", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> ORE_PROSPECTOR = module("ore_prospector", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> RELIC_SCANNER = module("relic_scanner", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.3f));

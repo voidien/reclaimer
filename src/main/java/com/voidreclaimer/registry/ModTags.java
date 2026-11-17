@@ -49,6 +49,8 @@ public final class ModTags {
     public static final TagKey<Item> STORM_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/storm_scanner"));
     /** Sensors that show coverage on a map. */
     public static final TagKey<Item> SIGNAL_MAPPER_MODULES = ItemTags.create(VoidReclaimer.id("modules/signal_mapper"));
+    /** Sensors that make the body wearing them a node of the signal network ({@link com.voidreclaimer.link.RangeModule}). */
+    public static final TagKey<Item> RANGE_MODULES = ItemTags.create(VoidReclaimer.id("modules/range"));
     /** Sensors that mark a player's wrecks and shells. */
     public static final TagKey<Item> WRECK_FINDER_MODULES = ItemTags.create(VoidReclaimer.id("modules/wreck_finder"));
     /** What a Climate Shield pylon takes. */

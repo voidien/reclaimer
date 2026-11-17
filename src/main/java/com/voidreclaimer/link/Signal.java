@@ -94,7 +94,11 @@ public final class Signal {
         return SignalMath.fromConfig().relayRange(DysonSphereData.of(server).tier());
     }
 
-    /** Every relay with power, or every one with an Ion Shield Upgrade too, in every level. One that is not loaded counts as it was last seen. */
+    /**
+     * Every relay with power, or every one with an Ion Shield Upgrade too, in every level. One that is not loaded counts as it was last seen.
+     * The bodies carrying a Range Module ({@link RangeModule#nodes}) count among the first, and not the shielded: a body has no Ion
+     * Shield Upgrade.
+     */
     private static List<RelayGraph.Node> relays(MinecraftServer server, boolean shieldedOnly) {
         double range = relayRange(server);
         List<RelayGraph.Node> nodes = new ArrayList<>();
@@ -106,6 +110,9 @@ public final class Signal {
                     }
                 }
             }
+        }
+        if (!shieldedOnly) {
+            nodes.addAll(RangeModule.nodes(server));
         }
         return nodes;
     }
