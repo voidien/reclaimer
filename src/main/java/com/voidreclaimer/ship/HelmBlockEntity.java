@@ -179,6 +179,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * under a script comes back as one that lost it.
      */
     private boolean lossHold;
+    /** When a pilot was last told the match was lost to distance (server only, not saved; n1116z-ap-match-end-hud). */
+    private long matchLostTold = -1;
     /**
      * The numbers of the commands this Helm's script gave and how the last one ended (server only, not saved;
      * n1116z-ap-command-serial, -last-end and -self-flag).
@@ -746,12 +748,37 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return null;
         }
         ServerSubLevel ship = Ships.shipAt(server, worldPosition);
-        if (ship != null && com.voidreclaimer.space.hold.Holds.ship(server, matched) instanceof ServerSubLevel other && other != ship
-                && SpeedMatch.inRange(SpeedMatch.gap(ship.boundingBox(), other.boundingBox()), Config.HELM_MATCH_RANGE.get(), true)) {
-            return other;
+        boolean outOfRange = false;
+        if (ship != null && com.voidreclaimer.space.hold.Holds.ship(server, matched) instanceof ServerSubLevel other && other != ship) {
+            if (SpeedMatch.inRange(SpeedMatch.gap(ship.boundingBox(), other.boundingBox()), Config.HELM_MATCH_RANGE.get(), true)) {
+                return other;
+            }
+            outOfRange = true;
         }
         matched = null;
+        if (outOfRange) {
+            tellMatchLost(server);
+        }
         return null;
+    }
+
+    /**
+     * The match was dropped because the vessel drifted past the range it is kept in: the pilot in the chair is told, since the dampener now
+     * stops the vessel dead against the world (n1116z-ap-match-end-hud). A script that kept pace is told by {@code vr_autopilot_done}, and a
+     * vessel that is gone is told of by nothing: only the distance is the pilot's to act on.
+     */
+    private void tellMatchLost(ServerLevel server) {
+        Player pilot = pilot();
+        if (pilot != null) {
+            pilot.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.match_speed_lost",
+                    Math.round(Config.HELM_MATCH_RANGE.get() * SpeedMatch.KEEP)).withStyle(net.minecraft.ChatFormatting.AQUA), true);
+            matchLostTold = server.getGameTime();
+        }
+    }
+
+    /** The game time a pilot was last told a match was lost to distance, or -1 for never (server only, not saved; for tests). */
+    public long matchLostTold() {
+        return matchLostTold;
     }
 
     /** The seated {@code pilot} flips their Helm's parking hold. The Helm, or null when they sit in none. */

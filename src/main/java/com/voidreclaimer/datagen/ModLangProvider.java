@@ -693,6 +693,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.match_speed_on", "Matching speed with %s. The dampener holds you beside it.");
         add("message.void_reclaimer.match_speed_unnamed", "Matching speed with the nearest vessel. The dampener holds you beside it.");
         add("message.void_reclaimer.match_speed_off", "Matching speed: OFF. The dampener stops the vessel dead.");
+        add("message.void_reclaimer.match_speed_lost", "Matching speed: OFF. The vessel is more than %s blocks away; the dampener stops you dead.");
         add("message.void_reclaimer.match_speed_none", "No vessel within %s blocks to match speed with.");
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
