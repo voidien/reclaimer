@@ -5208,10 +5208,12 @@ public final class AeronauticsGameTests {
                     + (pos.getZ() + 5) + " minecraft:air");
             var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
             int before = ships.getAllSubLevels().size();
+            java.util.Set<Object> was = new java.util.HashSet<>(ships.getAllSubLevels());
             BlockPos hole = pos.above(3);
             for (int drilled = 0; drilled < com.voidreclaimer.Config.ASTEROID_FRACTURE_HOLES.get(); drilled++) {
                 com.voidreclaimer.asteroid.Fracture.drilled(space, hole);
             }
+            List<dev.ryanhcode.sable.sublevel.ServerSubLevel> pieces = madeSince(space, was);
             int after = ships.getAllSubLevels().size();
             helper.assertTrue(after == before + 1, "ships went from " + before + " to " + after);
             nameShip(server, space, pos);
@@ -5220,6 +5222,8 @@ public final class AeronauticsGameTests {
             helper.runAfterDelay(240, () -> {
                 double moved = piece.logicalPose().position().y() - start;
                 removeShip(server, space, pos);
+                // Any other piece the drilling broke off, which no name finds.
+                removeAll(space, pieces);
                 helper.assertTrue(moved > 6.0, "the piece is wedged: it moved " + moved + " blocks");
                 helper.succeed();
             });
@@ -5248,8 +5252,15 @@ public final class AeronauticsGameTests {
                 TestEventListeners.noFractures = false;
             }
             helper.assertTrue(ships.getAllSubLevels().size() == before, "the rock split all the same");
+            java.util.Set<Object> was = new java.util.HashSet<>(ships.getAllSubLevels());
             com.voidreclaimer.asteroid.Fracture.drilled(space, pos.above());
-            helper.assertTrue(ships.getAllSubLevels().size() == before + 1, "the next hole did not try again");
+            boolean split = ships.getAllSubLevels().size() == before + 1;
+            // The piece that broke off is a ship no name finds: removed here, so it is not left behind for the next run.
+            List<dev.ryanhcode.sable.sublevel.ServerSubLevel> pieces = madeSince(space, was);
+            int removed = removeAll(space, pieces);
+            helper.assertTrue(split, "the next hole did not try again");
+            helper.assertTrue(removed == 1 && pieces.stream().allMatch(dev.ryanhcode.sable.sublevel.ServerSubLevel::isRemoved),
+                    "the broken-off piece was left behind: " + pieces.size() + " made, " + removed + " removed");
             helper.succeed();
         });
     }
@@ -5487,6 +5498,33 @@ public final class AeronauticsGameTests {
 
     static void removeShip(MinecraftServer server, ServerLevel space, BlockPos pos) {
         remove(server, space, pos, shipSelector(pos));
+    }
+
+    /**
+     * The ships in {@code space} that are not in {@code before}: taken in the same tick as {@code before}, with no tick between, they are
+     * the ones the test's own code just made, such as a fracture's broken-off pieces, which no name finds (the 2026-11-09 idea, "Tests
+     * leak unnamed fracture pieces"). Tests run side by side, so a later look would take other tests' ships.
+     */
+    static List<dev.ryanhcode.sable.sublevel.ServerSubLevel> madeSince(ServerLevel space, java.util.Set<?> before) {
+        List<dev.ryanhcode.sable.sublevel.ServerSubLevel> made = new java.util.ArrayList<>();
+        for (var any : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            if (!before.contains(any) && any instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+                made.add(ship);
+            }
+        }
+        return made;
+    }
+
+    /** Removes each of {@code ships} still there, and says how many it removed. */
+    static int removeAll(ServerLevel space, List<dev.ryanhcode.sable.sublevel.ServerSubLevel> ships) {
+        int removed = 0;
+        for (var ship : ships) {
+            if (!ship.isRemoved()) {
+                dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                removed++;
+            }
+        }
+        return removed;
     }
 
     /**
