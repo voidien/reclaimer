@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
 import com.voidreclaimer.station.ArtificialMassMenu;
+import com.voidreclaimer.station.ArtificialMassReadings;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -12,7 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * An Artificial Mass block's setting (the owner's answer of 2026-11-10): its mass on one row with a pair of steppers, and under it
  * whether it runs, the gravity where it stands (the goggles' line; the owner's answer of 2026-11-11), its power and what it uses. Laid out as the Gravity Generator's screen is ({@code docs/design/ui.md}). The numbers
- * are the client's own copy of the block entity, which the server sends on every change.
+ * are the menu's ({@link ArtificialMassReadings}), so a screen opened from afar shows them too.
  */
 public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMassMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
@@ -49,12 +50,9 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
         return new ArtificialMassScreen(menu, inventory, title, picture);
     }
 
-    @javax.annotation.Nullable
-    private ArtificialMassBlockEntity mass() {
-        if (picture != null) {
-            return picture;
-        }
-        return minecraft.level != null && minecraft.level.getBlockEntity(menu.pos()) instanceof ArtificialMassBlockEntity found ? found : null;
+    /** What the screen shows: the picture's made-up block, or the menu's numbers. */
+    private ArtificialMassReadings mass() {
+        return picture != null ? picture : menu;
     }
 
     private void press(int button) {
@@ -97,10 +95,7 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, LEFT, 6, Kit.ACCENT, false);
-        ArtificialMassBlockEntity mass = mass();
-        if (mass == null) {
-            return;
-        }
+        ArtificialMassReadings mass = mass();
         graphics.drawString(font, Component.translatable(KEY + "mass"), LEFT, TOP + 4, Kit.DIM, false);
         Component value = Component.translatable("screen.void_reclaimer.gravity_generator.percent", Math.round(mass.mass() * 100));
         int middle = (LESS_X + STEP_WIDTH + MORE_X) / 2;

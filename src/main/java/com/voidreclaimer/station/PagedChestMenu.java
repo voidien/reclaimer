@@ -1,9 +1,11 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.link.FarMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -21,8 +23,11 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * the chest at the page this player is on ({@link Page}), and turning the page makes the server send what the slots now show. A slot
  * past the chest's open slots is closed: it takes nothing, and is hidden unless it still holds something from when the station was
  * bigger.
+ *
+ * <p>Opened from afar ({@link FarMenus}) it is a view of the chest and its controls: no body slots, no slot click, no shift-click; the
+ * page buttons and a menu's own still work.
  */
-public abstract class PagedChestMenu extends AbstractContainerMenu {
+public abstract class PagedChestMenu extends AbstractContainerMenu implements FarMenus.Menu {
     /** The block entity whose chest a menu shows. */
     public interface Host {
         /** Every slot the chest can ever have, open or closed. */
@@ -64,19 +69,24 @@ public abstract class PagedChestMenu extends AbstractContainerMenu {
     /** On the server, the block entity it was opened on. */
     @javax.annotation.Nullable
     private final Host host;
+    /** How it was opened from afar, or null when by hand. */
+    @javax.annotation.Nullable
+    private final FarMenus.Check far;
     /** On the server, the page this player is on. */
     private int page;
 
     /**
      * @param host        on the server, whose chest it is; null on the client, where the slots and numbers arrive from the server
+     * @param far         how it was opened from afar ({@link FarMenus#opening} on the server, {@link FarMenus#read} on the client), or null
      * @param dataCount   how many numbers the client gets: {@link #PAGED_DATA} and the menu's own
      * @param chestY      where the page's first row is on the screen, then the inventory's and the hotbar's
      */
-    protected PagedChestMenu(MenuType<?> type, int id, Inventory inventory, BlockPos pos, @javax.annotation.Nullable Host host, int dataCount,
-            int chestY, int inventoryY, int hotbarY) {
+    protected PagedChestMenu(MenuType<?> type, int id, Inventory inventory, BlockPos pos, @javax.annotation.Nullable Host host,
+            @javax.annotation.Nullable FarMenus.Check far, int dataCount, int chestY, int inventoryY, int hotbarY) {
         super(type, id);
         this.pos = pos;
         this.host = host;
+        this.far = far;
         this.data = host == null ? new SimpleContainerData(dataCount) : new ContainerData() {
             @Override
             public int get(int index) {
@@ -102,13 +112,16 @@ public abstract class PagedChestMenu extends AbstractContainerMenu {
                 addSlot(new ChestSlot(shown, row * COLUMNS + col, SLOT_X + col * STEP, chestY + row * STEP));
             }
         }
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < COLUMNS; col++) {
-                addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, inventoryY + row * STEP));
+        // From afar the body's own slots are not offered: nothing goes to or from it.
+        if (far == null) {
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < COLUMNS; col++) {
+                    addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, inventoryY + row * STEP));
+                }
             }
-        }
-        for (int col = 0; col < COLUMNS; col++) {
-            addSlot(new Slot(inventory, col, SLOT_X + col * STEP, hotbarY));
+            for (int col = 0; col < COLUMNS; col++) {
+                addSlot(new Slot(inventory, col, SLOT_X + col * STEP, hotbarY));
+            }
         }
         addDataSlots(data);
     }
@@ -174,6 +187,12 @@ public abstract class PagedChestMenu extends AbstractContainerMenu {
 
     public BlockPos pos() {
         return pos;
+    }
+
+    @javax.annotation.Nullable
+    @Override
+    public FarMenus.Check far() {
+        return far;
     }
 
     /** Whether slot {@code slot} of the page shown is one of the chest's open slots. */
@@ -273,6 +292,9 @@ public abstract class PagedChestMenu extends AbstractContainerMenu {
     /** A click with shift sends a stack into the page's open slots, or back to the inventory. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (far != null) {
+            return ItemStack.EMPTY;
+        }
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
@@ -291,8 +313,19 @@ public abstract class PagedChestMenu extends AbstractContainerMenu {
         return original;
     }
 
+    /** From afar a slot takes no click of any kind: no item moves, by hand, by key or by drag. */
+    @Override
+    public void clicked(int slot, int button, ClickType type, Player player) {
+        if (far == null) {
+            super.clicked(slot, button, type, player);
+        }
+    }
+
     @Override
     public boolean stillValid(Player player) {
+        if (far != null) {
+            return far.stillValid(player, found -> host != null && found == host && !host.isRemoved());
+        }
         BlockEntity found = player.level().getBlockEntity(pos);
         boolean there = host == null ? opensOn(found) : found == host && !host.isRemoved();
         return there && player.canInteractWithBlock(pos, REACH);

@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * and disassembled from here (see {@link StationAssembly}), listed and marked on the HUD ({@link Stations}), a faster
  * Replicator nearby, and a respawn point that moves with it when a Backup Core is aboard.
  */
-public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart, PagedChestMenu.Host,
+public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart, PagedChestMenu.Host, com.voidreclaimer.link.FarMenus.Host,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     /**
      * The most slots the chest can ever have; how many are open is {@link #chestSlots}. Every slot is always there, so nothing is
@@ -258,10 +258,11 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         return new StationCoreMenu(id, inventory, this);
     }
 
-    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    /** Where it is and whether it is opened from afar, for the client's menu: written here, so every way of opening it sends it. */
     @Override
     public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
+        com.voidreclaimer.link.FarMenus.write(menu, buffer);
     }
 
     @Override

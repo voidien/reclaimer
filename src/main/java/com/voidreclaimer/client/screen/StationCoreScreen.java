@@ -93,6 +93,9 @@ public class StationCoreScreen extends AbstractContainerScreen<StationCoreMenu> 
         Component slots = menu.pages() > 1 ? Component.translatable(KEY + "slots_paged", menu.openSlots(), menu.page() + 1, menu.pages())
                 : Component.translatable(KEY + "slots", menu.openSlots());
         graphics.drawString(font, slots, StationCoreMenu.SLOT_X, PAGE_Y, Kit.TEXT, false);
-        graphics.drawString(font, playerInventoryTitle, StationCoreMenu.SLOT_X, LABEL_Y, Kit.DIM, false);
+        // Opened from afar the body's slots are not there, so neither is their label.
+        if (menu.far() == null) {
+            graphics.drawString(font, playerInventoryTitle, StationCoreMenu.SLOT_X, LABEL_Y, Kit.DIM, false);
+        }
     }
 }
