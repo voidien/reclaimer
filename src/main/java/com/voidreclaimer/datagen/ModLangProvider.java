@@ -1418,6 +1418,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.link.shells.idle", "idle");
         add("commands.void_reclaimer.link.shells.in_use", "in use");
         add("commands.void_reclaimer.link.shells.wrecked", "a wreck");
+        add("commands.void_reclaimer.link.shells.drone", "a helper drone");
         add("commands.void_reclaimer.link.shells.gone", "gone");
         add("commands.void_reclaimer.link.status.home", "In the main body");
         add("commands.void_reclaimer.link.status.linked", "In shell %s, link %s; main body in %s at %s");

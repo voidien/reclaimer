@@ -143,14 +143,27 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param gone    whether it has been destroyed for good
      * @param relays  whether it was left wearing a Range Module with the power for it, so while dormant it passes the signal on where
      *                {@code at} says ({@link RangeModule#nodes}); false for a save from before the field
+     * @param drone   whether this is one of the owner's helper drones ({@link DroneRows}), not a shell: no link number, never a wreck, and
+     *                left out of the picker, the hop, the maps and the wreck marks until drone takeover can fly one; false for a save from
+     *                before the field
      */
-    public record KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays) {
+    public record KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays,
+                             boolean drone) {
         public KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone) {
-            this(shell, epoch, at, wrecked, gone, Optional.empty(), false, false);
+            this(shell, epoch, at, wrecked, gone, Optional.empty(), false, false, false);
         }
 
         public KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing) {
-            this(shell, epoch, at, wrecked, gone, oldCopy, missing, false);
+            this(shell, epoch, at, wrecked, gone, oldCopy, missing, false, false);
+        }
+
+        public KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays) {
+            this(shell, epoch, at, wrecked, gone, oldCopy, missing, relays, false);
+        }
+
+        /** One of the owner's helper drones standing at {@code at}. */
+        public static KnownShell drone(UUID drone, Place at) {
+            return new KnownShell(drone, 0L, at, false, false, Optional.empty(), false, false, true);
         }
 
         static final Codec<KnownShell> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -162,22 +175,23 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 // Lenient: this is a hint, and a bad one must not cost the entry.
                 Place.CODEC.lenientOptionalFieldOf("old_copy").forGetter(KnownShell::oldCopy),
                 Codec.BOOL.optionalFieldOf("missing", false).forGetter(KnownShell::missing),
-                Codec.BOOL.optionalFieldOf("relays", false).forGetter(KnownShell::relays)
+                Codec.BOOL.optionalFieldOf("relays", false).forGetter(KnownShell::relays),
+                Codec.BOOL.optionalFieldOf("drone", false).forGetter(KnownShell::drone)
         ).apply(instance, KnownShell::new));
 
         /** With an older copy seen standing at {@code place}, or none. */
         KnownShell withOldCopy(Optional<Place> place) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, place, missing, relays);
+            return new KnownShell(shell, epoch, at, wrecked, gone, place, missing, relays, drone);
         }
 
         /** With a link's look for the shell, where the list said, having found {@code value}: nothing there. */
         KnownShell withMissing(boolean value) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, value, relays);
+            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, value, relays, drone);
         }
 
         /** With whether it passes the signal on while dormant: {@code value} for a shell, never for a wreck or a shell that is gone. */
         KnownShell withRelays(boolean value) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, missing, value && !wrecked && !gone);
+            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, missing, value && !wrecked && !gone && !drone, drone);
         }
 
         /** Whether the picker offers the old copy: only once a link has looked for the shell and it was not there. */
@@ -186,7 +200,7 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
         }
 
         KnownShell destroyed() {
-            return new KnownShell(shell, epoch, at, wrecked, true);
+            return new KnownShell(shell, epoch, at, wrecked, true, Optional.empty(), false, false, drone);
         }
     }
 
@@ -239,5 +253,10 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             all.set(found, value);
         }
         return new LinkState(link, outboxes, List.copyOf(all));
+    }
+
+    /** Without anything known of {@code shell}. Only a drone's row is ever taken off: a shell's stays for good, gone or not. */
+    public LinkState withoutKnown(UUID shell) {
+        return new LinkState(link, outboxes, shells.stream().filter(known -> !known.shell().equals(shell)).toList());
     }
 }

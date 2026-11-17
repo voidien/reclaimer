@@ -153,6 +153,9 @@ public final class Outboxes {
         for (LinkState.KnownShell known : state.shells()) {
             if (known.at().dimension() == level.dimension() && level.getEntity(known.shell()) instanceof BodyHost shell) {
                 after = Links.noted(after, shell);
+            } else if (known.drone() && known.at().dimension() == level.dimension()
+                    && level.getEntity(known.shell()) instanceof com.voidreclaimer.helper.HelperDrone drone) {
+                after = DroneRows.noted(after, drone);
             }
         }
         for (LinkState.Outbox outbox : state.outboxes()) {
