@@ -80,16 +80,14 @@ public final class HoldRule {
      * where that is a finite unit vector within {@link #MOST_SWEPT_OFF} of {@code exact}, the server's own; {@code exact} otherwise.
      */
     public static Vec3 claimedUp(@Nullable Vec3 claimed, Vec3 exact) {
-        if (claimed == null) {
-            return exact;
-        }
-        double length = claimed.lengthSqr();
-        // NaN fails both comparisons.
-        if (!(Math.abs(length - 1.0) < 1.0E-6) || !(claimed.dot(exact) >= Math.cos(Math.toRadians(MOST_SWEPT_OFF)))) {
-            return exact;
-        }
         // Exactly a unit vector, as a turned box's up has to be.
-        return unitOr(claimed, exact);
+        return takesUp(claimed, exact) ? unitOr(claimed, exact) : exact;
+    }
+
+    /** Whether {@link #claimedUp} takes {@code claimed}: a finite unit vector within {@link #MOST_SWEPT_OFF} of {@code exact}. */
+    public static boolean takesUp(@Nullable Vec3 claimed, Vec3 exact) {
+        // NaN fails both comparisons.
+        return claimed != null && Math.abs(claimed.lengthSqr() - 1.0) < 1.0E-6 && claimed.dot(exact) >= Math.cos(Math.toRadians(MOST_SWEPT_OFF));
     }
 
     /** The frame that holds a body pulled by {@code pulls}, given the one holding it now, or null where no ship's field pulls it. */
