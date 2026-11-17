@@ -14,3 +14,6 @@ The approved `n1113v` item "the broken scripts" (the owner's answer of 2026-11-1
 
 ### Ideas for the owner
 - **A shared "mend it" nudge** (the same as `fuel-gauge`'s idea): when a player reads a found script that was broken on purpose, the Archive could say so once. Not built; it touches the Archive's text.
+
+### Known issue found by the first verify
+- A second script at log 4 changed the disk of a decoded "The Rain": `CCDataDiskGameTests.anOldProgramShowsOnTheDiskWithItsLog` lists that disk's exact files and its README count (4 programs became 5). The test now lists `weather-note.lua` after `shelter.lua`, reads it as found (broken), and expects "Programs saved: 5 of N". Nothing else listed log 4's files.
