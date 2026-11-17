@@ -53,7 +53,7 @@ public final class WreckFinder {
         Optional<UUID> marked = player.getData(ModAttachments.DEATH_MARKER).wreck();
         for (LinkState.KnownShell known : state.shells()) {
             boolean flown = state.link().filter(link -> link.shell().equals(known.shell())).isPresent();
-            if (!known.gone() && !flown && !marked.filter(known.shell()::equals).isPresent() && known.at().dimension() == level.dimension()) {
+            if (!known.gone() && !known.drone() && !flown && !marked.filter(known.shell()::equals).isPresent() && known.at().dimension() == level.dimension()) {
                 Vec3 at = level.getEntity(known.shell()) instanceof BodyHost host ? host.position() : known.at().position();
                 marks.add(new Mark(at, known.wrecked(), false));
             }

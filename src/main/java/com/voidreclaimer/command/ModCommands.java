@@ -115,7 +115,7 @@ public final class ModCommands {
         int count = 0;
         for (var known : state.shells()) {
             boolean inUse = state.link().filter(link -> link.shell().equals(known.shell())).isPresent();
-            String how = inUse ? "in_use" : known.gone() ? "gone" : known.wrecked() ? "wrecked" : "idle";
+            String how = inUse ? "in_use" : known.gone() ? "gone" : known.wrecked() ? "wrecked" : known.drone() ? "drone" : "idle";
             count += known.gone() ? 0 : 1;
             var at = known.at().position();
             source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.link.shells.entry", known.shell().toString(), known.epoch(),

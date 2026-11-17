@@ -187,4 +187,33 @@ class LinkStateTest {
     void aSaveFromBeforeThisExistedReadsAsNotLinked() {
         assertEquals(LinkState.NONE, LinkState.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).getOrThrow());
     }
+
+    @Test
+    void aDroneRowComesBackFromASaveAndARowFromBeforeIsAShell() {
+        UUID drone = new UUID(5L, 6L);
+        LinkState state = LinkState.NONE.withKnown(new LinkState.KnownShell(SHELL, 3L, PLACE, false, false)).withKnown(LinkState.KnownShell.drone(drone, PLACE));
+        LinkState back = throughASave(state);
+        assertEquals(state, back);
+        assertTrue(back.known(drone).orElseThrow().drone(), "the drone row lost its mark");
+        assertFalse(back.known(SHELL).orElseThrow().drone(), "a shell came back as a drone");
+        CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        net.minecraft.nbt.ListTag rows = saved.getList("shells", Tag.TAG_COMPOUND);
+        assertTrue(rows.getCompound(1).getBoolean("drone"), "the field is written");
+        rows.getCompound(1).remove("drone");
+        assertFalse(LinkState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().known(drone).orElseThrow().drone(), "a row from before the field reads as a shell");
+    }
+
+    @Test
+    void aDroneRowStartsWithNoLinkNeverPassesTheSignalOnAndComesOffAlone() {
+        UUID drone = new UUID(5L, 6L);
+        LinkState.KnownShell row = LinkState.KnownShell.drone(drone, PLACE);
+        assertEquals(0L, row.epoch());
+        assertFalse(row.wrecked() || row.gone() || row.missing() || row.oldCopy().isPresent());
+        assertFalse(row.withRelays(true).relays(), "a drone never passes the signal on");
+        assertTrue(row.withOldCopy(Optional.of(PLACE)).withMissing(true).withRelays(true).drone(), "a change lost the drone mark");
+        LinkState state = LinkState.NONE.withKnown(new LinkState.KnownShell(SHELL, 3L, PLACE, false, false)).withKnown(row);
+        LinkState without = state.withoutKnown(drone);
+        assertTrue(without.known(drone).isEmpty(), "the drone's row stayed");
+        assertEquals(state.known(SHELL), without.known(SHELL), "the shell's entry went with it");
+    }
 }

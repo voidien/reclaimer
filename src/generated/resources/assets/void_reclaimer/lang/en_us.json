@@ -393,6 +393,7 @@
   "commands.void_reclaimer.link.census.same": "Nothing changed since the last count.",
   "commands.void_reclaimer.link.not_a_shell": "That is not a shell",
   "commands.void_reclaimer.link.result": "Link: %s",
+  "commands.void_reclaimer.link.shells.drone": "a helper drone",
   "commands.void_reclaimer.link.shells.entry": "Shell %s, link %s, in %s at %s: %s",
   "commands.void_reclaimer.link.shells.gone": "gone",
   "commands.void_reclaimer.link.shells.idle": "idle",
