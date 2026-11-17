@@ -27,7 +27,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * and a strength, are kept with the block and sent to clients, which need them to move their own player.
  */
 public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.GravitySource {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.GravitySource,
+        GravityGeneratorMenu.Settings, com.voidreclaimer.link.FarMenus.Host {
     public static final int DEFAULT_RADIUS = 16;
     private static final String ENERGY = "energy";
     private static final String MODE = "mode";
@@ -249,13 +250,14 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     @javax.annotation.Nullable
     @Override
     public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
-        return player.isSpectator() ? null : new GravityGeneratorMenu(id, this);
+        return player.isSpectator() ? null : new GravityGeneratorMenu(id, inventory, this);
     }
 
-    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    /** Where it is and whether it is opened from afar, for the client's menu: written here, so every way of opening it sends it. */
     @Override
     public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
+        com.voidreclaimer.link.FarMenus.write(menu, buffer);
     }
 
     /** What a wrench's swap says: on or dark and why, the field, and the power. */
