@@ -1779,7 +1779,7 @@ public final class HeldPlayerGameTests {
     /**
      * The rule for a big body aboard (plan step 6.1b): a Shuttle flies in a deck's plane field while its thrusters are on; switched off
      * (X) where two posts stand in its nacelles it is not taken, as it doesn't fit; switched off where it fits whole it is parked, falls
-     * onto the deck on its own boxes and rides; switched on again it is let go and flies. A Ship, whose size class doesn't park aboard,
+     * onto the deck on its own boxes and rides; switched on again it is let go and flies. A Titan, whose size class doesn't park aboard,
      * is never taken.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule")
@@ -1830,22 +1830,97 @@ public final class HeldPlayerGameTests {
                         Holds.decide(player);
                         seen[3] = Holds.isHeld(player);
                         boolean flies = ThrusterFlight.isActive(player);
-                        // A Ship, in the same field with its thrusters off, well over the posts.
-                        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP, true));
+                        // A Titan, in the same field with its thrusters off, well over the posts.
+                        Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
                         Vec3 high = deck.world(deck.local(0.0, 6.0, 0.0));
                         player.setPos(high.x, high.y, high.z);
                         com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
                         Holds.decide(player);
                         seen[4] = Holds.isHeld(player);
                         String facts = String.format(Locale.ROOT, "held flying %s, among the posts %s, parked where it fits %s, resting %s with its feet %.4f "
-                                + "over the deck, held switched on again %s (flying %s), a Ship held %s", seen[0], seen[1], seen[2], rests, feet, seen[3], flies, seen[4]);
+                                + "over the deck, held switched on again %s (flying %s), a Titan held %s", seen[0], seen[1], seen[2], rests, feet, seen[3], flies, seen[4]);
                         VoidReclaimer.LOGGER.info("HOLD park rule: {}", facts);
                         helper.assertTrue(!seen[0], "a Shuttle with its thrusters on was held: " + facts);
                         helper.assertTrue(!seen[1], "a Shuttle that doesn't fit was held: " + facts);
                         helper.assertTrue(seen[2], "a switched-off Shuttle that fits was not parked: " + facts);
                         helper.assertTrue(rests && Math.abs(feet - 0.4625) <= 0.01, "it did not come to rest on its hull: " + facts);
                         helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
-                        helper.assertTrue(!seen[4], "a Ship, which doesn't park aboard, was held: " + facts);
+                        helper.assertTrue(!seen[4], "a Titan, which doesn't park aboard, was held: " + facts);
+                        helper.succeed();
+                    } finally {
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        Holds.release(player);
+                        TestPlayers.remove(player);
+                        deck.remove(space);
+                    }
+                });
+            });
+        });
+    }
+
+    /**
+     * Held bodies 6.2, the Frigate (the Ship size class): it parks aboard by the Shuttle's rule. In a deck's plane field with its
+     * thrusters off it is not taken where a post stands in its keel; where it fits whole it is parked and comes to rest on its own boxes,
+     * its lowest one on the deck; switched on again it is let go and flies.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule_frigate")
+    public static void aSwitchedOffFrigateParksWhereItFits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_000, 230, 3_400);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // About 18 blocks wide, 21 long and 8 tall at scale 3: a deck 41 square, and a field round it.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 20, new Quaterniond().rotateX(Math.toRadians(20)), (level, top) -> {
+                HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -12), 30);
+                for (int y = 0; y < 4; y++) {
+                    level.setBlock(top.offset(8, y, 8), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
+                var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
+                boolean[] seen = new boolean[4];
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP, true));
+                player.setYRot(0f);
+                player.setYHeadRot(0f);
+                Holds.decide(player);
+                seen[0] = Holds.isHeld(player);
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                // Over the post: it would stand in its keel.
+                Vec3 among = deck.world(deck.local(8.0, 1.0, 8.0));
+                player.setPos(among.x, among.y, among.z);
+                Holds.decide(player);
+                seen[1] = Holds.isHeld(player);
+                Vec3 clear = deck.world(deck.local(-6.0, 1.0, -6.0));
+                player.setPos(clear.x, clear.y, clear.z);
+                Holds.decide(player);
+                Hold taken = Holds.of(player);
+                seen[2] = taken != null && taken.big() && taken.byRule;
+                tick(helper, 0, 50, at -> {
+                    if (Holds.isHeld(player)) {
+                        Holds.decide(player);
+                        Holds.travel(player);
+                    }
+                }, () -> {
+                    try {
+                        Hold hold = Holds.of(player);
+                        boolean rests = hold != null && hold.big() && hold.grounded;
+                        double feet = hold == null ? Double.NaN : deck.above(player);
+                        // How far its lowest box is under its feet, by its own boxes (the ventral fin's, when it has one).
+                        double under = hold == null ? Double.NaN : hold.feet.y - lowest(player, hold);
+                        com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                        Holds.decide(player);
+                        seen[3] = Holds.isHeld(player);
+                        boolean flies = ThrusterFlight.isActive(player);
+                        String facts = String.format(Locale.ROOT, "held flying %s, over the post %s, parked where it fits %s, resting %s with its feet "
+                                + "%.4f over the deck and its lowest box %.4f under them, held switched on again %s (flying %s)", seen[0], seen[1], seen[2],
+                                rests, feet, under, seen[3], flies);
+                        VoidReclaimer.LOGGER.info("HOLD Frigate park rule: {}", facts);
+                        helper.assertTrue(!seen[0], "a Frigate with its thrusters on was held: " + facts);
+                        helper.assertTrue(!seen[1], "a Frigate that doesn't fit was held: " + facts);
+                        helper.assertTrue(seen[2], "a switched-off Frigate that fits was not parked: " + facts);
+                        helper.assertTrue(rests && under > 0.1 && Math.abs(feet - under) <= 0.01, "it did not come to rest on its lowest box: " + facts);
+                        helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
                         helper.succeed();
                     } finally {
                         Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
