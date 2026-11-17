@@ -48,6 +48,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -192,6 +193,18 @@ public final class ShipSweeper {
         }
 
         /** Adds {@code change} to its spin, here and in Sable (the turn stop). */
+        /** Its inverse inertia about the world's axes, as it is turned now; null with no mass tracker (then every axis turns alike). */
+        @Nullable
+        Matrix3d inverseInertia() {
+            var tracker = ship.getMassTracker();
+            if (tracker == null) {
+                return null;
+            }
+            // The tracker's is about the ship's own axes, and Sable's spin about the world's: R M R^T.
+            Matrix3d turned = new Matrix3d().rotation(Ships.orientation(ship));
+            return new Matrix3d(turned).mul(tracker.getInverseInertiaTensor()).mul(turned.transpose());
+        }
+
         void turn(Vector3dc change) {
             handle.addLinearAndAngularVelocity(new Vector3d(), change);
             spin.add(change);
@@ -505,24 +518,28 @@ public final class ShipSweeper {
                         sweeps.lastTime = 0.0;
                         acted = true;
                     }
+                    boolean turnStopped = false;
                     if (owner == null) {
                         // The turn stop (n1116z-i113-turn-stop): a turn that still drives the touching point into the world's blocks loses
                         // that part of itself, a dead stop with no bounce; what turns it away or along the wall is kept.
                         double turned = pointClosing(moving, null, at, into);
                         Vector3d arm = new Vector3d(at).sub(moving.centre.x, moving.centre.y, moving.centre.z);
-                        Vector3d change = ShipStops.turnStop(moving.spin, arm, into, turned);
+                        Vector3d change = ShipStops.turnStop(moving.spin, arm, into, turned, moving.inverseInertia());
                         if (change.lengthSquared() > 0.0) {
                             moving.turn(change);
                             stopped.add(moving);
-                            changed = true;
+                            // Another pass only for a change past a creep, as for a stop along a line: several pieces of one face touching
+                            // hand a small closing on from one to the next, which ran out of passes and froze the ship (the review of 2026-11-17).
+                            changed |= new Vector3d(change).cross(arm).length() > ShipStops.SETTLED;
                             acted = true;
+                            turnStopped = true;
                             sweeps.stopped++;
                             sweeps.lastTime = 0.0;
                             traced.events.add(new SweepTrace.Stopped(pass + 1, WORLD + " (its turn)", turned, change.length() * arm.length()));
                         }
                         if (acted) {
                             // A crash goes by how fast the point that touched closed, its turn included, not the slower middle's.
-                            closed(level, moving, point);
+                            closed(level, moving, point, turnStopped);
                         }
                     }
                     if (acted) {
@@ -658,9 +675,9 @@ public final class ShipSweeper {
         }
         ShipStops.apply(stop);
         if (stop.closes()) {
-            closed(level, hitter, stop.closing);
+            closed(level, hitter, stop.closing, false);
             if (hit != null) {
-                closed(level, hit, stop.closing);
+                closed(level, hit, stop.closing, false);
             }
         }
         boolean again = false;
@@ -687,14 +704,28 @@ public final class ShipSweeper {
     }
 
     /** Keeps the fastest {@code moving} closed on what it was stopped against this tick. */
-    private static void closed(ServerLevel level, Moving moving, double closing) {
+    private static void closed(ServerLevel level, Moving moving, double closing, boolean turn) {
         long now = level.getGameTime();
-        double[] kept = CLOSED.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new double[] {now, 0.0});
+        double[] kept = CLOSED.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new double[] {now, 0.0, 0.0});
         if (kept[0] != now) {
             kept[0] = now;
             kept[1] = 0.0;
+            kept[2] = 0.0;
         }
         kept[1] = Math.max(kept[1], closing);
+        if (turn) {
+            kept[2] = 1.0;
+        }
+    }
+
+    /**
+     * Whether a stop {@link #closedThisTick} counts was a turn stop. That changes each block's speed its own way, so the far end of a spun
+     * ship loses speed toward what it never reached: the crash then still asks that each block touched what it met (i150).
+     */
+    public static boolean turnStoppedThisTick(ServerSubLevel ship) {
+        Map<UUID, double[]> ships = CLOSED.get(ship.getLevel());
+        double[] kept = ships == null ? null : ships.get(ship.getUniqueId());
+        return kept != null && ship.getLevel().getGameTime() - (long) kept[0] <= 1 && kept[2] > 0.0;
     }
 
     /**

@@ -1,6 +1,8 @@
 package com.voidreclaimer.ship.motion;
 
 import javax.annotation.Nullable;
+import org.joml.Matrix3d;
+import org.joml.Matrix3dc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
@@ -278,9 +280,16 @@ public final class ShipStops {
      * from its centre of mass, touching a wall, no longer closes on it along {@code way} (unit long, from the ship into the wall) by its
      * turn, when its turn alone drives that point in at {@code closing} blocks a second (its spin crossed with the arm, along the way).
      * A dead stop, with no bounce, of only the part of the spin that does it, so the ship keeps every turn that leaves the wall or slides
-     * along it, and its spin never grows. Nothing when it doesn't close, or when the arm points along the way, where no turn closes.
+     * along it, and its turning energy never grows. Nothing when it doesn't close, or when the arm points along the way, where no turn
+     * closes.
+     *
+     * <p>The smallest change of spin that does it, unless that adds turning energy by {@code inverseInertia} (about the world's axes; null
+     * for a ship that turns alike every way): spin taken off a long ship's easy axis and put on a heavy one would, and a deck rolling onto a
+     * floor would rock end to end harder than it touched (the review of 2026-11-17). Then the change a push on that point makes, weighed by
+     * the inertia, which never adds energy. Not that one always: a thin beam turns about its length for almost nothing, and the one point
+     * the sweep takes for a face's touch, a little off its middle, would set it rolling in place of stopping its turn.
      */
-    public static Vector3d turnStop(Vector3dc spin, Vector3dc arm, Vector3dc way, double closing) {
+    public static Vector3d turnStop(Vector3dc spin, Vector3dc arm, Vector3dc way, double closing, @Nullable Matrix3dc inverseInertia) {
         // The spin's closing at the point is (spin x arm) . way = spin . (arm x way): taking closing / |u|^2 times u = arm x way off the
         // spin takes exactly that much off, the smallest change of spin that does.
         Vector3d u = new Vector3d(arm).cross(way);
@@ -291,7 +300,26 @@ public final class ShipStops {
         double own = spin.dot(u);
         // Never more than the turn's own closing: what the middles' stop already took off is not taken twice.
         double taken = Math.min(closing, Math.max(0.0, own));
-        return u.mul(-taken / lengthSquared);
+        Vector3d smallest = new Vector3d(u).mul(-taken / lengthSquared);
+        if (inverseInertia == null || taken <= 0.0) {
+            return smallest;
+        }
+        Matrix3d inertia = new Matrix3d(inverseInertia);
+        double determinant = inertia.determinant();
+        if (!(Math.abs(determinant) > 0.0) || !Double.isFinite(determinant)) {
+            return smallest;
+        }
+        inertia.invert();
+        // Energy twice over: (spin + change) I (spin + change) - spin I spin = change I (2 spin + change).
+        Vector3d twice = new Vector3d(spin).mul(2.0).add(smallest);
+        if (smallest.dot(inertia.transform(twice, new Vector3d())) <= 0.0) {
+            return smallest;
+        }
+        // A push p on the point along the way out turns the ship by -p M u, M the inverse inertia, which takes p (u . M u) off the closing
+        // and changes the energy by p (p (u . M u) / 2 - spin . u): never up while p (u . M u) is at most the turn's own closing.
+        Vector3d weighed = inverseInertia.transform(u, new Vector3d());
+        double weight = u.dot(weighed);
+        return weight > 0.0 && Double.isFinite(weight) ? weighed.mul(-taken / weight) : new Vector3d();
     }
 
     /** Takes off what takes the held {@code body} away from its wall; how much. */
