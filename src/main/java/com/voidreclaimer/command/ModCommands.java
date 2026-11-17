@@ -255,6 +255,12 @@ public final class ModCommands {
         return helm.propulsionTaken();
     }
 
+    /** {@code debug issued [player]}: the starter issue a player is on and the issued parts in their body and inventory ({@code body/IssuedParts}). */
+    private static int issued(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.body.IssuedParts.countLines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int speedCheck(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER).stats().lines(player.getScoreboardName(), player.level().getGameTime())
                 .forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -616,6 +622,10 @@ public final class ModCommands {
                                                                 .executes(ctx -> propulsion(ctx.getSource(),
                                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                         IntegerArgumentType.getInteger(ctx, "index"))))))))
+                        .then(Commands.literal("issued")
+                                .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> issued(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("speedcheck")
                                 .executes(ctx -> speedCheck(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
