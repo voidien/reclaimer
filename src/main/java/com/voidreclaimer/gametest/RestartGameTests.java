@@ -151,12 +151,17 @@ public final class RestartGameTests {
     private static final UUID FAR_SCREENS_PLAYER = new UUID(0xFA2L, 0x5C2EL);
     private static final BlockPos FAR_SCREEN_SPOT = new BlockPos(75_800, 80, 0);
 
-    /** A machine joins the far screens list with a save of the player file, so a crash right after must still find it there. */
+    /**
+     * A machine joins the far screens list with a save of the player file, so a crash right after must still find it there, and what it
+     * is with it.
+     */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aFarScreenListOutlivesACrashBeforeRestart(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ServerPlayer player = TestPlayers.joinAs(helper, FAR_SCREENS_PLAYER);
         player.setData(ModAttachments.FAR_SCREENS, com.voidreclaimer.link.FarScreens.NONE);
+        space.getChunkAt(FAR_SCREEN_SPOT);
+        space.setBlock(FAR_SCREEN_SPOT, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
         com.voidreclaimer.link.FarScreenPlaces.note(player, net.minecraft.core.GlobalPos.of(space.dimension(), FAR_SCREEN_SPOT));
         RestartTests.crash();
     }
@@ -168,7 +173,10 @@ public final class RestartGameTests {
         var list = player.getData(ModAttachments.FAR_SCREENS);
         player.setData(ModAttachments.FAR_SCREENS, com.voidreclaimer.link.FarScreens.NONE);
         TestPlayers.remove(player);
-        helper.assertTrue(list.has(net.minecraft.core.GlobalPos.of(space.dimension(), FAR_SCREEN_SPOT)), "the crash lost the far screen place: " + list);
+        var place = net.minecraft.core.GlobalPos.of(space.dimension(), FAR_SCREEN_SPOT);
+        helper.assertTrue(list.has(place), "the crash lost the far screen place: " + list);
+        helper.assertTrue(list.kind(place).equals(java.util.Optional.of(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ModBlocks.STATION_CORE.get()))),
+                "the crash lost what the far screen machine is: " + list.kind(place));
         helper.succeed();
     }
 

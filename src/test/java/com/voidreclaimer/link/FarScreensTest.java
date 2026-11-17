@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
@@ -13,6 +14,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
@@ -62,5 +64,31 @@ class FarScreensTest {
         FarScreens again = saveAndLoad(read.with(at(7)));
         assertEquals(1, again.unread().size(), "and written back with the rest");
         assertTrue(again.has(at(7)));
+    }
+
+    @Test
+    void eachRowKeepsItsKindAndATakenKindKeepsItsSpot() {
+        ResourceLocation core = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "station_core");
+        ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("gone_mod", "machine");
+        FarScreens screens = FarScreens.NONE.with(at(1)).with(at(2), Optional.of(gone));
+        assertTrue(screens.kind(at(1)).isEmpty());
+        FarScreens seen = screens.with(at(1), Optional.of(core));
+        assertEquals(List.of(at(1), at(2)), seen.places(), "a place seen again keeps its spot");
+        assertEquals(Optional.of(core), seen.kind(at(1)));
+        assertSame(seen, seen.with(at(1), Optional.of(core)), "the same kind changes nothing");
+        assertSame(seen, seen.with(at(1)), "no kind given keeps the one known");
+        FarScreens read = saveAndLoad(seen);
+        assertEquals(seen.rows(), read.rows(), "the kinds are saved, a gone mod's id among them");
+        assertEquals(Optional.empty(), read.kind(at(3)));
+    }
+
+    @Test
+    void aRowSavedAsABarePlaceReadsWithNoKind() {
+        ListTag saved = new ListTag();
+        saved.add(GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, at(4)).getOrThrow());
+        FarScreens read = FarScreens.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        assertEquals(List.of(at(4)), read.places());
+        assertTrue(read.kind(at(4)).isEmpty());
+        assertTrue(read.unread().isEmpty(), "an older row is read, not kept aside");
     }
 }

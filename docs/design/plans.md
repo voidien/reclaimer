@@ -291,6 +291,9 @@ Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer
      - **Later, each needing more first:** the Fabricator (a far job pays from its own storage, as a computer's does, where `queue`, `cancel` and `pool` now pay from the body and use `player.level()`); the Data Monolith (its GameTests need Ruined Earth and a healed sector).
      - **Last:** `FarMenus.Host` and `FarMenus.Menu` move to `api` once their shape holds for every menu (`extension-points.md`).
   3. The client: a list screen on a key, one plan step per PR, with a client look.
+     - **3a, done (2026-11-17, `link/FarScreens.Row`):** each row keeps what its machine is (its block's id), noted on placing or a hand open and refreshed whenever a loaded chunk shows it, so the list can name and draw a machine whose chunk is not loaded. A row saved as a bare place reads with no kind until then. `docs/progress/far-screens-kinds.md`.
+     - **3b, next:** the rows for the client: a payload asks for them, and the answer gives each its kind, where it is and whether the network reaches it now.
+     - **3c:** the list screen on a key, which sends the open.
 
   Settled (the owner, 2026-11-17, `n1116z-far-screens-reach`): a body is reached inside a lit Relay's, a Range Module's or a seat's range. A seat counts only as the one a shell is linked from, since nothing lists the seats (asked, `n1117a-far-seat`).
 - **Done, leaving a shell by hand:** the Leave Shell key (H) asks for a wake, `client/hud/StaticLayer` draws static as the signal weakens: nothing inside the clean part of a range, and more dashes in the last share of it, through `GuiGraphics` as a GUI layer.

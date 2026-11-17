@@ -21,12 +21,14 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -46,7 +48,10 @@ public final class FarScreensGameTests {
     private FarScreensGameTests() {
     }
 
-    /** Placed by the player joins; set by a command does not until a hand opens it; broken in a loaded chunk leaves, unloaded stays. */
+    /**
+     * Placed by the player joins; set by a command does not until a hand opens it; broken in a loaded chunk leaves, unloaded stays. Each
+     * row knows what its machine is, and a loaded chunk tells it again when the machine is swapped for another.
+     */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aMachineJoinsTheFarScreensListWhenPlacedOrOpenedByHand(GameTestHelper helper) {
         BlockPos placed = new BlockPos(178_900, 80, 0);
@@ -67,6 +72,8 @@ public final class FarScreensGameTests {
             GlobalPos placedAt = GlobalPos.of(level.dimension(), placed);
             GlobalPos openedAt = GlobalPos.of(level.dimension(), opened);
             helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).has(placedAt), "a placed machine did not join: " + player.getData(ModAttachments.FAR_SCREENS));
+            Optional<ResourceLocation> fabricator = Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.FABRICATOR.get()));
+            helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).kind(placedAt).equals(fabricator), "a placed machine's row says " + player.getData(ModAttachments.FAR_SCREENS).kind(placedAt));
             helper.assertTrue(!player.getData(ModAttachments.FAR_SCREENS).has(openedAt), "a machine nobody placed or opened joined");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -74,17 +81,21 @@ public final class FarScreensGameTests {
                     new BlockHitResult(Vec3.atCenterOf(opened), Direction.UP, opened, false));
             player.closeContainer();
             helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).has(openedAt), "a machine opened by hand did not join");
+            helper.assertTrue(player.getData(ModAttachments.FAR_SCREENS).kind(openedAt).equals(fabricator), "a machine opened by hand's row says " + player.getData(ModAttachments.FAR_SCREENS).kind(openedAt));
 
             GlobalPos unloaded = GlobalPos.of(level.dimension(), new BlockPos(178_900, 80, 900_000));
             FarScreenPlaces.note(player, unloaded);
             level.setBlock(placed, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(opened, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
             FarScreens checked = FarScreenPlaces.checked(player);
             level.setBlock(opened, Blocks.AIR.defaultBlockState(), 3);
             player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
             TestPlayers.remove(player);
             helper.assertTrue(!checked.has(placedAt), "a machine broken in a loaded chunk stayed: " + checked);
             helper.assertTrue(checked.has(openedAt), "a machine still standing left: " + checked);
-            helper.assertTrue(checked.has(unloaded), "a machine in a chunk that is not loaded left: " + checked);
+            helper.assertTrue(checked.kind(openedAt).equals(Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.PROBE_LAUNCHER.get()))),
+                    "a machine swapped for another still says " + checked.kind(openedAt));
+            helper.assertTrue(checked.has(unloaded) && checked.kind(unloaded).isEmpty(), "a machine in a chunk that is not loaded left, or got a kind: " + checked);
             helper.succeed();
         });
     }
