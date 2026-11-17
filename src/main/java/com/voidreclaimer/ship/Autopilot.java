@@ -46,9 +46,22 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
      *                      that docks is told
      * @param hold          the numbers a command that goes to a spot closes on it by: the server's ({@code Config}), handed in so
      *                      that this stays pure
+     * @param faced         whether the command wanted a way of the nose on the tick before, as the Helm counts it: a command that
+     *                      asks the nose to follow a speed ({@link FaceVelocity}) lets go of it later than it takes it up
      */
     record Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
-                     @Nullable Vector3dc matched, @Nullable Dock dock, PositionHold.Rules hold) {
+                     @Nullable Vector3dc matched, @Nullable Dock dock, PositionHold.Rules hold, boolean faced) {
+        /** With the hold's numbers as the code has them, and no way of the nose wanted before. */
+        Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
+                  @Nullable Vector3dc matched, @Nullable Dock dock, PositionHold.Rules hold) {
+            this(position, velocity, orientation, stopsPositive, stopsNegative, matched, dock, hold, false);
+        }
+
+        /** The same, told whether the command wanted a way of the nose on the tick before. */
+        Situation faced(boolean faced) {
+            return new Situation(position, velocity, orientation, stopsPositive, stopsNegative, matched, dock, hold, faced);
+        }
+
         /** With the hold's numbers as the code has them. */
         Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative,
                   @Nullable Vector3dc matched, @Nullable Dock dock) {
@@ -314,11 +327,15 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
 
     /**
      * Keep the nose along the way the vessel goes (prograde): against the vessel the Helm matches speed with, when it matches one (the
-     * way the vessel goes past it, n1116z-ap-face-velocity-matched), else in the world. Too slow to be going anywhere, it has no wish.
+     * way the vessel goes past it, n1116z-ap-face-velocity-matched), else in the world. Too slow to be going anywhere, it has no wish:
+     * a vessel that slows below {@link #SLOWEST} keeps its nose on the way until it is slower than {@link #KEEPS}, so a speed that
+     * hovers about the one does not take the wish away and give it back every few ticks (n1116z-ap-face-hysteresis).
      */
     record FaceVelocity() implements Autopilot {
         /** Slower than this, in blocks a second, the vessel is going nowhere a nose could follow. */
         static final double SLOWEST = 0.1;
+        /** Once the nose follows a way, slower than this the vessel is going nowhere it could keep following. */
+        static final double KEEPS = 0.05;
 
         @Override
         public String name() {
@@ -334,7 +351,7 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
                 way.sub(vessel.matched());
             }
             double speed = way.length();
-            return Double.isFinite(speed) && speed >= SLOWEST ? way.div(speed) : null;
+            return Double.isFinite(speed) && speed >= (vessel.faced() ? KEEPS : SLOWEST) ? way.div(speed) : null;
         }
     }
 

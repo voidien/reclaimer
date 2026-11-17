@@ -3296,6 +3296,84 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1116z-ap-face-hysteresis: {@code faceVelocity} lets go of the way later than it takes it up. The rig of
+     * {@link #aScriptsFaceVelocityTurnsTheShipTheWayItGoes} (a gyroscope and no thrusters) goes north-east at 0.42 blocks a second:
+     * the nose, which starts north, turns onto that way. Then the ship, its dampener off, is slowed to 0.07 blocks a second north, below
+     * the speed at which a nose takes a way up ({@code Autopilot.FaceVelocity.SLOWEST}) and above the one it keeps it down to
+     * ({@code KEEPS}), and the same command given again, as a script does for its dead man's switch: the nose turns back north.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void aScriptsFaceVelocityKeepsItsWayWhenTheShipSlowsDown(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(425_000, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z - 2) + " " + x + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " void_reclaimer:reaction_wheel_gyroscope");
+            ((com.voidreclaimer.ship.GyroscopeBlockEntity) space.getBlockEntity(pos.below())).energy().receiveEnergy(1_000_000, false);
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                        var ship = shipNamed(space, pos);
+                        var helm = helmOf(helper, space, pos);
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                        body.addLinearAndAngularVelocity(new org.joml.Vector3d(0.3, 0, -0.3), new org.joml.Vector3d());
+                        peripheral.setDampener(helm, computer, false);
+                        peripheral.setRcsLock(helm, computer, false);
+                        boolean kept = peripheral.faceVelocity(helm, computer);
+                        org.joml.Vector3d before = noseOf(ship);
+                        helper.runAfterDelay(90, () -> {
+                            // The script speaks again, for the dead man's switch.
+                            peripheral.setDampener(helm, computer, false);
+                            helper.runAfterDelay(90, () -> {
+                                org.joml.Vector3d first = noseOf(ship);
+                                org.joml.Vector3d going = body.getLinearVelocity(new org.joml.Vector3d());
+                                org.joml.Vector3d slowDown = new org.joml.Vector3d(0, 0, -0.07).sub(going);
+                                body.addLinearAndAngularVelocity(slowDown, new org.joml.Vector3d());
+                                boolean askedAgain = peripheral.faceVelocity(helm, computer);
+                                helper.runAfterDelay(95, () -> {
+                                    peripheral.setDampener(helm, computer, false);
+                                    helper.runAfterDelay(95, () -> {
+                                        org.joml.Vector3d nose = noseOf(ship);
+                                        org.joml.Vector3d own = body.getLinearVelocity(new org.joml.Vector3d());
+                                        double spin = body.getAngularVelocity(new org.joml.Vector3d()).length();
+                                        removeShip(server, space, pos);
+                                        if (!kept || !askedAgain) {
+                                            helper.fail("faceVelocity was kept " + kept + " and again " + askedAgain);
+                                        } else if (before.z > -0.99) {
+                                            helper.fail("the rig's ship did not start facing north: " + before);
+                                        } else if (first.angle(new org.joml.Vector3d(0.3, 0, -0.3)) > Math.toRadians(2.0)) {
+                                            helper.fail("going north-east the nose points " + first + ", " + Math.toDegrees(first.angle(new org.joml.Vector3d(0.3, 0, -0.3))) + " degrees off");
+                                        } else if (own.length() < 0.055 || own.length() > 0.095) {
+                                            helper.fail("the ship was not slowed to between the speed a nose keeps a way down to and the one it takes it up at: " + own);
+                                        } else if (nose.angle(own) > Math.toRadians(2.0)) {
+                                            helper.fail("slowed to " + own + " the nose points " + nose + ", " + Math.toDegrees(nose.angle(own)) + " degrees off the way it goes");
+                                        } else if (spin > STOPPED_SPIN) {
+                                            helper.fail("facing its way the ship still turns: " + spin);
+                                        } else {
+                                            helper.succeed();
+                                        }
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * CC item 2, PR G: toward a speed that is not zero the thrusters do the work, and burn for it. The rig's ship, its script's
      * dampener off, is sent to a spot six blocks north with {@code holdPosition(x, y, z)}: it gets there, and its thrusters' charge
      * pays for the way, at least {@link #HOLD_CHARGE_USED} FE of it. The last of a drift is taken off for nothing only on an axis
