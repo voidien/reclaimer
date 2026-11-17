@@ -338,6 +338,16 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Grow the touch box only toward the block** (the i150 review's): the hull box grows by a tick at the whole speed the two now part or close at, sideways too, so a fast slide along a wall while braking toward it widens the test. Growing it only by the part along the change of speed would narrow that remaining limit.
 - **Goggles lines for the Mag Clamp,** like the Docking Clamp's: its status (off, nothing there, pulling, locked, stalled, no energy, not on a vessel) and, while pulling, the gap. Today the status shows only on a right-click or to a computer.
 - **Say both when both apply:** a clamp placed off a vessel and not powered says only "The clamp is off."; the player learns that it must be built into a vessel only after powering it. The off message could add "and is not on a vessel" when that is also true.
+- **Test the hop picker's refusals (2026-11-16, from the review of f5753da9d):** the refusal paths of `HopPicker.show` and `OpenUplinkPayload` are untested, including `NOT_A_SHELL` and `OUT_OF_RANGE`. A GameTest for each would keep the hop key honest.
+- **The hop picker's rows could say "from the seat" (2026-11-16, same review):** it would make clear where each distance is measured from.
+- **The hop picker could close when its link ends (2026-11-16, same review):** pressing U away from a station could give its own message, "Hop needs a seat at a station", instead of the general one.
+- **`debug propulsion` could show each stamp's age and whether it has lapsed (2026-11-16, from the review of 33b946fda):** it could also scan for stamped thrusters that are on no Helm's list. Both dead-man findings would then show in one command.
+- **A `ship/` CLAUDE.md of the Propulsion behaviours we rely on (2026-11-16, same review):** a part forwards setters to its controller, a part ticks, and the mode resets on load. It would be written from our own docs and tests only.
+- **Check Propulsion's other thruster classes (2026-11-16, same review):** the vector, liquid vector, creative vector and solid fuel thrusters may override `sable$physicsTick` or `tick()` without calling super, which the dead man's switch relies on. Check only where a mixin of ours names them, within the licence limits.
+- **Release the dead-man tests' forced chunks (2026-11-16, same review):** the dead-man GameTests leave 9 chunks forced at x 129,000.
+- **A failing test for the multiblock dead-man mixin (2026-11-16, same review):** no test fails when that mixin is broken, which `n1116r-deadman-merged-part` would need first.
+- **Five defaults taken alone never reached the Running page** (found by the prune): the Machine Readout's three (one source chosen by block; the Holo lines as they are; no Station Core, Fabricator queue or Dust Tank), the Wired plate's pull never taking from a neighbour that both gives and takes, and which components the three Awakening recipes take. They stay under "Decisions pending" until they have rows.
+- **The agents' ideas from the prune:** one `debug helm` for script-flown Helms would close five entries at once; one `fabricator info <pos>` could replace four Fabricator debug-command entries; the goggles/Jade line-width limit (60 proposed) would close two entries; row g-rock-core's pick ("Unmarked, but the Dust Sensor or goggles mark it") may have been a yes to a mark that was never built; a new body's RCS lock default (on or off) has no row; `n1116s-omen-order` is carried out and could close; the fold could keep a note's "Seen to fail" and "Reviewer" paragraphs out of the Ideas list; a `tools/ideas_built.py` matching ideas against commit subjects would keep pruning cheap; the answered Salvage Turtle rows and the open Omen rows share the prefix `n1116s-`.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -8993,6 +9003,114 @@ A look at the Mag Clamp in the headless client on main (`505fda33e`), after both
 - **Art:** the placeholder textures load on every face (no missing-texture squares). The face's two copper bars and the side's copper corners tell it apart from the Docking Clamp's gold corners at a glance, though both read very dark against deep space.
 - **Right-click, not on a vessel:** off, it says "The clamp is off." (cyan); powered by a redstone block, "The clamp must be built into a vessel or station." (red). Both read well.
 - **Jade:** "Mag Clamp" and its energy bar (`0FE / 4kFE`) only. The Docking Clamp beside it adds a goggles line ("Not on a station: build it into one"); the Mag Clamp has no goggles lines at all (`MagClampBlockEntity` does not implement `IHaveGoggleInformation`).
+
+## `body fit <player> <module> <socket> <index>`: a module into a named mount (p1116-debug-batch)
+- `body fit` takes a socket and an index after the module: the module goes in that mount only (of its own kind), by the Body tab's rules, replacing what is there; a mount the body has not got says "no <kind> mount <index> on <socket>". The plain form still takes the first mount that takes the module. So a Signal Mapper and a Storm Scanner can be on the test Mech together (the 2026-11-11 idea, one of the batch the owner kept on 2026-11-16). A test helper that changes only a body the command names, as the plain form does.
+- Test: `BodyGameTests.theFitCommandPutsAModuleInANamedMount` (a preset with two sensor mounts: the plain form fits the Mapper, the named form puts the Scanner on the other mount beside it, a mount the body has not got changes nothing). Seen to fail with the socket and index ignored (`tools/fault.py`).
+- Not seen in a client: a command's effect, read by the GameTest; in the stretch's batch client look.
+
+## Full CI green on 31d60227c, and a review of three merges no reviewer had read
+- `tools/ci-local.sh` on 31d60227c ran green in 1157 s on the Omen, from a clean checkout with real saves. It was the run the owner asked for after i150, done at the start of the 2026-11-16 evening stretch, and the T14 was told. This PR records it in `HANDOFF.md`'s Full CI line and in `docs/testing.md`. It also sets "Code merges since" to the game-code merges on `main` after 31d60227c, counted with `tools/ci_due.py`'s rules.
+- One review workflow read three merges: the antenna's hop key (f5753da9d), the Helm's dead man's switch (33b946fda) and the T14's replicate-shift-dust (ae23f2fc3).
+  - **The hop key:** no defects. Its one question, a body's uplink hopping, is already the Running Decisions page's row `n1116s-hop-body-uplink`.
+  - **The dead man's switch:** two plausible findings, neither seen in play, both now rows on the Running Decisions page:
+    - `n1116r-deadman-merged-part`: a part merged into a multiblock keeps the Helm's stamp, so the switch could zero its new controller every tick.
+    - `n1116r-deadman-lingering`: `setDigitalInput(0)` on a removed ship's lingering plot. A `Ships.lingering` guard in `PropulsionThrusters` would fix it.
+  - **replicate-shift-dust:** one confirmed gap. The one-price Shift check in `ComponentGameTests.aHeldShiftPaysTheDustAloneAndKeepsTheComponents` runs with an empty inventory, so it cannot fail. It was sent to the T14 with the fix.
+- **A stale test world fails eight GameTests (the T14, 2026-11-16).** The T14's `reclaimer-main` held a `run/world` from 2026-11-01 with old saved chunks. Eight chunk, biome and wreck GameTests failed on a change that touched no worldgen. Moving the world aside (`run/world.stale-2026-11-16`) made them pass. If a long-lived checkout fails that same block of tests, try this first.
+- The stretch's five debug commands close two "Ideas for the owner" entries, which the next prune can move out:
+  - "Count issued parts (2026-11-07, from the T14's review)" is built as `debug issued [player]`.
+  - "`body fit` into a named mount (2026-11-11)" is built as `body fit <player> <module> <socket> <index>`.
+- Three entries are only partly closed, so they stay:
+  - `debug held` now says "parked" and gives the yaw, but the overlay still draws a parked body's flying boxes, not the boxes it is swept by (`BigBoxes.stand`).
+  - `debug helm` for scripts reads a Helm by position and names its computer, command, axes and dead man's switch. Still missing: the matched vessel and its picking or keeping range, the last end told, and `debug helm command <name>`.
+  - `/vr fabricator dump`: `fabricator info` shows the orders and jobs, but not the saved and unread patterns or the update tag's size in bytes.
+
+## `debug held` says parked or walks, and a big body's yaw (p1116-debug-batch)
+- `debug held` (`space/hold/HoldReadout`) ends with whether the body is parked (a big body: the yaw in its frame its boxes stand by, fixed when it was taken, `Hold.yaw`) or walks (a body of one box). From the reviewer's "`debug held` should show a hold's yaw and parked", one of the batch the owner kept on 2026-11-16. Not in it: the box overlay drawing the boxes a parked body is really swept by (`BigBoxes.stand`), client drawing that waits on its own PR.
+- Test: `DebugReadoutGameTests.debugHeldReadsAHold` also checks that the held pig reads "walks" and that the same hold given a big body's yaw of 30 reads as parked at 30.0. Seen to fail with the line left out (`tools/fault.py`).
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+
+## `debug helm at <pos>`: who flies a Helm, read by where it stands (p1116-debug-helm-scripts)
+- `debug helm` now starts with who flies the Helm: the pilot in the chair; a computer's script, with the computer's id and side (`HelmBlockEntity.Computer.describe`, CC's id and attachment side), its dampener and RCS lock, its command, its six axes and the ticks left on its dead man's switch; or nobody (parked, holding after a lost script, or coasting); then what a lost script leaves (holds or coasts), then the steering trace as before.
+- `debug helm at <pos>` reads a Helm by where it stands, as `debug propulsion at <pos>` does, so a Helm a computer flies with nobody in the chair can be read (the owner, 2026-11-16, the Prune Agent Ideas page). It closes the Ideas entries asking for `debug helm` for scripts by position; the parts they asked for that are not here: the matched vessel and its picking or keeping range, the last end told, and `debug helm command <name>` / `debug helm script <axes>` (a Helm flown from chat), which change the game and wait on the owner.
+- Test: `CCPeripheralGameTests.theDebugHelmAtAPositionNamesTheScriptFlyingIt` (a new Helm reads nobody, coasting; a test computer's input and `faceDirection` read as its script with id, side, command, axes and the switch; let go, nobody again; a spot with no Helm says so). Seen to fail with the computer's name dropped and with the flyer lines left out of the command (`tools/fault.py`).
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+
+## `debug issued <player>`: a player's issued starter parts, counted (p1116-debug-batch)
+- `/void_reclaimer debug issued [player]` (`IssuedParts.countLines`): the starter issue the player is on and whether they are in the main body or a shell, then the issued parts in the body they are in (sections, modules and waiting parts) and in their inventory, each count split into this issue's and another's. To test the starter-parts rule without reading stacks by hand (the T14's review, 2026-11-07; one of the batch the owner kept on 2026-11-16).
+- Test: `MainWreckGameTests.theDebugIssuedCountsABodysAndAnInventorysIssuedParts` (a new starter body reads all its parts as this issue's; an inventory of one part of this issue, one of the issue before and a made one reads two issued, one of each). Seen to fail with this issue's parts counted as another's and with the modules left out of the body's count (`tools/fault.py`).
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+- Closes the Ideas entry "Count issued parts (2026-11-07, from the T14's review)".
+
+## Early components: two docs caught up, and one duplicate idea moved (2026-11-16)
+From the list prune's agents (the Prune Agent Ideas page says these need no call):
+
+- `docs/design/machines-and-materials.md` and `docs/approved-ideas.md` still called "which recipes before Expansion take components" open, with the default none. The owner answered it (`n1115e-reprice-early-components`: tier by tier from Awakening) and Awakening is built (0c92856bd). Both now say so, and "Build it" has a line for the next three tiers (First Dust, First Structure, Diversified).
+- "Keyboard access to the star" was the star half of "Reach the star and the tree panel by keyboard": it moved word for word to `docs/history/ideas-pruned-2026-11-16.md`, and the fuller entry stays.
+
+Docs only.
+
+## `fabricator info <pos>`: one Fabricator in sections (p1116-fabricator-info)
+- `/void_reclaimer fabricator info <pos>` (`fabricator/FabricatorInfo`), read only, in place of the four separate commands the Ideas list asked for (the owner, 2026-11-16, the Prune Agent Ideas page): who placed it and its energy; its two modes and its last push into storage; its standing orders; the dust sources it reaches, in the order they pay, each block with where it stands and the side of the Fabricator it touches (or "aboard its vessel") and what it holds, then its placer in reach or not; and its jobs with progress, who queued each, its dust with each player's share, and how many of its items the storage paid.
+- `DustLinks.blocksFound` is `blocksAround` with where each source was found; `blocksAround` now reads it, so the two cannot disagree. The Fabricator keeps its last push (`FabricatorBlockEntity.LastPush`: game time, items moved, whether any storage was linked), not saved: after a load it reads "none since it loaded".
+- Test: `FabricatorBodyDustGameTests.theFabricatorInfoReadsItsSections` (the body-dust rig with a standing order and a job the tank and the placer paid; every section checked by its words; a spot with no Fabricator says so). Seen to fail with the side turned round and with the players' shares left out (`tools/fault.py`).
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+- Closes the Ideas entries "A debug command listing the dust sources a Fabricator can reach", "A debug line that lists a Fabricator's jobs with who paid what" and "A debug command that prints a Fabricator's two modes and the last push's result". Not in it: the saved and unread patterns and the update tag's size (`/vr fabricator dump`, a reviewer's idea), which stays an idea.
+
+## The fold leaves out "None new." (2026-11-16)
+From the owner's answer `b1116-prune-lists` (the Next Stretch Calls page): `tools/progress_fold.py` now treats a bare "- None new." (or "None new.", with or without the dash or the stop) as it treats a bare "- None.": a note's line saying it is left out of "Ideas for the owner" and "Decisions pending", and a fold drops any already in those lists. 23 such lines sit in "Ideas for the owner" today; the next fold takes them out. A "None new." followed by words ("- None new. The row ... stays open") stays, as "- None: the owner chose 512." does.
+
+- **Tests:** `tools/test_progress_fold.py`, three new: a bare one is left out, one already in a list is dropped, one with words stays. With the old `NONE` the first two fail.
+- `docs/progress/README.md` says so.
+
+## The Mag Clamp has a recipe: Starship, placeholder price (2026-11-16)
+The Mag Clamp reached `main` with no recipe, so nothing could make it (the owner's pick on the Next Stretch Calls page: the Starship tier, where ships begin, at a placeholder price). `replicator/mag_clamp` is now a Replicator recipe in the Blocks category, opened by the Starship milestone, 90 seconds: the base price is 60 Metallic, 40 Silicate, 20 Ice and 60 Carbon (a little above the Docking Clamp's 40/30/10/60 and the Asteroid Tug's 50/40/10/60), and it takes two Motors and a Circuit, so the dust paid is 40/28/20/60 (`ComponentPrices.swap`). The one row keeps the base 60/40/20/60 as its second price for a body that holds no components, as every repriced recipe does.
+
+Files: `datagen/ModRecipeProvider.java` (one `replicator(...)` line beside the Docking Clamp and the Tug), the generated `src/generated/.../recipe/replicator/mag_clamp.json`, `gametest/ComponentGameTests.java` (one test), `docs/progression.md` (the Mag Clamp's row) and `docs/recipes.md` (regenerated). `docs/reachability.md` is unchanged: its only difference on this machine was the count of recipes read, which depends on the jars here.
+
+- **Tests:** `ComponentGameTests.theMagClampIsMadeAtTheStarshipFromMotorsACircuitAndDust` reads the recipe by key (result, Starship, Blocks, 40/28/20/60, three component items, the dust-only 60/40/20/60), refuses it a motor short with nothing taken, queues it with the components, and queues it for dust alone with none held.
+- **Client look:** none needed; no player text was added (the recipe's description key `replicator.void_reclaimer.description.mag_clamp` was already in the lang file).
+
+### Decisions pending (for the owner)
+- `t1116a-mag-clamp-price`: the Mag Clamp's price is a placeholder, taken alone (the owner's briefing answer of 2026-11-16 chose "a little above the Docking Clamp": 60/40/20/60 base, 2 motors and a circuit, 90 s). Other options were the Docking Clamp's own price and a dearer one with a Void Alloy.
+
+### Ideas for the owner
+- `b1116-tools` (a test that lists blocks and items with no recipe, failing unless each is on an allowlist with a reason) would have caught this; it is approved and unassigned. The T14 can build it next.
+
+## The owner's Next Stretch Calls, recorded (2026-11-16)
+A 9-agent review before the next stretch (four lenses: friction, the owner's questions, the next work, docs hygiene; a skeptic checked each claim against git and the files, and a critic looked for gaps) put 21 calls on a page: https://claude.ai/artifact/2PV6mJoXsAiJyLqMb46gb6. The owner answered all 21 on recommended, with no notes; on i113 only "unattended after the two crash rows", not the failing test first. Docs only, no code.
+
+- **The next stretch's order** (`HANDOFF.md`, "Next"): the full CI owed after i150 first, with a review workflow over `antenna-hop-key`, `dead-man` and `replicate-shift-dust` beside it; then the rest of build order step 6 in the Antenna page's order (range module, far machine screens, drone takeover, the Mag Clamp's Helm key and events between), then held bodies 6.2. The last stretch stopped 45 minutes early because `HANDOFF.md` and `docs/design/plans.md` still said step 6 waited on the owner; both are fixed, and `docs/approved-ideas.md` "Build it" now starts with a pointer to the build order.
+- **New standing rules** (`HANDOFF.md`): the Omen takes the T14's lane while it is down; the T14 acks a full-CI request, and the Omen runs a due CI when the T14 is offline or silent for 10 minutes (also `CLAUDE.md` rule 8 and `docs/testing.md`, "CI"); text is looked at in the client before the stretch ends, not before each merge; one report per stretch with three counts; a standing yes for read-only debug commands and test helpers; each stretch's new ideas go on the Running page.
+- **`HANDOFF.md` trimmed** from 16,995 to about 13,500 characters: it keeps the last two stretches, and the older "Built since" bullets and the old "Next" paragraph moved word for word to `docs/history/handoff-built-2026-11-08-to-15.md`; the full-CI record moved word for word to `docs/testing.md`. `CLAUDE.md` gives `PROGRESS.md`'s size as 1.9 MB (it said 290 KB).
+- **On the Build it list:** the Storage Link cable, a no-recipe test, `tools/stretch-status.sh`, a `ship.sh` warning on player text with no client-look line, the fold leaving out "None new.", pruning the two top lists of `PROGRESS.md`, and `docs/known-issues.md`. i150 is struck (built).
+- **Done outside the repo:** the idle Forgejo runner's two containers are stopped (i069 stays Later).
+
+## The owner's Prune Agent Ideas, recorded (2026-11-16)
+The ten agents that pruned the owner's lists raised 22 ideas; 15 went on a page (https://claude.ai/artifact/EC69nRncKCPqkNZW1e8pgz) and the owner answered all 15 on recommended, with no notes. The other 7 needed no call (early-components-docs, 5db801001, did the docs ones).
+
+- **To build, now in `docs/approved-ideas.md` "Build it":** a batch of the kept read-only debug commands and test helpers early next stretch, beside the full CI (`HANDOFF.md` "Next" says so); `debug helm` for a computer-flown Helm named by position; one `fabricator info <pos>`; a client check that `debug held` names a spin's hold (then strike its approved line); a 60-character goggles and Jade line test; the autopilot follow-ups as one Running page section; the fold keeping review paragraphs out of the Ideas list; short idea ids with a "Closes:" line; `tools/ideas_built.py`; a full-CI result file for `stretch-status.sh`; row ids on answered lines and a letter per batch with a machine mark; a question timeout in the solo mod.
+- **Kept as is:** the visible Dense Core with no extra mark (row g-rock-core is settled); one sentence a line in the two longest docs waits for later.
+
+## The two lists at the top of PROGRESS.md, pruned (2026-11-16)
+From the owner's answer `b1116-prune-lists` (the Next Stretch Calls page). Every entry of "Ideas for the owner" (475) and "Decisions pending" (108) was classified by an agent (built, answered, duplicate, no longer true, not an idea, or keep) and each verdict to move was checked by a second agent that tried to refute it (workflow wf_796ff798-0e8, ten agents). Only confirmed ones moved, word for word, each with its reason:
+
+- **Ideas for the owner:** 149 entries to `docs/history/ideas-pruned-2026-11-16.md` (70 built, 24 answered, 21 duplicates, 7 no longer true, 27 not ideas, among them every "None new."); 326 stay. Seven verdicts were refuted, and those entries stayed.
+- **Decisions pending:** 87 lines to `docs/history/decisions-2026-11-15-to-16.md` (68 whose rows the owner answered, 19 empty or header lines); 21 stay. Several moved bullets read the opposite of what was built; the file's header says the page's "Answered already" list wins.
+- The two lists went from about 148 KB to 88 KB. The intro lines name the new history files.
+
+## tools/ship.sh warns about player text with no client look (2026-11-16)
+From the owner's answer `b1116-client-look` (the Next Stretch Calls page): text a player reads is looked at in the test client before the stretch ends, in one batch if need be, rather than before each merge. `tools/ship.sh` now warns, without stopping, when a branch adds lines to `en_us.json` or a lang provider and none of its progress notes has a `Client look:` or `Not seen in a client:` line, so the batch look is not forgotten.
+
+- **Tests:** `tools/test_ship.sh`: a branch adding text with a plain note is warned about and still lands; one whose note has `Client look:` is not warned about. With the warning silenced, the first fails.
+- `HANDOFF.md`'s "Tests" rule says so.
+
+## tools/stretch-status.sh: where things stand in one command (2026-11-16)
+From the owner's answer `b1116-tools` (the Next Stretch Calls page): a fresh conversation's first command, in place of the `date; git fetch; git log; git status` chain each one built by hand. It prints the time, main's head, the full-CI line and count from main's `HANDOFF.md`, this worktree and any other with changes or commits not on main (the rest counted: 27 of 28 today), the heavy jobs running (Gradle, the test client, the heavy scripts) with their folders, and whether `tools/heavy.sh`'s lock is held. Read only; it fetches origin first.
+
+- **Tests:** `tools/test_stretch_status.py` (2): main, the count and this worktree are named and a free lock says so; a held lock says HELD. With the lock check broken, the second fails.
+- `docs/debug-commands.md` lists it; `HANDOFF.md` says a fresh conversation starts with it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
