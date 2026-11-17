@@ -297,6 +297,44 @@ public final class LinkHopGameTests {
         return -1;
     }
 
+    /**
+     * A shell left by a hop or a wake goes on the list as passing the signal on ({@code KnownShell.relays}, the Range Module, part 2)
+     * only if it was left wearing a Range Module with the power for it, and a look at it from the world agrees ({@code Links.seen}, as
+     * each level save takes it): the Drone left by a hop with one fitted is; the Mech left by a wake without one is not; nor, then,
+     * is the Drone left by a wake in low power; a new shell the list first sees wearing one is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShellLeftWearingAPoweredRangeModuleIsListedAsPassingTheSignalOn(GameTestHelper helper) {
+        linkedAtASeat(helper, new BlockPos(391_000, 80, 0), true, (scene, sequence) -> sequence.thenExecute(() -> {
+            ServerPlayer player = scene.player();
+            helper.assertTrue(Bodies.view(player).mounts().stream().anyMatch(mount -> mount.kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR),
+                    "the Drone has no sensor mount");
+            TestPlayers.installModule(player, com.voidreclaimer.api.body.ModuleKind.SENSOR, 0, new ItemStack(com.voidreclaimer.registry.ModItems.RANGE_MODULE.get()));
+            helper.assertTrue(Links.hop(player, scene.nextShell()) == Links.Result.LINKED, "no hop");
+            LinkState.KnownShell drone = Links.state(player).known(scene.first()).orElseThrow();
+            helper.assertTrue(drone.relays(), "the Drone left with a powered Range Module is not listed as passing the signal on: " + drone);
+            BodyHost left = (BodyHost) scene.level().getEntity(scene.first());
+            helper.assertTrue(left != null && com.voidreclaimer.link.RangeModule.carries(left), "the Drone back in the world does not carry the signal on");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            helper.assertTrue(!Links.state(player).known(scene.next()).orElseThrow().relays(), "the Mech left without a Range Module is listed as passing the signal on");
+            helper.assertTrue(Links.state(player).known(scene.first()).orElseThrow().relays(), "a wake from another shell dropped the Drone's mark");
+
+            helper.assertTrue(Links.link(player, left) == Links.Result.LINKED, "no link back to the Drone");
+            com.voidreclaimer.energy.EnergyData energy = player.getData(ModAttachments.ENERGY);
+            player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(0f, energy.capacity(), true));
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no second wake");
+            helper.assertTrue(!Links.state(player).known(scene.first()).orElseThrow().relays(), "the Drone left in low power is listed as passing the signal on");
+
+            player.setData(ModAttachments.ENERGY, energy);
+            TestPlayers.installModule(player, com.voidreclaimer.api.body.ModuleKind.SENSOR, 0, new ItemStack(com.voidreclaimer.registry.ModItems.RANGE_MODULE.get()));
+            BodyHost spawned = BodyHost.spawn(scene.level(), player.position().add(0.0, 3.0, 0.0), HostRole.SHELL, Bodies.data(player), player.getUUID());
+            boolean listed = Links.state(player).known(spawned.getUUID()).filter(LinkState.KnownShell::relays).isPresent();
+            spawned.discard();
+            helper.assertTrue(listed, "a shell the list first saw wearing a powered Range Module is not listed as passing the signal on");
+            scene.finish(helper);
+        }));
+    }
+
     private static void refusedChangedNothing(GameTestHelper helper, Scene scene) {
         helper.assertTrue(Links.state(scene.player()).link().filter(link -> link.shell().equals(scene.first())).isPresent(), "a refused hop changed the link");
         helper.assertTrue(scene.nextShell() != null && !scene.nextShell().isRemoved(), "a refused hop took the shell");
