@@ -46,6 +46,23 @@ public final class MagClampPull {
         }
     }
 
+    /** The loaded clamps built into the ship {@code ship} in {@code level}. */
+    static java.util.List<MagClampBlockEntity> aboard(ServerLevel level, UUID ship) {
+        Set<MagClampBlockEntity> clamps = LOADED.get(level);
+        if (clamps == null) {
+            return java.util.List.of();
+        }
+        java.util.List<MagClampBlockEntity> found = new java.util.ArrayList<>();
+        for (MagClampBlockEntity clamp : clamps) {
+            dev.ryanhcode.sable.sublevel.ServerSubLevel on = clamp.isRemoved() ? null : Ships.shipAt(level, clamp.getBlockPos());
+            if (on != null && on.getUniqueId().equals(ship)) {
+                found.add(clamp);
+            }
+        }
+        found.sort(java.util.Comparator.comparingLong(clamp -> clamp.getBlockPos().asLong()));
+        return found;
+    }
+
     /** A clamp left: broken, or its chunk unloaded. */
     static void remove(MagClampBlockEntity clamp) {
         Set<MagClampBlockEntity> clamps = clamp.getLevel() == null ? null : LOADED.get(clamp.getLevel());

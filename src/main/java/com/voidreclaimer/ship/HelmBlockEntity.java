@@ -192,6 +192,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** Whether the nose is on the way the script's facing command wants it, as of the Helm's last tick; null when none asked (server only, not saved; n1116z-ap-face-reached). */
     @Nullable
     private Boolean faceReached;
+    /** Whether the command wanted a way of the nose on the last tick ({@code Situation.faced}); not saved, and not kept past a command. */
+    private boolean faceWanted;
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
     /**
@@ -517,6 +519,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (!command.equals(before)) {
             // Another way, or another command: what the last tick found of the old one says nothing of it.
             faceReached = null;
+            faceWanted = false;
         }
         if (kept) {
             // The same computer giving the same name again goes on, and keeps its number; any other command is a new one.
@@ -1085,6 +1088,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             Autopilot command = script == null ? null : script.autopilot();
             Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, otherBody == null ? null : otherBody.getLinearVelocity(new Vector3d()),
                     command instanceof Autopilot.ApproachDock ? helm.dock(server, ship, frame) : null);
+            if (vessel != null) {
+                vessel = vessel.faced(helm.faceWanted);
+            }
             helm.dockPhase = vessel == null || vessel.dock() == null ? null : Autopilot.ApproachDock.phase(vessel.dock());
             String ended = vessel == null ? null : command.ended(vessel);
             if (ended != null) {
@@ -1107,6 +1113,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             Vector3d wanted = vessel == null ? null : command.facing(vessel);
             helm.faceReached = null;
+            helm.faceWanted = wanted != null;
             if (wanted != null) {
                 facing = toShip.transform(wanted);
                 helm.faceReached = Autopilot.onWay(frame.forward(), facing);

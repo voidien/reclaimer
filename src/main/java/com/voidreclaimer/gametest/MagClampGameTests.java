@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.MagClampBlock;
@@ -112,10 +113,15 @@ public final class MagClampGameTests {
         ShipSpeedLimitGameTests.sweepSetup();
         ServerLevel space = TestPlayers.deepSpace(helper);
         lockedPair(helper, space, AREA.offset(40, 0, 0), (ship, other, clamp) -> {
+            ship.setName("vr_test_mag_lost");
+            java.util.UUID gone = other.getUniqueId();
             SubLevelContainer.getContainer(space).removeSubLevel(other, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
             helper.runAfterDelay(12, () -> {
                 helper.assertTrue(!clamp.isLocked() && !clamp.jointHolds() && clamp.status() == Status.LOST,
                         "the held ship was removed, yet the clamp: " + clamp.status() + (clamp.isLocked() ? ", still holding it" : ""));
+                List<MagClampEvent> told = told(ship);
+                helper.assertTrue(told.size() == 1 && told.get(0) instanceof MagClampEvent.LetGo lost && lost.isLost()
+                        && lost.getReason() == MagClampEvent.LetGo.Reason.LOST && gone.equals(lost.getHeld()), "told of the loss: " + told);
                 helper.succeed();
             });
         });
@@ -139,6 +145,87 @@ public final class MagClampGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * The Helm's Mag Clamps key ({@code MagClamps.toggle}, Ctrl+P at a Helm): every clamp aboard is switched on, then all off; another
+     * vessel's clamp is left alone; and with any clamp aboard on already (a computer's), the key switches them all off.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "mag_clamp")
+    public static void theHelmKeySwitchesEveryClampAboard(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = AREA.offset(0, 0, 100);
+        BlockPos far = pos.offset(0, 0, 12);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 20))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(pos.east(), ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.EAST), 2);
+            space.setBlock(pos.west(), ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.WEST), 2);
+            ServerSubLevel ship = assemble(space, pos);
+            space.setBlock(far, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(far.east(), ModBlocks.MAG_CLAMP.get().defaultBlockState().setValue(MagClampBlock.FACING, Direction.EAST), 2);
+            ServerSubLevel other = assemble(space, far);
+            helper.assertTrue(ship != null && other != null && ship != other, "the two vessels were not made");
+            // A block entity new in a plot is told it loaded at the next tick.
+            helper.runAfterDelay(3, () -> {
+                List<MagClampBlockEntity> aboard = clampsOf(space, ship);
+                MagClampBlockEntity elsewhere = clampOf(space, other);
+                helper.assertTrue(aboard.size() == 2 && elsewhere != null, "clamps aboard: " + aboard.size() + ", on the other vessel: " + elsewhere);
+                com.voidreclaimer.ship.MagClamps.Toggled on = com.voidreclaimer.ship.MagClamps.toggle(space, ship.getUniqueId());
+                helper.assertTrue(on.clamps() == 2 && on.on() && on.keptOn() == 0, "the key's first press: " + on);
+                helper.assertTrue(aboard.stream().allMatch(MagClampBlockEntity::computerOn), "a clamp aboard stayed off");
+                helper.assertTrue(!elsewhere.computerOn(), "another vessel's clamp was switched on");
+                com.voidreclaimer.ship.MagClamps.Toggled off = com.voidreclaimer.ship.MagClamps.toggle(space, ship.getUniqueId());
+                helper.assertTrue(off.clamps() == 2 && !off.on() && aboard.stream().noneMatch(MagClampBlockEntity::computerOn), "the second press: " + off);
+                aboard.get(0).setComputerOn(true);
+                com.voidreclaimer.ship.MagClamps.Toggled any = com.voidreclaimer.ship.MagClamps.toggle(space, ship.getUniqueId());
+                helper.assertTrue(!any.on() && aboard.stream().noneMatch(MagClampBlockEntity::computerOn), "with one clamp on, the press: " + any);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A clamp tells the game bus as it locks and lets go ({@code MagClampEvent}); a listener that cancels the lock keeps the two apart and
+     * the clamp reads refused (the test listener refuses every clamp on a ship named {@code vr_test_refuse_mag_lock}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 120, batch = "mag_clamp")
+    public static void aMagClampTellsOfItsLocksAndAListenerCanRefuseOne(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        twoShips(helper, space, AREA.offset(0, 0, 60), 0, (ship, other, clamp) -> {
+            ship.setName(TestEventListeners.REFUSE_MAG_LOCK);
+            Status refused = clamp.lock();
+            helper.assertTrue(refused == Status.REFUSED && !clamp.isLocked() && !clamp.jointHolds(), "a refused lock: " + refused);
+            List<MagClampEvent> told = told(ship);
+            helper.assertTrue(told.size() == 1 && told.get(0) instanceof MagClampEvent.Lock lock && other.getUniqueId().equals(lock.getHeld())
+                    && lock.getClamp().equals(clamp.getBlockPos()), "told of the refused lock: " + told);
+            ship.setName("vr_test_mag_told");
+            Status locked = clamp.lock();
+            helper.assertTrue(locked == Status.LOCKED && clamp.jointHolds(), "the lock let through: " + locked);
+            helper.assertTrue(clamp.release() == Status.RELEASED, "letting go: " + clamp.status());
+            told = told(ship);
+            helper.assertTrue(told.size() == 3 && told.get(1) instanceof MagClampEvent.Lock && told.get(2) instanceof MagClampEvent.LetGo letGo
+                    && letGo.getReason() == MagClampEvent.LetGo.Reason.RELEASED && !letGo.isLost() && other.getUniqueId().equals(letGo.getHeld()),
+                    "told of the lock and the let-go: " + told);
+            // Locked again, then broken while it holds: it lets go and says why.
+            helper.assertTrue(clamp.lock() == Status.LOCKED, "locked again: " + clamp.status());
+            space.destroyBlock(clamp.getBlockPos(), false);
+            told = told(ship);
+            helper.assertTrue(told.size() == 5 && told.get(4) instanceof MagClampEvent.LetGo broken && broken.getReason() == MagClampEvent.LetGo.Reason.BROKEN
+                    && other.getUniqueId().equals(broken.getHeld()), "told of the let-go of a broken clamp: " + told);
+            helper.succeed();
+        });
+    }
+
+    /** What the clamps of {@code ship} told the game bus, in order ({@code TestEventListeners.MAG_CLAMPS}). */
+    private static List<MagClampEvent> told(ServerSubLevel ship) {
+        return TestEventListeners.MAG_CLAMPS.stream().filter(event -> event.getClampShip().equals(ship.getUniqueId())).toList();
     }
 
     /**
@@ -357,6 +444,16 @@ public final class MagClampGameTests {
     /** Where {@code other}'s centre of mass is in {@code ship}'s own blocks. */
     private static Vec3 onShip(ServerSubLevel ship, ServerSubLevel other) {
         return ship.logicalPose().transformPositionInverse(ShipHistory.centreOfMass(other));
+    }
+
+    private static List<MagClampBlockEntity> clampsOf(ServerLevel space, ServerSubLevel ship) {
+        List<MagClampBlockEntity> found = new java.util.ArrayList<>();
+        for (BlockPos at : Ships.blocksOf(space, ship)) {
+            if (space.getBlockEntity(at) instanceof MagClampBlockEntity clamp) {
+                found.add(clamp);
+            }
+        }
+        return found;
     }
 
     private static MagClampBlockEntity clampOf(ServerLevel space, ServerSubLevel ship) {

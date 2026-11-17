@@ -1,6 +1,7 @@
 package com.voidreclaimer.ship;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.event.MagClampEvent;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.station.SensorEnergy;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -26,14 +28,15 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * it locks to another ship whose solid block touches its face, by a fixed joint as the two lie, so they move as one; turned off, it lets
  * go, and the other ship drifts on as it was. It holds until let go or until the clamp breaks. On and free, with another ship's solid
  * block in front of its face within reach, it pulls the two gently together on its Forge Energy ({@link MagClampPull}) until they touch
- * and it locks. Locking to the world's blocks and the Helm key are later steps.
+ * and it locks. It tells the game bus as it locks and lets go ({@link MagClampEvent}), and a Helm's Mag Clamps key switches every clamp
+ * aboard ({@link MagClamps#toggleAtHelm}). Locking to the world's blocks is a later step.
  */
 public class MagClampBlockEntity extends BlockEntity {
     /** Ticks between looks: for something to lock to while on, or to hold again after a load. */
     static final int LOOK_TICKS = 5;
 
     /** What the clamp last did or found, for the peripheral and the message on use. */
-    public enum Status { IDLE, NOT_ON_SHIP, NOTHING_THERE, LOCKED, RELEASED, LOST, FAILED, PULLING, NO_ENERGY, STALLED }
+    public enum Status { IDLE, NOT_ON_SHIP, NOTHING_THERE, LOCKED, RELEASED, LOST, FAILED, PULLING, NO_ENERGY, STALLED, REFUSED }
 
     /** What a pulling clamp pulls toward: the other ship, and the point on it, in that ship's own plot. */
     public record Aim(UUID ship, Vec3 local) {}
@@ -159,7 +162,7 @@ public class MagClampBlockEntity extends BlockEntity {
         if (clamp.isLocked()) {
             if (clamp.elsewhere() || MagClamps.gone(clamp.held)) {
                 // Carried to another level without it, or its ship was removed for good: it will never be there again.
-                clamp.letGo();
+                clamp.letGo(MagClampEvent.LetGo.Reason.LOST);
                 clamp.set(Status.LOST);
             } else if (!on) {
                 clamp.release();
@@ -177,7 +180,7 @@ public class MagClampBlockEntity extends BlockEntity {
                 clamp.set(Status.LOST);
             }
         } else if (clamp.status == Status.NOT_ON_SHIP || clamp.status == Status.NOTHING_THERE || clamp.status == Status.FAILED
-                || clamp.status == Status.PULLING || clamp.status == Status.NO_ENERGY || clamp.status == Status.STALLED) {
+                || clamp.status == Status.PULLING || clamp.status == Status.NO_ENERGY || clamp.status == Status.STALLED || clamp.status == Status.REFUSED) {
             clamp.set(Status.IDLE);
         }
         if (!on || clamp.isLocked()) {
@@ -203,6 +206,9 @@ public class MagClampBlockEntity extends BlockEntity {
         if (other == null) {
             return set(Status.NOTHING_THERE);
         }
+        if (NeoForge.EVENT_BUS.post(new MagClampEvent.Lock(server, worldPosition, own.getUniqueId(), other.getUniqueId())).isCanceled()) {
+            return set(Status.REFUSED);
+        }
         PhysicsConstraintHandle made = RockJoints.join(server, own, front(), other);
         if (made == null) {
             return set(Status.FAILED);
@@ -222,7 +228,7 @@ public class MagClampBlockEntity extends BlockEntity {
         if (!isLocked()) {
             return set(Status.IDLE);
         }
-        letGo();
+        letGo(MagClampEvent.LetGo.Reason.RELEASED);
         return set(Status.RELEASED);
     }
 
@@ -344,7 +350,7 @@ public class MagClampBlockEntity extends BlockEntity {
             return;
         }
         if (!RockJoints.stillAt(server, own, front(), other, anchor)) {
-            letGo();
+            letGo(MagClampEvent.LetGo.Reason.LOST);
             set(Status.LOST);
             return;
         }
@@ -355,12 +361,13 @@ public class MagClampBlockEntity extends BlockEntity {
     /** The clamp is being broken: it lets its ship go. */
     void broken() {
         if (isLocked()) {
-            letGo();
+            letGo(MagClampEvent.LetGo.Reason.BROKEN);
             set(Status.RELEASED);
         }
     }
 
-    private void letGo() {
+    /** Lets the held ship go and tells the game bus why ({@link MagClampEvent.LetGo}). */
+    private void letGo(MagClampEvent.LetGo.Reason reason) {
         UUID was = held;
         dropJoint();
         held = null;
@@ -369,6 +376,10 @@ public class MagClampBlockEntity extends BlockEntity {
         setChanged();
         if (was != null) {
             MagClamps.letGo(was, worldPosition);
+            if (level instanceof ServerLevel server) {
+                ServerSubLevel own = Ships.shipAt(server, worldPosition);
+                NeoForge.EVENT_BUS.post(new MagClampEvent.LetGo(server, worldPosition, own == null ? MagClampEvent.NO_SHIP : own.getUniqueId(), was, reason));
+            }
         }
     }
 

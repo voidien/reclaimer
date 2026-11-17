@@ -619,6 +619,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.mag_clamp.released", "Let go.");
         add("message.void_reclaimer.mag_clamp.lost", "The clamp lost what it held.");
         add("message.void_reclaimer.mag_clamp.failed", "The clamp could not lock on.");
+        add("message.void_reclaimer.mag_clamp.refused", "The clamp was kept from locking on.");
         add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel with its face forward and fly its face into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 8,000 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
         add("replicator.void_reclaimer.description.mag_clamp", "Build it into a vessel or station with its face outward. Turned on by redstone or a computer, it pulls in another vessel up to four blocks in front of its face, gently and on Forge Energy, and locks fast to it once they touch, as the two lie, so they move as one. Holding takes no energy. Turned off, it lets go, and the other drifts on as it was.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
@@ -690,6 +691,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.parking_hold_on", "Parking hold: ON. The vessel holds still while nobody is at the Helm.");
         add("message.void_reclaimer.parking_hold_off", "Parking hold: OFF. The vessel drifts while nobody is at the Helm.");
         add("key.void_reclaimer.toggle_match_speed", "Match Speed With Nearest Vessel (at the Helm)");
+        add("key.void_reclaimer.toggle_mag_clamps", "Mag Clamps On/Off (at the Helm)");
+        add("message.void_reclaimer.mag_clamps_on", "Mag Clamps: ON (%s aboard). Each locks to a vessel at its face, or pulls one in.");
+        add("message.void_reclaimer.mag_clamps_off", "Mag Clamps: OFF (%s aboard). Whatever they held drifts free.");
+        add("message.void_reclaimer.mag_clamps_off_redstone", "Mag Clamps: OFF (%s aboard), but redstone keeps %s of them on.");
+        add("message.void_reclaimer.mag_clamps_none", "No Mag Clamp aboard this vessel.");
         add("message.void_reclaimer.match_speed_on", "Matching speed with %s. The dampener holds you beside it.");
         add("message.void_reclaimer.match_speed_unnamed", "Matching speed with the nearest vessel. The dampener holds you beside it.");
         add("message.void_reclaimer.match_speed_off", "Matching speed: OFF. The dampener stops the vessel dead.");
