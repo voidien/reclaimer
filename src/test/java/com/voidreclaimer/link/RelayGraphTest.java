@@ -206,4 +206,55 @@ class RelayGraphTest {
         assertEquals(500, reading.hops());
         assertEquals(1, reading.strength(), EXACT);
     }
+
+    // A body's own read (far machine screens): it passes nothing on, so a node has to reach it.
+
+    @Test
+    void aBodyWithNoNodeNearIsReachedByNothing() {
+        assertEquals(Reading.NONE, graph().reach(in(SPACE, 0), in(SPACE, 0), BAND));
+        assertEquals(Reading.NONE, graph(space(200, 100)).reach(in(SPACE, 0), in(SPACE, 250), BAND));
+    }
+
+    @Test
+    void aBodyInARelaysRangeReachesWhatThatRelayReaches() {
+        Reading reading = graph(space(50, 100)).reach(in(SPACE, 0), in(SPACE, 120), BAND);
+        assertTrue(reading.reachable());
+        assertEquals(1, reading.strength(), EXACT);
+        assertEquals(1, reading.hops());
+        assertFalse(graph(space(50, 100)).reach(in(SPACE, 0), in(SPACE, 151), BAND).reachable());
+    }
+
+    @Test
+    void aBodyReachesFarAlongAChain() {
+        Reading reading = graph(space(50, 100), space(140, 100), space(230, 100)).reach(in(SPACE, 0), in(SPACE, 320), BAND);
+        assertTrue(reading.reachable());
+        assertEquals(3, reading.hops());
+        assertFalse(graph(space(50, 100), space(260, 100)).reach(in(SPACE, 0), in(SPACE, 320), BAND).reachable());
+    }
+
+    @Test
+    void theHopThatReachesTheBodyCounts() {
+        // The relay hears the body in its band, at 0.5: the chain is no stronger than that.
+        assertEquals(0.5, graph(space(87.5, 100)).reach(in(SPACE, 0), in(SPACE, 100), BAND).strength(), EXACT);
+    }
+
+    @Test
+    void aBodyIsHeardOnlyByANodeWhoseRangeReachesIt() {
+        // The body is inside nothing's range: a node near the target that it could see is no help, as a hop is one way.
+        assertFalse(graph(space(150, 100)).reach(in(SPACE, 0), in(SPACE, 160), BAND).reachable());
+    }
+
+    @Test
+    void aBodyCrossesABridgeAsASeatsSignalDoes() {
+        RelayGraph graph = new RelayGraph(List.of(space(50, 100)), List.of(new Bridge(space(120, 10), earth(0, 10))));
+        assertTrue(graph.reach(in(SPACE, 0), in(EARTH, 5), BAND).reachable());
+        assertFalse(graph.reach(in(EARTH, 30), in(SPACE, 0), BAND).reachable());
+    }
+
+    @Test
+    void theSeatsReadIsUnchanged() {
+        // signal() and reach() share their search: the seat's read still starts at the seat alone.
+        assertTrue(graph(space(70, 100)).signal(SEAT, in(SPACE, 160), BAND).reachable());
+        assertFalse(graph(space(150, 500)).signal(SEAT, in(SPACE, 150), BAND).reachable());
+    }
 }

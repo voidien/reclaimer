@@ -684,6 +684,84 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * {@code debug helm script} (n1116z-ap-debug-helm-script): the stand-in computer flies a Helm as a script does, with no CC and no
+     * player. Half of surge opens the stern engine about half way and the Helm says the stand-in flies it; its dampener and RCS lock
+     * are its own and touch no axis; cut off, it is found gone within a second and the Helm drops it, then coasts or holds as it was
+     * set to; the next command makes a new stand-in that flies again, and {@code clear} lets go and answers false a second time.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aDebugStandInFliesTheHelmAndIsLostLikeAComputer(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(380_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                var engine = sternEngine(helper, space, pos);
+                helper.assertTrue(helm.script() == null && !com.voidreclaimer.debug.HelmStandIn.lose(helm) && !com.voidreclaimer.debug.HelmStandIn.clear(helm),
+                        "an untouched Helm has a stand-in to lose or clear");
+                com.voidreclaimer.debug.HelmStandIn.axes(helm, new com.voidreclaimer.ship.PilotAxes(0.5, 0, 0, 0, 0, 0));
+                helper.runAfterDelay(3, () -> {
+                    double half = engine.throttle();
+                    var said = peripheral.getInput(helm);
+                    helper.assertTrue(half > 0.3 && half < 0.7, "half of surge opened the stern engine to " + half);
+                    helper.assertTrue(said != null && said.get("surge").equals(0.5) && said.get("dampener").equals(true) && said.get("rcsLock").equals(true),
+                            "getInput says " + said);
+                    helper.assertTrue(helm.flyerLines(space.getGameTime()).stream().anyMatch(line -> line.contains("debug stand-in")),
+                            "the Helm does not name the stand-in: " + helm.flyerLines(space.getGameTime()));
+                    // Its two switches are its own, and touch no axis.
+                    com.voidreclaimer.debug.HelmStandIn.dampener(helm, false);
+                    com.voidreclaimer.debug.HelmStandIn.rcsLock(helm, false);
+                    var switched = peripheral.getInput(helm);
+                    helper.assertTrue(switched != null && switched.get("surge").equals(0.5) && switched.get("dampener").equals(false)
+                            && switched.get("rcsLock").equals(false), "the stand-in's switches left the Helm reading " + switched);
+                    // An autopilot command of its own: taken on a ship, named by getAutopilot, ended by clearCommand (which keeps the Helm).
+                    boolean faced = com.voidreclaimer.debug.HelmStandIn.faceDirection(helm, 0, 0, 1);
+                    var command = peripheral.getAutopilot(helm);
+                    boolean named = command != null && "faceDirection".equals(command.get("command")) && Double.valueOf(1.0).equals(command.get("z"));
+                    boolean ended = com.voidreclaimer.debug.HelmStandIn.clearCommand(helm) && peripheral.getAutopilot(helm) == null
+                            && !com.voidreclaimer.debug.HelmStandIn.clearCommand(helm) && helm.script() != null;
+                    helper.assertTrue(faced && named && ended, "the stand-in's faceDirection: taken " + faced + ", read back " + command + ", ended and kept the Helm " + ended);
+                    // Cut off: told to coast, the Helm finds it gone within a second and lets the engine go.
+                    com.voidreclaimer.debug.HelmStandIn.onLoss(helm, true);
+                    boolean cut = com.voidreclaimer.debug.HelmStandIn.lose(helm);
+                    helper.runAfterDelay(25, () -> {
+                        helper.assertTrue(cut && helm.script() == null && !helm.holdsAfterScriptLoss() && engine.throttle() == 0.0,
+                                "a stand-in cut off was not lost to a coasting Helm: cut " + cut + ", script " + helm.script() + ", holding "
+                                        + helm.holdsAfterScriptLoss() + ", engine " + engine.throttle());
+                        helper.assertTrue(!com.voidreclaimer.debug.HelmStandIn.lose(helm) && !com.voidreclaimer.debug.HelmStandIn.clear(helm),
+                                "a lost stand-in can be lost or cleared again");
+                        // A new command is a new stand-in, which flies again; and under "hold" a loss holds the vessel.
+                        com.voidreclaimer.debug.HelmStandIn.onLoss(helm, false);
+                        com.voidreclaimer.debug.HelmStandIn.axes(helm, new com.voidreclaimer.ship.PilotAxes(1, 0, 0, 0, 0, 0));
+                        helper.runAfterDelay(3, () -> {
+                            double full = engine.throttle();
+                            boolean cutAgain = com.voidreclaimer.debug.HelmStandIn.lose(helm);
+                            helper.runAfterDelay(25, () -> {
+                                helper.assertTrue(full > 0.85 && cutAgain && helm.script() == null && helm.holdsAfterScriptLoss(),
+                                        "a new stand-in did not fly and then hold: engine " + full + ", cut " + cutAgain + ", holding " + helm.holdsAfterScriptLoss());
+                                // Let go by hand: true once, then false.
+                                com.voidreclaimer.debug.HelmStandIn.axes(helm, new com.voidreclaimer.ship.PilotAxes(0.25, 0, 0, 0, 0, 0));
+                                boolean first = com.voidreclaimer.debug.HelmStandIn.clear(helm);
+                                boolean second = com.voidreclaimer.debug.HelmStandIn.clear(helm);
+                                boolean empty = helm.script() == null;
+                                removeShip(server, space, pos);
+                                if (!first || second || !empty) {
+                                    helper.fail("clear answered " + first + " then " + second + ", and the Helm's script is " + (empty ? "gone" : "still there"));
+                                } else {
+                                    helper.succeed();
+                                }
+                            });
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
      * CC item 2, PR B: the player wins. A pilot taking the seat flies the ship, and the script's axes are not kept, neither what it had
      * set nor what it sets while the pilot sits, so the ship does not lurch when the pilot gets up; the script is the Helm's again
      * then, and flies once it sets its input anew.

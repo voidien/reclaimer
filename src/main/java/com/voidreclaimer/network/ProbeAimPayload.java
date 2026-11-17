@@ -1,7 +1,6 @@
 package com.voidreclaimer.network;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.probe.ProbeMenu;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -32,8 +31,8 @@ public record ProbeAimPayload(BlockPos launcher, BlockPos target) implements Cus
     /** Aims it, for a player who really has that launcher's screen open. */
     public void aim(ServerPlayer player) {
         if (!player.isSpectator() && player.containerMenu instanceof ProbeMenu menu && menu.pos().equals(launcher) && menu.stillValid(player)
-                && player.level().getBlockEntity(launcher) instanceof ProbeLauncherBlockEntity found) {
-            found.setTarget(target);
+                && menu.launcher() != null && !menu.launcher().isRemoved()) {
+            menu.launcher().setTarget(target);
         }
     }
 }
