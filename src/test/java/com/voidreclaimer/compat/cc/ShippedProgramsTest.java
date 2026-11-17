@@ -79,6 +79,7 @@ class ShippedProgramsTest {
         inTheRom("vessels");
         inTheRom("mine");
         inTheRom("status");
+        inTheRom("here");
         inTheRom("vr");
     }
 
@@ -86,7 +87,7 @@ class ShippedProgramsTest {
     @Test
     void everyCommandVrNamesIsAProgramInTheRomWithItsOwnHelp() throws IOException {
         Set<String> commands = all(Pattern.compile("\\{ name = \"(\\w+)\""), read(ROM + "programs/vr.lua"));
-        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine", "status")), "vr's table of commands was not found, or lost one: " + commands);
+        assertTrue(commands.containsAll(Set.of("survey", "vessels", "dock", "mine", "status", "here")), "vr's table of commands was not found, or lost one: " + commands);
         for (String command : commands) {
             inTheRom(command);
         }
@@ -198,6 +199,46 @@ class ShippedProgramsTest {
         Set<String> missing = new TreeSet<>(read);
         missing.removeAll(has);
         assertTrue(missing.isEmpty(), "status.lua reads keys " + variable + " does not have: " + missing + " (it has " + has + ")");
+    }
+
+    @Test
+    void hereFindsTheHelmAndTheCortexByTheirRealTypesAndCallsOnlyWhatEachOffers() throws IOException {
+        String program = read(ROM + "programs/here.lua");
+        String code = program.replaceAll("(?m)^\\s*--.*$", "");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:helm\")"), "it finds the Helm by type");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:cortex\")"), "it finds the Cortex by type");
+        assertTrue(read(CC + "CortexPocketUpgrade.java").contains("return \"void_reclaimer:cortex\";"), "the pocket upgrade's peripheral type is void_reclaimer:cortex");
+        Set<String> helmCalled = all(Pattern.compile("\\bhelm\\.(\\w+)"), code);
+        Set<String> helmOffers = offered(CC + "HelmPeripheral.java");
+        assertTrue(helmCalled.size() >= 6, "the pattern still finds the program's calls to the Helm: " + helmCalled);
+        Set<String> missing = new TreeSet<>(helmCalled);
+        missing.removeAll(helmOffers);
+        assertTrue(missing.isEmpty(), "here.lua calls functions the Helm lacks: " + missing);
+        Set<String> cortexCalled = all(Pattern.compile("\\bcortex\\.(\\w+)"), code);
+        Set<String> cortexOffers = offered(CC + "CortexPocketUpgrade.java");
+        assertTrue(cortexCalled.size() >= 3, "the pattern still finds the program's calls to the Cortex: " + cortexCalled);
+        missing = new TreeSet<>(cortexCalled);
+        missing.removeAll(cortexOffers);
+        assertTrue(missing.isEmpty(), "here.lua calls functions the Cortex lacks: " + missing);
+    }
+
+    /** The keys here reads of the Helm's tables are keys the Helm puts there: its attitude, its velocity and a black hole of its list. */
+    @Test
+    void hereReadsOnlyKeysTheHelmAndTheCortexPutInTheirTables() throws IOException {
+        String code = read(ROM + "programs/here.lua").replaceAll("(?m)^\\s*--.*$", "");
+        String helm = read(CC + "HelmPeripheral.java");
+        for (String key : new String[] {"pitch", "heading"}) {
+            assertTrue(readFrom(code, "attitude").contains(key) && helm.contains("\"" + key + "\""), "the Helm's attitude has " + key);
+        }
+        assertTrue(readFrom(code, "attitude").size() == 2, "the pattern finds the keys here reads of the attitude: " + readFrom(code, "attitude"));
+        assertTrue(helm.contains("\"speed\"") && code.contains("getVelocity().speed"), "the Helm's velocity has speed");
+        Set<String> hole = readFrom(code, "hole");
+        assertTrue(hole.containsAll(Set.of("kind", "distance", "reach")), "the pattern finds the keys here reads of a black hole: " + hole);
+        for (String key : hole) {
+            assertTrue(helm.contains("\"" + key + "\""), "a black hole of the Helm's list has " + key);
+        }
+        checkKeys(read(ROM + "programs/here.lua"), "cloud", 3, keysOf(CC + "SkyReadings.java", "cloud"));
+        checkKeys(read(ROM + "programs/here.lua"), "at", 3, keysOf(CC + "CortexReadings.java", "position"));
     }
 
     @Test
