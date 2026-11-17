@@ -75,15 +75,30 @@ public final class Signal {
      * reaches the body. The static band is the usual one away from a station, and a storm where the machine is thins it as it does a link.
      */
     public static RelayGraph.Reading fromBody(ServerPlayer player, ResourceKey<Level> dimension, Vec3 at) {
+        return fromBody(player).at(dimension, at);
+    }
+
+    /** The signal from {@code player}'s body, read at many places: the network as it is now, gathered once (a list of far machines). */
+    public static FromBody fromBody(ServerPlayer player) {
         MinecraftServer server = player.server;
         List<RelayGraph.Node> nodes = relays(server, false);
         Links.state(player).link().filter(link -> link.seat().isPresent()).ifPresent(link -> nodes.add(new RelayGraph.Node(
                 new RelayGraph.Place(link.from().dimension(), link.from().position()), range(server, link.from()))));
-        RelayGraph.Reading reading = new RelayGraph(nodes, List.of())
-                .reach(new RelayGraph.Place(player.level().dimension(), player.position()), new RelayGraph.Place(dimension, at), SignalMath.fromConfig().staticBand(0.0));
-        ServerLevel level = server.getLevel(dimension);
-        double loss = level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level);
-        return !reading.reachable() || loss <= 0.0 ? reading : underStorm(reading, loss);
+        RelayGraph graph = new RelayGraph(nodes, List.of());
+        RelayGraph.Place body = new RelayGraph.Place(player.level().dimension(), player.position());
+        double band = SignalMath.fromConfig().staticBand(0.0);
+        return (dimension, at) -> {
+            RelayGraph.Reading reading = graph.reach(body, new RelayGraph.Place(dimension, at), band);
+            ServerLevel level = server.getLevel(dimension);
+            double loss = level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level);
+            return !reading.reachable() || loss <= 0.0 ? reading : underStorm(reading, loss);
+        };
+    }
+
+    /** The signal from one body as it was gathered ({@link #fromBody(ServerPlayer)}), at {@code at} in {@code dimension}. */
+    @FunctionalInterface
+    public interface FromBody {
+        RelayGraph.Reading at(ResourceKey<Level> dimension, Vec3 at);
     }
 
     /** The signal from {@code node}, a seat or a relay, at {@code far}, with the static of {@code band} and what {@code shielding} keeps off. */
