@@ -127,6 +127,49 @@ public final class AnchorChestGameTests {
         });
     }
 
+    /**
+     * Three seeds of 400 random clicks each on an open Anchor's chest (the menu fuzzer, {@link MenuFuzz}; p1116-debug-batch): a few
+     * stacks in its open slots, gold left behind in a slot now closed on a second page, a player with iron, diamonds and an emerald in the
+     * off hand; pick-ups, half pick-ups, shift-clicks, number keys, throws, double-clicks, drags and its page buttons. After every click the
+     * items in the chest, the inventory, the cursor and the world add up as before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void randomClicksOnTheAnchorsChestMakeAndLoseNoItems(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(68_000, 80, 2_100);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            AABB around = new AABB(pos).inflate(24);
+            level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            level.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) level.getBlockEntity(pos);
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            String failed = null;
+            try {
+                anchor.chest().setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 64));
+                anchor.chest().setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 17));
+                anchor.chest().setStackInSlot(2, new ItemStack(Items.DIAMOND, 5));
+                anchor.chest().setStackInSlot(StationAnchorMenu.chestSlot(1, 13), new ItemStack(Items.GOLD_INGOT, 9));
+                player.getInventory().add(new ItemStack(Items.IRON_INGOT, 40));
+                player.getInventory().add(new ItemStack(Items.DIAMOND, 3));
+                player.getInventory().offhand.set(0, new ItemStack(Items.EMERALD, 2));
+                for (long seed = 1116L; seed < 1119L && failed == null; seed++) {
+                    level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+                    helper.assertTrue(player.containerMenu instanceof StationAnchorMenu, "a right-click did not open the chest: " + player.containerMenu);
+                    StationAnchorMenu menu = (StationAnchorMenu) player.containerMenu;
+                    failed = MenuFuzz.fuzz(player, menu, anchor.chest(), 400, seed, 2);
+                    player.closeContainer();
+                }
+            } finally {
+                TestPlayers.remove(player);
+                level.removeBlock(pos, false);
+                level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            }
+            helper.assertTrue(failed == null, "the Anchor's chest made or lost items: " + failed);
+            helper.succeed();
+        });
+    }
+
     /** Built into a station, the chest has one more slot for each few blocks of it. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_chest_grows")
     public static void theAnchorsChestGrowsWithItsStation(GameTestHelper helper) {
