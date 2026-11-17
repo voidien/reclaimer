@@ -49,15 +49,21 @@ public final class HelmPeripheral implements GenericPeripheral {
      * hears nothing of a ship. A ship a Docking Clamp holds already, whose {@code vr_docked} the computer did not get, tells the one that
      * starts listening {@code vr_docked_here}: the station's name and the clamp's middle in the world (x, y, z).
      */
-    @LuaFunction(mainThread = true)
+    @LuaFunction
     public final boolean listen(HelmBlockEntity block, IComputerAccess computer) {
         Level level = block.getLevel();
         boolean docking = level != null && ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.DOCKED);
         boolean added = ListeningComputers.listen(block, computer);
-        var clamp = added && !docking && level instanceof ServerLevel ? block.holdingClamp() : null;
-        if (clamp != null) {
-            Vec3 at = Ships.worldCentre(level, clamp.getBlockPos());
-            ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName((ServerLevel) level, clamp.getBlockPos()), at.x, at.y, at.z);
+        if (added && !docking && level instanceof ServerLevel server) {
+            // Told a tick later, from the server's thread, which reads the ship and its clamp: an event queued while this call waits on the
+            // main thread would be thrown away by CC (a computer waiting on a task keeps only that task's answer), so listen stays a plain function.
+            server.getServer().execute(() -> {
+                var clamp = block.holdingClamp();
+                if (clamp != null) {
+                    Vec3 at = Ships.worldCentre(server, clamp.getBlockPos());
+                    ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName(server, clamp.getBlockPos()), at.x, at.y, at.z);
+                }
+            });
         }
         return added;
     }

@@ -1760,6 +1760,15 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * Lets the server's queued tasks run until {@code done} or a few hundred tries: a computer is told {@code vr_docked_here} a tick after it
+     * listens, from the server's thread ({@code HelmPeripheral.listen}), and this test is on that thread.
+     */
+    private static void settle(ServerLevel space, java.util.function.BooleanSupplier done) {
+        int[] tries = {0};
+        space.getServer().managedBlock(() -> done.getAsBoolean() || ++tries[0] > 200);
+    }
+
     /** What went wrong with {@code vr_docked_here} on {@code visitor}'s Helm as {@code clamp} docks it, or null. */
     private static String learnedWhereItIs(ServerLevel space, com.voidreclaimer.station.DockingClampBlockEntity clamp, dev.ryanhcode.sable.sublevel.ServerSubLevel visitor) {
         var lua = new com.voidreclaimer.compat.cc.HelmPeripheral();
@@ -1774,6 +1783,7 @@ public final class StationGameTests {
         }
         var before = new CCPeripheralGameTests.TestComputer("front");
         lua.listen(free, before);
+        settle(space, () -> false);
         com.voidreclaimer.compat.cc.ListeningComputers.stop(free, before);
         if (!before.events.isEmpty()) {
             return "a computer listening to the Helm of a ship no clamp holds heard " + CCPeripheralGameTests.describe(before);
@@ -1794,6 +1804,7 @@ public final class StationGameTests {
             return "the computer handed the dock heard " + CCPeripheralGameTests.describe(told) + ", not the dock alone";
         }
         boolean added = lua.listen(docked, starting);
+        settle(space, () -> !starting.events.isEmpty());
         if (!added || starting.events.size() != 1) {
             return "a computer starting on the docked ship heard " + CCPeripheralGameTests.describe(starting);
         }
@@ -1804,7 +1815,9 @@ public final class StationGameTests {
                 || Math.abs(hx - middle.x) > 1.0E-6 || Math.abs(hy - middle.y) > 1.0E-6 || Math.abs(hz - middle.z) > 1.0E-6) {
             return "the docked script was told " + CCPeripheralGameTests.describe(starting) + ", not the station and the clamp's middle " + middle;
         }
-        if (lua.listen(docked, starting) || starting.events.size() != 1) {
+        boolean again = lua.listen(docked, starting);
+        settle(space, () -> false);
+        if (again || starting.events.size() != 1) {
             return "listening again told it once more: " + CCPeripheralGameTests.describe(starting);
         }
         if (told.events.size() != 1) {
