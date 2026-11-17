@@ -7,7 +7,7 @@ Last updated 2026-11-16.
 ## Where things stand (2026-11-16): read this first
 **Next, in the owner's order (the Next Stretch Calls page, 2026-11-16, all 21 answered: https://claude.ai/artifact/2PV6mJoXsAiJyLqMb46gb6):**
 1. The full CI owed after i150 (the owner asked for it; no stop fuzz, as i150 changed no stop rule), as the next stretch's first heavy job. Beside it, one review workflow over three merges that had no review: `antenna-hop-key` (f5753da9d), `dead-man` (33b946fda) and the T14's `replicate-shift-dust` (ae23f2fc3). Also beside it, the debug batch the owner put there (`docs/approved-ideas.md`, "Debug tools": p1116-*).
-2. The rest of build order step 6 (`docs/design/plans.md`, "Build order"), in the order of the owner's Antenna and Mag Clamp page (all 20 rows on recommended, https://claude.ai/artifact/J8DaDuhFS4rBMsuti7S6bM): the antenna range module, opening your machines' screens from far away, then taking over a helper drone, with the Mag Clamp's Helm key (every clamp aboard on or off) and its events between. The hop, the Uplink key and the clamp's lock and pull are built. The range module and the drone takeover touch link saves and networking: the reviewer, and a full CI after each.
+2. The rest of build order step 6 (`docs/design/plans.md`, "Build order"), in the order of the owner's Antenna and Mag Clamp page (all 20 rows on recommended, https://claude.ai/artifact/J8DaDuhFS4rBMsuti7S6bM): opening your machines' screens from far away, then taking over a helper drone, with the Mag Clamp's Helm key (every clamp aboard on or off) and its events between. The hop, the Uplink key, the clamp's lock and pull and the range module are built. The drone takeover touches link saves and networking: the reviewer, and a full CI after it.
 3. Held bodies 6.2, big bodies aboard. Then `docs/approved-ideas.md`, "Build it", which holds the Storage Link cable.
 - **i113** (the sweep counts spin; `PROGRESS.md`, "i113 groundwork") runs unattended, as briefed, once the owner has answered the Running page's two crash rows (`n1116s-crash-touch-angled`, `n1116s-crash-touch-share`).
 - **While the T14 is down** the Omen takes its lane (standing rules below): first the Mag Clamp's placeholder Starship recipe (it has none, so it can't be crafted), then the component prices of the First Dust, First Structure and Diversified tiers, and CC item 11's programs.
@@ -23,7 +23,7 @@ Last updated 2026-11-16.
 
 **Playable?** On paper, yes, since the Solar Tracker (2026-11-08; `docs/reachability.md`). Nobody has played a survival run to Starship, and the four power sources have not been looked at in a client.
 
-**Full CI** last ran green on 31d60227c (2026-11-16, on the Omen, 1157 s: the run owed after i150). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 11.
+**Full CI** last ran green on 31d60227c (2026-11-16, on the Omen, 1157 s: the run owed after i150). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 12.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 

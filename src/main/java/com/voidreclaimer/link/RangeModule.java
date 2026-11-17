@@ -5,9 +5,12 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModTags;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +24,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * A scout wearing one takes the network past the last Relay, and a shell beyond it can be linked or hopped to through it. While fitted it
  * drains energy each second, and in low power it passes nothing on. A body never relays to itself: a node where the body is reaches the
  * body only by the chain that reaches the node.
+ *
+ * <p>A shell left wearing one with the power for it stays a node while dormant, where its owner's list says it is
+ * ({@link LinkState.KnownShell#relays}, set as it is left and each time the list sees it), so a scout that hops on keeps the link it
+ * carried. A dormant shell drains nothing; whether it had the power is read as it is left. Only while its owner is online: the list is
+ * in the player file.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class RangeModule {
@@ -38,18 +46,40 @@ public final class RangeModule {
         return has(player) && Energy.canPowerSystems(player) && player.isAlive() && !player.isSpectator();
     }
 
+    /** Whether a body holding {@code body} passes the signal on: one is fitted, and it is not in low power. */
+    public static boolean carries(BodySnapshot body) {
+        return body.body().hasInstalled(ModuleKind.SENSOR, stack -> stack.is(ModTags.RANGE_MODULES)) && !body.energy().lowPower();
+    }
+
+    /** Whether {@code host}, a dormant shell, passes the signal on: a shell, wearing one, and not in low power. */
+    public static boolean carries(BodyHost host) {
+        return host.role() == HostRole.SHELL && Bodies.data(host).hasInstalled(ModuleKind.SENSOR, stack -> stack.is(ModTags.RANGE_MODULES))
+                && !host.getData(ModAttachments.ENERGY).lowPower();
+    }
+
     /** How far a Range Module passes the signal on, in blocks. */
     public static double range() {
         return Config.RANGE_MODULE_RANGE.get();
     }
 
-    /** The network's moving nodes: each online player's body that {@link #carries} the signal on, where it is. */
+    /**
+     * The network's moving nodes: each online player's body that {@link #carries} the signal on, where it is, and each of their dormant
+     * shells left so ({@link LinkState.KnownShell#relays}), where the list last saw it. Not the shell they are in (the body is
+     * that), nor one a link looked for and did not find.
+     */
     static List<RelayGraph.Node> nodes(MinecraftServer server) {
         List<RelayGraph.Node> nodes = new ArrayList<>();
         double range = range();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (carries(player)) {
                 nodes.add(new RelayGraph.Node(new RelayGraph.Place(player.level().dimension(), player.position()), range));
+            }
+            LinkState state = Links.state(player);
+            Optional<UUID> worn = state.link().map(LinkState.Link::shell);
+            for (LinkState.KnownShell known : state.shells()) {
+                if (known.relays() && !known.gone() && !known.wrecked() && !known.missing() && !worn.equals(Optional.of(known.shell()))) {
+                    nodes.add(new RelayGraph.Node(new RelayGraph.Place(known.at().dimension(), known.at().position()), range));
+                }
             }
         }
         return nodes;
