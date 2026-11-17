@@ -46,6 +46,7 @@ jobs:
           python3 tools/test_bench_report.py
           python3 tools/test_fresh_world.py
           python3 tools/test_quick_idle.py
+          python3 tools/test_ideas_built.py
           python3 tools/progression.py --check
 
       - name: GameTests
