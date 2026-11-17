@@ -359,9 +359,23 @@ public final class TestScenesGameTests {
             var red = new com.voidreclaimer.debug.DebugShapes();
             com.voidreclaimer.debug.BoxOverlay.add(space, player.position(), 8.0, red, touching);
             space.setBlock(stone, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            // The heading line (p1116-debug-batch): on its view while nothing is heard; then a turn its client said it lags by, 5 ticks ago.
+            float yaw = player.getYRot();
+            float pitch = player.getXRot();
+            String onView = String.format(java.util.Locale.ROOT, "  heading: yaw %.1f, pitch %.1f, roll 0.0, on its view, nothing heard", yaw, pitch);
+            player.setData(com.voidreclaimer.registry.ModAttachments.BODY_HEARD,
+                    new com.voidreclaimer.body.BodyTurning.Heard(true, yaw + 30f, pitch, 0f, space.getServer().getTickCount() - 5));
+            var lagging = new java.util.ArrayList<String>();
+            com.voidreclaimer.debug.BoxOverlay.add(space, player.position(), 8.0, new com.voidreclaimer.debug.DebugShapes(), lagging);
+            com.voidreclaimer.debug.BoxOverlay.clientSees(space, player.getUUID(), new com.voidreclaimer.body.BodyHeading(yaw + 40f, pitch, 0f), true, lagging);
             TestPlayers.remove(player);
             helper.assertTrue(touching.stream().anyMatch(fact -> fact.contains("in a block") && !fact.contains(" 0 in a block")), "a stone in the body was not seen: " + touching);
             helper.assertTrue(red.lines().stream().anyMatch(line -> line.colour() == com.voidreclaimer.debug.BoxOverlay.TOUCHING), "no red box drawn");
+            helper.assertTrue(facts.contains(onView), "no heading line on its view (" + onView + "): " + facts);
+            helper.assertTrue(lagging.stream().anyMatch(fact -> fact.startsWith(String.format(java.util.Locale.ROOT, "  heading: yaw %.1f,", yaw + 30f))
+                    && fact.endsWith("behind its view by 30.0°, heard 5 ticks ago")), "no heading line for a heard lag: " + lagging);
+            helper.assertTrue(lagging.stream().anyMatch(fact -> fact.startsWith("Client sees ") && fact.endsWith("its own turn, 10.0° from the server's heading")),
+                    "no client line 10 degrees off: " + lagging);
             helper.succeed();
         });
     }
