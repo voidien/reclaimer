@@ -43,7 +43,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         // dust as the second price, for a body that holds none.
         replicator(output, "dust_sensor", ModItems.DUST_SENSOR.get(), 1, DustCost.of(10, 15, 0, 5), Take.none().circuits(1), 20,
                 ReplicatorCategories.MODULES, Milestones.AWAKENING);
-        replicator(output, "cloud_collector", ModItems.CLOUD_COLLECTOR.get(), 1, DustCost.of(30, 25, 15, 20), 60,
+        replicator(output, "cloud_collector", ModItems.CLOUD_COLLECTOR.get(), 1, DustCost.of(30, 25, 15, 20), Take.none().circuits(1).plates(2), 60,
                 ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
         // The portal waits for Dyson tier 2, 51 satellites (the owner's answer of 2026-11-02): Earth comes after the Sphere is started.
         replicator(output, "portal_frame", ModItems.PORTAL_FRAME.get(), 8, DustCost.of(40, 32, 24, 16), 20,
@@ -104,7 +104,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         titanShell(output, ShellPrices.PARTS, DustCost.of(1400, 1030, 670, 900), 1400);
         // The fee is at the most a body can hold already, so this setting costs time instead.
         titanShell(output, ShellPrices.PREMIUM, DustCost.of(1400, 1030, 670, 900), 1750);
-        machineRecipe(output, "holo_projector", ModItems.HOLO_PROJECTOR.get(), DustCost.of(30, 40, 10, 20), "holoProjector");
+        machineRecipe(output, "holo_projector", ModItems.HOLO_PROJECTOR.get(), DustCost.of(30, 40, 10, 20), Take.none().circuits(2), "holoProjector", Milestones.DIVERSIFIED);
         replicator(output, "portal_igniter", ModItems.PORTAL_IGNITER.get(), 1, DustCost.of(12, 10, 8, 12), 15,
                 ReplicatorCategories.TOOLS, Milestones.DYSON_TIER_2);
         replicator(output, "planetary_grid", ModItems.PLANETARY_GRID.get(), 1, DustCost.of(10, 15, 5, 10), 10,
@@ -132,7 +132,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicatorNamingKeys(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), DustCost.of(15, 5, 0, 0), Take.none().plates(2), 20,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE, "key.void_reclaimer.recall");
         // Placeholder price and milestone: a small station block, opened with the second dust kind, a little dearer than the Dust Sensor module.
-        replicator(output, "sky_sensor", ModItems.SKY_SENSOR.get(), 1, DustCost.of(15, 20, 5, 10), 40,
+        replicator(output, "sky_sensor", ModItems.SKY_SENSOR.get(), 1, DustCost.of(15, 20, 5, 10), Take.none().circuits(1), 40,
                 ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // The Ore Prospector's reading as a block, opened with the module (Expansion). The owner's answer of 2026-11-14, "a dearer price or later
         // milestone so the module comes first": it is built round an Ore Prospector, so the module comes first and the block costs one more.
@@ -207,9 +207,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .save(output.withConditions(new ConfigCondition("craftingTableRecipe")), net.minecraft.resources.ResourceLocation.withDefaultNamespace("crafting_table"));
 
         // Machines. Prices are placeholders; the design doc gives no recipe for them.
-        machineRecipe(output, "electrolyzer", ModItems.ELECTROLYZER.get(), DustCost.of(30, 20, 10, 10), "electrolyzer");
-        machineRecipe(output, "cloud_siphon", ModItems.CLOUD_SIPHON.get(), DustCost.of(35, 25, 20, 25), "cloudSiphon");
-        machineRecipe(output, "spinner", ModItems.SPINNER.get(), DustCost.of(25, 15, 0, 15), "spinner");
+        machineRecipe(output, "electrolyzer", ModItems.ELECTROLYZER.get(), DustCost.of(30, 20, 10, 10), Take.none().circuits(1).plates(2), "electrolyzer", Milestones.DIVERSIFIED);
+        machineRecipe(output, "cloud_siphon", ModItems.CLOUD_SIPHON.get(), DustCost.of(35, 25, 20, 25), Take.none().circuits(1).plates(2), "cloudSiphon", Milestones.DIVERSIFIED);
+        machineRecipe(output, "spinner", ModItems.SPINNER.get(), DustCost.of(25, 15, 0, 15), Take.none().plates(2), "spinner", Milestones.DIVERSIFIED);
         // Helper Drone (ferry); placeholder price.
         replicator(output, "helper_drone", ModItems.HELPER_DRONE.get(), 1, DustCost.of(60, 40, 10, 40), Take.none().motors(1).circuits(1), 90, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // Basin heat without a Blaze (the owner's answer of 2026-11-02), at First Dust: melting ice for water is one of the first chains. Placeholder price.
@@ -233,8 +233,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "core_mk1", ModItems.CORE_MK1.get(), 1, DustCost.of(15, 10, 0, 5), Take.none().circuits(1), 45, parts, Milestones.FIRST_DUST);
         replicator(output, "storage_mk1", ModItems.STORAGE_MK1.get(), 1, DustCost.of(8, 8, 0, 0), Take.none().plates(2), 30, parts, Milestones.FIRST_DUST);
         replicator(output, "brass_trim", ModItems.BRASS_TRIM.get(), 1, DustCost.of(5, 0, 0, 0), Take.none().plates(1), 10, parts, Milestones.FIRST_STRUCTURE);
-        replicator(output, "running_lights", ModItems.RUNNING_LIGHTS.get(), 1, DustCost.of(8, 4, 0, 4), 20, parts, Milestones.DIVERSIFIED);
-        replicator(output, "cogwheel_crown", ModItems.COGWHEEL_CROWN.get(), 1, DustCost.of(8, 0, 0, 4), 15, parts, Milestones.DIVERSIFIED);
+        replicator(output, "running_lights", ModItems.RUNNING_LIGHTS.get(), 1, DustCost.of(8, 4, 0, 4), Take.none().plates(1), 20, parts, Milestones.DIVERSIFIED);
+        replicator(output, "cogwheel_crown", ModItems.COGWHEEL_CROWN.get(), 1, DustCost.of(8, 0, 0, 4), Take.none().plates(1), 15, parts, Milestones.DIVERSIFIED);
         replicator(output, "core_mk2", ModItems.CORE_MK2.get(), 1, DustCost.of(40, 30, 10, 20), Take.none().plates(2).circuits(1), 90, parts, Milestones.EXPANSION);
         replicator(output, "thruster_mk2", ModItems.THRUSTER_MK2.get(), 1, DustCost.of(30, 10, 0, 10), Take.none().motors(1), 60, parts, Milestones.EXPANSION);
         replicator(output, "storage_mk2", ModItems.STORAGE_MK2.get(), 1, DustCost.of(20, 20, 10, 0), Take.none().plates(4), 60, parts, Milestones.EXPANSION);
@@ -243,7 +243,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
         replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), Take.none().circuits(2).cells(1), 90, parts, Milestones.STARSHIP);
         replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), Take.none().circuits(1), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
-        replicator(output, "wreck_finder", ModItems.WRECK_FINDER.get(), 1, DustCost.of(20, 20, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
+        replicator(output, "wreck_finder", ModItems.WRECK_FINDER.get(), 1, DustCost.of(20, 20, 10, 20), Take.none().circuits(1), 60, ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "ion_drive", ModItems.ION_DRIVE.get(), 1, DustCost.of(90, 70, 50, 60), Take.none().motors(1).superconductors(1), 120, ReplicatorCategories.MODULES, Milestones.STARSHIP);
@@ -284,7 +284,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         // A price taken alone (2026-11-11): the owner's to set, as the boots' is.
         replicator(output, "compact_gyro", ModItems.COMPACT_GYRO.get(), 1, DustCost.of(30, 25, 0, 10), Take.none().circuits(1).plates(2), 60, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), Take.none().motors(1).plates(2), 60, parts, Milestones.STARSHIP);
-        replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
+        replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), Take.none().plates(4), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), Take.none().plates(8), 150, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk3", ModItems.HULL_PLATING_MK3.get(), 1, DustCost.of(300, 160, 80, 60), 300, parts, TITAN_UNLOCK);
         replicator(output, "afterburner", ModItems.AFTERBURNER.get(), 1, DustCost.of(50, 30, 20, 30), Take.none().motors(1).plates(2), 90, parts, Milestones.EXPANSION);
@@ -339,7 +339,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Core Mk III opens the Ship's tier 3 sections, Mk IV the Titan's tier 4.
         replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), Take.none().superconductors(1).circuits(1).plates(2), 180, parts, starship);
         alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
-        replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), 60, parts, Milestones.DIVERSIFIED);
+        replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), Take.none().circuits(1), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), Take.none().cells(1).circuits(1), 120, parts, Milestones.EXPANSION);
         // Dyson tier 2 opens Solar Core Mk III (the owner's answer of 2026-11-02): more sun once the Sphere has its satellites.
         replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), Take.none().cells(2).circuits(2), 240, parts, Milestones.DYSON_TIER_2);
@@ -584,7 +584,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('#', standard.block().get()).pattern("###").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/hull_hatch"));
         // The Sliding Hatch at Diversified: hangar doors come with the first machines; crafting from plates and Create's andesite alloy.
-        replicator(output, "sliding_hatch", ModItems.SLIDING_HATCH.get(), 2, DustCost.of(4, 1, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "sliding_hatch", ModItems.SLIDING_HATCH.get(), 2, DustCost.of(4, 1, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.SLIDING_HATCH.get(), 2)
                 .define('#', standard.block().get()).define('A', net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse("create:andesite_alloy"))
                         .orElseThrow(() -> new IllegalStateException("Create's andesite alloy missing in datagen")))
@@ -598,13 +598,14 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .pattern(" # ").pattern("#A#").pattern(" # ").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/iris_hatch"));
         // Lights at Diversified, with the first machines on Forge Energy; crafting from a plate, a viewport and redstone.
-        replicator(output, "hull_lamp", ModItems.HULL_LAMP.get(), 4, DustCost.of(2, 3, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "hull_lamp", ModItems.HULL_LAMP.get(), 4, DustCost.of(2, 3, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // Placeholder price: a plate of hull with a wire in it, dear in metal.
-        replicator(output, "wired_hull_plate", ModItems.WIRED_HULL_PLATE.get(), 4, DustCost.of(2, 8, 0, 2), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "wired_hull_plate", ModItems.WIRED_HULL_PLATE.get(), 4, DustCost.of(2, 8, 0, 2), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // Placeholder price: the same wire in a post's width, so eight cost about what four plates do.
-        replicator(output, "wired_conduit", ModItems.WIRED_CONDUIT.get(), 8, DustCost.of(1, 4, 0, 1), 15, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        // Its dust (1 Metallic for each of eight) covers no component, so it keeps one price, as the Scaffold did.
+        replicator(output, "wired_conduit",ModItems.WIRED_CONDUIT.get(), 8, DustCost.of(1, 4, 0, 1), 15, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // Placeholder price: a block of cells for a vessel's power, with the wired plates and in metal and carbon (i099).
-        replicator(output, "hull_battery", ModItems.HULL_BATTERY.get(), 1, DustCost.of(12, 6, 0, 10), 40, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "hull_battery", ModItems.HULL_BATTERY.get(), 1, DustCost.of(12, 6, 0, 10), Take.none().plates(2), 40, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)
                 .requires(standard.block().get()).requires(ModItems.VIEWPORT.get()).requires(net.neoforged.neoforge.common.Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_viewport", has(ModItems.VIEWPORT.get())).save(output, VoidReclaimer.id("hull/hull_lamp"));

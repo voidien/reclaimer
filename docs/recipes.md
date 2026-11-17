@@ -74,22 +74,22 @@ Gather two kinds of dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
-| `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 35 / 25 / 20 / 25 | 60 s |  |  |  |
-| `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
-| `holo_projector` | Holo Projector | blocks | 30 / 40 / 10 / 20 | 60 s |  |  |  |
-| `hull_battery` | Hull Battery | blocks | 12 / 6 / 0 / 10 | 40 s |  |  |  |
-| `hull_lamp` | Hull Lamp x4 | blocks | 2 / 3 / 0 / 1 | 20 s |  |  |  |
-| `sky_sensor` | Sky Sensor | blocks | 15 / 20 / 5 / 10 | 40 s |  |  |  |
-| `sliding_hatch` | Sliding Hatch x2 | blocks | 4 / 1 / 0 / 1 | 20 s |  |  |  |
-| `spinner` | Spinner (needs rotation) | blocks | 25 / 15 / 0 / 15 | 60 s |  |  |  |
+| `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 27 / 17 / 20 / 25 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
+| `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 22 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
+| `holo_projector` | Holo Projector | blocks | 22 / 24 / 10 / 20 | 60 s | 2 #void_reclaimer:components/circuit |  |  |
+| `hull_battery` | Hull Battery | blocks | 8 / 6 / 0 / 10 | 40 s | 2 #void_reclaimer:components/plate |  |  |
+| `hull_lamp` | Hull Lamp x4 | blocks | 0 / 3 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `sky_sensor` | Sky Sensor | blocks | 11 / 12 / 5 / 10 | 40 s | 1 #void_reclaimer:components/circuit |  |  |
+| `sliding_hatch` | Sliding Hatch x2 | blocks | 2 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `spinner` | Spinner (needs rotation) | blocks | 21 / 15 / 0 / 15 | 60 s | 2 #void_reclaimer:components/plate |  |  |
 | `wired_conduit` | Wired Conduit x8 | blocks | 1 / 4 / 0 / 1 | 15 s |  |  |  |
-| `wired_hull_plate` | Wired Hull Plate x4 | blocks | 2 / 8 / 0 / 2 | 20 s |  |  |  |
-| `cloud_collector` | Cloud Collector | modules | 30 / 25 / 15 / 20 | 60 s |  | 1 |  |
-| `wreck_finder` | Wreck Finder | modules | 20 / 20 / 10 / 20 | 60 s |  | 1 |  |
-| `cogwheel_crown` | Cogwheel Crown | parts | 8 / 0 / 0 / 4 | 15 s |  | 1 |  |
-| `hull_plating_mk1` | Hull Plating Mk I | parts | 40 / 20 / 10 / 0 | 60 s |  | 1 |  |
-| `running_lights` | Running Lights | parts | 8 / 4 / 0 / 4 | 20 s |  |  |  |
-| `solar_core_mk1` | Solar Core Mk I | parts | 25 / 15 / 5 / 10 | 60 s |  | 1 |  |
+| `wired_hull_plate` | Wired Hull Plate x4 | blocks | 0 / 8 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `cloud_collector` | Cloud Collector | modules | 22 / 17 / 15 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
+| `wreck_finder` | Wreck Finder | modules | 16 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
+| `cogwheel_crown` | Cogwheel Crown | parts | 6 / 0 / 0 / 4 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
+| `hull_plating_mk1` | Hull Plating Mk I | parts | 32 / 20 / 10 / 0 | 60 s | 4 #void_reclaimer:components/plate | 1 |  |
+| `running_lights` | Running Lights | parts | 6 / 4 / 0 / 4 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `solar_core_mk1` | Solar Core Mk I | parts | 21 / 7 / 5 / 10 | 60 s | 1 #void_reclaimer:components/circuit | 1 |  |
 
 ### Expansion
 

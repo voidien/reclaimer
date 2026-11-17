@@ -9,9 +9,22 @@
   "category": "void_reclaimer:blocks",
   "cost": {
     "void_reclaimer:carbon": 15.0,
+    "void_reclaimer:metallic": 21.0,
+    "void_reclaimer:silicate": 15.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 15.0,
     "void_reclaimer:metallic": 25.0,
     "void_reclaimer:silicate": 15.0
   },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:diversified",
   "result": {
     "count": 1,
