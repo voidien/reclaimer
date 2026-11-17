@@ -144,8 +144,13 @@ public final class ShipSweeper {
         double share = 1.0;
         final Vector3d spin;
         final Vec3 centre;
-        /** How far its furthest block can be from its centre of mass: its turn moves none faster than its spin times this. */
-        final double reach;
+        /**
+         * How far its furthest block can be from its centre of mass, from its box in the world: cheap, and up to the square root of 3 too
+         * far. Its turn moves no part faster than its spin times this.
+         */
+        final double boxReach;
+        /** The same from its own boxes ({@link #measureReach}), once a step when its box says it could be fast; NaN until then. */
+        private double shapeReach = Double.NaN;
         /** Its speed before the sweep, for the trace. */
         final double speed;
         /** This step in its trace, once the sweep has done anything with it. */
@@ -159,7 +164,37 @@ public final class ShipSweeper {
             this.spin = handle.getAngularVelocity(new Vector3d());
             this.centre = ShipHistory.centreOfMass(ship);
             var box = ship.boundingBox();
-            this.reach = ShipSweep.farthest(new Vector3d(centre.x, centre.y, centre.z), new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+            this.boxReach = ShipSweep.farthest(new Vector3d(centre.x, centre.y, centre.z), new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+        }
+
+        /** How far its furthest block can be from its centre of mass: from its own boxes once measured, from its box in the world till then. */
+        double reach() {
+            return Double.isNaN(shapeReach) ? boxReach : shapeReach;
+        }
+
+        /**
+         * Measures {@link #reach} from its own boxes ({@link #shape}, kept for a second), the furthest corner of any: a ring spun for
+         * gravity, whose box in the world reaches past its rim, is then fast only when its rim is.
+         */
+        void measureReach(ServerLevel level) {
+            if (!Double.isNaN(shapeReach)) {
+                return;
+            }
+            Pose3dc pose = ship.logicalPose();
+            Vector3d middle = new Vector3d(centre.x, centre.y, centre.z);
+            double most = 0.0;
+            boolean any = false;
+            for (AABB part : shape(level, ship, mass)) {
+                most = Math.max(most, ShipSweep.farthest(middle, BoxCollision.onShip(pose, part)));
+                any = true;
+            }
+            shapeReach = any ? Math.min(boxReach, most) : boxReach;
+        }
+
+        /** Adds {@code change} to its spin, here and in Sable (the turn stop). */
+        void turn(Vector3dc change) {
+            handle.addLinearAndAngularVelocity(new Vector3d(), change);
+            spin.add(change);
         }
 
         private static double massOf(ServerSubLevel ship) {
@@ -175,7 +210,7 @@ public final class ShipSweeper {
 
         /** How fast its furthest block can go from its turn alone. */
         double turning() {
-            return spin.length() * reach;
+            return spin.length() * reach();
         }
 
         /** How far {@code box} of it goes this step, at its share: its middle's speed, its spin included. */
@@ -322,7 +357,7 @@ public final class ShipSweeper {
                 Vector3d heldSpin = new Vector3d(moving.spin).mul(1.0 - moving.share);
                 moving.handle.addLinearAndAngularVelocity(new Vector3d(held).negate(), new Vector3d(heldSpin).negate());
                 giveBack.put(moving.ship.getUniqueId(), new Held(held, new Vector3d(moving.velocity).mul(moving.share), heldSpin,
-                        new Vector3d(moving.spin).mul(moving.share), moving.reach, traced));
+                        new Vector3d(moving.spin).mul(moving.share), moving.reach(), traced));
                 if (traced != null) {
                     traced.held = held.length();
                 }
@@ -377,6 +412,14 @@ public final class ShipSweeper {
 
     /** The same at {@code velocity}. */
     private static boolean fast(Moving moving, Vector3dc velocity, double seconds) {
+        if ((velocity.length() + moving.turning()) * seconds <= ShipSpeedLimit.SAFE_STEP) {
+            return false;
+        }
+        if (moving.spin.lengthSquared() < 1.0E-12 || velocity.length() * seconds > ShipSpeedLimit.SAFE_STEP) {
+            return true;
+        }
+        // Fast only by its turn, going by its box in the world: measured from its own boxes, which reach no further than its blocks.
+        moving.measureReach((ServerLevel) moving.ship.getLevel());
         return (velocity.length() + moving.turning()) * seconds > ShipSpeedLimit.SAFE_STEP;
     }
 
@@ -424,13 +467,15 @@ public final class ShipSweeper {
                 obstacles.add(ShipSweep.Obstacle.of(near, owner == null ? STILL : owner.step(near, seconds)));
             }
             Set<Integer> skip = new HashSet<>();
+            // A box and an obstacle it touches and parts from, or was stopped against: done with each other, while its other boxes may not be.
+            Set<Long> pairs = new HashSet<>();
             for (int round = 0; round < ROUNDS; round++) {
                 // Each box by its own middle's speed: a turning ship's parts go their own ways.
                 List<Vector3d> steps = new ArrayList<>(boxes.size());
                 for (BodyBoxes.Box box : boxes) {
                     steps.add(moving.step(box, seconds));
                 }
-                Optional<ShipSweep.Hit> found = ShipSweep.firstHit(boxes, steps, obstacles, skip);
+                Optional<ShipSweep.Hit> found = ShipSweep.firstHit(boxes, steps, obstacles, skip, pairs);
                 if (found.isEmpty()) {
                     break;
                 }
@@ -441,27 +486,62 @@ public final class ShipSweeper {
                 if (hit.time() == 0.0) {
                     // Touching and closing: where they touch, inside both, both turning as they go.
                     Vector3d at = ShipSweep.touching(boxes.get(hit.box()), obstacle.box());
+                    double point = pointClosing(moving, owner, at, into);
+                    if (point <= ShipStops.NOT_CLOSING) {
+                        // The point that touches parts from it (a long ship pivoting off a corner it hit): this piece is done with it and
+                        // nothing is held back for it, or the ship would hang on the wall step after step. Its other pieces may still meet it.
+                        traced.unchanged++;
+                        pairs.add(ShipSweep.pair(hit.box(), hit.obstacle()));
+                        continue;
+                    }
                     ShipStops.Closing closing = closingAt(at);
+                    boolean acted = false;
                     if (closing.along(moving, owner, into) > ShipStops.NOT_CLOSING) {
                         changed |= stop(level, moving, owner, boxes.get(hit.box()), obstacle, at, into, closing, pass, stopped, seconds);
                         // Its speed has changed: the rest of this pass goes by the new one, and the next pass gathers again along it.
                         sweeps.stopped++;
                         sweeps.lastTime = 0.0;
+                        acted = true;
+                    }
+                    if (owner == null) {
+                        // The turn stop (n1116z-i113-turn-stop): a turn that still drives the touching point into the world's blocks loses
+                        // that part of itself, a dead stop with no bounce; what turns it away or along the wall is kept.
+                        double turned = pointClosing(moving, null, at, into);
+                        Vector3d arm = new Vector3d(at).sub(moving.centre.x, moving.centre.y, moving.centre.z);
+                        Vector3d change = ShipStops.turnStop(moving.spin, arm, into, turned);
+                        if (change.lengthSquared() > 0.0) {
+                            moving.turn(change);
+                            stopped.add(moving);
+                            changed = true;
+                            acted = true;
+                            sweeps.stopped++;
+                            sweeps.lastTime = 0.0;
+                            traced.events.add(new SweepTrace.Stopped(pass + 1, WORLD + " (its turn)", turned, change.length() * arm.length()));
+                        }
+                        if (acted) {
+                            // A crash goes by how fast the point that touched closed, its turn included, not the slower middle's.
+                            closed(level, moving, point);
+                        }
+                    }
+                    if (acted) {
                         // Still closing where they touch, past a creep (a stop along a wall leaves what slides along it): looked at again.
-                        double left = closing.along(moving, owner, into);
+                        double left = owner == null ? pointClosing(moving, null, at, into) : closing.along(moving, owner, into);
                         changed |= left > ShipStops.SETTLED;
                         if (left <= ShipStops.NOT_CLOSING) {
-                            skip.add(hit.obstacle());
+                            pairs.add(ShipSweep.pair(hit.box(), hit.obstacle()));
                         }
                         continue;
                     }
+                    // Another ship, met by a turn alone: left to Sable's contact, as before. Only this piece is done with it.
+                    traced.unchanged++;
+                    pairs.add(ShipSweep.pair(hit.box(), hit.obstacle()));
+                    continue;
                 }
                 // Slowed for the step so that, at its end, it is as far into the other as where they meet and a little more: going no
-                // further along the way in than the other goes, slowed or not. By the box that met's own step, its turn included; but one
-                // already touching goes by its middle's speed alone, as before: Sable's contact sees what touches, and a turn alone driving
-                // it in, held back, would hold the whole ship at the wall every step after.
+                // further along the way in than the other goes, slowed or not. By the box that met's own step, its turn included (a
+                // meeting at once was stopped above, never shared).
                 Vector3d step = steps.get(hit.box());
-                double ours = (hit.time() == 0.0 ? new Vector3d(moving.velocity).mul(seconds) : moving.full(boxes.get(hit.box()), seconds)).dot(into);
+                double ours = moving.full(boxes.get(hit.box()), seconds).dot(into);
                 double theirs = obstacle.step().dot(into);
                 if (ours <= 1.0E-9 || moving.share * ours - theirs <= 0.0) {
                     traced.unchanged++;
@@ -509,6 +589,18 @@ public final class ShipSweeper {
             }
             return ShipSweep.closing(relative, straight, way);
         };
+    }
+
+    /**
+     * How fast the point {@code at} of {@code ours} closes on {@code theirs} (null: the world's blocks) along {@code way}, both turns
+     * included: whether the part that touches goes in or parts.
+     */
+    private static double pointClosing(Moving ours, @Nullable Moving theirs, Vector3dc at, Vector3dc way) {
+        Vector3d relative = ours.pointVelocity(at);
+        if (theirs != null) {
+            relative.sub(theirs.pointVelocity(at));
+        }
+        return relative.dot(way);
     }
 
     /**

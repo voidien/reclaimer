@@ -273,6 +273,27 @@ public final class ShipStops {
         return rate > NOT_CLOSING ? new Stop(moving, other, way, rate, false, false, 0.0) : null;
     }
 
+    /**
+     * The turn stop (the owner, 2026-11-17, n1116z-i113-turn-stop): what to add to a ship's {@code spin} so the point of it at {@code arm}
+     * from its centre of mass, touching a wall, no longer closes on it along {@code way} (unit long, from the ship into the wall) by its
+     * turn, when its turn alone drives that point in at {@code closing} blocks a second (its spin crossed with the arm, along the way).
+     * A dead stop, with no bounce, of only the part of the spin that does it, so the ship keeps every turn that leaves the wall or slides
+     * along it, and its spin never grows. Nothing when it doesn't close, or when the arm points along the way, where no turn closes.
+     */
+    public static Vector3d turnStop(Vector3dc spin, Vector3dc arm, Vector3dc way, double closing) {
+        // The spin's closing at the point is (spin x arm) . way = spin . (arm x way): taking closing / |u|^2 times u = arm x way off the
+        // spin takes exactly that much off, the smallest change of spin that does.
+        Vector3d u = new Vector3d(arm).cross(way);
+        double lengthSquared = u.lengthSquared();
+        if (closing <= NOT_CLOSING || lengthSquared < 1.0E-12) {
+            return new Vector3d();
+        }
+        double own = spin.dot(u);
+        // Never more than the turn's own closing: what the middles' stop already took off is not taken twice.
+        double taken = Math.min(closing, Math.max(0.0, own));
+        return u.mul(-taken / lengthSquared);
+    }
+
     /** Takes off what takes the held {@code body} away from its wall; how much. */
     private static double squeeze(Body body) {
         double leaving = Math.max(0.0, -body.velocity.dot(body.heldInto));

@@ -323,4 +323,41 @@ class ShipStopsTest {
             return world;
         }
     }
+
+    /** How many random turns {@link #theTurnStopTakesOffOnlyTheTurnIntoTheWall} tries: a million before a change to it lands. */
+    private static final int TURN_STOPS = 200_000;
+
+    /**
+     * The turn stop (n1116z-i113-turn-stop): whatever the spin, the arm and the wall, it takes off exactly the turn's closing at the point
+     * (or what is asked, if less), only along the one way that does it, never adds a closing, never makes the spin bigger, and leaves a turn
+     * that does not close alone.
+     */
+    @Test
+    void theTurnStopTakesOffOnlyTheTurnIntoTheWall() {
+        Random random = new Random(20261117L);
+        for (int i = 0; i < TURN_STOPS; i++) {
+            Vector3d spin = gaussian(random).mul(Math.exp(random.nextGaussian() * 2.0));
+            Vector3d arm = gaussian(random).mul(Math.exp(random.nextGaussian() * 2.0));
+            Vector3d way = gaussian(random).normalize();
+            Vector3d u = new Vector3d(arm).cross(way);
+            double own = spin.dot(u);
+            double asked = random.nextBoolean() ? own : own * random.nextDouble();
+            Vector3d change = ShipStops.turnStop(spin, arm, way, asked);
+            Vector3d after = new Vector3d(spin).add(change);
+            String what = String.format(Locale.ROOT, "spin %s arm %s way %s asked %.6f", spin, arm, way, asked);
+            if (asked <= ShipStops.NOT_CLOSING || own <= 0.0 || u.lengthSquared() < 1.0E-12) {
+                assertEquals(0.0, change.length(), 0.0, "nothing to stop, but it turned: " + what);
+                continue;
+            }
+            double scale = Math.max(1.0, Math.abs(own));
+            assertEquals(own - Math.min(asked, own), after.dot(u), 1.0E-9 * scale, "it took off the wrong amount: " + what);
+            assertTrue(after.length() <= spin.length() * (1.0 + 1.0E-12) + 1.0E-15, "the spin grew: " + what);
+            assertTrue(new Vector3d(change).cross(u).length() <= 1.0E-9 * change.length() * u.length() + 1.0E-15, "it turned another way too: " + what);
+            assertTrue(after.dot(u) >= -1.0E-9 * scale, "it bounced the turn back out: " + what);
+        }
+    }
+
+    private static Vector3d gaussian(Random random) {
+        return new Vector3d(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+    }
 }

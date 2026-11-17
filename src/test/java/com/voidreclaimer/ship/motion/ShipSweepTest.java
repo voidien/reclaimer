@@ -155,4 +155,48 @@ class ShipSweepTest {
         assertEquals(Math.sqrt(20.5 * 20.5 + 0.25 + 0.25), ShipSweep.farthest(new Vector3d(), BEAM.bounds()), 1e-9);
         assertEquals(Math.sqrt(30.5 * 30.5 + 0.25 + 0.25), ShipSweep.farthest(new Vector3d(-10, 0, 0), BEAM.bounds()), 1e-9);
     }
+
+    @Test
+    void aPieceDoneWithAWallLeavesTheOtherPiecesToMeetIt() {
+        BodyBoxes.Box near = new BodyBoxes.Box("", new Vector3d(0, 0, 0), new Vector3d(0.5, 0.5, 0.5), new Quaterniond());
+        BodyBoxes.Box far = new BodyBoxes.Box("", new Vector3d(3, 0, 0), new Vector3d(0.5, 0.5, 0.5), new Quaterniond());
+        ShipSweep.Obstacle wall = ShipSweep.Obstacle.of(new BodyBoxes.Box("", new Vector3d(1.5, 0, -1.5), new Vector3d(5, 0.5, 0.5), new Quaterniond()), new Vector3d());
+        List<Vector3d> steps = List.of(new Vector3d(0, 0, -2), new Vector3d(0, 0, -2));
+        ShipSweep.Hit first = ShipSweep.firstHit(List.of(near, far), steps, List.of(wall), java.util.Set.of()).get();
+        ShipSweep.Hit other = ShipSweep.firstHit(List.of(near, far), steps, List.of(wall), java.util.Set.of(),
+                java.util.Set.of(ShipSweep.pair(first.box(), 0))).get();
+        assertTrue(other.box() != first.box(), "the other piece still meets the wall");
+        assertTrue(ShipSweep.firstHit(List.of(near, far), steps, List.of(wall), java.util.Set.of(),
+                java.util.Set.of(ShipSweep.pair(0, 0), ShipSweep.pair(1, 0))).isEmpty(), "both done with it, nothing meets it");
+        assertTrue(ShipSweep.firstHit(List.of(near, far), steps, List.of(wall), java.util.Set.of(0)).isEmpty(), "the whole wall left out");
+    }
+
+    @Test
+    void theFarthestCornerOfABoxIsMeasuredTurned() {
+        assertEquals(ShipSweep.farthest(new Vector3d(-10, 0, 0), BEAM.bounds()), ShipSweep.farthest(new Vector3d(-10, 0, 0), BEAM), 1e-9);
+        // A long box turned 45 degrees in its plane reaches its ends, and its box in the world never less.
+        BodyBoxes.Box turned = new BodyBoxes.Box("", new Vector3d(), new Vector3d(17, 0.5, 0.5), new Quaterniond().rotateY(Math.PI / 4));
+        double ends = Math.sqrt(17 * 17 + 0.5 * 0.5 + 0.5 * 0.5);
+        assertEquals(ends, ShipSweep.farthest(new Vector3d(), turned), 1e-9);
+        assertTrue(ShipSweep.farthest(new Vector3d(), turned.bounds()) >= ends - 1e-9, "its world box reaches as far");
+        // A square ring of four such sides (a ring spun for gravity, merged into boxes): its world box reaches the square root of 2 too far.
+        double ring = 0.0;
+        for (int side = 0; side < 4; side++) {
+            BodyBoxes.Box wall = new BodyBoxes.Box("", new Quaterniond().rotateY(side * Math.PI / 2).transform(new Vector3d(0, 0, 17)),
+                    new Quaterniond().rotateY(side * Math.PI / 2).transform(new Vector3d(17, 0.5, 0.5)).absolute(), new Quaterniond());
+            ring = Math.max(ring, ShipSweep.farthest(new Vector3d(), wall));
+        }
+        assertEquals(Math.sqrt(17.5 * 17.5 + 17 * 17 + 0.25), ring, 1e-9, "a corner of the square");
+    }
+
+    @Test
+    void aBigSpinningShipIsCutIntoNoMoreThanItsCap() {
+        List<BodyBoxes.Box> boxes = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            boxes.add(new BodyBoxes.Box("", new Vector3d(i * 3, 0, 0), new Vector3d(20, 4, 4), new Quaterniond().rotateZ(i * 0.3)));
+        }
+        List<BodyBoxes.Box> pieces = ShipSweep.pieces(boxes, 30.0, 0.025, 0.25);
+        assertTrue(pieces.size() <= ShipSweep.MOST_SHIP_PIECES, "too many pieces for one ship: " + pieces.size());
+        assertTrue(pieces.size() >= boxes.size());
+    }
 }

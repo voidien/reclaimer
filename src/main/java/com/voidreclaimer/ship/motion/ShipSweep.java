@@ -25,6 +25,8 @@ public final class ShipSweep {
     static final int MOST_CUTS = 16;
     /** How many pieces one box is cut into at most: past this they are made bigger. */
     static final int MOST_PIECES = 64;
+    /** How many pieces all of one ship's boxes are cut into at most: past this every piece is made bigger, so a big spinning ship stays cheap. */
+    static final int MOST_SHIP_PIECES = 512;
 
     private ShipSweep() {}
 
@@ -53,6 +55,20 @@ public final class ShipSweep {
      * ({@link #pieces}).
      */
     public static Optional<Hit> firstHit(List<BodyBoxes.Box> ship, List<? extends Vector3dc> steps, List<Obstacle> obstacles, Set<Integer> skip) {
+        return firstHit(ship, steps, obstacles, skip, Set.of());
+    }
+
+    /** One of {@code ship}'s boxes and one obstacle, as a key for {@code pairs} in {@link #firstHit}. */
+    public static long pair(int box, int obstacle) {
+        return ((long) box << 32) | (obstacle & 0xFFFFFFFFL);
+    }
+
+    /**
+     * The same, also leaving out each box and obstacle pair in {@code pairs} ({@link #pair}): one piece of a turning ship that touches a wall
+     * and parts from it is done with that wall, while its other pieces may still go into it.
+     */
+    public static Optional<Hit> firstHit(List<BodyBoxes.Box> ship, List<? extends Vector3dc> steps, List<Obstacle> obstacles, Set<Integer> skip,
+                                         Set<Long> pairs) {
         Hit best = null;
         for (int b = 0; b < ship.size(); b++) {
             BodyBoxes.Box box = ship.get(b);
@@ -62,7 +78,7 @@ public final class ShipSweep {
             double deepest = deepest(box, bounds, obstacles, skip);
             for (int i = 0; i < obstacles.size(); i++) {
                 Obstacle obstacle = obstacles.get(i);
-                if (skip.contains(i) || !swept.intersects(obstacle.reach())) {
+                if (skip.contains(i) || (!pairs.isEmpty() && pairs.contains(pair(b, i))) || !swept.intersects(obstacle.reach())) {
                     continue;
                 }
                 Optional<BodyBoxes.Meeting> meeting = BodyBoxes.firstContact(box, new Vector3d(step).sub(obstacle.step()), obstacle.box(), deepest);
@@ -86,11 +102,26 @@ public final class ShipSweep {
     }
 
     /**
+     * How far the furthest corner of {@code box} is from {@code centre}: the reach of a ship's turn from its own boxes, closer than its
+     * box in the world, which for a ring spun for gravity was up to the square root of 3 times too far and swept it every step.
+     */
+    public static double farthest(Vector3dc centre, BodyBoxes.Box box) {
+        double most = 0.0;
+        Vector3dc half = box.half();
+        for (int corner = 0; corner < 8; corner++) {
+            Vector3d at = new Vector3d((corner & 1) == 0 ? -half.x() : half.x(), (corner & 2) == 0 ? -half.y() : half.y(), (corner & 4) == 0 ? -half.z() : half.z());
+            box.turn().transform(at);
+            most = Math.max(most, at.add(box.middle()).distance(centre));
+        }
+        return most;
+    }
+
+    /**
      * A turning ship's {@code boxes} cut into pieces for a sweep: a piece is swept along how fast its own middle goes, so one long box
      * turning about its middle, whose ends go opposite ways, is not swept as if it stood still. Each is cut along its own axes until no
      * corner of a piece goes more than {@code tolerance} blocks further in a step of {@code seconds} than the piece's middle, at
-     * {@code spin} radians a second; at most {@link #MOST_CUTS} pieces along an axis and {@link #MOST_PIECES} in all, a little less close
-     * past that. The boxes as they are when that is already so.
+     * {@code spin} radians a second; at most {@link #MOST_CUTS} pieces along an axis, {@link #MOST_PIECES} a box and {@link #MOST_SHIP_PIECES} for
+     * all of them, a little less close past that. The boxes as they are when that is already so.
      */
     public static List<BodyBoxes.Box> pieces(List<BodyBoxes.Box> boxes, double spin, double seconds, double tolerance) {
         double turn = spin * seconds;
@@ -100,6 +131,18 @@ public final class ShipSweep {
         // A corner as far as h from a piece's middle goes at most turn * h further than the middle; a piece whose half sizes are each at
         // most this has its corners no further than tolerance / turn from its middle.
         double most = tolerance / turn / Math.sqrt(3.0);
+        // All of a ship's boxes together get at most MOST_SHIP_PIECES: past that every piece is bigger, swept a little less closely.
+        while (true) {
+            List<BodyBoxes.Box> pieces = cut(boxes, most);
+            if (pieces.size() <= MOST_SHIP_PIECES || pieces.size() <= boxes.size()) {
+                return pieces;
+            }
+            most *= 1.25;
+        }
+    }
+
+    /** {@code boxes} cut into pieces at most {@code most} each way, as {@link #pieces} says. */
+    private static List<BodyBoxes.Box> cut(List<BodyBoxes.Box> boxes, double most) {
         List<BodyBoxes.Box> pieces = new ArrayList<>();
         for (BodyBoxes.Box box : boxes) {
             Vector3dc half = box.half();
