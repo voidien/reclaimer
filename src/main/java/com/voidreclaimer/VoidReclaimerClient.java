@@ -88,6 +88,13 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.OreProspectorPayload.clientHandler = com.voidreclaimer.client.hud.OreProspectorLayer::onMarks;
         com.voidreclaimer.network.ShellListPayload.clientHandler = payload ->
                 Minecraft.getInstance().setScreen(new com.voidreclaimer.client.screen.ShellPickerScreen(payload));
+        // Only over the game or the list itself: an answer that comes late must not close a screen opened since.
+        com.voidreclaimer.network.FarScreenListPayload.clientHandler = payload -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.screen == null || mc.screen instanceof com.voidreclaimer.client.screen.FarScreensScreen) {
+                mc.setScreen(new com.voidreclaimer.client.screen.FarScreensScreen(payload.rows()));
+            }
+        };
     }
 
     /** Our fluids use vanilla water's textures, tinted. */

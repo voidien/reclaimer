@@ -86,6 +86,8 @@ public final class DebugScreens {
                     DebugScreens::shellPicker),
             new Entry("hop_picker", "the same list as the hop picker opens it from inside a shell: no order buttons, and only the shells ready to link to lit",
                     DebugScreens::hopPicker),
+            new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
+                    DebugScreens::farScreens),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith),
             new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
                     DebugScreens::stationCore),
@@ -174,6 +176,33 @@ public final class DebugScreens {
     private static Screen shellPicker(Minecraft mc) {
         // No seat, so the picker does not close itself when the player is far from one.
         return new ShellPickerScreen(new ShellListPayload(Optional.empty(), shellRows()));
+    }
+
+    /** Every machine kind with a far screen, each status, a kind not known yet, one no mod here has, and Earth; past a page. */
+    private static Screen farScreens(Minecraft mc) {
+        var space = com.voidreclaimer.space.ModDimensions.DEEP_SPACE;
+        var earth = com.voidreclaimer.earth.RuinedEarth.DIMENSION;
+        java.util.List<com.voidreclaimer.link.FarScreenRow> rows = new java.util.ArrayList<>();
+        rows.add(farRow(space, 1, "station_core", 1240, com.voidreclaimer.link.FarScreenRow.READY, 0.8f));
+        rows.add(farRow(space, 2, "station_anchor", 3080, com.voidreclaimer.link.FarScreenRow.READY, 0.35f));
+        rows.add(farRow(space, 3, "probe_launcher", 15400, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f));
+        rows.add(farRow(space, 4, "gravity_generator", -1, com.voidreclaimer.link.FarScreenRow.NOT_LOADED, 0f));
+        rows.add(farRow(space, 5, "artificial_mass", 126500, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f));
+        rows.add(farRow(earth, 6, "data_monolith", -1, com.voidreclaimer.link.FarScreenRow.READY, 0.6f));
+        rows.add(farRow(earth, 7, "fabricator", -1, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f));
+        rows.add(farRow(space, 8, null, 905000, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f));
+        rows.add(new com.voidreclaimer.link.FarScreenRow(net.minecraft.core.GlobalPos.of(space, new BlockPos(9_000, 80, 0)),
+                Optional.of(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gone_mod", "machine")), 9000, com.voidreclaimer.link.FarScreenRow.OUT_OF_REACH, 0f));
+        for (int number = 10; number <= 11; number++) {
+            rows.add(farRow(space, number, "fabricator", number * 130, com.voidreclaimer.link.FarScreenRow.READY, 0.5f));
+        }
+        return new com.voidreclaimer.client.screen.FarScreensScreen(rows);
+    }
+
+    private static com.voidreclaimer.link.FarScreenRow farRow(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, int number,
+            @javax.annotation.Nullable String kind, double distance, String status, float strength) {
+        return new com.voidreclaimer.link.FarScreenRow(net.minecraft.core.GlobalPos.of(dimension, new BlockPos(number * 1000, 80, -number * 500)),
+                Optional.ofNullable(kind).map(com.voidreclaimer.VoidReclaimer::id), distance, status, strength);
     }
 
     private static Screen hopPicker(Minecraft mc) {

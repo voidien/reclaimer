@@ -41,6 +41,12 @@ public final class ModKeyMappings {
     /** Opens the picker for the seat a body carries; in a shell linked from a seat at a station, the hop picker ({@code link/HopPicker}). */
     public static final KeyMapping OPEN_UPLINK = new KeyMapping("key.void_reclaimer.open_uplink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
+    /**
+     * Opens the far screens list ({@code client/screen/FarScreensScreen}): the machines whose screens open from afar. Unbound until the
+     * owner picks a key (Running page {@code n1117b-far-key}); set it in Controls.
+     */
+    public static final KeyMapping FAR_SCREENS = new KeyMapping("key.void_reclaimer.far_screens",
+            KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
     /** Leaves a shell and goes home (H for home). */
     public static final KeyMapping UNLINK = new KeyMapping("key.void_reclaimer.unlink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
@@ -155,6 +161,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_BLACK_HOLE_MARKS);
         event.register(UNLINK);
         event.register(OPEN_UPLINK);
+        event.register(FAR_SCREENS);
         event.register(SEPARATE);
         event.register(MODULE_WHEEL);
         event.register(ORBIT_CAMERA);

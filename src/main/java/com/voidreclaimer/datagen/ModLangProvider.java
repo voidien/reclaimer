@@ -1935,6 +1935,16 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MAG_BOOTS.get(), "Mag Boots");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Uplink (link or hop)");
+        add("key.void_reclaimer.far_screens", "Far screens (machines to open from afar)");
+        add("screen.void_reclaimer.far_screens.title", "Far screens");
+        add("screen.void_reclaimer.far_screens.blocks", "%s, %s blocks");
+        add("screen.void_reclaimer.far_screens.elsewhere", "%s, in %s");
+        add("screen.void_reclaimer.far_screens.machine", "A machine");
+        add("screen.void_reclaimer.far_screens.unknown", "An unknown machine");
+        add("screen.void_reclaimer.far_screens.out_of_reach", "out of reach");
+        add("screen.void_reclaimer.far_screens.not_loaded", "not loaded");
+        add("screen.void_reclaimer.far_screens.where", "At %s, %s, %s in %s");
+        add("screen.void_reclaimer.far_screens.empty", "No machines yet. A machine joins this list when you place it or open it by hand.");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");
