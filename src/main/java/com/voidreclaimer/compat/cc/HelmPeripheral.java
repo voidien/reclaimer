@@ -305,6 +305,14 @@ public final class HelmPeripheral implements GenericPeripheral {
             out.put("x", spot.x());
             out.put("y", spot.y());
             out.put("z", spot.z());
+        } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.MatchVelocity) {
+            // The vessel it keeps pace with, named as getMatchedVessel names it ("" for one with no name); none while there is no match.
+            String vessel = getMatchedVessel(helm);
+            if (vessel != null) {
+                out.put("vessel", vessel);
+            }
+        } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.ApproachDock && helm.dockPhase() != null) {
+            out.put("phase", helm.dockPhase());
         }
         return out;
     }
@@ -441,10 +449,16 @@ public final class HelmPeripheral implements GenericPeripheral {
         return helm.parked();
     }
 
-    /** Turns the parking hold on or off. */
+    /**
+     * Turns the parking hold on or off. Off, it also ends the hold a lost script left ({@link #isHoldingAfterScriptLoss}), so a script that
+     * starts again can let the vessel coast without taking the Helm to do it (n1116z-ap-clear-loss-hold).
+     */
     @LuaFunction(mainThread = true)
     public final void setParked(HelmBlockEntity helm, boolean parked) {
         helm.setParked(parked);
+        if (!parked) {
+            helm.endLossHold();
+        }
     }
 
     /** The name of the vessel the Helm matches speed with ("" for one with no name), or nil with no match. */
@@ -513,6 +527,26 @@ public final class HelmPeripheral implements GenericPeripheral {
         Map<String, Double> out = named(new String[] {"surge", "sway", "heave"}, r.velocity());
         out.put("speed", r.speed());
         return out;
+    }
+
+    /**
+     * The Helm's top speed in blocks per second (the config {@code ship.helmSpeedCap}): the keys, a script's axes and the Helm's holds stop
+     * adding speed there, as the pilot's HUD shows. 0 on no ship (the Helm has no readout then), so a script need not hard-code the number
+     * (n1116z-ap-speed-cap).
+     */
+    @LuaFunction(mainThread = true)
+    public final double getSpeedCap(HelmBlockEntity helm) {
+        return helm.readout().speedCap();
+    }
+
+    /**
+     * The most the thrusters can speed the vessel up in any one way, in blocks per second squared: their strongest push over the vessel's
+     * mass, as the pilot's black hole row reads it, worked out when asked so an idle Helm tells it too. 0 on no ship, or when the mass is not known (n1116z-ap-acceleration). A script can tell from it
+     * how long a burn takes, or whether the ship can still climb out of a black hole's pull.
+     */
+    @LuaFunction(mainThread = true)
+    public final double getAcceleration(HelmBlockEntity helm) {
+        return helm.acceleration();
     }
 
     /** The ship's turning rate, degrees per second, as the pilot reads it: roll right, nose up, yaw right. */

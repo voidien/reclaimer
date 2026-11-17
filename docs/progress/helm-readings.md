@@ -1,0 +1,15 @@
+## 2026-11-17: small Helm answers (`n1116z-ap-speed-cap`, `-acceleration`, `-clear-loss-hold`, `-goggles-waits`)
+The owner answered four of the Running page's autopilot rows "Build it" (2026-11-17). They are small and all at the Helm (`compat/cc/HelmPeripheral`, `ship/HelmBlockEntity`), so one PR.
+
+- **`getSpeedCap()` (ap-speed-cap):** the Helm's top speed in blocks per second, the config `ship.helmSpeedCap` (100 by default), as the pilot's HUD is sent it (`Readout.speedCap`). The keys, a script's axes and the Helm's holds stop adding speed there. 0 on no ship, since the Helm has no readout then. A script no longer hard-codes the number.
+- **`getAcceleration()` (ap-acceleration):** the most the thrusters can speed the vessel up in any one way, blocks per second squared (their strongest push over the vessel's mass, `Readout.acceleration`, the number the pilot's black hole row marks the point of no return by). 0 on no ship or when the mass is not known. It is worked out when asked (`HelmBlockEntity.acceleration()`), not read off the readout: with no pilot, parking hold or script the Helm's readout looks at no thruster, and a script asks before it flies, to plan its burn (the first GameTest run found 0 on an idle Helm). The row said "its acceleration, or its point of no return": the acceleration is the reading, and a script can set it against `getBlackHoles()`'s `reach` and `edge` itself; no separate point-of-no-return field is added.
+- **`setParked(false)` ends a lost script's hold (ap-clear-loss-hold):** `HelmBlockEntity.endLossHold()`, called by the peripheral's `setParked` when it turns the parking switch off. Until now the only way out of the hold a lost script leaves, from Lua and without changing the saved setting, was to take the Helm again (`setDampener(false)`) and then `clearInput()`. Only the Lua call does it: a player's own parking button is unchanged, and `setParked(true)` leaves a hold standing.
+- **The goggles say a computer waits (ap-goggles-waits):** a Helm with a script at it, while a pilot sits or a clamp holds the vessel, now shows "A computer waits for the Helm" (grey) in place of "A computer has the Helm", which stays for a script that flies. A new goggles state, `Goggles.SCRIPT_WAITS` (3), sent in the block's update tag; `en_us.json` regenerated.
+- **Tests:** `AeronauticsGameTests.theGogglesSayAComputerWaitsWhileAPilotSits` (state 3 with a pilot in the chair, 1 once the pilot has left); `AeronauticsGameTests.aScriptReadsTheSpeedCapAndTheAcceleration` (the cap is the config's; the acceleration is above 0 on an idle Helm of a ship with an engine, and the readout of the Helm flying agrees) and `setParkedFalseEndsTheHoldALostScriptLeft` (no hold to end changes nothing; after a loss `setParked(true)` leaves the hold and `setParked(false)` ends it and leaves the parking switch off). `CCPeripheralsListedTest` holds the docs rows.
+- **Client look:** not seen in a client yet: the new goggles line is player text, and the state that picks it is tested.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
