@@ -49,6 +49,21 @@ public final class DustLinks {
     /** The dust sources touching {@code pos} that are blocks, and, on a ship or station, every one aboard it. Reads nothing in an unloaded chunk. */
     public static List<DustSource> blocksAround(Level level, BlockPos pos) {
         List<DustSource> found = new ArrayList<>();
+        for (Found one : blocksFound(level, pos)) {
+            found.add(one.source());
+        }
+        return found;
+    }
+
+    /**
+     * A dust source that is a block, where it stands, and the side of the Fabricator it touches; {@code side} null for one found aboard
+     * the Fabricator's ship or station and not touching it.
+     */
+    public record Found(BlockPos at, @javax.annotation.Nullable Direction side, DustSource source) {}
+
+    /** {@link #blocksAround}, each with where it was found: for {@code fabricator info}. */
+    public static List<Found> blocksFound(Level level, BlockPos pos) {
+        List<Found> found = new ArrayList<>();
         if (!Config.FABRICATOR_STORAGE.get()) {
             return found;
         }
@@ -60,14 +75,14 @@ public final class DustLinks {
             }
             DustSource source = level.getCapability(DustSources.BLOCK, at, side.getOpposite());
             if (source != null && counted.add(at.immutable())) {
-                found.add(source);
+                found.add(new Found(at.immutable(), side, source));
             }
         }
         if (level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship) {
             for (BlockPos at : aboard(server, ship)) {
                 DustSource source = server.getCapability(DustSources.BLOCK, at, null);
                 if (source != null && counted.add(at.immutable())) {
-                    found.add(source);
+                    found.add(new Found(at.immutable(), null, source));
                 }
             }
         }

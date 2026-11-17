@@ -118,6 +118,19 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private OutputTo outputTo = OutputTo.SLOTS;
     /** How many pushes into storage to skip, after one that moved nothing. Never saved. */
     private int pushWait;
+    /** The last push into storage, for {@code fabricator info}; null until one since the block loaded. Never saved. */
+    @javax.annotation.Nullable
+    private LastPush lastPush;
+
+    /**
+     * A push of the output into storage: the game time, how many items it moved, and whether any storage was linked.
+     */
+    public record LastPush(long tick, int moved, boolean storage) {}
+
+    @javax.annotation.Nullable
+    public LastPush lastPush() {
+        return lastPush;
+    }
     /**
      * Whether {@link #unreadOutput} should be looked at again on the server's next tick, for items that can be read again and now fit:
      * after a load, and whenever the output changes. Never in the load itself, which the client runs too.
@@ -728,6 +741,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     boolean pushOutput(Level level) {
         List<net.neoforged.neoforge.items.IItemHandler> storage = StorageLinks.around(level, worldPosition);
         boolean moved = false;
+        int movedItems = 0;
         for (int slot = 0; slot < OUTPUT_SLOTS && !storage.isEmpty(); slot++) {
             ItemStack held = output.getStackInSlot(slot);
             if (held.isEmpty()) {
@@ -753,6 +767,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 taken = ItemHandlerHelper.insertItemStacked(handler, taken, false);
             }
             moved |= taken.getCount() < took;
+            movedItems += took - taken.getCount();
             if (!taken.isEmpty()) {
                 // A container took less than it said it would. The rest goes back into the output, and, if even that has no room
                 // (a handler that was wrong twice), beside the Fabricator: never lost.
@@ -762,6 +777,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 }
             }
         }
+        lastPush = new LastPush(level.getGameTime(), movedItems, !storage.isEmpty());
         if (moved) {
             roomChanged = true;
             setChanged();
