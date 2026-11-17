@@ -166,7 +166,7 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 |---|---|
 | `isOnShip()` | whether the Helm is built into a ship |
 | `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody sits in it |
-| `setParked(on)` | turns the parking hold on or off |
+| `setParked(on)` | turns the parking hold on or off; off, it also ends the hold a lost script left (`isHoldingAfterScriptLoss()` then reads false), so a restarted script can let the vessel coast without taking the Helm first |
 | `getMatchedVessel()` | the name of the vessel the Helm matches speed with (`""` for one with no name), or nil |
 | `matchNearestVessel()` | matches speed with the nearest other vessel in range (`ship.helmMatchRange`); true when there was one |
 | `clearMatchedVessel()` | ends the speed match, and a `matchVelocity()` command that kept pace with it (no end is told: the script ended it) |
@@ -176,6 +176,8 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getRotation()` | how well it can turn each way: `{ rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight }` |
 | `getSupplies()` | `{ fuel, fuelCapacity, energy, energyCapacity }` across the ship's thrusters |
 | `getVelocity()` | the ship's speed along the Helm's axes, blocks per second: `{ surge, sway, heave, speed }` |
+| `getSpeedCap()` | the Helm's top speed, blocks per second, the config `ship.helmSpeedCap` (100 by default): the keys, a script's axes and the Helm's holds stop adding speed there. 0 on no ship |
+| `getAcceleration()` | the most the thrusters can speed the vessel up one way, blocks per second squared (their strongest push over the vessel's mass, as the pilot's black hole row reads it, worked out when asked, so an idle Helm tells it too); 0 on no ship or when the mass is not known |
 | `getSpin()` | its turning rate, degrees per second, as the pilot reads it: `{ rollRight, noseUp, yawRight }` |
 | `getAttitude()` | degrees: `{ pitch, roll, heading }` (nose above the horizon, roll to the right, compass bearing of the nose) |
 | `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
