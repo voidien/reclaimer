@@ -285,6 +285,47 @@ public final class ComponentGameTests {
     }
 
     /**
+     * The Mag Clamp is made at the Starship (it reached main with no recipe, so nothing could make it): two motors and a circuit on top of
+     * 40 / 28 / 20 / 60 dust, with 60 / 40 / 20 / 60 as the second price for a body that holds none of them. A motor short refuses it with
+     * nothing taken.
+     */
+    @GameTest(template = "empty")
+    public static void theMagClampIsMadeAtTheStarshipFromMotorsACircuitAndDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        var id = VoidReclaimer.id("replicator/mag_clamp");
+        var recipe = (ReplicatorRecipe) recipes.byKey(id).orElseThrow(() -> new AssertionError("the Mag Clamp has no Replicator recipe")).value();
+        helper.assertTrue(recipe.results().size() == 1 && recipe.results().get(0).is(com.voidreclaimer.registry.ModItems.MAG_CLAMP.get()),
+                "the recipe makes " + recipe.results());
+        helper.assertTrue(recipe.milestone().equals(Milestones.STARSHIP), "the Mag Clamp opens at " + recipe.milestone());
+        helper.assertTrue(recipe.category().equals(com.voidreclaimer.replicator.ReplicatorCategories.BLOCKS), "the Mag Clamp is filed under " + recipe.category());
+        helper.assertTrue(recipe.cost().get(DustKinds.METALLIC) == 40f && recipe.cost().get(DustKinds.SILICATE) == 28f
+                && recipe.cost().get(DustKinds.ICE) == 20f && recipe.cost().get(DustKinds.CARBON) == 60f, "the Mag Clamp's dust is " + recipe.cost());
+        helper.assertTrue(recipe.inputs().stream().mapToInt(net.neoforged.neoforge.common.crafting.SizedIngredient::count).sum() == 3,
+                "the Mag Clamp takes " + recipe.inputs());
+        var dustOnly = recipe.dustOnly().orElseThrow(() -> new AssertionError("the Mag Clamp has no dust-only price"));
+        helper.assertTrue(dustOnly.get(DustKinds.METALLIC) == 60f && dustOnly.get(DustKinds.SILICATE) == 40f
+                && dustOnly.get(DustKinds.ICE) == 20f && dustOnly.get(DustKinds.CARBON) == 60f, "the Mag Clamp's dust alone is " + dustOnly);
+
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
+        player.getInventory().clearContent();
+        Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.STARSHIP));
+        player.setData(ModAttachments.DUST, DustData.of(40, 28, 20, 60));
+        player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
+        player.getInventory().add(new ItemStack(ModMaterials.CIRCUIT.get()));
+        helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Mag Clamp with a motor short");
+        helper.assertTrue(player.getInventory().countItem(ModMaterials.MOTOR.get()) == 1 && player.getInventory().countItem(ModMaterials.CIRCUIT.get()) == 1
+                && player.getData(ModAttachments.DUST).total() == 148f, "a refused Mag Clamp took something: " + player.getData(ModAttachments.DUST));
+        player.getInventory().add(new ItemStack(ModMaterials.MOTOR.get()));
+        helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.QUEUED, "a Mag Clamp with its components");
+        helper.assertTrue(player.getInventory().isEmpty(), "the Mag Clamp left components in the inventory");
+
+        player.setData(ModAttachments.DUST, DustData.of(60, 40, 20, 60));
+        helper.assertTrue(Replicator.queue(player, id) == ReplicatorLogic.QueueResult.QUEUED, "a Mag Clamp for dust alone, with no components held");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /**
      * The Ship's sections and Core Kit take their components (step 4d): the keel 8 plates and a power cell on top of 86 / 82 / 60 / 70 dust, and
      * the kit (keel, bridge and bow in one job) 10 plates, a power cell and 3 circuits on top of 100 / 82 / 74 / 92. A plate short refuses the kit
      * with nothing taken, and a power cell is no plate.
