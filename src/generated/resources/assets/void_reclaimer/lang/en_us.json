@@ -2128,6 +2128,7 @@
   "screen.void_reclaimer.station_anchor.use": "%1$s FE/t, %2$s",
   "screen.void_reclaimer.station_core.slots": "Chest: %1$s slots",
   "screen.void_reclaimer.station_core.slots_paged": "Chest: %1$s slots, page %2$s of %3$s",
+  "screen.void_reclaimer.uplink.battery": "battery %s%%",
   "screen.void_reclaimer.uplink.confirm_recover": "Click again: anything newer is lost",
   "screen.void_reclaimer.uplink.drone_elsewhere": "Drone %s, in %s",
   "screen.void_reclaimer.uplink.drone_here": "Drone %s, %s blocks",

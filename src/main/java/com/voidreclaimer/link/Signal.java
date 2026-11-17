@@ -175,10 +175,17 @@ public final class Signal {
             // Numbered as the seat numbers them, so a row keeps its number in every list, even one that leaves drones out (the death screen's).
             number++;
             if (!known.gone() && !known.shell().equals(worn)) {
-                rows.add(ShellRow.of(known, number, here, read(player.server, here, known.at())));
+                rows.add(ShellRow.of(known, number, here, read(player.server, here, known.at()), known.drone() ? battery(player.server, known) : ShellRow.NO_BATTERY));
             }
         }
         return rows;
+    }
+
+    /** A drone's battery where the server has it loaded, else {@link ShellRow#NO_BATTERY}: a list never loads a chunk. */
+    private static float battery(MinecraftServer server, LinkState.KnownShell known) {
+        net.minecraft.server.level.ServerLevel level = server.getLevel(known.at().dimension());
+        return level != null && level.getEntity(known.shell()) instanceof com.voidreclaimer.helper.HelperDrone drone && !drone.isRemoved() ? drone.battery()
+                : ShellRow.NO_BATTERY;
     }
 
     @SubscribeEvent
