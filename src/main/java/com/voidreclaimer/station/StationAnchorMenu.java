@@ -42,16 +42,17 @@ public class StationAnchorMenu extends PagedChestMenu {
 
     /** On the client: the slots and numbers arrive from the server. */
     public StationAnchorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, buffer.readBlockPos(), null);
+        this(id, inventory, buffer.readBlockPos(), null, com.voidreclaimer.link.FarMenus.read(buffer));
     }
 
     /** On the server, for {@code anchor}. */
     public StationAnchorMenu(int id, Inventory inventory, StationAnchorBlockEntity anchor) {
-        this(id, inventory, anchor.getBlockPos(), anchor);
+        this(id, inventory, anchor.getBlockPos(), anchor, com.voidreclaimer.link.FarMenus.opening(inventory.player));
     }
 
-    private StationAnchorMenu(int id, Inventory inventory, BlockPos pos, @javax.annotation.Nullable StationAnchorBlockEntity anchor) {
-        super(ModMenus.STATION_ANCHOR.get(), id, inventory, pos, anchor, DATA, CHEST_Y, INVENTORY_Y, HOTBAR_Y);
+    private StationAnchorMenu(int id, Inventory inventory, BlockPos pos, @javax.annotation.Nullable StationAnchorBlockEntity anchor,
+            @javax.annotation.Nullable com.voidreclaimer.link.FarMenus.Check far) {
+        super(ModMenus.STATION_ANCHOR.get(), id, inventory, pos, anchor, far, DATA, CHEST_Y, INVENTORY_Y, HOTBAR_Y);
         this.anchor = anchor;
     }
 
