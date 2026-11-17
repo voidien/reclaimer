@@ -1084,6 +1084,10 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> replicatorUnread(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("fabricator")
+                        .then(Commands.literal("info")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> fabricatorInfo(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("unreadable")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> fabricatorUnreadable(ctx.getSource(),
@@ -1558,6 +1562,16 @@ public final class ModCommands {
      * Gives the Fabricator at {@code pos} an item it can't read (an id that names nothing, or a component that does), kept with
      * its output as a gone mod's would be: to see its unread count, the break warning and the save. Returns what it now holds unread.
      */
+    /** {@code fabricator info <pos>}: one Fabricator's modes, last push, orders, dust sources and jobs ({@code fabricator/FabricatorInfo}). */
+    private static int fabricatorInfo(CommandSourceStack source, net.minecraft.core.BlockPos pos) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator)) {
+            source.sendFailure(Component.literal("No Fabricator at " + pos.toShortString()));
+            return 0;
+        }
+        com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return fabricator.jobs().size();
+    }
+
     private static int fabricatorUnreadable(CommandSourceStack source, net.minecraft.core.BlockPos pos, boolean component) {
         if (!(source.getLevel().getBlockEntity(pos) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator)) {
             source.sendFailure(Component.literal("No Fabricator at " + pos.toShortString()));
