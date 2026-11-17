@@ -186,6 +186,8 @@ public final class ShipCrash {
         List<Contact> contacts = new ArrayList<>();
         double speed = 0.0;
         List<ServerSubLevel> others = others(level, ship, reach);
+        // The sweep met it, by its own reckoning: unless that was a turn stop, which changes the far end's speed toward what it never reached.
+        boolean swept = !Double.isNaN(closed) && !com.voidreclaimer.ship.motion.ShipSweeper.turnStoppedThisTick(ship);
         for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
             Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(block));
             Vec3 was = before.at(at, now.centre());
@@ -210,8 +212,8 @@ public final class ShipCrash {
                     double ruled = Math.min(lost, stopped.lost());
                     // And only if it touches a block of what it met (i150): a ship braked to a stop short of a wall never hit it. Any block
                     // of the same owner its box reaches will do, as a corner that hits first goes off along the wall. A stop by the sweep
-                    // of fast ships met it already, by the sweep's own reckoning; a stop under the gate counts nothing either way.
-                    Met touched = !Double.isNaN(closed) || ruled <= safe ? met : touched(level, ship, block, at, is, met, others, motions);
+                    // of fast ships met it already, by the sweep's own reckoning (but a turn stop: `swept`); a stop under the gate counts nothing either way.
+                    Met touched = swept || ruled <= safe ? met : touched(level, ship, block, at, is, met, others, motions);
                     double stop = touched == null ? 0.0 : ruled;
                     // Stopped by the sweep: how fast it closed, as above.
                     double counted = Double.isNaN(closed) ? stop : Math.min(stop, closed);

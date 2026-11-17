@@ -990,6 +990,132 @@ public final class ShipSpeedLimitGameTests {
         sweepRestore();
     }
 
+    /** How far each spinning beam's wall stands off its -z side, in blocks: four, so one of them is crossed between two steps without the sweep. */
+    private static final int[] SPIN_WALLS = {2, 3, 4, 5};
+
+    /** The most of its spin a beam stopped by the turn stop may keep, or turn back the other way with: Sable's contact may push it a little. */
+    private static final double SPIN_BACK = 0.1;
+
+    /**
+     * i113: a beam 41 blocks long spinning in place at 600 degrees a second, a tip going five blocks a step, beside a bedrock wall one block
+     * thick across the circle its +x side sweeps from 9 blocks out, 2 to 5 blocks off. Its middle never moves, so before the sweep counted
+     * spin it was never swept, and a tip could go straight through between two steps. No part of it may end up past the wall's far face,
+     * where the wall stands, in its first 10 ticks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_spin")
+    public static void aLongDeckSpinningInPlaceNeverPassesAWallBesideItsTip(GameTestHelper helper) {
+        sweepSetup();
+        spinBesideWalls(helper, new BlockPos(7_000, 200, 16_000), 20, 600.0);
+    }
+
+    /**
+     * i113's review, finding 3: a beam 61 blocks long at 900 degrees a second, a tip going 24 blocks a tick, meets its wall with the edge
+     * of a tip turned well past square. Each piece of it is done with the wall on its own, so the pieces nearer the middle are still swept.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_spin")
+    public static void aLongerDeckSpinningFasterNeverPassesAWallBesideItsTip(GameTestHelper helper) {
+        sweepSetup();
+        spinBesideWalls(helper, new BlockPos(7_000, 200, 16_200), 30, 900.0);
+    }
+
+    /**
+     * A beam {@code 2 * half + 1} iron blocks long along x through each of {@link #SPIN_WALLS}' spots from {@code first} (100 apart along
+     * x), spun at {@code degrees} a second about +y, so its +x half sweeps toward -z, with a bedrock wall 3 high from 9 blocks out to 4 past
+     * its tip, {@code SPIN_WALLS} blocks off its -z face. Read from its watched history ({@link ShipWatch}), every tick of its first 10:
+     * no point of its middle line 10 or more blocks out along x may be past the wall's far face, and at the end it may not keep, nor turn
+     * back the other way with, more than {@link #SPIN_BACK} of its spin (the turn stop is a dead stop: no bounce). Then the test passes.
+     */
+    private static void spinBesideWalls(GameTestHelper helper, BlockPos first, int half, double degrees) {
+        ServerLevel space = space(helper);
+        int[] done = {0};
+        StringBuilder passed = new StringBuilder();
+        for (int i = 0; i < SPIN_WALLS.length; i++) {
+            int wallOff = SPIN_WALLS[i];
+            BlockPos pos = first.east(100 * i);
+            NaniteGameTests.inEntityTickingArea(helper, space, pos, 3, () -> {
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-half - 6, -3, -half - 6), pos.offset(half + 6, 3, half + 6))) {
+                    if (!space.getBlockState(at).isAir()) {
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+                for (int dx = -half; dx <= half; dx++) {
+                    space.setBlock(pos.east(dx), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+                var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+                dev.ryanhcode.sable.sublevel.ServerSubLevel beam = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(),
+                        gathered.boundingBox());
+                beam.setName("vr_test_spin_" + pos.getX() + "_" + pos.getZ());
+                java.util.List<BlockPos> wall = new java.util.ArrayList<>();
+                helper.runAfterDelay(10, () -> {
+                    for (int dx = 9; dx <= half + 4; dx++) {
+                        for (int dy = -1; dy <= 1; dy++) {
+                            BlockPos at = pos.offset(dx, dy, -wallOff);
+                            space.setBlock(at, Blocks.BEDROCK.defaultBlockState(), 2);
+                            wall.add(at);
+                        }
+                    }
+                    // Its middle line from its centre of mass, in its own frame, while it is still at rest.
+                    Vec3 centre = com.voidreclaimer.ship.motion.ShipHistory.centreOfMass(beam);
+                    Quaterniond back = new Quaterniond(beam.logicalPose().orientation()).invert();
+                    java.util.List<Vector3d> line = new java.util.ArrayList<>();
+                    for (double along = -half - 0.5; along <= half + 0.5; along += 0.5) {
+                        Vec3 at = Vec3.atCenterOf(pos).add(along, 0, 0).subtract(centre);
+                        line.add(back.transform(new Vector3d(at.x, at.y, at.z)));
+                    }
+                    ShipWatch watch = ShipWatch.of(beam, space.getGameTime());
+                    ShipSpeed.spin(beam, new Vec3(0, degrees, 0));
+                    helper.runAfterDelay(10, () -> {
+                        java.util.List<com.voidreclaimer.api.ship.ShipSample> samples = watch.samples();
+                        watch.close();
+                        // Past the wall: a point of its middle line beyond the wall's far face by its own half thickness, where the wall stands.
+                        double far = pos.getZ() - wallOff;
+                        double deepest = Double.NEGATIVE_INFINITY;
+                        // The turn stop is a dead stop, no bounce: it takes the turn into the wall off (without it the beam stayed held at
+                        // the wall, still spinning, step after step) and never sets the beam turning back the other way.
+                        double reversed = 0.0;
+                        double spun = Math.toRadians(degrees);
+                        for (var sample : samples) {
+                            reversed = Math.max(reversed, -sample.angular().y / spun);
+                            for (Vector3d offset : line) {
+                                Vector3d at = sample.orientation().transform(new Vector3d(offset)).add(sample.centreOfMass().x, sample.centreOfMass().y,
+                                        sample.centreOfMass().z);
+                                if (at.x >= pos.getX() + 10 && at.x <= pos.getX() + half + 5) {
+                                    deepest = Math.max(deepest, far - at.z - 0.5);
+                                }
+                            }
+                        }
+                        double kept = samples.isEmpty() ? 1.0 : Math.abs(samples.get(samples.size() - 1).angular().y) / spun;
+                        if (deepest > 0.0 || samples.size() < 8 || reversed > SPIN_BACK || kept > SPIN_BACK) {
+                            passed.append(String.format(Locale.ROOT, " wall %d off: %.2f past its far face in %d ticks read, turned back at %.2f of its spin, "
+                                    + "kept %.2f of it;", wallOff, deepest, samples.size(), reversed, kept));
+                        }
+                        var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(beam);
+                        VoidReclaimer.LOGGER.info("SPINWALL {}", String.format(Locale.ROOT, "%d long at %.0f deg/s, wall %d off, %d steps a tick, %d ticks read: "
+                                        + "at most %.2f past its far face, turned back at %.3f of its spin, kept %.3f of it; swept %s", 2 * half + 1, degrees,
+                                wallOff, com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(space), samples.size(), deepest, reversed, kept,
+                                sweeps == null ? "never" : sweeps.fastSteps + " fast steps, " + sweeps.swept + " slowed, " + sweeps.stopped + " stopped"));
+                        if (!beam.isRemoved()) {
+                            dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(beam,
+                                    dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                        }
+                        for (BlockPos at : wall) {
+                            space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                        if (++done[0] == SPIN_WALLS.length) {
+                            helper.assertTrue(passed.isEmpty(), "a spinning deck passed a wall, kept its turn into it or bounced back:" + passed);
+                            helper.succeed();
+                        }
+                    });
+                });
+            });
+        }
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_spin")
+    public static void afterSpin(ServerLevel level) {
+        sweepRestore();
+    }
+
     /** Without it every batch after this one ran with crashes breaking nothing: `CrashGameTests.aRamShattersRock` failed after it (2026-11-16). */
     @net.minecraft.gametest.framework.AfterBatch(batch = "ship_speed_limit_throws")
     public static void afterThrows(ServerLevel level) {

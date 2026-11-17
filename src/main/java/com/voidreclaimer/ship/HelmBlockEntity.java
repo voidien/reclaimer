@@ -179,6 +179,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * under a script comes back as one that lost it.
      */
     private boolean lossHold;
+    /**
+     * The numbers of the commands this Helm's script gave and how the last one ended (server only, not saved;
+     * n1116z-ap-command-serial, -last-end and -self-flag).
+     */
+    private final CommandLog commands = new CommandLog();
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
     /**
@@ -403,6 +408,26 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return script;
     }
 
+    /** The number of the autopilot command that stands, rising with each new command, or 0 with none (n1116z-ap-command-serial). */
+    public long commandSerial() {
+        return commands.standing();
+    }
+
+    /**
+     * The Helm's command log ends the command that stands as a clamp takes the vessel (inside {@code ShipDockedEvent}, told by {@link DockingAutopilots}): it
+     * is the world's doing, and the log is told here so {@link #lastEnd} reads it. Returns the end, or null for no command.
+     */
+    @Nullable
+    CommandLog.End endByDock(Autopilot command) {
+        return commands.end(0, command.name(), Autopilot.DOCKED, false);
+    }
+
+    /** How the last autopilot command ended, or null when none has since this Helm was loaded (n1116z-ap-last-end). */
+    @Nullable
+    public CommandLog.End lastEnd() {
+        return commands.last();
+    }
+
     /**
      * {@code computer} takes this Helm with these axes, in place of any other script. Its dampener and RCS lock stay as it set them,
      * and are on for a computer new to the Helm. While a pilot sits or a clamp holds the vessel the axes are not kept
@@ -448,6 +473,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** {@link #scriptAutopilot(Computer, Autopilot)}, with the vessel a {@code matchVelocity} keeps pace with: set once the Helm is the computer's. */
     private boolean scriptAutopilot(Computer computer, Autopilot command, @Nullable java.util.UUID match) {
         Autopilot before = command();
+        long beforeSerial = commands.standing();
         boolean own = script != null && script.computer().equals(computer);
         Script mine = scriptOf(computer);
         scriptArrives();
@@ -461,6 +487,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             matched = null;
         }
         script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
+        if (kept) {
+            // The same computer giving the same name again goes on, and keeps its number; any other command is a new one.
+            commands.give(before != null && own && before.name().equals(command.name()));
+        }
         if (kept && level instanceof ServerLevel server) {
             // A clamp can take the vessel before this Helm ticks again: what tells of that end must know of the command from here.
             java.util.UUID ship = Ships.idAt(server, worldPosition);
@@ -470,7 +500,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         if (before != null && !(own && kept && before.name().equals(command.name()))) {
             // Not kept, its own computer's command went to what keeps a command from standing; the tick would have said the same.
-            tellEnded(before, kept || !own ? Autopilot.REPLACED : pilot() != null ? Autopilot.PILOT : Autopilot.DOCKED);
+            tellEnded(before, kept || !own ? Autopilot.REPLACED : pilot() != null ? Autopilot.PILOT : Autopilot.DOCKED, beforeSerial, kept && own);
         }
         return kept;
     }
@@ -483,11 +513,20 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     /** Tells the game bus that {@code command}, no longer this Helm's, ended for {@code reason}; nothing for no command. */
     private void tellEnded(@Nullable Autopilot command, String reason) {
+        tellEnded(command, reason, 0, CommandLog.ownByReason(reason));
+    }
+
+    /**
+     * {@link #tellEnded(Autopilot, String)} for the command numbered {@code serial} (0: the one that stands), noting in the log whether the
+     * script caused the end ({@code own}): a command replaced by the same script's own new command did, one replaced by another computer did not.
+     */
+    private void tellEnded(@Nullable Autopilot command, String reason, long serial, boolean own) {
+        CommandLog.End end = command == null ? null : commands.end(serial, command.name(), reason, own);
         // A Helm that is gone tells nothing: a clamp took its vessel (told then, DockingAutopilots) or its block was broken, and a
         // call that still reaches it (a computer's task queued before the dock) must not tell a second end.
-        if (command != null && !isRemoved() && level instanceof ServerLevel server) {
+        if (end != null && !isRemoved() && level instanceof ServerLevel server) {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, worldPosition,
-                    Ships.idAt(server, worldPosition), command.name(), reason));
+                    Ships.idAt(server, worldPosition), end.command(), reason, null, end.serial(), end.own()));
         }
     }
 
@@ -1000,7 +1039,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                     // The match was the command's: a vessel that is back the next tick is not kept pace with again unasked.
                     helm.matched = null;
                 }
-                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended));
+                CommandLog.End end = helm.commands.end(0, command.name(), ended, false);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended,
+                        null, end.serial(), end.own()));
             }
             if (vessel != null) {
                 // A clamp that takes the vessel takes this Helm with it, under any command: what tells of that end must know of the
