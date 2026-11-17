@@ -284,6 +284,32 @@ public class FabricatorBodyDustGameTests {
     }
 
     /**
+     * {@code fabricator info <pos>} (p1116-fabricator-info): the rig's Fabricator, given a standing order and a job the tank and its placer
+     * paid, reads in sections: its placer, both modes, no push yet, the order, the tank on its west side and then the placer in reach, and
+     * the job, queued by no player, with the placer's share of its dust. A spot with no Fabricator says so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "fabricator_body_dust")
+    public static void theFabricatorInfoReadsItsSections(GameTestHelper helper) {
+        scene(helper, new BlockPos(609_000, 80, 0), 3f, 20f, rig -> {
+            helper.assertTrue(rig.fabricator().setOrder(new com.voidreclaimer.fabricator.StockOrder(DUSTY, 4), 8), "the standing order was refused");
+            Result paid = StorageCrafting.craft(rig.level(), rig.fabricator(), DUSTY, true);
+            helper.assertTrue(paid == Result.QUEUED, "the job was not queued: " + paid);
+            BlockPos pos = rig.pos();
+            String name = rig.player().getScoreboardName();
+            String info = String.join("\n", AeronauticsGameTests.command(rig.level().getServer(), rig.level(), pos,
+                    "void_reclaimer fabricator info " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
+            for (String part : List.of("placed by " + name, "Modes: pay from both, output to slots", "Last push: none since it loaded",
+                    "Standing orders: 1", "keep 4 of " + DUSTY, "Dust sources: 2", "found on its west side", "its placer " + name + ", within 2 blocks, pays last",
+                    "Jobs: 1", "queued by no player", "players paid " + name + " metallic 2, blocks the rest")) {
+                helper.assertTrue(info.contains(part), "fabricator info did not say \"" + part + "\": " + info);
+            }
+            String none = String.join("\n", AeronauticsGameTests.command(rig.level().getServer(), rig.level(), pos,
+                    "void_reclaimer fabricator info " + pos.getX() + " " + (pos.getY() + 3) + " " + pos.getZ()));
+            helper.assertTrue(none.contains("No Fabricator at"), "a spot with no Fabricator reads: " + none);
+        });
+    }
+
+    /**
      * A cancel gives each payer their own share back: what the tank paid goes into the tank, what the player's reserve paid goes to that
      * player, however far off they have walked since. Before this every part of the job's dust went to the first source with room for all
      * of it, so the tank took the player's share.
