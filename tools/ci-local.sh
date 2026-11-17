@@ -15,6 +15,10 @@
 #
 # One line per step; a failure's log is build/ci-<step>.log in the worktree it ran in. Exit status 0 means main is green. One heavy job
 # at a time on the desktop: run nothing else beside it.
+#
+# The run's result is also kept in build/ci-last.txt in the CI worktree, one line that tools/stretch-status.sh shows (the owner,
+# 2026-11-16, p1116-ci-result-file): "running on COMMIT since TIME" from the start, then "green" or "red" on the commit, the seconds
+# and the steps that failed. A run cut off before its end leaves "running" with its lock free, which tools/stretch-status.sh calls stopped.
 set -u
 here="$(cd "$(dirname "$0")/.." && pwd)"
 restart=1
@@ -34,6 +38,12 @@ rm -rf run run-aero
 echo "CI run on $(git log -1 --format='%h %s' "$commit" | cut -c1-90)"
 start=$SECONDS
 failed=0
+failed_steps=
+result_file=$PWD/build/ci-last.txt
+note_result() { printf '%s\n' "$*" > "$result_file.tmp" && mv -f "$result_file.tmp" "$result_file"; }
+started=$(date '+%Y-%m-%d %H:%M')
+scope=$([ "$restart" = 1 ] || echo ", no main restart tests")
+note_result "running on $(git rev-parse --short "$commit") since $started$scope"
 
 step() { # name command...   runs in the current directory, which is the worktree whose build/ gets the log
     local name=$1 at=$SECONDS out detail
@@ -46,6 +56,7 @@ step() { # name command...   runs in the current directory, which is the worktre
         [ -z "$detail" ] || out+=$'\n'$detail
         echo "$out"
         failed=1
+        failed_steps+=" $name"
         return 1
     fi
 }
@@ -100,7 +111,7 @@ datagen() {
 
 # The tool tests are the lines of build.yml's "Tool tests" step, so a test added there runs here too.
 tools=$(awk '/name: Tool tests/{t=1; next} t&&/run: \|/{r=1; next} r&&/^ *- (name|uses):/{exit} r&&NF{sub(/^ +/, ""); print}' .github/workflows/build.yml)
-[ -n "$tools" ] || { echo "FAIL  tools: no \"Tool tests\" step found in .github/workflows/build.yml"; failed=1; }
+[ -n "$tools" ] || { echo "FAIL  tools: no \"Tool tests\" step found in .github/workflows/build.yml"; failed=1; failed_steps+=" tools"; }
 
 step build ./gradlew build --stacktrace
 [ -z "$tools" ] || step tools bash -euc "$tools"
@@ -118,6 +129,7 @@ plan=$("$here/tools/ci-lanes.sh" "${aero_only[@]}" 1 1 "$workflow")
 if [ "$restart" = 1 ] && ! grep -q '^main ' <<< "$plan"; then
     echo "FAIL  restart: no main restart tests found in .github/workflows/build.yml"
     failed=1
+    failed_steps+=" restart"
 fi
 # A lane whose worktree could not be made leaves the whole phase to lane 1: a slower answer, not none.
 for pid in "${prepared[@]}"; do
@@ -130,8 +142,11 @@ for lane in $(seq 2 "$lanes"); do
     lane_pids+=($!)
 done
 restart_lane 1 || failed=1
-for pid in "${lane_pids[@]}"; do wait "$pid" || failed=1; done
+# A lane beside the first runs in a subshell, so its failed steps are named in its own output, not here.
+for pid in "${lane_pids[@]}"; do wait "$pid" || { failed=1; failed_steps+=" (a restart test in another lane)"; }; done
 echo "      $(grep -c . <<< "$plan") restart tests in $lanes lane(s): $((SECONDS - restart_at))s"
 git checkout -q -- src/generated 2>/dev/null
-echo "done in $((SECONDS - start))s: main at $(git rev-parse --short "$commit") is $([ "$failed" = 0 ] && echo green || echo red)"
+verdict=$([ "$failed" = 0 ] && echo green || echo red)
+note_result "$verdict on $(git rev-parse --short "$commit") in $((SECONDS - start)) s, from $started$scope${failed_steps:+; failed:$failed_steps}"
+echo "done in $((SECONDS - start))s: main at $(git rev-parse --short "$commit") is $verdict"
 exit $failed

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Where things stand, as a fresh conversation's first command (the owner, 2026-11-16, b1116-tools): the time, main's head,
-# the full-CI line and count from main's HANDOFF.md, each worktree's branch and state, the heavy jobs running and the heavy
-# lock. Read only: it fetches origin and changes no checkout. VR_STATUS_NO_FETCH=1 skips the fetch; VR_HEAVY_LOCK moves the
-# lock it reads, as for tools/heavy.sh.
+# the full-CI line and count from main's HANDOFF.md, this machine's last full CI (tools/ci-local.sh keeps it in its worktree's
+# build/ci-last.txt; p1116-ci-result-file), each worktree's branch and state, the heavy jobs running and the heavy lock. Read only:
+# it fetches origin and changes no checkout. VR_STATUS_NO_FETCH=1 skips the fetch; VR_HEAVY_LOCK moves the lock it reads, as for
+# tools/heavy.sh; VR_CI_WORKTREE moves the CI worktree, as for tools/ci-local.sh.
 #   tools/stretch-status.sh
 set -u
 here=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
@@ -15,6 +16,17 @@ handoff=$(git -C "$here" show origin/main:HANDOFF.md 2>/dev/null)
 ci=$(grep -m1 '^\*\*Full CI\*\*' <<< "$handoff" | sed -E 's/\*\*//g; s/ When it runs.*//' | cut -c1-140)
 count=$(grep -o -m1 'Code merges since: [0-9]*' <<< "$handoff")
 echo "CI:     ${ci:-no Full CI line in HANDOFF.md} | ${count:-no counter}"
+
+# This machine's last full CI. "running" with the run's lock free means it was cut off before its result.
+ci_tree=${VR_CI_WORKTREE:-$(dirname "$here")/reclaimer-ci}
+last=$(head -n 1 "$ci_tree/build/ci-last.txt" 2>/dev/null)
+if [ -z "$last" ]; then
+    echo "CI here: no run recorded ($ci_tree/build/ci-last.txt)"
+elif [[ $last == running* ]] && flock -n "$ci_tree/build/ci.lock" true 2>/dev/null; then
+    echo "CI here: stopped before its result (${last#running })"
+else
+    echo "CI here: $last"
+fi
 
 # Only this worktree and those with work in them (changes, or a commit not on main); the rest are counted.
 echo "worktrees (this one, and any with changes or commits not on main):"
