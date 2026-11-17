@@ -1,9 +1,0 @@
-## `fabricator info <pos>`: one Fabricator in sections (p1116-fabricator-info)
-- `/void_reclaimer fabricator info <pos>` (`fabricator/FabricatorInfo`), read only, in place of the four separate commands the Ideas list asked for (the owner, 2026-11-16, the Prune Agent Ideas page): who placed it and its energy; its two modes and its last push into storage; its standing orders; the dust sources it reaches, in the order they pay, each block with where it stands and the side of the Fabricator it touches (or "aboard its vessel") and what it holds, then its placer in reach or not; and its jobs with progress, who queued each, its dust with each player's share, and how many of its items the storage paid.
-- `DustLinks.blocksFound` is `blocksAround` with where each source was found; `blocksAround` now reads it, so the two cannot disagree. The Fabricator keeps its last push (`FabricatorBlockEntity.LastPush`: game time, items moved, whether any storage was linked), not saved: after a load it reads "none since it loaded".
-- Test: `FabricatorBodyDustGameTests.theFabricatorInfoReadsItsSections` (the body-dust rig with a standing order and a job the tank and the placer paid; every section checked by its words; a spot with no Fabricator says so). Seen to fail with the side turned round and with the players' shares left out (`tools/fault.py`).
-- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
-- Closes the Ideas entries "A debug command listing the dust sources a Fabricator can reach", "A debug line that lists a Fabricator's jobs with who paid what" and "A debug command that prints a Fabricator's two modes and the last push's result". Not in it: the saved and unread patterns and the update tag's size (`/vr fabricator dump`, a reviewer's idea), which stays an idea.
-
-## Ideas for the owner
-- None new.
