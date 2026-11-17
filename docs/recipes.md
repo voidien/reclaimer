@@ -25,27 +25,27 @@ Collect any cosmic dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
-| `backup_core` | Backup Core | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
-| `dust_tank` | Dust Tank | blocks | 25 / 15 / 0 / 0 | 30 s |  |  |  |
+| `backup_core` | Backup Core | blocks | 26 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit |  |  |
+| `dust_tank` | Dust Tank | blocks | 17 / 15 / 0 / 0 | 30 s | 4 #void_reclaimer:components/plate |  |  |
 | `fabricator` | Fabricator | blocks | 30 / 20 / 0 / 0 | 30 s |  |  |  |
-| `heater` | Heater | blocks | 20 / 15 / 5 / 20 | 45 s |  |  |  |
+| `heater` | Heater | blocks | 16 / 15 / 5 / 20 | 45 s | 2 #void_reclaimer:components/plate |  |  |
 | `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |
 | `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |
 | `oak_log` | Oak Log | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |
 | `oak_planks` | Oak Planks x4 | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |
 | `raw_ice_shards` | Raw Ice Shards x4 | materials | 0 / 0 / 8 / 0 | 10 s |  |  |  |
 | `silicon_grit` | Silicon Grit x4 | materials | 0 / 8 / 0 / 0 | 10 s |  |  |  |
-| `core_mk1` | Core Mk I | parts | 15 / 10 / 0 / 5 | 45 s |  | 1 |  |
-| `drone_hull` | Drone Hull | parts | 20 / 10 / 0 / 0 | 60 s |  | 1 |  |
-| `drone_kit` | Drone Kit x7 | parts | 40 / 20 / 0 / 0 | 80 s |  | 1 |  |
-| `sensor_dome` | Sensor Dome | parts | 4 / 4 / 0 / 0 | 15 s |  | 1 |  |
-| `storage_mk1` | Storage Pod Mk I | parts | 8 / 8 / 0 / 0 | 30 s |  | 1 |  |
-| `tool_claw` | Tool Claw | parts | 5 / 3 / 0 / 0 | 15 s |  | 1 |  |
+| `core_mk1` | Core Mk I | parts | 11 / 2 / 0 / 5 | 45 s | 1 #void_reclaimer:components/circuit | 1 |  |
+| `drone_hull` | Drone Hull | parts | 12 / 10 / 0 / 0 | 60 s | 4 #void_reclaimer:components/plate | 1 |  |
+| `drone_kit` | Drone Kit x7 | parts | 24 / 20 / 0 / 0 | 80 s | 8 #void_reclaimer:components/plate | 1 |  |
+| `sensor_dome` | Sensor Dome | parts | 2 / 4 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
+| `storage_mk1` | Storage Pod Mk I | parts | 4 / 8 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 1 |  |
+| `tool_claw` | Tool Claw | parts | 3 / 3 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 1 |  |
 | `body_blueprint` | Body Blueprint | tools | 2 / 3 / 0 / 0 | 10 s |  |  |  |
-| `matter_harvester` | Matter Harvester | tools | 40 / 25 / 10 / 20 | 60 s |  | 1 |  |
-| `mechanical_drill` | Mechanical Drill | tools | 25 / 15 / 0 / 10 | 40 s |  | 1 |  |
-| `nanite_swarm` | Nanite Swarm | tools | 20 / 10 / 0 / 10 | 40 s |  | 1 |  |
-| `salvage_tool` | Salvage Tool | tools | 15 / 5 / 0 / 0 | 30 s |  | 1 |  |
+| `matter_harvester` | Matter Harvester | tools | 32 / 17 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
+| `mechanical_drill` | Mechanical Drill | tools | 21 / 15 / 0 / 10 | 40 s | 2 #void_reclaimer:components/plate | 1 |  |
+| `nanite_swarm` | Nanite Swarm | tools | 16 / 2 / 0 / 10 | 40 s | 1 #void_reclaimer:components/circuit | 1 |  |
+| `salvage_tool` | Salvage Tool | tools | 11 / 5 / 0 / 0 | 30 s | 2 #void_reclaimer:components/plate | 1 |  |
 
 ### First Structure
 

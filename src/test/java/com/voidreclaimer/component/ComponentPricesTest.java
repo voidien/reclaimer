@@ -335,12 +335,12 @@ class ComponentPricesTest {
 
     /**
      * The owner's answer of 2026-11-16 ("every recipe whose dust covers a component, tier by tier from Awakening") reprices the early tiers one
-     * at a time: Awakening has its components (the next test); First Dust, First Structure and Diversified stay dust only until their turn, so
-     * nothing a player can make there asks for a component yet.
+     * at a time: Awakening and First Dust have their components (the next two tests); First Structure and Diversified stay dust only until their
+     * turn, so nothing a player can make there asks for a component yet.
      */
     @Test
     void noRecipeBeforeExpansionTakesAComponentBeforeItsTierIsRepriced() throws Exception {
-        List<String> early = List.of("void_reclaimer:first_dust", "void_reclaimer:first_structure", "void_reclaimer:diversified");
+        List<String> early = List.of("void_reclaimer:first_structure", "void_reclaimer:diversified");
         for (var entry : replicatorRecipesWithInputs().entrySet()) {
             JsonObject recipe = entry.getValue();
             if (!early.contains(recipe.get("milestone").getAsString())) {
@@ -373,6 +373,45 @@ class ComponentPricesTest {
         assertEquals(10f, dust(sensor.getAsJsonObject("dust_only"), DustKinds.METALLIC));
         assertEquals(6f, dust(sensor.getAsJsonObject("cost"), DustKinds.METALLIC));
         assertEquals(7f, dust(sensor.getAsJsonObject("cost"), DustKinds.SILICATE));
+    }
+
+    /**
+     * The First Dust tier (the second of the early tiers repriced): 13 recipes take plates or a circuit, each paying the rest in dust and keeping
+     * its old dust as the second price. Plates and circuits only, as at Awakening: a motor needs a Create part this early. The Fabricator, which
+     * makes the components, the Body Blueprint (a document) and the raw materials keep one price.
+     */
+    @Test
+    void theFirstDustTierTakesPlatesAndCircuitsAndKeepsItsDustAlone() throws Exception {
+        Map<String, Priced> table = Map.ofEntries(
+                Map.entry("salvage_tool", new Priced(15, 5, 0, 0, Map.of("plate", 2))),
+                Map.entry("nanite_swarm", new Priced(20, 10, 0, 10, Map.of("circuit", 1))),
+                Map.entry("mechanical_drill", new Priced(25, 15, 0, 10, Map.of("plate", 2))),
+                Map.entry("matter_harvester", new Priced(40, 25, 10, 20, Map.of("circuit", 1, "plate", 2))),
+                Map.entry("backup_core", new Priced(30, 20, 10, 10, Map.of("circuit", 1))),
+                Map.entry("heater", new Priced(20, 15, 5, 20, Map.of("plate", 2))),
+                Map.entry("dust_tank", new Priced(25, 15, 0, 0, Map.of("plate", 4))),
+                Map.entry("core_mk1", new Priced(15, 10, 0, 5, Map.of("circuit", 1))),
+                Map.entry("storage_mk1", new Priced(8, 8, 0, 0, Map.of("plate", 2))),
+                Map.entry("drone_hull", new Priced(20, 10, 0, 0, Map.of("plate", 4))),
+                Map.entry("sensor_dome", new Priced(4, 4, 0, 0, Map.of("plate", 1))),
+                Map.entry("tool_claw", new Priced(5, 3, 0, 0, Map.of("plate", 1))),
+                Map.entry("drone_kit", new Priced(40, 20, 0, 0, Map.of("plate", 8))));
+        assertPriced(table, "void_reclaimer:first_dust");
+        for (var line : table.entrySet()) {
+            Priced priced = line.getValue();
+            JsonObject old = recipe("replicator/" + line.getKey()).getAsJsonObject("dust_only");
+            assertTrue(old != null, line.getKey() + " keeps its old dust as the second price");
+            assertEquals((float) priced.metallic(), dust(old, DustKinds.METALLIC), line.getKey() + " dust alone in Metallic");
+            assertEquals((float) priced.silicate(), dust(old, DustKinds.SILICATE), line.getKey() + " dust alone in Silicate");
+            assertEquals((float) priced.ice(), dust(old, DustKinds.ICE), line.getKey() + " dust alone in Ice");
+            assertEquals((float) priced.carbon(), dust(old, DustKinds.CARBON), line.getKey() + " dust alone in Carbon");
+        }
+        // The Fabricator makes the components, so it is paid in dust; a blueprint is a document; raw materials are dust in another shape.
+        for (String name : List.of("fabricator", "body_blueprint", "metallic_grains", "carbon_flakes", "silicon_grit", "raw_ice_shards", "oak_log", "oak_planks")) {
+            JsonObject recipe = recipe("replicator/" + name);
+            assertTrue(!recipe.has("inputs"), name + " takes no component");
+            assertTrue(!recipe.has("dust_only"), name + " has one price");
+        }
     }
 
     /** A superconductor is made at the Starship, so no recipe that takes one can open before it (or it would be locked behind a thing not yet makeable). */

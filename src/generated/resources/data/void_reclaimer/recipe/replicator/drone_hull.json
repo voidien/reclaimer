@@ -2,9 +2,21 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:parts",
   "cost": {
+    "void_reclaimer:metallic": 12.0,
+    "void_reclaimer:silicate": 10.0
+  },
+  "dust_only": {
     "void_reclaimer:metallic": 20.0,
     "void_reclaimer:silicate": 10.0
   },
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:first_dust",
   "result": {
     "count": 1,

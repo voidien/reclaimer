@@ -584,9 +584,9 @@ public final class ReplicatorGameTests {
             helper.assertTrue(countOf(player, ModItems.TOOL_CLAW.get().getDefaultInstance()) == 1, "claw not delivered");
             helper.assertTrue(countOf(player, ModItems.ROTOR_ARM.get().getDefaultInstance()) == 4, "4 rotor arms not delivered");
 
-            // Salvage prices a hull by its own recipe (20/10), not by a seventh of the kit.
+            // Salvage prices a hull by its own recipe, not by a seventh of the kit: its cheapest price, 20/10 less the 4 plates it takes (12/10).
             DustCost hull = Salvage.refundFor(player.server.getRecipeManager(), ModItems.DRONE_HULL.get(), 1f);
-            helper.assertTrue(Math.abs(hull.get(DustKinds.METALLIC) - 20f) < 1e-4, "hull refund " + hull);
+            helper.assertTrue(Math.abs(hull.get(DustKinds.METALLIC) - 12f) < 1e-4, "hull refund " + hull);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
