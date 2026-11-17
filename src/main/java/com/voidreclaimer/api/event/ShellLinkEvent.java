@@ -47,10 +47,10 @@ public abstract class ShellLinkEvent extends Event {
     }
 
     /**
-     * After the player went straight from one shell to another without waking (a hop, from a seat at a station) and that is saved. It is
-     * a {@link Started} for the new shell, so a listener that follows which shell the player is in needs nothing more. No {@link Ended}
-     * is fired for the shell left behind, because the player did not come back to the main body: that shell is back in the world where
-     * it was, dormant.
+     * After the player went straight from one body to another without waking (a hop, from a seat at a station) and that is saved. Either
+     * may be a shell or one of the player's helper drones (drone takeover). It is a {@link Started} for the new body, so a listener that
+     * follows which body the player is in needs nothing more. No {@link Ended} is fired for the body left behind, because the player did
+     * not come back to the main body: that body is back in the world where it was, a shell dormant, a drone at its job again.
      */
     public static class Hopped extends Started {
         private final UUID left;
@@ -60,7 +60,7 @@ public abstract class ShellLinkEvent extends Event {
             this.left = left;
         }
 
-        /** The shell the player left, the same id as ever. */
+        /** The shell or drone the player left, the same id as ever. */
         public UUID getLeft() {
             return left;
         }

@@ -135,8 +135,13 @@ public final class Holds {
     }
 
     private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact, boolean parked) {
+        return hold(entity, frame, pose, up, pull, exact, parked, Float.NaN);
+    }
+
+    /** {@code yaw}: the yaw in the frame it parks at, or NaN for the way it points now ({@link #parkedYaw}). */
+    private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact, boolean parked, float yaw) {
         Hold hold = new Hold(frame, up, pull, pose.transformPositionInverse(entity.position()));
-        hold.yaw = parked ? parkedYaw(entity, pose, up) : Float.NaN;
+        hold.yaw = !parked ? Float.NaN : Float.isNaN(yaw) ? parkedYaw(entity, pose, up) : yaw;
         hold.exactUp = HoldRule.unitOr(exact, up);
         hold.velocity = relativeSpeed(entity, frame, pose);
         // A player's speed is its client's to tell, in its first claim (acceptMove).
@@ -717,14 +722,18 @@ public final class Holds {
         if (pose == null) {
             return Double.NaN;
         }
-        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view((LivingEntity) entity);
+        return parkLift(level, pose, frame, fields, com.voidreclaimer.body.Bodies.view((LivingEntity) entity), pose.transformPositionInverse(entity.position()),
+                parkedYaw(entity, pose, frame.up()));
+    }
+
+    /** {@link #parkLift(Entity, HoldRule.Frame, List)} for {@code view}, stood at {@code feet} in the frame's coordinates and at {@code yaw} there. */
+    private static double parkLift(Level level, Pose3dc pose, HoldRule.Frame frame, List<com.voidreclaimer.space.GravityFields.Field> fields,
+            com.voidreclaimer.body.BodyView view, Vec3 feet, float yaw) {
         com.voidreclaimer.api.body.SizeClass size = view.sizes().apply(view.stats().size());
         if (size == null || !size.parksAboard()) {
             return Double.NaN;
         }
         com.voidreclaimer.body.BodyData data = view.data();
-        float yaw = parkedYaw(entity, pose, frame.up());
-        Vec3 feet = pose.transformPositionInverse(entity.position());
         Vec3 up = HoldRule.axis(frame.up());
         java.util.function.Predicate<Vec3> inField = corner -> {
             Vec3 world = pose.transformPosition(corner);
@@ -753,6 +762,55 @@ public final class Holds {
             }
         }
         return Double.NaN;
+    }
+
+    /**
+     * Where a body built as {@code whole} would stand parked in {@code parked}'s place (the owner's answer {@code n1117f-titan-join-place}:
+     * a Titan's halves joined take the parked half's place): on the face its hold stands on, at its feet and its yaw in the frame, lifted
+     * along that face's up by the least of {@link #PARK_LIFTS} where it fits as {@link #parkLift} has it. Null where it fits nowhere, or
+     * where {@code parked} isn't a parked big body whose frame is here.
+     */
+    @Nullable
+    public static Vec3 parkSpotFor(Entity parked, com.voidreclaimer.body.BodyView whole) {
+        Hold hold = of(parked);
+        Level level = parked.level();
+        Pose3dc pose = hold == null || !hold.big() ? null : pose(level, hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        HoldRule.Frame frame = new HoldRule.Frame(hold.ship, hold.up, hold.pull);
+        Vec3 feet = pose.transformPositionInverse(parked.position());
+        double lift = parkLift(level, pose, frame, com.voidreclaimer.space.GravityFields.at(level, centre(parked)), whole, feet, hold.yaw);
+        return Double.isNaN(lift) ? null : pose.transformPosition(feet.add(HoldRule.axis(hold.up).scale(lift)));
+    }
+
+    /**
+     * Parks {@code entity} at {@code spot} ({@link #parkSpotFor}) in {@code parked}'s hold: the same frame and face, pointing the same
+     * way in it, taken as the rule's own, so that the rule lets it go. Any hold of its own ends first, its
+     * leaving told. False, holding nothing, where {@code parked} isn't a parked big body whose frame is here, or an addon refuses the hold;
+     * it is moved to {@code spot} all the same.
+     */
+    public static boolean parkInPlaceOf(Entity entity, Entity parked, Vec3 spot) {
+        Hold like = of(parked);
+        Hold own = of(entity);
+        if (own != null) {
+            if (own.byRule) {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, own.ship, own.up));
+            }
+            release(entity, false);
+        }
+        // A player is told where it now is: a teleport.
+        entity.teleportTo(spot.x, spot.y, spot.z);
+        entity.setDeltaMovement(Vec3.ZERO);
+        Pose3dc pose = like == null || !like.big() ? null : pose(entity.level(), like.ship);
+        if (pose == null || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, like.ship, like.up)).isCanceled()) {
+            return false;
+        }
+        Hold taken = hold(entity, like.ship, pose, like.up, like.pull, like.exactUp, true, like.yaw);
+        // The rule's, whoever held the half: the rule lets it go when its thrusters go on or the field ends.
+        taken.byRule = true;
+        return true;
     }
 
     /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
