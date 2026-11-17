@@ -908,7 +908,19 @@ public final class HeldPlayerGameTests {
                                 String facts = String.format(Locale.ROOT, "the deck's speed along its down: %.4f b/s after a 1-block landing, %.4f after a "
                                         + "10-block fall claimed in one tick, %.4f after a 10-block fall from rest, %.4f after one begun at 10 b/s",
                                         afterJump, afterBunch, afterFall, afterEntry);
+                                // debug landing keeps the hard ones (p1116-debug-batch): the last pushed, the ones before it pushed nothing.
+                                List<com.voidreclaimer.ship.ShipPush.Landing> landings = com.voidreclaimer.ship.ShipPush.landings(deck.ship());
+                                List<String> lines = com.voidreclaimer.ship.ShipPush.landingLines(deck.ship(), space.getGameTime());
                                 deck.remove(space);
+                                // The fall from rest in the field is a hard landing too, with a zero push (it posts its event).
+                                helper.assertTrue(landings.size() >= 2, "debug landing kept no landing that pushed nothing: " + landings + "; " + facts);
+                                var last = landings.get(landings.size() - 1);
+                                helper.assertTrue(last.pushed() > 0.0 && last.impulse() > 0.0 && last.deckChange() > 0.0 && last.fell() >= last.pushed()
+                                        && last.surface().equals("minecraft:iron_block"), "debug landing does not read the hard landing's push: " + landings);
+                                helper.assertTrue(landings.subList(0, landings.size() - 1).stream().allMatch(landing -> landing.pushed() == 0.0 && landing.impulse() == 0.0),
+                                        "debug landing reads a push where none was: " + landings);
+                                helper.assertTrue(lines.get(0).startsWith("Hard landings on ") && lines.get(1).contains(" fell at ") && lines.get(1).contains("pushed at ")
+                                        && lines.stream().skip(2).allMatch(line -> line.endsWith("pushed nothing")), "debug landing's lines: " + lines);
                                 helper.assertTrue(Math.abs(afterJump) < 1.0e-4, "a jump's landing pushed the deck: " + facts);
                                 helper.assertTrue(Math.abs(afterBunch) < 1.0e-4, "a fall with no time to fall pushed the deck: " + facts);
                                 helper.assertTrue(Math.abs(afterFall) < 1.0e-4, "a fall from rest inside the field pushed the deck: " + facts);
@@ -920,6 +932,42 @@ public final class HeldPlayerGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * Climbing and dropping back, over and over, drives no ship (the reviewer agent's idea of 2026-11-11, p1116-debug-batch): a held
+     * player dropped from rest eight times from 2 to 9 blocks above a sleeping deck, inside its field, pushes it by nothing in all, so no
+     * small push adds up into a drive. Each drop is a hard landing that wakes the deck; its speed along its own down and how far it has
+     * gone that way after them all must both be next to nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "held_player_drop_loop")
+    public static void climbingAndDroppingOverAndOverDrivesNoShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(342_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                Vec3 down = deck.ship().logicalPose().transformNormal(new Vec3(0, -1, 0));
+                Vec3 from = deck.world(deck.top());
+                dropLoop(helper, deck, 0, () -> {
+                    double speed = speedAlong(deck, down);
+                    double gone = deck.world(deck.top()).subtract(from).dot(down);
+                    deck.remove(space);
+                    String facts = String.format(Locale.ROOT, "after eight drops from rest the deck goes %.6f b/s along its down and has gone %.6f blocks that way", speed, gone);
+                    helper.assertTrue(Math.abs(speed) < 1.0e-4 && Math.abs(gone) < 1.0e-3, "climbing and dropping drove the ship: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Drop {@code done} of eight: from rest, 2 blocks up and one more each time. */
+    private static void dropLoop(GameTestHelper helper, HeldDecks.Deck deck, int done, Runnable then) {
+        if (done == 8) {
+            then.run();
+            return;
+        }
+        landOn(helper, deck, 2.0 + done, 1, 0.0, () -> dropLoop(helper, deck, done + 1, then));
     }
 
     /**

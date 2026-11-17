@@ -23,7 +23,64 @@ import org.joml.Vector3d;
  * ship by its own boxes, so a client can only push what its body really touches, takes off what the hull was really doing there, which a client
  * can only guess at from the poses it smooths out, and passes the rest on as a hit that doesn't bounce: a ship ends up no faster than the body.
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.voidreclaimer.VoidReclaimer.MOD_ID)
 public final class ShipPush {
+    /**
+     * A hard landing on a deck, for {@code debug landing}: when, who, how fast it fell and how much of that pushed, in blocks a second, the
+     * block it landed on, the impulse the deck took and the change in the deck's speed it made, in blocks a second.
+     */
+    public record Landing(long tick, String who, double fell, double pushed, String surface, double impulse, double deckChange) {}
+
+    /** How many landings each deck keeps for {@code debug landing}. */
+    static final int LANDINGS_KEPT = 8;
+    /** Each level's decks' last landings, newest last: kept while the level is loaded, never saved. */
+    private static final java.util.Map<net.minecraft.world.level.LevelAccessor, java.util.Map<java.util.UUID, java.util.Deque<Landing>>> LANDINGS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** {@code ship}'s last hard landings, oldest first. */
+    public static java.util.List<Landing> landings(ServerSubLevel ship) {
+        var ships = LANDINGS.get(ship.getLevel());
+        var kept = ships == null ? null : ships.get(ship.getUniqueId());
+        return kept == null ? java.util.List.of() : java.util.List.copyOf(kept);
+    }
+
+    /** What {@code debug landing} says of {@code ship}'s last landings, newest first, as of tick {@code now}. */
+    public static java.util.List<String> landingLines(ServerSubLevel ship, long now) {
+        java.util.List<Landing> kept = landings(ship);
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        String name = ship.getName() == null || ship.getName().isEmpty() ? ship.getUniqueId().toString().substring(0, 8) : ship.getName();
+        if (kept.isEmpty()) {
+            lines.add("No hard landing on " + name + " since its level loaded");
+            return lines;
+        }
+        lines.add("Hard landings on " + name + ", newest first:");
+        for (int i = kept.size() - 1; i >= 0; i--) {
+            Landing landing = kept.get(i);
+            lines.add(String.format(java.util.Locale.ROOT, "  %d ticks ago: %s fell at %.2f b/s onto %s; %s", now - landing.tick(), landing.who(), landing.fell(),
+                    landing.surface(), landing.pushed() > 0.0 ? String.format(java.util.Locale.ROOT,
+                            "pushed at %.2f b/s, impulse %.3f, the deck's speed changed %.4f b/s", landing.pushed(), landing.impulse(), landing.deckChange())
+                            : "pushed nothing"));
+        }
+        return lines;
+    }
+
+    private static void keep(LivingEntity entity, ServerSubLevel ship, Vec3 feet, Vec3 speed, double pushed, double impulse, double deckChange) {
+        double length = speed.length();
+        net.minecraft.core.BlockPos under = net.minecraft.core.BlockPos.containing(length > 0.0 ? feet.add(speed.scale(0.2 / length)) : feet);
+        String surface = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(entity.level().getBlockState(under).getBlock()).toString();
+        var kept = LANDINGS.computeIfAbsent(entity.level(), key -> new java.util.concurrent.ConcurrentHashMap<>())
+                .computeIfAbsent(ship.getUniqueId(), id -> new java.util.concurrent.ConcurrentLinkedDeque<>());
+        kept.addLast(new Landing(entity.level().getGameTime(), entity.getName().getString(), length * FlightStats.TICKS_PER_SECOND,
+                pushed * FlightStats.TICKS_PER_SECOND, surface, impulse, deckChange));
+        while (kept.size() > LANDINGS_KEPT) {
+            kept.pollFirst();
+        }
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+        LANDINGS.remove(event.getLevel());
+    }
     /** How far past the speed lost to look: the body has stopped against the hull, a hair short of it. */
     private static final double REACH = 0.1;
     /** A client's word is held to this much of the body's top speed. */
@@ -99,10 +156,12 @@ public final class ShipPush {
         Vector3d fell = turn.transform(new Vector3d(speed.x, speed.y, speed.z));
         if (canceled(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), new Vec3(fell.x, fell.y, fell.z)))
                 || !(pushes > 0.0)) {
+            keep(entity, ship, feet, speed, 0.0, 0.0, 0.0);
             return;
         }
         double impulse = ShipPushMath.pushMass(mass * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass(), Config.BODY_PUSH_MOST.get()) * perSecond;
         Vector3d inShip = new Vector3d(push.x, push.y, push.z).mul(impulse);
+        keep(entity, ship, feet, speed, push.length(), inShip.length(), inShip.length() / ship.getMassTracker().getMass());
         double spin = Config.BODY_PUSH_SPIN.get();
         body.applyLinearImpulse(new Vector3d(inShip).mul(1.0 - spin));
         body.applyImpulseAtPoint(new Vector3d(feet.x, feet.y, feet.z), new Vector3d(inShip).mul(spin));

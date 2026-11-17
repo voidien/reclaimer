@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.MagmaCube;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -567,5 +568,78 @@ public final class HeldRuleGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * A caged magma cube does not drive the deck (the reviewer agent's idea, p1116-debug-batch): a real size-4 magma cube with its goals
+     * kept is held on a sleeping deck inside a glass cage and hops as it likes for 400 ticks. A slime's hop never reaches the method the
+     * held-jump mixin cancels, so it goes up and lands again and again, and each landing wakes the deck; but a fall begun at rest inside the
+     * field pushes nothing, so the deck must end where it was, as still. It would also catch any later mob whose jump the mixin misses.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "held_magma_cage")
+    public static void aCagedMagmaCubeDoesNotDriveTheDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(343_800, 230, 9_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> cage(level, top, 3, 6));
+            helper.runAfterDelay(60, () -> {
+                Vec3 from = deck.world(deck.top());
+                MagmaCube cube = EntityType.MAGMA_CUBE.create(space);
+                cube.setSize(4, true);
+                cube.setPersistenceRequired();
+                cube.setInvulnerable(true);
+                Vec3 at = deck.world(deck.local(0.0, 0.05, 0.0));
+                cube.moveTo(at.x, at.y, at.z, 0f, 0f);
+                space.addFreshEntity(cube);
+                Holds.hold(cube, deck.ship(), Direction.UP, HeldDecks.PULL);
+                // landings, ticks held, the highest its feet rose above the deck, and whether it stood last tick
+                double[] seen = new double[4];
+                seen[3] = 1.0;
+                watchCube(helper, deck, cube, seen, 400, () -> {
+                    org.joml.Vector3d speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getLinearVelocity(new org.joml.Vector3d());
+                    double gone = deck.world(deck.top()).distanceTo(from);
+                    boolean alive = cube.isAlive();
+                    Holds.release(cube);
+                    cube.discard();
+                    deck.remove(space);
+                    String facts = String.format(Locale.ROOT, "over 400 ticks a size-4 magma cube was held %d ticks, landed %d times and rose at most %.2f "
+                            + "blocks; the deck goes %.6f b/s and has gone %.6f blocks", (int) seen[1], (int) seen[0], seen[2], speed.length(), gone);
+                    VoidReclaimer.LOGGER.info("HOLD magma cage: {}", facts);
+                    helper.assertTrue(alive && seen[1] >= 395, "the magma cube was not held all along: " + facts);
+                    helper.assertTrue(seen[0] >= 3 && seen[2] > 0.5, "the magma cube did not hop, so the test shows nothing: " + facts);
+                    helper.assertTrue(speed.length() < 1.0e-4 && gone < 1.0e-3, "a caged magma cube's hops drove the deck: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** One tick of {@link #aCagedMagmaCubeDoesNotDriveTheDeck}'s watch, then the next, {@code left} times (a new task each tick). */
+    private static void watchCube(GameTestHelper helper, HeldDecks.Deck deck, MagmaCube cube, double[] seen, int left, Runnable then) {
+        if (left == 0) {
+            then.run();
+            return;
+        }
+        Hold hold = Holds.of(cube);
+        if (hold != null) {
+            seen[1]++;
+            if (hold.grounded && seen[3] == 0.0) {
+                seen[0]++;
+            }
+            seen[3] = hold.grounded ? 1.0 : 0.0;
+            seen[2] = Math.max(seen[2], deck.above(cube));
+        }
+        helper.runAfterDelay(1, () -> watchCube(helper, deck, cube, seen, left - 1, then));
+    }
+
+    /** Glass walls {@code high} blocks high round a square {@code half} blocks from the deck's middle: for {@link HeldDecks#build}'s {@code extra}. */
+    private static void cage(ServerLevel level, BlockPos top, int half, int high) {
+        for (int y = 0; y < high; y++) {
+            for (int i = -half; i <= half; i++) {
+                for (BlockPos at : new BlockPos[] {top.offset(i, y, -half), top.offset(i, y, half), top.offset(-half, y, i), top.offset(half, y, i)}) {
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                }
+            }
+        }
     }
 }
