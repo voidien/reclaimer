@@ -5,4 +5,6 @@ Of "Next, far machine screens" (`docs/design/plans.md`), on PR 2a's `link/FarMen
 - **The field preview** (`GravityPreviewRenderer`) needs the client's own block entity, so its button shows only at the block, and in a `/vrphoto screen` picture: a far screen has no client copy, and the client does not know the far machine's dimension, where a same-place block in its own world would be the wrong one.
 
 Tests: GameTest `FarScreensGravityGameTests.theGravityScreensOpenFromAfarWithTheirNumbers` (batch `far_screens_gravity`): by hand and from afar the client's menu is read from the same bytes; from afar no slots; every number the screens show matches the block's as the client gets it (each cut to 16 bits and read back signed, a pushing field among them); the mode button and a stepper work from afar; the mass's stepper works; a broken block closes each.
+Seen to fail (`tools/fault.py`, 5 of 5 caught): a pushing strength clamped at 0, the mass's stored energy's low half dropped, the generator not writing the far flag (the client read past its bytes), the generator's `stillValid` by distance from afar, and the mass in hundredths.
+Filters run: `FarScreens,Gravity,ArtificialMass,MassPull`, 43 of 43.
 Not seen in a client: nothing sends the open yet (PR 3); the screens by hand were not looked at after the switch to the menu's numbers.
