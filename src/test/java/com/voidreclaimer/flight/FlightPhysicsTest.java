@@ -431,4 +431,18 @@ class FlightPhysicsTest {
         assertEquals(0.0, slant.x, 1e-9, "the hit's own way");
         assertEquals(0.3, slant.y, 1e-9, "only the share going into it");
     }
+
+    @Test
+    void aTopSpeedCapLowersOnlyTheTopSpeed() {
+        FlightStats stats = new FlightStats(2.0, 0.08, 0.05, 0.6, 0.04, 0.03);
+        FlightStats capped = FlightPhysics.capTopSpeed(stats, 0.35);
+        assertEquals(new FlightStats(2.0, 0.08, 0.05, 0.35, 0.04, 0.03), capped);
+    }
+
+    @Test
+    void aTopSpeedCapOverTheTopSpeedOrNotKnownYetChangesNothing() {
+        FlightStats stats = new FlightStats(2.0, 0.08, 0.05, 0.3, 0.04, 0.03);
+        assertEquals(stats, FlightPhysics.capTopSpeed(stats, 0.35));
+        assertEquals(stats, FlightPhysics.capTopSpeed(stats, 0.0));
+    }
 }

@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
@@ -9,6 +10,8 @@ import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.debug.ItemCensus;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.flight.DroneSpeed;
+import com.voidreclaimer.flight.Handling;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.link.BodyHost;
@@ -121,6 +124,14 @@ public final class DroneTakeoverGameTests {
                             && player.getInventory().countItem(Items.DIRT) == 0,
                     "the drone body's slots: 0 locked " + locks[0] + ", 1 " + locks[1] + ", 8 " + locks[2] + ", 35 " + locks[3] + "; dirt taken " + dirt
                             + ", cobblestone taken " + more + ", slot 0 " + player.getInventory().getItem(0));
+            // The drone's own top speed (PR 3): helper.speed, sent to the client too, whose common config may differ.
+            double droneSpeed = Config.HELPER_SPEED.get();
+            double own = Bodies.stats(player).flight().maxSpeed();
+            helper.assertTrue(own > droneSpeed, "the drone body's own top speed " + own + " is under helper.speed " + droneSpeed + ", so the cap shows nothing");
+            DroneSpeed.send(player);
+            helper.assertTrue(Math.abs(Handling.of(player).maxSpeed() - droneSpeed) < 1e-6 && player.getData(ModAttachments.DRONE_SPEED) == (float) droneSpeed,
+                    "the drone body's top speed is " + Handling.of(player).maxSpeed() + " (its own " + own + "), the client was sent "
+                            + player.getData(ModAttachments.DRONE_SPEED) + ", not helper.speed " + droneSpeed);
             EnergyData energy = player.getData(ModAttachments.ENERGY);
             helper.assertTrue(energy.capacity() > 0f && Math.abs(energy.energy() - 0.5f * energy.capacity()) < 0.01f * energy.capacity(),
                     "the body's energy is " + energy.energy() + " of " + energy.capacity() + ", not the battery's half");
@@ -145,6 +156,8 @@ public final class DroneTakeoverGameTests {
                     "what the drone body held besides its stack did not come home: " + pending);
             Map<String, Integer> change = ItemCensus.of(player).since(homeItems);
             helper.assertTrue(change.equals(Map.of("minecraft:iron_ingot", 2)), "the main body changed by " + change);
+            helper.assertTrue(Handling.of(player).maxSpeed() == Bodies.stats(player).flight().maxSpeed(),
+                    "the main body is still capped at " + Handling.of(player).maxSpeed() + ", not its own " + Bodies.stats(player).flight().maxSpeed());
             helper.assertTrue(events(player).equals(List.of("started", "ended LEFT")), "reported " + events(player));
             done(helper, player, origin);
         });
