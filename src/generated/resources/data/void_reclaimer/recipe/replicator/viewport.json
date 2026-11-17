@@ -2,9 +2,20 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:blocks",
   "cost": {
+    "void_reclaimer:silicate": 4.0
+  },
+  "dust_only": {
     "void_reclaimer:metallic": 2.0,
     "void_reclaimer:silicate": 4.0
   },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:first_structure",
   "result": {
     "count": 4,

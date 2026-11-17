@@ -116,12 +116,14 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "matter_harvester", ModItems.MATTER_HARVESTER.get(), 1, DustCost.of(40, 25, 10, 20), 60,
                 ReplicatorCategories.TOOLS, Milestones.FIRST_DUST);
         // Placeholder price: the small starter station core, a fraction of the Station Core's.
-        replicator(output, "station_anchor", ModItems.STATION_ANCHOR.get(), 1, DustCost.of(30, 20, 10, 20), 60,
+        // First Structure, the early-component reprice's third tier (the owner's answer of 2026-11-16, "every recipe whose dust covers a
+        // component, tier by tier"): plates and circuits only, as at Awakening and First Dust; the dust alone stays as the second price.
+        replicator(output, "station_anchor", ModItems.STATION_ANCHOR.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().circuits(1).plates(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         // Placeholder price and milestone: a small station block like the Sky Sensor, opened a step later with the first station.
-        replicator(output, "vessel_sensor", ModItems.VESSEL_SENSOR.get(), 1, DustCost.of(30, 20, 10, 20), 50,
+        replicator(output, "vessel_sensor", ModItems.VESSEL_SENSOR.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().circuits(2), 50,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
-        replicatorNamingKeys(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), DustCost.of(15, 5, 0, 0), 20,
+        replicatorNamingKeys(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), DustCost.of(15, 5, 0, 0), Take.none().plates(2), 20,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE, "key.void_reclaimer.recall");
         // Placeholder price and milestone: a small station block, opened with the second dust kind, a little dearer than the Dust Sensor module.
         replicator(output, "sky_sensor", ModItems.SKY_SENSOR.get(), 1, DustCost.of(15, 20, 5, 10), 40,
@@ -224,7 +226,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "thruster_mk1", ModItems.THRUSTER_MK1.get(), 1, DustCost.of(10, 5, 0, 0), Take.none().plates(2), 30, parts, Milestones.AWAKENING);
         replicator(output, "core_mk1", ModItems.CORE_MK1.get(), 1, DustCost.of(15, 10, 0, 5), 45, parts, Milestones.FIRST_DUST);
         replicator(output, "storage_mk1", ModItems.STORAGE_MK1.get(), 1, DustCost.of(8, 8, 0, 0), 30, parts, Milestones.FIRST_DUST);
-        replicator(output, "brass_trim", ModItems.BRASS_TRIM.get(), 1, DustCost.of(5, 0, 0, 0), 10, parts, Milestones.FIRST_STRUCTURE);
+        replicator(output, "brass_trim", ModItems.BRASS_TRIM.get(), 1, DustCost.of(5, 0, 0, 0), Take.none().plates(1), 10, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "running_lights", ModItems.RUNNING_LIGHTS.get(), 1, DustCost.of(8, 4, 0, 4), 20, parts, Milestones.DIVERSIFIED);
         replicator(output, "cogwheel_crown", ModItems.COGWHEEL_CROWN.get(), 1, DustCost.of(8, 0, 0, 4), 15, parts, Milestones.DIVERSIFIED);
         replicator(output, "core_mk2", ModItems.CORE_MK2.get(), 1, DustCost.of(40, 30, 10, 20), Take.none().plates(2).circuits(1), 90, parts, Milestones.EXPANSION);
@@ -272,9 +274,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "toxic_air_filter", ModItems.TOXIC_AIR_FILTER.get(), 1, DustCost.of(40, 30, 30, 20), Take.none().circuits(1).plates(2), 90, parts, Milestones.STARSHIP);
         replicator(output, "filter_cartridge", ModItems.FILTER_CARTRIDGE.get(), 4, DustCost.of(6, 2, 2, 6), 20, parts, Milestones.STARSHIP);
         // A placeholder price (the owner's answer of 2026-11-10): the real one is the owner's to set.
-        replicator(output, "mag_boots", ModItems.MAG_BOOTS.get(), 1, DustCost.of(40, 30, 0, 0), 60, parts, Milestones.FIRST_STRUCTURE);
+        replicator(output, "mag_boots", ModItems.MAG_BOOTS.get(), 1, DustCost.of(40, 30, 0, 0), Take.none().circuits(1).plates(2), 60, parts, Milestones.FIRST_STRUCTURE);
         // A price taken alone (2026-11-11): the owner's to set, as the boots' is.
-        replicator(output, "compact_gyro", ModItems.COMPACT_GYRO.get(), 1, DustCost.of(30, 25, 0, 10), 60, parts, Milestones.FIRST_STRUCTURE);
+        replicator(output, "compact_gyro", ModItems.COMPACT_GYRO.get(), 1, DustCost.of(30, 25, 0, 10), Take.none().circuits(1).plates(2), 60, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), Take.none().motors(1).plates(2), 60, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), Take.none().plates(8), 150, parts, Milestones.STARSHIP);
@@ -506,7 +508,7 @@ public final class ModRecipeProvider extends RecipeProvider {
      */
     private static void hullPlating(RecipeOutput output) {
         var standard = com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name());
-        replicator(output, "hull_plating", standard.block().get(), 8, DustCost.of(6, 2, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_plating", standard.block().get(), 8, DustCost.of(6, 2, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         var plating = net.neoforged.neoforge.common.crafting.SizedIngredient.of(standard.block().get(), 4);
         output.accept(VoidReclaimer.id("fabricator/light_alloy_plating"), new com.voidreclaimer.fabricator.FabricatingRecipe(
                 List.of(new ItemStack(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.LIGHT_ALLOY.name()).block().get(), 4)),
@@ -540,10 +542,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                     .save(output, VoidReclaimer.id("hull/" + paint.name()));
         }
         replicator(output, "hazard_plating", com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.HAZARD.name()).block().get(), 8,
-                DustCost.of(6, 2, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+                DustCost.of(6, 2, 0, 1), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         // Viewports and grating: the Replicator's at First Structure, with crafting routes from plates and glass.
-        replicator(output, "viewport", ModItems.VIEWPORT.get(), 4, DustCost.of(2, 4, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
-        replicator(output, "deck_grating", ModItems.DECK_GRATING.get(), 8, DustCost.of(4, 0, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "viewport", ModItems.VIEWPORT.get(), 4, DustCost.of(2, 4, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "deck_grating", ModItems.DECK_GRATING.get(), 8, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.VIEWPORT.get(), 4)
                 .define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS).define('P', standard.block().get())
                 .pattern(" G ").pattern("GPG").pattern(" G ").unlockedBy("has_hull_plating", has(standard.block().get()))
@@ -558,8 +560,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DECK_GRATING_SLAB.get(), 2)
                 .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/deck_grating_slab_cut"));
         // Frames and trusses at First Structure: frames from plates, trusses from frames (or a Saw, below in the Create recipes).
-        replicator(output, "hull_frame", ModItems.HULL_FRAME.get(), 4, DustCost.of(4, 1, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
-        replicator(output, "hull_truss", ModItems.HULL_TRUSS.get(), 8, DustCost.of(3, 0, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_frame", ModItems.HULL_FRAME.get(), 4, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_truss", ModItems.HULL_TRUSS.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_FRAME.get(), 6)
                 .define('#', standard.block().get()).pattern("#").pattern("#").pattern("#").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/hull_frame"));
@@ -567,8 +569,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('#', ModItems.HULL_FRAME.get()).pattern("# #").pattern(" # ").pattern("# #").unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get()))
                 .save(output, VoidReclaimer.id("hull/hull_truss"));
         // Doors and hatches at First Structure, or crafted from plates as wooden ones are from planks.
-        replicator(output, "hull_door", ModItems.HULL_DOOR.get(), 1, DustCost.of(4, 1, 0, 0), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
-        replicator(output, "hull_hatch", ModItems.HULL_HATCH.get(), 2, DustCost.of(3, 0, 0, 0), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_door", ModItems.HULL_DOOR.get(), 1, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_hatch", ModItems.HULL_HATCH.get(), 2, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.HULL_DOOR.get(), 3)
                 .define('#', standard.block().get()).pattern("##").pattern("##").pattern("##").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/hull_door"));
