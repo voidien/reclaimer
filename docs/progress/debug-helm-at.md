@@ -1,0 +1,8 @@
+## `debug helm at <pos>`: who flies a Helm, read by where it stands (p1116-debug-helm-scripts)
+- `debug helm` now starts with who flies the Helm: the pilot in the chair; a computer's script, with the computer's id and side (`HelmBlockEntity.Computer.describe`, CC's id and attachment side), its dampener and RCS lock, its command, its six axes and the ticks left on its dead man's switch; or nobody (parked, holding after a lost script, or coasting); then what a lost script leaves (holds or coasts), then the steering trace as before.
+- `debug helm at <pos>` reads a Helm by where it stands, as `debug propulsion at <pos>` does, so a Helm a computer flies with nobody in the chair can be read (the owner, 2026-11-16, the Prune Agent Ideas page). It closes the Ideas entries asking for `debug helm` for scripts by position; the parts they asked for that are not here: the matched vessel and its picking or keeping range, the last end told, and `debug helm command <name>` / `debug helm script <axes>` (a Helm flown from chat), which change the game and wait on the owner.
+- Test: `CCPeripheralGameTests.theDebugHelmAtAPositionNamesTheScriptFlyingIt` (a new Helm reads nobody, coasting; a test computer's input and `faceDirection` read as its script with id, side, command, axes and the switch; let go, nobody again; a spot with no Helm says so). Seen to fail with the computer's name dropped and with the flyer lines left out of the command (`tools/fault.py`).
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+
+## Ideas for the owner
+- None new.
