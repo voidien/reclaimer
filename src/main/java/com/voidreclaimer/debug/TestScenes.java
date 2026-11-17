@@ -4,6 +4,8 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.compat.cc.CCCompat;
+import com.voidreclaimer.compat.cc.DockSceneComputer;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.launch.LaunchComplex;
@@ -18,7 +20,9 @@ import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.DockingClampBlock;
 import com.voidreclaimer.station.StationAssembly;
+import com.voidreclaimer.station.StationCoreBlock;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -62,6 +66,10 @@ public final class TestScenes {
     private static final int LAMP = 8;
     private static final String STATION_NAME = "Test Station";
     private static final String SHIP_NAME = "Test Ship";
+    private static final String DOCK_STATION_NAME = "Test Dock";
+    private static final String DOCK_SHIP_NAME = "Test Dock Ship";
+    /** How far north of the dock scene's ship its Docking Clamp stands, in blocks: a few seconds' flight, well inside the docking range. */
+    public static final int DOCK_GAP = 26;
     /** What the ship scene renames a Test Ship with no Helm left, so it is never gone back to. */
     public static final String SHIP_WRECK_NAME = "Test Ship wreck";
     /** How far, in blocks, the ship scene builds from a wreck of its own. */
@@ -79,7 +87,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS;
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY, FRAMES, ORBIT, BOOTS, DOCK;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -115,6 +123,7 @@ public final class TestScenes {
             case FRAMES -> FrameScenes.build(space, origin);
             case ORBIT -> OrbitScene.build(space, origin);
             case BOOTS -> BootsScene.build(space, origin);
+            case DOCK -> dock(space, origin, owner);
             case HEAVY -> {
                 HeavyShips.removeAll(space);
                 for (HeavyShips.Case which : HeavyShips.Case.values()) {
@@ -250,6 +259,16 @@ public final class TestScenes {
                 .filter(ship -> !ship.isRemoved() && SHIP_WRECK_NAME.equals(ship.getName()))
                 .map(ship -> new Vec3(ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z())).toList();
         BlockPos pos = shipSpot(origin, wrecks);
+        buildShip(level, pos, SHIP_NAME);
+        return new View(Vec3.atBottomCenterOf(pos.above(4).south(4)), 180f, 30f);
+    }
+
+    /**
+     * The scene ship: a keel of iron with a Helm on it, an engine with its motor and fuel, and jets to turn it, its bow to the north,
+     * assembled with {@code pos} as the keel's middle and named {@code name}. Null if Sable would not assemble it.
+     */
+    @Nullable
+    private static ServerSubLevel buildShip(ServerLevel level, BlockPos pos, String name) {
         for (int along = -3; along <= 1; along++) {
             level.setBlock(pos.offset(0, 0, along), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -287,9 +306,9 @@ public final class TestScenes {
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, SHIP_BLOCKS, null);
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.blocks(), gathered.boundingBox());
         if (ship != null) {
-            ship.setName(SHIP_NAME);
+            ship.setName(name);
         }
-        return new View(Vec3.atBottomCenterOf(pos.above(4).south(4)), 180f, 30f);
+        return ship;
     }
 
     private static boolean hasHelm(ServerLevel level, ServerSubLevel ship) {
@@ -315,6 +334,46 @@ public final class TestScenes {
             pos = pos.above(SHIP_CLEARANCE);
         }
         return pos;
+    }
+
+    /**
+     * A station and a ship to dock with it (n1116z-ap): the clamp stands {@link #DOCK_GAP} blocks north of the ship's keel, looking south, with
+     * a redstone block over it to power it, on a core's station named {@value #DOCK_STATION_NAME}; the ship ({@value #DOCK_SHIP_NAME}) is
+     * the scene ship, its bow to the clamp, free to fly in. With CC loaded a computer on the ship beside its Helm runs {@code dock}, the
+     * ROM's autopilot program, so the ship docks by itself; without CC, {@code debug sit} and {@code debug helm script <pos> command dock}
+     * do the same. Built once, as the other ships are: building again goes back to the station and the ship, wherever it is, docked or not
+     * ({@code debug dock off} lets it go). A ship of that name with no Helm left is renamed {@link #SHIP_WRECK_NAME} and a new one built.
+     */
+    private static View dock(ServerLevel level, BlockPos origin, @Nullable UUID owner) {
+        BlockPos clamp = origin.north(DOCK_GAP);
+        boolean stationBuilt = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
+                .anyMatch(sub -> !sub.isRemoved() && DOCK_STATION_NAME.equals(sub.getName()));
+        if (!stationBuilt) {
+            level.setBlock(clamp.north(2), ModBlocks.STATION_CORE.get().defaultBlockState().setValue(StationCoreBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+            level.setBlock(clamp.north(), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(clamp, ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+            level.setBlock(clamp.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            if (level.getBlockEntity(clamp.north(2)) instanceof StationCoreBlockEntity core) {
+                core.setStationName(DOCK_STATION_NAME);
+                core.setOwner(owner);
+                StationAssembly.assemble(core);
+            }
+        }
+        List<ServerSubLevel> named = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
+                .filter(sub -> !sub.isRemoved() && DOCK_SHIP_NAME.equals(sub.getName())).toList();
+        if (named.stream().noneMatch(sub -> hasHelm(level, sub))) {
+            named.forEach(wreck -> wreck.setName(SHIP_WRECK_NAME));
+            ServerSubLevel ship = buildShip(level, origin, DOCK_SHIP_NAME);
+            if (ship != null && CCCompat.isLoaded()) {
+                for (BlockPos block : Ships.blocksOf(level, ship)) {
+                    if (level.getBlockEntity(block) instanceof HelmBlockEntity) {
+                        DockSceneComputer.place(level, block.north());
+                        break;
+                    }
+                }
+            }
+        }
+        return new View(Vec3.atCenterOf(origin.north(DOCK_GAP / 2)).add(20, 6, 0), 90f, 12f);
     }
 
     /** A small assembled station with a core, built once: building again only goes back to it. */

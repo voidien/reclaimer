@@ -496,25 +496,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * same computer's command of the same name: that one goes on, given again.
      */
     public boolean scriptAutopilot(Computer computer, Autopilot command) {
-        return scriptAutopilot(computer, command, null);
-    }
-
-    /** {@link #scriptAutopilot(Computer, Autopilot)}, with the vessel a {@code matchVelocity} keeps pace with: set once the Helm is the computer's. */
-    private boolean scriptAutopilot(Computer computer, Autopilot command, @Nullable java.util.UUID match) {
         Autopilot before = command();
         long beforeSerial = commands.standing();
         boolean own = script != null && script.computer().equals(computer);
         Script mine = scriptOf(computer);
         scriptArrives();
         boolean kept = scriptCanFly();
-        if (match != null && kept) {
-            // After the takeover above, which drops the match of the command it takes away: this one is the new command's own.
-            matched = match;
-        }
-        if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity && !(command instanceof Autopilot.MatchVelocity)) {
-            // One command at a time: the match was the old command's.
-            matched = null;
-        }
         script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
         if (!command.equals(before)) {
             // Another way, or another command: what the last tick found of the old one says nothing of it.
@@ -585,7 +572,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             }
             return false;
         }
-        return scriptAutopilot(computer, new Autopilot.MatchVelocity(), nearest.getUniqueId());
+        return scriptAutopilot(computer, new Autopilot.MatchVelocity(nearest.getUniqueId()));
     }
 
     /**
@@ -625,9 +612,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         scriptArrives();
         Autopilot ended = script.autopilot();
-        if (ended instanceof Autopilot.MatchVelocity) {
-            matched = null;
-        }
         script = new Script(computer, script.axes(), script.dampener(), script.rcsLock(), null);
         tellEnded(ended, Autopilot.CLEARED);
         return true;
@@ -638,28 +622,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (script != null && script.computer().equals(computer)) {
             return script;
         }
-        // Another computer takes the Helm: the match of the command it takes away is not its own.
-        dropCommandsMatch();
         return Script.fresh(computer);
-    }
-
-    /** The match a script's {@code matchVelocity} made goes with that command, however the command goes. */
-    private void dropCommandsMatch() {
-        if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity) {
-            matched = null;
-        }
-    }
-
-    /**
-     * The match was ended by hand ({@link #clearMatch}, a pick that found no vessel): a command that kept pace with it goes too, and
-     * is told as one the script ended itself ({@link Autopilot#CLEARED}).
-     */
-    private void dropPaceCommand() {
-        if (script != null && script.autopilot() instanceof Autopilot.MatchVelocity) {
-            Autopilot ended = script.autopilot();
-            script = new Script(script.computer(), script.axes(), script.dampener(), script.rcsLock(), null);
-            tellEnded(ended, Autopilot.CLEARED);
-        }
     }
 
     /** {@code computer} lets go of this Helm: true if it was its script. The Helm is then empty, or parked. */
@@ -668,7 +631,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return false;
         }
         Autopilot ended = script.autopilot();
-        dropCommandsMatch();
         script = null;
         setChanged();
         tellEnded(ended, Autopilot.CLEARED);
@@ -696,7 +658,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** The script's computer is gone, or it stopped renewing: its input is dropped, and the Helm holds the vessel or lets it coast, as it was set to. */
     private void scriptLost() {
         Autopilot ended = command();
-        dropCommandsMatch();
         script = null;
         lossHold = !coastOnScriptLoss;
         setChanged();
@@ -761,9 +722,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     public ServerSubLevel matchNearest(ServerLevel server, ServerSubLevel ship) {
         ServerSubLevel nearest = nearestVessel(server, ship);
         matched = nearest == null ? null : nearest.getUniqueId();
-        if (nearest == null) {
-            dropPaceCommand();
-        }
         return nearest;
     }
 
@@ -785,10 +743,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return nearest;
     }
 
-    /** Ends the speed match, and with it a script's command that kept pace ({@code matchVelocity}), told as {@link Autopilot#CLEARED}. */
+    /** Ends the speed match the Helm holds (a pilot's, or a script's {@code matchNearestVessel}); a {@code matchVelocity} command has its own vessel and goes on. */
     public void clearMatch() {
         matched = null;
-        dropPaceCommand();
     }
 
     /** The vessel this Helm matches speed with, or null: the match is dropped here once that vessel is gone or too far off. */
@@ -810,6 +767,30 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             tellMatchLost(server);
         }
         return null;
+    }
+
+    /**
+     * The vessel a {@code matchVelocity} command keeps pace with, or null when it is gone, is this ship, or is past the range a match is
+     * kept in; nothing is changed (the command's end is told by the tick that finds it null). The command owns it: the Helm's own match
+     * ({@link #matchedVessel}) is another thing.
+     */
+    @Nullable
+    private static ServerSubLevel commandVessel(ServerLevel server, ServerSubLevel ship, Autopilot.MatchVelocity command) {
+        if (com.voidreclaimer.space.hold.Holds.ship(server, command.vessel()) instanceof ServerSubLevel other && other != ship && !other.isRemoved()
+                && SpeedMatch.inRange(SpeedMatch.gap(ship.boundingBox(), other.boundingBox()), Config.HELM_MATCH_RANGE.get(), true)) {
+            return other;
+        }
+        return null;
+    }
+
+    /** The vessel the script's {@code matchVelocity} command keeps pace with now, or null with no such command or none in range. */
+    @Nullable
+    public ServerSubLevel commandVessel() {
+        if (!(level instanceof ServerLevel server) || !(command() instanceof Autopilot.MatchVelocity match)) {
+            return null;
+        }
+        ServerSubLevel ship = Ships.shipAt(server, worldPosition);
+        return ship == null ? null : commandVessel(server, ship, match);
     }
 
     /**
@@ -998,10 +979,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (helm.script != null && (helm.script.axes().isActive() || helm.script.autopilot() != null) && !helm.scriptCanFly()) {
             Autopilot ended = helm.script.autopilot();
             helm.script = helm.script.idle();
-            if (ended instanceof Autopilot.MatchVelocity) {
-                // The match was the command's and goes with it: the pilot's dampener does not keep pace with the script's vessel.
-                helm.matched = null;
-            }
             helm.tellEnded(ended, pilot != null ? Autopilot.PILOT : Autopilot.DOCKED);
         }
         // Nothing tells the Helm that its script's computer was shut down, moved or cut off, so it asks. And a script that has set
@@ -1086,7 +1063,16 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 otherBody = null;
             }
             Autopilot command = script == null ? null : script.autopilot();
-            Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, otherBody == null ? null : otherBody.getLinearVelocity(new Vector3d()),
+            // A matchVelocity command keeps pace with the vessel it was given, not with the one the Helm's own match names (n1116z-ap-match-owns-target).
+            RigidBodyHandle commandBody = null;
+            if (command instanceof Autopilot.MatchVelocity match && !helm.docked && commandVessel(server, ship, match) instanceof ServerSubLevel own) {
+                commandBody = RigidBodyHandle.of(own);
+                if (commandBody != null && !commandBody.isValid()) {
+                    commandBody = null;
+                }
+            }
+            RigidBodyHandle paceBody = command instanceof Autopilot.MatchVelocity ? commandBody : otherBody;
+            Autopilot.Situation vessel = command == null ? null : helm.situation(ship, body, model, paceBody == null ? null : paceBody.getLinearVelocity(new Vector3d()),
                     command instanceof Autopilot.ApproachDock ? helm.dock(server, ship, frame) : null);
             if (vessel != null) {
                 vessel = vessel.faced(helm.faceWanted);
@@ -1098,10 +1084,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 helm.script = new Script(script.computer(), script.axes(), script.dampener(), script.rcsLock(), null);
                 script = helm.script;
                 vessel = null;
-                if (command instanceof Autopilot.MatchVelocity) {
-                    // The match was the command's: a vessel that is back the next tick is not kept pace with again unasked.
-                    helm.matched = null;
-                }
                 CommandLog.End end = helm.commands.end(0, command.name(), ended, false);
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmAutopilotEndedEvent(server, pos, ship.getUniqueId(), command.name(), ended,
                         null, end.serial(), end.own()));
@@ -1309,7 +1291,25 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         dockedTo = "";
     }
 
-    static String limited(String name) {
+    /**
+     * The Docking Clamp that holds this Helm's vessel, or null when none does: the clamp whose docked blocks include this Helm, which
+     * {@code names} looks for each second. For the main thread.
+     */
+    @Nullable
+    public DockingClampBlockEntity holdingClamp() {
+        if (!(level instanceof ServerLevel server) || Ships.shipAt(server, worldPosition) == null) {
+            return null;
+        }
+        for (BlockPos at : Ships.blocksOf(server, Ships.shipAt(server, worldPosition))) {
+            if (server.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
+                return clamp;
+            }
+        }
+        return null;
+    }
+
+    /** A name as the Helm reads it: cut to {@code NAME_LIMIT} characters. */
+    public static String limited(String name) {
         return name.length() <= NAME_LIMIT ? name : name.substring(0, NAME_LIMIT);
     }
 

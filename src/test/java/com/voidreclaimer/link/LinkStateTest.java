@@ -191,7 +191,7 @@ class LinkStateTest {
     @Test
     void aDroneRowComesBackFromASaveAndARowFromBeforeIsAShell() {
         UUID drone = new UUID(5L, 6L);
-        LinkState state = LinkState.NONE.withKnown(new LinkState.KnownShell(SHELL, 3L, PLACE, false, false)).withKnown(LinkState.KnownShell.drone(drone, PLACE));
+        LinkState state = LinkState.NONE.withKnown(new LinkState.KnownShell(SHELL, 3L, PLACE, false, false)).withKnown(LinkState.KnownShell.drone(drone, 0L, PLACE));
         LinkState back = throughASave(state);
         assertEquals(state, back);
         assertTrue(back.known(drone).orElseThrow().drone(), "the drone row lost its mark");
@@ -206,7 +206,7 @@ class LinkStateTest {
     @Test
     void aDroneRowStartsWithNoLinkNeverPassesTheSignalOnAndComesOffAlone() {
         UUID drone = new UUID(5L, 6L);
-        LinkState.KnownShell row = LinkState.KnownShell.drone(drone, PLACE);
+        LinkState.KnownShell row = LinkState.KnownShell.drone(drone, 0L, PLACE);
         assertEquals(0L, row.epoch());
         assertFalse(row.wrecked() || row.gone() || row.missing() || row.oldCopy().isPresent());
         assertFalse(row.withRelays(true).relays(), "a drone never passes the signal on");
@@ -215,5 +215,29 @@ class LinkStateTest {
         LinkState without = state.withoutKnown(drone);
         assertTrue(without.known(drone).isEmpty(), "the drone's row stayed");
         assertEquals(state.known(SHELL), without.known(SHELL), "the shell's entry went with it");
+    }
+
+    @Test
+    void aDronesTagRidesInTheLinkAndTheOutboxAndASaveFromBeforeHasNone() {
+        UUID drone = new UUID(5L, 6L);
+        LinkState.Link link = new LinkState.Link(drone, 2L, body(1), PLACE, Optional.empty(), 0L, false, 0L, Optional.of(body(9)));
+        LinkState.Outbox outbox = new LinkState.Outbox(drone, 2L, body(2), PLACE, false, false, Optional.of(body(8)));
+        LinkState state = LinkState.NONE.withLink(link).withOutbox(outbox).withKnown(LinkState.KnownShell.drone(drone, 2L, PLACE));
+        LinkState back = throughASave(state);
+        assertEquals(state, back);
+        assertEquals(Optional.of(body(9)), back.link().orElseThrow().drone());
+        assertTrue(back.link().orElseThrow().flyingADrone());
+        assertEquals(Optional.of(body(8)), back.outbox(drone).orElseThrow().drone());
+        assertEquals(2L, back.known(drone).orElseThrow().epoch(), "a drone row lost its link number");
+        assertEquals(link.drone(), link.carriedTo(Vec3.ZERO).withShielded(true).withSeatEnd(5L).drone(), "a change to the link lost the drone");
+        assertEquals(outbox.drone(), outbox.seenInASave(Vec3.ZERO).drone(), "a save lost the drone's tag");
+        assertTrue(link.withShell(SHELL, 3L).drone().isEmpty(), "a hop took the drone's tag to another body");
+        CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        saved.getCompound("link").remove("drone");
+        saved.getList("outboxes", Tag.TAG_COMPOUND).getCompound(0).remove("drone");
+        LinkState old = LinkState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        assertTrue(old.link().orElseThrow().drone().isEmpty() && !old.link().orElseThrow().flyingADrone(), "a link from before the field flies a drone");
+        assertTrue(old.outbox(drone).orElseThrow().drone().isEmpty(), "an outbox from before the field holds a drone");
+        assertTrue(new LinkState.Link(SHELL, 1L, body(1), PLACE).drone().isEmpty() && new LinkState.Outbox(SHELL, 1L, body(1), PLACE, false).drone().isEmpty());
     }
 }

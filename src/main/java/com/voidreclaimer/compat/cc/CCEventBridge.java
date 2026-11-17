@@ -27,6 +27,8 @@ import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.terraform.SpireBlockEntity;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -120,9 +122,25 @@ public final class CCEventBridge {
      */
     public static final String BLACK_HOLE_FOUND = "vr_black_hole_found";
 
-    /** A Docking Clamp docked a ship: the ship's name, or an empty string for one never named. */
+    /**
+     * A Docking Clamp docked a ship. To a computer listening to the clamp: the ship's name, or an empty string for one never named. To a
+     * computer listening to a Helm of the ship that docked, the one {@code getDockedTo()} reads: the station's name, or an empty string for
+     * a station with none (n1116z-ap-docked-ship-events). The ship's computer starts again at the station, so the Helm's event waits for it
+     * ({@link #DOCKED_END_HELD_TICKS}).
+     */
     public static final String DOCKED = "vr_docked";
-    /** A Docking Clamp let its ship go: the ship's name, or an empty string. Not told for a clamp that was broken: it has no computer left. */
+    /**
+     * Told once to a computer that starts listening to a Helm whose ship a Docking Clamp already holds, when no {@link #DOCKED} was kept
+     * for it: the station's name, then the clamp's middle in the world as x, y and z. A script that starts docked, or too late for the
+     * dock's own event, learns where it is without asking {@code isDocked()} and looking for the clamp (n1116z-ap-docked-here).
+     */
+    public static final String DOCKED_HERE = "vr_docked_here";
+    /**
+     * A Docking Clamp let its ship go. To a computer listening to the clamp: the ship's name, or an empty string; not told for a clamp that
+     * was broken, which has no computer left. To a computer listening to a Helm of the ship let go: the name of the station it left, or an
+     * empty string, told when the clamp was broken as well. The computer starts again with the new ship, so the event waits for it
+     * ({@link #DOCKED_END_HELD_TICKS}).
+     */
     public static final String UNDOCKED = "vr_undocked";
 
     /** A Docking Clamp set to keep rocks took one as a ship: how many blocks it has. */
@@ -360,12 +378,39 @@ public final class CCEventBridge {
 
     @SubscribeEvent
     static void onShipDocked(ShipDockedEvent event) {
-        ListeningComputers.queue(event.getLevel(), event.getClamp(), DOCKED, event.getName());
+        ServerLevel level = event.getLevel();
+        ListeningComputers.queue(level, event.getClamp(), DOCKED, event.getName());
+        holdAtHelms(level, event.getBlocks(), DOCKED, stationName(level, event.getClamp()));
     }
 
     @SubscribeEvent
     static void onShipUndocked(ShipUndockedEvent event) {
-        ListeningComputers.queue(event.getLevel(), event.getClamp(), UNDOCKED, event.getName());
+        ServerLevel level = event.getLevel();
+        ListeningComputers.queue(level, event.getClamp(), UNDOCKED, event.getName());
+        SubLevelContainer ships = SubLevelContainer.getContainer(level);
+        if (ships != null && ships.getSubLevel(event.getVessel()) instanceof ServerSubLevel vessel) {
+            List<BlockPos> blocks = new ArrayList<>();
+            Ships.blocksOf(level, vessel).forEach(blocks::add);
+            holdAtHelms(level, blocks, UNDOCKED, stationName(level, event.getClamp()));
+        }
+    }
+
+    /**
+     * Docking and letting go move a vessel's blocks and its computers with them, and CC starts a moved computer again with nothing
+     * listening: {@code event} waits at each Helm among {@code blocks} for it ({@link ListeningComputers#hold}).
+     */
+    private static void holdAtHelms(ServerLevel level, Iterable<BlockPos> blocks, String event, String station) {
+        for (BlockPos pos : blocks) {
+            if (level.getBlockEntity(pos) instanceof HelmBlockEntity) {
+                ListeningComputers.hold(level, pos, DOCKED_END_HELD_TICKS, event, station);
+            }
+        }
+    }
+
+    /** The name of the station the clamp is built into, as a docked Helm reads it ({@code getDockedTo()}): an empty string when it has none. */
+    static String stationName(ServerLevel level, BlockPos clamp) {
+        ServerSubLevel station = Ships.shipAt(level, clamp);
+        return station == null || station.getName() == null ? "" : HelmBlockEntity.limited(station.getName());
     }
 
     @SubscribeEvent
