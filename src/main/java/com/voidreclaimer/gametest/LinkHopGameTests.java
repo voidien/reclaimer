@@ -67,7 +67,7 @@ public final class LinkHopGameTests {
         }
     }
 
-    private static void linkedAtASeat(GameTestHelper helper, BlockPos pos, boolean station, BiConsumer<Scene, GameTestSequence> test) {
+    static void linkedAtASeat(GameTestHelper helper, BlockPos pos, boolean station, BiConsumer<Scene, GameTestSequence> test) {
         NaniteGameTests.inEntityTickingArea(helper, pos, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
             ServerLevel level = player.serverLevel();
