@@ -229,6 +229,8 @@ public final class PhotoDebug {
         // The frame rate as the client counted it over the last second: with the ship-cost spike's scene in view, what ships cost to draw.
         String frames = String.format(java.util.Locale.ROOT, "Client: %d fps, %d chunk sections drawn", mc.getFps(), mc.levelRenderer.countRenderedSections());
         Vec3 body = mc.player.position();
+        com.voidreclaimer.body.BodyHeading clientHeading = com.voidreclaimer.body.BodyTurning.of(mc.player);
+        boolean ownTurn = com.voidreclaimer.body.BodyTurning.turning(mc.player);
         return server.submit(() -> {
             ServerLevel level = server.getLevel(dimension);
             if (level == null) {
@@ -244,6 +246,7 @@ public final class PhotoDebug {
                 ShipOverlay.add(level, from, OVERLAY_RANGE, built, lines);
                 LogisticsOverlay.add(level, from, OVERLAY_RANGE, built, lines);
                 com.voidreclaimer.debug.BoxOverlay.add(level, from, OVERLAY_RANGE, built, lines);
+                com.voidreclaimer.debug.BoxOverlay.clientSees(level, id, clientHeading, ownTurn, lines);
                 com.voidreclaimer.debug.GravityOverlay.add(level, from, OVERLAY_RANGE, built, lines, player);
                 shapes = built;
             }

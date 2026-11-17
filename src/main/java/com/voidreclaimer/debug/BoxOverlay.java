@@ -55,6 +55,51 @@ public final class BoxOverlay {
         shapes.arrow(entity.position(), new Vec3(forward.x, forward.y, forward.z), HEADING);
         facts.add(String.format(Locale.ROOT, "%s: %d boxes, %d in a block, last check %d blocks, %d us", entity.getName().getString(), boxes.size(), touching,
                 com.voidreclaimer.body.BoxCollision.lastBlocks(), com.voidreclaimer.body.BoxCollision.lastMicros()));
+        facts.add(headingLine(level, entity, heading));
+    }
+
+    /**
+     * The heading the server's boxes stand on (the reviewer's idea of 2026-11-09, p1116-debug-batch): its yaw, pitch and roll and where it
+     * came from, a frame that parks the body, the turn its client said it lags its view with and how many ticks ago, or its view.
+     */
+    static String headingLine(ServerLevel level, LivingEntity entity, com.voidreclaimer.body.BodyHeading heading) {
+        String from;
+        if (com.voidreclaimer.space.hold.Holds.parkedHeading(entity) != null) {
+            from = "parked in a frame";
+        } else if (entity instanceof net.minecraft.world.entity.player.Player player) {
+            com.voidreclaimer.body.BodyTurning.Heard heard = player.getData(com.voidreclaimer.registry.ModAttachments.BODY_HEARD);
+            int ago = level.getServer().getTickCount() - heard.tick();
+            if (heard.equals(com.voidreclaimer.body.BodyTurning.Heard.NONE)) {
+                from = "on its view, nothing heard";
+            } else if (heard.lagging()) {
+                from = String.format(Locale.ROOT, "behind its view by %.1f°, heard %d ticks ago", heading.degreesTo(
+                        new com.voidreclaimer.body.BodyHeading(player.getYRot(), player.getXRot(), 0f)), ago);
+            } else {
+                from = String.format(Locale.ROOT, "on its view, its roll heard %d ticks ago", ago);
+            }
+        } else {
+            from = "on its view";
+        }
+        return String.format(Locale.ROOT, "  heading: yaw %.1f, pitch %.1f, roll %.1f, %s", heading.yaw(), heading.pitch(), heading.roll(), from);
+    }
+
+    /**
+     * What the client that flies {@code id}'s body has it pointing at ({@code seen}, {@code ownTurn} while it turns its own way in flight)
+     * against the server's heading, for photo mode's facts: a client and server whose boxes disagree show it at a glance. Nothing for a
+     * body with no boxes.
+     */
+    public static void clientSees(ServerLevel level, java.util.UUID id, com.voidreclaimer.body.BodyHeading seen, boolean ownTurn, List<String> facts) {
+        if (!(level.getPlayerByUUID(id) instanceof net.minecraft.world.entity.player.Player player) || !player.hasData(com.voidreclaimer.registry.ModAttachments.BODY)) {
+            return;
+        }
+        BodyView view = Bodies.view(player);
+        BodyData data = view.data();
+        com.voidreclaimer.body.BodyHeading server = com.voidreclaimer.body.BodyTurning.of(player);
+        if (BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), player.position(), server.rotation(), view.stats().scale()).isEmpty()) {
+            return;
+        }
+        facts.add(String.format(Locale.ROOT, "Client sees %s: yaw %.1f, pitch %.1f, roll %.1f, %s, %.1f° from the server's heading", player.getName().getString(),
+                seen.yaw(), seen.pitch(), seen.roll(), ownTurn ? "its own turn" : "its view", seen.degreesTo(server)));
     }
 
     private static boolean inBlock(ServerLevel level, BodyBoxes.Box box) {
