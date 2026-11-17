@@ -112,6 +112,36 @@ class AutopilotTest {
     }
 
     @Test
+    void faceVelocityKeepsItsWishDownToHalfTheSlowestOnceItHasOne() {
+        Autopilot.FaceVelocity prograde = new Autopilot.FaceVelocity();
+        Vector3d slow = new Vector3d(0, 0, 0.07);
+        // Not facing yet, 0.07 a second is going nowhere; having had a way the tick before, it is still going that way.
+        assertNull(prograde.facing(Autopilot.Situation.moving(slow)));
+        assertNull(prograde.facing(Autopilot.Situation.moving(slow).faced(false)));
+        assertWay(0, 0, 1, prograde.facing(Autopilot.Situation.moving(slow).faced(true)));
+        // Down to KEEPS it keeps the way, below it the way is gone.
+        assertWay(0, 0, 1, prograde.facing(Autopilot.Situation.moving(new Vector3d(0, 0, Autopilot.FaceVelocity.KEEPS)).faced(true)));
+        assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d(0, 0, 0.0499)).faced(true)));
+        assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d()).faced(true)));
+        // Past the vessel it matches, the same: the wish is the speed past it.
+        assertWay(1, 0, 0, prograde.facing(matchedAt(new Vector3d(5.07, 0, 0), new Vector3d(5, 0, 0)).faced(true)));
+        assertNull(prograde.facing(matchedAt(new Vector3d(5.07, 0, 0), new Vector3d(5, 0, 0))));
+        // A speed that is not a number is never a way.
+        assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d(Double.NaN, 0, 0)).faced(true)));
+    }
+
+    @Test
+    void facedIsOnlyWhatTheCommandAsksOfASpeed() {
+        Autopilot.Situation was = Autopilot.Situation.moving(new Vector3d(0, 0, 0.07)).faced(true);
+        // Another command takes no notice of it.
+        assertWay(0, 0, -1, new Autopilot.FaceDirection(0, 0, -1).facing(was));
+        assertEquals(true, was.faced());
+        assertEquals(false, Autopilot.Situation.moving(new Vector3d()).faced());
+        // The copy changes nothing else.
+        assertEquals(was.velocity(), was.faced(false).velocity());
+    }
+
+    @Test
     void matchVelocityAsksForTheMatchedVesselsVelocityAndEndsWithoutOne() {
         Autopilot.MatchVelocity match = new Autopilot.MatchVelocity();
         assertEquals("matchVelocity", match.name());
