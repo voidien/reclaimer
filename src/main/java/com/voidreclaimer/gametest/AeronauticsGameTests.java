@@ -195,6 +195,7 @@ public final class AeronauticsGameTests {
         out.remove("serial");
         out.remove("vessel");
         out.remove("phase");
+        out.remove("reached");
         return out;
     }
 
@@ -3105,6 +3106,99 @@ public final class AeronauticsGameTests {
                                 });
                             });
                         });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * n1116z-ap-face-reached: {@code getAutopilot()} says in {@code reached} whether the nose is on the way a facing command wants it.
+     * The rig's ship (a gyroscope, no thrusters) faces north and is told to face east: the field is not there until the Helm has
+     * ticked, reads false while the nose swings (the command given again, as a script does for its dead man's switch, keeps it), then
+     * true once it is on the way; another way takes it back until the next tick. A command that asks no way of the nose,
+     * {@code holdPosition}, has none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aFacingCommandSaysWhenTheNoseIsOnItsWay(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(424_000, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z - 2) + " " + x + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " void_reclaimer:reaction_wheel_gyroscope");
+            ((com.voidreclaimer.ship.GyroscopeBlockEntity) space.getBlockEntity(pos.below())).energy().receiveEnergy(1_000_000, false);
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                        var ship = shipNamed(space, pos);
+                        var helm = helmOf(helper, space, pos);
+                        String[] said = new String[6];
+                        try {
+                            peripheral.faceDirection(helm, computer, 1, 0, 0);
+                            said[0] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                            helper.runAfterDelay(5, () -> {
+                                said[1] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                helper.runAfterDelay(55, () -> {
+                                    try {
+                                        // The same command again, as a script gives it: the field stays, it is not wiped for a tick.
+                                        peripheral.faceDirection(helm, computer, 1, 0, 0);
+                                        said[2] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                    } catch (dan200.computercraft.api.lua.LuaException e) {
+                                        said[2] = e.getMessage();
+                                    }
+                                    helper.runAfterDelay(90, () -> {
+                                        said[3] = String.valueOf(peripheral.getAutopilot(helm).get("reached")) + " at " + noseOf(ship);
+                                        try {
+                                            peripheral.faceDirection(helm, computer, -1, 0, 0);
+                                            said[4] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                            helper.runAfterDelay(3, () -> {
+                                                said[5] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                                String held;
+                                                try {
+                                                    peripheral.holdPosition(helm, computer, java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty());
+                                                    held = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                                } catch (dan200.computercraft.api.lua.LuaException e) {
+                                                    held = e.getMessage();
+                                                }
+                                                removeShip(server, space, pos);
+                                                if (!"null".equals(said[0])) {
+                                                    helper.fail("before the Helm had ticked the command said reached " + said[0]);
+                                                } else if (!"false".equals(said[1])) {
+                                                    helper.fail("5 ticks into a quarter turn the nose was said to be on its way: " + said[1]);
+                                                } else if (!"false".equals(said[2])) {
+                                                    helper.fail("60 ticks in, the command given again said reached " + said[2] + ", not false");
+                                                } else if (!said[3].startsWith("true")) {
+                                                    helper.fail("150 ticks on, the nose was not said to be on its way: " + said[3]);
+                                                } else if (!"null".equals(said[4]) || !"false".equals(said[5])) {
+                                                    helper.fail("told to face west the field read " + said[4] + " at once and " + said[5] + " three ticks on, not null then false");
+                                                } else if (!"null".equals(held)) {
+                                                    helper.fail("holdPosition has no way for the nose, and getAutopilot said reached " + held);
+                                                } else {
+                                                    helper.succeed();
+                                                }
+                                            });
+                                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                                            removeShip(server, space, pos);
+                                            helper.fail("faceDirection west was refused: " + e.getMessage());
+                                        }
+                                    });
+                                });
+                            });
+                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                            removeShip(server, space, pos);
+                            helper.fail("faceDirection east was refused: " + e.getMessage());
+                        }
                     });
                 });
             });

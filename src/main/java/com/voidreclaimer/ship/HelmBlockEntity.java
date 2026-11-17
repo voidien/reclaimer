@@ -189,6 +189,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** The docking phase of the Helm's last tick (server only, not saved; n1116z-ap-autopilot-phase). */
     @Nullable
     private String dockPhase;
+    /** Whether the nose is on the way the script's facing command wants it, as of the Helm's last tick; null when none asked (server only, not saved; n1116z-ap-face-reached). */
+    @Nullable
+    private Boolean faceReached;
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
     /**
@@ -416,6 +419,16 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return script != null && script.autopilot() instanceof Autopilot.ApproachDock ? dockPhase : null;
     }
 
+    /**
+     * Whether the nose is on the way the script's {@code faceDirection} or {@code faceVelocity} wants it ({@link Autopilot#onWay}), as of
+     * the Helm's last tick; null with no such command, with one that has no wish now (a {@code faceVelocity} going nowhere), and before
+     * the Helm has ticked since the command changed (n1116z-ap-face-reached).
+     */
+    @Nullable
+    public Boolean faceReached() {
+        return script != null && (script.autopilot() instanceof Autopilot.FaceDirection || script.autopilot() instanceof Autopilot.FaceVelocity) ? faceReached : null;
+    }
+
     /** The script at this Helm, or null. */
     @Nullable
     public Script script() {
@@ -501,6 +514,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             matched = null;
         }
         script = new Script(computer, mine.axes(), mine.dampener(), mine.rcsLock(), kept ? command : null);
+        if (!command.equals(before)) {
+            // Another way, or another command: what the last tick found of the old one says nothing of it.
+            faceReached = null;
+        }
         if (kept) {
             // The same computer giving the same name again goes on, and keeps its number; any other command is a new one.
             commands.give(before != null && own && before.name().equals(command.name()));
@@ -1089,8 +1106,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 DockingAutopilots.flying(server, ship.getUniqueId(), helm);
             }
             Vector3d wanted = vessel == null ? null : command.facing(vessel);
+            helm.faceReached = null;
             if (wanted != null) {
                 facing = toShip.transform(wanted);
+                helm.faceReached = Autopilot.onWay(frame.forward(), facing);
                 Vector3d up = command.level(vessel);
                 levelTo = up == null ? null : toShip.transform(up);
             }

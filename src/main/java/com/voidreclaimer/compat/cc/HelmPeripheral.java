@@ -314,6 +314,11 @@ public final class HelmPeripheral implements GenericPeripheral {
         } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.ApproachDock && helm.dockPhase() != null) {
             out.put("phase", helm.dockPhase());
         }
+        Boolean reached = helm.faceReached();
+        if (reached != null) {
+            // The nose is on the way a facing command wants it (n1116z-ap-face-reached); left out until the Helm has ticked since the command.
+            out.put("reached", reached);
+        }
         return out;
     }
 

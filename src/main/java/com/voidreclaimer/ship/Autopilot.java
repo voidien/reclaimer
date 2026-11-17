@@ -137,6 +137,22 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         return false;
     }
 
+    /** How near the way a command wants the nose the nose counts as there, degrees (n1116z-ap-face-reached). */
+    double FACING_REACHED_DEGREES = 2.0;
+
+    /**
+     * Whether {@code nose} points where a command wants it ({@code wanted}, both in one frame): within {@link #FACING_REACHED_DEGREES}
+     * of it. False for a way that is not a number or has no length.
+     */
+    static boolean onWay(Vector3dc nose, Vector3dc wanted) {
+        double lengths = nose.length() * wanted.length();
+        if (!Double.isFinite(lengths) || lengths == 0.0) {
+            return false;
+        }
+        double cosine = nose.dot(wanted) / lengths;
+        return cosine >= Math.cos(Math.toRadians(FACING_REACHED_DEGREES));
+    }
+
     /**
      * The axes on which the Helm may take the last of a slow drift off for nothing, under a command that names a velocity:
      * {@code slow} (the drift on the axes slow enough, the ship's frame) on the axes where the command wants no speed, and nothing on
