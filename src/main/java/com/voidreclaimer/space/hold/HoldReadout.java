@@ -49,6 +49,9 @@ public final class HoldReadout {
         if (hold.look != null) {
             out.add(String.format(Locale.ROOT, "  look in the frame: yaw %.1f, pitch %.1f", hold.look.yaw(), hold.look.pitch()));
         }
+        // A big body aboard is parked and rides, its boxes standing by the yaw fixed when it was taken; a body of one box walks.
+        out.add(hold.big() ? String.format(Locale.ROOT, "  parked: a big body, yaw %.1f in its frame, fixed when taken", hold.yaw)
+                : "  walks: a body of one box, not parked");
         return out;
     }
 
