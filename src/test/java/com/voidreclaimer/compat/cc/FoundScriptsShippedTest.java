@@ -246,6 +246,20 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void fuelGaugeIsOnTheShipKindBesideLastBurnAndReadsTheKeysTheHelmGives() throws IOException {
+        FoundScripts.Script gauge = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/6/fuel-gauge.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), gauge.kind());
+        assertEquals(6, gauge.order(), "log 6 of the ship kind is Last Burn, which the program's comment names");
+        String program = read(SCRIPTS + "void_reclaimer/ship/6/fuel-gauge.lua");
+        assertSubset(all(Pattern.compile("\\bhelm\\.(\\w+)"), program), offered(CC + "HelmPeripheral.java"), "fuel-gauge.lua calls what the Helm peripheral lacks");
+        String helm = read(CC + "HelmPeripheral.java");
+        for (String key : List.of("fuel", "fuelCapacity", "energy", "energyCapacity")) {
+            assertTrue(helm.contains("out.put(\"" + key + "\""), "getSupplies gives " + key + ", which the program reads once mended");
+            assertTrue(program.contains("supplies." + key), "the program reads " + key);
+        }
+    }
+
+    @Test
     void rollCallIsOnTheMindKindFromItsSecondLogTheHandover() {
         FoundScripts.Script rollCall = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/mind/2/roll-call.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "mind"), rollCall.kind());

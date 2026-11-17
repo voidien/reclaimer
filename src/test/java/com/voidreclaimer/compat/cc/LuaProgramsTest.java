@@ -35,6 +35,7 @@ class LuaProgramsTest {
     private static final String DISPATCH_FILE = FOUND + "ship/7/dispatch.lua";
     private static final String ORBIT_KEEPER_FILE = FOUND + "mind/3/orbit-keeper.lua";
     private static final String FORMATION_FILE = FOUND + "ship/6/formation.lua";
+    private static final String FUEL_GAUGE_FILE = FOUND + "ship/6/fuel-gauge.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -2437,5 +2438,50 @@ class LuaProgramsTest {
         assertEquals(List.of("ERR: formation: no Helm found. Put this computer beside one, or on its wired network."), none.out());
         LuaRun.Result loose = formation("__devices[\"void_reclaimer:helm\"].isOnShip = function() return false end");
         assertEquals(List.of("ERR: formation: this Helm is not built into a ship, so there is nothing to fly in line."), loose.out());
+    }
+
+    /** The one line of {@code fuel-gauge} that is broken on purpose, and what it should say: a Helm's function is called, not read. */
+    private static final String FUEL_GAUGE_BROKEN = "local supplies = helm.getSupplies\n";
+    private static final String FUEL_GAUGE_FIXED = "local supplies = helm.getSupplies()\n";
+
+    private static String fuelGaugeSetup(double fuel, double energy) {
+        return """
+                __devices["void_reclaimer:helm"] = {
+                  getSupplies = function() return { fuel = %s, fuelCapacity = 100, energy = %s, energyCapacity = 0 } end,
+                }
+                """.formatted(fuel, energy);
+    }
+
+    private static LuaRun.Result fuelGauge(String source, double fuel, double energy) {
+        return LuaRun.run(PERIPHERALS + fuelGaugeSetup(fuel, energy), "fuel-gauge.lua", source);
+    }
+
+    /**
+     * A script broken on purpose (CC track, item 11: "a few found scripts are broken on purpose, to fix"): the unfixed file and the same file
+     * with its one broken line mended run side by side on CC's VM, so the break is the one the file's own comment points a player at and the
+     * mend is the whole of it.
+     */
+    @Test
+    void fuelGaugeIsBrokenOnPurposeInOneLineAndWorksOnceThatLineIsMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(FUEL_GAUGE_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(FUEL_GAUGE_BROKEN), -1).length - 1, "the broken line is in the file once");
+        LuaRun.Result unfixed = fuelGauge(broken, 62, 0);
+        assertNotNull(unfixed.error(), "the file as found does not run");
+        assertTrue(unfixed.error().contains("supplies") && unfixed.error().contains("function"), "the error names the supplies and the function a player forgot to call: " + unfixed.error());
+        assertEquals(List.of(), unfixed.out(), "it says nothing before it breaks");
+        String fixed = broken.replace(FUEL_GAUGE_BROKEN, FUEL_GAUGE_FIXED);
+        assertEquals(2, fixed.length() - broken.length(), "the mend is a pair of brackets and nothing else");
+    }
+
+    @Test
+    void fuelGaugeMendedSaysFuelAndEnergyInPlainWordsAndWarnsUnderAQuarter() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(FUEL_GAUGE_FILE)).replace(FUEL_GAUGE_BROKEN, FUEL_GAUGE_FIXED);
+        LuaRun.Result plenty = fuelGauge(fixed, 62, 0);
+        assertNull(plenty.error(), "mended, it runs");
+        assertEquals(List.of("Fuel: 62 of 100 (62%)", "Energy: none aboard."), plenty.out());
+        LuaRun.Result low = fuelGauge(fixed, 24, 0);
+        assertEquals(List.of("Fuel: 24 of 100 (24%). Under a quarter: keep one correction back.", "Energy: none aboard."), low.out());
+        LuaRun.Result edge = fuelGauge(fixed, 25, 0);
+        assertEquals("Fuel: 25 of 100 (25%)", edge.out().get(0), "a quarter exactly is not under it");
     }
 }
