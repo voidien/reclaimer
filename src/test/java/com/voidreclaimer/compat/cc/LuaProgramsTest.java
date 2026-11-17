@@ -341,6 +341,7 @@ class LuaProgramsTest {
             "  dock           fly in to a free Docking Clamp",
             "  mine [word]    a turtle digs the nearest ore",
             "  status         the Cortex's readings of the body",
+            "  here           where the Helm or Cortex says this computer stands",
             "\"help <command>\" tells more.");
 
     @Test
@@ -361,6 +362,7 @@ class LuaProgramsTest {
         assertEquals(List.of("RAN\t/rom/programs/dock.lua"), run(SHELL, "vr", "dock").out());
         assertEquals(List.of("RAN\t/rom/programs/mine.lua\tiron\t20\tnorth"), run(SHELL, "vr", "mine", "iron", "20", "north").out());
         assertEquals(List.of("RAN\t/rom/programs/status.lua"), run(SHELL, "vr", "status").out());
+        assertEquals(List.of("RAN\t/rom/programs/here.lua"), run(SHELL, "vr", "here").out());
     }
 
     @Test
@@ -440,6 +442,106 @@ class LuaProgramsTest {
         LuaRun.Result unheld = run(CORTEX + "__cortex.held = false\n", "status");
         assertNull(unheld.error());
         assertEquals(List.of("ERR: status: no body holds this computer."), unheld.out(), "it asks isHeld first and reads nothing else");
+    }
+
+    /**
+     * A Helm that gives what the real one gives a ship in the deep, as the stand-in for {@code peripheral.find("void_reclaimer:helm")}: the ship
+     * Wayfarer, flying, with a black hole that pulls it 350 blocks off. A test overrides one reading after it.
+     */
+    private static final String HERE_HELM = """
+            __here = {
+              onShip = true,
+              docked = false,
+              isOnShip = function() return __here.onShip end,
+              isDocked = function() return __here.docked end,
+              getVesselName = function() return "Wayfarer" end,
+              getDockedTo = function() return nil end,
+              getPosition = function() return { x = 1200.25, y = 80.0, z = -30.25 } end,
+              getAttitude = function() return { pitch = 12.4, roll = 0.0, heading = 271.6 } end,
+              getVelocity = function() return { surge = 3.0, sway = 0.0, heave = 4.0, speed = 5.0 } end,
+              getBlackHoles = function() return {
+                { x = 900.0, y = 80.0, z = 100.0, kind = "void_reclaimer:stellar", edge = 8.0, reach = 400.0, distance = 350.2 },
+                { x = -5000.0, y = 80.0, z = 0.0, kind = "void_reclaimer:stellar", edge = 8.0, reach = 400.0, distance = 6200.0 } } end,
+            }
+            __devices["void_reclaimer:helm"] = __here
+            """;
+
+    @Test
+    void hereTellsOfTheShipAHelmIsOnTheNearestBlackHoleAndWhetherItPullsHere() throws IOException {
+        LuaRun.Result result = run(HERE_HELM, "here");
+        assertNull(result.error());
+        assertEquals(List.of(String.join("\n",
+                "Vessel Wayfarer",
+                "At 1200 80 -30",
+                "Heading 272, nose +12 from level",
+                "Speed 5.0 blocks a second",
+                "Black hole stellar, 350 blocks away, it pulls here")), result.out());
+    }
+
+    @Test
+    void hereSaysDockedAndTheStationAndABlackHoleOutOfReachOrNotFound() throws IOException {
+        LuaRun.Result docked = run(HERE_HELM + """
+                __here.docked = true
+                __here.getDockedTo = function() return "Dry Dock" end
+                __here.getBlackHoles = function() return { { kind = "void_reclaimer:stellar", edge = 8.0, reach = 400.0, distance = 6200.0 } } end
+                """, "here");
+        assertNull(docked.error());
+        List<String> lines = List.of(docked.out().get(0).split("\n"));
+        assertEquals("Vessel Wayfarer, docked to Dry Dock", lines.get(0));
+        assertEquals("Black hole stellar, 6200 blocks away", lines.get(lines.size() - 1), "out of its reach it does not pull here");
+        LuaRun.Result unnamed = run(HERE_HELM + """
+                __here.docked = true
+                __here.getVesselName = function() return nil end
+                __here.getBlackHoles = function() return {} end
+                """, "here");
+        List<String> lines2 = List.of(unnamed.out().get(0).split("\n"));
+        assertEquals("Vessel with no name, docked", lines2.get(0), "no name and no station named");
+        assertEquals("Black hole none found", lines2.get(lines2.size() - 1));
+    }
+
+    @Test
+    void hereHasNothingToSayOfAShipForAHelmOnNoneAndNoPlaceInAPlotWithNoShip() throws IOException {
+        LuaRun.Result result = run(HERE_HELM + """
+                __here.onShip = false
+                __here.getPosition = function() return nil end
+                __here.getBlackHoles = function() return {} end
+                """, "here");
+        assertNull(result.error());
+        assertEquals(List.of(String.join("\n", "Helm on no ship", "At nowhere in the world", "Black hole none found")), result.out());
+    }
+
+    @Test
+    void hereReadsAPocketComputersCortexForThePlaceAndTheCloud() throws IOException {
+        LuaRun.Result result = run(CORTEX, "here");
+        assertNull(result.error());
+        assertEquals(List.of(String.join("\n", "At 524608 80 -3", "Cloud ice, 62% thick")), result.out());
+        LuaRun.Result clear = run(CORTEX + """
+                __cortex.getCloud = function() return { inside = false, density = 0.0 } end
+                __cortex.getPosition = function() return nil end
+                """, "here");
+        assertEquals(List.of(String.join("\n", "At nowhere in the world", "Cloud none")), clear.out());
+    }
+
+    @Test
+    void hereWithAHelmAndACortexTellsOfTheShipAndAddsTheCloud() throws IOException {
+        LuaRun.Result result = run(HERE_HELM + CORTEX, "here");
+        assertNull(result.error());
+        List<String> lines = List.of(result.out().get(0).split("\n"));
+        assertEquals("Vessel Wayfarer", lines.get(0));
+        assertEquals("At 1200 80 -30", lines.get(1), "the place is the Helm's, the ship's, and not the Cortex's");
+        assertEquals("Cloud ice, 62% thick", lines.get(lines.size() - 1));
+    }
+
+    @Test
+    void hereSaysWhenThereIsNoHelmOrCortexAndLeavesAnUnheldCortexAlone() throws IOException {
+        String none = "ERR: No Helm or Cortex found. Put this computer beside a Helm, or fit a Cortex to a pocket computer a body holds.";
+        assertEquals(List.of(none), run("", "here").out());
+        LuaRun.Result unheld = run(CORTEX + "__cortex.held = false\n", "here");
+        assertNull(unheld.error());
+        assertEquals(List.of(none), unheld.out(), "a Cortex no body holds reads nothing");
+        LuaRun.Result helmOnly = run(HERE_HELM + CORTEX + "__cortex.held = false\n", "here");
+        assertTrue(helmOnly.out().get(0).startsWith("Vessel Wayfarer"), helmOnly.out().toString());
+        assertTrue(!helmOnly.out().get(0).contains("Cloud"), "an unheld Cortex adds no cloud: " + helmOnly.out());
     }
 
     /** Doors of the three kinds {@code shelter} shuts, one shut already and one held open by redstone, a chest it must leave alone, and a Sky Sensor; each call is noted in the output. */
@@ -2165,15 +2267,17 @@ class LuaProgramsTest {
     @Test
     void vrCompletesItsCommandsAndWhatIsLeftToTypeOfEach() throws IOException {
         assertEquals(List.of(
-                "[survey |vessels |dock |mine |status |help ]",
+                "[survey |vessels |dock |mine |status |here |help ]",
                 "[urvey |tatus ]",
                 "[ine ]",
+                "[re |lp ]",
                 "[ ]",
                 "[]"), completions("""
                 local vr = "rom/programs/vr.lua"
                 ask(vr, 1, "", "vr")
                 ask(vr, 1, "s", "vr")
                 ask(vr, 1, "m", "vr")
+                ask(vr, 1, "he", "vr")
                 ask(vr, 1, "status", "vr")
                 ask(vr, 1, "x", "vr")
                 """), "each word that starts with what is typed, the rest of it and a space; a word typed whole gives the space; nothing matches nothing");

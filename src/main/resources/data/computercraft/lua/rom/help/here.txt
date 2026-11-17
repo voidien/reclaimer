@@ -1,0 +1,6 @@
+here tells where this computer stands: the vessel (and the station that holds it, when it is docked), the place, the compass heading of the nose and how far it is above or below level, the speed in blocks a second, the nearest black hole found (and whether it pulls here), and the dust cloud around it.
+
+Run it beside a Helm, or on a pocket computer fitted with a Cortex in the pack of a body. With a Helm it tells of the ship; with a Cortex it adds the cloud, which only the Cortex reads; with both it tells everything. A Helm built into no ship has no vessel, heading or speed to tell. With neither it says so.
+
+ex:
+"here" shows where the computer stands.

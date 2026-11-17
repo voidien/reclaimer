@@ -1,5 +1,5 @@
 -- vr: Void Reclaimer's programs under one name. "vr survey iron" runs survey with "iron", and so on; "vr" alone lists them.
--- Void Reclaimer. Each command is also a program of its own in the ROM (survey, vessels, dock, mine, status), with its own help page.
+-- Void Reclaimer. Each command is also a program of its own in the ROM (survey, vessels, dock, mine, status, here), with its own help page.
 
 local commands = {
   { name = "survey", args = "[word]", what = "ore near a scanner or prospector" },
@@ -7,6 +7,7 @@ local commands = {
   { name = "dock", args = "", what = "fly in to a free Docking Clamp" },
   { name = "mine", args = "[word]", what = "a turtle digs the nearest ore" },
   { name = "status", args = "", what = "the Cortex's readings of the body" },
+  { name = "here", args = "", what = "where the Helm or Cortex says this computer stands" },
 }
 
 local function list()
