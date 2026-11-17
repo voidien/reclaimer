@@ -3189,6 +3189,95 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1116z-ap-match-end-hud: a pilot who matched speed with a vessel is told when the match is dropped because that vessel drifted past
+     * the range it is kept in (one and a half times {@code ship.helmMatchRange}), and not before: beside the ship the match stands and
+     * nothing was told. The pilot stays in the chair throughout.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aPilotIsToldWhenTheMatchedVesselDriftsOutOfRange(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(422_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        long[] told = {-2, -2};
+        String[] said = new String[2];
+        boolean[] seated = new boolean[1];
+        String[] why = {""};
+        int[] forced = {0, 0};
+        holdShip(helper, pos, false, 8000, 200, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            BlockPos stone = pos.east(9);
+            command(server, space, pos, "setblock " + stone.getX() + " " + stone.getY() + " " + stone.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + stone.getX() + " " + stone.getY() + " " + stone.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                dev.ryanhcode.sable.sublevel.ServerSubLevel target = null;
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(stone).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        target = sub;
+                    }
+                }
+                if (target == null) {
+                    helper.fail("the second vessel did not assemble at " + stone);
+                    return;
+                }
+                target.setName(targetName);
+                com.voidreclaimer.ship.HelmBlockEntity.Match made = com.voidreclaimer.ship.HelmBlockEntity.toggleMatch(player);
+                if (made == null || made.vessel() != target) {
+                    helper.fail("the seated pilot did not match the vessel beside them: " + made);
+                    return;
+                }
+                var vessel = target;
+                helper.runAfterDelay(5, () -> {
+                    said[0] = peripheral.getMatchedVessel(helm);
+                    told[0] = helm.matchLostTold();
+                    // Far past the range it is kept in.
+                    var at = vessel.logicalPose().position();
+                    double far = com.voidreclaimer.Config.HELM_MATCH_RANGE.get() * com.voidreclaimer.ship.SpeedMatch.KEEP * 2 + 40;
+                    // The vessel stays loaded where it is sent: a vessel that is gone from the world is no drift out of range, and the
+                    // pilot is told of nothing then.
+                    forced[0] = (int) Math.floor(at.x() + far) >> 4;
+                    forced[1] = (int) Math.floor(at.z()) >> 4;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            space.setChunkForced(forced[0] + dx, forced[1] + dz, true);
+                        }
+                    }
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(vessel).teleport(new org.joml.Vector3d(at.x() + far, at.y(), at.z()),
+                            new org.joml.Quaterniond(vessel.logicalPose().orientation()));
+                    helper.runAfterDelay(6, () -> {
+                        seated[0] = player.getVehicle() == seat;
+                        said[1] = String.valueOf(peripheral.getMatchedVessel(helm));
+                        told[1] = helm.matchLostTold();
+                        why[0] = "the world has the vessel " + (dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getSubLevel(vessel.getUniqueId()) != null)
+                                + ", removed " + vessel.isRemoved() + ", gap " + com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), vessel.boundingBox())
+                                + ", range " + com.voidreclaimer.Config.HELM_MATCH_RANGE.get() + ", pilot " + helm.pilot();
+                    });
+                });
+            });
+        }, log -> {
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    space.setChunkForced(forced[0] + dx, forced[1] + dz, false);
+                }
+            }
+            if (said[1] == null) {
+                helper.fail("the vessel was never sent away: " + log);
+            } else if (!targetName.equals(said[0]) || told[0] != -1) {
+                helper.fail("beside the ship the match read " + said[0] + " and the pilot was told at " + told[0] + " (-1 is never)");
+            } else if (!"null".equals(said[1]) || told[1] < 0 || !seated[0]) {
+                helper.fail("past its range the match read " + said[1] + ", the pilot was told at " + told[1] + " and sat " + seated[0] + "; " + why[0]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * n1112l, the hold's numbers are the server's: with {@code ship.helmHoldTopSpeed} at half a block a second, the rig's ship sent
      * to a spot 20 blocks north never goes faster than that (by the code's own numbers it would pass 2), and still goes: 150 ticks
      * on it is more than two blocks nearer. In a batch of its own, since every Helm reads the number.
