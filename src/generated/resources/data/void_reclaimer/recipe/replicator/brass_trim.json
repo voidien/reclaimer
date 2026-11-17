@@ -2,8 +2,19 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:parts",
   "cost": {
+    "void_reclaimer:metallic": 3.0
+  },
+  "dust_only": {
     "void_reclaimer:metallic": 5.0
   },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:first_structure",
   "result": {
     "count": 1,

@@ -53,20 +53,20 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
-| `deck_grating` | Deck Grating x8 | blocks | 4 / 0 / 0 / 0 | 20 s |  |  |  |
-| `hazard_plating` | Hazard Plate x8 | blocks | 6 / 2 / 0 / 1 | 20 s |  |  |  |
-| `hull_door` | Hull Door | blocks | 4 / 1 / 0 / 0 | 15 s |  |  |  |
-| `hull_frame` | Hull Frame x4 | blocks | 4 / 1 / 0 / 0 | 20 s |  |  |  |
-| `hull_hatch` | Hull Hatch x2 | blocks | 3 / 0 / 0 / 0 | 15 s |  |  |  |
-| `hull_plating` | Hull Plate x8 | blocks | 6 / 2 / 0 / 0 | 20 s |  |  |  |
-| `hull_truss` | Hull Truss x8 | blocks | 3 / 0 / 0 / 0 | 20 s |  |  |  |
-| `station_anchor` | Station Anchor | blocks | 30 / 20 / 10 / 20 | 60 s |  |  |  |
-| `tether_anchor` | Tether Anchor | blocks | 15 / 5 / 0 / 0 | 20 s |  |  |  |
-| `vessel_sensor` | Vessel Sensor | blocks | 30 / 20 / 10 / 20 | 50 s |  |  |  |
-| `viewport` | Viewport x4 | blocks | 2 / 4 / 0 / 0 | 20 s |  |  |  |
-| `brass_trim` | Brass Trim | parts | 5 / 0 / 0 / 0 | 10 s |  | 1 |  |
-| `compact_gyro` | Compact Gyro | parts | 30 / 25 / 0 / 10 | 60 s |  | 1 |  |
-| `mag_boots` | Mag Boots | parts | 40 / 30 / 0 / 0 | 60 s |  | 1 |  |
+| `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `hazard_plating` | Hazard Plate x8 | blocks | 2 / 2 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate |  |  |
+| `hull_door` | Hull Door | blocks | 2 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate |  |  |
+| `hull_frame` | Hull Frame x4 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `hull_hatch` | Hull Hatch x2 | blocks | 1 / 0 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate |  |  |
+| `hull_plating` | Hull Plate x8 | blocks | 2 / 2 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate |  |  |
+| `hull_truss` | Hull Truss x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `station_anchor` | Station Anchor | blocks | 22 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate |  |  |
+| `tether_anchor` | Tether Anchor | blocks | 11 / 5 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate |  |  |
+| `vessel_sensor` | Vessel Sensor | blocks | 22 / 4 / 10 / 20 | 50 s | 2 #void_reclaimer:components/circuit |  |  |
+| `viewport` | Viewport x4 | blocks | 0 / 4 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate |  |  |
+| `brass_trim` | Brass Trim | parts | 3 / 0 / 0 / 0 | 10 s | 1 #void_reclaimer:components/plate | 1 |  |
+| `compact_gyro` | Compact Gyro | parts | 22 / 17 / 0 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
+| `mag_boots` | Mag Boots | parts | 32 / 22 / 0 / 0 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 1 |  |
 
 ### Diversified
 

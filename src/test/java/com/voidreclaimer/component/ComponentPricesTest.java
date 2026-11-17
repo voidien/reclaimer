@@ -335,12 +335,12 @@ class ComponentPricesTest {
 
     /**
      * The owner's answer of 2026-11-16 ("every recipe whose dust covers a component, tier by tier from Awakening") reprices the early tiers one
-     * at a time: Awakening and First Dust have their components (the next two tests); First Structure and Diversified stay dust only until their
+     * at a time: Awakening, First Dust and First Structure have their components (the next three tests); Diversified stays dust only until its
      * turn, so nothing a player can make there asks for a component yet.
      */
     @Test
     void noRecipeBeforeExpansionTakesAComponentBeforeItsTierIsRepriced() throws Exception {
-        List<String> early = List.of("void_reclaimer:first_structure", "void_reclaimer:diversified");
+        List<String> early = List.of("void_reclaimer:diversified");
         for (var entry : replicatorRecipesWithInputs().entrySet()) {
             JsonObject recipe = entry.getValue();
             if (!early.contains(recipe.get("milestone").getAsString())) {
@@ -411,6 +411,40 @@ class ComponentPricesTest {
             JsonObject recipe = recipe("replicator/" + name);
             assertTrue(!recipe.has("inputs"), name + " takes no component");
             assertTrue(!recipe.has("dust_only"), name + " has one price");
+        }
+    }
+
+    /**
+     * The First Structure tier (the third of the early tiers repriced): all 14 recipes take plates or a circuit, each paying the rest in dust and
+     * keeping its old dust as the second price. Plates and circuits only, as at Awakening and First Dust: a motor needs a Create part this early.
+     * A batch recipe (the hull blocks, x8 or x4 or x2) takes one take for the whole batch.
+     */
+    @Test
+    void theFirstStructureTierTakesPlatesAndCircuitsAndKeepsItsDustAlone() throws Exception {
+        Map<String, Priced> table = Map.ofEntries(
+                Map.entry("hull_plating", new Priced(6, 2, 0, 0, Map.of("plate", 2))),
+                Map.entry("hazard_plating", new Priced(6, 2, 0, 1, Map.of("plate", 2))),
+                Map.entry("hull_frame", new Priced(4, 1, 0, 0, Map.of("plate", 1))),
+                Map.entry("hull_truss", new Priced(3, 0, 0, 0, Map.of("plate", 1))),
+                Map.entry("deck_grating", new Priced(4, 0, 0, 0, Map.of("plate", 1))),
+                Map.entry("viewport", new Priced(2, 4, 0, 0, Map.of("plate", 1))),
+                Map.entry("hull_door", new Priced(4, 1, 0, 0, Map.of("plate", 1))),
+                Map.entry("hull_hatch", new Priced(3, 0, 0, 0, Map.of("plate", 1))),
+                Map.entry("brass_trim", new Priced(5, 0, 0, 0, Map.of("plate", 1))),
+                Map.entry("tether_anchor", new Priced(15, 5, 0, 0, Map.of("plate", 2))),
+                Map.entry("station_anchor", new Priced(30, 20, 10, 20, Map.of("circuit", 1, "plate", 2))),
+                Map.entry("vessel_sensor", new Priced(30, 20, 10, 20, Map.of("circuit", 2))),
+                Map.entry("compact_gyro", new Priced(30, 25, 0, 10, Map.of("circuit", 1, "plate", 2))),
+                Map.entry("mag_boots", new Priced(40, 30, 0, 0, Map.of("circuit", 1, "plate", 2))));
+        assertPriced(table, "void_reclaimer:first_structure");
+        for (var line : table.entrySet()) {
+            Priced priced = line.getValue();
+            JsonObject old = recipe("replicator/" + line.getKey()).getAsJsonObject("dust_only");
+            assertTrue(old != null, line.getKey() + " keeps its old dust as the second price");
+            assertEquals((float) priced.metallic(), dust(old, DustKinds.METALLIC), line.getKey() + " dust alone in Metallic");
+            assertEquals((float) priced.silicate(), dust(old, DustKinds.SILICATE), line.getKey() + " dust alone in Silicate");
+            assertEquals((float) priced.ice(), dust(old, DustKinds.ICE), line.getKey() + " dust alone in Ice");
+            assertEquals((float) priced.carbon(), dust(old, DustKinds.CARBON), line.getKey() + " dust alone in Carbon");
         }
     }
 
