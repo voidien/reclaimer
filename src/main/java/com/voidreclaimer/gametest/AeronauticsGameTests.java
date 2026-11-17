@@ -2190,7 +2190,7 @@ public final class AeronauticsGameTests {
      * The blocks of {@link #holdShip}'s ship, not yet assembled: a stone keel with a Helm on it facing north, an ion engine each way
      * and RCS jets at both ends for the drift, the yaw and the roll, each thruster given {@code charge} FE.
      */
-    private static void holdHull(MinecraftServer server, ServerLevel space, BlockPos pos, int charge, List<String> log) {
+    static void holdHull(MinecraftServer server, ServerLevel space, BlockPos pos, int charge, List<String> log) {
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         log.addAll(command(server, space, pos, "fill " + x + " " + y + " " + (z - 3) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone"));
         log.addAll(command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]"));
