@@ -1,0 +1,4 @@
+## `debug held` names a spin's hold, seen in a client (p1116-debug-held-spin)
+- On main, in the headless client: `scene ship`, `debug sit`, then Backspace to get up (Shift does not; the Helm's hint says so), then `debug spin 4`. `debug held @s` read "Dev: held by Test Ship, face south, by the ship's spin; pull 0.0432 b/t² (54% of normal)", then "walks: a body of one box, not parked".
+- So the approved idea's condition is met. `docs/approved-ideas.md` strikes p1116-debug-held-spin and n1115c-debug-held-why. The known issue "A hold by the spin cannot be told from a field's in `debug held`" in `PROGRESS.md` is no longer true, and the next prune can move it out.
+- Seen in passing: a ship set to 3 rad/s with a pilot seated fell to about 2.1 rad/s within seconds, and the HUD read "G-FORCE 6.8 g" in the chair at 2 rad/s. Neither was looked into.
