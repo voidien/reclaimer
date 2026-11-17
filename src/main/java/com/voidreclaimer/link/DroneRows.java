@@ -22,8 +22,9 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
  * It is put on the list, or brought up to date, whenever an owned drone arrives in a level (placed, or its chunk loaded, so a drone placed
  * before the list knew drones gets one too) and at each save of its level ({@link Outboxes}); it is taken off when the drone is picked up,
  * knocked down to its item or killed, which all end the entity for good. All of this only while the owner is online, since the list is in
- * the player file. Until the takeover can fly a drone, every reader that would act on a shell passes drone rows by
- * ({@link Signal}, {@code ProbeChart}, {@link WreckFinder}).
+ * the player file. A working drone's row follows it from chunk to chunk ({@link #moved}). The seat's picker and the Uplink key list a
+ * drone among the shells, under one numbering ({@link Signal#rows}); every reader that would act on a shell passes drone rows by
+ * ({@code ProbeChart}, {@link WreckFinder}, the death screen's {@link Links#deathRows}).
  *
  * <p>A drone has a link number as a shell has ({@link HelperDrone#linkEpoch}, PR 2a): taking it over will end it in the world while its
  * tag rides in the link, and a crash before its chunk saves leaves the old copy on disk. So, as for a shell ({@link Links#stale}), a copy
@@ -88,9 +89,11 @@ public final class DroneRows {
     }
 
     /**
-     * Keeps a put-back drone's outbox where the drone is. A shell put back stays where it was left, but a drone goes on with its job at
-     * once, and the outbox's one look a session would not find it at a place it has left: it would make the drone again there, beside
-     * itself. Called once a second from the drone's tick and when its chunk unloads. Only the copy the outbox holds moves it.
+     * Keeps a drone's row, and a put-back drone's outbox, where the drone is. A shell put back stays where it was left, but a drone goes on
+     * with its job at once. The outbox's one look a session would not find it at a place it has left: it would make the drone again there,
+     * beside itself. And a link or hop looks for it only in the chunks round its row's place ({@link ShellReach}), so a row left behind
+     * would lose it. Called once a second from the drone's tick and when its chunk unloads. Only the copy the outbox or the row holds moves
+     * either, and an old copy moves neither.
      */
     public static void moved(HelperDrone drone) {
         ServerPlayer owner = owner(drone);
@@ -98,12 +101,30 @@ public final class DroneRows {
             return;
         }
         LinkState state = Links.state(owner);
+        if (stale(state, drone)) {
+            return;
+        }
+        LinkState after = state;
         Optional<LinkState.Outbox> outbox = state.outbox(drone.getUUID())
                 .filter(found -> found.drone().isPresent() && found.epoch() <= drone.linkEpoch() && found.at().dimension() == drone.level().dimension());
-        if (outbox.isPresent() && !new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(outbox.get().at().position()))
-                .equals(drone.chunkPosition())) {
-            owner.setData(ModAttachments.LINK, state.withOutbox(outbox.get().movedTo(drone.position())));
+        if (outbox.isPresent() && !elsewhere(outbox.get().at(), drone)) {
+            outbox = Optional.empty();
         }
+        if (outbox.isPresent()) {
+            after = after.withOutbox(outbox.get().movedTo(drone.position()));
+        }
+        if (state.known(drone.getUUID()).filter(row -> row.drone() && elsewhere(row.at(), drone)).isPresent()) {
+            after = noted(after, drone);
+        }
+        if (after != state) {
+            owner.setData(ModAttachments.LINK, after);
+        }
+    }
+
+    /** Whether {@code drone} is out of the chunk {@code place} is in, or in another level. */
+    private static boolean elsewhere(LinkState.Place place, HelperDrone drone) {
+        return place.dimension() != drone.level().dimension()
+                || !new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(place.position())).equals(drone.chunkPosition());
     }
 
     /**

@@ -33,6 +33,7 @@ import com.voidreclaimer.replicator.ReplicatorLogic;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
@@ -253,13 +254,30 @@ public final class Links {
                 }
             }
             WAKE_CHOICES.remove(player.getUUID());
-            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(Signal.rows(player).stream().filter(row -> !ShellRow.WRECK.equals(row.status()) && !row.recoverable()).toList()));
+            PacketDistributor.sendToPlayer(player, new DeathShellsPayload(deathRows(player)));
         }
     }
 
-    /** The death screen's choice: wake in this shell, or nowhere special. It only lasts until the respawn, so it isn't saved. */
+    /**
+     * The shells the death screen offers to wake in: shells only, no wreck and no old copy. A drone is left out (the owner's answer
+     * {@code n1117g-drone-death-list}): a tiny body with one slot and no tools, far from home, is a trap; a seat or the Uplink key offers it.
+     */
+    public static List<ShellRow> deathRows(ServerPlayer player) {
+        return Signal.rows(player).stream().filter(row -> !row.drone() && !ShellRow.WRECK.equals(row.status()) && !row.recoverable()).toList();
+    }
+
+    /**
+     * The death screen's choice: wake in this shell, or nowhere special. It only lasts until the respawn, so it isn't saved. A drone is
+     * not a choice there ({@link #deathRows}), so one a client names counts as none.
+     */
     public static void chooseWake(ServerPlayer player, Optional<UUID> shell) {
-        shell.filter(id -> state(player).known(id).isPresent()).ifPresentOrElse(id -> WAKE_CHOICES.put(player.getUUID(), id), () -> WAKE_CHOICES.remove(player.getUUID()));
+        shell.filter(id -> state(player).known(id).filter(known -> !known.drone()).isPresent())
+                .ifPresentOrElse(id -> WAKE_CHOICES.put(player.getUUID(), id), () -> WAKE_CHOICES.remove(player.getUUID()));
+    }
+
+    /** The shell {@code player} chose on the death screen to wake in, if any, until the respawn takes it. */
+    public static Optional<UUID> wakeChoice(ServerPlayer player) {
+        return Optional.ofNullable(WAKE_CHOICES.get(player.getUUID()));
     }
 
     /**

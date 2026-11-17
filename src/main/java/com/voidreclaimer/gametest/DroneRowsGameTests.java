@@ -8,6 +8,7 @@ import com.voidreclaimer.link.Links;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.registry.ModAttachments;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -42,8 +43,8 @@ public final class DroneRowsGameTests {
     }
 
     /**
-     * A drone placed by its owner goes on their list as a drone, where it stands, and the seat's picker leaves it out (nothing flies one
-     * yet); a drone with no owner goes on nobody's. Picked up by hand, or knocked down to its item, it comes off the list.
+     * A drone placed by its owner goes on their list as a drone, where it stands, and the seat's picker offers it as one; a drone with no
+     * owner goes on nobody's. Picked up by hand, or knocked down to its item, it comes off the list.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void anOwnedDroneIsListedUntilItIsPickedUpOrKnockedDown(GameTestHelper helper) {
@@ -62,8 +63,8 @@ public final class DroneRowsGameTests {
             helper.assertTrue(row.epoch() == 0L && !row.wrecked() && !row.gone(), "a drone's row is not a fresh one: " + row);
             helper.assertTrue(row(player, knocked.getUUID()).filter(LinkState.KnownShell::drone).isPresent(), "the second drone is not on the list");
             helper.assertTrue(row(player, stray.getUUID()).isEmpty(), "a drone with no owner went on the list");
-            helper.assertTrue(Signal.rows(player).stream().map(ShellRow::shell).noneMatch(id -> id.equals(picked.getUUID()) || id.equals(knocked.getUUID())),
-                    "the seat's picker offers a drone, which nothing can fly yet");
+            helper.assertTrue(Signal.rows(player).stream().filter(ShellRow::drone).map(ShellRow::shell).toList().equals(List.of(picked.getUUID(), knocked.getUUID())),
+                    "the seat's picker does not offer both drones, as drones: " + Signal.rows(player));
             helper.assertTrue(com.voidreclaimer.probe.ProbeChart.points(player, player.position(), 64.0).stream()
                     .noneMatch(point -> point.kind() == com.voidreclaimer.probe.ProbeChart.SHELL), "the probe chart shows a drone as a shell");
             helper.assertTrue(com.voidreclaimer.link.WreckFinder.marks(player).stream().noneMatch(mark -> !mark.home()), "the wreck finder marks a drone");
@@ -101,6 +102,58 @@ public final class DroneRowsGameTests {
             helper.assertTrue(row(player, id).orElseThrow().at().position().distanceTo(back.position()) < 0.01, "the drone came back and its row did not follow");
             back.discard();
             helper.assertTrue(row(player, id).isEmpty(), "a drone ended for good stayed on the list");
+            done(helper, player);
+        });
+    }
+
+    /**
+     * Drone takeover 2c's picker rows (the owner's answers {@code n1117g-drone-numbers} and {@code n1117g-drone-death-list}): a drone is
+     * numbered among the shells in the order they went on the list, and offered at a seat as a drone; the death screen and the hop picker
+     * (until the hop to a drone is built) leave it out but keep the numbers, and the death screen's choice can't name it. The rows cross
+     * the wire whole. A working drone's row follows it out of its chunk, so a link looks for it where it is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDroneIsNumberedAmongTheShellsButNotOfferedAfterADeath(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(163_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            LinkState.Place near = new LinkState.Place(player.level().dimension(), player.position().add(4.0, 0.0, 0.0), 0f, 0f);
+            UUID first = new UUID(0x2C0L, 1L);
+            UUID last = new UUID(0x2C0L, 3L);
+            player.setData(ModAttachments.LINK, Links.state(player).withKnown(new LinkState.KnownShell(first, 0L, near, false, false)));
+            HelperDrone drone = drone(player, player.position().add(0.0, 0.0, 3.0), player.getUUID());
+            player.setData(ModAttachments.LINK, Links.state(player).withKnown(new LinkState.KnownShell(last, 0L, near, false, false)));
+            List<ShellRow> rows = Signal.rows(player);
+            helper.assertTrue(rows.stream().map(ShellRow::shell).toList().equals(List.of(first, drone.getUUID(), last))
+                    && rows.stream().map(ShellRow::number).toList().equals(List.of(1, 2, 3)), "the seat does not number shells and drones together: " + rows);
+            helper.assertTrue(!rows.get(0).drone() && rows.get(1).drone() && !rows.get(2).drone(), "the seat's rows do not say which is the drone: " + rows);
+            List<ShellRow> death = Links.deathRows(player);
+            helper.assertTrue(death.stream().map(ShellRow::shell).toList().equals(List.of(first, last))
+                    && death.stream().map(ShellRow::number).toList().equals(List.of(1, 3)), "the death screen offers a drone, or renumbers: " + death);
+            Links.chooseWake(player, Optional.of(drone.getUUID()));
+            helper.assertTrue(Links.wakeChoice(player).isEmpty(), "the death screen's choice took a drone");
+            Links.chooseWake(player, Optional.of(last));
+            helper.assertTrue(Links.wakeChoice(player).equals(Optional.of(last)), "the death screen's choice did not take a shell");
+            Links.chooseWake(player, Optional.empty());
+            player.setData(ModAttachments.LINK, Links.state(player).withLink(new LinkState.Link(first, 1L, new net.minecraft.nbt.CompoundTag(), near)));
+            List<ShellRow> hop = Signal.hopRows(player);
+            helper.assertTrue(hop.stream().map(ShellRow::shell).toList().equals(List.of(last)) && hop.get(0).number() == 3,
+                    "the hop picker offers a drone or the worn shell, or renumbers: " + hop);
+            io.netty.buffer.ByteBuf wire = io.netty.buffer.Unpooled.buffer();
+            try {
+                rows.forEach(row -> ShellRow.STREAM_CODEC.encode(wire, row));
+                List<ShellRow> read = new java.util.ArrayList<>();
+                rows.forEach(row -> read.add(ShellRow.STREAM_CODEC.decode(wire)));
+                helper.assertTrue(read.equals(rows) && !wire.isReadable(), "the rows do not cross the wire whole: " + read);
+            } finally {
+                wire.release();
+            }
+            drone.setPos(drone.position().add(20.0, 0.0, 0.0));
+            com.voidreclaimer.link.DroneRows.moved(drone);
+            Vec3 listed = row(player, drone.getUUID()).orElseThrow().at().position();
+            helper.assertTrue(listed.distanceTo(drone.position()) < 0.01, "the row stayed behind a drone that left its chunk: " + listed + ", not " + drone.position());
+            drone.discard();
             done(helper, player);
         });
     }
