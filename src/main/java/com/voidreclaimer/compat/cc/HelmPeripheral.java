@@ -296,6 +296,7 @@ public final class HelmPeripheral implements GenericPeripheral {
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("command", script.autopilot().name());
+        out.put("serial", helm.commandSerial());
         if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.FaceDirection way) {
             out.put("x", way.x());
             out.put("y", way.y());
@@ -305,6 +306,27 @@ public final class HelmPeripheral implements GenericPeripheral {
             out.put("y", spot.y());
             out.put("z", spot.z());
         }
+        return out;
+    }
+
+    /**
+     * How the last autopilot command ended, or nil when none has since the Helm was loaded: {@code { serial, command, reason, byScript }}, the
+     * number {@link #getAutopilot} gave the command, its name, how it ended ({@code vr_autopilot_done}'s reasons) and whether the Helm's own
+     * script caused it (n1116z-ap-last-end, -self-flag). It is there after the command has gone, when {@code getAutopilot} is nil, and it
+     * is not saved.
+     */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getLastAutopilotEnd(HelmBlockEntity helm) {
+        com.voidreclaimer.ship.CommandLog.End end = helm.lastEnd();
+        if (end == null) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("serial", end.serial());
+        out.put("command", end.command());
+        out.put("reason", end.reason());
+        out.put("byScript", end.own());
         return out;
     }
 

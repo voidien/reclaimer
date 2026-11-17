@@ -62,8 +62,9 @@ public final class DockingAutopilots {
             HelmBlockEntity.Script script = flying.helm().script();
             if (script != null && script.autopilot() != null && flying.level() == event.getLevel().dimension()
                     && event.getLevel().getGameTime() - flying.tick() <= FRESH) {
+                var end = flying.helm().endByDock(script.autopilot());
                 NeoForge.EVENT_BUS.post(new HelmAutopilotEndedEvent(event.getLevel(), entry.getKey().at(), event.getVessel(), script.autopilot().name(), Autopilot.DOCKED,
-                        event.getLanding(entry.getKey().at())));
+                        event.getLanding(entry.getKey().at()), end.serial(), end.own()));
             }
         }
     }
