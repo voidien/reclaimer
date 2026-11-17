@@ -10,34 +10,11 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A Gravity Generator's screen (the owner's answer of 2026-11-10: one screen on a right-click): no slots, only buttons. The settings
- * travel in the menu's numbers ({@link Settings}), so a screen opened from afar ({@link com.voidreclaimer.link.FarMenus}), whose client
+ * travel in the menu's numbers ({@link GravityGeneratorSettings}), so a screen opened from afar ({@link com.voidreclaimer.link.FarMenus}), whose client
  * has no copy of the block, shows them too; a button press comes back as a menu button ({@link #clickMenuButton}), so the server checks
  * the player still may use the block.
  */
-public class GravityGeneratorMenu extends AbstractContainerMenu implements GravityGeneratorMenu.Settings, com.voidreclaimer.link.FarMenus.Menu {
-    /** What the screen shows: the block entity's own on the server, the menu's numbers on the client. */
-    public interface Settings {
-        com.voidreclaimer.space.GravityMode mode();
-
-        boolean isBox();
-
-        int radius();
-
-        int width();
-
-        int height();
-
-        int depth();
-
-        double strength();
-
-        boolean isLit();
-
-        boolean isPowered();
-
-        int energyPerTick();
-    }
-
+public class GravityGeneratorMenu extends AbstractContainerMenu implements GravityGeneratorSettings, com.voidreclaimer.link.FarMenus.Menu {
     /** The numbers the client gets, each in 16 bits: the strength in thousandths (negative pushes away), the use in two halves. */
     private static final int D_MODE = 0;
     private static final int D_BOX = 1;

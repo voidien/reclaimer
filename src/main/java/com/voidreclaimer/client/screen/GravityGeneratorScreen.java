@@ -4,6 +4,7 @@ import com.voidreclaimer.client.render.GravityPreviewRenderer;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorMenu;
+import com.voidreclaimer.station.GravityGeneratorSettings;
 import java.util.function.IntSupplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -16,7 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
  * A Gravity Generator's settings (the owner's answer of 2026-11-10): which way it pulls, its shape, a sphere's radius or a box's three
  * sides, and its strength, each on a row with a button or a pair of steppers; under them, what it uses and whether it runs, and a button that
  * shows the field in the world as phantom blocks ({@link GravityPreviewRenderer}). The numbers are the menu's
- * ({@link GravityGeneratorMenu.Settings}), so a screen opened from afar shows them too; the field button needs the client's own copy of
+ * ({@link GravityGeneratorSettings}), so a screen opened from afar shows them too; the field button needs the client's own copy of
  * the block, so it shows only at the block.
  */
 public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGeneratorMenu> implements Kit.Framed {
@@ -75,7 +76,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     }
 
     /** What the screen shows: the picture's made-up generator, or the menu's numbers. */
-    private GravityGeneratorMenu.Settings settings() {
+    private GravityGeneratorSettings settings() {
         return picture != null ? picture : menu;
     }
 
@@ -140,7 +141,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        GravityGeneratorMenu.Settings settings = settings();
+        GravityGeneratorSettings settings = settings();
         boolean point = settings.mode() == GravityMode.POINT;
         mode.setMessage(Component.translatable(KEY + "mode." + settings.mode().id()));
         shape.setMessage(Component.translatable(KEY + "shape." + (settings.isBox() ? "box" : "sphere")));
@@ -186,7 +187,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, LEFT, 6, Kit.ACCENT, false);
-        GravityGeneratorMenu.Settings generator = settings();
+        GravityGeneratorSettings generator = settings();
         row(graphics, 0, "mode");
         row(graphics, 1, "shape");
         IntSupplier[] sizes = {generator::radius, generator::width, generator::height, generator::depth};

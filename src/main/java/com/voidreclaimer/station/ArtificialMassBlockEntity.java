@@ -25,7 +25,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  */
 public class ArtificialMassBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
         com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.PulledMass,
-        ArtificialMassMenu.Readings, com.voidreclaimer.link.FarMenus.Host {
+        ArtificialMassReadings, com.voidreclaimer.link.FarMenus.Host {
     private static final String ENERGY = "energy";
     private static final String MASS = "mass";
     /** In the update tag only: the gravity where it stands, for a client's goggles. Never saved. */

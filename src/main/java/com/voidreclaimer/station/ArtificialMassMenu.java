@@ -11,30 +11,10 @@ import net.minecraft.world.item.ItemStack;
 /**
  * An Artificial Mass block's screen (the owner's answer of 2026-11-10: its mass is set by a screen and by a computer): no slots, one
  * pair of steppers. As the Gravity Generator's ({@link GravityGeneratorMenu}): what the screen shows travels in the menu's numbers
- * ({@link Readings}), so a screen opened from afar ({@link com.voidreclaimer.link.FarMenus}) shows it too, and a press comes back as a menu
+ * ({@link ArtificialMassReadings}), so a screen opened from afar ({@link com.voidreclaimer.link.FarMenus}) shows it too, and a press comes back as a menu
  * button, so the server checks the player still may use the block.
  */
-public class ArtificialMassMenu extends AbstractContainerMenu implements ArtificialMassMenu.Readings, com.voidreclaimer.link.FarMenus.Menu {
-    /** What the screen shows: the block entity's own on the server, the menu's numbers on the client. */
-    public interface Readings {
-        double mass();
-
-        boolean isLit();
-
-        boolean isPowered();
-
-        int gravityPercent();
-
-        @javax.annotation.Nullable
-        net.minecraft.core.Direction pullFace();
-
-        int storedEnergy();
-
-        int energyCapacity();
-
-        int energyPerTick();
-    }
-
+public class ArtificialMassMenu extends AbstractContainerMenu implements ArtificialMassReadings, com.voidreclaimer.link.FarMenus.Menu {
     /** The numbers the client gets, each in 16 bits: the mass in ten-thousandths, no face as -1, the big ones in two halves. */
     private static final int D_MASS = 0;
     private static final int D_LIT = 1;
