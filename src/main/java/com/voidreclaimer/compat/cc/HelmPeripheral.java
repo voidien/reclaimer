@@ -171,10 +171,11 @@ public final class HelmPeripheral implements GenericPeripheral {
     }
 
     /**
-     * Autopilot: keeps pace with the nearest other vessel in range ({@link #matchNearestVessel} finds it, {@link #getMatchedVessel}
-     * names it). The Helm's dampener holds the vessel to that one's velocity, whatever the script set its own to; an axis the script
+     * Autopilot: keeps pace with the nearest other vessel in range, which the command keeps as its own ({@link #getAutopilot} names it;
+     * {@link #matchNearestVessel} and {@link #getMatchedVessel} are the Helm's match, a different thing that neither makes nor ends the
+     * command). The Helm's dampener holds the vessel to that one's velocity, whatever the script set its own to; an axis the script
      * sets with {@link #setInput} is the script's while it is set. It ends by itself when that vessel is out of range or gone
-     * ({@code HelmAutopilotEndedEvent}, {@code vr_autopilot_done} to a listening computer), and the match with it; so it does when the script ends it or gives another command. False
+     * ({@code HelmAutopilotEndedEvent}, {@code vr_autopilot_done} to a listening computer); so it does when the script ends it or gives another command. False
      * with no vessel in range, on no ship, and when a command is not kept ({@link #faceDirection}).
      */
     @LuaFunction(mainThread = true)
@@ -322,10 +323,11 @@ public final class HelmPeripheral implements GenericPeripheral {
             out.put("y", spot.y());
             out.put("z", spot.z());
         } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.MatchVelocity) {
-            // The vessel it keeps pace with, named as getMatchedVessel names it ("" for one with no name); none while there is no match.
-            String vessel = getMatchedVessel(helm);
+            // The vessel it keeps pace with, its own and not the Helm's match (n1116z-ap-match-owns-target), named as getMatchedVessel names one
+            // ("" for one with no name); none while it is out of range.
+            var vessel = helm.commandVessel();
             if (vessel != null) {
-                out.put("vessel", vessel);
+                out.put("vessel", vessel.getName() == null ? "" : vessel.getName());
             }
         } else if (script.autopilot() instanceof com.voidreclaimer.ship.Autopilot.ApproachDock && helm.dockPhase() != null) {
             out.put("phase", helm.dockPhase());

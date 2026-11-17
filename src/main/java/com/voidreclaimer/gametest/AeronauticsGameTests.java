@@ -4829,8 +4829,9 @@ public final class AeronauticsGameTests {
      * script's dampener off, is told to match a block of stone going north at 2 blocks a second beside it: 80 ticks on it goes north
      * at that speed. Then the stone is gone: the command ends by itself, the game bus is told once ({@code HelmAutopilotEndedEvent},
      * {@code matchVelocity}, {@code out_of_range}), and the script still has the Helm. With no vessel in range the answer is false. The
-     * match goes with the command: when the script ends it, and when it gives another in its place; and the command goes with a match
-     * cleared by hand. Each of those is told as an end too, with its own reason ({@code cleared}, {@code replaced}), in order.
+     * command keeps its own vessel (n1116z-ap-match-owns-target): the Helm's own match is never made by it, and ending the match by hand
+     * leaves the command standing. Ending the command and giving another in its place are told as ends, with their own reasons
+     * ({@code cleared}, {@code replaced}), in order.
      * The computer listens, and hears every end once as {@code vr_autopilot_done} with the command's name and the reason.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
@@ -4877,16 +4878,16 @@ public final class AeronauticsGameTests {
                 var paced = target;
                 peripheral.setDampener(helm, computer, false);
                 kept[1] = peripheral.matchVelocity(helm, computer) && peripheral.hasControl(helm, computer);
-                said[0] = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
+                said[0] = unnumbered(peripheral.getAutopilot(helm)) + " of " + vesselOf(peripheral.getAutopilot(helm)) + ", the Helm's match " + peripheral.getMatchedVessel(helm);
                 // The table names the vessel itself (n1116z-ap-autopilot-match-vessel), so a script needs no second call.
                 var standing = peripheral.getAutopilot(helm);
                 named[0] = standing == null ? "no command" : String.valueOf(standing.get("vessel"));
-                // The match is the command's: it goes when the script ends the command, and when it gives another.
+                // The command's vessel is its own: the Helm has no match of it to keep or to lose when the command ends or another takes its place.
                 said[4] = peripheral.clearAutopilot(helm, computer) + " " + peripheral.getMatchedVessel(helm);
                 peripheral.matchVelocity(helm, computer);
                 peripheral.faceVelocity(helm, computer);
                 said[5] = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
-                // And when the script ends the match by hand: the command that kept pace with it goes too.
+                // And when the script ends the Helm's match by hand: the command has its own vessel and stands.
                 peripheral.matchVelocity(helm, computer);
                 peripheral.clearMatchedVessel(helm);
                 said[6] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
@@ -4914,7 +4915,7 @@ public final class AeronauticsGameTests {
             List<Object[]> heard = computer.events.stream().filter(event -> String.valueOf(event[0]).startsWith("vr_autopilot")).toList();
             if (kept[0]) {
                 helper.fail("matchVelocity answered true with no vessel in range");
-            } else if (!kept[1] || !("{command=matchVelocity} of " + targetName).equals(said[0])) {
+            } else if (!kept[1] || !("{command=matchVelocity} of " + targetName + ", the Helm's match null").equals(said[0])) {
                 helper.fail("beside a vessel matchVelocity was kept " + kept[1] + ", and the Helm said " + said[0]);
             } else if (!targetName.equals(named[0])) {
                 helper.fail("getAutopilot().vessel read " + named[0] + ", not the matched vessel " + targetName);
@@ -4922,21 +4923,21 @@ public final class AeronauticsGameTests {
                 helper.fail("clearAutopilot ended matchVelocity and left the match: " + said[4]);
             } else if (!"{command=faceVelocity} of null".equals(said[5]) || !kept[3]) {
                 helper.fail("another command in matchVelocity's place left the Helm saying " + said[5] + "; matchVelocity again was kept " + kept[3]);
-            } else if (!"null".equals(said[6])) {
-                helper.fail("the match cleared by hand, matchVelocity still stood: " + said[6]);
+            } else if (!"{command=matchVelocity}".equals(said[6])) {
+                helper.fail("the Helm's match cleared by hand, the matchVelocity command with its own vessel did not stand: " + said[6]);
             } else if (pace[0] == null || pace[1].distance(0, 0, -2) > 0.1 || pace[0].distance(pace[1]) > 1.0E-3) {
                 // To the vessel's speed exactly: a command that keeps pace has the last of the drift taken off, as a pilot's match has.
                 helper.fail("80 ticks on the ship does not keep pace with a vessel going north at 2: " + pace[0] + " beside " + pace[1]);
-            } else if (!"{command=matchVelocity}".equals(said[1]) || !"4".equals(said[2])) {
-                // The four the script made itself; keeping pace for 80 ticks, renewed, tells of none.
+            } else if (!"{command=matchVelocity}".equals(said[1]) || !"3".equals(said[2])) {
+                // The three the script made itself; keeping pace for 80 ticks, renewed, tells of none.
                 helper.fail("while it kept pace the command read " + said[1] + ", and " + said[2] + " ends were told");
             } else if (!"null of null".equals(said[3])) {
                 helper.fail("the matched vessel gone, the Helm still said " + said[3]);
-            } else if (!ended.equals(List.of("matchVelocity cleared true", "matchVelocity replaced true", "faceVelocity replaced true", "matchVelocity cleared true",
+            } else if (!ended.equals(List.of("matchVelocity cleared true", "matchVelocity replaced true", "faceVelocity replaced true",
                     "matchVelocity out_of_range true"))) {
-                helper.fail("ended by the script, replaced twice, its match cleared and the matched vessel gone, the game bus was told " + ended);
-            } else if (heard.size() != 5 || !readsEnd(heard.get(0), "matchVelocity", "cleared") || !readsEnd(heard.get(1), "matchVelocity", "replaced")
-                    || !readsEnd(heard.get(2), "faceVelocity", "replaced") || !readsEnd(heard.get(3), "matchVelocity", "cleared") || !readsEnd(heard.get(4), "matchVelocity", "out_of_range")
+                helper.fail("ended by the script, replaced twice and the vessel gone, the game bus was told " + ended);
+            } else if (heard.size() != 4 || !readsEnd(heard.get(0), "matchVelocity", "cleared") || !readsEnd(heard.get(1), "matchVelocity", "replaced")
+                    || !readsEnd(heard.get(2), "faceVelocity", "replaced") || !readsEnd(heard.get(3), "matchVelocity", "out_of_range")
                     || !"vr_autopilot_done".equals(com.voidreclaimer.compat.cc.CCEventBridge.AUTOPILOT_DONE)) {
                 helper.fail("the matched vessel gone, the listening computer heard " + CCPeripheralGameTests.describe(computer));
             } else if (!kept[2]) {
@@ -4993,17 +4994,17 @@ public final class AeronauticsGameTests {
                 double near = com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), paced.boundingBox());
                 peripheral.setDampener(helm, computer, false);
                 boolean first = peripheral.matchVelocity(helm, computer);
-                String matched = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
+                String matched = unnumbered(peripheral.getAutopilot(helm)) + " of " + vesselOf(peripheral.getAutopilot(helm));
                 // Six blocks further east, still at rest: past the picking range, inside the keeping one.
                 var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(paced);
                 body.teleport(new org.joml.Vector3d(paced.logicalPose().position()).add(6, 0, 0), new org.joml.Quaterniond(paced.logicalPose().orientation()));
                 helper.runAfterDelay(5, () -> {
                     double far = com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), paced.boundingBox());
-                    String standing = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
+                    String standing = unnumbered(peripheral.getAutopilot(helm)) + " of " + vesselOf(peripheral.getAutopilot(helm));
                     boolean again = peripheral.matchVelocity(helm, computer);
-                    String refused = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
+                    String refused = unnumbered(peripheral.getAutopilot(helm)) + " of " + vesselOf(peripheral.getAutopilot(helm));
                     helper.runAfterDelay(10, () -> {
-                        String later = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
+                        String later = unnumbered(peripheral.getAutopilot(helm)) + " of " + vesselOf(peripheral.getAutopilot(helm));
                         List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
                                 .map(event -> event.getCommand() + " " + event.getReason()).toList();
                         String wanted = "{command=matchVelocity} of " + targetName;
@@ -5105,10 +5106,10 @@ public final class AeronauticsGameTests {
 
     /**
      * n1112l, the match is the command's own: a second computer's {@code matchVelocity} takes the Helm from a first one's, which is
-     * told {@code replaced}, and the match the second made stands: five ticks on it still keeps pace and nothing more was told (the
+     * told {@code replaced}, and the vessel the second one picked stands: five ticks on it still keeps pace and nothing more was told (the
      * takeover dropped the first one's match, and once took the new one with it, so the command ended {@code out_of_range} a tick
-     * later). Then a player takes the chair: the command ends {@code pilot} and its match goes with it, so the pilot's dampener
-     * does not keep pace with a vessel the script picked.
+     * later; since n1116z-ap-match-owns-target the vessel is in the command and nothing is shared). Then a player takes the chair: the
+     * command ends {@code pilot}, and the pilot's dampener does not keep pace with a vessel the script picked.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void anotherComputersMatchVelocityKeepsItsMatchUntilAPilotSits(GameTestHelper helper) {
@@ -5138,12 +5139,12 @@ public final class AeronauticsGameTests {
                         sub.setName(targetName);
                     }
                 }
-                steps.add("first: " + peripheral.matchVelocity(helm, first) + " " + peripheral.getMatchedVessel(helm));
-                steps.add("second: " + peripheral.matchVelocity(helm, second) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
+                steps.add("first: " + peripheral.matchVelocity(helm, first) + " " + vesselOf(peripheral.getAutopilot(helm)));
+                steps.add("second: " + peripheral.matchVelocity(helm, second) + " " + vesselOf(peripheral.getAutopilot(helm)) + " " + endsOf(id[0]));
                 helper.runAfterDelay(5, () -> {
-                    steps.add("five ticks on: " + unnumbered(peripheral.getAutopilot(helm)) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
+                    steps.add("five ticks on: " + unnumbered(peripheral.getAutopilot(helm)) + " " + vesselOf(peripheral.getAutopilot(helm)) + " " + endsOf(id[0]));
                     steps.add("sat: " + helm.seat(player));
-                    helper.runAfterDelay(5, () -> steps.add("a pilot: " + unnumbered(peripheral.getAutopilot(helm)) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0])));
+                    helper.runAfterDelay(5, () -> steps.add("a pilot: " + unnumbered(peripheral.getAutopilot(helm)) + " " + vesselOf(peripheral.getAutopilot(helm)) + " " + endsOf(id[0])));
                 });
             });
         }, log -> {
@@ -5158,6 +5159,64 @@ public final class AeronauticsGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /**
+     * n1116z-ap-match-owns-target: a script's {@code matchNearestVessel()} match and its {@code matchVelocity()} command no longer share
+     * one slot. The match is made and the command given: the command is made of its own vessel and leaves the match standing. The match is
+     * cleared by hand: the command stands. The match is made again and the command ended: the match stands.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aMatchVelocityCommandAndTheHelmsMatchAreTwoThings(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(428_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        java.util.UUID[] id = new java.util.UUID[1];
+        List<String> steps = new ArrayList<>();
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            BlockPos at = pos.east(9);
+            command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(at).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        sub.setName(targetName);
+                    }
+                }
+                steps.add("match: " + peripheral.matchNearestVessel(helm) + " " + peripheral.getMatchedVessel(helm));
+                steps.add("command: " + peripheral.matchVelocity(helm, computer) + " " + vesselOf(peripheral.getAutopilot(helm)) + ", the match " + peripheral.getMatchedVessel(helm));
+                peripheral.clearMatchedVessel(helm);
+                steps.add("match cleared: " + vesselOf(peripheral.getAutopilot(helm)) + ", the match " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
+                steps.add("match again: " + peripheral.matchNearestVessel(helm));
+                steps.add("command ended: " + peripheral.clearAutopilot(helm, computer) + ", the match " + peripheral.getMatchedVessel(helm));
+                peripheral.clearMatchedVessel(helm);
+            });
+        }, log -> {
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            List<String> wanted = List.of("match: true " + targetName, "command: true " + targetName + ", the match " + targetName,
+                    "match cleared: " + targetName + ", the match null []", "match again: true", "command ended: true, the match " + targetName);
+            if (!steps.equals(wanted)) {
+                helper.fail("step by step the Helm said " + steps + ", not " + wanted);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** The vessel a standing {@code matchVelocity} command keeps pace with, as {@code getAutopilot} names it; null with none. */
+    private static Object vesselOf(@javax.annotation.Nullable java.util.Map<String, Object> autopilot) {
+        return autopilot == null ? null : autopilot.get("vessel");
     }
 
     /** The ends told of the ship {@code id} so far, as "command reason", for the tests of n1112l. */

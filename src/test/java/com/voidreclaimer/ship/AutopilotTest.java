@@ -143,7 +143,7 @@ class AutopilotTest {
 
     @Test
     void matchVelocityAsksForTheMatchedVesselsVelocityAndEndsWithoutOne() {
-        Autopilot.MatchVelocity match = new Autopilot.MatchVelocity();
+        Autopilot.MatchVelocity match = new Autopilot.MatchVelocity(java.util.UUID.randomUUID());
         assertEquals("matchVelocity", match.name());
         // Another vessel's velocity, kept exactly; a command's own is the thrusters' work.
         assertEquals(true, match.keepsPace());
