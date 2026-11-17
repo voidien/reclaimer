@@ -28,8 +28,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * it locks to another ship whose solid block touches its face, by a fixed joint as the two lie, so they move as one; turned off, it lets
  * go, and the other ship drifts on as it was. It holds until let go or until the clamp breaks. On and free, with another ship's solid
  * block in front of its face within reach, it pulls the two gently together on its Forge Energy ({@link MagClampPull}) until they touch
- * and it locks. It tells the game bus as it locks and lets go ({@link MagClampEvent}). Locking to the world's blocks and the Helm key are
- * later steps.
+ * and it locks. It tells the game bus as it locks and lets go ({@link MagClampEvent}), and a Helm's Mag Clamps key switches every clamp
+ * aboard ({@link MagClamps#toggleAtHelm}). Locking to the world's blocks is a later step.
  */
 public class MagClampBlockEntity extends BlockEntity {
     /** Ticks between looks: for something to lock to while on, or to hold again after a load. */

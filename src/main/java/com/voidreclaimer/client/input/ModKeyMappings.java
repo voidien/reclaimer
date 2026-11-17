@@ -103,6 +103,12 @@ public final class ModKeyMappings {
     /** At the Helm: match speed with the nearest vessel, Space Engineers' relative dampeners and its Ctrl+Z. */
     public static final KeyMapping TOGGLE_MATCH_SPEED = new KeyMapping("key.void_reclaimer.toggle_match_speed",
             SeatKeyContext.HELM, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+    /**
+     * At the Helm: every Mag Clamp aboard on, or off when any is on (Ctrl+P by default: Space Engineers locks landing gear on P, and our P
+     * is the parking hold; Running page {@code n1117c-clamp-key}).
+     */
+    public static final KeyMapping TOGGLE_MAG_CLAMPS = new KeyMapping("key.void_reclaimer.toggle_mag_clamps",
+            SeatKeyContext.HELM, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, CATEGORY);
     public static final KeyMapping FREE_LOOK = new KeyMapping("key.void_reclaimer.free_look",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
@@ -171,6 +177,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_THRUSTERS);
         event.register(TOGGLE_PARKING_HOLD);
         event.register(TOGGLE_MATCH_SPEED);
+        event.register(TOGGLE_MAG_CLAMPS);
         event.register(TOGGLE_AIM_STEERING);
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);
