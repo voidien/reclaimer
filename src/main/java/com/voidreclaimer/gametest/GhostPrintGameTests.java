@@ -192,6 +192,12 @@ public final class GhostPrintGameTests {
         });
     }
 
+    /** After the batch too: the test's own `finally` is never reached by a failure before its deck stands. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "print_rewind")
+    public static void afterRewind(ServerLevel level) {
+        ShipSpeedLimitGameTests.sweepRestore();
+    }
+
     /** It places as a hand does: a body standing in a cell stops that cell and not the rest. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theSwarmPrintsAroundABody(GameTestHelper helper) {
