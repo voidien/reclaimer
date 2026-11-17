@@ -260,6 +260,21 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void brakingIsOnTheShipKindBesideLastBurnAndReadsTheSpeedAndThePushTheHelmGives() throws IOException {
+        FoundScripts.Script script = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/6/braking.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), script.kind());
+        assertEquals(6, script.order(), "log 6 of the ship kind is Last Burn, which the program's comment names");
+        String program = read(SCRIPTS + "void_reclaimer/ship/6/braking.lua");
+        Set<String> called = all(Pattern.compile("\\bhelm\\.(\\w+)"), program);
+        assertEquals(Set.of("isOnShip", "getVelocity", "getAcceleration"), called, "the program's Helm calls");
+        assertSubset(called, offered(CC + "HelmPeripheral.java"), "braking.lua calls what the Helm peripheral lacks");
+        String helm = read(CC + "HelmPeripheral.java");
+        assertTrue(helm.contains("out.put(\"speed\""), "getVelocity gives speed, which the program reads");
+        assertTrue(helm.contains("in blocks per second squared"), "getAcceleration is in blocks per second squared, so the speed's unit is the push's unit once the slip is mended");
+        assertTrue(helm.contains("blocks per second: {@code surge}"), "getVelocity is in blocks per second");
+    }
+
+    @Test
     void weatherNoteIsOnTheShipKindBesideShelterAndReadsTheKeysTheSkySensorGives() throws IOException {
         FoundScripts.Script note = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/4/weather-note.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), note.kind());
