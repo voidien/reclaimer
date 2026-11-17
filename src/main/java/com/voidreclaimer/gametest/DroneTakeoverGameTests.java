@@ -100,6 +100,14 @@ public final class DroneTakeoverGameTests {
             BodyData.Mount thruster = worn.modules().keySet().stream().filter(mount -> mount.kind() == ModuleKind.THRUSTER).findFirst().orElseThrow();
             helper.assertTrue(Bodies.removeSection(player, section) == BodyRules.Check.REQUIRED && Bodies.removeModule(player, thruster) == BodyRules.Check.REQUIRED,
                     "a part of the drone body came off");
+            // It carries no tools (PR 3): no section that holds a tool, and no tool module.
+            player.getInventory().setItem(2, new ItemStack(ModItems.TOOL_CLAW.get()));
+            BodyRules.Check claw = Bodies.installSection(player, "tool_claw", 2);
+            player.getInventory().setItem(2, new ItemStack(ModItems.SALVAGE_TOOL.get()));
+            BodyRules.Check tool = Bodies.installModule(player, new BodyData.Mount("tool_claw", ModuleKind.TOOL, 0), 2);
+            player.getInventory().setItem(2, ItemStack.EMPTY);
+            helper.assertTrue(claw == BodyRules.Check.WRONG_SOCKET && tool == BodyRules.Check.WRONG_MOUNT,
+                    "a tool went on the drone body: the claw " + claw + ", a tool module " + tool);
             helper.assertTrue(Bodies.data(player).equals(worn), "the drone body changed: " + Bodies.data(player));
             helper.assertTrue(player.getInventory().getItem(0).is(Items.COBBLESTONE) && player.getInventory().getItem(0).getCount() == 5,
                     "slot 0 holds " + player.getInventory().getItem(0) + ", not the drone's stack");

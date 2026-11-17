@@ -56,6 +56,10 @@ public final class BodyRules {
             // A flown drone body's own part never leaves it, so nothing takes its place.
             return Check.REQUIRED;
         }
+        if (section.mounts(ModuleKind.TOOL) > 0 && droneBody(view.data())) {
+            // A drone body carries no tools (drone takeover PR 3, the owner's ar1116-drone-body): no section that holds one.
+            return Check.WRONG_SOCKET;
+        }
         boolean coreSocket = socketId.equals(view.chassis().coreSocket());
         boolean half = view.chassis().halfOf().isPresent();
         if (half ? !socket.accepts(section.socketType()) : coreSocket != section.isCore() || !coreSocket && !socket.accepts(section.socketType())) {
@@ -142,6 +146,11 @@ public final class BodyRules {
     // ---- modules ------------------------------------------------------------------------------------------
 
     /** Whether {@code stack} may go on {@code mount}, replacing what is there. */
+    /** Whether {@code body} is a flown drone's: its core section is one of a drone body's own parts ({@link IssuedParts#droneBody}). */
+    static boolean droneBody(BodyData body) {
+        return IssuedParts.droneBody(body.section(body.coreSocket()));
+    }
+
     public static Check canInstallModule(BodyView view, BodyData.Mount mount, ItemStack stack) {
         ModuleStats module = Parts.module(stack);
         if (module == null) {
@@ -152,6 +161,9 @@ public final class BodyRules {
         }
         if (IssuedParts.droneBody(view.data().module(mount))) {
             return Check.REQUIRED;
+        }
+        if (module.kind() == ModuleKind.TOOL && droneBody(view.data())) {
+            return Check.WRONG_MOUNT;
         }
         SectionStats section = view.section(mount.socket());
         if (section == null) {
