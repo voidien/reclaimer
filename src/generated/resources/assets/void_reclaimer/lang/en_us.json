@@ -1870,7 +1870,7 @@
   "replicator.void_reclaimer.description.spinner": "A Create machine that spins High-Purity Graphite into Carbon Thread when a shaft turns it.",
   "replicator.void_reclaimer.description.station_anchor": "A small starter station core. Build it into a platform and sneak-use it: up to 2,000 connected blocks become one floating station, named after the anchor. The Replicator works a little faster nearby. The full Station Core comes later.",
   "replicator.void_reclaimer.description.station_core": "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station, named after the core. Right-click opens the station's chest. The Replicator works faster nearby, and a Backup Core aboard respawns you wherever the station has moved to.",
-  "replicator.void_reclaimer.description.storage_link_cable": "Four cables that carry a Fabricator's storage link along: a chest touching a run of them counts as touching it.",
+  "replicator.void_reclaimer.description.storage_link_cable": "Four cables that carry a Fabricator's storage link to more chests.",
   "replicator.void_reclaimer.description.storage_mk1": "A storage pod. It adds inventory rows and dust capacity.",
   "replicator.void_reclaimer.description.storage_mk2": "A larger storage pod with more inventory rows and dust capacity.",
   "replicator.void_reclaimer.description.storm_scanner": "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.",
