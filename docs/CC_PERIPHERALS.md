@@ -737,7 +737,7 @@ Read-only: dust goes in and out by hand, or to a Fabricator.
 | `getCapacity()` | the most it holds of each kind (`dust.tankCapacity`) |
 
 ## Storage Link Cable (`StorageLinkCablePeripheral`)
-A block with no power and no setup, with no block entity, so CC finds it through the block capability, as with the Sky Sensor. It is the cable that carries a Fabricator's (or a Blueprint Printer's) storage link along: a container touching any cable of a run that touches the Fabricator counts as touching it, as far as the config `fabricator.cableBlocks` (32) cables. Read-only: the peripheral says what the run it is in reaches. Every place is an offset from this cable, not a position, as a block on a vessel has coordinates millions of blocks off the world's.
+A block with no power and no setup, with no block entity, so CC finds it through the block capability, as with the Sky Sensor. It is the cable that carries a Fabricator's (or a Blueprint Printer's) storage link along: a container touching any cable of a run that touches the Fabricator counts as touching it, as far as the config `fabricator.cableBlocks` (64) cables. Read-only: the peripheral says what the run it is in reaches. Every place is an offset from this cable, not a position, as a block on a vessel has coordinates millions of blocks off the world's.
 
 | Function | Returns |
 |---|---|
