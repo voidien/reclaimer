@@ -146,6 +146,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      */
     public interface Computer {
         boolean attached();
+
+        /** How {@code debug helm} names this computer: its id and side, for one CC knows. */
+        default String describe() {
+            return "a computer";
+        }
     }
 
     @Nullable
@@ -807,6 +812,36 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /** What this Helm's steering has been doing, for {@code /void_reclaimer debug helm}. */
+    /**
+     * Who flies this Helm now, for {@code debug helm}: the pilot in the chair, a computer's script (its axes, its two holds, its command
+     * and what its dead man's switch has left), or nobody (parked, holding after its script was lost, or coasting); and what a lost
+     * script leaves.
+     */
+    public List<String> flyerLines(long gameTime) {
+        List<String> lines = new ArrayList<>();
+        Player sitting = pilot();
+        if (sitting != null) {
+            lines.add("Flown by " + sitting.getScoreboardName() + ", in the chair" + (script == null ? "" : "; a computer's script waits for the chair to empty"));
+        } else if (script != null) {
+            lines.add(docked ? "A clamp holds the vessel: the computer's script waits"
+                    : !readout.onShip() ? "A computer's script, on no vessel: nothing flies" : "Flown by a computer's script");
+        } else {
+            lines.add("Flown by nobody: " + (lossHold ? "holding, its script was lost" : parked ? "parked, holding" : "coasting"));
+        }
+        if (script != null) {
+            PilotAxes axes = script.axes();
+            lines.add("Script: " + script.computer().describe() + ", dampener " + (script.dampener() ? "on" : "off") + ", RCS lock "
+                    + (script.rcsLock() ? "on" : "off") + ", command " + (script.autopilot() == null ? "none" : script.autopilot().name()));
+            lines.add(String.format(java.util.Locale.ROOT, "Script axes, -1 to 1: surge %.2f, sway %.2f, heave %.2f, roll %.2f, pitch %.2f, yaw %.2f",
+                    axes.surge(), axes.sway(), axes.heave(), axes.roll(), axes.pitch(), axes.yaw()));
+            int timeout = Config.HELM_SCRIPT_TIMEOUT.get();
+            lines.add(timeout <= 0 ? "Dead man's switch: off"
+                    : "Dead man's switch: " + Math.max(0L, timeout - (gameTime - scriptRenewed)) + " of " + timeout + " ticks left");
+        }
+        lines.add("If its script is lost: " + (coastOnScriptLoss ? "it coasts" : "it holds"));
+        return lines;
+    }
+
     public HelmTrace trace() {
         return trace;
     }
