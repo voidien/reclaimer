@@ -152,7 +152,7 @@ public final class ShellRecovery {
 
     /** The list's word about an old copy is wrong or spent. */
     private static void forget(ServerPlayer player, Waiting waiting, Result result) {
-        Links.forgetOldCopy(player, waiting.shell());
+        Links.forgetOldCopy(player, waiting.shell(), result == Result.NOT_FOUND);
         end(waiting, result);
     }
 

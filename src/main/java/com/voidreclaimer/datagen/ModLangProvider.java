@@ -777,6 +777,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.boot.log.frame", "The Body tab shows its mounts and how much mass it carries.");
         add("item.void_reclaimer.dust_sensor.online", "It reads the cloud I am in at the top of the HUD, and %s sends a pulse that points me to the nearest one.");
         add("item.void_reclaimer.storm_scanner.online", "It sees weather coming sooner: the top of the HUD says what kind, how strong, and where its rocks come from.");
+        add("item.void_reclaimer.range_module.online", "I carry the signal on now, like a relay that goes where I go: a shell past the last relay can be linked through me. It drains my energy all the time it is fitted.");
         add("item.void_reclaimer.signal_mapper.online", "A small map on the HUD shows my relays, what the lit ones reach, and the seat I am linked from. %s hides it or brings it back.");
         add("item.void_reclaimer.wreck_finder.online", "It marks my wrecks and shells on the HUD, however far off they are, in the level I am in.");
         add("item.void_reclaimer.ore_prospector.online", "It marks the nearest vein of each ore on the HUD, through any rock, and pings faster as I close in. %s picks the ore it pings for.");
@@ -1951,6 +1952,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.relic_scanner.no_power", "Not enough power for a long-range ping");
         add("hud.void_reclaimer.ore_prospector", "%s %s b");
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
+        add(ModItems.RANGE_MODULE.get(), "Range Module");
         add("hud.void_reclaimer.signal_mapper", "±%s b");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s b");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s b");
@@ -2391,6 +2393,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.ion_shield_upgrade", "Use it on a Relay or an Uplink Seat. A link through nothing but shielded relays, from a shielded seat, doesn't feel an ion storm: one without on the chain lets the storm in. It comes back when the block is broken.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
+        add("replicator.void_reclaimer.description.range_module", "A sensor that makes the body wearing it a moving relay: it passes the signal on 1,024 blocks, so a scout can carry the network past the last Relay and a shell beyond can be linked through it. It drains energy all the time it is fitted, and passes nothing on in low power.");
         add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.data_monolith", "Stands in a healed sector and calls survivors back to it, one to a sector. Set it down and a ghost shows what to fill with Monolith Stone. Runs on Forge Energy.");
         add("replicator.void_reclaimer.description.shield_pylon", "One of four, in the planet's corner sectors, once every sector is healed and a Data Monolith stands. Set it down and a ghost shows what to fill with Pylon Stone.");

@@ -78,6 +78,27 @@ class LinkStateTest {
     }
 
     @Test
+    void aShellThatPassesTheSignalOnSaysSoThroughASaveAndASaveFromBeforeSaysNot() {
+        LinkState.KnownShell scout = new LinkState.KnownShell(SHELL, 3L, PLACE, false, false).withRelays(true);
+        assertTrue(scout.relays());
+        LinkState state = LinkState.NONE.withKnown(scout);
+        assertEquals(state, throughASave(state));
+        CompoundTag old = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        CompoundTag entry = old.getList("shells", Tag.TAG_COMPOUND).getCompound(0);
+        assertTrue(entry.getBoolean("relays"), "the field is written");
+        entry.remove("relays");
+        assertFalse(LinkState.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().shells().get(0).relays(), "a player file from before: no shell passes it on");
+        entry.putString("relays", "yes");
+        java.util.List<LinkState.KnownShell> read = LinkState.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().shells();
+        assertEquals(1, read.size(), "a bad mark cost the entry");
+        assertFalse(read.get(0).relays(), "a bad mark reads as none");
+        assertTrue(scout.withOldCopy(Optional.of(PLACE)).withMissing(true).relays(), "an old copy's note keeps the mark");
+        assertFalse(new LinkState.KnownShell(SHELL, 3L, PLACE, true, false).withRelays(true).relays(), "a wreck passes nothing on");
+        assertFalse(scout.destroyed().relays(), "a shell that is gone passes nothing on");
+        assertFalse(new LinkState.KnownShell(SHELL, 3L, PLACE, false, false, Optional.of(PLACE), true).relays(), "an entry made without it has none");
+    }
+
+    @Test
     void oneBadEntryCostsOnlyThatEntry() {
         LinkState.KnownShell good = new LinkState.KnownShell(SHELL, 3L, PLACE, false, false);
         CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, LinkState.NONE.withKnown(good)).getOrThrow();

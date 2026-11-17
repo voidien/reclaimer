@@ -141,10 +141,16 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param at      where it was last seen, updated when its level saves
      * @param wrecked whether it is a wreck
      * @param gone    whether it has been destroyed for good
+     * @param relays  whether it was left wearing a Range Module with the power for it, so while dormant it passes the signal on where
+     *                {@code at} says ({@link RangeModule#nodes}); false for a save from before the field
      */
-    public record KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing) {
+    public record KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays) {
         public KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone) {
-            this(shell, epoch, at, wrecked, gone, Optional.empty(), false);
+            this(shell, epoch, at, wrecked, gone, Optional.empty(), false, false);
+        }
+
+        public KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing) {
+            this(shell, epoch, at, wrecked, gone, oldCopy, missing, false);
         }
 
         static final Codec<KnownShell> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -155,17 +161,23 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 Codec.BOOL.optionalFieldOf("gone", false).forGetter(KnownShell::gone),
                 // Lenient: this is a hint, and a bad one must not cost the entry.
                 Place.CODEC.lenientOptionalFieldOf("old_copy").forGetter(KnownShell::oldCopy),
-                Codec.BOOL.optionalFieldOf("missing", false).forGetter(KnownShell::missing)
+                Codec.BOOL.optionalFieldOf("missing", false).forGetter(KnownShell::missing),
+                Codec.BOOL.optionalFieldOf("relays", false).forGetter(KnownShell::relays)
         ).apply(instance, KnownShell::new));
 
         /** With an older copy seen standing at {@code place}, or none. */
         KnownShell withOldCopy(Optional<Place> place) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, place, missing);
+            return new KnownShell(shell, epoch, at, wrecked, gone, place, missing, relays);
         }
 
         /** With a link's look for the shell, where the list said, having found {@code value}: nothing there. */
         KnownShell withMissing(boolean value) {
-            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, value);
+            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, value, relays);
+        }
+
+        /** With whether it passes the signal on while dormant: {@code value} for a shell, never for a wreck or a shell that is gone. */
+        KnownShell withRelays(boolean value) {
+            return new KnownShell(shell, epoch, at, wrecked, gone, oldCopy, missing, value && !wrecked && !gone);
         }
 
         /** Whether the picker offers the old copy: only once a link has looked for the shell and it was not there. */

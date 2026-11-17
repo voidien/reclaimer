@@ -101,20 +101,28 @@ public final class PropulsionThrusters {
      * Whether {@code thruster} is one a Helm took and has not flown for more than {@link #DEAD_MAN_TICKS}: still in {@code PERIPHERAL}
      * mode, so it hears neither redstone nor anyone else. It pushes nothing (the mixin cancels its physics tick, which goes on while
      * nothing aboard ticks) and, when it ticks itself, goes to input 0 ({@link #deadMan}). It stays on its Helm's list and in
-     * {@code PERIPHERAL}: a Helm that ticks again flies it on, or gives it back to its old mode and input.
+     * {@code PERIPHERAL}: a Helm that ticks again flies it on, or gives it back to its old mode and input. Only a controller lapses: a
+     * part of a multiblock pushes nothing, and Propulsion passes a part's setters on to its controller, so a part merged into another's
+     * multiblock with its stamp still on (the review of 33b946fda, {@code n1116r-deadman-merged-part}) would hold that controller at 0.
      */
     public static boolean lapsed(AbstractThrusterBlockEntity thruster) {
         long at = ((Stamped) thruster).void_reclaimer$flownAt();
-        if (at == NOT_TAKEN || thruster.getLevel() == null || thruster.getLevel().getGameTime() - at <= DEAD_MAN_TICKS) {
+        if (at == NOT_TAKEN || thruster.getLevel() == null || thruster.getLevel().getGameTime() - at <= DEAD_MAN_TICKS
+                || !thruster.isController()) {
             return false;
         }
         return ((PropulsionThrusterAccessor) thruster).void_reclaimer$controlMode() == ControlMode.PERIPHERAL;
     }
 
-    /** At the start of {@code thruster}'s own tick: on the server, one {@link #lapsed} goes to input 0, so it fades out and shows it. */
+    /**
+     * At the start of {@code thruster}'s own tick: on the server, one {@link #lapsed} goes to input 0, so it fades out and shows it. Not in
+     * a removed ship's lingering plot ({@link Ships#lingering}), where the change's block update makes Sable throw (the review of
+     * 33b946fda, {@code n1116r-deadman-lingering}); a thruster there is nowhere in the world and pushes nothing.
+     */
     public static void deadMan(AbstractThrusterBlockEntity thruster) {
-        if (thruster.getLevel() instanceof ServerLevel && lapsed(thruster)
-                && ((PropulsionThrusterAccessor) thruster).void_reclaimer$digitalInput() != 0f) {
+        if (thruster.getLevel() instanceof ServerLevel level && lapsed(thruster)
+                && ((PropulsionThrusterAccessor) thruster).void_reclaimer$digitalInput() != 0f
+                && !Ships.lingering(level, thruster.getBlockPos())) {
             thruster.setDigitalInput(0f);
         }
     }
@@ -175,7 +183,7 @@ public final class PropulsionThrusters {
      * {@code taken} already, set to {@code PERIPHERAL} again in case their block loaded since (Propulsion loads every thruster as
      * {@code NORMAL}), and any other not flown by a computer, which is taken now (switched to {@code PERIPHERAL} at 0, its old mode and
      * input added to {@code taken}). A taken one no longer there (broken, merged into another's multiblock, or a block that is no Propulsion
-     * thruster now) leaves the list. Each one flown is stamped with this tick, for the dead-man timeout ({@link #lapsed}). Returns
+     * thruster now) leaves the list, its stamp cleared ({@link #dropGone}). Each one flown is stamped with this tick, for the dead-man timeout ({@link #lapsed}). Returns
      * whether the list changed.
      */
     static boolean take(ServerLevel level, ServerSubLevel ship, BlockPos helm, Direction facing, List<Taken> taken, List<ThrusterLike> out) {
@@ -205,15 +213,35 @@ public final class PropulsionThrusters {
             ((Stamped) thruster).void_reclaimer$setFlownAt(now);
             out.add(new Adapter(thruster));
         }
+        return dropGone(level, helm, facing, taken, seen) || changed;
+    }
+
+    /**
+     * Takes off {@code taken} every thruster not in {@code seen} (the offsets the Helm flies this tick) whose chunk is loaded: broken,
+     * merged into another's multiblock, or a block that is no Propulsion thruster now. A Propulsion block still at its place loses its
+     * stamp, so a part merged into another's multiblock never counts as taken with no Helm to fly it ({@code n1116r-deadman-merged-part}).
+     * Returns whether the list changed.
+     */
+    public static boolean dropGone(ServerLevel level, BlockPos helm, Direction facing, List<Taken> taken, Set<BlockPos> seen) {
+        boolean changed = false;
         Iterator<Taken> each = taken.iterator();
         while (each.hasNext()) {
             Taken one = each.next();
-            if (!seen.contains(one.offset()) && level.isLoaded(helm.offset(world(one.offset(), facing)))) {
+            BlockPos at = helm.offset(world(one.offset(), facing));
+            if (!seen.contains(one.offset()) && level.isLoaded(at)) {
+                unstamp(level, at);
                 each.remove();
                 changed = true;
             }
         }
         return changed;
+    }
+
+    /** Clears the stamp of a Propulsion thruster at {@code at}, if one stands there: no Helm flies it now. */
+    private static void unstamp(ServerLevel level, BlockPos at) {
+        if (level.getBlockEntity(at) instanceof AbstractThrusterBlockEntity thruster) {
+            ((Stamped) thruster).void_reclaimer$setFlownAt(NOT_TAKEN);
+        }
     }
 
     /**
@@ -234,8 +262,9 @@ public final class PropulsionThrusters {
                 ControlMode[] modes = ControlMode.values();
                 thruster.setDigitalInput(one.input());
                 thruster.setControlMode(modes[Math.max(0, Math.min(modes.length - 1, one.mode()))]);
-                ((Stamped) thruster).void_reclaimer$setFlownAt(NOT_TAKEN);
             }
+            // A part merged into another's multiblock gets nothing back, but loses its stamp too.
+            unstamp(level, at);
             each.remove();
             changed = true;
         }

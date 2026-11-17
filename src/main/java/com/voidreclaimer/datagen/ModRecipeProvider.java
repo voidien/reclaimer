@@ -246,6 +246,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
         replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), Take.none().circuits(2).cells(1), 90, parts, Milestones.STARSHIP);
         replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), Take.none().circuits(1), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
+        // A placeholder price, opened with the Relay it carries on from (the Running page, n1116y-range-module-take).
+        replicator(output, "range_module", ModItems.RANGE_MODULE.get(), 1, DustCost.of(50, 40, 30, 40), Take.none().circuits(2).cells(1), 90, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         replicator(output, "wreck_finder", ModItems.WRECK_FINDER.get(), 1, DustCost.of(20, 20, 10, 20), Take.none().circuits(1), 60, ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), Take.none().cells(1), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), Take.none().motors(1), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);
