@@ -1869,9 +1869,10 @@ public final class HeldPlayerGameTests {
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            // About 18 blocks wide, 21 long and 8 tall at scale 3: a deck 41 square, and a field round it.
+            // About 18 blocks wide, 21 long and 8 tall at scale 3: a deck 41 square, and a field that holds it whole over the post too,
+            // so the post alone is what keeps it from being taken there.
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 20, new Quaterniond().rotateX(Math.toRadians(20)), (level, top) -> {
-                HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -12), 30);
+                HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -12), 40);
                 for (int y = 0; y < 4; y++) {
                     level.setBlock(top.offset(8, y, 8), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
                 }
