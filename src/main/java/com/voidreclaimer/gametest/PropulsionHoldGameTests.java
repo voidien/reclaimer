@@ -665,18 +665,17 @@ public final class PropulsionHoldGameTests {
                         + mode(space, thruster) + ", input " + input(space, thruster) + ", controller " + thruster.isController());
                 deck.remove(space);
                 removed = true;
-                helper.runAfterDelay(5, () -> {
-                    BlockPos at = thruster.getBlockPos();
-                    helper.assertTrue(Ships.lingering(space, at), "the removed deck's plot is not lingering at " + at);
-                    try {
-                        PropulsionThrusters.deadMan(thruster);
-                    } catch (RuntimeException e) {
-                        helper.fail("the dead-man changed a thruster in a gone ship's plot: " + e);
-                        return;
-                    }
-                    helper.assertTrue(input(space, thruster) == 1f, "the dead-man set a thruster in a gone ship's plot to " + input(space, thruster));
-                    helper.succeed();
-                });
+                // In the same tick: in a full run another test's new ship can take the freed plot a few ticks later.
+                BlockPos at = thruster.getBlockPos();
+                helper.assertTrue(Ships.lingering(space, at), "the removed deck's plot is not lingering at " + at);
+                try {
+                    PropulsionThrusters.deadMan(thruster);
+                } catch (RuntimeException e) {
+                    helper.fail("the dead-man changed a thruster in a gone ship's plot: " + e);
+                    return;
+                }
+                helper.assertTrue(input(space, thruster) == 1f, "the dead-man set a thruster in a gone ship's plot to " + input(space, thruster));
+                helper.succeed();
             } finally {
                 if (!removed) {
                     deck.remove(space);
