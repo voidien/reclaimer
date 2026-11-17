@@ -2,7 +2,7 @@
 -- completions are set, so "vr s" and "mine iron 20 n" finish with Tab. Nothing here runs a program.
 
 -- The commands "vr" runs, as /rom/programs/vr.lua lists them (a test keeps the two the same).
-local commands = { "survey", "vessels", "dock", "mine", "status", "help" }
+local commands = { "survey", "vessels", "dock", "mine", "status", "here", "help" }
 local directions = { "north", "east", "south", "west" }
 
 -- What is left to type of each word that starts with text, as CC's completions are: "s" gives "urvey " and "tatus ". A word typed whole
