@@ -1067,7 +1067,16 @@ public final class ModCommands {
                                         .then(Commands.argument("module", net.minecraft.commands.arguments.ResourceLocationArgument.id())
                                                 .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(moduleItems(), builder))
                                                 .executes(ctx -> fitModule(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
-                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "module"))))))
+                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "module"), null, -1))
+                                                .then(Commands.argument("socket", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                        .suggests((ctx, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                                Bodies.view(EntityArgument.getPlayer(ctx, "player")).mounts().stream()
+                                                                        .map(com.voidreclaimer.body.BodyData.Mount::socket).distinct().toList(), builder))
+                                                        .then(Commands.argument("index", IntegerArgumentType.integer(0))
+                                                                .executes(ctx -> fitModule(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "module"),
+                                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "socket"),
+                                                                        IntegerArgumentType.getInteger(ctx, "index"))))))))
                         .then(Commands.literal("remove")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("socket", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -1468,7 +1477,12 @@ public final class ModCommands {
     }
 
     /** Fits a module from nothing in the first mount that takes it, by the same rules as the Body tab. */
-    private static int fitModule(CommandSourceStack source, ServerPlayer player, net.minecraft.resources.ResourceLocation id) {
+    /**
+     * {@code body fit <player> <module> [<socket> <index>]}: fits the module from nothing in the first mount of its kind that takes it, or,
+     * with a socket and index, in that mount only (its kind is the module's), replacing what is there either way.
+     */
+    private static int fitModule(CommandSourceStack source, ServerPlayer player, net.minecraft.resources.ResourceLocation id,
+                                 @javax.annotation.Nullable String socket, int index) {
         var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id));
         var module = com.voidreclaimer.body.Parts.module(stack);
         if (module == null) {
@@ -1477,8 +1491,10 @@ public final class ModCommands {
         }
         var view = Bodies.view(player);
         com.voidreclaimer.body.BodyRules.Check last = com.voidreclaimer.body.BodyRules.Check.OK;
+        boolean named = false;
         for (com.voidreclaimer.body.BodyData.Mount mount : view.mounts()) {
-            if (mount.kind() == module.kind()) {
+            if (mount.kind() == module.kind() && (socket == null || mount.socket().equals(socket) && mount.index() == index)) {
+                named = true;
                 last = com.voidreclaimer.body.BodyRules.canInstallModule(view, mount, stack);
                 if (last == com.voidreclaimer.body.BodyRules.Check.OK) {
                     Bodies.store(player, view.data().withModule(mount, stack));
@@ -1488,7 +1504,9 @@ public final class ModCommands {
             }
         }
         var refused = last;
-        source.sendFailure(Component.literal(id + " did not fit: " + (refused == com.voidreclaimer.body.BodyRules.Check.OK ? "no " + module.kind().getSerializedName() + " mount" : refused)));
+        String none = socket == null ? "no " + module.kind().getSerializedName() + " mount"
+                : "no " + module.kind().getSerializedName() + " mount " + index + " on " + socket;
+        source.sendFailure(Component.literal(id + " did not fit: " + (!named || refused == com.voidreclaimer.body.BodyRules.Check.OK ? none : refused)));
         return 0;
     }
 

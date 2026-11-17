@@ -19,7 +19,7 @@ All start with `/void_reclaimer`.
 | `weather start <id>` | Starts a kind of weather now, warning and all |
 | `weather stop` | Ends it |
 | `body separate <player>` | Presses the separation key for a player: a whole Titan comes apart, and one with its half in reach joins it |
-| `body fit <player> <module>` | Fits a module from nothing in the first mount that takes it, by the Body tab's rules, replacing what is there, or says why it won't go |
+| `body fit <player> <module>`, `body fit <player> <module> <socket> <index>` | Fits a module from nothing in the first mount that takes it, by the Body tab's rules, replacing what is there, or says why it won't go. With a socket and index, in that mount only (of the module's kind), so two modules of one kind go on side by side (a Signal Mapper and a Storm Scanner on the test Mech) |
 | `body remove <player> <socket>` | Takes a section off into the inventory, with its modules and child sections |
 | `body remove <player> <socket> <kind> <index>` | Takes one module off, such as `rotor_front_left thruster 0` |
 | `body reset <player>` | Back to the starter Drone, issued as a new one as a death would (the next starter issue number, so parts of the old body no longer fit) |
