@@ -38,7 +38,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** What a Probe Launcher holds and knows: one payload, a stack of casings, its coils, its Forge Energy, and where it is aimed. */
-public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, MachineGoggles.Readout, net.minecraft.world.Clearable {
+public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, com.voidreclaimer.link.FarMenus.Host, MachineGoggles.Readout, net.minecraft.world.Clearable {
     public static final int COIL_SLOTS = 12;
     private static final String PAYLOAD = "payload";
     private static final String CASINGS = "casings";
@@ -347,10 +347,11 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return player.isSpectator() ? null : new ProbeMenu(id, inventory, this);
     }
 
-    /** Where it is, for the client's menu: written here, so every way of opening it sends it (a spectator's right-click skips the block's own). */
+    /** Where it is and whether it is opened from afar, for the client's menu: written here, so every way of opening it sends it (a spectator's right-click skips the block's own). */
     @Override
     public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
+        com.voidreclaimer.link.FarMenus.write(menu, buffer);
     }
 
     ContainerData menuData() {

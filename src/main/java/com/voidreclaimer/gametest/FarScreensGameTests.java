@@ -1,19 +1,38 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.link.FarScreenPlaces;
 import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.RelayList;
+import com.voidreclaimer.link.Relays;
+import com.voidreclaimer.link.Signal;
+import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
+import com.voidreclaimer.probe.ProbeMenu;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.weather.WeatherState;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -68,5 +87,136 @@ public final class FarScreensGameTests {
             helper.assertTrue(checked.has(unloaded), "a machine in a chunk that is not loaded left: " + checked);
             helper.succeed();
         });
+    }
+
+    private static final String OPEN_BATCH = "far_screens_open";
+    private static final UUID NEAR_ROW = new UUID(178_600L, 1L);
+    private static final UUID FAR_ROW = new UUID(178_600L, 2L);
+    /** Past one network read of an open far screen ({@code FarMenus.EVERY_TICKS}), in ticks. */
+    private static final int AFTER_A_READ = 25;
+
+    /** Even after a failure: no storm left in deep space, and no row left to chain another relay test through. */
+    @AfterBatch(batch = OPEN_BATCH)
+    public static void afterOpen(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            forget(space);
+        }
+    }
+
+    private static void forget(ServerLevel space) {
+        space.setData(ModAttachments.WEATHER, WeatherState.NONE);
+        space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW));
+    }
+
+    /**
+     * A listed Probe Launcher opens from afar where the relays reach the body, and only there (far machine screens, PR 2). Opened so it is
+     * controls only: no body slots, and no click, key or shift-click moves an item, while a button still works. It closes when a relay on
+     * the chain goes dark or the block goes, and a storm takes a weak hop down as it does a link. By hand it still has the body's slots.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = OPEN_BATCH)
+    public static void aListedLauncherOpensFromAfarOverTheRelaysAsControlsOnly(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(178_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            forget(level);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(pos).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(178_600, 80, 900_000);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            var launcher = (ProbeLauncherBlockEntity) level.getBlockEntity(pos);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            GlobalPos place = GlobalPos.of(level.dimension(), pos);
+
+            player.openMenu(launcher);
+            helper.assertTrue(player.containerMenu instanceof ProbeMenu hand && hand.far() == null
+                    && hand.slots.size() == 2 + ProbeLauncherBlockEntity.COIL_SLOTS + 36, "by hand the launcher's screen is " + player.containerMenu.slots.size() + " slots");
+            player.closeContainer();
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            refused(helper, player, place, "not_listed");
+            FarScreenPlaces.note(player, place);
+            refused(helper, player, place, "out_of_reach");
+
+            // The seat the shell is linked from counts too: half its range from the machine, the body as far again, and no relay.
+            var seat = new LinkState.Place(level.dimension(), Vec3.atCenterOf(pos).add(0, 0, -0.45 * Signal.range(level.getServer(),
+                    new LinkState.Place(level.dimension(), Vec3.atCenterOf(pos), 0f, 0f))), 0f, 0f);
+            double seatRange = Signal.range(level.getServer(), seat);
+            player.teleportTo(body.x, body.y, pos.getZ() + 0.5 - 0.9 * seatRange);
+            player.setData(ModAttachments.LINK, new LinkState(Optional.of(new LinkState.Link(new UUID(178_600L, 3L), 0L, new CompoundTag(), seat,
+                    Optional.of(new UUID(178_600L, 4L)), 0L, false, 0L)), List.of(), List.of()));
+            Component bySeat = FarMenus.open(player, place);
+            boolean seatOpened = player.containerMenu instanceof ProbeMenu;
+            player.closeContainer();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            Component noSeat = FarMenus.open(player, place);
+            player.closeContainer();
+            player.teleportTo(body.x, body.y, body.z);
+            helper.assertTrue(bySeat == null && seatOpened, "the linked seat's reach did not open it: " + key(bySeat));
+            helper.assertTrue(noSeat != null, "it opened past the seat's reach with no seat");
+
+            Relays.note(level, new RelayList.Entry(NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+            Relays.note(level, new RelayList.Entry(FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+            Component refusal = FarMenus.open(player, place);
+            helper.assertTrue(refusal == null, "a chain of relays from the body did not open it: " + key(refusal));
+            helper.assertTrue(player.containerMenu instanceof ProbeMenu, "no launcher screen opened: " + player.containerMenu);
+            ProbeMenu menu = (ProbeMenu) player.containerMenu;
+            helper.assertTrue(menu.far() != null && menu.launcher() == launcher, "the screen was not opened from afar on this launcher");
+            helper.assertTrue(menu.slots.size() == 2 + ProbeLauncherBlockEntity.COIL_SLOTS, "a far screen has " + menu.slots.size() + " slots, the body's among them");
+
+            launcher.payload().setStackInSlot(0, new ItemStack(ModItems.DRONE_SHELL.get()));
+            player.getInventory().setItem(0, new ItemStack(Items.STONE));
+            menu.clicked(ProbeMenu.PAYLOAD_SLOT, 0, ClickType.PICKUP, player);
+            menu.clicked(ProbeMenu.PAYLOAD_SLOT, 0, ClickType.SWAP, player);
+            menu.clicked(ProbeMenu.PAYLOAD_SLOT, 0, ClickType.QUICK_MOVE, player);
+            ItemStack shifted = menu.quickMoveStack(player, ProbeMenu.PAYLOAD_SLOT);
+            helper.assertTrue(launcher.payload().getStackInSlot(0).is(ModItems.DRONE_SHELL.get()) && menu.getCarried().isEmpty()
+                    && shifted.isEmpty() && player.getInventory().getItem(0).is(Items.STONE)
+                    && player.getInventory().countItem(ModItems.DRONE_SHELL.get()) == 0,
+                    "an item moved from afar: payload " + launcher.payload().getStackInSlot(0) + ", carried " + menu.getCarried() + ", hotbar " + player.getInventory().getItem(0));
+            boolean blind = launcher.blind();
+            helper.assertTrue(menu.clickMenuButton(player, ProbeMenu.TOGGLE_BLIND) && launcher.blind() != blind, "a button did nothing from afar");
+            helper.assertTrue(menu.stillValid(player), "the far screen closed at once");
+
+            Relays.note(level, new RelayList.Entry(NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), false, Optional.empty()));
+            helper.startSequence()
+                    .thenExecuteAfter(AFTER_A_READ, () -> {
+                        helper.assertTrue(!menu.stillValid(player), "the far screen stayed open with the relay by the body dark");
+                        player.closeContainer();
+                        Relays.note(level, new RelayList.Entry(NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+                        helper.assertTrue(FarMenus.open(player, place) == null && player.containerMenu instanceof ProbeMenu, "it did not open again with the relay lit");
+                        ProbeMenu again = (ProbeMenu) player.containerMenu;
+                        helper.assertTrue(again.stillValid(player), "the far screen closed with the chain lit");
+                        level.removeBlock(pos, false);
+                        helper.assertTrue(!again.stillValid(player), "the far screen stayed open with its launcher gone");
+                        player.closeContainer();
+
+                        // One hop at the edge of a relay's reach, which a storm takes down.
+                        level.setBlock(pos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+                        Relays.note(level, new RelayList.Entry(FAR_ROW, unloaded.east(), body.add(0, 0, 1.37 * r), true, Optional.empty()));
+                        Component clear = FarMenus.open(player, place);
+                        helper.assertTrue(clear == null, "a weak hop with no storm did not open it: " + key(clear));
+                        player.closeContainer();
+                        level.setData(ModAttachments.WEATHER, new WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 100, 1f, -1));
+                        refused(helper, player, place, "out_of_reach");
+                        forget(level);
+                        level.removeBlock(pos, false);
+                        player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static void refused(GameTestHelper helper, ServerPlayer player, GlobalPos place, String why) {
+        Component refusal = FarMenus.open(player, place);
+        String want = "message.void_reclaimer.far_screen." + why;
+        helper.assertTrue(want.equals(key(refusal)), "the far open said " + key(refusal) + ", want " + want);
+        helper.assertTrue(!(player.containerMenu instanceof ProbeMenu), "a refused far open left a screen open");
+    }
+
+    private static String key(Component component) {
+        return component == null ? "nothing (it opened)" : component.getContents() instanceof TranslatableContents translatable ? translatable.getKey() : component.getString();
     }
 }
