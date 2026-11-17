@@ -169,6 +169,10 @@ public final class Signal {
         List<ShellRow> rows = new ArrayList<>();
         int number = 0;
         for (LinkState.KnownShell known : Links.state(player).shells()) {
+            if (known.drone()) {
+                // Nothing can fly a drone yet (drone takeover, PR 2): no row, and no number taken from the shells after it.
+                continue;
+            }
             // Numbered as the seat numbers them, so a shell keeps its number in both lists.
             number++;
             if (!known.gone() && !known.shell().equals(worn)) {
