@@ -148,7 +148,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        | Function | Built on | Ends |
        |---|---|---|
        | `faceDirection(x, y, z)` | `AimController.Aimed`, the look being that way in the world | never (it holds the heading) |
-       | `faceVelocity()` (prograde) | `Prograde.world` | never |
+       | `faceVelocity()` (prograde) | `Prograde.world`; against the matched vessel's velocity when the Helm matches one (n1116z-ap-face-velocity-matched, 2026-11-17) | never |
        | `holdPosition()` or `holdPosition(x, y, z)` | a new pure `PositionHold`: the wanted speed points at the spot and falls with the distance, never more than the ship can stop from (`ThrustAllocator.stoppable`) | never (it keeps station) |
        | `matchVelocity()` | today's `matchNearestVessel()`, which a script may already call; the plan only makes it work under a script with no pilot and not parked | when the vessel is out of range, as today |
        | `approachDock()` | `DockingApproach` (what `getApproach()` reads): turn to the clamp's quarter turn and level, take off the drift across, close at a speed that falls with the distance until the clamp takes the vessel | docked, refused, not ready for 30 seconds, or no clamp in range |

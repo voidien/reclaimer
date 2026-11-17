@@ -82,6 +82,26 @@ class AutopilotTest {
     }
 
     @Test
+    void faceVelocityLooksTheWayTheVesselGoesPastTheOneItMatches() {
+        Autopilot.FaceVelocity prograde = new Autopilot.FaceVelocity();
+        // 3 east and 4 north to the world, the other vessel 3 east: past it the way is north.
+        assertWay(0, 0, -1, prograde.facing(matchedAt(new Vector3d(3, 0, -4), new Vector3d(3, 0, 0))));
+        // Going slower than the other vessel, the way is back from it.
+        assertWay(-1, 0, 0, prograde.facing(matchedAt(new Vector3d(1, 0, 0), new Vector3d(5, 0, 0))));
+        // Going with it, there is nowhere to look, however fast they both go in the world.
+        assertNull(prograde.facing(matchedAt(new Vector3d(50, 0, 0), new Vector3d(50, 0, 0))));
+        assertNull(prograde.facing(matchedAt(new Vector3d(50, 0, 0), new Vector3d(50.05, 0, 0))));
+        // Standing still beside a vessel that goes: the way is where it goes, backwards.
+        assertWay(-1, 0, 0, prograde.facing(matchedAt(new Vector3d(), new Vector3d(2, 0, 0))));
+        // With none matched, the world's own way, as before.
+        assertWay(1, 0, 0, prograde.facing(Autopilot.Situation.moving(new Vector3d(7, 0, 0))));
+    }
+
+    private static Autopilot.Situation matchedAt(Vector3d velocity, Vector3d matched) {
+        return new Autopilot.Situation(new Vector3d(), velocity, new org.joml.Quaterniond(), new Vector3d(), new Vector3d(), matched);
+    }
+
+    @Test
     void faceVelocityAsksNothingOfAVesselGoingNowhere() {
         Autopilot.FaceVelocity prograde = new Autopilot.FaceVelocity();
         assertNull(prograde.facing(Autopilot.Situation.moving(new Vector3d())));
