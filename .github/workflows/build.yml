@@ -131,6 +131,7 @@ jobs:
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash
           - aDroneRowOutlivesACrash
+          - aDroneOutboxOutlivesACrash
     steps:
       - uses: actions/checkout@v7
 
