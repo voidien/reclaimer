@@ -54,6 +54,29 @@ public final class ListeningComputers {
         return list == null ? 0 : list.size();
     }
 
+    /** Whether an event called {@code event} is kept for the block at {@code pos} and not out of time ({@link #hold}). */
+    public static boolean holds(Level level, BlockPos pos, String event) {
+        List<Held> list = HELD.get(GlobalPos.of(level.dimension(), pos.immutable()));
+        long now = level.getGameTime();
+        return list != null && list.stream().anyMatch(held -> held.event().equals(event) && held.until() >= now);
+    }
+
+    /**
+     * Queues {@code event} on that one computer, as {@link #queue} does for the computers listening to a block: the event's name, then
+     * the name it knows the block by, then {@code values}. False if it is no longer attached.
+     */
+    public static boolean tell(IComputerAccess computer, String event, Object... values) {
+        try {
+            Object[] arguments = new Object[values.length + 1];
+            arguments[0] = computer.getAttachmentName();
+            System.arraycopy(values, 0, arguments, 1, values.length);
+            computer.queueEvent(event, arguments);
+            return true;
+        } catch (NotAttachedException gone) {
+            return false;
+        }
+    }
+
     /** Puts {@code computer} on the block's list; false if it was on it already. It is handed what was kept for the place ({@link #hold}). */
     public static boolean listen(Level level, BlockPos pos, IComputerAccess computer) {
         boolean[] added = {false};

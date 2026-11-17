@@ -38,6 +38,18 @@ public final class IssuedParts {
         return stack.has(ModDataComponents.ISSUED.get());
     }
 
+    /**
+     * The number a flown helper drone's own body is issued under (drone takeover, {@code link.DroneBodies}): no starter body has it, so
+     * such a part fits nothing, and it never leaves its body: it can't be taken off or swapped out ({@link BodyRules}).
+     */
+    public static final int DRONE_BODY = -1;
+
+    /** Whether {@code stack} is one of a flown drone body's own parts, which belong to no one. */
+    public static boolean droneBody(ItemStack stack) {
+        Integer issue = stack.get(ModDataComponents.ISSUED.get());
+        return issue != null && issue == DRONE_BODY;
+    }
+
     /** The starter body number {@code player} is on now: 0 for the first. */
     public static int current(Player player) {
         return player.getData(ModAttachments.STARTER_ISSUE);
@@ -110,9 +122,14 @@ public final class IssuedParts {
 
     /** {@code items} without the stacks that are issued parts. An entry that can't be read (an item from a mod that has gone) stays. */
     public static ListTag withoutIssued(ListTag items, HolderLookup.Provider registries) {
+        return without(items, IssuedParts::issued, registries);
+    }
+
+    /** {@code items} less every stack {@code leaveOut} says goes. */
+    public static ListTag without(ListTag items, java.util.function.Predicate<ItemStack> leaveOut, HolderLookup.Provider registries) {
         ListTag kept = new ListTag();
         for (int i = 0; i < items.size(); i++) {
-            if (!(items.get(i) instanceof CompoundTag entry) || !issued(ItemStack.parseOptional(registries, entry))) {
+            if (!(items.get(i) instanceof CompoundTag entry) || !leaveOut.test(ItemStack.parseOptional(registries, entry))) {
                 kept.add(items.get(i));
             }
         }
