@@ -1,4 +1,0 @@
-## A GameTest: climbing and dropping over and over drives no ship (p1116-debug-batch)
-- `HeldPlayerGameTests.climbingAndDroppingOverAndOverDrivesNoShip`: a held player dropped from rest eight times, from 2 to 9 blocks above a sleeping deck inside its field. Each drop is a hard landing that wakes the deck, and together they push it by nothing: after them all, its speed along its own down is under 0.0001 b/s and it has gone under 0.001 of a block that way. So no small push adds up into a drive.
-- From the reviewer agent's Ideas entry of 2026-11-11 ("a GameTest that adds up what a held player pushes into a deck over a climb-and-drop loop, which should come to about nothing"), one of the batch the owner kept on 2026-11-16.
-- A test only, so it does not count toward the full CI. Seen to fail (`tools/fault.py`) with a fall from rest pushing as if it came in at its full speed.
