@@ -1998,4 +1998,37 @@ public final class HeldPlayerGameTests {
             });
         });
     }
+
+    /**
+     * {@code debug held} counts the ups a held player's client claimed with its moves (the reviewer's count of refused ups,
+     * p1116-debug-batch): one 10 degrees off its exact up is within 20, two at 30 and 40 are over, and the widest is 40; a move with
+     * none counts nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_claimed_ups")
+    public static void debugHeldCountsTheUpsAClientClaimed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.0, 0.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Hold hold = Holds.of(player);
+                Vec3 feet = hold.feet;
+                Vec3 exact = hold.exactUp;
+                java.util.function.DoubleFunction<Vec3> off = degrees -> new Vec3(0, Math.cos(Math.toRadians(degrees)), Math.sin(Math.toRadians(degrees)));
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO));
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO, off.apply(10)));
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO, off.apply(30)));
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO, off.apply(40)));
+                List<String> lines = com.voidreclaimer.space.hold.HoldReadout.lines(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(exact.distanceTo(new Vec3(0, 1, 0)) < 1.0E-6, "the deck's exact up is not straight up: " + exact);
+                helper.assertTrue(lines.stream().anyMatch(line -> line.equals("  ups its client claimed: 1 within 20° of its exact up, 2 over (refused where its box turns), the widest 40.0°")),
+                        "debug held does not count the claimed ups: " + lines);
+                helper.succeed();
+            });
+        });
+    }
 }

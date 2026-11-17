@@ -45,6 +45,34 @@ public final class AnchorHold {
         final Set<LetGo> letGo = ConcurrentHashMap.newKeySet();
         /** The part of a Forge Energy unit each station's stops have cost and not yet been paid: a steady push adds up. */
         final Map<UUID, Double> owed = new ConcurrentHashMap<>();
+        /** Each station's stops its Anchors paid for, for {@code debug anchor}: kept while the level is loaded, never saved. */
+        final Map<UUID, Stops> stops = new ConcurrentHashMap<>();
+    }
+
+    /** A station's last stop paid for, and every step's payment in the last second. */
+    private static final class Stops {
+        long lastTick = Long.MIN_VALUE;
+        long lastCost;
+        long lastPaid;
+        final java.util.ArrayDeque<long[]> recent = new java.util.ArrayDeque<>();
+
+        void note(long tick, long cost, long paid) {
+            if (cost > 0) {
+                lastTick = tick;
+                lastCost = cost;
+                lastPaid = paid;
+            }
+            if (paid > 0) {
+                recent.addLast(new long[] {tick, paid});
+            }
+            forget(tick);
+        }
+
+        void forget(long now) {
+            while (!recent.isEmpty() && recent.peekFirst()[0] <= now - 20) {
+                recent.pollFirst();
+            }
+        }
     }
 
     private static final Map<LevelAccessor, Loaded> LEVELS = new ConcurrentHashMap<>();
@@ -182,6 +210,7 @@ public final class AnchorHold {
             loaded.owed.remove(ship.getUniqueId());
             return;
         }
+        loaded.stops.computeIfAbsent(ship.getUniqueId(), id -> new Stops()).note(level.getGameTime(), cost, paid);
         double left = AnchorRules.left(cost, paid);
         if (left == 0.0 && exact - cost > 0.0) {
             loaded.owed.put(ship.getUniqueId(), exact - cost);
@@ -193,6 +222,34 @@ public final class AnchorHold {
             // Stopped on purpose: the keeper would otherwise give a slow, steady station its speeds back.
             ShipKeeper.letRest(ship, true, true);
         }
+    }
+
+    /**
+     * For {@code debug anchor}: {@code ship}'s last stop its Anchors paid for and how long ago, what they paid for stops in the last
+     * second (20 ticks), and the part of a unit still owed.
+     */
+    public static List<String> stopLines(ServerLevel level, ServerSubLevel ship) {
+        Loaded loaded = LEVELS.get(level);
+        Stops stops = loaded == null ? null : loaded.stops.get(ship.getUniqueId());
+        long now = level.getGameTime();
+        List<String> lines = new ArrayList<>();
+        if (stops == null || stops.lastTick == Long.MIN_VALUE) {
+            lines.add("Last stop: none paid for since the level loaded");
+        } else {
+            lines.add(String.format(java.util.Locale.ROOT, "Last stop: %d FE, %d paid, %d ticks ago", stops.lastCost, stops.lastPaid, now - stops.lastTick));
+        }
+        long paid = 0;
+        int steps = 0;
+        if (stops != null) {
+            stops.forget(now);
+            for (long[] step : stops.recent) {
+                paid += step[1];
+                steps++;
+            }
+        }
+        lines.add(String.format(java.util.Locale.ROOT, "Paid for stops in the last second: %d FE in %d steps; owed %.3f FE", paid, steps,
+                loaded == null ? 0.0 : loaded.owed.getOrDefault(ship.getUniqueId(), 0.0)));
+        return lines;
     }
 
     @SubscribeEvent

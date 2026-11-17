@@ -411,4 +411,56 @@ public final class AnchorHoldGameTests {
             });
         });
     }
+
+    /**
+     * {@code debug anchor} (p1116-debug-batch): an empty Anchor on its station reads empty and drifting, with no stop paid for; charged,
+     * it reads holding with a full reserve; after a hit it reads the stop it paid for, what it paid in the last second and how far the
+     * station shifted; a second later the last second's payments are gone but the last stop stays; switched to drift, not holding.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_debug")
+    public static void theDebugAnchorReadsTheReserveTheStopsAndTheShift(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(7_200, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            try {
+                List<String> empty = anchor.debugLines();
+                helper.assertTrue(empty.get(0).contains("empty: drifting") && empty.get(0).contains("switch hold"), "an empty Anchor reads " + empty);
+                helper.assertTrue(empty.contains("Last stop: none paid for since the level loaded"), "an empty Anchor read a stop: " + empty);
+                helper.assertTrue(empty.contains("Shifted: not holding"), "an empty Anchor read a shift: " + empty);
+            } catch (RuntimeException failed) {
+                deck.remove(space);
+                throw failed;
+            }
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            helper.runAfterDelay(3, () -> {
+                List<String> held = anchor.debugLines();
+                long cost = stopCost(deck, 2.0);
+                push(deck, 2.0, 0.0);
+                helper.runAfterDelay(4, () -> {
+                    List<String> hit = anchor.debugLines();
+                    helper.runAfterDelay(30, () -> {
+                        List<String> later = anchor.debugLines();
+                        anchor.setHoldSwitch(false);
+                        helper.runAfterDelay(2, () -> {
+                            List<String> off = anchor.debugLines();
+                            deck.remove(space);
+                            String facts = "held " + held + "; after the hit (a stop of about " + cost + " FE) " + hit + "; a second later " + later + "; off " + off;
+                            helper.assertTrue(held.get(0).contains("holding") && held.get(0).contains("told it holds: yes")
+                                    && held.get(1).matches("Reserve: [0-9]+ of [0-9]+ FE \\((9[0-9]|100)%\\).*"),
+                                    "a charged Anchor does not read holding with a full reserve: " + facts);
+                            helper.assertTrue(hit.stream().anyMatch(line -> line.matches("Last stop: [1-9][0-9]* FE, [1-9][0-9]* paid, [0-9]+ ticks ago")),
+                                    "the hit's stop is not read: " + facts);
+                            helper.assertTrue(hit.stream().anyMatch(line -> line.matches("Paid for stops in the last second: [1-9][0-9]* FE in [1-9][0-9]* steps; owed .*")),
+                                    "what it paid in the last second is not read: " + facts);
+                            helper.assertTrue(hit.stream().anyMatch(line -> line.matches("Shifted [0-9.]+ blocks since it took hold .*") && !line.startsWith("Shifted 0.000 ")),
+                                    "the hit's shift is not read: " + facts);
+                            helper.assertTrue(later.stream().anyMatch(line -> line.startsWith("Paid for stops in the last second: 0 FE in 0 steps"))
+                                    && later.stream().anyMatch(line -> line.matches("Last stop: [1-9][0-9]* FE, .*")), "the last second did not move on: " + facts);
+                            helper.assertTrue(off.get(0).contains("switched to drift") && off.contains("Shifted: not holding"), "switched off, it still reads holding: " + facts);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
 }
