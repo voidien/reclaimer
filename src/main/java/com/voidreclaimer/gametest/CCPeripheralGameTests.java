@@ -2185,6 +2185,47 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * {@code debug helm at <pos>} (p1116-debug-helm-scripts): a Helm nobody sits at, named by where it stands, says who flies it. A new
+     * one: nobody, coasting. A computer that set input and gave a command: its script, the computer by id and side, the command, its axes
+     * and its dead man's switch. Let go: nobody again, with no script lines. A spot with no Helm says so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theDebugHelmAtAPositionNamesTheScriptFlyingIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(60_600, 80, 1_200);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            net.minecraft.server.MinecraftServer server = level.getServer();
+            HelmPeripheral lua = new HelmPeripheral();
+            TestComputer computer = new TestComputer("back");
+            HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
+            String at = "void_reclaimer debug helm at " + pos.getX() + " " + pos.getY() + " " + pos.getZ();
+            try {
+                String fresh = String.join("\n", AeronauticsGameTests.command(server, level, pos, at));
+                helper.assertTrue(fresh.contains("Flown by nobody: coasting") && fresh.contains("Nothing steered yet") && !fresh.contains("Script:"),
+                        "a new Helm reads: " + fresh);
+                lua.setInput(helm, computer, 0.5, 0, 0, 0, 0, -0.25);
+                lua.faceDirection(helm, computer, 0, 0, -1);
+                String flown = String.join("\n", AeronauticsGameTests.command(server, level, pos, at));
+                helper.assertTrue(flown.contains("A computer's script, on no vessel") && flown.contains("Script: computer 0 (its back)")
+                                && flown.contains("command faceDirection") && flown.contains("surge 0.50") && flown.contains("yaw -0.25")
+                                && flown.matches("(?s).*Dead man's switch: \\d+ of \\d+ ticks left.*"),
+                        "a Helm a computer flies reads: " + flown);
+                lua.clearInput(helm, computer);
+                String after = String.join("\n", AeronauticsGameTests.command(server, level, pos, at));
+                helper.assertTrue(after.contains("Flown by nobody") && !after.contains("Script:"), "a Helm let go reads: " + after);
+                BlockPos empty = pos.above(3);
+                String none = String.join("\n", AeronauticsGameTests.command(server, level, pos,
+                        "void_reclaimer debug helm at " + empty.getX() + " " + empty.getY() + " " + empty.getZ()));
+                helper.assertTrue(none.contains("No Helm at"), "a spot with no Helm reads: " + none);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            } catch (LuaException e) {
+                helper.fail("the script was refused: " + e.getMessage());
+            }
+        });
+    }
+
     /** A computer reads and sets where a Fabricator pays a job from and where what it makes goes; a word it does not know is an error. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aComputerSetsWhereAFabricatorPaysAndPutsItsOutput(GameTestHelper helper) {
