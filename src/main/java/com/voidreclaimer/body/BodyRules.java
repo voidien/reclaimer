@@ -52,6 +52,10 @@ public final class BodyRules {
         if (socket == null) {
             return Check.NO_SUCH_SOCKET;
         }
+        if (IssuedParts.droneBody(view.data().section(socketId))) {
+            // A flown drone body's own part never leaves it, so nothing takes its place.
+            return Check.REQUIRED;
+        }
         boolean coreSocket = socketId.equals(view.chassis().coreSocket());
         boolean half = view.chassis().halfOf().isPresent();
         if (half ? !socket.accepts(section.socketType()) : coreSocket != section.isCore() || !coreSocket && !socket.accepts(section.socketType())) {
@@ -70,7 +74,7 @@ public final class BodyRules {
     }
 
     public static Check canRemoveSection(BodyView view, String socketId) {
-        if (socketId.equals(view.chassis().coreSocket())) {
+        if (socketId.equals(view.chassis().coreSocket()) || IssuedParts.droneBody(view.data().section(socketId))) {
             return Check.REQUIRED;
         }
         return view.data().section(socketId).isEmpty() ? Check.EMPTY : Check.OK;
@@ -146,6 +150,9 @@ public final class BodyRules {
         if (module.kind() != mount.kind()) {
             return Check.WRONG_MOUNT;
         }
+        if (IssuedParts.droneBody(view.data().module(mount))) {
+            return Check.REQUIRED;
+        }
         SectionStats section = view.section(mount.socket());
         if (section == null) {
             return Check.NO_SECTION;
@@ -181,7 +188,7 @@ public final class BodyRules {
 
     /** The core module can only be replaced, never left empty. */
     public static Check canRemoveModule(BodyView view, BodyData.Mount mount) {
-        if (mount.kind() == ModuleKind.CORE) {
+        if (mount.kind() == ModuleKind.CORE || IssuedParts.droneBody(view.data().module(mount))) {
             return Check.REQUIRED;
         }
         return view.data().module(mount).isEmpty() ? Check.EMPTY : Check.OK;

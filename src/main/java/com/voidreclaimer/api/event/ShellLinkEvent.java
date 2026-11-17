@@ -5,7 +5,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 
-/** Remote control, on the game bus and the server side: a player linking to a shell, hopping to another, and coming back from one. */
+/**
+ * Remote control, on the game bus and the server side: a player linking to a shell, hopping to another, and coming back from one. A
+ * link to one of the player's own helper drones (drone takeover) fires the same events, with the drone's id as the shell's.
+ */
 public abstract class ShellLinkEvent extends Event {
     private final ServerPlayer player;
     private final UUID shell;
@@ -19,7 +22,7 @@ public abstract class ShellLinkEvent extends Event {
         return player;
     }
 
-    /** The shell's id, the same through every link. */
+    /** The shell's id, the same through every link: a helper drone's id when the body flown is a drone's. */
     public UUID getShell() {
         return shell;
     }

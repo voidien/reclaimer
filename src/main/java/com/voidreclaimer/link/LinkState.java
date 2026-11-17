@@ -147,6 +147,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 CompoundTag.CODEC.optionalFieldOf("drone").forGetter(Outbox::drone)
         ).apply(instance, Outbox::new));
 
+        /** The same outbox, its body now at {@code position}, not yet seen there in a save: a put-back drone that went on with its job. */
+        Outbox movedTo(Vec3 position) {
+            return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), saved, made, drone);
+        }
+
         /** Through one save, and {@code position} is where the shell was then. */
         Outbox seenInASave(Vec3 position) {
             return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), true, made, drone);

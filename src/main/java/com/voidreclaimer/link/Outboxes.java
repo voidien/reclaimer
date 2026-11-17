@@ -1,6 +1,7 @@
 package com.voidreclaimer.link;
 
 import com.mojang.logging.LogUtils;
+import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.registry.ModAttachments;
@@ -15,6 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -146,8 +148,10 @@ public final class Outboxes {
                 host.get().setRole(HostRole.WRECK);
                 Wrecks.setDrifting(host.get());
             } else if (Links.state(player).known(outbox.shell()).filter(LinkState.KnownShell::wrecked).isPresent()) {
-                // A main body's wreck and a shell's look the same here, so issued parts stay out of both: a crash never makes parts.
-                Wrecks.make(host.get(), true);
+                // A main body's wreck and a shell's look the same here, so issued parts stay out of both: a crash never makes parts. A
+                // flown drone body's wreck leaves out only its own, as when it was made.
+                java.util.function.Predicate<ItemStack> leaveOut = DroneBodies.isDroneBody(body.get().body()) ? DroneBodies::own : IssuedParts::issued;
+                Wrecks.make(host.get(), leaveOut);
                 Wrecks.setDrifting(host.get());
             }
             LOGGER.info("Shell {} was missing and has been rebuilt from the outbox", outbox.shell());
