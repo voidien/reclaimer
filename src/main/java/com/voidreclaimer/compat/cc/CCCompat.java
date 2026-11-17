@@ -62,6 +62,8 @@ public final class CCCompat {
                     com.voidreclaimer.registry.ModBlocks.TETHER_ANCHOR.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SkySensorPeripheral(level, pos),
                     com.voidreclaimer.registry.ModBlocks.SKY_SENSOR.get());
+            event.registerBlock(capability, (level, pos, state, entity, side) -> new StorageLinkCablePeripheral(level, pos),
+                    com.voidreclaimer.registry.ModBlocks.STORAGE_LINK_CABLE.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SurveyScannerPeripheral(level, pos),
                     com.voidreclaimer.registry.ModBlocks.SURVEY_SCANNER.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SpawnTravelPeripherals.PortalFrame(level, pos),

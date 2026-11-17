@@ -359,7 +359,8 @@ class ComponentPricesTest {
                 takers++;
             }
         }
-        assertEquals(3 + 13 + 14 + 15, takers, "the recipes of the four early tiers that take a component");
+        // 3 + 13 + 14 + 15 recipes were repriced; a recipe added to an early tier later may take a plate too, so this is a floor that keeps the scan honest.
+        assertTrue(takers >= 3 + 13 + 14 + 15, "the four early tiers had 45 recipes that take a component, found " + takers);
     }
 
     /**

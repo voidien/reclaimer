@@ -37,6 +37,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.WIRED_HULL_PLATE.get(), cubeAll(ModBlocks.WIRED_HULL_PLATE.get()));
         simpleBlockWithItem(ModBlocks.HULL_BATTERY.get(), cubeAll(ModBlocks.HULL_BATTERY.get()));
         wiredConduit();
+        storageLinkCable();
         var bioEngine = models().cubeBottomTop("bio_engine", modLoc("block/bio_engine_side"), modLoc("block/bio_engine_back"), modLoc("block/bio_engine_nozzle"));
         directionalBlock(ModBlocks.BIO_ENGINE.get(), bioEngine);
         simpleBlockItem(ModBlocks.BIO_ENGINE.get(), bioEngine);
@@ -333,10 +334,24 @@ public final class ModBlockStateProvider extends BlockStateProvider {
      * The item is the post with an arm either side.
      */
     private void wiredConduit() {
-        var texture = modLoc("block/wired_conduit");
-        var core = conduitModel("wired_conduit_core", texture, new int[] {5, 5, 5, 11, 11, 11});
-        var arm = conduitModel("wired_conduit_arm", texture, new int[] {5, 5, 0, 11, 11, 5});
-        var builder = getMultipartBuilder(ModBlocks.WIRED_CONDUIT.get());
+        connectingPost(ModBlocks.WIRED_CONDUIT.get(), "wired_conduit", com.voidreclaimer.hull.WiredConduitBlock::side);
+    }
+
+    /** The Storage Link Cable: the same post and arms as the conduit, in its own texture. */
+    private void storageLinkCable() {
+        connectingPost(ModBlocks.STORAGE_LINK_CABLE.get(), "storage_link_cable", com.voidreclaimer.fabricator.StorageLinkCableBlock::side);
+    }
+
+    /**
+     * A post with an arm toward each side the block says it joins ({@code side} gives the property of each): its models and texture are
+     * named {@code name}, so the conduit's files are the ones it always wrote.
+     */
+    private void connectingPost(net.minecraft.world.level.block.Block block, String name,
+                                java.util.function.Function<net.minecraft.core.Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> sideProperty) {
+        var texture = modLoc("block/" + name);
+        var core = conduitModel(name + "_core", texture, new int[] {5, 5, 5, 11, 11, 11});
+        var arm = conduitModel(name + "_arm", texture, new int[] {5, 5, 0, 11, 11, 5});
+        var builder = getMultipartBuilder(block);
         builder.part().modelFile(core).addModel().end();
         for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
             // A model that points north, turned as the dispenser's blockstate turns it.
@@ -347,9 +362,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 case WEST -> 270;
                 default -> 0;
             };
-            builder.part().modelFile(arm).rotationX(x).rotationY(y).addModel().condition(com.voidreclaimer.hull.WiredConduitBlock.side(side), true).end();
+            builder.part().modelFile(arm).rotationX(x).rotationY(y).addModel().condition(sideProperty.apply(side), true).end();
         }
-        simpleBlockItem(ModBlocks.WIRED_CONDUIT.get(), conduitModel("wired_conduit_item", texture,
+        simpleBlockItem(block, conduitModel(name + "_item", texture,
                 new int[] {5, 5, 5, 11, 11, 11}, new int[] {5, 5, 0, 11, 11, 5}, new int[] {5, 5, 11, 11, 11, 16}));
     }
 
