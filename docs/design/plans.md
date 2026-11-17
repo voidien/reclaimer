@@ -315,7 +315,7 @@ Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer
   3. **The drone body's limits:** the body is the Drone chassis's own basic body (`body/BodyMigration.basicSections`) less the Tool Claw. It is not a chassis of its own, because a core section names its chassis (`SectionStats.chassis`), so a second chassis would need a hull item and art of its own. The limits are rules on the link, read while the body worn is a drone's:
      - `InventoryLock` opens slot 0 only. `BodyStats.inventorySlots()` always opens the hotbar, and `BodyStats` is a public `api` record that an added field would break for addons. The three lock mixins already ask `InventoryLock`.
      - No tool section or tool module fits (`BodyRules`).
-     - The top speed is the drone's, `helper.speed`. Where flight stats cap speed on both sides is to be found when this is built.
+     - The top speed is the drone's, `helper.speed`. It goes in `flight/Handling.of`, the one place both sides read top speed (the server's speed check in `ServerFlightHandler` included), as the afterburner's factor already does. So the client must know the body is a drone's (a synced flag, as the afterburner's attachment is), and the number must reach it too (`helper.speed` is in the common config).
 
      Unit tests and GameTests: one slot, no tool, and the speed cap.
   4. **The client:** the picker's drone rows (an icon, the battery in place of health) and the drone body's HUD, with a client look.
