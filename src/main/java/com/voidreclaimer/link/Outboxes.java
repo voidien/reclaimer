@@ -2,6 +2,7 @@ package com.voidreclaimer.link;
 
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -9,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -108,19 +110,27 @@ public final class Outboxes {
         for (LinkState.Outbox outbox : Links.state(player).outboxes()) {
             ServerLevel level = player.server.getLevel(outbox.at().dimension());
             boolean loaded = level != null && level.areEntitiesLoaded(new ChunkPos(BlockPos.containing(outbox.at().position())).toLong());
-            long found = level != null && level.getEntity(outbox.shell()) instanceof BodyHost shell ? shell.epoch() : -1;
+            long found = level == null ? -1 : level.getEntity(outbox.shell()) instanceof BodyHost shell ? shell.epoch()
+                    : level.getEntity(outbox.shell()) instanceof HelperDrone drone ? drone.linkEpoch() : -1;
             rows.add(new Row(outbox.shell(), outbox.epoch(), outbox.saved(), outbox.made(), outbox.at().dimension().location().toString(),
                     outbox.at().position(), SETTLED.contains(outbox.shell()), loaded, found));
         }
         return rows;
     }
 
+    /** Whether the body the outbox holds is in the level, as new as the outbox: a shell, or a helper drone for a drone's outbox. */
     private static boolean there(ServerLevel level, LinkState.Outbox outbox) {
+        if (outbox.drone().isPresent()) {
+            return level.getEntity(outbox.shell()) instanceof HelperDrone drone && drone.linkEpoch() >= outbox.epoch();
+        }
         return level.getEntity(outbox.shell()) instanceof BodyHost shell && shell.epoch() >= outbox.epoch();
     }
 
     /** Whether this look is over: false only when the level would not take the shell yet. A throw is an addon's, and it must not take the server down at every start. */
     private static boolean rebuild(ServerPlayer player, ServerLevel level, LinkState.Outbox outbox) {
+        if (outbox.drone().isPresent()) {
+            return rebuildDrone(level, outbox, outbox.drone().get());
+        }
         Optional<BodySnapshot> body = BodySnapshot.load(outbox.body(), player.registryAccess());
         if (body.isEmpty()) {
             LOGGER.error("The copy of shell {} cannot be read: it stays in the outbox", outbox.shell());
@@ -147,6 +157,19 @@ public final class Outboxes {
         return true;
     }
 
+    /** A helper drone flown and put back, made again from its tag: it was not on disk. Its job goes on from where it is put. */
+    private static boolean rebuildDrone(ServerLevel level, LinkState.Outbox outbox, CompoundTag tag) {
+        try {
+            if (HelperDrone.restore(level, outbox.at(), outbox.shell(), outbox.epoch(), tag).isEmpty()) {
+                return false;
+            }
+            LOGGER.info("Helper Drone {} was missing and has been rebuilt from the outbox", outbox.shell());
+        } catch (RuntimeException e) {
+            LOGGER.error("Helper Drone {} could not be rebuilt: it stays in the outbox", outbox.shell(), e);
+        }
+        return true;
+    }
+
     private static void saved(ServerPlayer player, ServerLevel level) {
         LinkState state = Links.state(player);
         LinkState after = state;
@@ -154,12 +177,16 @@ public final class Outboxes {
             if (known.at().dimension() == level.dimension() && level.getEntity(known.shell()) instanceof BodyHost shell) {
                 after = Links.noted(after, shell);
             } else if (known.drone() && known.at().dimension() == level.dimension()
-                    && level.getEntity(known.shell()) instanceof com.voidreclaimer.helper.HelperDrone drone) {
+                    && level.getEntity(known.shell()) instanceof HelperDrone drone) {
                 after = DroneRows.noted(after, drone);
             }
         }
         for (LinkState.Outbox outbox : state.outboxes()) {
-            if (outbox.at().dimension() == level.dimension() && there(level, outbox)) {
+            if (outbox.at().dimension() == level.dimension() && there(level, outbox) && outbox.drone().isPresent()) {
+                HelperDrone drone = (HelperDrone) level.getEntity(outbox.shell());
+                // A drone's outbox ends as a shell's does: through two saves, and its row takes over.
+                after = outbox.saved() ? DroneRows.noted(after, drone).withoutOutbox(outbox.shell()) : after.withOutbox(outbox.seenInASave(drone.position()));
+            } else if (outbox.at().dimension() == level.dimension() && there(level, outbox)) {
                 BodyHost shell = (BodyHost) level.getEntity(outbox.shell());
                 Vec3 now = shell.position();
                 // A save from before the list has an outbox and no entry: the entry takes over from the outbox here.
