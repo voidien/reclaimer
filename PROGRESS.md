@@ -348,6 +348,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A failing test for the multiblock dead-man mixin (2026-11-16, same review):** no test fails when that mixin is broken, which `n1116r-deadman-merged-part` would need first.
 - **Five defaults taken alone never reached the Running page** (found by the prune): the Machine Readout's three (one source chosen by block; the Holo lines as they are; no Station Core, Fabricator queue or Dust Tank), the Wired plate's pull never taking from a neighbour that both gives and takes, and which components the three Awakening recipes take. They stay under "Decisions pending" until they have rows.
 - **The agents' ideas from the prune:** one `debug helm` for script-flown Helms would close five entries at once; one `fabricator info <pos>` could replace four Fabricator debug-command entries; the goggles/Jade line-width limit (60 proposed) would close two entries; row g-rock-core's pick ("Unmarked, but the Dust Sensor or goggles mark it") may have been a yes to a mark that was never built; a new body's RCS lock default (on or off) has no row; `n1116s-omen-order` is carried out and could close; the fold could keep a note's "Seen to fail" and "Reviewer" paragraphs out of the Ideas list; a `tools/ideas_built.py` matching ideas against commit subjects would keep pruning cheap; the answered Salvage Turtle rows and the open Omen rows share the prefix `n1116s-`.
+- **`body fit` could name a refusal in words (2026-11-16, from the client look):** "did not fit: TIER_TOO_HIGH" could read "the Mech's tier is too low for it", as the Body tab says. It would be a small lang change in `ModCommands.fitModule`.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -9111,6 +9112,16 @@ From the owner's answer `b1116-tools` (the Next Stretch Calls page): a fresh con
 
 - **Tests:** `tools/test_stretch_status.py` (2): main, the count and this worktree are named and a free lock says so; a held lock says HELD. With the lock check broken, the second fails.
 - `docs/debug-commands.md` lists it; `HANDOFF.md` says a fresh conversation starts with it.
+
+## The stretch's five debug commands, seen in a client (2026-11-16 evening)
+- On main 9cb92c517, in the headless client (`tools/client-test/quick.sh start`, world `vrtest`, the dev body a Mech), with `quick.sh cmd`:
+  - `debug issued @s` printed three lines: "Dev is on starter issue 0, in the main body", "In the body: 0 issued (0 of this issue, 0 of another)" and "In the inventory: 0 issued (0 of this issue, 0 of another)".
+  - `debug held @s` printed "Dev: not held".
+  - `fabricator info ~ ~ ~` printed "No Fabricator at 20000, 204, 20000".
+  - `debug helm at ~ ~ ~` printed "No Helm at 20000, 204, 20000".
+  - `body fit @s void_reclaimer:storm_scanner head 1` printed "void_reclaimer:storm_scanner did not fit: TIER_TOO_HIGH", so the named form reaches the Body tab's rules.
+- Every line came back whole and in plain words, except one: `body fit` names a refusal by its code (`TIER_TOO_HIGH`). That wording is older than this stretch (47e10ed09).
+- Not looked at: a Helm, a Fabricator or a hold read in this world. The GameTests read those lines whole.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
