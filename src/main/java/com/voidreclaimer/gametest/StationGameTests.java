@@ -2519,4 +2519,83 @@ public final class StationGameTests {
     static List<String> remove(MinecraftServer server, ServerLevel space, BlockPos pos, String name) {
         return command(server, space, pos, "sable remove @e[name=" + name + ",limit=1]");
     }
+
+    /**
+     * The dock scene (n1116z-ap): built twice, it has one station named "Test Dock" with a Docking Clamp that is free and powered (a
+     * redstone block on the station) and one ship named "Test Dock Ship" with a Helm that has that clamp as its approach, in range and
+     * ahead of it; with CC loaded the ship carries a switched-on Computer. Both are removed at the end, so no other test finds them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theDockSceneStandsAShipOffAFreePoweredClampAndBuildingItAgainMakesNoSecond(GameTestHelper helper) {
+        BlockPos origin = com.voidreclaimer.debug.TestScenes.origin(com.voidreclaimer.debug.TestScenes.Scene.DOCK);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        for (int chunk = -2; chunk <= 1; chunk++) {
+            space.setChunkForced(origin.getX() >> 4, (origin.getZ() >> 4) + chunk, true);
+        }
+        helper.runAfterDelay(10, () -> {
+            com.voidreclaimer.debug.TestScenes.build(space, com.voidreclaimer.debug.TestScenes.Scene.DOCK, null);
+            com.voidreclaimer.debug.TestScenes.build(space, com.voidreclaimer.debug.TestScenes.Scene.DOCK, null);
+            helper.runAfterDelay(40, () -> {
+                String problem;
+                try {
+                    problem = dockSceneProblem(space);
+                } finally {
+                    remove(space.getServer(), space, origin, "\"Test Dock\"");
+                    remove(space.getServer(), space, origin, "\"Test Dock Ship\"");
+                }
+                if (problem != null) {
+                    helper.fail(problem);
+                } else {
+                    helper.succeed();
+                }
+            });
+        });
+    }
+
+    /** What is wrong with the dock scene as built, or null. */
+    private static String dockSceneProblem(ServerLevel space) {
+        var all = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels();
+        long stations = all.stream().filter(sub -> !sub.isRemoved() && "Test Dock".equals(sub.getName())).count();
+        long ships = all.stream().filter(sub -> !sub.isRemoved() && "Test Dock Ship".equals(sub.getName())).count();
+        if (stations != 1 || ships != 1) {
+            return "the scene built twice has " + stations + " stations and " + ships + " ships";
+        }
+        var clamp = clampOf(space, "Test Dock");
+        if (clamp == null || clamp.isDocked()) {
+            return "the station's clamp is " + (clamp == null ? "missing" : "taken: " + clamp.status());
+        }
+        // A ship's block entities are all Ships.blocksOf knows, so the redstone block is asked of the clamp's own look: is it powered.
+        if (!space.hasNeighborSignal(clamp.getBlockPos())) {
+            return "the station's clamp is not powered";
+        }
+        com.voidreclaimer.ship.HelmBlockEntity helm = null;
+        boolean computer = false;
+        for (var sub : all) {
+            if (!sub.isRemoved() && "Test Dock Ship".equals(sub.getName())) {
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(space, sub)) {
+                    if (space.getBlockEntity(block) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
+                        helm = found;
+                    }
+                    computer |= "computer_normal".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(space.getBlockState(block).getBlock()).getPath());
+                }
+            }
+        }
+        if (helm == null) {
+            return "the ship has no Helm";
+        }
+        var approach = helm.readout().approach();
+        if (approach == null) {
+            return "the Helm sees no clamp to approach: " + helm.readout();
+        }
+        // The cell the approach leads to lies in front of the clamp's face: south of it, toward the ship.
+        net.minecraft.world.phys.Vec3 clampAt = com.voidreclaimer.ship.Ships.worldCentre(space, clamp.getBlockPos());
+        if (approach.point().z <= clampAt.z || !approach.powered() || !approach.faceClear()) {
+            return "the clamp does not face the ship, or is not powered, or its face is not clear: its cell is at " + approach.point() + " from the clamp at "
+                    + clampAt + ", powered " + approach.powered() + ", clear " + approach.faceClear();
+        }
+        if (com.voidreclaimer.compat.cc.CCCompat.isLoaded() && !computer) {
+            return "CC is loaded and the ship has no Computer";
+        }
+        return null;
+    }
 }
