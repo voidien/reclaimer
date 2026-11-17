@@ -9,11 +9,27 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A Gravity Generator's screen (the owner's answer of 2026-11-10: one screen on a right-click): no slots, only buttons. The client reads
- * the settings from its own copy of the block entity, which the server sends on every change; a button press comes back as a menu
- * button ({@link #clickMenuButton}), so the server checks the player still stands by the block.
+ * A Gravity Generator's screen (the owner's answer of 2026-11-10: one screen on a right-click): no slots, only buttons. The settings
+ * travel in the menu's numbers ({@link GravityGeneratorSettings}), so a screen opened from afar ({@link com.voidreclaimer.link.FarMenus}), whose client
+ * has no copy of the block, shows them too; a button press comes back as a menu button ({@link #clickMenuButton}), so the server checks
+ * the player still may use the block.
  */
-public class GravityGeneratorMenu extends AbstractContainerMenu {
+public class GravityGeneratorMenu extends AbstractContainerMenu implements GravityGeneratorSettings, com.voidreclaimer.link.FarMenus.Menu {
+    /** The numbers the client gets, each in 16 bits: the strength in thousandths (negative pushes away), the use in two halves. */
+    private static final int D_MODE = 0;
+    private static final int D_BOX = 1;
+    private static final int D_RADIUS = 2;
+    private static final int D_WIDTH = 3;
+    private static final int D_HEIGHT = 4;
+    private static final int D_DEPTH = 5;
+    private static final int D_STRENGTH = 6;
+    private static final int D_LIT = 7;
+    private static final int D_POWERED = 8;
+    private static final int D_USE_LOW = 9;
+    private static final int D_USE_HIGH = 10;
+    public static final int DATA = 11;
+    /** The largest strength a 16-bit number holds in thousandths, either way; a field's own is -1 up to 1. */
+    private static final double STRENGTH_ROOM = Short.MAX_VALUE / 1000.0;
     /** Swaps the shape, sphere or box. */
     public static final int SHAPE = 0;
     /** Swaps the mode, point or plane. */
@@ -36,25 +52,117 @@ public class GravityGeneratorMenu extends AbstractContainerMenu {
     /** On the server, the generator it was opened on. */
     @javax.annotation.Nullable
     private final GravityGeneratorBlockEntity generator;
+    /** How it was opened from afar, or null when by hand. */
+    @javax.annotation.Nullable
+    private final com.voidreclaimer.link.FarMenus.Check far;
+    private final net.minecraft.world.inventory.ContainerData data;
 
     /** On the client. */
     public GravityGeneratorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, buffer.readBlockPos(), null);
+        this(id, buffer.readBlockPos(), null, com.voidreclaimer.link.FarMenus.read(buffer));
     }
 
     /** On the server, for {@code generator}. */
-    public GravityGeneratorMenu(int id, GravityGeneratorBlockEntity generator) {
-        this(id, generator.getBlockPos(), generator);
+    public GravityGeneratorMenu(int id, Inventory inventory, GravityGeneratorBlockEntity generator) {
+        this(id, generator.getBlockPos(), generator, com.voidreclaimer.link.FarMenus.opening(inventory.player));
     }
 
-    private GravityGeneratorMenu(int id, BlockPos pos, @javax.annotation.Nullable GravityGeneratorBlockEntity generator) {
+    private GravityGeneratorMenu(int id, BlockPos pos, @javax.annotation.Nullable GravityGeneratorBlockEntity generator,
+            @javax.annotation.Nullable com.voidreclaimer.link.FarMenus.Check far) {
         super(ModMenus.GRAVITY_GENERATOR.get(), id);
         this.pos = pos;
         this.generator = generator;
+        this.far = far;
+        this.data = generator == null ? new net.minecraft.world.inventory.SimpleContainerData(DATA) : new net.minecraft.world.inventory.ContainerData() {
+            @Override
+            public int get(int index) {
+                return switch (index) {
+                    case D_MODE -> generator.mode().ordinal();
+                    case D_BOX -> generator.isBox() ? 1 : 0;
+                    case D_RADIUS -> generator.radius();
+                    case D_WIDTH -> generator.width();
+                    case D_HEIGHT -> generator.height();
+                    case D_DEPTH -> generator.depth();
+                    case D_STRENGTH -> (int) Math.round(Math.max(-STRENGTH_ROOM, Math.min(STRENGTH_ROOM, generator.strength())) * 1000.0);
+                    case D_LIT -> generator.isLit() ? 1 : 0;
+                    case D_POWERED -> generator.isPowered() ? 1 : 0;
+                    case D_USE_LOW -> StationAnchorMenu.low(generator.energyPerTick());
+                    case D_USE_HIGH -> StationAnchorMenu.high(generator.energyPerTick());
+                    default -> 0;
+                };
+            }
+
+            @Override
+            public void set(int index, int value) {}
+
+            @Override
+            public int getCount() {
+                return DATA;
+            }
+        };
+        addDataSlots(data);
     }
 
     public BlockPos pos() {
         return pos;
+    }
+
+    @javax.annotation.Nullable
+    @Override
+    public com.voidreclaimer.link.FarMenus.Check far() {
+        return far;
+    }
+
+    @Override
+    public com.voidreclaimer.space.GravityMode mode() {
+        com.voidreclaimer.space.GravityMode[] modes = com.voidreclaimer.space.GravityMode.values();
+        int at = data.get(D_MODE);
+        return at >= 0 && at < modes.length ? modes[at] : com.voidreclaimer.space.GravityMode.PLANE;
+    }
+
+    @Override
+    public boolean isBox() {
+        return data.get(D_BOX) != 0;
+    }
+
+    @Override
+    public int radius() {
+        return data.get(D_RADIUS);
+    }
+
+    @Override
+    public int width() {
+        return data.get(D_WIDTH);
+    }
+
+    @Override
+    public int height() {
+        return data.get(D_HEIGHT);
+    }
+
+    @Override
+    public int depth() {
+        return data.get(D_DEPTH);
+    }
+
+    @Override
+    public double strength() {
+        return data.get(D_STRENGTH) / 1000.0;
+    }
+
+    @Override
+    public boolean isLit() {
+        return data.get(D_LIT) != 0;
+    }
+
+    @Override
+    public boolean isPowered() {
+        return data.get(D_POWERED) != 0;
+    }
+
+    @Override
+    public int energyPerTick() {
+        return StationAnchorMenu.join(data.get(D_USE_LOW), data.get(D_USE_HIGH));
     }
 
     /** The button that steps {@code setting} up or down, by one or by a shift-click's big step. */
@@ -114,6 +222,9 @@ public class GravityGeneratorMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (far != null) {
+            return far.stillValid(player, found -> generator != null && found == generator && !generator.isRemoved());
+        }
         boolean there = generator == null ? player.level().getBlockEntity(pos) instanceof GravityGeneratorBlockEntity
                 : player.level().getBlockEntity(pos) == generator && !generator.isRemoved();
         return there && player.canInteractWithBlock(pos, REACH);
