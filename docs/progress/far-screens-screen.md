@@ -5,3 +5,5 @@ The last step of PR 3 of "Next, far machine screens" (`docs/design/plans.md`), o
 - **`/vrphoto screen far_screens`** (`client/debug/DebugScreens`): eleven made-up machines, every status, a kind not known yet, a gone mod's and Earth's.
 
 Decisions pending: `n1117b-far-key`: which key opens the list. Default taken: unbound, set in Controls (a bound default would clash: the free letters are vanilla's or ours, P is vanilla's social screen and ours at the Helm, L vanilla's advancements, C vanilla's toolbar).
+Client look (`/vrphoto screen far_screens`, 2026-11-17, headless client 1280 x 720, GUI scale 3): page one has eight rows, each with its block's icon; Station Core (1240 blocks: 80%), Station Anchor and the Data Monolith in Ruined Earth (60%) are lit, and the out-of-reach and not-loaded rows are greyed with the reason. More turns to page two: an unknown machine with no icon, and two Fabricators at 50%. A row's tooltip gives its place and dimension ("At 10000, 80, -5000 in Deep Space"). The empty list and the key were not tried in a client.
+Tests: client-only; the server half is 3b's GameTest.
