@@ -231,7 +231,11 @@ class LinkStateTest {
         assertEquals(2L, back.known(drone).orElseThrow().epoch(), "a drone row lost its link number");
         assertEquals(link.drone(), link.carriedTo(Vec3.ZERO).withShielded(true).withSeatEnd(5L).drone(), "a change to the link lost the drone");
         assertEquals(outbox.drone(), outbox.seenInASave(Vec3.ZERO).drone(), "a save lost the drone's tag");
-        assertTrue(link.withShell(SHELL, 3L).drone().isEmpty(), "a hop took the drone's tag to another body");
+        assertTrue(link.withShell(SHELL, 3L, link.home(), Optional.empty()).drone().isEmpty(), "a hop to a shell took the drone's tag along");
+        LinkState.Link hopped = link.withShell(new UUID(7L, 8L), 3L, body(4), Optional.of(body(7)));
+        assertEquals(Optional.of(body(7)), hopped.drone(), "a hop to a drone lost its tag");
+        assertEquals(body(4), hopped.home(), "a hop lost the main body it was given (with a drone body's other things)");
+        assertEquals(link.from(), hopped.from(), "a hop moved the seat's side of the link");
         CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
         saved.getCompound("link").remove("drone");
         saved.getList("outboxes", Tag.TAG_COMPOUND).getCompound(0).remove("drone");

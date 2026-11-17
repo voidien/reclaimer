@@ -169,6 +169,11 @@ public final class Links {
         MOVES.add(new Move(player.getUUID(), shell.level().dimension(), shell.getUUID(), null, ShellLinkEvent.Reason.LEFT, false, true, then));
     }
 
+    /** Asks for {@link #hop(ServerPlayer, HelperDrone)} at the end of this tick; {@code then} hears how it went. */
+    static void requestHop(ServerPlayer player, HelperDrone drone, Consumer<Result> then) {
+        MOVES.add(new Move(player.getUUID(), drone.level().dimension(), drone.getUUID(), null, ShellLinkEvent.Reason.LEFT, false, true, then));
+    }
+
     /** Asks for {@link #hop} to a shell anywhere, by the player's list of shells, from the shell they are in: see {@link ShellReach}. */
     public static void requestHop(ServerPlayer player, UUID shell, Consumer<Result> then) {
         ShellReach.requestHop(player, shell, then);
@@ -514,8 +519,7 @@ public final class Links {
         ServerLevel level = server.getLevel(move.shellLevel());
         Entity body = level == null ? null : level.getEntity(move.shell());
         if (body instanceof HelperDrone drone) {
-            // A hop to a drone comes with the hop's own PR (drone takeover 2c).
-            return move.hop() ? Result.NOT_A_SHELL : link(player, drone, move.seat());
+            return move.hop() ? hop(player, drone) : link(player, drone, move.seat());
         }
         if (!(body instanceof BodyHost shell)) {
             return Result.NOT_A_SHELL;
@@ -666,8 +670,27 @@ public final class Links {
      * picks of 2026-11-16, the Antenna page). It costs nothing. One move: the shell left is put back where it was, dormant, with a wake's
      * save order (on record in the outbox before it is in the world), and the new one is taken with a link's. The main body stays in the
      * seat, so the link keeps its start, seat and charge. Its signal is read from the seat, as every link's is.
+     *
+     * <p>A drone body left (drone takeover 2c) is put back as a drone, as a wake puts it back ({@link DroneBodies#back}): its stack in
+     * slot 0 and the energy left go into the drone, its outbox holds the drone's tag, and anything else it held goes into the main body
+     * in the link, as pending items, in the same player-file save.
      */
     public static Result hop(ServerPlayer player, BodyHost shell) {
+        return hop(player, shell, null);
+    }
+
+    /**
+     * {@link #hop(ServerPlayer, BodyHost)} to one of the player's helper drones (drone takeover 2c): the drone is taken as a link takes it
+     * ({@link #link(ServerPlayer, HelperDrone)}), its whole tag in the link, its body worn and its row at a new number.
+     */
+    public static Result hop(ServerPlayer player, HelperDrone drone) {
+        return hop(player, null, drone);
+    }
+
+    /** The hop to {@code shell} or to {@code drone}, whichever is given. */
+    private static Result hop(ServerPlayer player, @Nullable BodyHost shell, @Nullable HelperDrone drone) {
+        Entity target = shell != null ? shell : drone;
+        UUID id = target.getUUID();
         LinkState state = state(player);
         if (!present(player)) {
             return Result.PLAYER_GONE;
@@ -677,12 +700,8 @@ public final class Links {
             return Result.NOT_LINKED;
         }
         LinkState.Link link = found.get();
-        if (link.shell().equals(shell.getUUID())) {
+        if (link.shell().equals(id)) {
             return Result.SAME_SHELL;
-        }
-        // A drone body is put back as a drone, which the hop's own PR does (drone takeover 2c).
-        if (link.flyingADrone()) {
-            return Result.NOT_A_SHELL;
         }
         if (!mayHop(player.server, link)) {
             return Result.NOT_AT_STATION;
@@ -691,56 +710,99 @@ public final class Links {
         if (MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() == null)) {
             return Result.WAITING;
         }
-        if (shell.isRemoved() || shell.isDeadOrDying() || shell.role() != HostRole.SHELL || stale(shell)) {
+        // A drone whose stack can't be read has no slot in a body to put it in, as for a link.
+        if (shell != null ? shell.isRemoved() || shell.isDeadOrDying() || shell.role() != HostRole.SHELL || stale(shell)
+                : drone.isRemoved() || DroneRows.stale(drone) || drone.unreadCargo().isPresent()) {
             return Result.NOT_A_SHELL;
         }
-        if (!player.getUUID().equals(shell.owner())) {
+        if (!player.getUUID().equals(shell != null ? shell.owner() : drone.owner())) {
             return Result.NOT_YOURS;
         }
-        ServerLevel there = (ServerLevel) shell.level();
+        ServerLevel there = (ServerLevel) target.level();
         if (!mayEnter(player, there)) {
             return Result.CANNOT_REACH;
         }
-        // The list first, so a shell carried off since the level last saved passes the signal on from where it is, not where it was.
-        note(shell);
-        if (!Signal.read(player.server, link.from(), place(shell)).reachable()) {
+        // The list first, so a body carried off since the level last saved passes the signal on from where it is, not where it was.
+        if (shell != null) {
+            note(shell);
+        } else {
+            DroneRows.note(drone);
+        }
+        if (!Signal.read(player.server, link.from(), place(target)).reachable()) {
             return Result.OUT_OF_RANGE;
         }
-        if (refused(player, shell.getUUID())) {
+        // From a drone body, what else it held goes into the main body in the link: one that can't be read refuses the hop here, before
+        // anyone is asked or anything changes, as it refuses the wake.
+        Optional<BodySnapshot> homeBody = link.flyingADrone() ? BodySnapshot.load(link.home(), player.registryAccess()) : Optional.empty();
+        if (link.flyingADrone() && homeBody.isEmpty()) {
+            return Result.HOME_UNREADABLE;
+        }
+        if (refused(player, id)) {
             return Result.CANCELLED;
         }
         LinkState.Place at = place(player);
         ServerLevel left = player.serverLevel();
         BodySnapshot taken = BodySnapshot.take(player);
-        CompoundTag takenTag = saved(taken, player);
+        DroneBodies.Back back = link.drone().map(tag -> DroneBodies.back(tag, taken, link.epoch(), at.dimension(), player.registryAccess())).orElse(null);
+        // A drone's outbox holds the drone's tag, and what else its body held goes to the main body: its body would be a second copy of those.
+        CompoundTag takenTag = back != null ? new CompoundTag() : saved(taken, player);
         if (takenTag == null) {
             return Result.FAILED;
         }
-        BodySnapshot body = BodySnapshot.of(shell);
-        if (!arrive(player, there, shell.position(), shell.getYRot(), shell.getXRot())) {
+        CompoundTag home = link.home();
+        if (back != null && homeBody.isPresent() && !(back.home().isEmpty() && back.homeUnread().isEmpty())) {
+            home = saved(homeBody.get().withPending(back.home()).withUnreadPending(back.homeUnread()), player);
+            if (home == null) {
+                return Result.FAILED;
+            }
+        }
+        BodySnapshot body;
+        Optional<CompoundTag> droneTag = Optional.empty();
+        if (shell != null) {
+            body = BodySnapshot.of(shell);
+        } else {
+            body = DroneBodies.of(drone, player.registryAccess());
+            CompoundTag tag = drone.saveWithoutId(new CompoundTag());
+            // Its stack is in slot 0 now, and every way out reads it from there, as for a link.
+            tag.remove("carried");
+            droneTag = Optional.of(tag);
+        }
+        LinkState.Place targetAt = place(target);
+        if (!arrive(player, there, target.position(), target.getYRot(), target.getXRot())) {
             return Result.CANNOT_REACH;
         }
-        LinkState.Outbox outbox = new LinkState.Outbox(link.shell(), link.epoch(), takenTag, at, false);
+        LinkState.Outbox outbox = new LinkState.Outbox(link.shell(), link.epoch(), takenTag, at, false, false,
+                back == null ? Optional.empty() : Optional.of(back.drone()));
         player.setData(ModAttachments.LINK, state.withOutbox(outbox));
-        Optional<BodyHost> put = putBack(left, at, link, taken, player);
-        if (put.isEmpty()) {
-            LOGGER.warn("Shell {} could not be put back in the world yet: it stays in the outbox", link.shell());
+        Optional<BodyHost> put = Optional.empty();
+        Optional<HelperDrone> putDrone = Optional.empty();
+        if (back != null) {
+            putDrone = droneBack(left, at, link, back.drone());
+        } else {
+            put = putBack(left, at, link, taken, player);
+        }
+        if (put.isEmpty() && putDrone.isEmpty()) {
+            LOGGER.warn("Body {} could not be put back in the world yet: it stays in the outbox", link.shell());
         }
         // An old copy can be linked to when the outbox cannot be read, and the list must not go back with it.
-        long epoch = Math.max(shell.epoch(), state.known(shell.getUUID()).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
-        player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutOutbox(shell.getUUID()).withLink(link.withShell(shell.getUUID(), epoch))
-                .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, false, false).withRelays(RangeModule.carries(taken)))
-                .withKnown(new LinkState.KnownShell(shell.getUUID(), epoch, place(shell), false, false)));
+        long epoch = Math.max(shell != null ? shell.epoch() : drone.linkEpoch(), state.known(id).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
+        LinkState.KnownShell leftRow = back != null ? LinkState.KnownShell.drone(link.shell(), link.epoch(), at)
+                : new LinkState.KnownShell(link.shell(), link.epoch(), at, false, false).withRelays(RangeModule.carries(taken));
+        LinkState.KnownShell takenRow = shell != null ? new LinkState.KnownShell(id, epoch, targetAt, false, false) : LinkState.KnownShell.drone(id, epoch, targetAt);
+        player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutOutbox(id).withLink(link.withShell(id, epoch, home, droneTag))
+                .withKnown(leftRow).withKnown(takenRow));
         if (!wear(player, body)) {
             put.ifPresent(BodyHost::discard);
+            putDrone.ifPresent(HelperDrone::discard);
             wear(player, taken);
             arrive(player, left, at.position(), at.yaw(), at.pitch());
             player.setData(ModAttachments.LINK, state);
             return Result.FAILED;
         }
         put.ifPresent(host -> Outboxes.settled(host.getUUID()));
-        UUID id = shell.getUUID();
-        shell.discard();
+        putDrone.ifPresent(again -> Outboxes.settled(again.getUUID()));
+        // The row and the link have the new number, so a drone's end here keeps its row ({@link DroneRows#forget}).
+        target.discard();
         settle(player);
         saveNow(player.server);
         tell(new ShellLinkEvent.Hopped(player, id, link.shell()));
