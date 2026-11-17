@@ -108,8 +108,8 @@ public final class DroneRowsGameTests {
 
     /**
      * Drone takeover 2c's picker rows (the owner's answers {@code n1117g-drone-numbers} and {@code n1117g-drone-death-list}): a drone is
-     * numbered among the shells in the order they went on the list, and offered at a seat as a drone; the death screen and the hop picker
-     * (until the hop to a drone is built) leave it out but keep the numbers, and the death screen's choice can't name it. The rows cross
+     * numbered among the shells in the order they went on the list, and offered at a seat and in the hop picker as a drone; the death screen
+     * leaves it out but keeps the numbers, and its choice can't name it. The rows cross
      * the wire whole. A working drone's row follows it out of its chunk, so a link looks for it where it is.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
@@ -138,8 +138,8 @@ public final class DroneRowsGameTests {
             Links.chooseWake(player, Optional.empty());
             player.setData(ModAttachments.LINK, Links.state(player).withLink(new LinkState.Link(first, 1L, new net.minecraft.nbt.CompoundTag(), near)));
             List<ShellRow> hop = Signal.hopRows(player);
-            helper.assertTrue(hop.stream().map(ShellRow::shell).toList().equals(List.of(last)) && hop.get(0).number() == 3,
-                    "the hop picker offers a drone or the worn shell, or renumbers: " + hop);
+            helper.assertTrue(hop.stream().map(ShellRow::shell).toList().equals(List.of(drone.getUUID(), last)) && hop.get(0).drone()
+                    && hop.stream().map(ShellRow::number).toList().equals(List.of(2, 3)), "the hop picker does not offer the drone, offers the worn shell, or renumbers: " + hop);
             io.netty.buffer.ByteBuf wire = io.netty.buffer.Unpooled.buffer();
             try {
                 rows.forEach(row -> ShellRow.STREAM_CODEC.encode(wire, row));
