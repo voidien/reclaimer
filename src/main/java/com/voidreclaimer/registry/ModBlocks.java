@@ -223,6 +223,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.fabricator.FabricatorBlock> FABRICATOR = BLOCKS.registerBlock("fabricator",
             com.voidreclaimer.fabricator.FabricatorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** Carries a Fabricator's storage link along, so the containers touching a run of these count as touching it (b1116-storage-cable). */
+    public static final DeferredBlock<com.voidreclaimer.fabricator.StorageLinkCableBlock> STORAGE_LINK_CABLE = BLOCKS.registerBlock("storage_link_cable",
+            com.voidreclaimer.fabricator.StorageLinkCableBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());
     /** Dust held outside any body, which a Fabricator pays jobs from (the owner's answer of 2026-11-14). */
     public static final DeferredBlock<com.voidreclaimer.dust.DustTankBlock> DUST_TANK = BLOCKS.registerBlock("dust_tank",
             com.voidreclaimer.dust.DustTankBlock::new,

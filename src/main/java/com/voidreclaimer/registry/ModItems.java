@@ -271,6 +271,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CHARGING_PAD = ITEMS.registerSimpleBlockItem(ModBlocks.CHARGING_PAD);
     public static final DeferredItem<BlockItem> HEATER = ITEMS.registerSimpleBlockItem(ModBlocks.HEATER);
     public static final DeferredItem<BlockItem> FABRICATOR = ITEMS.registerSimpleBlockItem(ModBlocks.FABRICATOR);
+    public static final DeferredItem<BlockItem> STORAGE_LINK_CABLE = ITEMS.registerSimpleBlockItem(ModBlocks.STORAGE_LINK_CABLE);
     public static final DeferredItem<BlockItem> BLUEPRINT_PRINTER = ITEMS.registerSimpleBlockItem(ModBlocks.BLUEPRINT_PRINTER);
     public static final DeferredItem<BlockItem> DUST_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.DUST_TANK);
     public static final DeferredItem<BlockItem> CARGO_RAILGUN = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_RAILGUN);
