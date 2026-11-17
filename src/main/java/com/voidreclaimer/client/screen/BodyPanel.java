@@ -420,8 +420,10 @@ final class BodyPanel {
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.mass", fmt(stats.mass()), fmt(stats.massBudget())),
                 stats.overloaded() ? Kit.CAUTION : Kit.TEXT);
         ty += 10;
+        // A flown drone's body goes no faster than the drone (drone takeover), so its top speed is the drone's, not its parts'.
+        com.voidreclaimer.api.body.FlightStats flight = com.voidreclaimer.flight.Handling.unburned(player);
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.flight",
-                String.format(Locale.ROOT, "%.3f", stats.flight().acceleration()), fmt(stats.flight().maxSpeed() * 20)), Kit.TEXT);
+                String.format(Locale.ROOT, "%.3f", flight.acceleration()), fmt(flight.maxSpeed() * 20)), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.energy", fmt(stats.energyCapacity()),
                 fmt(stats.solarRate())), Kit.TEXT);
@@ -432,7 +434,8 @@ final class BodyPanel {
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.dust", fmt(DustData.capacity(player)),
                 fmt(stats.dustIntake())), Kit.TEXT);
         ty += 10;
-        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", stats.inventorySlots()), Kit.TEXT);
+        // A flown drone's body opens its one slot, whatever its parts would open.
+        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", com.voidreclaimer.body.InventoryLock.openSlots(player)), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.tier", stats.coreTier()), Kit.TEXT);
         // A Ship and up turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
