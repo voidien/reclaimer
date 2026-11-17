@@ -12,11 +12,11 @@ import tempfile
 
 from build import answer, answered, build, extract, problems
 
-ROW = {"id": "n1-box", "t": "A miner's reach is a box", "have": "<b>Built:</b> a box.", "take": "<b>Why:</b> it is how the drone searches.",
+ROW = {"id": "n1116a-box", "t": "A miner's reach is a box", "have": "<b>Built:</b> a box.", "take": "<b>Why:</b> it is how the drone searches.",
        "opts": ["Keep: a box (recommended)", "A sphere"]}
 PAGE = {"title": "Running Decisions", "heading": "Running decisions", "lead": "Tick a box & it saves.",
         "sections": [{"h": "Newest", "s": "One row.", "items": [ROW]},
-                     {"h": "Older", "s": "", "items": [dict(ROW, id="n0-key", t="The key is </script> safe")]}],
+                     {"h": "Older", "s": "", "items": [dict(ROW, id="n1116a-key", t="The key is </script> safe")]}],
         "answered": ["An old row: <b>Keep</b> Kept as built."]}
 
 
@@ -45,7 +45,7 @@ class BuildTest(unittest.TestCase):
 
     def test_rows_that_would_lose_an_answer_are_refused(self):
         twice = copy.deepcopy(PAGE)
-        twice["sections"][1]["items"][0]["id"] = "n1-box"
+        twice["sections"][1]["items"][0]["id"] = "n1116a-box"
         self.assertTrue(any("used twice" in line for line in problems(twice)))
         one = copy.deepcopy(PAGE)
         one["sections"][0]["items"][0]["opts"] = ["Keep"]
@@ -63,26 +63,38 @@ class BuildTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             build(twice)
 
+    def test_an_id_carries_the_machine_the_day_and_the_batch(self):
+        for good in ("n1116z-batch-readouts", "t1117a-cable-reach"):
+            page = copy.deepcopy(PAGE)
+            page["sections"][0]["items"][0]["id"] = good
+            self.assertEqual(problems(page), [], good)
+        for bad in ("p1116-line-width", "n1116-no-batch", "x1116a-other-machine", "n116a-short-day", "n1116a"):
+            page = copy.deepcopy(PAGE)
+            page["sections"][0]["items"][0]["id"] = bad
+            self.assertTrue(any("machine's mark" in line for line in problems(page)), bad)
+            self.assertEqual(problems(dict(page, legacy_ids=True)), [], bad + " on a page from before the rule")
+
     def test_an_answered_row_moves_to_the_top_of_the_list_and_its_empty_section_goes(self):
-        page = answer(copy.deepcopy(PAGE), "n1-box", "Keep: a box", "Kept as built.")
+        page = answer(copy.deepcopy(PAGE), "n1116a-box", "Keep: a box", "Kept as built.")
         self.assertEqual([s["h"] for s in page["sections"]], ["Older"])
-        self.assertEqual(page["answered"][0], "A miner&#x27;s reach is a box: <b>Keep: a box</b> Kept as built.")
+        self.assertEqual(page["answered"][0], "<code>n1116a-box</code> A miner&#x27;s reach is a box: <b>Keep: a box</b> Kept as built.",
+                         "an answered line starts with its row's id (p1116-answered-ids)")
         self.assertEqual(len(page["answered"]), 2)
         with self.assertRaises(ValueError):
-            answer(page, "n1-box", "", "")
+            answer(page, "n1116a-box", "", "")
 
     def test_answered_lists_only_open_rows_with_an_answer_and_marks_changes(self):
         page = copy.deepcopy(PAGE)
-        page["sections"][1]["items"].append(dict(ROW, id="n2-open", t="Not answered yet"))
+        page["sections"][1]["items"].append(dict(ROW, id="n1116a-open", t="Not answered yet"))
         with tempfile.TemporaryDirectory() as folder:
             saved = pathlib.Path(folder) / "answers"
             saved.mkdir()
-            (saved / "n1-box.json").write_text(json.dumps({"picks": ["Keep: a box (recommended)"], "note": ""}))
-            (saved / "n0-key.json").write_text(json.dumps({"picks": ["Keep: a box (recommended)"], "note": "but rounder"}))
+            (saved / "n1116a-box.json").write_text(json.dumps({"picks": ["Keep: a box (recommended)"], "note": ""}))
+            (saved / "n1116a-key.json").write_text(json.dumps({"picks": ["Keep: a box (recommended)"], "note": "but rounder"}))
             (saved / "gone-row.json").write_text(json.dumps({"picks": ["Keep"], "note": ""}))
             lines = answered(page, folder)
-        self.assertEqual(lines, ["n1-box: as recommended: Keep: a box (recommended)",
-                                 'n0-key: CHANGE: Keep: a box (recommended) | note: "but rounder"',
+        self.assertEqual(lines, ["n1116a-box: as recommended: Keep: a box (recommended)",
+                                 'n1116a-key: CHANGE: Keep: a box (recommended) | note: "but rounder"',
                                  "2 of 3 open rows answered; 1 not as recommended or with a note"],
                          "a note is a change to read; a row with no answer, or an answer to no open row, is left out")
 
