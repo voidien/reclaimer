@@ -53,7 +53,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 ### Tests and CI
 
 - (p1116-line-width) **A test that keeps goggles and Jade lines to 60 characters** (each argument counted as two digits), with an allowlist for lines meant to be long (the owner, 2026-11-16, the Prune Agent Ideas page).
-- (b1116-tools) **A test that lists our blocks and items with no recipe**, failing unless each is on an allowlist with a reason (the owner, 2026-11-16): the Mag Clamp reached `main` uncraftable and nothing flagged it.
+- ~~(b1116-tools) **A test that lists our blocks and items with no recipe**, failing unless each is on an allowlist with a reason (the owner, 2026-11-16): the Mag Clamp reached `main` uncraftable and nothing flagged it.~~ **Built 2026-11-16 (`every-item-has-a-recipe`, `EveryItemHasARecipeOrAReasonTest`):** 62 items are on its allowlist, each with a reason.
 - (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin. *Measured 2026-11-16, no code (`docs/progress/i021-measured.md`): a batch's tests already ask for their chunks in the same tick, and a fresh world is no slower; only fetching the next batch's chunks early could save time (up to about 40 s of 210), and that waits on the owner.*
 
 ### UI and HUD
