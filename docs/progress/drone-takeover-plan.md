@@ -1,5 +1,5 @@
 ## 2026-11-17: drone takeover, the plan
-The plan for taking over a helper drone, the next item of build order step 6 (`docs/design/plans.md`, "Remote control", "Next, drone takeover"). It is docs only, with no code. It builds on the Antenna page's three answers (`ar1116-drone-body`, `ar1116-drone-job`, `ar1116-drone-range`, all as recommended) and splits the work into four PRs: the drone body as data, your drones on the shell list (saved data), the takeover on the server (reviewer), and the picker rows and HUD on the client.
+The plan for taking over a helper drone, the next item of build order step 6 (`docs/design/plans.md`, "Remote control", "Next, drone takeover"). It is docs only, with no code. It builds on the Antenna page's three answers (`ar1116-drone-body`, `ar1116-drone-job`, `ar1116-drone-range`, all as recommended) and splits the work into four PRs: your drones on the shell list (saved data), the takeover on the server (reviewer), the drone body's limits, and the picker rows and HUD on the client (order as corrected by `drone-takeover-pr1-detail`).
 Not seen in a client: docs only, nothing in the game changes.
 
 ## Decisions pending (for the owner)
