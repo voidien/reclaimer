@@ -281,6 +281,18 @@ class HelmScriptStateTest {
     }
 
     @Test
+    void aCommandRefusedOnAFreeHelmStillTakesTheHelmAndChangesWhatIsSaved() {
+        HelmScriptState state = new HelmScriptState();
+        Fake a = new Fake(1);
+        HelmScriptState.Given refused = state.give(a, FACE, false, 1);
+        assertTrue(refused.changed(), "the script took a free Helm, so what is saved changed");
+        assertFalse(refused.kept(), "a vessel that cannot be flown keeps no command");
+        assertNull(refused.before());
+        assertTrue(state.owns(a));
+        assertNull(state.command());
+    }
+
+    @Test
     void endingTheHoldByHandSaysWhetherThereWasOne() {
         HelmScriptState state = new HelmScriptState();
         assertFalse(state.endLossHold());
