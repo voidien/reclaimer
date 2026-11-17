@@ -92,6 +92,8 @@ public final class Links {
         NO_HALF_NEAR,
         /** A part fitted while the halves were apart is where the other half goes. */
         PARTS_IN_THE_WAY,
+        /** The whole body would not fit where the other half stands parked, so they stay apart. */
+        NO_ROOM,
         /** Gone, dying, or not a shell at all. */
         NOT_A_SHELL,
         NOT_YOURS,
@@ -465,12 +467,22 @@ public final class Links {
     /**
      * Takes {@code shell} back into the body. The list says the shell is gone in the same write that puts its parts on the player, and the
      * player's file is saved first, so an old copy of the shell left on disk by a crash gives way ({@link #replaced}). What the half carried
-     * waits among the body's parts.
+     * waits among the body's parts. A half parked on a deck gives the whole its place there, still parked (the owner's answer
+     * {@code n1117f-titan-join-place}); where the whole wouldn't fit, they stay apart.
      */
     private static Result join(ServerPlayer player, BodyHost shell) {
         BodySnapshot half = BodySnapshot.of(shell);
         if (!BodySplit.canJoin(Bodies.data(player), half.body())) {
             return Result.PARTS_IN_THE_WAY;
+        }
+        com.voidreclaimer.space.hold.Hold halfHold = com.voidreclaimer.space.hold.Holds.of(shell);
+        Vec3 spot = null;
+        if (halfHold != null && halfHold.big()) {
+            spot = com.voidreclaimer.space.hold.Holds.parkSpotFor(shell,
+                    Bodies.preview(BodySplit.join(Bodies.data(player), half.body()), player.registryAccess()));
+            if (spot == null) {
+                return Result.NO_ROOM;
+            }
         }
         if (NeoForge.EVENT_BUS.post(new BodySeparationEvent.Together(player, shell.getUUID())).isCanceled()) {
             return Result.CANCELLED;
@@ -486,6 +498,10 @@ public final class Links {
         player.setHealth(Math.min(health, player.getMaxHealth()));
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(Math.min(energy.capacity(), energy.energy() + half.energy().energy()), energy.capacity(), energy.lowPower()), true);
+        if (spot != null) {
+            // Before the half goes, whose hold it takes; and before the save, so the player file has the whole where it stands.
+            com.voidreclaimer.space.hold.Holds.parkInPlaceOf(player, shell, spot);
+        }
         shell.discard();
         saveNow(player.server);
         return Result.REJOINED;
