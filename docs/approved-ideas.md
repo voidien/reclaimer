@@ -15,6 +15,10 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Debug tools
 
+- (p1116-debug-batch) **A batch of the kept read-only debug commands and test helpers, early next stretch beside the full CI** (the owner, 2026-11-16, the Prune Agent Ideas page): an issued-part count, a heading facts line, a refused-ups count, yaw and "parked" in `debug held`, fitting a body into a named mount, landing and push readouts, `debug anchor`; a fracture-test cleanup, two GameTests and a menu item-count fuzzer (each named in "Ideas for the owner"). One or two PRs.
+- (p1116-debug-helm-scripts) **`debug helm` for a Helm a computer flies, named by its position** as `debug propulsion at <pos>` does (the owner, 2026-11-16, the Prune Agent Ideas page); closes the five Ideas entries asking for it.
+- (p1116-fabricator-info) **One `fabricator info <pos>` with sections** (the owner, 2026-11-16, the Prune Agent Ideas page): its standing orders, the dust sources it reaches and the side each was found on, its jobs and who paid, its two modes and the last push; in place of four separate commands.
+- (p1116-debug-held-spin) **Check in the test client that `debug held` says "by the ship's spin" in a spinning ring** (the owner, 2026-11-16, the Prune Agent Ideas page); if it does, strike n1115c-debug-held-why above and the known issue "A hold by the spin cannot be told from a field's".
 - (n1115c-debug-held-why) **`debug held` names what holds a body:** a gravity field, the Mag Boots or a ship's spin (today a spin's hold reads as a field's). Your answer (2026-11-15): build it in a session you attend.
 - (i036) Art for the globes (from the holo-displays work). The pin half was built on 2026-11-13: CC `pin(x, y, z)`.
 - ~~(i072) `/vrphoto screen` working version~~ **Closed (your answer, 2026-11-15, `n1114y-i072-monolith`):** built as `debug screen NAME [pos]` (`debug/DebugMenus`); the Monolith's working screen is the debug village route, and the Backup Core's screen has no menu.
@@ -49,6 +53,7 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Tests and CI
 
+- (p1116-line-width) **A test that keeps goggles and Jade lines to 60 characters** (each argument counted as two digits), with an allowlist for lines meant to be long (the owner, 2026-11-16, the Prune Agent Ideas page).
 - (b1116-tools) **A test that lists our blocks and items with no recipe**, failing unless each is on an allowlist with a reason (the owner, 2026-11-16): the Mag Clamp reached `main` uncraftable and nothing flagged it.
 - (i021) **Load all test chunks before a batch:** `setChunkForced` loads a chunk inside each test's start, which starves fresh-world runs. Doing it once up front could shorten runs and even out when tests begin. *Measured 2026-11-16, no code (`docs/progress/i021-measured.md`): a batch's tests already ask for their chunks in the same tick, and a fresh world is no slower; only fetching the next batch's chunks early could save time (up to about 40 s of 210), and that waits on the owner.*
 
@@ -57,6 +62,13 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Workflow and tools
 
+- (p1116-autopilot-rows) **The ~30 Helm and CC autopilot follow-ups in "Ideas for the owner" become one section of the Running page** with a take-recommended button (the owner, 2026-11-16, the Prune Agent Ideas page).
+- (p1116-fold-review-notes) **The fold puts a note's "Seen to fail" and "Reviewer" paragraphs in its entry**, out of the Ideas list (the owner, 2026-11-16, the Prune Agent Ideas page).
+- (p1116-idea-closes) **Short ids on new ideas, and a note's "Closes: <id>" line removes that idea at the fold** (the owner, 2026-11-16, the Prune Agent Ideas page).
+- (p1116-ideas-built-tool) **`tools/ideas_built.py`**: prints idea lines whose class, command or tag names now appear in git log or the source (the owner, 2026-11-16, the Prune Agent Ideas page).
+- (p1116-ci-result-file) **`tools/ci-local.sh` keeps its last result in a file** (commit, seconds, green or red), and `tools/stretch-status.sh` reads it (the owner, 2026-11-16, the Prune Agent Ideas page).
+- (p1116-answered-ids, p1116-row-letters) **The decision pages: answered lines carry their row id, and ids take a letter per batch plus a machine mark (the Omen `n`, the T14 `t`), checked by `tools/decision-page/build.py`** (the owner, 2026-11-16, the Prune Agent Ideas page).
+- (p1116-solo-ask-timeout) **The solo mod: a question asked during a stretch times out after about 10 minutes, and Claude takes the recommended option and writes it down as a default** (the owner, 2026-11-16, the Prune Agent Ideas page); Claude Code has a built-in `askUserQuestionTimeout` setting to look at first.
 - ~~(b1116-tools) **`tools/stretch-status.sh`** (the owner, 2026-11-16): main's head, the full-CI count and last green run, each worktree's branch and whether it is clean, and the running heavy jobs, in one command for a fresh conversation's first step.~~ **Built 2026-11-16 (stretch-status).**
 - ~~(b1116-client-look) **`tools/ship.sh` warns** when a branch adds player text (`en_us.json` lines) and its progress note has neither a `Client look:` line nor a `Not seen in a client:` line with a reason (the owner, 2026-11-16).~~ **Built 2026-11-16 (ship-client-look).**
 - (b1116-prune-lists) **The fold leaves out "None new." lines** as it does a bare "- None." (the owner, 2026-11-16); and the two top lists of `PROGRESS.md` are pruned, built, answered and noise lines moving word for word to `docs/history/`.
