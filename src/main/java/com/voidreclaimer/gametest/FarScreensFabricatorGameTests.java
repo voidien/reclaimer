@@ -1,0 +1,177 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.fabricator.PayFrom;
+import com.voidreclaimer.link.FarMenus;
+import com.voidreclaimer.link.FarScreenPlaces;
+import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.link.RelayList;
+import com.voidreclaimer.link.Relays;
+import com.voidreclaimer.link.Signal;
+import com.voidreclaimer.network.FabricatorActionPayload;
+import com.voidreclaimer.network.FabricatorStorageActionPayload;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.space.ModDimensions;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The Fabricator's screen from afar (far machine screens, after PR 2c): controls only, so a job is queued as a computer queues one, paid
+ * from the storage touching the block, never from the body, and a cancel gives back into the storage and the output, never to the body.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class FarScreensFabricatorGameTests {
+    private static final String BATCH = "far_screens_fabricator";
+    private static final UUID NEAR_ROW = new UUID(178_500L, 1L);
+    private static final UUID FAR_ROW = new UUID(178_500L, 2L);
+    private static final ResourceLocation STICK = ResourceLocation.withDefaultNamespace("stick");
+
+    private FarScreensFabricatorGameTests() {
+    }
+
+    @AfterBatch(batch = BATCH)
+    public static void afterFabricator(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW));
+        }
+    }
+
+    /**
+     * A listed Fabricator opens from afar over the relays with its output slots and no body slots, the client's menu read from the same
+     * bytes. Its output takes no click; a stick job is paid from the chest touching it though the body holds planks too and the Fabricator
+     * pays from both; the storage gives nothing to the body; a cancel, with the chest full meanwhile, puts the planks in the output and not
+     * in the body; and the screen closes when the block goes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aFabricatorFromAfarCraftsFromItsStorageAndNeverTheBody(GameTestHelper helper) {
+        BlockPos at = new BlockPos(178_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(at).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(178_500, 80, 900_000);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            Relays.note(level, new RelayList.Entry(NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+            Relays.note(level, new RelayList.Entry(FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+            try {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+                var fabricator = (FabricatorBlockEntity) level.getBlockEntity(at);
+                ChestBlockEntity chest = chestWith(level, at.east(), new ItemStack(Items.OAK_PLANKS, 3));
+                fabricator.setPay(PayFrom.BOTH);
+                fabricator.output().insertItem(0, new ItemStack(Items.STICK, 2), false);
+                player.getInventory().clearContent();
+                player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 4));
+                float energyBefore = player.getData(ModAttachments.ENERGY).energy();
+
+                GlobalPos place = GlobalPos.of(level.dimension(), at);
+                FarScreenPlaces.note(player, place);
+                Component refusal = FarMenus.open(player, place);
+                helper.assertTrue(refusal == null && player.containerMenu instanceof FabricatorMenu, "the Fabricator did not open from afar: " + key(refusal));
+                var menu = (FabricatorMenu) player.containerMenu;
+                helper.assertTrue(menu.far() != null && menu.slots.size() == FabricatorBlockEntity.OUTPUT_SLOTS,
+                        "the Fabricator from afar has " + menu.slots.size() + " slots, not its " + FabricatorBlockEntity.OUTPUT_SLOTS + " output slots alone");
+                var written = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                fabricator.writeClientSideData(menu, written);
+                var client = new FabricatorMenu(0, player.getInventory(), written);
+                helper.assertTrue(client.slots.size() == menu.slots.size() && written.readableBytes() == 0 && client.far() != null,
+                        "the client's menu has " + client.slots.size() + " slots against " + menu.slots.size() + ", " + written.readableBytes() + " bytes unread, far "
+                                + (client.far() != null));
+
+                // The output shows what waits there and takes no click: not a pick-up, not a shift-click.
+                menu.clicked(0, 0, ClickType.PICKUP, player);
+                menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+                helper.assertTrue(menu.quickMoveStack(player, 0).isEmpty() && menu.getCarried().isEmpty() && held(player.getInventory(), Items.STICK) == 0
+                        && fabricator.output().getStackInSlot(0).getCount() == 2, "a click on the far output moved its sticks: carried " + menu.getCarried()
+                        + ", body " + held(player.getInventory(), Items.STICK) + ", output " + fabricator.output().getStackInSlot(0));
+
+                helper.assertTrue(FabricatorActionPayload.queue(at, STICK, 1).apply(player) && fabricator.jobs().size() == 1,
+                        "a stick job was not queued from afar: " + fabricator.jobs().size() + " jobs");
+                helper.assertTrue(held(chest, Items.OAK_PLANKS) == 1 && held(player.getInventory(), Items.OAK_PLANKS) == 4
+                        && player.getData(ModAttachments.ENERGY).energy() == energyBefore,
+                        "the far job was not paid from the chest alone: chest " + held(chest, Items.OAK_PLANKS) + " planks, body " + held(player.getInventory(), Items.OAK_PLANKS)
+                                + ", energy " + energyBefore + " to " + player.getData(ModAttachments.ENERGY).energy());
+
+                helper.assertTrue(FabricatorStorageActionPayload.open(at).apply(player) && menu.viewing(), "the storage tab did not open from afar");
+                helper.assertTrue(!FabricatorStorageActionPayload.take(at, new ItemStack(Items.OAK_PLANKS), 1, true).apply(player)
+                        && !FabricatorStorageActionPayload.take(at, new ItemStack(Items.OAK_PLANKS), 1, false).apply(player)
+                        && held(chest, Items.OAK_PLANKS) == 1 && held(player.getInventory(), Items.OAK_PLANKS) == 4 && menu.getCarried().isEmpty(),
+                        "the storage gave planks to the body from afar: chest " + held(chest, Items.OAK_PLANKS) + ", body " + held(player.getInventory(), Items.OAK_PLANKS));
+
+                // The chest fills meanwhile, so the planks can't go back into it: they wait in the output, not in the body.
+                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                    chest.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+                }
+                helper.assertTrue(FabricatorActionPayload.cancel(at, 0, STICK).apply(player) && fabricator.jobs().isEmpty(), "the far cancel did not cancel");
+                int inOutput = 0;
+                for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                    ItemStack stack = fabricator.output().getStackInSlot(slot);
+                    inOutput += stack.is(Items.OAK_PLANKS) ? stack.getCount() : 0;
+                }
+                helper.assertTrue(inOutput == 2 && held(player.getInventory(), Items.OAK_PLANKS) == 4,
+                        "the far cancel's planks went to the output " + inOutput + " and the body " + held(player.getInventory(), Items.OAK_PLANKS) + ", not 2 and 4");
+
+                helper.assertTrue(menu.stillValid(player), "the Fabricator's far screen closed at once");
+                level.removeBlock(at.east(), false);
+                level.removeBlock(at, false);
+                helper.assertTrue(!menu.stillValid(player), "the Fabricator's far screen stayed open with the block gone");
+                player.closeContainer();
+                helper.succeed();
+            } finally {
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(NEAR_ROW).without(FAR_ROW));
+                level.removeBlock(at.east(), false);
+                level.removeBlock(at, false);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    private static ChestBlockEntity chestWith(ServerLevel level, BlockPos at, ItemStack stack) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        chest.clearContent();
+        chest.setItem(0, stack);
+        return chest;
+    }
+
+    private static int held(Container container, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            count += container.getItem(slot).is(item) ? container.getItem(slot).getCount() : 0;
+        }
+        return count;
+    }
+
+    private static String key(Component component) {
+        return component == null ? "nothing (it opened)" : component.getContents() instanceof TranslatableContents translatable ? translatable.getKey() : component.getString();
+    }
+}

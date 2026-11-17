@@ -42,7 +42,7 @@ public record FabricatorPatternPayload(BlockPos pos, int slot, ItemStack ghost) 
     /** Does it, for a player who really has that Fabricator's screen open. Returns whether it did. */
     public boolean apply(ServerPlayer player) {
         if (player.isSpectator() || !(player.containerMenu instanceof FabricatorMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)
-                || !(player.level().getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator)
+                || !(menu.block() instanceof FabricatorBlockEntity fabricator)
                 || slot < -1 || slot >= FabricatorBlockEntity.PATTERN_SLOTS) {
             return false;
         }

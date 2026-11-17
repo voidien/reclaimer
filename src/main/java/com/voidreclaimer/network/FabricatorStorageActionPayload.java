@@ -81,10 +81,14 @@ public record FabricatorStorageActionPayload(BlockPos pos, Action action, ItemSt
     /** Does it, for a player who really has that Fabricator's screen open. Returns whether anything changed. */
     public boolean apply(ServerPlayer player) {
         if (player.isSpectator() || !(player.containerMenu instanceof FabricatorMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)
-                || !(player.level().getBlockEntity(pos) instanceof FabricatorBlockEntity)) {
+                || !(menu.block() instanceof FabricatorBlockEntity fabricator) || fabricator.getLevel() == null) {
             return false;
         }
-        var level = player.level();
+        // From afar the storage is shown, but nothing is taken out of it or put in: the body is not there to hold it.
+        if (menu.far() != null && action != Action.OPEN && action != Action.CLOSE) {
+            return false;
+        }
+        var level = fabricator.getLevel();
         return switch (action) {
             case OPEN -> {
                 menu.setViewing(true);

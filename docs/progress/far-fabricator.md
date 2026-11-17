@@ -1,0 +1,16 @@
+## 2026-11-17: far machine screens, the Fabricator from afar (server)
+The Fabricator was in `#void_reclaimer:far_screens` but not a far host, so the far list refused it. As the owner answered (`ar1116-screens-items`): controls only, so no item moves to or from the body, and a far job pays from the Fabricator's own storage, as a computer's does.
+- `fabricator/FabricatorBlockEntity` is a `link/FarMenus.Host`, and writes whether the menu was opened from afar after its position. `fabricator/FabricatorMenu` is a `FarMenus.Menu`: from afar it has its nine output slots and no body slots, a click or shift-click on any slot does nothing (what was made waits in the output), and `stillValid` reads the network once a second, as the other far menus do. `FabricatorMenu.block()` gives the server's block.
+- `network/FabricatorActionPayload`: every action acts on the menu's own block, never on `player.level()`'s (a far Fabricator can be in another dimension, or in a chunk only its screen's ticket holds). From afar:
+  - a queue is `StorageCrafting.craft`, as a computer's: items from the storage touching it, Forge Energy from its buffer and batteries, dust from the Dust Tanks touching it, the placer's milestones; the player is told what came of it as at the block;
+  - a tree is `StorageCrafting.queueTree`, told as at the block (`Fabricator.tellTree`);
+  - a cancel is `FabricatorBlockEntity.cancelIntoOutput`, the computer's: what the storage paid goes back into it, the rest into the output; refused, with a new line ("Can't cancel from afar: ..."), when the output has no room or a body's dust paid for the job;
+  - the pay and output modes, patterns and standing orders work as at the block.
+- `network/FabricatorStorageActionPayload`: from afar the Storage tab opens and closes (its view is sent), but nothing is taken out or put in. `network/FabricatorPatternPayload` (ghost items only) acts on the menu's block.
+- GameTest `FarScreensFabricatorGameTests.aFabricatorFromAfarCraftsFromItsStorageAndNeverTheBody` (178_500): opens from afar over two relays with output slots only, the client's menu read from the same bytes; a click on the output moves nothing; a stick job is paid from the chest though the body holds planks and the Fabricator pays from both, the body's energy untouched; a storage take refused; with the chest filled meanwhile, a cancel puts the planks in the output, not the body; closed when the block goes.
+- Checks: 125 of 125 GameTests (`FarScreens,Fabricator`); faults 5 of 5 caught (a far queue paid as at the block, the body's slots added from afar, a storage take let through, a far cancel as at the block, a click on the far output let through).
+- Docs: `docs/design/plans.md` (far screens 2d), `docs/design/extension-points.md` (`far_screens`: the Fabricator opens now).
+- Not seen in a client: the screen from afar still draws the body's empty inventory frame and counts the body's items in its recipe list; the next PR (the client) hides both.
+
+### Decisions pending (for the owner)
+- **A far Fabricator follows a computer's rules** (Running row `n1117h-far-fab-computer`). Default: queue, tree and cancel exactly as a computer's, addons asked with NeoForge's stand-in player. The other way asks addons with the real player, which needs its own path through `StorageCrafting`.
