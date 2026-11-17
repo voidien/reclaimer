@@ -6,8 +6,5 @@ The antenna reach's second item, in the order of the owner's Antenna and Mag Cla
 - **Tests:** `RangeModuleGameTests.aBodyWearingARangeModuleCarriesTheSignalOn` (main suite). It covers one hop through the body to a shell past the seat's reach, nothing past the module's own range, nothing in low power, nothing unfitted, nothing to itself, and the drain. Fault checks, 4 of 4 caught: no module nodes in `Signal.relays` ("the body did not carry the signal on"); no power check ("a body in low power carried the signal on"); no drain ("a second drained 0.0"); the relay's range in place of the module's ("the body carried the signal past its own range").
 - **Placeholder art:** `textures/item/range_module.png` (16 x 16, drawn by script: a brass mast with cyan rings and faint waves); the body model `geo/module/range_module.geo.json` is missing, like most modules' (`docs/art/ASSETS.md`).
 
-## Decisions pending (for the owner)
-- `n1116y-range-module-take` (Running page): the Range Module's numbers and place, all defaults taken alone. The name "Range Module"; a range of 1024 (a seat's base) with no Dyson tier added; a drain of 0.5 energy a second; a sensor slot; Starship at a placeholder price; not part of a chain kept shielded from a storm. Default: keep as built.
-
 ## Ideas for the owner
 - The Signal Mapper could draw a Range Module's body as a moving relay, with its reach, so a scout can see how far it is carrying the network. This is a client change only, after part 2.

@@ -393,7 +393,7 @@ public final class Links {
         LinkState.Place here = place(player);
         LinkState.Place at = inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), here.position(), heading.yaw(), heading.pitch()));
         player.setData(ModAttachments.LINK, state.withOutbox(new LinkState.Outbox(id, FIRST_EPOCH, tag, at, false))
-                .withKnown(new LinkState.KnownShell(id, FIRST_EPOCH, at, false, false)));
+                .withKnown(new LinkState.KnownShell(id, FIRST_EPOCH, at, false, false).withRelays(RangeModule.carries(leaving) && Energy.canPowerSystems(player))));
         restored(player.serverLevel(), at, id, FIRST_EPOCH, leaving, player).ifPresent(host -> Outboxes.settled(id));
         Bodies.store(player, parts.rest());
         player.setHealth(healthShare * player.getMaxHealth());
@@ -592,6 +592,8 @@ public final class Links {
         if (!mayEnter(player, there)) {
             return Result.CANNOT_REACH;
         }
+        // The list first, so a shell carried off since the level last saved passes the signal on from where it is, not where it was.
+        note(shell);
         if (!Signal.read(player.server, link.from(), place(shell)).reachable()) {
             return Result.OUT_OF_RANGE;
         }
@@ -618,7 +620,7 @@ public final class Links {
         // An old copy can be linked to when the outbox cannot be read, and the list must not go back with it.
         long epoch = Math.max(shell.epoch(), state.known(shell.getUUID()).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
         player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutOutbox(shell.getUUID()).withLink(link.withShell(shell.getUUID(), epoch))
-                .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, false, false))
+                .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, false, false).withRelays(RangeModule.carries(taken)))
                 .withKnown(new LinkState.KnownShell(shell.getUUID(), epoch, place(shell), false, false)));
         if (!wear(player, body)) {
             put.ifPresent(BodyHost::discard);
@@ -711,7 +713,7 @@ public final class Links {
             // A lost shell that the level would not take comes back from the outbox as a shell, not a wreck.
             boolean wrecked = lost && shell.isPresent();
             player.setData(ModAttachments.LINK, state.withOutbox(outbox).withoutLink()
-                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, wrecked, false)));
+                    .withKnown(new LinkState.KnownShell(link.shell(), link.epoch(), at, wrecked, false).withRelays(RangeModule.carries(body))));
         }
         setHomeDust(player, DustData.NOT_LINKED);
         settle(player);
@@ -902,9 +904,9 @@ public final class Links {
                 || state.known(id).filter(known -> known.epoch() > shell.epoch()).isPresent();
     }
 
-    /** {@code shell} as it stands now. */
+    /** {@code shell} as it stands now, passing the signal on if it is a shell wearing a powered Range Module. */
     static LinkState.KnownShell seen(BodyHost shell) {
-        return new LinkState.KnownShell(shell.getUUID(), shell.epoch(), place(shell), shell.role() == HostRole.WRECK, false);
+        return new LinkState.KnownShell(shell.getUUID(), shell.epoch(), place(shell), shell.role() == HostRole.WRECK, false).withRelays(RangeModule.carries(shell));
     }
 
     /** Puts {@code shell} on its owner's list, or brings its entry up to date. An old copy says nothing, and neither does a shell that is gone. */
@@ -938,8 +940,14 @@ public final class Links {
     }
 
     static void forgetOldCopy(ServerPlayer player, UUID shell) {
+        forgetOldCopy(player, shell, false);
+    }
+
+    /** The same; {@code lost}: neither copy was found, so it passes the signal on from nowhere. */
+    static void forgetOldCopy(ServerPlayer player, UUID shell, boolean lost) {
         LinkState state = state(player);
-        state.known(shell).ifPresent(known -> player.setData(ModAttachments.LINK, state.withKnown(known.withOldCopy(Optional.empty()).withMissing(false))));
+        state.known(shell).ifPresent(known -> player.setData(ModAttachments.LINK, state.withKnown(known.withOldCopy(Optional.empty()).withMissing(false)
+                .withRelays(known.relays() && !lost))));
     }
 
     /** {@code copy} is the shell now. A number above {@code newest} makes it so, and a lost copy that ever turns up gives way to it. */
