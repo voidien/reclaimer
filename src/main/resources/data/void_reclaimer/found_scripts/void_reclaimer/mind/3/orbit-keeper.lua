@@ -86,12 +86,27 @@ local function describe(o)
 end
 
 -- why the vessel cannot burn, or nothing if it can
-local function cannotBurn()
-  if helm.getPilot() then return "a pilot sits at the Helm" end
-  if helm.getThrusterCount() == 0 then return "the vessel has no thruster" end
+local function whyNot()
+  -- each call to the Helm takes a tick, so the Helm has looked again by the third
+  local thrusters = helm.getThrusterCount()
+  for _ = 1, 2 do
+    if thrusters > 0 then break end
+    thrusters = helm.getThrusterCount()
+  end
+  if thrusters == 0 then return "the vessel has no thruster" end
   if helm.getTranslation().forward <= 0 then return "no thruster pushes the vessel forward" end
   local supplies = helm.getSupplies()
   if supplies.fuel <= 0 and supplies.energy <= 0 then return "the thrusters have no fuel or power" end
+end
+
+-- A Helm nobody flies counts no thruster, no fuel and no push: it only looks at the vessel. So the check takes the Helm first, as the
+-- burn will (its dampener off, so nothing brakes the orbit), and lets go again when the vessel cannot burn.
+local function cannotBurn()
+  if helm.getPilot() then return "a pilot sits at the Helm" end
+  helm.setDampener(false)
+  local why = whyNot()
+  if why then pcall(helm.clearInput) end
+  return why
 end
 
 -- The burn. A prograde push never lowers the closest pass, and lifts it most on the far side of the lap, so it pushes

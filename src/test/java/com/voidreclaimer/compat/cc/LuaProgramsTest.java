@@ -1374,6 +1374,7 @@ class LuaProgramsTest {
                 KEEPER_FIRST + " It will burn to lift the closest pass.",
                 "Round the small black hole: closest pass 120 blocks (20 clear of the edge), farthest 360, a lap in 1 minute 12 seconds.",
                 "Careful: the closest pass is only 20 blocks beyond the edge, and the edge keeps what crosses it.",
+                "helm: setDampener false",                                       // the check takes the Helm, so that it counts its thrusters
                 "helm: setDampener false",
                 "helm: faceVelocity",
                 "helm: setInput 0 0 0 0 0 0",
@@ -1411,7 +1412,7 @@ class LuaProgramsTest {
                 """, "burn");
         assertTrue(ctrlT(result), result.error());
         List<String> out = result.out();
-        assertEquals(1, out.stream().filter("helm: setDampener false"::equals).count(), "one burn, not one a round");
+        assertEquals(2, out.stream().filter("helm: setDampener false"::equals).count(), "one burn, not one a round (the check's take of the Helm and the burn's)");
         assertEquals(180, out.stream().filter("helm: setInput 1 0 0 0 0 0"::equals).count(), "90 seconds of burning, half a second at a time");
         assertTrue(out.contains("The burn stopped: the closest pass was still low after 1 minute 30 seconds of burning. The closest pass is 120 blocks."
                 + " It will not burn again until the closest pass has been clear of the edge."), "it says why it stopped");
@@ -1427,7 +1428,12 @@ class LuaProgramsTest {
         assertTrue(ctrlT(pilot), pilot.error());
         assertEquals(1, pilot.out().stream().filter("It cannot burn: a pilot sits at the Helm."::equals).count(), "said once, not every round");
         assertTrue(pilot.out().stream().noneMatch(line -> line.startsWith("helm:")), "it flew nothing: " + pilot.out());
-        assertTrue(orbitKeeper("__orbit.periapsis = 120; __fuel = 0", "burn").out().contains("It cannot burn: the thrusters have no fuel or power."));
+        LuaRun.Result empty = orbitKeeper("__orbit.periapsis = 120; __fuel = 0", "burn");
+        assertTrue(empty.out().contains("It cannot burn: the thrusters have no fuel or power."));
+        assertEquals(List.of("helm: setDampener false", "helm: clearInput"), empty.out().stream().filter(line -> line.startsWith("helm:")).toList(),
+                "the check took the Helm to count its thrusters and lets it go again, flying nothing");
+        LuaRun.Result none = orbitKeeper("__orbit.periapsis = 120; __helm.getThrusterCount = function() return 0 end", "burn");
+        assertTrue(none.out().contains("It cannot burn: the vessel has no thruster."));
     }
 
     @Test

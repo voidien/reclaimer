@@ -17,6 +17,7 @@ import com.voidreclaimer.weather.SpaceWeatherTicker;
 import com.voidreclaimer.weather.WeatherState;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.filesystem.WritableMount;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
@@ -69,6 +70,7 @@ public final class CCRealComputerGameTests {
     private static final int ORBIT_KEEPER_COMPUTER = 5_226_005;
     private static final int SHELTER_COMPUTER = 5_226_006;
     private static final int FURNACES_COMPUTER = 5_226_007;
+    private static final int BURN_COMPUTER = 5_226_011;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -496,6 +498,146 @@ public final class CCRealComputerGameTests {
                 space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
             });
         });
+    }
+
+    /**
+     * The one thing the keeper does that no test had seen on a real Helm (n1116z-ap, "a GameTest of the orbit keeper's burn on a real ship"):
+     * {@code orbit-keeper burn}, run by a real computer beside the Helm of a real vessel with thrusters, fuel and nobody at the Helm, lifts
+     * the closest pass of its orbit. The ship is {@code AeronauticsGameTests.holdHull}'s, a found black hole's pull ten edge radii out, sent
+     * sideways at the speed that gives a closest pass at the edge itself (vis-viva, from the hole's own strength), so the keeper finds it
+     * near, waits for the far side, which it is on, and burns forward with the nose along the way it goes. The test reads what the keeper
+     * says: its first orbit's closest pass, and "Closest pass lifted from A to B blocks", with B past A and past one and a half edges.
+     *
+     * <p>A burn flies the Helm by game time while the computer runs on its own thread in real time, and the GameTest server ticks as fast as
+     * it can, so the test holds each tick to a twentieth of a second ({@link #paceRealTime}) for as long as it waits, and it has a batch of
+     * its own so no other test is slowed by it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "cc_real_burn")
+    public static void aRealComputerBurnsTheOrbitKeeperToLiftAVesselsClosestPassRoundAFoundBlackHole(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlackHoles.Hole hole = null;
+        for (int regions = 51; regions <= 59 && hole == null; regions += 2) {
+            hole = BlackHoleKnownGameTests.eastOfSpawn(space, regions);
+        }
+        helper.assertTrue(hole != null, "no black hole 51 to 59 regions east of spawn");
+        BlackHoles.Hole found = hole;
+        double edge = found.edge();
+        double out = 10 * edge;
+        BlockPos pos = BlockPos.containing(found.centre().add(out, 0, 0));
+        // The vessel goes north along a lap's first stretch: its column and ten chunks of its way are kept, and a few either side.
+        for (int across = -2; across <= 2; across++) {
+            for (int along = -10; along <= 2; along++) {
+                space.setChunkForced((pos.getX() >> 4) + across, (pos.getZ() >> 4) + along, true);
+            }
+        }
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            BlackHoles.forget(space, found.spot());
+            helper.assertTrue(BlackHoles.find(space, found, BlackHoleFoundEvent.DECODED, null), "the black hole was found already");
+            AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
+            var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the vessel did not assemble");
+            ship.setName("vr_test_" + pos.getX());
+            BlockPos helmAt = null;
+            for (BlockPos block : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity helm) {
+                    helmAt = block.immutable();
+                    helm.setParked(false);
+                }
+            }
+            helper.assertTrue(helmAt != null, "no Helm aboard");
+            BlockPos computerAt = helmAt.north();
+            // Sent sideways at the speed whose closest pass is the edge: v^2 = 2 GM (1/rp - 1/d) / (d^2/rp^2 - 1), with rp = edge, d = out.
+            double speed = Math.sqrt(2 * found.strength() * (1 / edge - 1 / out) / (out * out / (edge * edge) - 1));
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, space, computerAt, BURN_COMPUTER,
+                        "fs.open('up.txt', 'w').close()\n" + """
+                        local asks = 0
+                        function vrDump()
+                          asks = asks + 1
+                          if asks % 10 == 0 then
+                            local file = fs.open("win.txt", "w")
+                            for y = 1, 40 do file.writeLine(term.current().getLine(y)) end
+                            file.close()
+                          end
+                          return false
+                        end
+                        """ + startupUntil("orbit-keeper burn 1", "vrDump() or shows('Closest pass lifted') or shows('The burn stopped')"),
+                        "void_reclaimer/mind/3/orbit-keeper.lua");
+            } catch (IOException e) {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                BlackHoles.forget(space, found.spot());
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            int[] waited = {0};
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "up.txt"), "the computer has not started the program yet");
+                    })
+                    .thenExecute(() -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
+                            .addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -speed), new org.joml.Vector3d()))
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                        if (++waited[0] % 100 == 0 && !ship.isRemoved() && body != null && body.isValid()) {
+                            var at = ship.logicalPose().position();
+                            var moving = body.getLinearVelocity(new org.joml.Vector3d());
+                            String window = "";
+                            try {
+                                window = has(folder, "win.txt") ? read(folder, "win.txt").lines().filter(line -> !line.isBlank()).map(String::strip).collect(java.util.stream.Collectors.joining(" | ")) : "(no window yet)";
+                            } catch (IOException e) {
+                                window = "(" + e + ")";
+                            }
+                            VoidReclaimer.LOGGER.info("Burn test, tick {}: vessel {} {} {} (removed {}), {} blocks from the hole's middle, moving {} {} {}; window: {}", waited[0],
+                                    (int) at.x(), (int) at.y(), (int) at.z(), ship.isRemoved(), (int) found.centre().distanceTo(new Vec3(at.x(), at.y(), at.z())),
+                                    String.format("%.1f", moving.x), String.format("%.1f", moving.y), String.format("%.1f", moving.z), window);
+                        }
+                        helper.assertTrue(has(folder, "out.txt"), "the keeper has not finished: it has not lifted the closest pass or stopped");
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines;
+                        try {
+                            lines = printed(helper, folder);
+                        } finally {
+                            SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                            BlackHoles.forget(space, found.spot());
+                            space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        // The lines are longer than the test's 100-column window, so CC's print wraps them at a space: they are joined to read whole.
+                        String said = String.join(" ", lines);
+                        java.util.regex.Matcher first = java.util.regex.Pattern.compile("Round the (?:small|medium|large) black hole: closest pass (\\d+) blocks").matcher(said);
+                        java.util.regex.Matcher lifted = java.util.regex.Pattern.compile("Closest pass lifted from (\\d+) to (\\d+) blocks in").matcher(said);
+                        helper.assertTrue(first.find(), "the keeper did not say the orbit of a vessel sent sideways: " + lines);
+                        helper.assertTrue(Double.parseDouble(first.group(1)) < 1.5 * edge, "the closest pass was not near the edge (" + edge + "): " + lines);
+                        helper.assertTrue(lifted.find(), "the burn did not lift the closest pass: " + lines);
+                        double from = Double.parseDouble(lifted.group(1));
+                        double to = Double.parseDouble(lifted.group(2));
+                        helper.assertTrue(to > from && to >= 1.5 * edge, "the closest pass went from " + from + " to " + to + " blocks, past one and a half edges of " + edge + ": " + lines);
+                        helper.assertTrue(said.contains("The Helm is let go."), "the keeper did not let go of the Helm: " + lines);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    private static boolean has(WritableMount folder, String name) {
+        try {
+            return folder.exists(name);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** One tick in real time: held to a twentieth of a second, so a program on CC's thread has the real seconds its game seconds are. */
+    private static void paceRealTime() {
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
