@@ -1,5 +1,0 @@
-## The fold closes an idea by its short id (p1116-idea-closes)
-- `tools/progress_fold.py`: a line `Closes: <id>` (or `- Closes: <id>, <id>`) in a note's entry takes out of `PROGRESS.md`'s "Ideas for the owner" each idea whose first line carries that id in brackets, `(n1116z-fuzz-every-menu)` or one of several, `(i113, i150)`, with the lines that carry it on, and puts it under the Closes line as "Closed idea, word for word: ...". An id no idea carries is said on stderr and nothing moves; an id inside a longer one (`n1116z-fuzzy` for `n1116z-fuzz`) or written without brackets does not match.
-- `docs/progress/README.md` gives the id form for new ideas: the decision pages' (the machine's mark, the day, the batch letter and a slug).
-- Tests: three new in `tools/test_progress_fold.py` (one closed with its carried-on line, two closed from a line with several ids, an id that matches nothing); all 18 pass. Seen to fail, by hand: with nothing taken, the two closing tests failed; matching the id as plain text, the near-miss test failed. The real fold of today's 20 notes comes out byte for byte as before (none has a Closes line yet).
-- Tools and docs only.
