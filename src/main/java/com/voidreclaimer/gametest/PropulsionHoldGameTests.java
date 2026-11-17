@@ -27,6 +27,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -601,6 +602,92 @@ public final class PropulsionHoldGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * A taken thruster that leaves its Helm's list (broken, merged into another's multiblock, or no longer a thruster) loses its dead-man
+     * stamp ({@code n1116r-deadman-merged-part}), so nothing counts it as taken with no Helm to fly it. A lone ion thruster stands in for
+     * one the Helm no longer flies: stamped, on the list, and not among the offsets flown this tick.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aThrusterThatLeavesTheHelmsListLosesItsStamp(GameTestHelper helper) {
+        BlockPos helm = new BlockPos(129_600, 80, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, helm, 1, () -> {
+            // A Helm facing north: its frame is the level's.
+            BlockPos offset = new BlockPos(2, 0, 0);
+            BlockPos at = helm.offset(offset);
+            space.setBlock(at, ionThruster(), 3);
+            if (!(space.getBlockEntity(at) instanceof AbstractThrusterBlockEntity thruster)) {
+                helper.fail("no Propulsion thruster placed at " + at);
+                return;
+            }
+            try {
+                ((PropulsionThrusters.Stamped) thruster).void_reclaimer$setFlownAt(space.getGameTime());
+                List<PropulsionThrusters.Taken> taken = new ArrayList<>(List.of(new PropulsionThrusters.Taken(offset, 0, 0f)));
+                boolean changed = PropulsionThrusters.dropGone(space, helm, Direction.NORTH, taken, Set.of());
+                long stamp = ((PropulsionThrusters.Stamped) thruster).void_reclaimer$flownAt();
+                helper.assertTrue(changed && taken.isEmpty(), "the thruster no longer flown stayed on the list: " + taken);
+                helper.assertTrue(stamp == PropulsionThrusters.NOT_TAKEN, "the thruster that left the list kept its stamp, " + stamp);
+                helper.succeed();
+            } finally {
+                space.removeBlock(at, false);
+            }
+        });
+    }
+
+    /**
+     * The dead-man leaves a thruster in a removed ship's lingering plot alone ({@code n1116r-deadman-lingering}): its change of input
+     * would send a block update there, which Sable refuses. A lapsed ion thruster aboard a deck; the deck is removed, and the thruster's
+     * tick start ({@link PropulsionThrusters#deadMan}) is called by hand in the plot left behind, as a plot that ticked on would call it:
+     * nothing throws and its input stays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theDeadManLeavesAThrusterInAGoneShipsPlotAlone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(129_600, 80, 6_100);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> level.setBlock(top, ionThruster(), 3));
+            boolean removed = false;
+            try {
+                AbstractThrusterBlockEntity aboard = null;
+                for (BlockPos at : Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(at) instanceof AbstractThrusterBlockEntity found) {
+                        aboard = found;
+                    }
+                }
+                helper.assertTrue(aboard != null, "no Propulsion thruster aboard the deck");
+                AbstractThrusterBlockEntity thruster = aboard;
+                thruster.setControlMode(AbstractThrusterBlockEntity.ControlMode.PERIPHERAL);
+                thruster.setDigitalInput(1f);
+                ((PropulsionThrusters.Stamped) thruster).void_reclaimer$setFlownAt(space.getGameTime() - 10L * PropulsionThrusters.DEAD_MAN_TICKS);
+                helper.assertTrue(PropulsionThrusters.lapsed(thruster), "the stamped thruster aboard is not lapsed: mode "
+                        + mode(space, thruster) + ", input " + input(space, thruster) + ", controller " + thruster.isController());
+                deck.remove(space);
+                removed = true;
+                helper.runAfterDelay(5, () -> {
+                    BlockPos at = thruster.getBlockPos();
+                    helper.assertTrue(Ships.lingering(space, at), "the removed deck's plot is not lingering at " + at);
+                    try {
+                        PropulsionThrusters.deadMan(thruster);
+                    } catch (RuntimeException e) {
+                        helper.fail("the dead-man changed a thruster in a gone ship's plot: " + e);
+                        return;
+                    }
+                    helper.assertTrue(input(space, thruster) == 1f, "the dead-man set a thruster in a gone ship's plot to " + input(space, thruster));
+                    helper.succeed();
+                });
+            } finally {
+                if (!removed) {
+                    deck.remove(space);
+                }
+            }
+        });
+    }
+
+    /** Create Propulsion's ion thruster, by id. */
+    private static net.minecraft.world.level.block.state.BlockState ionThruster() {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("createpropulsion", "ion_thruster")).defaultBlockState();
     }
 
     /** Takes {@code entity}'s ticker away and leaves it in place, as when its chunk stops ticking. */
