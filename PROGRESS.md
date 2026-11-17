@@ -369,7 +369,6 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (n1117a-scene-roll) A `scene roll`: a long deck pitched 2° rolling at 2 rad/s onto a floor, read with `debug sweep` and `debug crash`.
 - (n1117a-sweep-branch) `debug sweep` says which branch each turn stop took (smallest change or push), with the change of spin times the reach beside it: whether a stop on a short arm swung the tips, and whether the crash's flag came from a real turn stop.
 - (n1117e-link-drone-readout) **A `link drone <player>` debug readout:** the link's or outbox's drone tag (number, stack, battery, job, dimension) beside the live drone's place and the outbox's. From 2b's review; three of its findings would have shown at a glance.
-- (n1117e-drone-limits-first) **Land drone takeover PR 3 (the body's limits) before 2c and PR 4 make takeovers reachable in survival:** until slot 0 is the only slot, a drone body is a nine-slot hotbar that sends everything home as you leave. From 2b's review.
 - (n1117e-drone-results) **Own results for "this drone carries something that can't be read" and "a hop from a drone body", in place of "not a shell"**, so the player reads the real reason. From 2b's review.
 - (n1117e-link-event-drone) **`ShellLinkEvent.isDrone()`,** so an addon tells a drone link from a shell link without reading `LinkState`. From 2b's review.
 - (n1117d-clamp-cc-event) **A CC event for the Mag Clamp, `vr_mag_locked` and `vr_mag_let_go` (with the reason)**, beside the game-bus events built in `mag-clamp-events`. A docking script could then wait for the lock instead of polling `getStatus`, as the Cargo Railgun's `listen()` lets a script wait for a shot.
@@ -10127,6 +10126,75 @@ The second PR of held bodies 6.2 (`docs/design/hit-boxes.md`, item 12): a Titan,
 - **Fault checks.** Without `parks_aboard` on the Titan (the line and the generated JSON), `aSwitchedOffTitanParksWhereItFits` and the split test fail; with `parks_aboard` on the test pack's barge, the Shuttle test's never-taken check fails.
 
 Not seen in a client: a server rule, shown by the GameTests; a parked Titan is drawn by the same `HeldClient` path as a parked Shuttle.
+
+## 2026-11-17: the full CI on `8af447c2d` is green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran on the Omen straight after drone takeover PR 3's speed cap (`a8138acf6`), which `tools/ship.sh` marks as touching saved data because it adds a player attachment (`drone_speed`, synced and not saved). It ran on `8af447c2d`, the T14's fuel-gauge, the head of main at the end of the stretch. **Green in 1255 s**, its 47 restart tests in two lanes in 832 s.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the run, and the merge count is set back to 0: no game code has merged since `8af447c2d`.
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: the last notes of the T14's stretch are folded
+A docs-only PR at the very end of the T14's stretch (`n1116z-ap` and the CC track), after `closing-1117c`.
+
+- **`PROGRESS.md`:** `python3 tools/progress_fold.py` folded the 6 notes written since `closing-1117c` in: the T14's `formation`, `formation-real` and `closing-1117c`, and the Omen's `ci-record-8918a4669`, `held-62-frigate` and `held-62-titan`.
+- **Nothing else changes.** `docs/approved-ideas.md` already says the follower is built (`formation`), and `ap-state-class` stays approved and unbuilt (see `closing-1117c`).
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: drone takeover PR 3 is built, and the stretch's last notes are folded (`closing-1117e`, docs only)
+Drone takeover PR 3, the drone body's limits (`docs/design/plans.md`, "Next, drone takeover"), landed in three parts before 2c and PR 4 make a takeover reachable in survival, as the idea below asked: no tools and one slot (`drone-one-slot`, c75e1f2cc), then the speed cap (`drone-speed-cap`, a8138acf6). This PR records the full CI on 8af447c2d and folds the notes.
+
+- Next for drone takeover: 2c (the hop to and from a drone, and the picker's drone rows), after the owner's answers to `n1117g-drone-death-list` and `n1117g-drone-numbers` on the Running page; then PR 4, the client.
+- Closes: n1117e-drone-limits-first
+  - Closed idea, word for word: (n1117e-drone-limits-first) **Land drone takeover PR 3 (the body's limits) before 2c and PR 4 make takeovers reachable in survival:** until slot 0 is the only slot, a drone body is a nine-slot hotbar that sends everything home as you leave. From 2b's review.
+
+## 2026-11-17: a drone body carries no tools (drone takeover PR 3, first part, `drone-no-tools`)
+The first of drone takeover PR 3's limits (`docs/design/plans.md`, "Next, drone takeover"; the owner's `ar1116-drone-body`: a tiny body with no tools). The other two, one inventory slot and the drone's top speed, are PR 3's next parts.
+
+- **What it does.** While the body worn is a flown drone's (its core section is one of a drone body's own parts, `BodyRules.droneBody`), `BodyRules.canInstallSection` refuses any section that holds tool mounts (the Tool Claw, or a datapack's) as the wrong socket, and `canInstallModule` refuses any tool module as the wrong mount. Both go by the parts' data, not by item, so a datapack's tool is refused too. The body's own parts were already fixed in place by 2b.
+- **Tests.** `DroneTakeoverGameTests.aDroneFlownAndLeftIsADroneAgainWithWhatItsBodyHeld` now also tries a Tool Claw in the claw's socket (refused, wrong socket) and a Salvage Tool on a tool mount (refused, wrong mount), and checks the body did not change.
+- **Fault checks, 2 of 2 caught.** Without the section rule the Tool Claw went on ("the claw OK"); without the module rule a tool module met the empty claw socket's own refusal (`NO_SECTION`) in place of the wrong mount.
+
+Not seen in a client: a server rule; the assembly screen shows a refused part with the message it already has for the wrong socket or mount.
+
+## 2026-11-17: a drone body opens one inventory slot (drone takeover PR 3, second part, `drone-one-slot`)
+The second of drone takeover PR 3's limits (`docs/design/plans.md`, "Next, drone takeover"; the owner's `ar1116-drone-body`: the drone's one cargo stack). The speed cap is PR 3's last part.
+
+- **What it does.** While the body worn is a flown drone's, `InventoryLock.isLocked` opens main-inventory slot 0 alone (`InventoryLock.DRONE_SLOTS`), where the drone's stack goes; the other eight hotbar slots lock with the three rows. It reads `BodyRules.droneBody` from the body attachment, which is synced, so the client's slots lock alike and all three lock mixins and every caller follow. As for any lock, a locked slot can still be emptied, so nothing is trapped, and a creative or spectator player is not limited. Nothing changes for any other body: the old rule (the hotbar always, then `BodyStats.inventorySlots()`) is the same expression.
+- **Tests.** `DroneTakeoverGameTests.aDroneFlownAndLeftIsADroneAgainWithWhatItsBodyHeld` checks slot 0 open and slots 1, 8 and 35 locked, that a block of dirt picked up is refused, and that 2 cobblestone join the drone's 5 in slot 0.
+- **Fault checks, 1 of 1 caught.** Without the drone rule slots 1 and 8 were open and the dirt was taken. The filtered run `DroneTakeover,HelperDrone,Body` passed 199 of 199, `BodyGameTests`' lock boundary included.
+
+Not seen in a client: the lock is the one the inventory screen already draws; a client look comes with PR 4's drone HUD.
+
+## 2026-11-17: a flown drone goes no faster than the drone (drone takeover PR 3, last part, `drone-speed-cap`)
+The last of drone takeover PR 3's limits (`docs/design/plans.md`, "Next, drone takeover"; the owner's `ar1116-drone-body`: "a tiny body with the drone's speed"). With it, PR 3 is built: no tools (`drone-no-tools`), one slot (`drone-one-slot`) and the speed cap.
+
+- **What it does.** `flight.Handling.of`, the one place both sides read top speed (the client's thrust and the server's speed check), caps a drone body's top speed at `helper.speed` (0.35 blocks a tick, 7 b/s) while `BodyRules.droneBody` (now public) is true, after any Afterburner factor, so a burn does not lift it (`FlightPhysics.capTopSpeed`). A cap of 0 caps nothing.
+- **The number reaches the client.** `helper.speed` is in the common config, which a server and its client need not share. The server reads its own config. The client reads the transient attachment `void_reclaimer:drone_speed`, synced to its owner only, which `flight.DroneSpeed` sets on a player's first server tick and again whenever the config changes. Until it arrives it is 0, and the client caps nothing while the server's speed check still does. It is not saved.
+- **Tests.** Unit: `FlightPhysicsTest.aTopSpeedCapLowersOnlyTheTopSpeed` and `aTopSpeedCapOverTheTopSpeedOrNotKnownYetChangesNothing`. GameTest: `DroneTakeoverGameTests.aDroneFlownAndLeftIsADroneAgainWithWhatItsBodyHeld` checks that the drone body's own top speed is over `helper.speed` (or the test would show nothing), that `Handling.of` gives `helper.speed`, that the attachment holds it after `DroneSpeed.send`, and that the main body has its own top speed again after the wake.
+- **Fault checks, 2 of 2 caught.** Without the cap in `Handling.of`, the drone body kept its own top speed, 0.5 blocks a tick (10 b/s); without the sync, the client was sent 0. The unit tests passed, and so did the filtered run `DroneTakeover,UtilityModule,Hover` (26 of 26, the Afterburner tests included).
+
+Not seen in a client: the cap is a number the client's own flight already reads; a client look comes with PR 4's drone HUD.
+
+## 2026-11-17: `fuel-gauge`, the first found script broken on purpose (CC track, item 11)
+The approved `n1113v` item "the broken scripts" (the owner's answer of 2026-11-11: "a few found scripts are broken on purpose, to fix"). A found script and its tests, no Java.
+
+- **What it is.** `fuel-gauge` (`found_scripts/void_reclaimer/ship/6/fuel-gauge.lua`, log 6 "Last Burn" beside `last-burn` and `formation`, the same pilot "not at its best"): a computer beside a Helm says "Fuel: 62 of 100 (62%)" and the same for energy ("none aboard" with no store), and adds "Under a quarter: keep one correction back." under 25% (a quarter exactly is not under it).
+- **How it is broken.** One line: `local supplies = helm.getSupplies` reads the Helm's function where it should call it (`helm.getSupplies()`), so the file as found stops at once with an error about indexing a function, before it prints anything. The comment in the file says so in the pilot's voice and points at "the line that asks the Helm for its supplies. A Helm's functions are things you call." It is a bug a player can find by reading, and the mend is two brackets.
+- **Tests.** `LuaProgramsTest` runs the file as found and the same file with that one line mended, side by side on CC's VM with a stand-in Helm: the first errors (naming the supplies and the function) and prints nothing; the mended file's whole output is pinned at 62, 24 and 25 percent. It also pins that the broken line is in the file once and that the mend adds exactly the two brackets, so a later edit cannot mend the file by accident or break it another way. `FoundScriptsShippedTest` puts it on the ship kind at log 6 and reads its Helm call and the four keys it reads against `HelmPeripheral`.
+- **Docs.** `docs/CC_PERIPHERALS.md` (the found-scripts table, marked broken on purpose), `docs/design/ships-and-stations.md` (item 11's list) and `docs/approved-ideas.md` (`n1113v`).
+- Not seen in a client: text a computer prints, nothing a player sees on a screen changes.
+
+### Decisions pending (for the owner)
+- **Which script is broken, and how.** Default: a new small script (`fuel-gauge`) with one plain, readable bug (a function read and not called), pointed at by its own comment, rather than breaking a working one (`last-burn`, `formation`) or hiding the bug. The other ways: a subtler bug with no hint in the comment, or a second broken script of another kind (a wrong peripheral name, an off-by-one). It is one data file, so each is a small change.
+- **A real-computer GameTest.** Default: none; the script reads one Helm table and prints, and the unit test on CC's VM runs the broken and the mended file. A real computer beside a real Helm would add only the Helm's own keys, which `FoundScriptsShippedTest` reads from its source.
+
+### Ideas for the owner
+- **A "mend it" nudge:** when a player's computer runs a found script that errors and the log it came from is decoded, a chat line or the Archive could say "the pilot said this one is broken", so a player knows the error is the puzzle and not the mod. Not built; it touches the Archive's text.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
