@@ -71,6 +71,7 @@ public final class CCRealComputerGameTests {
     private static final int SHELTER_COMPUTER = 5_226_006;
     private static final int FURNACES_COMPUTER = 5_226_007;
     private static final int BURN_COMPUTER = 5_226_011;
+    private static final int FORMATION_COMPUTER = 5_226_012;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -618,6 +619,110 @@ public final class CCRealComputerGameTests {
                         double to = Double.parseDouble(lifted.group(2));
                         helper.assertTrue(to > from && to >= 1.5 * edge, "the closest pass went from " + from + " to " + to + " blocks, past one and a half edges of " + edge + ": " + lines);
                         helper.assertTrue(said.contains("The Helm is let go."), "the keeper did not let go of the Helm: " + lines);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /**
+     * The found script {@code formation} (ship kind, log 6) on a real Helm: a real computer beside the Helm of {@code AeronauticsGameTests.holdHull}'s
+     * vessel (ion engines and RCS jets, charged, nobody at the Helm) runs {@code formation 1} with a second vessel, named and sent north at 2
+     * blocks a second, nine blocks east. The script says it keeps pace with that vessel, and the Helm's own thrusters bring the follower's speed to
+     * the lead's; then the lead is removed and the script says it lost it. The unit tests in {@code LuaProgramsTest} run the same program against a
+     * stand-in Helm, which cannot show that {@code matchVelocity()} on a Helm nobody flies is given or that its thrusters do the work.
+     *
+     * <p>The match flies by game time while the computer runs on its own thread in real time, so the test holds each tick to a twentieth of a
+     * second ({@link #paceRealTime}) and has a batch of its own, as the burn test does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_formation")
+    public static void aRealComputerKeepsPaceWithTheNearestVesselWithTheScriptFormationAndSaysWhenItLosesIt(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        BlockPos pos = new BlockPos(429_000, 200, 3_000);
+        BlockPos leadAt = pos.east(9);
+        String leadName = "vr_test_" + pos.getX() + "_lead";
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            AeronauticsGameTests.holdHull(server, space, pos, 8000, new java.util.ArrayList<>());
+            var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the follower did not assemble");
+            ship.setName("vr_test_" + pos.getX());
+            space.setBlock(leadAt, Blocks.STONE.defaultBlockState(), 3);
+            var leadBlocks = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(leadAt, space, 100, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel lead = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, leadAt, leadBlocks.blocks(), leadBlocks.boundingBox());
+            helper.assertTrue(lead != null, "the lead did not assemble");
+            lead.setName(leadName);
+            BlockPos helmAt = null;
+            for (BlockPos block : Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity helm) {
+                    helmAt = block.immutable();
+                    helm.setParked(false);
+                }
+            }
+            helper.assertTrue(helmAt != null, "no Helm aboard");
+            BlockPos computerAt = helmAt.north();
+            WritableMount folder;
+            try {
+                folder = startComputerWith(helper, space, computerAt, FORMATION_COMPUTER,
+                        "fs.open('up.txt', 'w').close()\n" + """
+                        local asks = 0
+                        function vrDump()
+                          asks = asks + 1
+                          if asks % 10 == 0 then
+                            local file = fs.open("win.txt", "w")
+                            for y = 1, 40 do file.writeLine(term.current().getLine(y)) end
+                            file.close()
+                          end
+                          return false
+                        end
+                        """ + startupUntil("formation 1", "vrDump() or shows('Lost')"),
+                        "void_reclaimer/ship/6/formation.lua");
+            } catch (IOException e) {
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                SubLevelContainer.getContainer(space).removeSubLevel(lead, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            double leadSpeed = 2.0;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "up.txt"), "the computer has not started the program yet");
+                    })
+                    .thenExecute(() -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(lead)
+                            .addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -leadSpeed), new org.joml.Vector3d()))
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        String window = "";
+                        try {
+                            window = has(folder, "win.txt") ? read(folder, "win.txt") : "";
+                        } catch (IOException e) {
+                            helper.fail("reading the window: " + e);
+                        }
+                        helper.assertTrue(window.contains("Keeping pace with " + leadName + "."), "the script has not said it keeps pace with the lead: " + window.lines().filter(line -> !line.isBlank()).toList());
+                        var mine = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+                        var theirs = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(lead).getLinearVelocity(new org.joml.Vector3d());
+                        helper.assertTrue(mine.distance(theirs) < 0.5, "the follower's speed " + mine + " is not the lead's " + theirs + " yet");
+                    })
+                    .thenExecute(() -> {
+                        SubLevelContainer.getContainer(space).removeSubLevel(lead, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                    })
+                    .thenWaitUntil(() -> {
+                        paceRealTime();
+                        helper.assertTrue(has(folder, "out.txt"), "the script has not said it lost the lead");
+                    })
+                    .thenExecute(() -> {
+                        List<String> lines;
+                        try {
+                            lines = printed(helper, folder);
+                        } finally {
+                            SubLevelContainer.getContainer(space).removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                            space.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        String said = String.join(" ", lines);
+                        helper.assertTrue(lines.get(0).equals("Keeping pace with the nearest vessel, looking every 1 second. Hold Ctrl+T to stop."), "the first line: " + lines);
+                        helper.assertTrue(said.contains("Keeping pace with " + leadName + "."), "the script did not name its lead: " + lines);
+                        helper.assertTrue(said.contains("Lost " + leadName + ": it is out of range or gone."), "the script did not say it lost the lead: " + lines);
                         helper.succeed();
                     });
         });
