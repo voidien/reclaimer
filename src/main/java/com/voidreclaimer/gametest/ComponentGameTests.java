@@ -569,6 +569,16 @@ public final class ComponentGameTests {
         player.getInventory().clearContent();
         player.setData(ModAttachments.DUST, DustData.of(100, 0, 0, 0));
         helper.assertTrue(Replicator.queueDustAlone(player, one) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Shift on a recipe with one price and no items");
+        // ... and with its items (3 iron and a plank) it queues and takes them, as a plain Replicate does. A Shift path that never took items would
+        // give the same refusal with none held, so the check above alone could not fail; this one fails when Shift leaves the iron and the plank.
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 3));
+        player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 1));
+        helper.assertTrue(Replicator.queueDustAlone(player, one) == ReplicatorLogic.QueueResult.QUEUED, "a Shift on a recipe with one price and its items");
+        helper.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 0 && player.getInventory().countItem(Items.OAK_PLANKS) == 0
+                && player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) == 95f,
+                "a Shift on a recipe with one price took " + player.getData(ModAttachments.DUST) + " and left " + player.getInventory().countItem(Items.IRON_INGOT)
+                        + " iron and " + player.getInventory().countItem(Items.OAK_PLANKS) + " planks");
+        Replicator.cancel(player, 0);
         TestPlayers.remove(player);
         helper.succeed();
     }
