@@ -36,6 +36,7 @@ class LuaProgramsTest {
     private static final String ORBIT_KEEPER_FILE = FOUND + "mind/3/orbit-keeper.lua";
     private static final String FORMATION_FILE = FOUND + "ship/6/formation.lua";
     private static final String FUEL_GAUGE_FILE = FOUND + "ship/6/fuel-gauge.lua";
+    private static final String WEATHER_NOTE_FILE = FOUND + "ship/4/weather-note.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -2483,5 +2484,44 @@ class LuaProgramsTest {
         assertEquals(List.of("Fuel: 24 of 100 (24%). Under a quarter: keep one correction back.", "Energy: none aboard."), low.out());
         LuaRun.Result edge = fuelGauge(fixed, 25, 0);
         assertEquals("Fuel: 25 of 100 (25%)", edge.out().get(0), "a quarter exactly is not under it");
+    }
+
+    /** The one word of {@code weather-note} that is broken on purpose: a type id is written with an underscore, not a hyphen. */
+    private static final String WEATHER_NOTE_BROKEN = "peripheral.find(\"void_reclaimer:sky-sensor\")";
+    private static final String WEATHER_NOTE_FIXED = "peripheral.find(\"void_reclaimer:sky_sensor\")";
+
+    private static LuaRun.Result weatherNote(String source, String weather) {
+        return LuaRun.run(PERIPHERALS + "__devices[\"void_reclaimer:sky_sensor\"] = { getWeather = function() return " + weather + " end }\n", "weather-note.lua", source);
+    }
+
+    /**
+     * The second script broken on purpose, of another kind than {@code fuel-gauge}: this one does not crash, it says there is no Sky Sensor with one
+     * in reach, because it asks for a misspelt type. The unfixed and the mended file run side by side, so the break is the one the file's own comment
+     * points a player at and the mend is one character.
+     */
+    @Test
+    void weatherNoteIsBrokenOnPurposeByAMisspeltTypeAndWorksOnceThatIsMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(WEATHER_NOTE_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(WEATHER_NOTE_BROKEN), -1).length - 1, "the misspelt type is in the file once");
+        LuaRun.Result unfixed = weatherNote(broken, "{ state = \"calm\", strength = 0, secondsLeft = 0 }");
+        assertNull(unfixed.error(), "the file as found does not crash: it says there is nothing to read");
+        assertEquals(List.of("ERR: weather-note: no Sky Sensor found. Put this computer beside one, or on its wired network."), unfixed.out(), "it denies a sensor that is in reach");
+        String fixed = broken.replace(WEATHER_NOTE_BROKEN, WEATHER_NOTE_FIXED);
+        assertEquals(broken.length(), fixed.length(), "the mend swaps one character for another");
+        assertEquals(List.of("Calm: nothing in the sky."), weatherNote(fixed, "{ state = \"calm\", strength = 0, secondsLeft = 0 }").out());
+    }
+
+    @Test
+    void weatherNoteMendedSaysWhatIsComingAndWhatIsHereInPlainWords() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(WEATHER_NOTE_FILE)).replace(WEATHER_NOTE_BROKEN, WEATHER_NOTE_FIXED);
+        LuaRun.Result warning = weatherNote(fixed, "{ state = \"warning\", id = \"void_reclaimer:ion_storm\", strength = 0.6, secondsLeft = 45 }");
+        assertNull(warning.error(), "mended, it runs");
+        assertEquals(List.of("Warning: ion storm in 45 seconds, strength 60%."), warning.out());
+        LuaRun.Result active = weatherNote(fixed, "{ state = \"active\", id = \"void_reclaimer:toxic_air\", strength = 0.25, secondsLeft = 300 }");
+        assertEquals(List.of("Toxic air is here for 5 minutes more, strength 25%."), active.out());
+        LuaRun.Result soon = weatherNote(fixed, "{ state = \"warning\", id = \"void_reclaimer:ion_storm\", strength = 1, secondsLeft = 1 }");
+        assertEquals(List.of("Warning: ion storm in 1 second, strength 100%."), soon.out(), "one second is not plural");
+        assertEquals(List.of("Warning: ion storm in 89 seconds, strength 100%."), weatherNote(fixed, "{ state = \"warning\", id = \"void_reclaimer:ion_storm\", strength = 1, secondsLeft = 89 }").out(), "under 90 it counts seconds");
+        assertEquals(List.of("Warning: ion storm in 2 minutes, strength 100%."), weatherNote(fixed, "{ state = \"warning\", id = \"void_reclaimer:ion_storm\", strength = 1, secondsLeft = 90 }").out(), "from 90 it counts minutes");
     }
 }
