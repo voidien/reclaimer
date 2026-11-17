@@ -1,0 +1,115 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.link.FarMenus;
+import com.voidreclaimer.link.FarScreenPlaces;
+import com.voidreclaimer.link.FarScreenRow;
+import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.link.RelayList;
+import com.voidreclaimer.link.Relays;
+import com.voidreclaimer.link.Signal;
+import com.voidreclaimer.network.FarScreenListPayload;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.space.ModDimensions;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The far screens list as the client gets it (far machine screens, PR 3b): {@link FarMenus#rows} and {@link FarScreenListPayload}. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class FarScreenListGameTests {
+    private static final String BATCH = "far_screens_list";
+    private static final UUID NEAR_ROW = new UUID(177_700L, 1L);
+    private static final UUID FAR_ROW = new UUID(177_700L, 2L);
+
+    private FarScreenListGameTests() {
+    }
+
+    @AfterBatch(batch = BATCH)
+    public static void afterList(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW));
+        }
+    }
+
+    /**
+     * Each row says what its machine is, how far it is and whether the network reaches it from the body now: a launcher over a chain of
+     * relays is ready, a place no relay reaches is out of reach, one in a dimension that is not loaded is not loaded, and a machine broken
+     * in a loaded chunk is gone from the list. The rows reach the client as they were sent.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void theListTellsEachMachinesKindDistanceAndReach(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(177_700, 80, 0);
+        BlockPos broken = pos.east(3);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(pos).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(177_700, 80, 900_000);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            try {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+                level.setBlock(broken, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+                GlobalPos launcher = GlobalPos.of(level.dimension(), pos);
+                GlobalPos far = GlobalPos.of(level.dimension(), unloaded);
+                GlobalPos nowhere = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, VoidReclaimer.id("no_such_dimension")), pos);
+                FarScreenPlaces.note(player, launcher);
+                FarScreenPlaces.note(player, GlobalPos.of(level.dimension(), broken));
+                FarScreenPlaces.note(player, far);
+                FarScreenPlaces.note(player, nowhere);
+                level.removeBlock(broken, false);
+
+                List<FarScreenRow> alone = FarMenus.rows(player);
+                helper.assertTrue(alone.size() == 3 && alone.get(0).place().equals(launcher) && alone.get(1).place().equals(far)
+                        && alone.get(2).place().equals(nowhere), "the list is not the three machines left, oldest first: " + alone);
+                helper.assertTrue(alone.get(0).status().equals(FarScreenRow.OUT_OF_REACH), "with no relay the launcher says " + alone.get(0).status());
+
+                Relays.note(level, new RelayList.Entry(NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+                Relays.note(level, new RelayList.Entry(FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+                List<FarScreenRow> rows = FarMenus.rows(player);
+                FarScreenRow first = rows.get(0);
+                helper.assertTrue(first.ready() && first.strength() > 0f
+                        && first.kind().equals(Optional.of(BuiltInRegistries.BLOCK.getKey(ModBlocks.PROBE_LAUNCHER.get())))
+                        && Math.abs(first.distance() - Vec3.atCenterOf(pos).distanceTo(player.position())) < 1e-6,
+                        "the launcher over the relays says " + first);
+                helper.assertTrue(rows.get(1).status().equals(FarScreenRow.OUT_OF_REACH) && rows.get(1).kind().isEmpty() && rows.get(1).sameDimension(),
+                        "a place no relay reaches says " + rows.get(1));
+                helper.assertTrue(rows.get(2).status().equals(FarScreenRow.NOT_LOADED) && !rows.get(2).sameDimension(),
+                        "a place in a dimension that is not loaded says " + rows.get(2));
+                helper.assertTrue(!player.getData(ModAttachments.FAR_SCREENS).has(GlobalPos.of(level.dimension(), broken)),
+                        "the broken machine stayed on the saved list");
+
+                var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                FarScreenListPayload.STREAM_CODEC.encode(buffer, new FarScreenListPayload(rows));
+                FarScreenListPayload read = FarScreenListPayload.STREAM_CODEC.decode(buffer);
+                helper.assertTrue(read.rows().equals(rows) && buffer.readableBytes() == 0, "the rows came through as " + read.rows());
+                helper.succeed();
+            } finally {
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(NEAR_ROW).without(FAR_ROW));
+                level.removeBlock(pos, false);
+                level.removeBlock(broken, false);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+}
