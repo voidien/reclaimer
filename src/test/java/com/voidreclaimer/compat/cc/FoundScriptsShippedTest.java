@@ -355,6 +355,51 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void rotaIsOnTheShipKindBesideManifestFromTheManifestLog() {
+        FoundScripts.Script rota = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/7/rota.lua")).orElseThrow();
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), rota.kind());
+        assertEquals(7, rota.order(), "log 7 of the ship kind is Manifest, which the program's comment names");
+    }
+
+    @Test
+    void rotaFindsTheChargingPadByItsRealTypeAndCallsOnlyWhatItOffers() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/rota.lua");
+        assertTrue(program.contains("peripheral.find(\"void_reclaimer:charging_pad\")"), "it finds the Charging Pad by type");
+        assertTrue(read(CC + "ChargingPadPeripheral.java").contains("VoidReclaimer.id(\"charging_pad\").toString()"), "the pad's type is void_reclaimer:charging_pad");
+        Set<String> called = all(Pattern.compile("\\bpad\\.(\\w+)"), program);
+        assertTrue(called.containsAll(Set.of("getDrones", "setFerry", "setMine", "setCollect")), "the pattern still finds the program's pad calls: " + called);
+        assertSubset(called, offered(CC + "ChargingPadPeripheral.java"), "rota.lua calls what a Charging Pad lacks");
+        assertTrue(!called.contains("clearJob"), "rota never takes a job away: that strands what the drone carries");
+    }
+
+    @Test
+    void rotaReadsOnlyKeysAndJobsTheDroneTableHasAndGivesTheJobsTheArgumentsThePadWants() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/rota.lua");
+        String pad = read(CC + "ChargingPadPeripheral.java");
+        Set<String> keys = all(Pattern.compile("\\b(?:drone|seen)\\.(\\w+)"), program);
+        assertTrue(keys.containsAll(Set.of("id", "battery", "job", "carrying", "yours", "source", "destination", "mine", "collect")), "the pattern still finds the program's drone keys: " + keys);
+        Set<String> given = all(Pattern.compile("table\\.put\\(\"(\\w+)\""), pad);
+        given.addAll(all(Pattern.compile("\\bput\\(table, \"(\\w+)\""), pad));
+        assertSubset(keys, given, "rota.lua reads keys a drone's table lacks");
+        Set<String> links = all(Pattern.compile("\\blink\\.(\\w+)"), program);
+        assertEquals(Set.of("x", "y", "z"), links, "it reads a link's three coordinates");
+        assertTrue(pad.contains("Map.of(\"x\", at.getX(), \"y\", at.getY(), \"z\", at.getZ())"), "a link is a table of x, y and z");
+        for (String key : Set.of("source", "destination", "mine", "collect")) {
+            assertTrue(pad.contains("put(table, \"" + key + "\""), "a drone's table has the link " + key);
+        }
+        String jobs = read("src/main/java/com/voidreclaimer/helper/DroneJobs.java");
+        for (String job : Set.of("ferry", "mine", "collect", "none")) {
+            assertTrue(jobs.contains("\"" + job + "\""), "the job a drone reports as " + job);
+        }
+        for (String call : List.of("setFerry(pad, ", "setMine(pad, ", "setCollect(pad, ")) {
+            assertTrue(program.contains(call.replace("(pad, ", "")), "rota gives the job through " + call);
+        }
+        assertTrue(pad.contains("String id, int sourceX, int sourceY, int sourceZ, int destinationX, int destinationY, int destinationZ"), "setFerry takes the id and two places of three whole numbers");
+        assertTrue(pad.contains("String id, int mineX, int mineY, int mineZ, int destinationX, int destinationY, int destinationZ"), "setMine takes the id and two places");
+        assertTrue(pad.contains("String id, int x, int y, int z) throws LuaException"), "setCollect takes the id and one place");
+    }
+
+    @Test
     void dispatchIsOnTheShipKindBesideManifestFromTheManifestLog() {
         FoundScripts.Script dispatch = FoundScripts.parse(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "found_scripts/void_reclaimer/ship/7/dispatch.lua")).orElseThrow();
         assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "ship"), dispatch.kind());
