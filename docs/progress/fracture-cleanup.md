@@ -1,0 +1,4 @@
+## Fracture tests leave no piece behind (p1116-debug-batch)
+- `AeronauticsGameTests.madeSince(space, before)` gives the ships made since a set taken in the same tick (so only the test's own code made them), and `removeAll` removes them. A lookup by position found nothing: a piece just broken off is not in Sable's lookup yet. A fracture test's broken-off pieces are ships no name finds, so `anAddonCanKeepARockWhole` (X 92,400) left its piece behind (the 2026-11-09 Ideas entry "Tests leak unnamed fracture pieces", one of the batch the owner kept on 2026-11-16; the next prune can move it out).
+- `anAddonCanKeepARockWhole` now removes the piece its last hole breaks off and checks that none is left; `tooMuchDrillingBreaksOffAPieceThatDrifts` also removes every other piece its drilling made, after its named one.
+- Tests only, so it does not count toward the full CI.

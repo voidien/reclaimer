@@ -1,0 +1,5 @@
+## Goggle and Jade lines stay within 60 characters (p1116-line-width)
+- `GoggleLineWidthTest` (unit, in `fastTest`): every `goggles.void_reclaimer.*` line in the generated English lang file, which is every line our machines show under Create's goggles and in Jade (`MachineGoggles.Readout`; Jade shows the same lines less energy, tanks and items), fits in 60 characters, each argument (`%s`, `%1$s`) counted as two digits and `%%` as one. A line meant to be long goes on the test's `LONG` list with why; an entry that is no longer a goggle line, or fits now, fails, so the list stays honest. All 167 lines fit today, so the list is empty.
+- The owner's answer of 2026-11-16 (the Prune Agent Ideas page). Lines a readout builds with `Component.literal` are not covered (today the only literal text is the indent, a Backup Core's own name and a dust kind's id when the registry cannot be read; numbers come in as arguments).
+- Seen to fail (`tools/fault.py`): the energy line lengthened to 73 characters in the generated lang file was named.
+- Test only: no game code changed.
