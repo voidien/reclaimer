@@ -1,0 +1,23 @@
+{
+  "size_class": "void_reclaimer_test:barge",
+  "core_socket": "hull",
+  "sockets": [
+    {"id": "hull", "accepts": ["void_reclaimer_test:barge_hull"], "required": true, "area": "core",
+     "boxes": [{"at": [0, 0.5, 0], "size": [1, 1, 2]}]}
+  ],
+  "basic_body": {
+    "sections": {
+      "hull": {
+        "id": "minecraft:iron_block",
+        "components": {
+          "void_reclaimer:section": {
+            "socket_type": "void_reclaimer_test:barge_hull",
+            "mass": 0.5, "mass_budget": 4, "max_health": 10, "dust_intake": 1, "base_rows": 1,
+            "mounts": {"core": 1},
+            "chassis": "void_reclaimer_test:barge"
+          }
+        }
+      }
+    }
+  }
+}
