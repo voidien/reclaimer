@@ -7,6 +7,9 @@ import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustLedger;
 import com.voidreclaimer.dust.DustTicker;
 import com.voidreclaimer.energy.EnergyTicker;
+import com.voidreclaimer.link.DroneRows;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.Outboxes;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
@@ -78,6 +81,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class HelperDrone extends Entity implements GeoEntity {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    /** How often a drone looks at whether it is an old copy, as a shell does. */
+    private static final int STALE_CHECK_TICKS = 20;
     private static final int BIG_BODY_LOOK_TICKS = 10;
     /** Further than a drone flies between looks, and as far as a search goes. */
     private static final double BIG_BODY_LOOK_BLOCKS = 32.0;
@@ -145,6 +150,16 @@ public class HelperDrone extends Entity implements GeoEntity {
     private List<AABB> bigBodies = List.of();
     /** Ticks to the next look for big bodies and ships; 0 at first, so a drone just made or loaded looks on its first tick. */
     private int lookIn;
+    /**
+     * The drone's link number (drone takeover): one more each time its owner takes it over, as a shell's epoch is. A copy of the drone
+     * with an older number than its owner's link, outbox or list says is one a crash left on disk ({@link DroneRows#stale}). 0 for a drone
+     * never flown, and for a save from before the field.
+     */
+    private long linkEpoch;
+    /** Ticks to the next look at whether this is an old copy; 0 at first, so a drone just loaded looks before it does anything. Not saved. */
+    private int staleCheckIn;
+    /** Whether the last look found this an old copy, which does no work and gives nothing up. Not saved: a load looks again first. */
+    private boolean oldCopy;
 
     public HelperDrone(EntityType<? extends HelperDrone> type, Level level) {
         super(type, level);
@@ -161,6 +176,28 @@ public class HelperDrone extends Entity implements GeoEntity {
         drone.startJob();
         level.addFreshEntity(drone);
         return drone;
+    }
+
+    /**
+     * Makes drone {@code id} again at {@code at} from {@code tag}, its whole saved tag, with link number {@code epoch}: a drone flown and put
+     * back, or rebuilt from its outbox after a crash. Any copy of it still in the level goes first. Empty when the level will not take it yet.
+     */
+    public static Optional<HelperDrone> restore(ServerLevel level, LinkState.Place at, UUID id, long epoch, CompoundTag tag) {
+        if (level.getEntity(id) instanceof HelperDrone stale) {
+            stale.discard();
+        }
+        HelperDrone drone = new HelperDrone(ModEntities.HELPER_DRONE.get(), level);
+        drone.load(tag);
+        drone.setUUID(id);
+        drone.moveTo(at.position().x, at.position().y, at.position().z, at.yaw(), at.pitch());
+        drone.setDeltaMovement(Vec3.ZERO);
+        drone.linkEpoch = epoch;
+        return level.addFreshEntity(drone) ? Optional.of(drone) : Optional.empty();
+    }
+
+    /** The drone's link number: see {@link #linkEpoch}. */
+    public long linkEpoch() {
+        return linkEpoch;
     }
 
     /** The phase of the job the links name, as a drone starts it: idle until it has what it needs, then at work. */
@@ -483,6 +520,19 @@ public class HelperDrone extends Entity implements GeoEntity {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server)) {
+            return;
+        }
+        if (--staleCheckIn <= 0) {
+            staleCheckIn = STALE_CHECK_TICKS;
+            if (DroneRows.replaced(this)) {
+                LOGGER.info("Helper Drone {} was an old copy and has been removed", getUUID());
+                Outboxes.lookAgain(getUUID());
+                discard();
+                return;
+            }
+            oldCopy = DroneRows.stale(this);
+        }
+        if (oldCopy) {
             return;
         }
         lookForBigBodies();
@@ -814,7 +864,8 @@ public class HelperDrone extends Entity implements GeoEntity {
         if (level().isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty()) {
+        // An old copy a crash left gives nothing up: the drone and its stack are in the link or the outbox.
+        if (player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty() && !DroneRows.stale(this)) {
             ItemStack item = toItem();
             if (!player.getInventory().add(item)) {
                 player.drop(item, false);
@@ -870,7 +921,7 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source)) {
+        if (isInvulnerableTo(source) || !level().isClientSide && DroneRows.stale(this)) {
             return false;
         }
         if (!level().isClientSide && !isRemoved()) {
@@ -907,6 +958,7 @@ public class HelperDrone extends Entity implements GeoEntity {
         setCollectPhase(collectPhase >= 0 && collectPhase < Collecting.Phase.values().length ? Collecting.Phase.values()[collectPhase] : Collecting.Phase.IDLE);
         tank = tag.contains("tank") ? DustData.CODEC.parse(NbtOps.INSTANCE, tag.get("tank")).result().orElse(DustData.EMPTY) : DustData.EMPTY;
         battery = tag.contains("battery") ? Mth.clamp(tag.getFloat("battery"), 0f, 1f) : 1f;
+        linkEpoch = tag.getLong("link_epoch");
     }
 
     @Override
@@ -930,6 +982,9 @@ public class HelperDrone extends Entity implements GeoEntity {
         tag.putInt("collectPhase", collectPhase().ordinal());
         DustData.CODEC.encodeStart(NbtOps.INSTANCE, tank).result().ifPresent(encoded -> tag.put("tank", (Tag) encoded));
         tag.putFloat("battery", battery);
+        if (linkEpoch > 0L) {
+            tag.putLong("link_epoch", linkEpoch);
+        }
     }
 
     @Override

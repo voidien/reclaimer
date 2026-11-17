@@ -3,8 +3,11 @@ package com.voidreclaimer.link;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.registry.ModAttachments;
+import com.mojang.logging.LogUtils;
 import java.util.Optional;
+import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.EventPriority;
@@ -21,47 +24,95 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
  * knocked down to its item or killed, which all end the entity for good. All of this only while the owner is online, since the list is in
  * the player file. Until the takeover can fly a drone, every reader that would act on a shell passes drone rows by
  * ({@link Signal}, {@code ProbeChart}, {@link WreckFinder}).
+ *
+ * <p>A drone has a link number as a shell has ({@link HelperDrone#linkEpoch}, PR 2a): taking it over will end it in the world while its
+ * tag rides in the link, and a crash before its chunk saves leaves the old copy on disk. So, as for a shell ({@link Links#stale}), a copy
+ * older than its owner's link, outbox or row is left over: one the link or a readable outbox has replaced, or whose row is gone, removes
+ * itself; one only the row is newer than stays, does nothing and gives nothing up, since the newer copy may be lost. An old copy never
+ * brings the row back to itself, and its removal never takes the row off.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DroneRows {
+    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
+
     private DroneRows() {}
 
     /** {@code drone} as it stands now. */
     static LinkState.KnownShell seen(HelperDrone drone) {
-        return LinkState.KnownShell.drone(drone.getUUID(), Links.place(drone));
+        return LinkState.KnownShell.drone(drone.getUUID(), drone.linkEpoch(), Links.place(drone));
     }
 
-    /** {@code state} with {@code drone}'s row up to date, or {@code state} itself if that changes nothing. A shell's entry is never touched. */
+    /**
+     * {@code state} with {@code drone}'s row up to date, or {@code state} itself if that changes nothing. A shell's entry is never touched,
+     * nor a row that is gone or newer than this copy.
+     */
     static LinkState noted(LinkState state, HelperDrone drone) {
         Optional<LinkState.KnownShell> known = state.known(drone.getUUID());
         LinkState.KnownShell now = seen(drone);
-        if (known.filter(entry -> !entry.drone() || entry.equals(now)).isPresent()) {
+        if (known.filter(entry -> !entry.drone() || entry.gone() || entry.epoch() > drone.linkEpoch() || entry.equals(now)).isPresent()) {
             return state;
         }
         return state.withKnown(now);
     }
 
-    /** Puts {@code drone} on its owner's list, or brings its row up to date. */
+    /** Puts {@code drone} on its owner's list, or brings its row up to date. An old copy is not listed. */
     public static void note(HelperDrone drone) {
         ServerPlayer owner = owner(drone);
         if (owner != null) {
             LinkState state = Links.state(owner);
             LinkState after = noted(state, drone);
-            if (after != state) {
+            if (after != state && !stale(state, drone)) {
                 owner.setData(ModAttachments.LINK, after);
             }
         }
     }
 
-    /** Takes {@code drone}'s row off its owner's list: the drone has ended for good. */
+    /** Takes {@code drone}'s row off its owner's list: the drone has ended for good. An old copy's end leaves the row to the newer one. */
     public static void forget(HelperDrone drone) {
         ServerPlayer owner = owner(drone);
         if (owner != null) {
             LinkState state = Links.state(owner);
-            if (state.known(drone.getUUID()).filter(LinkState.KnownShell::drone).isPresent()) {
+            if (state.known(drone.getUUID()).filter(row -> row.drone() && !row.gone() && row.epoch() <= drone.linkEpoch()).isPresent()) {
                 owner.setData(ModAttachments.LINK, state.withoutKnown(drone.getUUID()));
             }
         }
+    }
+
+    /**
+     * Whether this copy of a drone is left over, so it does no work and gives nothing up: {@link #replaced}, or no outbox holds it and
+     * its row is newer, or is no longer a drone's (a drone body lost leaves a wreck under its id). With its owner away nobody can tell.
+     */
+    public static boolean stale(HelperDrone drone) {
+        ServerPlayer owner = owner(drone);
+        return owner != null && stale(Links.state(owner), drone);
+    }
+
+    private static boolean stale(LinkState state, HelperDrone drone) {
+        UUID id = drone.getUUID();
+        return replaced(state, drone)
+                || state.outbox(id).isEmpty() && state.known(id).filter(row -> !row.drone() || row.epoch() > drone.linkEpoch()).isPresent();
+    }
+
+    /**
+     * Whether this copy may remove itself: the link holds a newer one, an outbox holds a newer one that can be made again (a drone's tag,
+     * or a body that reads), or the row says it is gone. A row only newer proves nothing, as for a shell ({@link Links#replaced}).
+     */
+    public static boolean replaced(HelperDrone drone) {
+        ServerPlayer owner = owner(drone);
+        return owner != null && replaced(Links.state(owner), drone);
+    }
+
+    private static boolean replaced(LinkState state, HelperDrone drone) {
+        UUID id = drone.getUUID();
+        if (state.link().filter(link -> link.shell().equals(id) && link.epoch() > drone.linkEpoch()).isPresent()) {
+            return true;
+        }
+        Optional<LinkState.Outbox> outbox = state.outbox(id);
+        if (outbox.isPresent()) {
+            return outbox.get().epoch() > drone.linkEpoch()
+                    && (outbox.get().drone().isPresent() || BodySnapshot.load(outbox.get().body(), drone.registryAccess()).isPresent());
+        }
+        return state.known(id).filter(LinkState.KnownShell::gone).isPresent();
     }
 
     @Nullable
@@ -69,10 +120,17 @@ public final class DroneRows {
         return drone.owner() == null || drone.level().getServer() == null ? null : drone.level().getServer().getPlayerList().getPlayer(drone.owner());
     }
 
-    /** Last in line, so an arrival another listener cancels says nothing (a cancelled event does not reach this one). */
+    /**
+     * Last in line, so an arrival another listener cancels says nothing (a cancelled event does not reach this one). A newer copy arriving
+     * where an older one is held takes its place, as a shell's does ({@link Links#onEntityJoin}).
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onEntityJoin(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.getEntity() instanceof HelperDrone drone) {
+        if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof HelperDrone drone) {
+            if (level.getEntity(drone.getUUID()) instanceof HelperDrone held && held != drone && drone.linkEpoch() > held.linkEpoch()) {
+                LOGGER.info("Helper Drone {}: the copy with link number {} gives way to the one with {}", held.getUUID(), held.linkEpoch(), drone.linkEpoch());
+                held.discard();
+            }
             note(drone);
         }
     }

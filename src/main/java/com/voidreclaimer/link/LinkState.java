@@ -50,8 +50,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param shielded whether that seat has an Ion Shield Upgrade, as it last said
      * @param seatEnd  the game time the seat was lost, or 0 while it stands: the seat's charge ends there. A seat a ship only moved says
      *                 it stands again (see {@link Links#seatFound}), which puts this back to 0
+     * @param drone    when the body flown is one of the player's helper drones (drone takeover), the drone's whole saved tag as it was
+     *                 taken, which every way out makes it again from; empty for a shell, and for a save from before the field
      */
-    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded, long seatEnd) {
+    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded, long seatEnd,
+                       Optional<CompoundTag> drone) {
         static final Codec<Link> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("shell").forGetter(Link::shell),
                 Codec.LONG.fieldOf("epoch").forGetter(Link::epoch),
@@ -60,7 +63,8 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 UUIDUtil.CODEC.optionalFieldOf("seat").forGetter(Link::seat),
                 Codec.LONG.optionalFieldOf("since", 0L).forGetter(Link::since),
                 Codec.BOOL.optionalFieldOf("shielded", false).forGetter(Link::shielded),
-                Codec.LONG.optionalFieldOf("seat_end", 0L).forGetter(Link::seatEnd)
+                Codec.LONG.optionalFieldOf("seat_end", 0L).forGetter(Link::seatEnd),
+                CompoundTag.CODEC.optionalFieldOf("drone").forGetter(Link::drone)
         ).apply(instance, Link::new));
 
         public Link(UUID shell, long epoch, CompoundTag home, Place from) {
@@ -79,22 +83,34 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, home, from, seat, since, shielded, 0L);
         }
 
+        public Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded, long seatEnd) {
+            this(shell, epoch, home, from, seat, since, shielded, seatEnd, Optional.empty());
+        }
+
         /** The same link, with the main body carried to {@code position}. */
         Link carriedTo(Vec3 position) {
-            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd);
+            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded, seatEnd, drone);
         }
 
         Link withShielded(boolean value) {
-            return new Link(shell, epoch, home, from, seat, since, value, seatEnd);
+            return new Link(shell, epoch, home, from, seat, since, value, seatEnd, drone);
         }
 
         Link withSeatEnd(long value) {
-            return new Link(shell, epoch, home, from, seat, since, shielded, value);
+            return new Link(shell, epoch, home, from, seat, since, shielded, value, drone);
         }
 
-        /** The same link to another shell, at its own link number: a hop. The main body, its seat and the seat's charge go on as they were. */
+        /**
+         * The same link to another shell, at its own link number: a hop. The main body, its seat and the seat's charge go on as they were.
+         * The drone's tag belongs to the body left, so it does not come along.
+         */
         Link withShell(UUID value, long newEpoch) {
-            return new Link(value, newEpoch, home, from, seat, since, shielded, seatEnd);
+            return new Link(value, newEpoch, home, from, seat, since, shielded, seatEnd, Optional.empty());
+        }
+
+        /** Whether the body flown is a helper drone's, not a shell's. */
+        public boolean flyingADrone() {
+            return drone.isPresent();
         }
     }
 
@@ -109,10 +125,16 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param at    where the shell was put
      * @param saved whether the shell has been through a save of its level already, see {@link Outboxes}
      * @param made  whether this is a wreck as it stands, its parts already among its items, so that bringing it back makes nothing of them again
+     * @param drone when the body put back is a helper drone, the drone's whole saved tag as it was made again, which a crash rebuilds it
+     *              from ({@link Outboxes}); {@code body} is then the body it was flown as. Empty for a shell, and for a save from before
      */
-    public record Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved, boolean made) {
+    public record Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved, boolean made, Optional<CompoundTag> drone) {
         public Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved) {
             this(shell, epoch, body, at, saved, false);
+        }
+
+        public Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved, boolean made) {
+            this(shell, epoch, body, at, saved, made, Optional.empty());
         }
 
         static final Codec<Outbox> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -121,12 +143,13 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 CompoundTag.CODEC.fieldOf("body").forGetter(Outbox::body),
                 Place.CODEC.fieldOf("at").forGetter(Outbox::at),
                 Codec.BOOL.optionalFieldOf("saved", false).forGetter(Outbox::saved),
-                Codec.BOOL.optionalFieldOf("made", false).forGetter(Outbox::made)
+                Codec.BOOL.optionalFieldOf("made", false).forGetter(Outbox::made),
+                CompoundTag.CODEC.optionalFieldOf("drone").forGetter(Outbox::drone)
         ).apply(instance, Outbox::new));
 
         /** Through one save, and {@code position} is where the shell was then. */
         Outbox seenInASave(Vec3 position) {
-            return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), true, made);
+            return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), true, made, drone);
         }
     }
 
@@ -143,9 +166,9 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param gone    whether it has been destroyed for good
      * @param relays  whether it was left wearing a Range Module with the power for it, so while dormant it passes the signal on where
      *                {@code at} says ({@link RangeModule#nodes}); false for a save from before the field
-     * @param drone   whether this is one of the owner's helper drones ({@link DroneRows}), not a shell: no link number, never a wreck, and
-     *                left out of the picker, the hop, the maps and the wreck marks until drone takeover can fly one; false for a save from
-     *                before the field
+     * @param drone   whether this is one of the owner's helper drones ({@link DroneRows}), not a shell: its link number is the drone's own
+     *                ({@code HelperDrone.linkEpoch}), it is never a wreck, and it is left out of the picker, the hop, the maps and the
+     *                wreck marks until drone takeover can fly one; false for a save from before the field
      */
     public record KnownShell(UUID shell, long epoch, Place at, boolean wrecked, boolean gone, Optional<Place> oldCopy, boolean missing, boolean relays,
                              boolean drone) {
@@ -161,9 +184,9 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, at, wrecked, gone, oldCopy, missing, relays, false);
         }
 
-        /** One of the owner's helper drones standing at {@code at}. */
-        public static KnownShell drone(UUID drone, Place at) {
-            return new KnownShell(drone, 0L, at, false, false, Optional.empty(), false, false, true);
+        /** One of the owner's helper drones standing at {@code at}, last taken over at link number {@code epoch} (0 if never). */
+        public static KnownShell drone(UUID drone, long epoch, Place at) {
+            return new KnownShell(drone, epoch, at, false, false, Optional.empty(), false, false, true);
         }
 
         static final Codec<KnownShell> CODEC = RecordCodecBuilder.create(instance -> instance.group(
