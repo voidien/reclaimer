@@ -4237,9 +4237,13 @@ public final class AeronauticsGameTests {
         }
     }
 
+    /** What a computer that starts to listen on a docked ship hears (ap-docked-here): where it is, the station's name and the clamp's middle. */
+    private static final java.util.regex.Pattern HERE = java.util.regex.Pattern.compile("\\[\\[vr_docked_here, (?:back|left), [^,\\]]*, [-0-9.E]+, [-0-9.E]+, [-0-9.E]+\\]\\]");
+
     /**
      * A computer listens to the docked Helm {@code after} ticks after the dock, and another a tick later. Two events are kept at that Helm
-     * for it: the end {@code approachDock docked} and the ship's own {@code vr_docked} (ap-docked-ship-events), both handed over once.
+     * for it: the end {@code approachDock docked} and the ship's own {@code vr_docked} (ap-docked-ship-events), both handed over once. A computer
+     * that listens when none is kept (the first past the time, or the second) is told where it is instead, {@code vr_docked_here} (ap-docked-here).
      */
     private static void aDockedEndWaitsForAListener(GameTestHelper helper, BlockPos pos, int after) {
         boolean inTime = after <= com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS;
@@ -4281,10 +4285,14 @@ public final class AeronauticsGameTests {
                 helper.fail(after + " ticks after the dock: " + found[0] + " (" + since[0] + " ticks docked)");
             } else if (inTime && !(heard.contains("[vr_autopilot_done, back, approachDock, docked, ") && heard.matches(".*\\[vr_docked, back, [^\\]]*\\].*"))) {
                 helper.fail("the docked Helm's computer listened " + after + " ticks after the dock and heard " + heard);
-            } else if (!inTime && !first.events.isEmpty()) {
-                helper.fail("a computer that listened " + after + " ticks after the dock, past the time the end is kept, heard " + heard);
-            } else if (!second.events.isEmpty()) {
-                helper.fail("the end is handed over once; a second computer heard " + CCPeripheralGameTests.describe(second));
+            } else if (inTime && heard.contains("vr_docked_here")) {
+                helper.fail("a computer handed the dock's own events was told where it is as well: " + heard);
+            } else if (!inTime && !HERE.matcher(heard).matches()) {
+                // Past the time the events are kept a computer that starts to listen is told where it is instead (ap-docked-here).
+                helper.fail("a computer that listened " + after + " ticks after the dock, past the time the end is kept, heard " + heard + ", not only where it is");
+            } else if (!HERE.matcher(CCPeripheralGameTests.describe(second)).matches()) {
+                // The events are handed over once: the next computer to listen is told where it is, and hears nothing of the dock.
+                helper.fail("the end is handed over once; a second computer heard " + CCPeripheralGameTests.describe(second) + ", not only where it is");
             } else {
                 helper.succeed();
             }
