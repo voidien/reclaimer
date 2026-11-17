@@ -65,6 +65,12 @@ public final class DroneRowsGameTests {
             helper.assertTrue(row(player, stray.getUUID()).isEmpty(), "a drone with no owner went on the list");
             helper.assertTrue(Signal.rows(player).stream().filter(ShellRow::drone).map(ShellRow::shell).toList().equals(List.of(picked.getUUID(), knocked.getUUID())),
                     "the seat's picker does not offer both drones, as drones: " + Signal.rows(player));
+            // Each loaded drone's row has its battery (drone takeover PR 4a), as the drone has it.
+            picked.setBattery(0.3f);
+            knocked.setBattery(0.75f);
+            List<Float> batteries = Signal.rows(player).stream().filter(ShellRow::drone).map(ShellRow::battery).toList();
+            helper.assertTrue(batteries.equals(List.of(0.3f, 0.75f)) && Signal.rows(player).stream().allMatch(ShellRow::showsBattery),
+                    "the drones' rows show batteries " + batteries + ", not 0.3 and 0.75");
             helper.assertTrue(com.voidreclaimer.probe.ProbeChart.points(player, player.position(), 64.0).stream()
                     .noneMatch(point -> point.kind() == com.voidreclaimer.probe.ProbeChart.SHELL), "the probe chart shows a drone as a shell");
             helper.assertTrue(com.voidreclaimer.link.WreckFinder.marks(player).stream().noneMatch(mark -> !mark.home()), "the wreck finder marks a drone");
@@ -127,6 +133,8 @@ public final class DroneRowsGameTests {
             List<ShellRow> rows = Signal.rows(player);
             helper.assertTrue(rows.stream().map(ShellRow::shell).toList().equals(List.of(first, drone.getUUID(), last))
                     && rows.stream().map(ShellRow::number).toList().equals(List.of(1, 2, 3)), "the seat does not number shells and drones together: " + rows);
+            helper.assertTrue(!rows.get(0).showsBattery() && rows.get(0).battery() == ShellRow.NO_BATTERY && rows.get(1).showsBattery()
+                    && rows.get(1).battery() == drone.battery() && !rows.get(2).showsBattery(), "a shell's row shows a battery, or the drone's doesn't: " + rows);
             helper.assertTrue(!rows.get(0).drone() && rows.get(1).drone() && !rows.get(2).drone(), "the seat's rows do not say which is the drone: " + rows);
             List<ShellRow> death = Links.deathRows(player);
             helper.assertTrue(death.stream().map(ShellRow::shell).toList().equals(List.of(first, last))

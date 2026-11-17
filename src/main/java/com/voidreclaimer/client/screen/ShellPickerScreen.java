@@ -29,6 +29,8 @@ public final class ShellPickerScreen extends Screen {
     private static final double SEAT_DISTANCE_SQR = 64.0;
     /** One button of a row's orders. */
     private static final int ORDER_WIDTH = 18;
+    /** The column left of the rows where a drone's row has the Helper Drone's icon (drone takeover). */
+    private static final int ICON_WIDTH = 18;
 
     private final java.util.Optional<BlockPos> seat;
     private final List<ShellRow> rows;
@@ -58,7 +60,8 @@ public final class ShellPickerScreen extends Screen {
         for (int i = 0; i < count; i++) {
             ShellRow row = rows.get(page * ROWS_ON_A_PAGE + i);
             int y = top + TOP_MARGIN + i * ROW_HEIGHT;
-            Button button = Button.builder(label(row), b -> pick(row)).bounds(left + 10, y, WIDTH - 20 - orders * ORDER_WIDTH, 20).build(KitButton::new);
+            Button button = Button.builder(label(row), b -> pick(row))
+                    .bounds(left + 10 + ICON_WIDTH, y, WIDTH - 20 - ICON_WIDTH - orders * ORDER_WIDTH, 20).build(KitButton::new);
             button.active = row.ready() || (!hop && row.recoverable());
             addRenderableWidget(button);
             for (int o = 0; o < orders; o++) {
@@ -67,7 +70,8 @@ public final class ShellPickerScreen extends Screen {
                 Button give = Button.builder(Component.translatable(name + ".short"), b -> PacketDistributor.sendToServer(new OrderShellPayload(seat, row.shell(), order)))
                         .bounds(left + WIDTH - 10 - (ShellOrder.values().length - order.ordinal()) * ORDER_WIDTH, y, ORDER_WIDTH, 20)
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(name))).build(KitButton::new);
-                give.active = row.ready();
+                // A drone keeps to its job: it takes no orders (drone takeover).
+                give.active = row.ready() && !row.drone();
                 addRenderableWidget(give);
             }
         }
@@ -91,7 +95,10 @@ public final class ShellPickerScreen extends Screen {
         Component how = row.ready()
                 ? Component.translatable("screen.void_reclaimer.uplink.signal", Math.round(row.strength() * 100f))
                 : Component.translatable("screen.void_reclaimer.uplink." + row.status());
-        return Component.empty().append(where).append(": ").append(how);
+        Component label = Component.empty().append(where).append(": ").append(how);
+        // A drone's battery stands where a shell would have nothing more to say, when the server has the drone loaded.
+        return row.showsBattery() ? label.copy().append(", ").append(Component.translatable("screen.void_reclaimer.uplink.battery",
+                Math.round(row.battery() * 100f))) : label;
     }
 
     /** The dimension's own name, as the objectives list says it; a dimension no pack names stays as its id. */
@@ -138,7 +145,16 @@ public final class ShellPickerScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         Kit.label(graphics, font, title, left + 10, top + 8, Kit.ACCENT);
+        int count = Math.min(ROWS_ON_A_PAGE, rows.size() - page * ROWS_ON_A_PAGE);
+        for (int i = 0; i < count; i++) {
+            if (rows.get(page * ROWS_ON_A_PAGE + i).drone()) {
+                graphics.renderItem(DRONE_ICON, left + 10, top + TOP_MARGIN + i * ROW_HEIGHT + 2);
+            }
+        }
     }
+
+    /** What a drone's row shows beside it: the Helper Drone item, as the player knows it. */
+    private static final net.minecraft.world.item.ItemStack DRONE_ICON = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HELPER_DRONE.get());
 
     @Override
     public boolean isPauseScreen() {
