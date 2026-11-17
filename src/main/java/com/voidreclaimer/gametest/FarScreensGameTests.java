@@ -133,6 +133,7 @@ public final class FarScreensGameTests {
             player.openMenu(launcher);
             helper.assertTrue(player.containerMenu instanceof ProbeMenu hand && hand.far() == null
                     && hand.slots.size() == 2 + ProbeLauncherBlockEntity.COIL_SLOTS + 36, "by hand the launcher's screen is " + player.containerMenu.slots.size() + " slots");
+            roundTrip(helper, level, launcher, player, false);
             player.closeContainer();
             player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
             refused(helper, player, place, "not_listed");
@@ -164,6 +165,7 @@ public final class FarScreensGameTests {
             ProbeMenu menu = (ProbeMenu) player.containerMenu;
             helper.assertTrue(menu.far() != null && menu.launcher() == launcher, "the screen was not opened from afar on this launcher");
             helper.assertTrue(menu.slots.size() == 2 + ProbeLauncherBlockEntity.COIL_SLOTS, "a far screen has " + menu.slots.size() + " slots, the body's among them");
+            roundTrip(helper, level, launcher, player, true);
 
             launcher.payload().setStackInSlot(0, new ItemStack(ModItems.DRONE_SHELL.get()));
             player.getInventory().setItem(0, new ItemStack(Items.STONE));
@@ -206,6 +208,84 @@ public final class FarScreensGameTests {
                         TestPlayers.remove(player);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /** What the server writes for the client's menu, read as the client reads it: the same slots, and every byte read. */
+    private static void roundTrip(GameTestHelper helper, ServerLevel level, ProbeLauncherBlockEntity launcher, ServerPlayer player, boolean far) {
+        var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+        launcher.writeClientSideData(player.containerMenu, written);
+        ProbeMenu client = new ProbeMenu(player.containerMenu.containerId, player.getInventory(), written);
+        helper.assertTrue(client.slots.size() == player.containerMenu.slots.size() && written.readableBytes() == 0 && (client.far() != null) == far,
+                "the client's menu has " + client.slots.size() + " slots against the server's " + player.containerMenu.slots.size() + ", "
+                        + written.readableBytes() + " bytes unread, far " + (client.far() != null) + ", want " + far);
+    }
+
+    private static final String SHIP_BATCH = "far_screens_ship";
+    private static final UUID SHIP_ROW = new UUID(178_300L, 1L);
+
+    @AfterBatch(batch = SHIP_BATCH)
+    public static void afterShip(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(SHIP_ROW));
+        }
+    }
+
+    /**
+     * A launcher aboard a ship opens from afar while the ship is there, and its screen closes, with nothing thrown, the moment the ship is
+     * removed (a black hole takes it): the plot lingers with the block entity in place, which has no world place to read the network at,
+     * and a button's block update there would be refused by Sable (the review of 2026-11-17). Its place is then refused as not loaded.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = SHIP_BATCH)
+    public static void aFarScreenAboardARemovedShipClosesWithoutAThrow(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(178_300, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new org.joml.Quaterniond(), (level, top) -> level.setBlock(top, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3));
+            boolean removed = false;
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() + 20.5);
+            try {
+                ProbeLauncherBlockEntity aboard = null;
+                for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, deck.ship())) {
+                    if (space.getBlockEntity(at) instanceof ProbeLauncherBlockEntity found) {
+                        aboard = found;
+                    }
+                }
+                helper.assertTrue(aboard != null, "no launcher aboard the deck");
+                BlockPos plot = aboard.getBlockPos();
+                GlobalPos place = GlobalPos.of(space.dimension(), plot);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                FarScreenPlaces.note(player, place);
+                Relays.note(space, new RelayList.Entry(SHIP_ROW, new BlockPos(178_300, 80, 900_000), Vec3.atCenterOf(pos), true, Optional.empty()));
+                Component refusal = FarMenus.open(player, place);
+                helper.assertTrue(refusal == null && player.containerMenu instanceof ProbeMenu, "a launcher aboard a ship did not open from afar: " + key(refusal));
+                ProbeMenu menu = (ProbeMenu) player.containerMenu;
+                helper.assertTrue(menu.far() != null && menu.stillValid(player), "the far screen aboard closed at once");
+                deck.remove(space);
+                removed = true;
+                // In the same tick: another test's new ship could take the freed plot a few ticks later.
+                helper.assertTrue(com.voidreclaimer.ship.Ships.lingering(space, plot), "the removed deck's plot is not lingering at " + plot);
+                boolean valid;
+                try {
+                    valid = menu.stillValid(player);
+                } catch (RuntimeException e) {
+                    helper.fail("a far screen aboard a removed ship threw: " + e);
+                    return;
+                }
+                helper.assertTrue(!valid, "a far screen stayed open aboard a removed ship");
+                player.closeContainer();
+                Component gone = FarMenus.open(player, place);
+                helper.assertTrue("message.void_reclaimer.far_screen.not_loaded".equals(key(gone)), "a removed ship's launcher said " + key(gone));
+                helper.succeed();
+            } finally {
+                if (!removed) {
+                    deck.remove(space);
+                }
+                space.setData(ModAttachments.RELAYS, Relays.of(space).without(SHIP_ROW));
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
         });
     }
 

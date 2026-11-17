@@ -139,6 +139,34 @@ public class FabricatorCableGameTests {
         });
     }
 
+    /**
+     * The default limit is 64 cables (the owner's answer of 2026-11-17, row {@code t1116a-cable-rule}: "More cables in a run (say 64)"): a run of 65
+     * leaves out its last cable, so the chest beside the 64th counts and the one beside the 65th does not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRunOfSixtyFiveCablesCarriesTheLinkAsFarAsTheSixtyFourth(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(289_200, 80, 0);
+        helper.assertTrue(Config.FABRICATOR_CABLE_BLOCKS.getDefault() == 64, "the default limit is " + Config.FABRICATOR_CABLE_BLOCKS.getDefault() + ", not 64");
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            helper.assertTrue(Config.FABRICATOR_CABLE_BLOCKS.get() == 64, "the limit in force is " + Config.FABRICATOR_CABLE_BLOCKS.get() + ", not the default 64");
+            space.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
+            cables(space, pos, Direction.UP, 65);
+            put(space, pos.above(64).east(), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 3));
+            put(space, pos.above(65).east(), Blocks.CHEST, new ItemStack(Items.STICK, 2));
+            var walk = StorageLinks.cablesAt(space, pos);
+            helper.assertTrue(walk.cables().size() == 64 && walk.truncated(), "a run of 65 with the default limit keeps 64 and says it was cut: " + walk.cables().size() + ", " + walk.truncated());
+            List<ItemStack> stored = StorageLinks.stacks(space, pos);
+            helper.assertTrue(held(stored, Items.OAK_PLANKS) == 3 && held(stored, Items.STICK) == 0,
+                    "the chest at the 64th cable counts and the one at the 65th does not: " + stored);
+            for (int i = 0; i <= 66; i++) {
+                space.setBlock(pos.above(i), Blocks.AIR.defaultBlockState(), 2);
+                space.setBlock(pos.above(i).east(), Blocks.AIR.defaultBlockState(), 2);
+            }
+            helper.succeed();
+        });
+    }
+
     /** A cable that touches nothing it links has no arm; it grows one toward a Fabricator, a container and another cable, and not a furnace. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCableDrawsAnArmTowardWhatItLinks(GameTestHelper helper) {
