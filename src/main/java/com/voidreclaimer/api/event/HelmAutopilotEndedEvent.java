@@ -41,9 +41,8 @@ public class HelmAutopilotEndedEvent extends Event {
      */
     public static final String NOT_READY = "not_ready";
     /**
-     * A reason: the script ended the command itself, with {@code clearAutopilot}, by letting go of the Helm ({@code clearInput}), or,
-     * for {@code matchVelocity}, by ending the match it kept pace with ({@code clearMatchedVessel}, a {@code matchNearestVessel} that
-     * found none; any computer at the Helm can end the match).
+     * A reason: the script ended the command itself, with {@code clearAutopilot} or by letting go of the Helm ({@code clearInput}). A
+     * {@code matchVelocity} command has its own vessel, so ending the Helm's match ({@code clearMatchedVessel}) does not end it.
      */
     public static final String CLEARED = "cleared";
     /**
