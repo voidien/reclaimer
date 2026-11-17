@@ -1309,7 +1309,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         dockedTo = "";
     }
 
-    static String limited(String name) {
+    /** A name as the Helm reads it: cut to {@code NAME_LIMIT} characters. */
+    public static String limited(String name) {
         return name.length() <= NAME_LIMIT ? name : name.substring(0, NAME_LIMIT);
     }
 

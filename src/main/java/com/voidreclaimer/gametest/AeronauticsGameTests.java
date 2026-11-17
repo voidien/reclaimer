@@ -4237,7 +4237,10 @@ public final class AeronauticsGameTests {
         }
     }
 
-    /** A computer listens to the docked Helm {@code after} ticks after the dock, and another a tick later. */
+    /**
+     * A computer listens to the docked Helm {@code after} ticks after the dock, and another a tick later. Two events are kept at that Helm
+     * for it: the end {@code approachDock docked} and the ship's own {@code vr_docked} (ap-docked-ship-events), both handed over once.
+     */
     private static void aDockedEndWaitsForAListener(GameTestHelper helper, BlockPos pos, int after) {
         boolean inTime = after <= com.voidreclaimer.compat.cc.CCEventBridge.DOCKED_END_HELD_TICKS;
         String[] said = new String[3];
@@ -4274,9 +4277,9 @@ public final class AeronauticsGameTests {
             String heard = CCPeripheralGameTests.describe(first);
             if (!docked || !ended.equals(List.of("approachDock docked"))) {
                 helper.fail("the clamp took the ship " + docked + ", the game bus was told " + ended + "; " + said[1]);
-            } else if (!"kept 1 before, listening true, 0 after".equals(found[0])) {
+            } else if (!"kept 2 before, listening true, 0 after".equals(found[0])) {
                 helper.fail(after + " ticks after the dock: " + found[0] + " (" + since[0] + " ticks docked)");
-            } else if (inTime && !heard.matches("\\[\\[vr_autopilot_done, back, approachDock, docked, [1-9][0-9]*\\.0, false\\]\\]")) {
+            } else if (inTime && !(heard.contains("[vr_autopilot_done, back, approachDock, docked, ") && heard.matches(".*\\[vr_docked, back, [^\\]]*\\].*"))) {
                 helper.fail("the docked Helm's computer listened " + after + " ticks after the dock and heard " + heard);
             } else if (!inTime && !first.events.isEmpty()) {
                 helper.fail("a computer that listened " + after + " ticks after the dock, past the time the end is kept, heard " + heard);

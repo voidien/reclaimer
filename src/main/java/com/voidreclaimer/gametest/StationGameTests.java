@@ -1593,6 +1593,123 @@ public final class StationGameTests {
     }
 
     /**
+     * The computer of a ship that docks hears it (n1116z-ap-docked-ship-events): the Helm moves into the station's plot and CC starts its
+     * computer again, so {@code vr_docked} and the station's name wait at the Helm's new place for the first computer that listens to it,
+     * once. When the clamp lets the ship go the same goes for {@code vr_undocked} at the Helm of the new ship, with the station it left.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDockedShipsOwnComputerHearsItDockAndLetGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(426_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 6) + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("DockHelmHears");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    String vessel = "vr_test_" + pos.getX();
+                    var visitor = shipNamed(space, vessel);
+                    var clamp = clampOf(space, "DockHelmHears");
+                    helper.assertTrue(visitor != null && clamp != null, "no visitor or no clamp");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var docking = new CCPeripheralGameTests.TestComputer("top");
+                        var leaving = new CCPeripheralGameTests.TestComputer("left");
+                        var late = new CCPeripheralGameTests.TestComputer("right");
+                        String problem;
+                        try {
+                            problem = heardAtTheHelm(space, clamp, vessel, docking, leaving, late);
+                        } catch (RuntimeException e) {
+                            problem = "it threw " + e;
+                        }
+                        remove(server, space, pos, "DockHelmHears");
+                        if (shipNamed(space, vessel) != null) {
+                            remove(server, space, pos, vessel);
+                        }
+                        helper.assertTrue(problem == null, problem);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Docks and lets go at {@code clamp}; what went wrong with the Helm's events, or null. {@code docking} listens at the dock, {@code leaving} at the letting go. */
+    private static String heardAtTheHelm(ServerLevel space, com.voidreclaimer.station.DockingClampBlockEntity clamp, String vessel,
+            CCPeripheralGameTests.TestComputer docking, CCPeripheralGameTests.TestComputer leaving, CCPeripheralGameTests.TestComputer late) {
+        var status = clamp.dock();
+        if (status != com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED) {
+            return "the clamp did not dock: " + status;
+        }
+        var station = com.voidreclaimer.ship.Ships.shipAt(space, clamp.getBlockPos());
+        com.voidreclaimer.ship.HelmBlockEntity docked = helmHeldBy(space, station, clamp);
+        if (docked == null) {
+            return "no Helm of the visitor aboard the station";
+        }
+        if (com.voidreclaimer.compat.cc.ListeningComputers.held(space, docked.getBlockPos()) != 1) {
+            return "the docking is not kept for the Helm's computer: " + com.voidreclaimer.compat.cc.ListeningComputers.held(space, docked.getBlockPos());
+        }
+        com.voidreclaimer.compat.cc.ListeningComputers.listen(docked, docking);
+        String heard = CCPeripheralGameTests.describe(docking);
+        if (!"[[vr_docked, top, DockHelmHears]]".equals(heard)) {
+            return "the docked Helm's computer heard " + heard;
+        }
+        com.voidreclaimer.compat.cc.ListeningComputers.listen(docked, late);
+        if (!late.events.isEmpty() || com.voidreclaimer.compat.cc.ListeningComputers.held(space, docked.getBlockPos()) != 0) {
+            return "the docking is handed over once; a second computer heard " + CCPeripheralGameTests.describe(late);
+        }
+        com.voidreclaimer.compat.cc.ListeningComputers.stop(docked, docking);
+        com.voidreclaimer.compat.cc.ListeningComputers.stop(docked, late);
+        var released = clamp.release();
+        if (released != com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED) {
+            return "the clamp did not let go: " + released;
+        }
+        var ship = shipNamed(space, vessel);
+        if (ship == null) {
+            return "no ship after the release";
+        }
+        com.voidreclaimer.ship.HelmBlockEntity free = null;
+        for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+            if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
+                free = helm;
+            }
+        }
+        if (free == null) {
+            return "no Helm on the ship let go";
+        }
+        if (com.voidreclaimer.compat.cc.ListeningComputers.held(space, free.getBlockPos()) != 1) {
+            return "the letting go is not kept for the Helm's computer: " + com.voidreclaimer.compat.cc.ListeningComputers.held(space, free.getBlockPos());
+        }
+        com.voidreclaimer.compat.cc.ListeningComputers.listen(free, leaving);
+        String left = CCPeripheralGameTests.describe(leaving);
+        com.voidreclaimer.compat.cc.ListeningComputers.stop(free, leaving);
+        return "[[vr_undocked, left, DockHelmHears]]".equals(left) ? null : "the freed Helm's computer heard " + left;
+    }
+
+    /** The Helm on {@code station} that {@code clamp} holds, or null. */
+    private static com.voidreclaimer.ship.HelmBlockEntity helmHeldBy(ServerLevel space, dev.ryanhcode.sable.sublevel.ServerSubLevel station,
+            com.voidreclaimer.station.DockingClampBlockEntity clamp) {
+        for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, station)) {
+            if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm && clamp.holds(at)) {
+                return helm;
+            }
+        }
+        return null;
+    }
+
+    /**
      * A Helm shows the way in to the nearest free clamp (docking mode, UI 5.3): the station's name, how far the hull is from the
      * clamp's face, and how far off it is turned, against the tolerance. When the clamp then turns the ship away for being turned
      * too far, the readout says why.

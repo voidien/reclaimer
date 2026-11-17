@@ -90,6 +90,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        | `vr_ship_hit`, `vr_ship_crash` | every Helm on the ship | `ShipHitEvent`, `ShipCrashEvent` | closing speed, share; speed, blocks broken |
        | `vr_ship_rested`, `vr_ship_resumed` | every Helm on the ship | `ShipRestedEvent`, `ShipResumeEvent` | none |
        | `vr_pilot_seated`, `vr_pilot_left` | that Helm | `HelmPilotEvent.Seated`, `.Left` (item 2, PR E) | the player's name |
+       | `vr_docked`, `vr_undocked` | each Helm of the ship that docked or was let go, kept ten seconds at the Helm's new place for the computer CC starts again there (`CCEventBridge.holdAtHelms`); the clamp's own computers hear them too, with the ship's name | `ShipDockedEvent`, `ShipUndockedEvent` (n1116z-ap-docked-ship-events) | the station's name, or `""` |
        | `vr_autopilot_done` | that Helm | `HelmAutopilotEndedEvent` (item 2, PR H) | the command's name, how it ended, its number, whether the script caused the end |
        | `vr_black_hole_found` | the listening Helms of the vessel its finder is aboard, no other (the owner's answer of 2026-11-14); none for a find with no finder | `BlackHoleFoundEvent` (black holes Phase 3 PR 6, 2026-11-14; `getBlackHoles()` beside it) | the middle's x, y, z, the kind's id, how it was found |
        | `vr_docked`, `vr_undocked` | the Docking Clamp | `ShipDockedEvent`, `ShipUndockedEvent` (new with PR 7) | the other vessel's name |
