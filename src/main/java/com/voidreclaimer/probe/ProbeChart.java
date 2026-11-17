@@ -53,7 +53,7 @@ public final class ProbeChart {
             add(points, relay.position(), from, reach, relay.lit() ? RELAY_LIT : RELAY_DARK);
         }
         for (LinkState.KnownShell shell : Links.state(player).shells()) {
-            if (shell.at().dimension() == level.dimension()) {
+            if (!shell.drone() && shell.at().dimension() == level.dimension()) {
                 add(points, shell.at().position(), from, reach, SHELL);
             }
         }
