@@ -3003,6 +3003,96 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1116z-ap-face-velocity-matched: with a vessel matched, {@code faceVelocity} keeps the nose along the way the ship goes past that
+     * vessel. The rig of {@link #aScriptsFaceVelocityTurnsTheShipTheWayItGoes} (a gyroscope and no thrusters) goes north, east and up
+     * while a block of stone beside it goes north a little slower: past the stone it goes north-east, and the nose, which starts north,
+     * turns onto that way and not onto the ship's own in the world.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aScriptsFaceVelocityLooksPastTheVesselItMatches(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(423_000, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z - 2) + " " + x + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " void_reclaimer:reaction_wheel_gyroscope");
+            ((com.voidreclaimer.ship.GyroscopeBlockEntity) space.getBlockEntity(pos.below())).energy().receiveEnergy(1_000_000, false);
+            BlockPos at = pos.east(9);
+            command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                command(server, space, pos, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                        var ship = shipNamed(space, pos);
+                        var helm = helmOf(helper, space, pos);
+                        dev.ryanhcode.sable.sublevel.ServerSubLevel target = null;
+                        for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                            if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(at).distanceToSqr(sub.logicalPose().position().x(),
+                                    sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                                target = sub;
+                            }
+                        }
+                        if (target == null) {
+                            removeShip(server, space, pos);
+                            helper.fail("the second vessel did not assemble at " + at);
+                            return;
+                        }
+                        target.setName(targetName);
+                        var other = target;
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                        var otherBody = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(other);
+                        body.addLinearAndAngularVelocity(new org.joml.Vector3d(0.3, 0, -1.5), new org.joml.Vector3d());
+                        otherBody.addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -1.2), new org.joml.Vector3d());
+                        peripheral.setDampener(helm, computer, false);
+                        peripheral.setRcsLock(helm, computer, false);
+                        boolean matched = peripheral.matchNearestVessel(helm);
+                        boolean kept = peripheral.faceVelocity(helm, computer);
+                        String named = String.valueOf(peripheral.getMatchedVessel(helm));
+                        org.joml.Vector3d before = noseOf(ship);
+                        helper.runAfterDelay(170, () -> {
+                            org.joml.Vector3d nose = noseOf(ship);
+                            org.joml.Vector3d own = body.getLinearVelocity(new org.joml.Vector3d());
+                            org.joml.Vector3d past = new org.joml.Vector3d(own).sub(otherBody.getLinearVelocity(new org.joml.Vector3d()));
+                            double spin = body.getAngularVelocity(new org.joml.Vector3d()).length();
+                            String still = String.valueOf(peripheral.getMatchedVessel(helm));
+                            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+                            removeShip(server, space, pos);
+                            if (!matched || !kept || !targetName.equals(named)) {
+                                helper.fail("matched " + matched + ", faceVelocity kept " + kept + ", the match named " + named);
+                            } else if (before.z > -0.99) {
+                                helper.fail("the rig's ship did not start facing north: " + before);
+                            } else if (past.distance(0.3, 0, -0.3) > 0.1) {
+                                helper.fail("the ship did not go north-east past the stone: " + past + " (its own " + own + ")");
+                            } else if (!targetName.equals(still)) {
+                                helper.fail("the match was lost while the nose turned: " + still);
+                            } else if (nose.angle(past) > Math.toRadians(2.0)) {
+                                helper.fail("170 ticks on the nose points " + nose + " and the ship goes " + past + " past the stone, " + Math.toDegrees(nose.angle(past)) + " degrees apart");
+                            } else if (nose.angle(own) < Math.toRadians(10.0)) {
+                                helper.fail("the nose follows the ship's own way in the world, " + own + ", not its way past the stone: " + nose);
+                            } else if (spin > STOPPED_SPIN) {
+                                helper.fail("facing its way the ship still turns: " + spin);
+                            } else {
+                                helper.succeed();
+                            }
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * CC item 2, PR G: toward a speed that is not zero the thrusters do the work, and burn for it. The rig's ship, its script's
      * dampener off, is sent to a spot six blocks north with {@code holdPosition(x, y, z)}: it gets there, and its thrusters' charge
      * pays for the way, at least {@link #HOLD_CHARGE_USED} FE of it. The last of a drift is taken off for nothing only on an axis

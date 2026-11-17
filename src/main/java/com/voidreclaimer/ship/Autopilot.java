@@ -296,7 +296,10 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         }
     }
 
-    /** Keep the nose along the way the vessel goes (prograde). Too slow to be going anywhere, it has no wish. */
+    /**
+     * Keep the nose along the way the vessel goes (prograde): against the vessel the Helm matches speed with, when it matches one (the
+     * way the vessel goes past it, n1116z-ap-face-velocity-matched), else in the world. Too slow to be going anywhere, it has no wish.
+     */
     record FaceVelocity() implements Autopilot {
         /** Slower than this, in blocks a second, the vessel is going nowhere a nose could follow. */
         static final double SLOWEST = 0.1;
@@ -309,8 +312,13 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         @Nullable
         @Override
         public Vector3d facing(Situation vessel) {
-            double speed = vessel.velocity().length();
-            return Double.isFinite(speed) && speed >= SLOWEST ? new Vector3d(vessel.velocity()).div(speed) : null;
+            Vector3d way = new Vector3d(vessel.velocity());
+            if (vessel.matched() != null) {
+                // Matched at its speed, the vessel goes nowhere: the way is the one it drifts past that vessel.
+                way.sub(vessel.matched());
+            }
+            double speed = way.length();
+            return Double.isFinite(speed) && speed >= SLOWEST ? way.div(speed) : null;
         }
     }
 
