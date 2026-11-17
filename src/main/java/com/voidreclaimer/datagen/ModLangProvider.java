@@ -1094,6 +1094,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
         add("message.void_reclaimer.uplink.no_other_shell", "No other shell to hop to");
         add("message.void_reclaimer.uplink.aboard", "Not while riding or on a moving vessel: the body would be left behind");
+        add("message.void_reclaimer.far_screen.not_listed", "That machine is not on my list of far screens");
+        add("message.void_reclaimer.far_screen.not_loaded", "That machine is not there to reach: its vessel or its world is not loaded");
+        add("message.void_reclaimer.far_screen.cannot_open", "That machine's screen can't be opened from afar");
+        add("message.void_reclaimer.far_screen.out_of_reach", "No signal reaches that machine from here");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");

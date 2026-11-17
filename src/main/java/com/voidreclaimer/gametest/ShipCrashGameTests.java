@@ -250,6 +250,67 @@ public final class ShipCrashGameTests {
         });
     }
 
+    /**
+     * i113's review, finding 1: a beam 41 blocks long drifting at 3 blocks a second toward a glass wall beside its +x half and spinning
+     * that half into it, its tip at about 110. The sweep stops it at the wall, its turn included (the turn stop), and the crash goes by
+     * how fast the point that touched closed, not by the drift of its middle, so glass breaks; before the sweep counted spin, Sable's
+     * contact took the spin off and the crash counted that.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_spin")
+    public static void aDriftingBeamSpunIntoGlassBreaksIt(GameTestHelper helper) {
+        setup();
+        BlockPos pos = new BlockPos(5_000, 200, 7_400);
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 3, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-26, -3, -26), pos.offset(26, 3, 26))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            for (int dx = -20; dx <= 20; dx++) {
+                space.setBlock(pos.east(dx), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+            var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 4000, null);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel beam = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(),
+                    gathered.boundingBox());
+            beam.setName("vr_test_spin_crash_" + pos.getZ());
+            helper.runAfterDelay(10, () -> {
+                // A glass wall a block off the beam's -z face, from 12 blocks out to past its tip: the +x half swings into it about +y.
+                List<BlockPos> wall = new ArrayList<>();
+                for (int dx = 12; dx <= 23; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        BlockPos at = pos.offset(dx, dy, -2);
+                        space.setBlock(at, Blocks.GLASS.defaultBlockState(), 2);
+                        wall.add(at);
+                    }
+                }
+                ShipSpeed.set(beam, new Vec3(0, 0, -3));
+                ShipSpeed.spin(beam, new Vec3(0, Math.toDegrees(110.0 / 20.5), 0));
+                helper.runAfterDelay(20, () -> {
+                    long broken = wall.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
+                    var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(beam);
+                    String facts = String.format(Locale.ROOT, "a beam drifting at 3 and spinning its tip at 110: %d of %d glass broke; swept %s", broken, wall.size(),
+                            sweeps == null ? "never" : sweeps.fastSteps + " fast steps, " + sweeps.swept + " slowed, " + sweeps.stopped + " stopped");
+                    VoidReclaimer.LOGGER.info("SHIPCRASH {}", facts);
+                    if (!beam.isRemoved()) {
+                        dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).removeSubLevel(beam,
+                                dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                    }
+                    for (BlockPos at : wall) {
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                    helper.assertTrue(broken > 0 && sweeps != null && sweeps.stopped > 0, "a crash by spin went by the drift: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_crash_spin")
+    public static void afterSpinCrash(ServerLevel level) {
+        afterCrashes(level);
+    }
+
     private static final double[] BENCH_YAWS = {0, 10, 30, 45};
     private static final double[] BENCH_SPEEDS = {8, 15, 22, 30};
     private static final double[] BENCH_SPINS = {0, 90};

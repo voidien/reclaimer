@@ -34,12 +34,20 @@ public final class ProbeChart {
     public static void send(ServerPlayer player, ProbeLauncherBlockEntity launcher) {
         Vec3 from = launcher.place();
         double reach = launcher.range() * VIEW;
-        PacketDistributor.sendToPlayer(player, ProbeChartPayload.of(from, points(player, from, reach)));
+        ServerLevel level = launcher.getLevel() instanceof ServerLevel found ? found : player.serverLevel();
+        PacketDistributor.sendToPlayer(player, ProbeChartPayload.of(from, points(player, level, from, reach)));
     }
 
-    /** Everything {@code player} knows of within {@code reach} of {@code from}, by the square, which is what a map shows. */
+    /** Everything {@code player} knows of within {@code reach} of {@code from} in their own level, by the square. */
     public static List<Point> points(ServerPlayer player, Vec3 from, double reach) {
-        ServerLevel level = player.serverLevel();
+        return points(player, player.serverLevel(), from, reach);
+    }
+
+    /**
+     * Everything {@code player} knows of within {@code reach} of {@code from} in {@code level}, by the square, which is what a map shows:
+     * the launcher's level, which from afar need not be the player's.
+     */
+    public static List<Point> points(ServerPlayer player, ServerLevel level, Vec3 from, double reach) {
         List<Point> points = new ArrayList<>();
         for (RelayList.Entry relay : Relays.of(level).relays()) {
             add(points, relay.position(), from, reach, relay.lit() ? RELAY_LIT : RELAY_DARK);
