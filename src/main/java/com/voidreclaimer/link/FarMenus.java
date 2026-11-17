@@ -2,7 +2,9 @@ package com.voidreclaimer.link;
 
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -171,6 +173,31 @@ public final class FarMenus {
             player.closeContainer();
         }
         return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
+    }
+
+    /**
+     * The player's list ({@link FarScreenPlaces#checked}) as the client's list shows it: each row's machine, how far, and whether the
+     * network reaches it from the body now, read as {@link #open} reads it; a machine aboard a ship that is not loaded, or in a dimension
+     * that is not, has no place to read it at. Nothing is loaded for it.
+     */
+    public static List<FarScreenRow> rows(ServerPlayer player) {
+        Signal.FromBody signal = Signal.fromBody(player);
+        List<FarScreenRow> rows = new ArrayList<>();
+        for (FarScreens.Row row : FarScreenPlaces.checked(player).rows()) {
+            ServerLevel level = player.server.getLevel(row.place().dimension());
+            BlockPos pos = row.place().pos();
+            net.minecraft.world.phys.Vec3 at = level == null || (Ships.inPlots(level, pos) && (!level.isLoaded(pos) || Ships.lingering(level, pos))) ? null
+                    : Ships.worldCentre(level, pos);
+            if (at == null) {
+                rows.add(new FarScreenRow(row.place(), row.kind(), FarScreenRow.NOT_HERE, FarScreenRow.NOT_LOADED, 0f));
+                continue;
+            }
+            RelayGraph.Reading reading = signal.at(level.dimension(), at);
+            double distance = level.dimension() == player.level().dimension() ? at.distanceTo(player.position()) : FarScreenRow.NOT_HERE;
+            rows.add(new FarScreenRow(row.place(), row.kind(), distance, reading.reachable() ? FarScreenRow.READY : FarScreenRow.OUT_OF_REACH,
+                    (float) reading.strength()));
+        }
+        return rows;
     }
 
     /** Whether the network reaches the block at {@code pos} from {@code player}'s body: aboard a ship, where the ship has it now. */

@@ -195,6 +195,7 @@ public final class AeronauticsGameTests {
         out.remove("serial");
         out.remove("vessel");
         out.remove("phase");
+        out.remove("reached");
         return out;
     }
 
@@ -2522,6 +2523,115 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * CC item 2, n1116z-ap-speed-cap and n1116z-ap-acceleration: a computer reads the Helm's speed cap and the ship's acceleration, the
+     * numbers the pilot's HUD is sent. The cap is the config's; the acceleration is the stern engine's push over the ship's mass, so above
+     * zero on a ship that has an engine, and both read 0 on a Helm that is on no ship.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aScriptReadsTheSpeedCapAndTheAcceleration(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(386_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                double cap = peripheral.getSpeedCap(helm);
+                double push = peripheral.getAcceleration(helm);
+                // The Helm is idle (no pilot, no script): its readout looks at no thruster, and the call still tells.
+                if (cap != com.voidreclaimer.Config.HELM_SPEED_CAP.get()) {
+                    removeShip(server, space, pos);
+                    helper.fail("getSpeedCap says " + cap + ", the config says " + com.voidreclaimer.Config.HELM_SPEED_CAP.get());
+                } else if (!(push > 0.0)) {
+                    removeShip(server, space, pos);
+                    helper.fail("getAcceleration says " + push + " on an idle Helm of a ship with an engine");
+                } else {
+                    // A script at the Helm makes it look at its thrusters: the readout the pilot's HUD is sent then agrees.
+                    peripheral.setDampener(helm, new CCPeripheralGameTests.TestComputer("back"), true);
+                    helper.runAfterDelay(5, () -> {
+                        double seen = helm.readout().acceleration();
+                        removeShip(server, space, pos);
+                        if (Math.abs(seen - push) > 0.01 * push) {
+                            helper.fail("getAcceleration said " + push + " on an idle Helm and the readout of the Helm flying says " + seen);
+                        } else {
+                            helper.succeed();
+                        }
+                    });
+                }
+            });
+        }));
+    }
+
+    /**
+     * n1116z-ap-goggles-waits: the goggles say "A computer has the Helm" while the script flies the vessel, and "A computer waits for the
+     * Helm" while a pilot sits at it (the script is there, and not kept). The state the Helm sends the goggles is 3 then, and 1 once the pilot
+     * has left.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theGogglesSayAComputerWaitsWhileAPilotSits(GameTestHelper helper) {
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        int[] says = {-1, -1};
+        holdShip(helper, new BlockPos(392_000, 200, 3_000), false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            var registries = player.level().registryAccess();
+            peripheral.setDampener(helm, computer, true);
+            says[0] = helm.getUpdateTag(registries).getCompound("goggles").getInt("script");
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> says[1] = helm.getUpdateTag(registries).getCompound("goggles").getInt("script"));
+        }, log -> {
+            if (says[0] != 3) {
+                helper.fail("with a pilot in the chair the goggles are sent script state " + says[0] + ", not 3 (a computer waits)");
+            } else if (says[1] != 1) {
+                helper.fail("once the pilot left the goggles are sent script state " + says[1] + ", not 1 (a computer has the Helm)");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * n1116z-ap-clear-loss-hold: after a script is lost the Helm holds the vessel, and a script's {@code setParked(false)} ends that hold
+     * (the parking switch itself stays off); {@code setParked(false)} with no hold changes nothing, and {@code setParked(true)} leaves a hold
+     * standing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void setParkedFalseEndsTheHoldALostScriptLeft(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(387_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                peripheral.setParked(helm, false);
+                helper.assertTrue(!peripheral.isHoldingAfterScriptLoss(helm), "setParked(false) on a Helm that lost nothing started a hold");
+                peripheral.setDampener(helm, computer, true);
+                computer.attached = false;
+                helper.runAfterDelay(25, () -> {
+                    helper.assertTrue(helm.script() == null && peripheral.isHoldingAfterScriptLoss(helm), "the lost script left no hold: " + helm.script());
+                    peripheral.setParked(helm, true);
+                    boolean stood = peripheral.isHoldingAfterScriptLoss(helm);
+                    peripheral.setParked(helm, false);
+                    boolean ended = !peripheral.isHoldingAfterScriptLoss(helm) && !peripheral.isParked(helm);
+                    removeShip(server, space, pos);
+                    if (!stood) {
+                        helper.fail("setParked(true) ended the hold a lost script left");
+                    } else if (!ended) {
+                        helper.fail("setParked(false) did not end the hold, or left the parking switch on");
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        }));
+    }
+
+    /**
      * The holds ship, its pilot gone, flown by a script with its dampener off, shoved, and then the script's computer is lost.
      * {@code mode} is the Helm's {@code setOnScriptLoss}. {@code then} gets the Helm and the ship's last speeds.
      */
@@ -2996,6 +3106,99 @@ public final class AeronauticsGameTests {
                                 });
                             });
                         });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * n1116z-ap-face-reached: {@code getAutopilot()} says in {@code reached} whether the nose is on the way a facing command wants it.
+     * The rig's ship (a gyroscope, no thrusters) faces north and is told to face east: the field is not there until the Helm has
+     * ticked, reads false while the nose swings (the command given again, as a script does for its dead man's switch, keeps it), then
+     * true once it is on the way; another way takes it back until the next tick. A command that asks no way of the nose,
+     * {@code holdPosition}, has none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aFacingCommandSaysWhenTheNoseIsOnItsWay(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(424_000, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z - 2) + " " + x + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " void_reclaimer:reaction_wheel_gyroscope");
+            ((com.voidreclaimer.ship.GyroscopeBlockEntity) space.getBlockEntity(pos.below())).energy().receiveEnergy(1_000_000, false);
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                        var ship = shipNamed(space, pos);
+                        var helm = helmOf(helper, space, pos);
+                        String[] said = new String[6];
+                        try {
+                            peripheral.faceDirection(helm, computer, 1, 0, 0);
+                            said[0] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                            helper.runAfterDelay(5, () -> {
+                                said[1] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                helper.runAfterDelay(55, () -> {
+                                    try {
+                                        // The same command again, as a script gives it: the field stays, it is not wiped for a tick.
+                                        peripheral.faceDirection(helm, computer, 1, 0, 0);
+                                        said[2] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                    } catch (dan200.computercraft.api.lua.LuaException e) {
+                                        said[2] = e.getMessage();
+                                    }
+                                    helper.runAfterDelay(90, () -> {
+                                        said[3] = String.valueOf(peripheral.getAutopilot(helm).get("reached")) + " at " + noseOf(ship);
+                                        try {
+                                            peripheral.faceDirection(helm, computer, -1, 0, 0);
+                                            said[4] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                            helper.runAfterDelay(3, () -> {
+                                                said[5] = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                                String held;
+                                                try {
+                                                    peripheral.holdPosition(helm, computer, java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty());
+                                                    held = String.valueOf(peripheral.getAutopilot(helm).get("reached"));
+                                                } catch (dan200.computercraft.api.lua.LuaException e) {
+                                                    held = e.getMessage();
+                                                }
+                                                removeShip(server, space, pos);
+                                                if (!"null".equals(said[0])) {
+                                                    helper.fail("before the Helm had ticked the command said reached " + said[0]);
+                                                } else if (!"false".equals(said[1])) {
+                                                    helper.fail("5 ticks into a quarter turn the nose was said to be on its way: " + said[1]);
+                                                } else if (!"false".equals(said[2])) {
+                                                    helper.fail("60 ticks in, the command given again said reached " + said[2] + ", not false");
+                                                } else if (!said[3].startsWith("true")) {
+                                                    helper.fail("150 ticks on, the nose was not said to be on its way: " + said[3]);
+                                                } else if (!"null".equals(said[4]) || !"false".equals(said[5])) {
+                                                    helper.fail("told to face west the field read " + said[4] + " at once and " + said[5] + " three ticks on, not null then false");
+                                                } else if (!"null".equals(held)) {
+                                                    helper.fail("holdPosition has no way for the nose, and getAutopilot said reached " + held);
+                                                } else {
+                                                    helper.succeed();
+                                                }
+                                            });
+                                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                                            removeShip(server, space, pos);
+                                            helper.fail("faceDirection west was refused: " + e.getMessage());
+                                        }
+                                    });
+                                });
+                            });
+                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                            removeShip(server, space, pos);
+                            helper.fail("faceDirection east was refused: " + e.getMessage());
+                        }
                     });
                 });
             });

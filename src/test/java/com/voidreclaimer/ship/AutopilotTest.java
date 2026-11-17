@@ -62,6 +62,26 @@ class AutopilotTest {
     }
 
     @Test
+    void theNoseIsOnTheWayWithinTwoDegrees() {
+        Vector3d north = new Vector3d(0, 0, -1);
+        assertEquals(true, Autopilot.onWay(north, new Vector3d(0, 0, -1)));
+        assertEquals(true, Autopilot.onWay(north, new Vector3d(0, 0, -7)));
+        assertEquals(true, Autopilot.onWay(north, new Vector3d(Math.sin(Math.toRadians(1.9)), 0, -Math.cos(Math.toRadians(1.9)))));
+        assertEquals(false, Autopilot.onWay(north, new Vector3d(Math.sin(Math.toRadians(2.1)), 0, -Math.cos(Math.toRadians(2.1)))));
+        assertEquals(false, Autopilot.onWay(north, new Vector3d(1, 0, 0)));
+        assertEquals(false, Autopilot.onWay(north, new Vector3d(0, 0, 1)));
+    }
+
+    @Test
+    void aWayThatIsNotAWayIsNeverReached() {
+        Vector3d north = new Vector3d(0, 0, -1);
+        assertEquals(false, Autopilot.onWay(north, new Vector3d()));
+        assertEquals(false, Autopilot.onWay(new Vector3d(), north));
+        assertEquals(false, Autopilot.onWay(north, new Vector3d(Double.NaN, 0, -1)));
+        assertEquals(false, Autopilot.onWay(north, new Vector3d(Double.POSITIVE_INFINITY, 0, 0)));
+    }
+
+    @Test
     void faceVelocityLooksTheWayTheVesselGoesPastTheOneItMatches() {
         Autopilot.FaceVelocity prograde = new Autopilot.FaceVelocity();
         // 3 east and 4 north to the world, the other vessel 3 east: past it the way is north.
