@@ -217,6 +217,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Crafting in space, where there is no crafting table: First Dust for a small price (the owner's answers of 2026-11-04). Placeholder price.
         replicator(output, "fabricator", ModItems.FABRICATOR.get(), 1, DustCost.of(30, 20, 0, 0), 30, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         replicator(output, "dust_tank", ModItems.DUST_TANK.get(), 1, DustCost.of(25, 15, 0, 0), Take.none().plates(4), 30, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
+        // The Fabricator's storage link carried along (b1116-storage-cable): with the Fabricator, at First Dust, four cables for a plate and a little
+        // silicate. Placeholder price and milestone, the same as the Dust Tank's, one of the Fabricator's own fittings.
+        replicator(output, "storage_link_cable", ModItems.STORAGE_LINK_CABLE.get(), 4, DustCost.of(4, 4, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), Take.none().circuits(1), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
         // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.
@@ -605,7 +608,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "wired_hull_plate", ModItems.WIRED_HULL_PLATE.get(), 4, DustCost.of(2, 8, 0, 2), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // Placeholder price: the same wire in a post's width, so eight cost about what four plates do.
         // Its dust (1 Metallic for each of eight) covers no component, so it keeps one price, as the Scaffold did.
-        replicator(output, "wired_conduit",ModItems.WIRED_CONDUIT.get(), 8, DustCost.of(1, 4, 0, 1), 15, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "wired_conduit", ModItems.WIRED_CONDUIT.get(), 8, DustCost.of(1, 4, 0, 1), 15, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         // Placeholder price: a block of cells for a vessel's power, with the wired plates and in metal and carbon (i099).
         replicator(output, "hull_battery", ModItems.HULL_BATTERY.get(), 1, DustCost.of(12, 6, 0, 10), Take.none().plates(2), 40, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)

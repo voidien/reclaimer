@@ -245,6 +245,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHARGING_PAD.get(), "Charging Pad");
         add(ModItems.HEATER.get(), "Heater");
         add(ModItems.FABRICATOR.get(), "Fabricator");
+        add(ModItems.STORAGE_LINK_CABLE.get(), "Storage Link Cable");
         add(ModItems.BLUEPRINT_PRINTER.get(), "Blueprint Printer");
         add(ModItems.DUST_TANK.get(), "Dust Tank");
         add("goggles.void_reclaimer.dust_tank.empty", "Empty");
@@ -2255,7 +2256,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wired_hull_plate", "Four hull plates with a wire in them. Forge Energy put into one from any side runs on through the plates it touches and into any lamp, Relay or battery that touches them, so one cable lights a whole hull. It carries power and never drains a machine.");
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a vessel, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
-        add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
+        add("replicator.void_reclaimer.description.storage_link_cable", "Four cables that carry a Fabricator's storage link to more chests.");
+        add("replicator.void_reclaimer.description.fabricator","Crafts from what you carry and from the chests touching it, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click it with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a deployed schematic, a saved blueprint or any Create schematic, block by block from the storage beside it, on Forge Energy. Use the schematic on it to load it; sneak with an empty hand to take it back.");

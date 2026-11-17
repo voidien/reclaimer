@@ -349,6 +349,18 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Five defaults taken alone never reached the Running page** (found by the prune): the Machine Readout's three (one source chosen by block; the Holo lines as they are; no Station Core, Fabricator queue or Dust Tank), the Wired plate's pull never taking from a neighbour that both gives and takes, and which components the three Awakening recipes take. They stay under "Decisions pending" until they have rows.
 - **The agents' ideas from the prune:** one `debug helm` for script-flown Helms would close five entries at once; one `fabricator info <pos>` could replace four Fabricator debug-command entries; the goggles/Jade line-width limit (60 proposed) would close two entries; row g-rock-core's pick ("Unmarked, but the Dust Sensor or goggles mark it") may have been a yes to a mark that was never built; a new body's RCS lock default (on or off) has no row; `n1116s-omen-order` is carried out and could close; the fold could keep a note's "Seen to fail" and "Reviewer" paragraphs out of the Ideas list; a `tools/ideas_built.py` matching ideas against commit subjects would keep pruning cheap; the answered Salvage Turtle rows and the open Omen rows share the prefix `n1116s-`.
 - **`body fit` could name a refusal in words (2026-11-16, from the client look):** "did not fit: TIER_TOO_HIGH" could read "the Mech's tier is too low for it", as the Body tab says. It would be a small lang change in `ModCommands.fitModule`.
+- The Signal Mapper could draw a Range Module's body as a moving relay, with its reach, so a scout can see how far it is carrying the network. This is a client change only, after part 2.
+- (n1116z-ideas-built-dates) **`tools/ideas_built.py` can read only the 43 of 336 ideas that carry a date** (mine): short ids or dates on new ideas (p1116-idea-closes) would let it read every new one.
+- (n1116z-range-mark-shells) **Show the Range Module's mark in `link shells <player>`** (the reviewer, 2026-11-16): `KnownShell.relays` is the only new saved state of part 2, and nothing in the game shows it.
+- (n1116z-relay-marks-picker) **Mark relaying shells in the shell picker and the holo network map, with their reach** (the reviewer, 2026-11-16), so the player can see which parked scouts hold the network up.
+- (n1116z-holds-note-shells) **Have `Holds` note held shells every few ticks, as `ShellOrders` does** (the reviewer, 2026-11-16): a shell aboard a moving ship would keep the picker's place and the network's node honest.
+- (n1116z-relay-graph-once) **Build the signal's node list and `RelayGraph` once per `Signal.rows` call or per tick** (the reviewer, 2026-11-16): today each read rebuilds them and scans every online player's whole shell list.
+- (n1116z-scout-relay-chain) **Balance: a line of parked scouts wearing Range Modules is a free relay chain** (the reviewer, 2026-11-16; dormant shells drain nothing, as answered): worth a playtest look against what a lit Relay costs.
+- (n1116z-debug-sweep-why) **`debug sweep` says why a ship is fast** (speed or turn), its reach, and its piece and obstacle counts (the i113 reviewer): a spin-gravity ring swept every step would show at a glance.
+- (n1116z-scene-spin-ring) **A `scene` with a spin-gravity ring and docked vessels** (the i113 reviewer), to measure the sweep's cost before rings get big in play.
+- (n1116z-debug-anchor-look) **`debug anchor` by the block you look at** (mine): today it takes the Anchor's own position, in its station's plot, as `debug helm at` does; a look-at form would save finding it.
+- (n1116z-fuzz-every-menu) **Run the menu fuzzer on every menu of ours** (mine): the Fabricator, the Dust Tank, the Replicator's screens and the Station Core's storage to come; each is a few lines with `MenuFuzz.fuzz`, and any page or closed-slot rule gets the same check the Anchor's chest has.
+- (n1116z-speed-helper-gone) **Test helpers that read a ship's speed say when the ship is gone** (mine): `HeldPlayerGameTests.speedAlong` threw "Body has been removed" when a fault drove the deck out of its chunks, so the failure did not say what the test checks. A removed deck could read as "driven away".
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -374,6 +386,10 @@ Older ones are in `docs/history/`: 2026-11-07 to 2026-11-12 in `decisions-2026-1
 - **The five prices and the Earthfall gate** are mine, as said: a placeholder set beside the Aeronautics parts. Default: as built. Say a different gate (for example the Starship, so a rover can be built before the portal opens) or other numbers and they change in one place (`ModRecipeProvider.aeronautics`).
 - **`n1116s-crash-touch-angled`: i150 also cut what an angled crash breaks.** Default taken: keep i150 as merged, since it is the approved touch test and the dead stop is the owner's "real stop only". If a fast angled crash should plough deeper, that is a change of its own (a crash that does not stop dead at weak blocks), tuned against this bench; taking i150 back out is the other choice.
 - **`n1116s-crash-touch-share`: the touch test beside the quarter rule, or in its place.** i150 says "in place of `STOP_SHARE`". Default taken: both, so a block met counts only if the ship touches it and its speed toward it dropped to a quarter or less. In its place, a ship that touched a wall and lost more than the safe speed but kept over a quarter of it (a glancing scrape) would count as a crash too; that is a change to the owner's "real stop only" rule, so it waits for you.
+- **`n1116x-deadman-part-untested` (on the Running page):** the dead man's switch acts only on a controller now, but no test fails without that check. Default: keep it untested until a multiblock can be built in a test without reading Propulsion.
+- **A page made before the id rule builds with `"legacy_ids": true`** (mine, 2026-11-16, Running page row `n1116z-page-old-ids`): the other choice was to check only rows added from now on, which `build.py` cannot tell apart. Default: as built.
+- **What `tools/ideas_built.py` counts as built** (mine, 2026-11-16, Running page row `n1116z-ideas-built-scope`): only dated ideas, from the day after their date, by a command word added to the code or a name in a commit message; not tags, and not a name merely in the code today, as most ideas name classes that were there before them. Default: as built.
+- **The question timeout** (p1116-solo-ask-timeout; mine, 2026-11-16, Running page row `n1116z-ask-timeout-setting`): Claude Code's own `askUserQuestionTimeout` does what the idea asks, but `/config` marks it as needing the user's consent, so I left it unset rather than write it into `settings.json`. Default: unset; set it to 10m in `/config` ("Question auto-continue timeout") to have it.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -9159,6 +9175,301 @@ The owner answered the Running page's row `n1115e-reprice-early-components` ("Wh
 
 ### Ideas for the owner
 - None.
+
+## The box overlay shows the heading (p1116-debug-batch)
+- Photo mode's box overlay (`debug/BoxOverlay`, O in photo mode) now adds a facts line under each big body: `  heading: yaw, pitch, roll` and where the server's heading came from: "parked in a frame", "behind its view by N°, heard N ticks ago" (the turn its client said it lags with, `BodyTurning.Heard`), "on its view, its roll heard N ticks ago", or "on its view, nothing heard". Under them a "Client sees <name>: yaw, pitch, roll, its own turn | its view, N° from the server's heading" line, read on the client that flies the body (`PhotoDebug.read` passes `BodyTurning.of(mc.player)` to `BoxOverlay.clientSees`), so a client and a server whose boxes disagree show it at a glance.
+- It answers the reviewer's Ideas entry of 2026-11-09, "The box overlay shows the heading". One of the batch the owner kept on 2026-11-16; the next prune can move that entry out.
+- Test: `TestScenesGameTests.theBoxOverlayShowsABigBodyAndWhatItTouches` also reads the heading line on its view, then with a heard lag of 30° 5 ticks ago, and a client line 10° off.
+- Seen to fail (`tools/fault.py`), 3 of 3: without the heading line, with the heard lag ignored, and with the client measured against itself, each by its own message.
+- Client look: not seen in a client this PR (photo-mode facts text, read whole by the GameTest); for the next batch client look.
+
+## A caged magma cube does not drive the deck (p1116-debug-batch)
+- `HeldRuleGameTests.aCagedMagmaCubeDoesNotDriveTheDeck` (the reviewer's Ideas entry): a real size-4 magma cube with its goals kept, held on a sleeping 9 x 9 deck inside a glass cage, hops as it likes for 400 ticks. A slime's hop never reaches the method the held-jump mixin cancels, so it rises and lands again and again (5 landings, up to 3.8 blocks, in the first run), and every landing wakes the deck; a fall begun at rest inside the field pushes nothing, so the deck must end where it was and as still (0.000000 b/s, 0.000000 blocks). It also fails if the cube never hops (the test would show nothing) or is let go. It would catch any later mob whose jump the mixin misses.
+- The second of the batch's two GameTests the owner kept on 2026-11-16 (the first: `climbingAndDroppingOverAndOverDrivesNoShip`). Of the three test ideas in "Ideas for the owner" this one was picked over the point field's face crossing (that needs a client's whole handover walked by hand) and the gap drive; both stay in the list.
+- Seen to fail (`tools/fault.py`): with every landing pushing at its full speed, not only the speed it came into the field with, the deck went 4.77 b/s and 61 blocks after 3 landings.
+- Test only: no game code changed.
+
+## The full CI keeps its last result in a file (p1116-ci-result-file)
+- `tools/ci-local.sh` writes one line to `build/ci-last.txt` in the CI worktree: "running on COMMIT since TIME" when it starts, then "green" or "red" on the commit, with the seconds, the start time, ", no main restart tests" for a `--no-restart` run, and the steps that failed (a restart lane beside the first is named only as "a restart test in another lane": it runs in a subshell, and its own output names the step). The file is written to a temporary name and moved, so a reader never sees half a line.
+- `tools/stretch-status.sh` prints it as a `CI here:` line under main's `CI:` line: none recorded, the result as written, a run going, or "stopped before its result" when the file says running and the run's lock (`build/ci.lock`) is free, as after a kill. `VR_CI_WORKTREE` moves the CI worktree it reads, as it does for `tools/ci-local.sh`. It is this machine's run only: the T14 keeps its own.
+- Tests: `tools/test_stretch_status.py` gains four (no run, a result, a run holding its lock, a run cut off); all 6 pass. Seen to fail, by hand (`tools/fault.py` drives Gradle and GameTest runs only): with the lock check always failing, the cut-off test failed; reading a file of another name, three failed. The writer's lines, run alone in a scratch folder, wrote "red on 836b997bd in 0 s, from 2026-11-16 22:43, no main restart tests; failed: gametests restart-foo".
+- Tools only: no game code, so the full-CI count does not move. The first real line comes with the next full CI on the Omen.
+
+## 2026-11-16: the Mag Clamp's recipe seen in a client
+`mag-clamp-recipe` gave the Mag Clamp its Starship recipe and said "Not seen in a client". It was looked at in the test client (`tools/client-test/quick.sh`, world `vrtest`): the Starship milestone and 300 of each dust kind granted, the Replicator opened with R, the Blocks tab, the Mag Clamp scrolled to and selected.
+
+- **Client look:** the Mag Clamp is in the Blocks tab (104 designs) and can be selected and queued. Its row reads 60 Metallic, 40 Silicate, 20 Ice, 60 Carbon and 90 s, which is the dust alone: the test body holds no components, so the row shows the price it can pay. Under it the detail box says "Dust alone, or less dust with these:" and shows the two component chips, a motor "0/2" and a circuit "0/1". Hovering a dust figure reads, for example, "Ice: 300 held, 20 needed". The less-dust price with the components in hand (40 / 28 / 20 / 60) was not shown: no Fabricator stood, so no component was held.
+- **One small problem found, in the description (see the idea below):** the detail box shows only the first two lines of the Mag Clamp's description (under its "Dust alone, or less dust with these:" line, above the component chips), which stops mid-sentence at "Turned on by". The rest ("redstone or a computer, it pulls in another vessel up to four blocks in front of its face...") is not shown in the box, and scrolling over the box does nothing to it (it scrolled the list instead). **Corrected the same evening (`client-look-storage-cable`):** hovering the recipe's ROW in the list shows the whole description as a tooltip (the Mag Clamp's 347 characters in full); this note first said hovering gave no tooltip, because only the detail box and a dust figure had been hovered. So the text can be read, but nothing tells a player to hover the row.
+
+## Known issues
+- A description longer than the detail box's lines is cut off in the box after two lines, about 75 characters (the full text is in the row's hover tooltip, which nothing points to). `docs/design/ui.md` says on purpose that the description takes "the lines left" below the why-not lines, and a recipe with two prices spends a line on "Dust alone, or less dust with these:". By length, 43 of the 249 Replicator descriptions are over 150 characters and 16 over 250 (the Helper Drone's is 400, the Gravity Generator's 355, the Mag Clamp's 347, the Hull Battery's 341), so several are likely cut. Only the Mag Clamp's was looked at.
+
+### Ideas for the owner
+- **Let a long Replicator description be read** (found looking at the Mag Clamp): the detail box shows how a clamp is switched on only in the part that is cut off, and the whole text is there only in the row's hover tooltip. Two ways, either or both: shorten the long descriptions to two lines (about 70 characters) (data only, in the recipes' `description` lang keys), and let the detail box show the whole text, scroll, or say "hover the row" (`client/screen`, a small client change). A unit test could also fail for a description over a set length. Not built: it changes text a player reads and the box's layout, which wants the owner's yes. Recommend: shorten first, and the tooltip after.
+
+## 2026-11-16: the Storage Link Cable seen in a client
+`storage-link-cable` (80a6486de) said "Not seen in a client". It was looked at in the test client (`tools/client-test/quick.sh`, world `vrtest`): a run built in the arena with commands, the Replicator opened with R.
+
+- **Client look, the block:** a Fabricator, a run of three cables leading away from it to a chest, one cable branching off the middle toward a barrel, and a furnace touching the first cable. The cables show the placeholder texture (cyan braid on dark steel, readable and clearly not hull plating or the Wired Conduit's copper) as a post that is the same width as the Wired Conduit's. Each cable has an arm toward the Fabricator, the chest, the barrel and the next cable, and none toward the furnace or the air, so the arms do what `aCableDrawsAnArmTowardWhatItLinks` says. The arms toward blocks placed after a cable only appear once the neighbour changes, as with the Wired Conduit, which is how `/setblock` builds it (placing by hand computes every arm at once); the screenshots were taken after re-placing the neighbours.
+- **Client look, the Replicator:** the Storage Link Cable is in the Blocks tab, with its icon, the batch count 4, "4 Metallic, 4 Silicate, 15 s" (the dust alone; the body holds no plate), and the detail box reads "Dust alone, or less dust with these:" with one plate chip "0/1". Its first description ("...a chest touching a run of them counts as touching it") was cut off by the detail box after two lines ("...storage link along: a"), the same limit the Mag Clamp hit (two lines of text under the "Dust alone" line, about 75 characters); hovering the row showed it whole. It is shortened in this PR to "Four cables that carry a Fabricator's storage link to more chests.", two lines, so it reads in the box; it was not looked at again in the client.
+- **A correction to `client-look-mag-clamp`:** hovering a recipe's row shows its whole description as a tooltip; the Mag Clamp's 347 characters read in full. That note first said no tooltip existed; it had hovered the detail box. The note is corrected in this PR. The long-description idea stays (the detail box still clips and nothing points to the row tooltip), but it is smaller than first said.
+- **Not seen:** a Fabricator's screen counting a chest through the cable (the GameTests do: a chest at the end of the run counts and pays a job), and a cable in water.
+
+### Ideas for the owner
+- None.
+
+## The dead man's switch spares merged parts and gone plots (n1116r-deadman-merged-part, n1116r-deadman-lingering)
+- These are the owner's answers on the Running page (2026-11-16) to the two plausible findings of the review of 33b946fda.
+- **Merged parts:** a thruster that leaves a Helm's list loses its stamp. It can leave because it was broken, merged into another's multiblock, or is no longer a Propulsion thruster. This happens in `PropulsionThrusters.dropGone`, which `take` now calls, and in `giveBack`, which clears a part's stamp but gives it nothing back.
+- **Controllers only:** `lapsed` is true only for a controller, so a part with a stamp left on can never hold its new controller at 0.
+- **Gone plots:** `deadMan` leaves a thruster alone in a removed ship's lingering plot (`Ships.lingering`), as every other block entity of ours does.
+- Tests: `PropulsionHoldGameTests.aThrusterThatLeavesTheHelmsListLosesItsStamp` and `theDeadManLeavesAThrusterInAGoneShipsPlotAlone` (aero).
+  - Seen to fail with the stamp left on ("kept its stamp, 29").
+  - Seen to fail with the guard left out ("set a thruster in a gone ship's plot to 0.0"). Sable did not throw there; the input simply changed.
+- Not tested: `lapsed`'s controller check. A test would need a Propulsion multiblock, and building one means reading how Propulsion forms it, which the licence rule rules out. By the owner's briefing answer, it lands with the tests that can fail. It is on the Running page as `n1116x-deadman-part-untested`.
+- No player text changed.
+
+## `debug anchor <pos>`: a Station Anchor's reserve, stops and shift (p1116-debug-batch)
+- `/void_reclaimer debug anchor <pos>` (`StationAnchorBlockEntity.debugLines`) reads, in order:
+  - what the Anchor is doing (holding, switched to drift, empty and drifting, or not a station), its switch, and whether it has told addons it holds;
+  - its reserve against its buffer, the station's upkeep, its share of it, and how many Anchors hold the station;
+  - the station's last stop its Anchors paid for (cost, paid, ticks ago), what they paid for stops in the last second, and the part of a unit still owed (`AnchorHold.stopLines`, kept per station while the level is loaded, never saved);
+  - how far the station's centre has shifted since it took hold (from where it stood as it loaded, for one held when saved);
+  - its chest's filled slots.
+- From the Ideas entry "A `debug anchor` readout" (the reserve, the last stop's cost, the FE paid in the last second, how far the station has shifted since it took hold), one of the batch the owner kept on 2026-11-16; the next prune can move that entry out. `<pos>` is the block's own position, in its station's plot, as `debug helm at` takes a Helm's.
+- Test: `AnchorHoldGameTests.theDebugAnchorReadsTheReserveTheStopsAndTheShift`: empty, charged, after a hit, a second later, and switched to drift. Seen to fail (`tools/fault.py`, 3 of 3) with the stop not noted, with the last second never moving on, and with the shift read as nothing.
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+
+## `debug landing`: a deck's last hard landings, and the air ticks in `debug held` (p1116-debug-batch)
+- `/void_reclaimer debug landing [player]` (`ShipPush.landingLines`) lists the last 8 hard landings on the deck that holds the player, newest first. Each line gives how many ticks ago, who landed, how fast it fell, the block it landed on, and what it pushed: its push speed, the impulse the deck took and the change in the deck's speed, or "pushed nothing". A landing pushes nothing after a fall from rest in the field, or when a `ShipPushedEvent` listener cancels it. Only landings fast enough to wake the deck (`ships.bodyLandSpeed`) are kept, per level while it is loaded, never saved (`ShipPush.landings`).
+- `debug held`'s fall now says how many ticks the body has been in the air (`Hold.airSince`).
+- From the reviewer agent's Ideas entry of 2026-11-11 ("a `debug landing` readout ...; the air ticks beside the fall in `HoldReadout`"), one of the batch the owner kept on 2026-11-16. The same entry's GameTest of a climb-and-drop loop is not in this PR.
+- Test: `HeldPlayerGameTests.aHardLandingWakesAndPushesTheDeckAndAJumpDoesNot` also reads what `debug landing` kept: the last landing pushed (speed, impulse, the deck's change, on iron), the ones before it pushed nothing, and the lines say so.
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+
+## Decision pages: ids carry the machine and the batch, and answered lines their id (p1116-answered-ids, p1116-row-letters)
+- `tools/decision-page/build.py` refuses a row id that is not the machine's mark (`n` the Omen, `t` the T14), the month and day, a batch letter and a slug (`n1116z-batch-readouts`, `t1116a-cable-price`), so two machines' rows never share an answer. A page made before the rule, whose rows are `p1116-line-width` or `b1116-tools`, builds with `"legacy_ids": true` in its JSON. The live Running page (v181) builds as it is: its 4 open rows already have the form.
+- `build.py answer` starts the answered line with the row's id in `<code>`: `<code>n1116a-box</code> A miner's reach is a box: <b>Keep: a box</b> Kept as built.`, so a grep for an id the notes cite finds the answer. Lines answered before keep their words.
+- The `decision-page` skill says both.
+- Tests: `tools/decision-page/test_build.py`, one new (two good ids, five bad ones, each also accepted with `legacy_ids`) and the answered line's id; the fixture's ids take the new form; all 8 pass. Seen to fail, by hand: without the id check the new test failed; without the id in the answered line the answer test failed.
+- Tools and the skill only.
+
+## 2026-11-16: the Diversified tier takes components too, the last of the early tiers
+The owner answered the Running page's row `n1115e-reprice-early-components` ("Which recipes before Expansion get a price with components") as recommended: "Every recipe whose dust covers a component, tier by tier from Awakening". Awakening (0c92856bd), First Dust (`early-components-first-dust`) and First Structure (`early-components-first-structure`) are built; this is the fourth and last tier, so every recipe before Expansion whose dust covers a component now takes one.
+
+- **Diversified (15 of 16 recipes):** each takes plates or circuits, pays the old dust less what they stand for, and keeps the old dust as the second price (`dust_only`), so a body with no plates pays what it always paid. Dust shown as metallic / silicate / ice / carbon; the blocks that come in batches (x4, x2) take one take per batch:
+  - Cloud Collector, a circuit and 2 plates: 30 / 25 / 15 / 20 becomes 22 / 17 / 15 / 20.
+  - Sky Sensor, a circuit: 15 / 20 / 5 / 10 becomes 11 / 12 / 5 / 10.
+  - Holo Projector, 2 circuits: 30 / 40 / 10 / 20 becomes 22 / 24 / 10 / 20.
+  - Electrolyzer, a circuit and 2 plates: 30 / 20 / 10 / 10 becomes 22 / 12 / 10 / 10.
+  - Cloud Siphon, a circuit and 2 plates: 35 / 25 / 20 / 25 becomes 27 / 17 / 20 / 25.
+  - Spinner, 2 plates: 25 / 15 / 0 / 15 becomes 21 / 15 / 0 / 15.
+  - Running Lights, a plate: 8 / 4 / 0 / 4 becomes 6 / 4 / 0 / 4.
+  - Cogwheel Crown, a plate: 8 / 0 / 0 / 4 becomes 6 / 0 / 0 / 4.
+  - Wreck Finder, a circuit: 20 / 20 / 10 / 20 becomes 16 / 12 / 10 / 20.
+  - Hull Plating Mk I, 4 plates: 40 / 20 / 10 / 0 becomes 32 / 20 / 10 / 0.
+  - Solar Core Mk I, a circuit: 25 / 15 / 5 / 10 becomes 21 / 7 / 5 / 10.
+  - Sliding Hatch x2, a plate: 4 / 1 / 0 / 1 becomes 2 / 1 / 0 / 1.
+  - Hull Lamp x4, a plate: 2 / 3 / 0 / 1 becomes 0 / 3 / 0 / 1.
+  - Wired Hull Plate x4, a plate: 2 / 8 / 0 / 2 becomes 0 / 8 / 0 / 2.
+  - Hull Battery, 2 plates: 12 / 6 / 0 / 10 becomes 8 / 6 / 0 / 10.
+- **Left at one price:** the Wired Conduit x8 (1 / 4 / 0 / 1). Its dust is 1 Metallic a piece, which covers no component (a plate is 2), so it keeps the one price, as the Scaffold did at Awakening.
+- **Why plates and circuits only:** a Motor needs a Create part, which a Diversified body may not have; the three tiers before did the same. A power cell does not open until Expansion (the owner's answer `n1114d-components-gates`, "Keep: Expansion and Starship"), so no body at Diversified can make one, though the Cloud Collector, Cloud Siphon, Electrolyzer, Holo Projector and Wreck Finder have the dust to cover it.
+- **Tests:** `ComponentPricesTest.theDiversifiedTierTakesPlatesAndCircuitsAndKeepsItsDustAlone` (the 15: the takes, the milestone, the dust less the components, the second price; and the Wired Conduit with one price). The old guard test, which kept Diversified dust only until its turn, is now `theEarlyTiersTakeOnlyPlatesAndCircuits`: no recipe at Awakening, First Dust, First Structure or Diversified takes a motor, a power cell or a superconductor, and 45 recipes there take a component.
+- **Client look:** not seen in a client. The Replicator and JEI already show two prices for any recipe that has `dust_only`, and no player text was added.
+
+### Decisions pending (for the owner)
+- `t1116a-diversified-takes`: which components each Diversified recipe takes is mine, taken alone (the table above). Default: as built. Two to look at: the Hull Lamp x4 and the Wired Hull Plate x4 each have exactly 2 Metallic, so a plate takes all of it (the Viewport did the same at First Structure), and a "wired" plate takes a plate, not a circuit, because 2 Metallic and 8 Silicate cannot cover a circuit's 4 and 8. Say a different rule (for example no plate for a batch that costs under 4 Metallic) and the Hull Lamp, Wired Hull Plate, Sliding Hatch, Hull Hatch, Hull Truss, Deck Grating and Viewport change in `ModRecipeProvider`.
+
+## Known issues
+- Repair and salvage price from the cheapest recipe (`Wear.repairCost`, `Salvage.refundFor`), as the earlier tiers' notes said: a repriced part costs less dust to repair and refunds less than its dust-only price. That keeps replicate-then-salvage from gaining dust, so it stays.
+- Until a Fabricator stands, no body can hold a plate or a circuit, so these recipes' component price is shown as the cheaper one, a price a body without components cannot pay yet; the screen reads "Dust alone, or less dust with these", which is true.
+- The four machine recipes (Holo Projector, Electrolyzer, Cloud Siphon, Spinner) are behind their config toggles as before; a pack that turns one off leaves its price unread.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-16: the First Structure tier takes components too
+The owner answered the Running page's row `n1115e-reprice-early-components` ("Which recipes before Expansion get a price with components") as recommended: "Every recipe whose dust covers a component, tier by tier from Awakening". Awakening (0c92856bd) and First Dust (`early-components-first-dust`) are built; this is the third tier. Diversified (16 recipes) is the last, its own PR.
+
+- **First Structure (all 14 recipes):** each takes plates or a circuit, pays the old dust less what they stand for, and keeps the old dust as the second price (`dust_only`), so a body with no plates pays what it always paid. Dust shown as metallic / silicate / ice / carbon; the blocks that come in batches (x8, x4, x2) take one take per batch:
+  - Hull Plate x8, 2 plates: 6 / 2 / 0 / 0 becomes 2 / 2 / 0 / 0.
+  - Hazard Plate x8, 2 plates: 6 / 2 / 0 / 1 becomes 2 / 2 / 0 / 1.
+  - Hull Frame x4, a plate: 4 / 1 / 0 / 0 becomes 2 / 1 / 0 / 0.
+  - Hull Truss x8, a plate: 3 / 0 / 0 / 0 becomes 1 / 0 / 0 / 0.
+  - Deck Grating x8, a plate: 4 / 0 / 0 / 0 becomes 2 / 0 / 0 / 0.
+  - Viewport x4, a plate: 2 / 4 / 0 / 0 becomes 0 / 4 / 0 / 0.
+  - Hull Door, a plate: 4 / 1 / 0 / 0 becomes 2 / 1 / 0 / 0.
+  - Hull Hatch x2, a plate: 3 / 0 / 0 / 0 becomes 1 / 0 / 0 / 0.
+  - Brass Trim, a plate (a brass plate is one of the stand-ins): 5 / 0 / 0 / 0 becomes 3 / 0 / 0 / 0.
+  - Tether Anchor, 2 plates: 15 / 5 / 0 / 0 becomes 11 / 5 / 0 / 0.
+  - Station Anchor, a circuit and 2 plates: 30 / 20 / 10 / 20 becomes 22 / 12 / 10 / 20.
+  - Vessel Sensor, 2 circuits: 30 / 20 / 10 / 20 becomes 22 / 4 / 10 / 20.
+  - Compact Gyro, a circuit and 2 plates: 30 / 25 / 0 / 10 becomes 22 / 17 / 0 / 10.
+  - Mag Boots, a circuit and 2 plates: 40 / 30 / 0 / 0 becomes 32 / 22 / 0 / 0.
+- **Why plates and circuits only:** a Motor needs a Create part, which a First Structure body may not have; Awakening and First Dust did the same.
+- **Tests:** `ComponentPricesTest.theFirstStructureTierTakesPlatesAndCircuitsAndKeepsItsDustAlone` (all 14: the takes, the milestone, the dust less the components, the second price). The guard test, `noRecipeBeforeExpansionTakesAComponentBeforeItsTierIsRepriced`, now covers Diversified only.
+- **Client look:** not seen in a client. The Replicator and JEI already show two prices for any recipe that has `dust_only`, and no player text was added.
+
+### Decisions pending (for the owner)
+- `t1116a-first-structure-takes`: which components each First Structure recipe takes is mine, taken alone (the table above). Default: as built. Two to look at: the Viewport's Metallic falls to 0 with its plate (its 2 Metallic is exactly a plate), and a plate for every batch of eight trusses or gratings is a plate for 3 or 4 Metallic of dust; say a different rule (for example no plate for a batch that costs under 4 Metallic) and it changes in `ModRecipeProvider`.
+
+## Known issues
+- Repair and salvage price from the cheapest recipe (`Wear.repairCost`, `Salvage.refundFor`), as the Awakening note said: a repriced part costs less dust to repair and refunds less than its dust-only price. That keeps replicate-then-salvage from gaining dust, so it stays.
+- Until a Fabricator stands, no body can hold a plate or a circuit, so these recipes' component price is shown as the cheaper one, a price a body without components cannot pay yet; the screen reads "Dust alone, or less dust with these", which is true.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-16: a test fails for an item no recipe, loot table or reason gives (`b1116-tools`)
+The owner approved this on 2026-11-16, after the Mag Clamp reached `main` with no recipe and nothing flagged it. `EveryItemHasARecipeOrAReasonTest` lists every item we register (a block's own item included) and fails for any that no recipe makes and no loot table gives, unless it is on an allowlist with the reason it needs none.
+
+- **What counts as given:** the result of any recipe under `data/void_reclaimer/recipe` (the Replicator's, the Fabricator's, the Create chain's, a kit's, a freezing or hull recipe: any `result` or `results`, whatever its shape), and an item in a loot table. A block's own loot table counts only for an item other than that block, since every placed block drops itself. A block with no item of its own is not an item, so it is not asked for.
+- **The allowlist (`NO_RECIPE`, 62 items today), each with its reason:**
+  - 41 asteroid rock and ore blocks (`asteroid_*`, `rich_asteroid_*`): generated with the asteroids and mined out of them.
+  - 7 buckets of the chains' fluids: filled from the tank or Spout that holds the fluid.
+  - 5 wreck blocks (`relic_array`, `relic_casing`, `relic_hull`, `relic_locker`, `relic_seat`): found in the wrecks.
+  - 3 old Mass Driver blocks (`kinetic_drive_base`, `magnetic_barrel_nozzle`, `payload_chamber`): no recipe since the Launch Complex replaced them (the note beside `launch_controller` in `ModRecipeProvider`); kept so a saved world loads.
+  - `ashen_slag` (the ground of Ruined Earth), `data_core` (a wreck's locker, cut out with the Salvage Tool), `dense_core` (the heart of some asteroids), `carbon_thread` (the Spinner's output) and `quartz_wafer` (a Spout casts it over a Depot): the last two are made by a machine's code, with no recipe file, so a test that reads data cannot see them.
+  - `test_starship`: a placeholder hull for checking art, from the starship debug command.
+- **Both ways:** an allowlist entry that now has a recipe or loot, or is no longer registered, fails the test, so a reason cannot go stale; and every reason is at least a short sentence.
+- **Tests:** four, in `EveryItemHasARecipeOrAReasonTest`. It bootstraps the game's registries (our item classes need them to load), so it is off the `fastTest` list in `build.gradle` like `CodexEntryTest`, and `tools/verify.sh` runs it with `./gradlew build`. Three faults were caught with `tools/fault.py`: the Mag Clamp's recipe result pointed elsewhere (the case this exists for, "no recipe, loot table or reason for 1 items: [mag_clamp]"), an allowlist entry added for an item that has a recipe, and an entry removed.
+- **Client look:** no player text, nothing to see in a client.
+
+### Decisions pending (for the owner)
+- `t1116a-recipeless-reasons`: which items may have no recipe is my reading of the code and the design docs, taken alone (the list above). Default: as written. Worth a look: the 3 old Mass Driver blocks are still registered and still in the creative tab, though nothing makes them; say the word and they could be removed, or given a recipe.
+
+## Known issues
+- It reads the source folders (`src/generated/resources`, `src/main/resources`), found by walking up from the working folder or the test's build output, so it needs a checkout and not a jar.
+- A machine's own output (the Spinner's thread, the Spout's wafer) has no recipe file, so it needs a reason here; a machine that stopped making one would not fail this test.
+- It does not ask whether a player can reach the recipe (a milestone, a toggle): that is `docs/reachability.md`.
+
+### Ideas for the owner
+- None.
+
+## Fracture tests leave no piece behind (p1116-debug-batch)
+- `AeronauticsGameTests.madeSince(space, before)` gives the ships made since a set taken in the same tick (so only the test's own code made them), and `removeAll` removes them. A lookup by position found nothing: a piece just broken off is not in Sable's lookup yet. A fracture test's broken-off pieces are ships no name finds, so `anAddonCanKeepARockWhole` (X 92,400) left its piece behind (the 2026-11-09 Ideas entry "Tests leak unnamed fracture pieces", one of the batch the owner kept on 2026-11-16; the next prune can move it out).
+- `anAddonCanKeepARockWhole` now removes the piece its last hole breaks off and checks that none is left; `tooMuchDrillingBreaksOffAPieceThatDrifts` also removes every other piece its drilling made, after its named one.
+- Tests only, so it does not count toward the full CI.
+
+## Goggle and Jade lines stay within 60 characters (p1116-line-width)
+- `GoggleLineWidthTest` (unit, in `fastTest`): every `goggles.void_reclaimer.*` line in the generated English lang file, which is every line our machines show under Create's goggles and in Jade (`MachineGoggles.Readout`; Jade shows the same lines less energy, tanks and items), fits in 60 characters, each argument (`%s`, `%1$s`) counted as two digits and `%%` as one. A line meant to be long goes on the test's `LONG` list with why; an entry that is no longer a goggle line, or fits now, fails, so the list stays honest. All 167 lines fit today, so the list is empty.
+- The owner's answer of 2026-11-16 (the Prune Agent Ideas page). Lines a readout builds with `Component.literal` are not covered (today the only literal text is the indent, a Backup Core's own name and a dust kind's id when the registry cannot be read; numbers come in as arguments).
+- Seen to fail (`tools/fault.py`): the energy line lengthened to 73 characters in the generated lang file was named.
+- Test only: no game code changed.
+
+## A GameTest: climbing and dropping over and over drives no ship (p1116-debug-batch)
+- `HeldPlayerGameTests.climbingAndDroppingOverAndOverDrivesNoShip`: a held player dropped from rest eight times, from 2 to 9 blocks above a sleeping deck inside its field. Each drop is a hard landing that wakes the deck, and together they push it by nothing: after them all, its speed along its own down is under 0.0001 b/s and it has gone under 0.001 of a block that way. So no small push adds up into a drive.
+- From the reviewer agent's Ideas entry of 2026-11-11 ("a GameTest that adds up what a held player pushes into a deck over a climb-and-drop loop, which should come to about nothing"), one of the batch the owner kept on 2026-11-16.
+- A test only, so it does not count toward the full CI. Seen to fail (`tools/fault.py`) with a fall from rest pushing as if it came in at its full speed.
+
+## `debug held` counts the ups a client claimed (p1116-debug-batch)
+- A held player's moves can say which up the client turned its box to (`HeldMovePayload.sweptUp`). The server takes one only within 20 degrees of its own exact up (`HoldRule.takesUp`, which `claimedUp` now uses). `debug held` now ends its hold lines with how many claimed ups came within that, how many were over it (refused where the box turns), and the widest, since the body was taken (`Hold.noteClaimedUp`, not saved). A move with no claimed up counts nothing.
+- It answers the reviewer's Ideas entry "A count of refused ups in `debug held`": whether 20 degrees is enough near a point field's middle, where a two-tick stall at a sprint already passes it. One of the batch the owner kept on 2026-11-16; the next prune can move that entry out.
+- Tests:
+  - `HoldRuleTest.theClientsSweptUpIsTakenOnlyNearTheServersOwn` also checks `takesUp`: 17 degrees taken, 23 refused, none and NaN never.
+  - `HeldPlayerGameTests.debugHeldCountsTheUpsAClientClaimed`: moves claiming 10, 30 and 40 degrees off read as 1 within, 2 over, the widest 40.0.
+- Not seen in a client: chat lines of a debug command, read whole by the GameTest; in the stretch's batch client look.
+
+## The fold closes an idea by its short id (p1116-idea-closes)
+- `tools/progress_fold.py`: a line `Closes: <id>` (or `- Closes: <id>, <id>`) in a note's entry takes out of `PROGRESS.md`'s "Ideas for the owner" each idea whose first line carries that id in brackets, `(n1116z-fuzz-every-menu)` or one of several, `(i113, i150)`, with the lines that carry it on, and puts it under the Closes line as "Closed idea, word for word: ...". An id no idea carries is said on stderr and nothing moves; an id inside a longer one (`n1116z-fuzzy` for `n1116z-fuzz`) or written without brackets does not match.
+- `docs/progress/README.md` gives the id form for new ideas: the decision pages' (the machine's mark, the day, the batch letter and a slug).
+- Tests: three new in `tools/test_progress_fold.py` (one closed with its carried-on line, two closed from a line with several ids, an id that matches nothing); all 18 pass. Seen to fail, by hand: with nothing taken, the two closing tests failed; matching the id as plain text, the near-miss test failed. The real fold of today's 20 notes comes out byte for byte as before (none has a Closes line yet).
+- Tools and docs only.
+
+## `tools/ideas_built.py`: which ideas look built (p1116-ideas-built-tool)
+- `python3 tools/ideas_built.py [IDEAS_FILE]` reads `PROGRESS.md`'s "Ideas for the owner" and prints each idea that looks built, with the names that matched and the first commit for each, for a person to check at a prune. It closes nothing.
+- An idea counts only from the days after the date in its line: a backticked command (`debug issued <player>`) when its second word's `literal("issued")` was added to `src/main/java` after that day, any other backticked name (a class, a method, an event id) when a commit message after that day names it whole. The idea's own day is left out, because the PR that wrote it down names its classes too; so today's ideas are read from tomorrow. Ideas with no date are left out, as an old name would match them at once. Two git reads in all: under a second on the real list.
+- Not done from the entry: tag names and "now appear in the source" alone. A name in the source today says nothing about when it came, and most ideas name classes that were there before them; the commit dates do that job instead.
+- First run (2026-11-16): 8 of 336 ideas matched, among them `debug issued` (6bce83801), `debug landing` (b029b1883) and the leaking fracture pieces (a6f990524), all built; 293 ideas have no date. `scene propulsion` would match `debug propulsion`'s word: only the second word is matched, which the docstring says.
+- Tests: `tools/test_ideas_built.py` (3, on a scratch repository; added to CI's tool tests in `build.yml`). Seen to fail, by hand: counting a commit message from the idea's own day, and dropping the literal's date check, each failed the "does not" test (the second only after the test gained a command added on the idea's own day: the first try was not caught, as literals before the earliest idea are never read).
+- Tools only: no game code.
+
+## A menu fuzzer: random clicks make and lose no items (p1116-debug-batch)
+- `gametest/MenuFuzz.fuzz(player, menu, blockItems, clicks, seed, buttons)` fires seeded random clicks of every kind a survival player can make at an open menu: a pick-up and a right-click's half (now and then outside the window, which throws), a shift-click, a number key or the off hand, a throw of one or of the stack, a double-click, a drag (split or one each), and the menu's buttons. After each click it checks that the items in the block, the player's inventory, the cursor and the items thrown nearby add up as before. A failure names the click, the items it changed and the clicks before it, with the seed, so it can be run again.
+- First user: `AnchorChestGameTests.randomClicksOnTheAnchorsChestMakeAndLoseNoItems`, three seeds of 400 clicks on an open Anchor's chest, with gold left in a closed slot on a second page. Seen to fail (`tools/fault.py`) with a shift-click that copies the stack and never empties its slot: click 47 of 400 (seed 1116) took cobblestone from 81 to 145. The Station Core's storage to come, and any new menu, can call it the same way.
+- From the reviewer's Ideas entry ("an item-count fuzzer for menus ... It would have caught the page bug at once"), one of the batch the owner kept on 2026-11-16; the next prune can move it out.
+- Tests only, so it does not count toward the full CI.
+
+## Range module, part 2: a shell left wearing it (2026-11-16)
+Part 1 made the body wearing a Range Module a node of the network. Without part 2, a hop through a scout to a shell beyond lost its link a moment later, because the scout left behind dropped off the network.
+- **The saved mark:** `LinkState.KnownShell.relays`, saved as `relays` in the player file's shell list. A save from before reads false. It is set as a shell is left: by a hop, a wake (never for a wreck) or a split. It is read from the body taken, power included (`RangeModule.carries(BodySnapshot)`). Each time the list sees the shell again it is set anew (`Links.seen`, `RangeModule.carries(BodyHost)`: each level save, a spawn, an order), so a module taken out or a shell gone to low power is caught at the next save. `withOldCopy` and `withMissing` keep it; `destroyed` drops it; `withRelays` never marks a wreck or a shell that is gone.
+- **The nodes:** `RangeModule.nodes` adds each online player's marked shells that are not gone, not wrecks and not the one worn, where the list last saw them, at the module's range.
+- **Defaults taken alone** (Running page `n1116y-range-dormant`): a dormant shell drains nothing, and only whether it had power when it was left counts; its shells are no nodes while their owner is offline.
+- **Tests:**
+  - `RangeModuleGameTests.aDormantShellLeftWearingARangeModuleCarriesTheSignalOn` (synthetic list: marked, unmarked, gone, wreck, missing, worn, owner offline);
+  - `LinkHopGameTests.aShellLeftWearingAPoweredRangeModuleIsListedAsPassingTheSignalOn` (a real hop and two real wakes);
+  - `LinkStateTest.aShellThatPassesTheSignalOnSaysSoThroughASaveAndASaveFromBeforeSaysNot` (a bad mark reads as none and keeps the entry);
+  - `RangeModuleGameTests.aDormantShellThatGoesDarkPassesTheSignalOnNoMore` (a shell spawned wearing one, then its own store goes dark while it follows, so `ShellOrders` notes it: the dormant shell's own low power, read by `Links.seen`).
+- **Client look (part 1's text, on `cca8df087`'s branch):** JEI shows its Replicator recipe at Starship: 24/16/30/30 dust with 2 circuits and a cell, or 50/40/30/40 dust alone, 90 s, with the placeholder icon (a brass mast with cyan rings). The tooltip reads "Range Module" and "Sensor module · Tier 1 · Mass 0.20". Fitted by `body fit`, the Journal adds "Online: Range Module" at the end of its list.
+- **The owner's answers** (Running page, 2026-11-16, both on recommended): `n1116y-range-module-take`, keep the name, numbers and place as built; `n1116y-range-dormant`, no drain while dormant, power read when left.
+- **The reviewer agent's findings** (three fixed in this PR, one shown not to happen):
+  - A split marked the half from its module alone: the half's energy is built with low power off. It now also asks `Energy.canPowerSystems` of the body splitting. Not covered by a test: no built-in half can wear a sensor module (the Titan's drive half has no sensor mount, and a module on a mount the body has not got is dropped), so only a datapack part reaches it.
+  - A hop's target could be carried by its own stale node, if it had been carried off since the level last saved (in a ship's hold, or pushed). `Links.hop` now notes the target before reading the signal. Not covered by a test: it needs a shell carried out of the loaded chunks between saves.
+  - A shell a link looked for and did not find stays listed with its mark: `RangeModule.nodes` leaves out a `missing` entry, and a recovery that finds neither copy (`NOT_FOUND`) clears the mark.
+  - "A bad `relays` value costs the whole entry" does not happen: the list keeps an entry read in part (`ModCodecs.eachOnItsOwn`, `resultOrPartial`), so a bad mark reads as none and the entry stays. The unit test now shows it; a lenient codec made no difference a test could see, so the codec stays as it was.
+  - Left as is: `Signal.relays` builds the node list on every read, and `Signal.rows` does that once per shell. Fine for singleplayer; an idea below.
+  - The showcase's exhibit shells are written unmarked; the next save marks them (debug only).
+- **Ideas for the owner (from the review):**
+  - Show the mark in `link shells <player>`: it is the only new saved state, and nothing in the game shows it.
+  - Mark relaying shells in the picker rows and the holo network map, with their reach.
+  - Have `Holds` note held shells every few ticks, as `ShellOrders` does, so a shell aboard a moving ship keeps the picker and the network honest.
+  - Build the node list and the `RelayGraph` once per `Signal.rows` call or per tick.
+  - Balance: a dormant scout drains nothing (answered), so a line of parked scouts is a free relay chain. Worth a playtest look against a lit Relay's cost.
+
+## Range module, part 1: the body wearing it (2026-11-16)
+The antenna reach's second item, in the order of the owner's Antenna and Mag Clamp page (row `ar1116-range-module`: "the body wearing it is a moving node with its own range, carrying the signal on").
+- **The item:** `void_reclaimer:range_module`, a sensor module (1 slot, mass 0.2), tagged `#void_reclaimer:modules/range` (`ModTags.RANGE_MODULES`, `docs/design/extension-points.md`). Replicator at Starship, the Relay's milestone, for 50/40/30/40 dust, 2 circuits and a cell, 90 s (a placeholder price). Lang: its name, its Replicator description, and its "Systems online" line for the Journal.
+- **What it does (`link/RangeModule`):** each online player whose body has one fitted and powered (`Energy.canPowerSystems`) is a node of the network, where the body is, out to `link.rangeModuleRange` (1024, a seat's base; no Dyson tier adds to it). It counts in every chain (`Signal.relays`) except a chain kept shielded from a storm, since a body has no Ion Shield Upgrade. It drains `link.rangeModuleEnergy` (0.5) a second while fitted, and in low power passes nothing on. A node where the body is reaches the body only by the chain that reaches the node, so a body never relays to itself.
+- **What is not in yet (part 2):** a shell left dormant drops off the network, so a hop through the scout to a shell beyond loses its link a moment after the hop (the five-second grace runs out). Part 2 keeps a dormant shell that was wearing a powered module on the network: a saved flag on its `KnownShell` entry, with the reviewer and a full CI.
+- **Tests:** `RangeModuleGameTests.aBodyWearingARangeModuleCarriesTheSignalOn` (main suite). It covers one hop through the body to a shell past the seat's reach, nothing past the module's own range, nothing in low power, nothing unfitted, nothing to itself, and the drain. Fault checks, 4 of 4 caught: no module nodes in `Signal.relays` ("the body did not carry the signal on"); no power check ("a body in low power carried the signal on"); no drain ("a second drained 0.0"); the relay's range in place of the module's ("the body carried the signal past its own range").
+- **Placeholder art:** `textures/item/range_module.png` (16 x 16, drawn by script: a brass mast with cyan rings and faint waves); the body model `geo/module/range_module.geo.json` is missing, like most modules' (`docs/art/ASSETS.md`).
+
+## 2026-11-16: the Shift check on a recipe with one price can fail now (test only)
+A review of the held-Shift PR (`ae23f2fc3`), confirmed by a second reader, found that `ComponentGameTests.aHeldShiftPaysTheDustAloneAndKeepsTheComponents` could not fail in its last block: it asked `Replicator.queueDustAlone` for a one-price recipe with an empty inventory, and a Shift path that never takes items (`queueDustAlone` always calling `queue(player, id, false)`) gives the same `NOT_ENOUGH_ITEMS` as the right one.
+
+- **The fix (test only; no game code changed):** after the refusal with no items, the player is given 3 iron ingots and an oak plank (what `items_too` in the test pack takes) beside 100 Metallic. `queueDustAlone` must now return `QUEUED`, the iron and the plank must be gone, and the Metallic must be 95 (the recipe's 5), then the job is cancelled.
+- **Fault:** replacing `queueDustAlone`'s ternary with `queue(player, id, false)` leaves the iron and the plank in the inventory, so the test now fails. Run with `tools/fault.py "main aHeldShiftPays"`: caught, at the new check ("a Shift on a recipe with one price and its items"), with the refusal check before it still passing, which is the case the old test could not tell apart.
+- **Client look:** none needed; no game code or player text changed.
+
+### Ideas for the owner
+- The client works out the Shift price with `ReplicatorPrices.dustAlone`, while the server uses `choose(recipe, dust, List.of())` and gets the dust-only price only through `choose`'s empty-inventory fallback. If that fallback changes, the two disagree. A shared helper that both call would keep them together.
+- Shift means "queue many" on the Fabricator's queue and "pay dust alone" on the Replicator. A player who learns one meets the other; worth a look when the keys are next listed.
+
+### Decisions pending (for the owner)
+- None.
+
+## 2026-11-16: the Storage Link Cable carries a Fabricator's storage link along (`b1116-storage-cable`)
+The owner approved this on 2026-11-16: "a block that carries a Fabricator's storage link along between containers in the world (today only touching ones link); a new block with its CC peripheral". Until now a Fabricator in the world counted only the containers touching its six faces (a vessel or station counts every container aboard).
+
+- **The block (`storage_link_cable`, `fabricator/StorageLinkCableBlock`):** a thin post that draws an arm toward each neighbour it links, as the Wired Conduit does: another cable, a Fabricator or Blueprint Printer, and a container that counts as storage. It holds no items and no power and has no block entity. Four for a plate and a little silicate (placeholder price, below). Placeholder art: a steel post with a cyan braid (`textures/block/storage_link_cable.png`, listed in `docs/art/ASSETS.md`).
+- **The rule (`fabricator/CableNetwork`, `StorageLinks.cablesAt`, `StorageLinks.around`):** every cable that touches the Fabricator on a face, and every cable that touches one of those on a face (not at an edge), is the run, nearest first, at most `fabricator.cableBlocks` (32, new config) of them. A container touching any cable of the run counts as touching the Fabricator, by the same rule as a touching one: `#void_reclaimer:linked_storage` less `#void_reclaimer:not_linked`, once however many cables or the Fabricator it touches, and nothing in an unloaded chunk. Everything that reads `StorageLinks.around` gets it at once: a job's payment, the screen's count, JEI's "+", a computer's `craft`, a standing order's stock check, the Storage tab, and the Blueprint Printer.
+- **A tag, not a class (`#void_reclaimer:storage_link_cables`, `ModTags.STORAGE_LINK_CABLES`):** the run is the blocks in the tag, so a pack's block joins a run (it draws no arm of its own). Added to `docs/design/extension-points.md`; `aBlockAPackAddsToTheCableTagJoinsTheRun` uses the test pack's iron bars.
+- **A computer (`compat/cc/StorageLinkCablePeripheral`, `docs/CC_PERIPHERALS.md`, "Storage Link Cable"):** `getNetwork()` gives `{ cables, limit, truncated, linking, storage, readers }`, each container and each Fabricator as an offset from the cable (a block on a vessel has coordinates millions of blocks off). It is read-only.
+- **Tests:** `CableNetworkTest` (8: a straight run, a gap, a corner, a branch and bend in order, a loop, the starts, the limit, a limit of nothing), `FabricatorCableGameTests` (4: a chest at the end of a run counts and pays a job, a chest two blocks away and a furnace do not, and a broken run stops counting; a run past the limit keeps its nearest cables; the arms; the tag), `CCStorageLinkCableGameTests` (the peripheral). `ComponentPricesTest.theEarlyTiersTakeOnlyPlatesAndCircuits` now counts 45 or more recipes, so a recipe added to an early tier that takes a plate does not fail it.
+- **Fault checks (`tools/fault.py`, 6 of 6 caught):** the walk reporting every run as cut (3 unit tests fail); `StorageLinks.around` ignoring the cables (3 GameTests fail); the limit raised by 5 (the limit test); no arm toward storage (the arms test); the peripheral's offset reversed (the CC test); the run walking our own block and not the tag (the pack's iron bars test).
+- **Not seen in a client:** a new block with a placeholder model and texture; its arms are drawn by the blockstate the datagen wrote (`connectingPost`, which the Wired Conduit now shares, writing the same files it wrote before).
+
+### Decisions pending (for the owner)
+- `t1116a-cable-price`: the cable's price and milestone are mine, taken alone: four for a plate and 2 Metallic, 4 Silicate (4 / 4 / 0 / 0 in dust alone), 15 seconds, at First Dust with the Fabricator and the Dust Tank. Default: as built. Say a different milestone or price and it changes in `ModRecipeProvider`.
+- `t1116a-cable-rule`: how a run links is mine, taken alone. Default: as built: faces only (not at an edge), 32 cables, a container touching any cable counts as touching the Fabricator, the Blueprint Printer reads it too, and a cable adds nothing on a vessel or station (it already counts every container aboard). Look at: 32 may be too many for a large factory or too few for a hall; it is one config number, `fabricator.cableBlocks`.
+
+## Known issues
+- The cable is not waterloggable, where the Wired Conduit is. Nothing flows in deep space; on Ruined Earth a cable in water is a block of water around the post.
+- The CC peripheral reads the run; the containers on it are not exposed to a computer as inventories (a computer reaches storage through the Fabricator's `getStorage()`).
+- A run is walked on each read of `StorageLinks.around` (a job, a screen's count every second, a stock check): at most 32 cables and their 6 faces each, and no walk at all when no cable touches the Fabricator.
+
+### Ideas for the owner
+- A cable run could show a short line in the Fabricator's screen, such as "linked through 7 cables to 3 containers", so a player sees what the cables bought; the data is `StorageLinks.reach`. Not built: it adds player text to a screen.
+
+## The 2026-11-16 late stretch on the Omen (20:50 to 23:50)
+- **In the owner's order:** the dead-man fixes (606a05ae3); the Range Module, part 1 (cca8df087) and part 2 (836b997bd, with the reviewer agent: three findings fixed, one shown not to happen); i113, the sweep counting spin, built and tested but **not merged**; then the rest of the debug batch: `debug anchor` (5ddf5a470), the claimed-up count in `debug held` (24e769e98), the fracture tests' cleanup (a6f990524), the climb-and-drop GameTest (0c46e98c4), `debug landing` with the air ticks (46e338d6e), the menu fuzzer (3fca5cfb0), the caged magma cube GameTest (34337fae3), the box overlay's heading lines (1b1c3fb94), and the 60-character test for goggle and Jade lines (4816e0354, p1116-line-width). After the batch, the tools the owner kept: `tools/ci-local.sh` keeps its last result in `build/ci-last.txt`, which `tools/stretch-status.sh` shows as `CI here:` (cce741b76, p1116-ci-result-file); `tools/ideas_built.py` lists the ideas that look built, for the next prune (45ae35a69, p1116-ideas-built-tool; 8 of 336 on its first run); the decision pages' row ids carry the machine and the batch, which `tools/decision-page/build.py` checks, with each answered line starting with its id (c94dbba84, p1116-answered-ids and p1116-row-letters); and a note's `Closes: <id>` line takes the idea carrying that short id out of the Ideas list at the fold, word for word into the note's entry (4bedd6db5, p1116-idea-closes).
+- **i113 waits on branch `sweep-spin`** (f779360f8, in `reclaimer-w18`): the gate counts the turn, a turning ship is swept in pieces, and a share holds back its spin. With the old gate, 3 of 4 long decks spinning at 600 degrees a second went 5 to 7 blocks through a bedrock wall; with the branch, none did. The reviewer agent found one high and three medium problems, listed with their fixes in that branch's `docs/progress/sweep-spin.md`. The worst: a crash by spin alone is recorded at the drift speed, so it breaks too little, and a ship pivoting on a corner can hang on a wall. Running page rows `n1116z-i113-turn-stop` (a turn stop of our own, recommended) and `n1116z-i113-glass`.
+- **Two fault checks needed a second try.** The climb-and-drop test's fault (every landing pushes at its full speed) failed it as "Body has been removed": the deck it drove left its loaded chunks before the test read its speed, so the drive is what failed it, though not through its own message. The menu fuzzer's first fault (a shift-click that copies the stack) was not caught: a full move still empties the slot, so nothing is doubled; the second (copy, and never empty the slot) was.
+- **Known: `CrashGameTests.aRamShattersRock` depends on its neighbours.** It fails on `main` (836b997bd) in a filtered run beside the sweep and crash tests (`tools/gametest.sh main "aShipAtTheSpeedLimit,aHollowShip,aTurnedShip,aShipDrivenInto,HeadOn,ram,slide,ship_sweep,ShipCrash"`), and passes alone and in the full CI. Root cause not found yet. Not a sweep or crash test's config left behind: every test that turns `crash.breaksBlocks` off (`sweepSetup`, `ShipCrashGameTests.setup`) has an after-batch restore, read through on 2026-11-16. What it breaks is the nearest few blocks to the body's feet (`CrashRules.blocks`), and the block it checks is two up, so a small change in where the body stops could decide it.
+- **The full CI** ran twice on the T14, each a clean checkout with real saves: on 606a05ae3 (the dead-man guards), green in 2655 s, and on 836b997bd (the Range Module's part 2, which saves a shell's relaying), green in 2680 s, its 43 restart tests in one lane in 1673 s. The Omen ran none, as the rule has it while the T14 is up.
+- The T14 built the Diversified tier, the no-recipe test, the Shift-check fix and b1116-storage-cable in the same hours (its own notes).
+- **The Running page** (v184, https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs) has 39 open rows: the T14's three on the Storage Link cable (`t1116a-cable-price`, `t1116a-cable-rule`, `t1116a-cable-reach-line`), three on the tools (`n1116z-page-old-ids`, `n1116z-ideas-built-scope`, `n1116z-ask-timeout-setting`), 29 Helm and autopilot follow-ups from Ideas (`n1116z-ap-*`, p1116-autopilot-rows, each Build it, Later or No with my pick first: 20 Build it, 7 Later, 2 keep as is), the debug batch's two and i113's two. No answers came in during the stretch.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

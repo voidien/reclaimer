@@ -43,6 +43,11 @@ public final class ModTags {
     public static final TagKey<net.minecraft.world.level.block.Block> LINKED_STORAGE = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("linked_storage"));
     /** Blocks a Fabricator never counts as storage, even when {@link #LINKED_STORAGE} names them: empty by default, for a pack to fill. */
     public static final TagKey<net.minecraft.world.level.block.Block> NOT_LINKED = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("not_linked"));
+    /**
+     * Blocks that carry a Fabricator's storage link along (b1116-storage-cable): a run of them that touches a Fabricator lets it count the
+     * storage touching any of them. Our Storage Link Cable, and any block a pack adds here (it joins a run, and draws no arm of its own).
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> STORAGE_LINK_CABLES = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("storage_link_cables"));
     public static final TagKey<Item> DUST_SENSOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/dust_sensor"));
 
     /** Installed in a sensor slot, these items work as a Storm Scanner. */

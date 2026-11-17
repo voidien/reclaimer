@@ -1086,4 +1086,10 @@ public final class ShipSpeedLimitGameTests {
     public static void afterSpin(ServerLevel level) {
         sweepRestore();
     }
+
+    /** Without it every batch after this one ran with crashes breaking nothing: `CrashGameTests.aRamShattersRock` failed after it (2026-11-16). */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_speed_limit_throws")
+    public static void afterThrows(ServerLevel level) {
+        sweepRestore();
+    }
 }

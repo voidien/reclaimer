@@ -71,6 +71,31 @@ class Fold(unittest.TestCase):
         out = fold(PROGRESS, ["## Decisions pending (for the owner)\n- None: the owner chose 512.\n"])
         self.assertIn("- Old decision.\n- None: the owner chose 512.\n", out)
 
+    def test_a_closes_line_moves_its_idea_into_the_entry_word_for_word(self):
+        progress = PROGRESS.replace("- Old idea.\n", "- Old idea.\n- (n1116z-fuzz) **Fuzz every menu** (mine):\n  each in a few lines.\n- (i113, i150) Two ids.\n")
+        out = fold(progress, ["## Fuzz: done\n- Built.\n- Closes: n1116z-fuzz\n"], warn=self.fail)
+        ideas = out[out.index("## Ideas"):out.index("## Decisions")]
+        self.assertNotIn("Fuzz every menu", ideas)
+        self.assertIn("- Old idea.\n- (i113, i150) Two ids.\n", ideas)
+        self.assertIn("- Closes: n1116z-fuzz\n  - Closed idea, word for word: (n1116z-fuzz) **Fuzz every menu** (mine):\n    each in a few lines.\n", out)
+
+    def test_a_closes_line_finds_an_id_among_several_and_closes_two(self):
+        progress = PROGRESS.replace("- Old idea.\n", "- Old idea.\n- (i113, i150) Two ids.\n- (n1116z-x) X.\n")
+        out = fold(progress, ["## Both: done\nCloses: i150, `n1116z-x`.\n"], warn=self.fail)
+        ideas = out[out.index("## Ideas"):out.index("## Decisions")]
+        self.assertEqual("## Ideas for the owner\nIntro.\n- Old idea.\n\n", ideas)
+        self.assertIn("Closed idea, word for word: (i113, i150) Two ids.", out)
+        self.assertIn("Closed idea, word for word: (n1116z-x) X.", out)
+
+    def test_an_id_no_idea_carries_is_said_and_nothing_goes(self):
+        said = []
+        progress = PROGRESS.replace("- Old idea.\n", "- Old idea.\n- (n1116z-fuzzy) Close, not the same.\n- Mentions n1116z-fuzz without brackets.\n")
+        out = fold(progress, ["## A: done\n- Closes: n1116z-fuzz\n"], warn=said.append)
+        self.assertEqual(len(said), 1)
+        self.assertIn("(n1116z-fuzz)", said[0])
+        for line in progress.splitlines():
+            self.assertIn(line, out)
+
     def test_fragments_keep_their_order(self):
         out = fold(PROGRESS, ["## A\n- a\n", "## B\n- b\n"])
         self.assertLess(out.index("## A"), out.index("## B"))

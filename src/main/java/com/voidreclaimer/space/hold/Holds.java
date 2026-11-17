@@ -1492,6 +1492,8 @@ public final class Holds {
             correct(player, hold);
             return;
         }
+        // For debug held: how far its client's claimed up is from the server's exact up, taken or not (the reviewer's count).
+        hold.noteClaimedUp(payload.sweptUp());
         // Asked once, first: a body that lost its boxes stops being parked here, before any of the move is measured.
         boolean parked = bigBody(player, hold) != null;
         if (!parked && !TurnedSweep.onAxis(hold.exactUp, hold.up)) {

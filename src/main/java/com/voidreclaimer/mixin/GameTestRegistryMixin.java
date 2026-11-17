@@ -2,6 +2,8 @@ package com.voidreclaimer.mixin;
 
 import com.voidreclaimer.gametest.GameTestFilter;
 import com.voidreclaimer.gametest.WarmRuns;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTestRegistry;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,6 +23,12 @@ import java.util.Set;
 abstract class GameTestRegistryMixin {
     @Inject(method = "register(Ljava/lang/reflect/Method;Ljava/util/Set;)V", at = @At("HEAD"), cancellable = true)
     private static void void_reclaimer$filter(Method testMethod, Set<String> allowedNamespaces, CallbackInfo ci) {
+        // A batch's setup and tidy-up register whatever the filter says: vanilla calls them only for a batch that runs, and a filtered
+        // run that left out a sweep batch's restore ran every later batch with crashes breaking nothing (CrashGameTests.aRamShattersRock,
+        // 2026-11-16). By name they were filtered as tests, and one named like a bench (afterYawBench) never registered at all.
+        if (testMethod.isAnnotationPresent(BeforeBatch.class) || testMethod.isAnnotationPresent(AfterBatch.class)) {
+            return;
+        }
         String filter = System.getProperty(GameTestFilter.PROPERTY);
         if (!GameTestFilter.registers(filter, testMethod.getDeclaringClass().getSimpleName(), testMethod.getName())) {
             ci.cancel();

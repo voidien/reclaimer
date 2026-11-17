@@ -25,8 +25,9 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * The storage a Fabricator pays a job from before the body (the owner's answers of 2026-11-14): the storage blocks (a chest, a barrel, a
  * Create vault, our Station Core, Station Anchor and Relic Locker: {@link ModTags#LINKED_STORAGE}, less {@link ModTags#NOT_LINKED}, so a
  * machine's slots never count) that touch one of its six faces, by their item handlers, and when it is on a ship or station, every storage
- * block aboard it, touching or not. A chain of belts or funnels into a chest beside it reaches farther, as in any Create factory. A double
- * chest touching with both halves counts once.
+ * block aboard it, touching or not. A chain of belts or funnels into a chest beside it reaches farther, as in any Create factory, and so does
+ * a run of Storage Link Cables ({@link StorageLinkCableBlock}, {@link CableNetwork}): a container touching any cable of a run that touches
+ * the Fabricator counts as touching it. A double chest touching with both halves counts once.
  */
 public final class StorageLinks {
     private StorageLinks() {}
@@ -43,15 +44,60 @@ public final class StorageLinks {
         return state.is(ModTags.LINKED_STORAGE) && !state.is(ModTags.NOT_LINKED);
     }
 
+    /** Whether {@code at} holds a block in {@link ModTags#STORAGE_LINK_CABLES} (our Storage Link Cable, or a pack's), in a chunk that is loaded. */
+    static boolean isCable(Level level, BlockPos at) {
+        return level.isLoaded(at) && level.getBlockState(at).is(ModTags.STORAGE_LINK_CABLES);
+    }
+
     /**
-     * The handlers of the storage touching {@code pos}, and, when {@code pos} is on a ship or station, of every storage block aboard it
-     * (nearest first), none when {@code fabricator.storageLinks} is off. Reads nothing in an unloaded chunk.
+     * The run of Storage Link Cables that touches {@code pos} (a Fabricator or a Blueprint Printer): every cable that touches one of
+     * those on a face, and so on, at most {@code fabricator.cableBlocks} of them, nearest first. None, with no look past the six
+     * neighbours, when no cable touches it.
      */
-    public static List<IItemHandler> around(Level level, BlockPos pos) {
-        List<IItemHandler> found = new ArrayList<>();
-        if (!Config.FABRICATOR_STORAGE.get()) {
-            return found;
+    public static CableNetwork.Walk cablesAt(Level level, BlockPos pos) {
+        List<BlockPos> starts = new ArrayList<>(0);
+        for (Direction side : Direction.values()) {
+            BlockPos at = pos.relative(side);
+            if (isCable(level, at)) {
+                starts.add(at);
+            }
         }
+        return starts.isEmpty() ? CableNetwork.Walk.NONE : CableNetwork.walk(starts, at -> isCable(level, at), Config.FABRICATOR_CABLE_BLOCKS.get());
+    }
+
+    /**
+     * What the run of cables that {@code cable} is in reaches, for a script to read: the run itself, the storage blocks touching it (a
+     * double chest is two blocks here, though it counts once as a handler) and the Fabricators and Blueprint Printers that read it.
+     */
+    public record Reach(CableNetwork.Walk cables, List<BlockPos> storage, List<BlockPos> readers) {}
+
+    /** {@link Reach} of the run that holds the cable at {@code cable}; a place that is no cable has an empty run. */
+    public static Reach reach(Level level, BlockPos cable) {
+        CableNetwork.Walk walk = CableNetwork.walk(List.of(cable), at -> isCable(level, at), Config.FABRICATOR_CABLE_BLOCKS.get());
+        List<BlockPos> storage = new ArrayList<>();
+        List<BlockPos> readers = new ArrayList<>();
+        for (BlockPos run : walk.cables()) {
+            for (Direction side : Direction.values()) {
+                BlockPos at = run.relative(side);
+                if (!level.isLoaded(at)) {
+                    continue;
+                }
+                BlockState state = level.getBlockState(at);
+                if (counts(state)) {
+                    if (!storage.contains(at)) {
+                        storage.add(at.immutable());
+                    }
+                } else if ((state.getBlock() instanceof FabricatorBlock || state.getBlock() instanceof com.voidreclaimer.blueprint.BlueprintPrinterBlock)
+                        && !readers.contains(at)) {
+                    readers.add(at.immutable());
+                }
+            }
+        }
+        return new Reach(walk, List.copyOf(storage), List.copyOf(readers));
+    }
+
+    /** Adds the handlers of the storage blocks touching {@code pos}, each once, to {@code found}. */
+    private static void touching(Level level, BlockPos pos, List<IItemHandler> found) {
         for (Direction side : Direction.values()) {
             BlockPos at = pos.relative(side);
             if (!level.isLoaded(at) || !counts(level.getBlockState(at))) {
@@ -61,6 +107,22 @@ public final class StorageLinks {
             if (handler != null && !found.contains(handler)) {
                 found.add(handler);
             }
+        }
+    }
+
+    /**
+     * The handlers of the storage touching {@code pos} or touching a Storage Link Cable of the run that touches it ({@link #cablesAt}),
+     * and, when {@code pos} is on a ship or station, of every storage block aboard it (nearest first), none when
+     * {@code fabricator.storageLinks} is off. Reads nothing in an unloaded chunk.
+     */
+    public static List<IItemHandler> around(Level level, BlockPos pos) {
+        List<IItemHandler> found = new ArrayList<>();
+        if (!Config.FABRICATOR_STORAGE.get()) {
+            return found;
+        }
+        touching(level, pos, found);
+        for (BlockPos cable : cablesAt(level, pos).cables()) {
+            touching(level, cable, found);
         }
         if (level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship) {
             for (IItemHandler handler : aboard(server, ship, pos)) {

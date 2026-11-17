@@ -11,6 +11,10 @@
 
 PAGE.json: {"title", "heading", "lead", "sections": [{"h", "s", "items": [{"id", "t", "have", "take", "opts"}]}],
 "answered": ["a line of HTML", ...]}. `have`, `take` and the answered lines are HTML (<b>, <code>); the rest is plain text.
+A row's id is the machine's mark (n for the Omen, t for the T14), the month and day, the batch's letter and a slug, as
+n1116z-batch-readouts (the owner, 2026-11-16, p1116-row-letters), so two machines' rows never share an answer; a page made
+before that rule, with ids such as p1116-line-width, says "legacy_ids": true. An answered line starts with its row's id
+(p1116-answered-ids), so a later grep finds the answer by the id the notes cite.
 """
 import html
 import json
@@ -21,6 +25,7 @@ import sys
 TEMPLATE = pathlib.Path(__file__).resolve().parent / "template.html"
 SECTIONS = re.compile(r"const SECTIONS=(\[.*?\]);\nconst answers", re.S)
 RECOMMENDED = " (recommended)"
+ROW_ID = re.compile(r"[nt]\d{4}[a-z]-[a-z0-9][a-z0-9-]*")
 ANSWERED = re.compile(r'<section><h2 id="s-answered">.*?<ul class="done">\n?(.*?)</ul></section>', re.S)
 
 
@@ -37,6 +42,9 @@ def problems(page):
             row = item.get("id", "?")
             if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", item.get("id", "")):
                 out.append(f"{row}: an id is lower-case letters, digits and hyphens (it is the answer's key)")
+            elif not page.get("legacy_ids") and not ROW_ID.fullmatch(row):
+                out.append(f"{row}: an id is the machine's mark (n the Omen, t the T14), the month and day, the batch's letter and a "
+                           "slug, as n1116z-batch-readouts (p1116-row-letters); a page made before that rule says \"legacy_ids\": true")
             if row in seen:
                 out.append(f"{row}: the id is used twice, so the two rows would share an answer")
             seen.add(row)
@@ -94,7 +102,7 @@ def answer(page, row, picks, outcome):
         for item in section["items"]:
             if item["id"] == row:
                 section["items"].remove(item)
-                line = f"{html.escape(item['t'])}: <b>{html.escape(picks or 'no box ticked')}</b>"
+                line = f"<code>{html.escape(row)}</code> {html.escape(item['t'])}: <b>{html.escape(picks or 'no box ticked')}</b>"
                 page.setdefault("answered", []).insert(0, f"{line} {outcome}".strip())
                 page["sections"] = [s for s in page["sections"] if s["items"]]
                 return page

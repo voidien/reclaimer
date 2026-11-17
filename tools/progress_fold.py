@@ -6,8 +6,13 @@ A file is one or more "## " sections. The sections "## Ideas for the owner" and 
 their bullets to those sections of PROGRESS.md, less a bare "- None.", "None." or "- None new." (and a fold drops any
 such line already in the list); every other section goes in before "## Phases".
 Files fold in name order.
+
+A line "Closes: <id>" (or "- Closes: <id>, <id>") in a note's entry takes out of "Ideas for the owner" each idea whose first line
+carries that short id in brackets, as "- (n1116z-batch-fuzz) ..." or "(i113, i150)", and puts it word for word under the Closes
+line, so nothing is lost (the owner, 2026-11-16, p1116-idea-closes). An id no idea carries is said on stderr, and the line stays.
 """
 import pathlib
+import re
 import sys
 
 PHASES = "## Phases"
@@ -15,6 +20,8 @@ LISTS = ("## Ideas for the owner", "## Decisions pending (for the owner)")
 # A note with nothing to ask says "- None." (or "None."): that says nothing in the list (owner, 2026-11-13). Nor does
 # "- None new.", which 23 notes put in the lists before it was left out too (owner, 2026-11-16, `b1116-prune-lists`).
 NONE = ("- None.", "- None", "None.", "None", "- None new.", "- None new", "None new.", "None new")
+CLOSES = re.compile(r"^(\s*)(?:- )?Closes:\s*(.+?)\s*\.?$")
+IDEAS = LISTS[0]
 
 
 def sections(text):
@@ -45,7 +52,42 @@ def add_to_list(lines, heading, bullets):
     lines[end:end] = bullets
 
 
-def fold(progress, fragments):
+def take_idea(lines, ident):
+    """Takes the idea carrying (ident) out of the Ideas list, with the lines that carry it on; returns them, or [] if none."""
+    start = lines.index(IDEAS)
+    tag = re.compile(r"\((?:[^()]*,\s*)?" + re.escape(ident) + r"(?:\s*,[^()]*)?\)")
+    at = start + 1
+    while at < len(lines) and not lines[at].startswith("## "):
+        if lines[at].startswith("- ") and tag.search(lines[at]):
+            end = at + 1
+            while end < len(lines) and lines[end].strip() and not lines[end].startswith(("- ", "## ")):
+                end += 1
+            taken = lines[at:end]
+            del lines[at:end]
+            return taken
+        at += 1
+    return []
+
+
+def close_ideas(lines, body, warn):
+    """Each Closes line in an entry's body gets the ideas it names put under it, taken out of the Ideas list."""
+    out = []
+    for line in body:
+        out.append(line)
+        m = CLOSES.match(line)
+        if not m:
+            continue
+        for ident in (part.strip().strip("`") for part in m.group(2).split(",")):
+            taken = take_idea(lines, ident) if ident else []
+            if not taken:
+                warn(f"progress_fold: no idea carries ({ident}) in \"{IDEAS[3:]}\"; its Closes line stays as it is")
+                continue
+            out.append(f"{m.group(1)}  - Closed idea, word for word: {taken[0][2:]}")
+            out.extend(f"{m.group(1)}  {extra}" for extra in taken[1:])
+    return out
+
+
+def fold(progress, fragments, warn=lambda message: print(message, file=sys.stderr)):
     """Returns PROGRESS.md's text with every fragment's text folded in."""
     lines = progress.splitlines()
     for fragment in fragments:
@@ -59,6 +101,7 @@ def fold(progress, fragments):
                 if body:
                     add_to_list(lines, heading, body)
             else:
+                body = close_ideas(lines, body, warn)
                 at = lines.index(PHASES)
                 lines[at:at] = [heading, *body, ""]
     return "\n".join(lines) + "\n"

@@ -1,0 +1,169 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorRules;
+import com.voidreclaimer.fabricator.StorageCrafting;
+import com.voidreclaimer.fabricator.StorageLinkCableBlock;
+import com.voidreclaimer.fabricator.StorageLinks;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The Storage Link Cable (the owner's idea of 2026-11-16, {@code b1116-storage-cable}): a container touching any cable of a run that
+ * touches a Fabricator counts as touching it, as far as {@code fabricator.cableBlocks} cables, and the cable draws an arm toward what it links.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class FabricatorCableGameTests {
+    private static Container put(ServerLevel level, BlockPos at, Block block, ItemStack stack) {
+        level.setBlock(at, block.defaultBlockState(), 2);
+        Container container = (Container) level.getBlockEntity(at);
+        container.setItem(0, stack);
+        return container;
+    }
+
+    private static void cables(ServerLevel level, BlockPos from, Direction along, int count) {
+        for (int i = 1; i <= count; i++) {
+            level.setBlock(from.relative(along, i), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 2);
+        }
+    }
+
+    private static int held(List<ItemStack> stacks, Item item) {
+        return stacks.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static void clear(ServerLevel level, BlockPos pos, int radius) {
+        BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
+                .forEach(at -> level.setBlock(at, Blocks.AIR.defaultBlockState(), 2));
+    }
+
+    /**
+     * A chest four blocks away, touching the third cable of a run that leaves the Fabricator, counts and pays a job; a chest two blocks from
+     * the run and a furnace touching it do not; the chest stops counting when the run is broken between it and the Fabricator.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCableRunCarriesTheStorageLinkToAChestFarFromTheFabricator(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(284_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            space.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
+            cables(space, pos, Direction.EAST, 3);
+            put(space, pos.east(4), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 3));
+            put(space, pos.west(), Blocks.BARREL, new ItemStack(Items.STICK, 2));
+            put(space, pos.offset(2, 0, 1), Blocks.FURNACE, new ItemStack(Items.COAL, 5));
+            put(space, pos.offset(1, 0, 2), Blocks.CHEST, new ItemStack(Items.IRON_INGOT, 7));
+            List<ItemStack> stored = StorageLinks.stacks(space, pos);
+            helper.assertTrue(held(stored, Items.OAK_PLANKS) == 3, "the chest touching the run's far cable should count: " + stored);
+            helper.assertTrue(held(stored, Items.STICK) == 2, "the barrel touching the Fabricator should still count: " + stored);
+            helper.assertTrue(held(stored, Items.COAL) == 0 && held(stored, Items.IRON_INGOT) == 0,
+                    "a furnace touching a cable and a chest two blocks from the run should not count: " + stored);
+            var walk = StorageLinks.cablesAt(space, pos);
+            helper.assertTrue(walk.cables().size() == 3 && !walk.truncated(), "the run is 3 cables and not cut: " + walk);
+
+            FabricatorBlockEntity fabricator = (FabricatorBlockEntity) space.getBlockEntity(pos);
+            FabricatorRules.Result result = StorageCrafting.craft(space, fabricator, ResourceLocation.withDefaultNamespace("stick"), true);
+            int left = held(StorageLinks.stacks(space, pos), Items.OAK_PLANKS);
+            helper.assertTrue(result == FabricatorRules.Result.QUEUED && left == 1 && fabricator.jobs().size() == 1,
+                    "a job should be paid from the chest at the end of the run: " + result + ", planks left " + left);
+
+            space.setBlock(pos.east(2), Blocks.AIR.defaultBlockState(), 2);
+            stored = StorageLinks.stacks(space, pos);
+            helper.assertTrue(held(stored, Items.OAK_PLANKS) == 0 && held(stored, Items.STICK) == 2,
+                    "the chest should stop counting when the run is broken, the barrel still count: " + stored);
+            clear(space, pos, 6);
+            helper.succeed();
+        });
+    }
+
+    /** A run longer than {@code fabricator.cableBlocks} keeps its nearest cables: the chest at the last kept cable counts, the next one's does not. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "cable_limit")
+    public static void aRunPastTheLimitKeepsTheNearestCables(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(284_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 8, () -> {
+            int was = Config.FABRICATOR_CABLE_BLOCKS.get();
+            Config.FABRICATOR_CABLE_BLOCKS.set(3);
+            try {
+                space.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
+                cables(space, pos, Direction.EAST, 5);
+                put(space, pos.offset(3, 0, 1), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 3));
+                put(space, pos.offset(4, 0, -1), Blocks.CHEST, new ItemStack(Items.STICK, 2));
+                var walk = StorageLinks.cablesAt(space, pos);
+                helper.assertTrue(walk.cables().size() == 3 && walk.truncated(), "a run of 5 with a limit of 3 keeps 3 and says it was cut: " + walk);
+                List<ItemStack> stored = StorageLinks.stacks(space, pos);
+                helper.assertTrue(held(stored, Items.OAK_PLANKS) == 3 && held(stored, Items.STICK) == 0,
+                        "the chest at the third cable counts and the one at the fourth does not: " + stored);
+            } finally {
+                Config.FABRICATOR_CABLE_BLOCKS.set(was);
+                clear(space, pos, 8);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The extension point: a block a pack puts in {@code #void_reclaimer:storage_link_cables} (the test pack names iron bars) joins a run, so a
+     * chest beyond it counts, though the bars are no cable of ours.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockAPackAddsToTheCableTagJoinsTheRun(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(289_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 5, () -> {
+            space.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 2);
+            space.setBlock(pos.east(1), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 2);
+            space.setBlock(pos.east(2), Blocks.IRON_BARS.defaultBlockState(), 2);
+            space.setBlock(pos.east(3), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 2);
+            put(space, pos.east(4), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 3));
+            List<ItemStack> stored = StorageLinks.stacks(space, pos);
+            helper.assertTrue(held(stored, Items.OAK_PLANKS) == 3, "the chest past a pack's cable block should count: " + stored);
+            helper.assertTrue(StorageLinks.cablesAt(space, pos).cables().size() == 3, "the run is two cables and the bars: " + StorageLinks.cablesAt(space, pos));
+            clear(space, pos, 5);
+            helper.succeed();
+        });
+    }
+
+    /** A cable that touches nothing it links has no arm; it grows one toward a Fabricator, a container and another cable, and not a furnace. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCableDrawsAnArmTowardWhatItLinks(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(284_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            space.setBlock(pos, ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 3);
+            for (Direction side : Direction.values()) {
+                helper.assertTrue(!space.getBlockState(pos).getValue(StorageLinkCableBlock.side(side)), "a lone cable has an arm " + side);
+            }
+            space.setBlock(pos.west(), ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            space.setBlock(pos.north(), Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(pos.east(), ModBlocks.STORAGE_LINK_CABLE.get().defaultBlockState(), 3);
+            space.setBlock(pos.south(), Blocks.FURNACE.defaultBlockState(), 3);
+            var state = space.getBlockState(pos);
+            helper.assertTrue(state.getValue(StorageLinkCableBlock.side(Direction.WEST)), "no arm toward the Fabricator");
+            helper.assertTrue(state.getValue(StorageLinkCableBlock.side(Direction.NORTH)), "no arm toward the chest");
+            helper.assertTrue(state.getValue(StorageLinkCableBlock.side(Direction.EAST)), "no arm toward the next cable");
+            helper.assertTrue(!state.getValue(StorageLinkCableBlock.side(Direction.SOUTH)), "an arm toward a furnace, which does not count");
+            helper.assertTrue(!state.getValue(StorageLinkCableBlock.side(Direction.UP)) && !state.getValue(StorageLinkCableBlock.side(Direction.DOWN)),
+                    "an arm toward air");
+            space.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(!space.getBlockState(pos).getValue(StorageLinkCableBlock.side(Direction.NORTH)), "the arm stays after the chest is gone");
+            clear(space, pos, 3);
+            helper.succeed();
+        });
+    }
+}

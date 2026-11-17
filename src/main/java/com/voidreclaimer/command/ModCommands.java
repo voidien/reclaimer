@@ -272,6 +272,27 @@ public final class ModCommands {
         return helm.propulsionTaken();
     }
 
+    /** {@code debug landing [player]}: the last hard landings on the deck that holds the player, and what each pushed. */
+    private static int landing(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
+        if (hold == null || !(com.voidreclaimer.space.hold.Holds.ship(player.level(), hold.ship) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel deck)) {
+            source.sendFailure(Component.literal(player.getScoreboardName() + " is not held by a ship: stand on a deck"));
+            return 0;
+        }
+        com.voidreclaimer.ship.ShipPush.landingLines(deck, player.level().getGameTime()).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
+    /** {@code debug anchor <pos>}: a Station Anchor's reserve, its station's stops and how far the station has shifted since it took hold. */
+    private static int anchorAt(CommandSourceStack source, net.minecraft.core.BlockPos at) {
+        if (!(source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.station.StationAnchorBlockEntity anchor)) {
+            source.sendFailure(Component.literal("No Station Anchor at " + at.toShortString()));
+            return 0;
+        }
+        anchor.debugLines().forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     /** {@code debug issued [player]}: the starter issue a player is on and the issued parts in their body and inventory ({@code body/IssuedParts}). */
     private static int issued(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         com.voidreclaimer.body.IssuedParts.countLines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -643,6 +664,14 @@ public final class ModCommands {
                                                                 .executes(ctx -> propulsion(ctx.getSource(),
                                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                         IntegerArgumentType.getInteger(ctx, "index"))))))))
+                        .then(Commands.literal("landing")
+                                .executes(ctx -> landing(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> landing(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("anchor")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> anchorAt(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
                         .then(Commands.literal("issued")
                                 .executes(ctx -> issued(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
