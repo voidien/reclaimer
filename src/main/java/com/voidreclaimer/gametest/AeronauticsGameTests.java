@@ -183,6 +183,25 @@ public final class AeronauticsGameTests {
     }
 
     /** Whether a CC event is {@code name}, from the side "back", with exactly {@code values}. */
+    /**
+     * The table {@code getAutopilot} gave, without its {@code serial}: the tests that print it pin the command and its numbers, not the number
+     * (the serial has a test of its own, {@link #aCommandHasANumberAndItsEndSaysWhoCausedIt}).
+     */
+    private static java.util.Map<String, Object> unnumbered(@javax.annotation.Nullable java.util.Map<String, Object> autopilot) {
+        if (autopilot == null) {
+            return null;
+        }
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>(autopilot);
+        out.remove("serial");
+        return out;
+    }
+
+    /** An event {@code vr_autopilot_done} as the computer {@code back} heard it: the command, how it ended, then its number and whether the script caused it. */
+    private static boolean readsEnd(Object[] event, String command, String reason) {
+        return event.length == 6 && "vr_autopilot_done".equals(event[0]) && "back".equals(event[1]) && command.equals(event[2]) && reason.equals(event[3])
+                && event[4] instanceof Number number && number.doubleValue() >= 1 && event[5] instanceof Boolean;
+    }
+
     private static boolean reads(Object[] event, String name, Object... values) {
         if (event.length != values.length + 2 || !name.equals(event[0]) || !"back".equals(event[1])) {
             return false;
@@ -2775,7 +2794,7 @@ public final class AeronauticsGameTests {
             }
             try {
                 boolean kept = peripheral.faceDirection(helm, computer, 30, 0, 0);
-                said[1] = String.valueOf(peripheral.getAutopilot(helm));
+                said[1] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                 return kept && peripheral.hasControl(helm, computer);
             } catch (dan200.computercraft.api.lua.LuaException e) {
                 helper.fail("faceDirection refused east: " + e.getMessage());
@@ -2784,9 +2803,9 @@ public final class AeronauticsGameTests {
         }, (helm, ship) -> {
             nose[1] = noseOf(ship);
             spin[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getAngularVelocity(new org.joml.Vector3d()).length();
-            said[2] = String.valueOf(peripheral.getAutopilot(helm));
+            said[2] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
             // Ending the command leaves the script the Helm; there is then none to end.
-            cleared[0] = peripheral.clearAutopilot(helm, script[0]) && peripheral.getAutopilot(helm) == null && peripheral.hasControl(helm, script[0])
+            cleared[0] = peripheral.clearAutopilot(helm, script[0]) && unnumbered(peripheral.getAutopilot(helm)) == null && peripheral.hasControl(helm, script[0])
                     && !peripheral.clearAutopilot(helm, script[0]);
         }, helm -> {
             if (nose[0] == null || nose[1] == null) {
@@ -2846,16 +2865,16 @@ public final class AeronauticsGameTests {
                         peripheral.setDampener(helm, computer, false);
                         peripheral.setRcsLock(helm, computer, false);
                         boolean kept = peripheral.faceVelocity(helm, computer);
-                        String said = String.valueOf(peripheral.getAutopilot(helm));
+                        String said = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                         org.joml.Vector3d before = noseOf(ship);
                         helper.runAfterDelay(80, () -> {
                             // The script speaks again, for the dead man's switch: neither a hold nor the axes take its command away.
                             peripheral.setDampener(helm, computer, false);
-                            String afterDampener = String.valueOf(peripheral.getAutopilot(helm));
+                            String afterDampener = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                             String afterInput;
                             try {
                                 peripheral.setInput(helm, computer, 0, 0, 0, 0, 0, 0);
-                                afterInput = String.valueOf(peripheral.getAutopilot(helm));
+                                afterInput = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                             } catch (dan200.computercraft.api.lua.LuaException e) {
                                 afterInput = e.getMessage();
                             }
@@ -2868,10 +2887,10 @@ public final class AeronauticsGameTests {
                                 ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
                                 helper.runAfterDelay(3, () -> {
                                     var script = helm.script();
-                                    String after = String.valueOf(peripheral.getAutopilot(helm));
+                                    String after = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                                     // Nor is one given now kept: the Helm is the pilot's.
                                     boolean keptSeated = peripheral.faceVelocity(helm, computer);
-                                    String seated = String.valueOf(peripheral.getAutopilot(helm));
+                                    String seated = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                                     removeShip(server, space, pos);
                                     TestPlayers.remove(player);
                                     if (!kept || !"{command=faceVelocity}".equals(said)) {
@@ -2977,7 +2996,7 @@ public final class AeronauticsGameTests {
             try {
                 at[0] = helm.worldSpot();
                 boolean kept = peripheral.holdPosition(helm, computer, java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty());
-                said[0] = String.valueOf(peripheral.getAutopilot(helm));
+                said[0] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                 said[1] = String.valueOf(peripheral.getPosition(helm));
                 var ship = com.voidreclaimer.ship.Ships.shipAt((ServerLevel) helm.getLevel(), helm.getBlockPos());
                 dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(1.5, 0, -3.0), new org.joml.Vector3d());
@@ -3297,10 +3316,10 @@ public final class AeronauticsGameTests {
                 return false;
             }
             scriptInput(helper, helm, computer, 0.5, 0, 0, 0, 0, 0);
-            said[0] = String.valueOf(peripheral.getAutopilot(helm));
+            said[0] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
             helper.runAfterDelay(20, () -> {
                 scriptInput(helper, helm, computer, 0, 0, 0, 0, 0, 0);
-                said[1] = String.valueOf(peripheral.getAutopilot(helm));
+                said[1] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
             });
             return kept;
         }, (helm, ship) -> {
@@ -3704,7 +3723,7 @@ public final class AeronauticsGameTests {
                 helper.fail("the clamp took the ship " + docked + ", the game bus was told " + ended + "; " + said[1]);
             } else if (!"kept 1 before, listening true, 0 after".equals(found[0])) {
                 helper.fail(after + " ticks after the dock: " + found[0] + " (" + since[0] + " ticks docked)");
-            } else if (inTime && !heard.equals("[[vr_autopilot_done, back, approachDock, docked]]")) {
+            } else if (inTime && !heard.matches("\\[\\[vr_autopilot_done, back, approachDock, docked, [1-9][0-9]*\\.0, false\\]\\]")) {
                 helper.fail("the docked Helm's computer listened " + after + " ticks after the dock and heard " + heard);
             } else if (!inTime && !first.events.isEmpty()) {
                 helper.fail("a computer that listened " + after + " ticks after the dock, past the time the end is kept, heard " + heard);
@@ -4067,7 +4086,7 @@ public final class AeronauticsGameTests {
                     helper.runAfterDelay(5, () -> {
                         var clamp = StationGameTests.clampOf(space, station);
                         // Both commands stand as the clamp takes the vessel, five ticks of flying on.
-                        String stood = peripheral.getAutopilot(helms.get(0)) + ", " + peripheral.getAutopilot(helms.get(1));
+                        String stood = unnumbered(peripheral.getAutopilot(helms.get(0))) + ", " + unnumbered(peripheral.getAutopilot(helms.get(1)));
                         String took = clamp == null ? "no clamp" : String.valueOf(clamp.dock());
                         java.util.function.Supplier<List<String>> ends = () -> TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id.equals(event.getShip()))
                                 .map(event -> event.getCommand() + " " + event.getReason() + " at " + (event.getHelm().equals(first) ? "the first" : event.getHelm().equals(second) ? "the second" : event.getHelm())
@@ -4125,7 +4144,7 @@ public final class AeronauticsGameTests {
 
         /** What the script reads of its command and of the Helm: "null true" for no command and the Helm still its own. */
         String reads() {
-            return peripheral.getAutopilot(helm) + " " + peripheral.hasControl(helm, computer);
+            return unnumbered(peripheral.getAutopilot(helm)) + " " + peripheral.hasControl(helm, computer);
         }
     }
 
@@ -4196,7 +4215,7 @@ public final class AeronauticsGameTests {
                     stationShip.accept(stationShips.get(0));
                 }
                 kept[1] = peripheral.approachDock(helm, computer) && peripheral.hasControl(helm, computer);
-                said[0] = String.valueOf(peripheral.getAutopilot(helm));
+                said[0] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                 // Every tick: the script speaks every 60 for the dead man's switch, until the clamp has the ship and the Helm is no more.
                 int[] tick = new int[1];
                 var rig = new DockRig(server, space, pos, station, peripheral, computer, helm, ship, said);
@@ -4217,8 +4236,8 @@ public final class AeronauticsGameTests {
                     said[1] = approach == null ? "no approach" : (Math.abs(approach.distance() - 3.0) <= 0.5 && approach.yaw() <= 3.0 && approach.level() <= 3.0 ? "waits " : "flies ")
                             + approach.distance() + " blocks out, yaw " + approach.yaw() + ", level " + approach.level() + ", drift " + java.util.Arrays.toString(approach.drift())
                             + ", ready " + approach.ready() + ", refused " + approach.refused() + " at " + tick[0];
-                    said[2] = String.valueOf(peripheral.getAutopilot(helm));
-                    if (gone[0] == null && peripheral.getAutopilot(helm) == null) {
+                    said[2] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
+                    if (gone[0] == null && unnumbered(peripheral.getAutopilot(helm)) == null) {
                         gone[0] = "no command from tick " + tick[0] + " (the script's still " + peripheral.hasControl(helm, computer) + ")";
                     }
                     if (++tick[0] % 60 == 0) {
@@ -4290,27 +4309,27 @@ public final class AeronauticsGameTests {
                 var paced = target;
                 peripheral.setDampener(helm, computer, false);
                 kept[1] = peripheral.matchVelocity(helm, computer) && peripheral.hasControl(helm, computer);
-                said[0] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                said[0] = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
                 // The match is the command's: it goes when the script ends the command, and when it gives another.
                 said[4] = peripheral.clearAutopilot(helm, computer) + " " + peripheral.getMatchedVessel(helm);
                 peripheral.matchVelocity(helm, computer);
                 peripheral.faceVelocity(helm, computer);
-                said[5] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                said[5] = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
                 // And when the script ends the match by hand: the command that kept pace with it goes too.
                 peripheral.matchVelocity(helm, computer);
                 peripheral.clearMatchedVessel(helm);
-                said[6] = String.valueOf(peripheral.getAutopilot(helm));
+                said[6] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                 kept[3] = peripheral.matchVelocity(helm, computer);
                 helper.runAfterDelay(80, () -> {
                     // The script speaks again, for the dead man's switch.
                     peripheral.setRcsLock(helm, computer, true);
                     pace[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
                     pace[1] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(paced).getLinearVelocity(new org.joml.Vector3d());
-                    said[1] = String.valueOf(peripheral.getAutopilot(helm));
+                    said[1] = String.valueOf(unnumbered(peripheral.getAutopilot(helm)));
                     said[2] = String.valueOf(TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip())).count());
                     remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
                     helper.runAfterDelay(25, () -> {
-                        said[3] = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                        said[3] = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
                         kept[2] = peripheral.hasControl(helm, computer);
                         peripheral.stopListening(helm, computer);
                     });
@@ -4343,8 +4362,8 @@ public final class AeronauticsGameTests {
             } else if (!ended.equals(List.of("matchVelocity cleared true", "matchVelocity replaced true", "faceVelocity replaced true", "matchVelocity cleared true",
                     "matchVelocity out_of_range true"))) {
                 helper.fail("ended by the script, replaced twice, its match cleared and the matched vessel gone, the game bus was told " + ended);
-            } else if (heard.size() != 5 || !reads(heard.get(0), "vr_autopilot_done", "matchVelocity", "cleared") || !reads(heard.get(1), "vr_autopilot_done", "matchVelocity", "replaced")
-                    || !reads(heard.get(2), "vr_autopilot_done", "faceVelocity", "replaced") || !reads(heard.get(3), "vr_autopilot_done", "matchVelocity", "cleared") || !reads(heard.get(4), "vr_autopilot_done", "matchVelocity", "out_of_range")
+            } else if (heard.size() != 5 || !readsEnd(heard.get(0), "matchVelocity", "cleared") || !readsEnd(heard.get(1), "matchVelocity", "replaced")
+                    || !readsEnd(heard.get(2), "faceVelocity", "replaced") || !readsEnd(heard.get(3), "matchVelocity", "cleared") || !readsEnd(heard.get(4), "matchVelocity", "out_of_range")
                     || !"vr_autopilot_done".equals(com.voidreclaimer.compat.cc.CCEventBridge.AUTOPILOT_DONE)) {
                 helper.fail("the matched vessel gone, the listening computer heard " + CCPeripheralGameTests.describe(computer));
             } else if (!kept[2]) {
@@ -4401,17 +4420,17 @@ public final class AeronauticsGameTests {
                 double near = com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), paced.boundingBox());
                 peripheral.setDampener(helm, computer, false);
                 boolean first = peripheral.matchVelocity(helm, computer);
-                String matched = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                String matched = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
                 // Six blocks further east, still at rest: past the picking range, inside the keeping one.
                 var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(paced);
                 body.teleport(new org.joml.Vector3d(paced.logicalPose().position()).add(6, 0, 0), new org.joml.Quaterniond(paced.logicalPose().orientation()));
                 helper.runAfterDelay(5, () -> {
                     double far = com.voidreclaimer.ship.SpeedMatch.gap(ship.boundingBox(), paced.boundingBox());
-                    String standing = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                    String standing = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
                     boolean again = peripheral.matchVelocity(helm, computer);
-                    String refused = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                    String refused = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
                     helper.runAfterDelay(10, () -> {
-                        String later = peripheral.getAutopilot(helm) + " of " + peripheral.getMatchedVessel(helm);
+                        String later = unnumbered(peripheral.getAutopilot(helm)) + " of " + peripheral.getMatchedVessel(helm);
                         List<String> ended = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
                                 .map(event -> event.getCommand() + " " + event.getReason()).toList();
                         String wanted = "{command=matchVelocity} of " + targetName;
@@ -4549,9 +4568,9 @@ public final class AeronauticsGameTests {
                 steps.add("first: " + peripheral.matchVelocity(helm, first) + " " + peripheral.getMatchedVessel(helm));
                 steps.add("second: " + peripheral.matchVelocity(helm, second) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
                 helper.runAfterDelay(5, () -> {
-                    steps.add("five ticks on: " + peripheral.getAutopilot(helm) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
+                    steps.add("five ticks on: " + unnumbered(peripheral.getAutopilot(helm)) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0]));
                     steps.add("sat: " + helm.seat(player));
-                    helper.runAfterDelay(5, () -> steps.add("a pilot: " + peripheral.getAutopilot(helm) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0])));
+                    helper.runAfterDelay(5, () -> steps.add("a pilot: " + unnumbered(peripheral.getAutopilot(helm)) + " " + peripheral.getMatchedVessel(helm) + " " + endsOf(id[0])));
                 });
             });
         }, log -> {
@@ -4600,10 +4619,10 @@ public final class AeronauticsGameTests {
                 said[0] = String.valueOf(peripheral.faceVelocity(helm, computer));
                 helper.runAfterDelay(5, () -> {
                     // Five ticks under the command and nothing is told: only its end is.
-                    said[1] = peripheral.getAutopilot(helm) + " " + endsOf(id[0]);
+                    said[1] = unnumbered(peripheral.getAutopilot(helm)) + " " + endsOf(id[0]);
                     said[2] = String.valueOf(helm.seat(player));
                     helper.runAfterDelay(5, () -> {
-                        said[3] = peripheral.getAutopilot(helm) + " " + (helm.script() != null);
+                        said[3] = unnumbered(peripheral.getAutopilot(helm)) + " " + (helm.script() != null);
                         peripheral.stopListening(helm, computer);
                     });
                 });
@@ -4656,7 +4675,7 @@ public final class AeronauticsGameTests {
                     // The same tick: the Helm has not ticked since the player sat.
                     said[2] = peripheral.faceVelocity(helm, computer) + " " + endsOf(id[0]);
                     helper.runAfterDelay(5, () -> {
-                        said[3] = peripheral.getAutopilot(helm) + " " + (helm.script() != null);
+                        said[3] = unnumbered(peripheral.getAutopilot(helm)) + " " + (helm.script() != null);
                         peripheral.stopListening(helm, computer);
                         player.stopRiding();
                     });
@@ -4756,7 +4775,7 @@ public final class AeronauticsGameTests {
                     peripheral.holdPosition(helm, first, java.util.Optional.of(1.0), java.util.Optional.of(2.0), java.util.Optional.of(3.0));
                     steps.add("held twice: " + endsOf(id[0]));
                     peripheral.setDampener(helm, second, true);
-                    steps.add("another computer: " + endsOf(id[0]) + " " + peripheral.getAutopilot(helm));
+                    steps.add("another computer: " + endsOf(id[0]) + " " + unnumbered(peripheral.getAutopilot(helm)));
                     peripheral.faceVelocity(helm, second);
                     peripheral.clearInput(helm, second);
                     steps.add("let go: " + endsOf(id[0]) + " " + helm.script());
@@ -4775,6 +4794,82 @@ public final class AeronauticsGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /**
+     * n1116z-ap-command-serial, -last-end and -self-flag: each new autopilot command takes the next number and a command given again by the
+     * same computer under its name keeps its own; {@code getLastAutopilotEnd} says how the last command ended and whether the script caused
+     * it, and the game bus and a listening computer hear the same two things with the end. The script's own {@code clearAutopilot}, its
+     * taking a command's place and its letting go of the Helm are its own doing; another computer taking the Helm is not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aCommandHasANumberAndItsEndSaysWhoCausedIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(421_000, 200, 3_000);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var first = new CCPeripheralGameTests.TestComputer("back");
+        var second = new CCPeripheralGameTests.TestComputer("left");
+        java.util.UUID[] id = new java.util.UUID[1];
+        List<String> steps = new ArrayList<>();
+        holdShip(helper, pos, false, (player, ship) -> {
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
+            id[0] = ship.getUniqueId();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            player.stopRiding();
+            helper.runAfterDelay(3, () -> {
+                try {
+                    var none = java.util.Optional.<Double>empty();
+                    peripheral.listen(helm, first);
+                    steps.add("start: " + serialOf(peripheral, helm) + " " + peripheral.getLastAutopilotEnd(helm));
+                    peripheral.faceDirection(helm, first, 1, 0, 0);
+                    peripheral.faceDirection(helm, first, 0, 0, 1);
+                    peripheral.setDampener(helm, first, true);
+                    steps.add("faced twice: " + serialOf(peripheral, helm) + " " + peripheral.getLastAutopilotEnd(helm));
+                    peripheral.faceVelocity(helm, first);
+                    steps.add("another command: " + serialOf(peripheral, helm) + " " + peripheral.getLastAutopilotEnd(helm));
+                    peripheral.clearAutopilot(helm, first);
+                    steps.add("cleared: " + serialOf(peripheral, helm) + " " + peripheral.getLastAutopilotEnd(helm));
+                    peripheral.holdPosition(helm, first, none, none, none);
+                    steps.add("held: " + serialOf(peripheral, helm));
+                    peripheral.setDampener(helm, second, true);
+                    steps.add("taken: " + serialOf(peripheral, helm) + " " + peripheral.getLastAutopilotEnd(helm));
+                    peripheral.faceVelocity(helm, second);
+                    steps.add("its own: " + serialOf(peripheral, helm));
+                    peripheral.clearInput(helm, second);
+                    steps.add("let go: " + serialOf(peripheral, helm) + " " + peripheral.getLastAutopilotEnd(helm));
+                    peripheral.stopListening(helm, first);
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    steps.add(e.getMessage());
+                }
+            });
+        }, log -> {
+            List<String> bus = TestEventListeners.AUTOPILOTS_ENDED.stream().filter(event -> id[0].equals(event.getShip()))
+                    .map(event -> event.getCommand() + " " + event.getReason() + " " + event.getSerial() + " " + event.isByScript()).toList();
+            TestEventListeners.AUTOPILOTS_ENDED.removeIf(event -> id[0].equals(event.getShip()));
+            List<String> heard = first.events.stream().filter(event -> "vr_autopilot_done".equals(event[0]))
+                    .map(event -> event[2] + " " + event[3] + " " + ((Number) event[4]).longValue() + " " + event[5]).toList();
+            List<String> wanted = List.of("start: null null", "faced twice: 1 null",
+                    "another command: 2 {serial=1, command=faceDirection, reason=replaced, byScript=true}",
+                    "cleared: null {serial=2, command=faceVelocity, reason=cleared, byScript=true}", "held: 3",
+                    "taken: null {serial=3, command=holdPosition, reason=replaced, byScript=false}", "its own: 4",
+                    "let go: null {serial=4, command=faceVelocity, reason=cleared, byScript=true}");
+            List<String> ends = List.of("faceDirection replaced 1 true", "faceVelocity cleared 2 true", "holdPosition replaced 3 false", "faceVelocity cleared 4 true");
+            if (!steps.equals(wanted)) {
+                helper.fail("the numbers and ends step by step were " + steps + ", not " + wanted);
+            } else if (!bus.equals(ends)) {
+                helper.fail("the game bus was told " + bus + ", not " + ends);
+            } else if (!heard.equals(ends)) {
+                helper.fail("a listening computer heard " + heard + ", not " + ends);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** The number of the command that stands at the Helm, as {@code getAutopilot} says it, or "null" with none. */
+    private static String serialOf(com.voidreclaimer.compat.cc.HelmPeripheral peripheral, com.voidreclaimer.ship.HelmBlockEntity helm) {
+        var autopilot = peripheral.getAutopilot(helm);
+        return autopilot == null ? "null" : String.valueOf(autopilot.get("serial"));
     }
 
     /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */
