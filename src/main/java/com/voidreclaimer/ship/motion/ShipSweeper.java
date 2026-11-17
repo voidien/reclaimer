@@ -192,7 +192,6 @@ public final class ShipSweeper {
             shapeReach = any ? Math.min(boxReach, most) : boxReach;
         }
 
-        /** Adds {@code change} to its spin, here and in Sable (the turn stop). */
         /** Its inverse inertia about the world's axes, as it is turned now; null with no mass tracker (then every axis turns alike). */
         @Nullable
         Matrix3d inverseInertia() {
@@ -205,6 +204,7 @@ public final class ShipSweeper {
             return new Matrix3d(turned).mul(tracker.getInverseInertiaTensor()).mul(turned.transpose());
         }
 
+        /** Adds {@code change} to its spin, here and in Sable (the turn stop). */
         void turn(Vector3dc change) {
             handle.addLinearAndAngularVelocity(new Vector3d(), change);
             spin.add(change);
@@ -530,9 +530,14 @@ public final class ShipSweeper {
                             stopped.add(moving);
                             // Another pass only for a change past a creep, as for a stop along a line: several pieces of one face touching
                             // hand a small closing on from one to the next, which ran out of passes and froze the ship (the review of 2026-11-17).
-                            changed |= new Vector3d(change).cross(arm).length() > ShipStops.SETTLED;
+                            // Measured at the ship's reach, not the touching point: a stop on a short arm swings its tips the more
+                            // (the second review's re-check).
+                            double swing = change.length() * moving.reach();
+                            changed |= swing > ShipStops.SETTLED;
                             acted = true;
-                            turnStopped = true;
+                            // Only a stop that changes some block's speed past the crash's gate counts as one for the crash: a
+                            // straight hit's leftover from a slight yaw is no turn stop (the second review's re-check).
+                            turnStopped |= swing > Config.CRASH_SAFE_SPEED.get();
                             sweeps.stopped++;
                             sweeps.lastTime = 0.0;
                             traced.events.add(new SweepTrace.Stopped(pass + 1, WORLD + " (its turn)", turned, change.length() * arm.length()));
