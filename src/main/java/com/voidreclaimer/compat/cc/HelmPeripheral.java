@@ -396,6 +396,15 @@ public final class HelmPeripheral implements GenericPeripheral {
                 return false;
             }
         }
+
+        @Override
+        public String describe() {
+            try {
+                return "computer " + access.getID() + " (its " + access.getAttachmentName() + ")";
+            } catch (NotAttachedException e) {
+                return "computer " + access.getID() + " (no longer attached)";
+            }
+        }
     }
 
     /** Whether the Helm is built into a ship. */
