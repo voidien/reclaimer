@@ -34,6 +34,7 @@ public record SeparateBodyPayload() implements CustomPacketPayload {
             case REJOINED -> "rejoined";
             case NO_HALF_NEAR -> "no_half_near";
             case PARTS_IN_THE_WAY -> "parts_in_the_way";
+            case NO_ROOM -> "no_room";
             default -> "refused";
         };
         if (message != null) {
