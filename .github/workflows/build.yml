@@ -130,6 +130,7 @@ jobs:
           - aSpillOutlivesACrash
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash
+          - aDroneRowOutlivesACrash
     steps:
       - uses: actions/checkout@v7
 

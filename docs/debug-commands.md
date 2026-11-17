@@ -115,7 +115,7 @@ Everything the mod has, built idle in a fresh world (`docs/showcase/README.md`).
 |---|---|
 | `link spawn <body>`, `link spawn <body> full` | A shell ahead of you, without crafting one |
 | `link status <player>` | How the player's link stands |
-| `link shells <player>` | Every shell the player has owned, where it was last seen and how it stands |
+| `link shells <player>` | Every shell the player has owned, where it was last seen and how it stands; their helper drones are listed too, as "a helper drone" (drone takeover, PR 1) |
 | `link force <player> <shell>` | Links to a shell by selector, with no seat or signal |
 | `link reach <player> <shell>` | Links by shell id, wherever it is, loading its chunks first |
 | `link hop <player> <shell>` | Hops from the shell the player is in to a shell by id, without waking, with every rule of a real hop: a link from a seat that stands at a station, the seat's signal, the shell's chunks loaded first. Prints the result (`LINKED`, `NOT_AT_STATION`, `SAME_SHELL`, ...) |
