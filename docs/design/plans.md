@@ -283,7 +283,7 @@ Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer
   - The network is read from a seat (`Signal.read`) or between relays (`Signal.between`, the modem's). Nothing reads it from a body that is not linked: the main body is on it only while it wears a Range Module.
 
   The PRs, each small:
-  1. The tag `#void_reclaimer:far_screens` (datagen, `extension-points.md`) and a per-player saved list of machine places (dimension and position). It keeps a row it can't read, adds a row on placement and on a hand open, and drops a row when its block is gone. This is saved data, so it needs a restart test and the full CI after it.
+  1. **Done (`link/FarScreens`, `link/FarScreenPlaces`, 2026-11-16):** the tag `#void_reclaimer:far_screens` (datagen, `extension-points.md`) and a per-player saved list of machine places (dimension and position). It keeps a row it can't read, adds a row on placement and on a hand open, and drops a row when its block is gone. This is saved data, so it needs a restart test and the full CI after it.
   2. The server: a payload asks to open a listed machine. It is refused unless the machine is in the tag and `Signal` reaches from the player's place to the machine's over powered relays (a new read from a body, beside `between`). A menu opened that way keeps a flag: its `stillValid` reads the signal about once a second instead of the distance, and it shows no player inventory slots (controls only). This needs GameTests for each menu, out of range and storm included, and the reviewer, since it is networking.
   3. The client: a list screen on a key, one plan step per PR, with a client look.
 
