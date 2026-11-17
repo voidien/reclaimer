@@ -374,6 +374,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (n1117e-link-event-drone) **`ShellLinkEvent.isDrone()`,** so an addon tells a drone link from a shell link without reading `LinkState`. From 2b's review.
 - (n1117d-clamp-cc-event) **A CC event for the Mag Clamp, `vr_mag_locked` and `vr_mag_let_go` (with the reason)**, beside the game-bus events built in `mag-clamp-events`. A docking script could then wait for the lock instead of polling `getStatus`, as the Cargo Railgun's `listen()` lets a script wait for a shot.
 - (n1117d-drone-recall-key) **After drone takeover: a key in a drone body that sends it home to its Charging Pad as you leave it**, so a drone flown far off with a low battery is not left to drift. It would reuse the drone's own home trip (`helper/HomeTrip`).
+- (n1117f-heldecks-clear-height) **`HeldDecks.build` could take how high to clear,** so a test can turn a deck under a Titan: today it clears its half width plus 4 each way, and a turned deck swings a Titan's far corners past that, into whatever the world holds there.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -10056,6 +10057,76 @@ The owner's approved item of the Helm's autopilot follow-ups (`n1116z-ap-scene-d
 
 ### Ideas for the owner
 - None.
+
+## 2026-11-17: the full CI on `8918a4669` is green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran on the Omen straight after drone takeover PR 2b (`8918a4669`, flying one of your helper drones), which changes how a drone's body is saved in the link, the outbox and its wreck, and adds the restart pair `aFlownDroneOutlivesACrash`; the T14's docked-here merged just before it. **Green in 1233 s**, its 47 restart tests in two lanes in 812 s.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the run, and the merge count is set back to the game-code merges since `8918a4669`: 3 (burn-test, formation and held-62-frigate).
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: the autopilot items built this stretch are marked built, and the notes are folded
+A docs-only PR at the end of the T14's stretch (`n1116z-ap`), after `closing-1117b`.
+
+- **`docs/approved-ideas.md`:** in the autopilot list, `ap-docked-ship-events` and `ap-moved-handover` (`docked-ship-events`; a moved block keeps its listeners by the ten-second hold, so nothing more was built for the second), `ap-scene-dock` (`scene-dock`), `ap-docked-here` (`docked-here`), `ap-match-owns-target` (`match-owns-target`) and `ap-burn-test` (`burn-test`) say **built 2026-11-17** and the PR that built them.
+- **`PROGRESS.md`:** `python3 tools/progress_fold.py` folded the 15 notes written since `closing-1117b` in (the T14's `docked-ship-events`, `scene-dock`, `docked-here`, `match-owns-target`, `burn-test`, `closing-1117b` and `ci-record-*`, and the Omen's drone and held-steps notes).
+- **Left in the list, unbuilt:** `ap-state-class` (the script and match state of `HelmBlockEntity` as one tested class). Skipped this stretch on purpose: it rewrites about 150 lines of the Helm's hottest file (`script` 118, `lossHold` 15, `matched` 12, `scriptRenewed` 4), needs the reviewer on a committed ref and a full CI after it, and there was not time for all three. It stays approved; the Running page row `t1117c-state-class-later` recommends building it first thing next stretch, in its own worktree.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: `formation` runs on a real computer beside a real Helm (CC track, item 11)
+A test-only PR after `formation` (the follower, merged as `ac7a90f01`): the real-computer half of "shipped Lua is tested both ways".
+
+- **What it checks.** GameTest `aRealComputerKeepsPaceWithTheNearestVesselWithTheScriptFormationAndSaysWhenItLosesIt` (`CCRealComputerGameTests`, computer id 5_226_012, batch `cc_real_formation`, spot 429_000, main suite): a real computer beside the Helm of `holdHull`'s vessel (ion engines and RCS jets, charged, nobody at the Helm) runs `formation 1`, with a second vessel nine blocks east, named, sent north at 2 blocks a second. The script says "Keeping pace with" the lead's name, and the follower's own thrusters bring its speed to within half a block a second of the lead's; then the lead is removed and the script says "Lost" it and that it is out of range or gone.
+- **Why a real test.** The unit tests give the program a stand-in Helm, which cannot show that `matchVelocity()` is accepted by a Helm nobody flies, that the Helm's thrusters then do the work, or that `getAutopilot().vessel` carries the name the script says.
+- **Docs.** `docs/CC_PERIPHERALS.md` (the `formation` row) and `docs/design/ships-and-stations.md` (item 11's "Not yet").
+- Not seen in a client: a test only.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: the formation follower, a found script (CC track, item 11)
+The approved `n1113v` item "the formation follower", the first of item 11's programs still unbuilt. A found script on the ship kind, a data file and its tests, no Java.
+
+- **What it does.** `formation [seconds]` (`found_scripts/void_reclaimer/ship/6/formation.lua`, log 6 "Last Burn", beside `last-burn`, the same pilot's hand) keeps a vessel at the nearest other vessel's speed with the Helm's `matchVelocity()`. It looks again every 2 seconds (or the seconds given, never under 1): asks for a match only when none stands, says once when it keeps pace with a vessel (by name, or "a vessel with no name"), says once when it loses it (the Helm ends a match by itself when the lead is out of range or gone) and goes on looking for another, and waits, saying so once, while a pilot sits at the Helm or a clamp holds the ship. Ctrl+T lets go of the Helm (`clearAutopilot()`, `clearInput()`) and ends the same way.
+- **Tests.** `LuaProgramsTest` runs it on CC's Lua VM with a stand-in Helm: finds a lead, keeps pace, loses it, finds another and lets go on Ctrl+T; a standing match is asked for once and said once; a lead with no name, a pilot and a clamp are waited out without asking for a match; the seconds asked for and the floor of one; no Helm and a Helm on no ship. `FoundScriptsShippedTest` puts it on the ship kind at log 6 and reads every Helm call it makes against `HelmPeripheral`'s functions, and the `vessel` key and the command's name it reads against the Helm's own source.
+- **Docs.** `docs/CC_PERIPHERALS.md` (the found-scripts table), `docs/design/ships-and-stations.md` (item 11's list, its "Not yet") and `docs/approved-ideas.md` (`n1113v`: the follower leaves "unbuilt" for "built").
+- Not seen in a client: text a computer prints, nothing a player sees on a screen changes.
+
+### Decisions pending (for the owner)
+- **It keeps pace, not a place.** Default: `formation` matches the lead's speed only, so the gap it started with stays (the Helm's `matchVelocity()` is the one command that follows a vessel; `holdPosition()` takes a fixed point). A script that held a spot beside the lead would need a Helm command for it (see the idea below). The old pilot's own words in the comment say as much, so a player is not told it flies in line when it does not.
+- **Where it sits in the archive.** Default: ship kind, log 6 "Last Burn", beside `last-burn` (a pilot's log, and the pilot's own line of ships). It is one file to move to another log; its test names the log.
+- **No real-computer GameTest yet.** Default: the unit test on CC's Lua VM only, as `last-burn` first shipped, because the program needs two vessels in match range and a Helm on one of them, and its only new facts are in the Lua. The real-computer test is the next step if the owner wants one.
+
+### Ideas for the owner
+- **A Helm command to hold a place beside a vessel** (`holdBeside(x, y, z)` in the lead's own frame, or `matchVelocity` with an offset): `formation` could then keep a real line and not only a pace. It changes the Helm's autopilot, which is gameplay code and wants the reviewer, so it is not built here.
+
+## 2026-11-17: the Frigate parks aboard (held bodies 6.2, `held-62-frigate`)
+The first PR of held bodies 6.2 (`docs/design/hit-boxes.md`, item 12; the owner's order of 2026-11-16, after drone takeover): a Frigate (the `ship` size class) with its thrusters switched off is parked in a ship's plane gravity field where it fits whole, by the Shuttle's rule, and rides the ship on its own boxes.
+
+- **What changed.** `SHIP_SIZE` in `body/BuiltinBodies` gains `.parking()`, which datagen writes as `"parks_aboard": true` in `size_class/ship.json`. Nothing else: the rule (`Holds.parkLift`, `BigBoxes.fits`), the sweep and the heading were built for any size class in 6.1b. `docs/design/extension-points.md` says `parks_aboard` is true for the Shuttle and the Ship.
+- **Tests.** New GameTest `HeldPlayerGameTests.aSwitchedOffFrigateParksWhereItFits` (batch `held_big_rule_frigate`, spot 338_000/230/3_400): a deck 41 blocks square tilted 20 degrees, a Gravity Generator's plane field of radius 40 (it holds the Frigate whole over the post too, so the post alone keeps it from being taken there), and a stack of four stone over which the Frigate's keel would stand. With its thrusters on it is not held; switched off over the post it is not taken; switched off where it fits it is parked and comes to rest with its lowest box on the deck (its ventral fin: its feet stand 0.39 over the deck, the fin's depth under them at scale 3); switched on again it is let go and flies. `aSwitchedOffShuttleParksWhereItFits` now ends by checking a Titan is never taken (it checked the Ship); on that small deck a Titan would not fit anyway, so the check is weak until the Titan's PR, which replaces it.
+- **Fault check.** Without `parks_aboard` on the Ship (the line and the generated JSON both), the new test fails on "a switched-off Frigate that fits was not parked" (1 of 1 caught).
+- **Next.** The Titan and its halves (item 12's second bullet), a PR of its own.
+
+Not seen in a client: a server rule, shown by the GameTest; a parked Frigate is drawn by the same `HeldClient` path as a parked Shuttle.
+
+## 2026-11-17: the Titan parks aboard (held bodies 6.2, `held-62-titan`)
+The second PR of held bodies 6.2 (`docs/design/hit-boxes.md`, item 12): a Titan, and its drive half, which has the same size class, park in a ship's plane gravity field where they fit whole, by the Shuttle's rule.
+
+- **What changed.** `TITAN_SIZE` in `body/BuiltinBodies` gains `.parking()`, which datagen writes as `"parks_aboard": true` in `size_class/titan.json`. `docs/design/extension-points.md` says `parks_aboard` is true for the Shuttle, the Ship and the Titan.
+- **The never-taken check.** Every built-in big body parks now, so `aSwitchedOffShuttleParksWhereItFits` ends by checking the GameTest pack's new `barge` (`gametest_pack/.../chassis/barge.json` and `size_class/barge.json`: one hit box at scale 2, no `parks_aboard`) is never taken.
+- **Tests.** `aSwitchedOffTitanParksWhereItFits` (batch `held_big_rule_titan`, spot 338_000/230/3_800): an unturned deck 61 blocks square, a field of radius 56 (its buffer filled again after the take, as a field that wide empties it in about 60 ticks), three stone in the Titan's neck. With its thrusters on it is not held; over the post it is not taken; where it fits it is parked and rests on its neck; switched on again it is let go and flies. Where it fits it rests on its neck, its feet level with the deck. `aParkedTitanComesApartAndJoinsAgainOnItsDeck` (batch `held_big_titan_split`, spot 338_000/230/4_200) parks a Titan and separates it: the drive half leaves as a shell where it stood and is parked there (its feet level with the deck), and the saucer, the player's, is let go, as its lowest box is 9.5 blocks over its feet with nothing under it. Then they join again.
+- **Known issue, for the owner (Running page row `n1117f-titan-join-place`).** A join puts the whole Titan at the saucer's feet, wherever the saucer is. In the test the let-go saucer had drifted 1.59 blocks down while apart, so the whole Titan stood with its neck 1.59 blocks into the deck, as a flyer. The join did this before parking too (any half near blocks); parking only makes it likelier, as the half sits on the deck and the saucer sinks toward it. The test logs where the whole stands and does not check it until the owner picks a rule. I recommend: onto a parked half, the whole takes the half's place and stays parked, if it fits there.
+- **Fault checks.** Without `parks_aboard` on the Titan (the line and the generated JSON), `aSwitchedOffTitanParksWhereItFits` and the split test fail; with `parks_aboard` on the test pack's barge, the Shuttle test's never-taken check fails.
+
+Not seen in a client: a server rule, shown by the GameTests; a parked Titan is drawn by the same `HeldClient` path as a parked Shuttle.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
