@@ -234,6 +234,64 @@ public final class ModCommands {
         return 1;
     }
 
+    private static final String[] SCRIPT_AXES = {"surge", "sway", "heave", "roll", "pitch", "yaw"};
+
+    /** The six axis arguments of {@code debug helm script <pos> axes}, from {@code first}: each any number (the Helm holds it to -1 to 1, as for a computer). */
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Double> scriptAxes(int first) {
+        var node = Commands.argument(SCRIPT_AXES[first], DoubleArgumentType.doubleArg());
+        if (first < SCRIPT_AXES.length - 1) {
+            return node.then(scriptAxes(first + 1));
+        }
+        return node.executes(ctx -> helmScript(ctx, helm -> {
+            com.voidreclaimer.debug.HelmStandIn.axes(helm, new com.voidreclaimer.ship.PilotAxes(DoubleArgumentType.getDouble(ctx, "surge"),
+                    DoubleArgumentType.getDouble(ctx, "sway"), DoubleArgumentType.getDouble(ctx, "heave"), DoubleArgumentType.getDouble(ctx, "roll"),
+                    DoubleArgumentType.getDouble(ctx, "pitch"), DoubleArgumentType.getDouble(ctx, "yaw")));
+            return "The stand-in sets the six axes.";
+        }));
+    }
+
+    /** A {@code <name> on|off} pair of {@code debug helm script <pos>}, setting the stand-in's own switch of that name. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> scriptOnOff(String name,
+            java.util.function.BiConsumer<com.voidreclaimer.ship.HelmBlockEntity, Boolean> set) {
+        return Commands.literal(name)
+                .then(Commands.literal("on").executes(ctx -> helmScript(ctx, helm -> {
+                    set.accept(helm, true);
+                    return "The stand-in's " + name + " is on.";
+                })))
+                .then(Commands.literal("off").executes(ctx -> helmScript(ctx, helm -> {
+                    set.accept(helm, false);
+                    return "The stand-in's " + name + " is off.";
+                })));
+    }
+
+    /** What an autopilot command of the stand-in answered: taken, or false (as a script is told), or refused with the call's own reason. */
+    private static String scriptCommand(String name, java.util.function.BooleanSupplier run) {
+        try {
+            return run.getAsBoolean() ? "The stand-in's " + name + " was taken."
+                    : name + " answered false: nothing to do it with (the Helm is on no ship, or no vessel or clamp is in range, or the ship is gone).";
+        } catch (IllegalArgumentException e) {
+            return name + " was refused: " + e.getMessage();
+        }
+    }
+
+    /**
+     * {@code debug helm script <pos> ...} (n1116z-ap-debug-helm-script): the stand-in computer does {@code action} at the Helm that stands
+     * at {@code pos} (as {@code debug helm at} names it), then the Helm's own readout says who flies it now.
+     */
+    private static int helmScript(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx,
+            java.util.function.Function<com.voidreclaimer.ship.HelmBlockEntity, String> action) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        net.minecraft.core.BlockPos at = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+        if (!(source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity helm)) {
+            source.sendFailure(Component.literal("No Helm at " + at.toShortString()));
+            return 0;
+        }
+        String said = action.apply(helm);
+        source.sendSuccess(() -> Component.literal(said), false);
+        helm.flyerLines(source.getLevel().getGameTime()).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     /** Who flies the Helm, then the last two seconds of its steering. */
     private static void helmLines(CommandSourceStack source, com.voidreclaimer.ship.HelmBlockEntity helm) {
         java.util.List<String> lines = new java.util.ArrayList<>(helm.flyerLines(source.getLevel().getGameTime()));
@@ -645,6 +703,54 @@ public final class ModCommands {
                                         .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                                 .executes(ctx -> helmAt(ctx.getSource(),
                                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                                .then(Commands.literal("script")
+                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                .then(Commands.literal("axes").then(scriptAxes(0)))
+                                                .then(scriptOnOff("dampener", com.voidreclaimer.debug.HelmStandIn::dampener))
+                                                .then(scriptOnOff("rcslock", com.voidreclaimer.debug.HelmStandIn::rcsLock))
+                                                .then(Commands.literal("loss")
+                                                        .then(Commands.literal("hold").executes(ctx -> helmScript(ctx, helm -> {
+                                                            com.voidreclaimer.debug.HelmStandIn.onLoss(helm, false);
+                                                            return "A lost script now makes the Helm hold the vessel.";
+                                                        })))
+                                                        .then(Commands.literal("coast").executes(ctx -> helmScript(ctx, helm -> {
+                                                            com.voidreclaimer.debug.HelmStandIn.onLoss(helm, true);
+                                                            return "A lost script now makes the Helm let the vessel coast.";
+                                                        }))))
+                                                .then(Commands.literal("command")
+                                                        .then(Commands.literal("face")
+                                                                .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                                                        .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                                                                                .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                                                                        .executes(ctx -> helmScript(ctx, helm -> scriptCommand("faceDirection",
+                                                                                                () -> com.voidreclaimer.debug.HelmStandIn.faceDirection(helm,
+                                                                                                        DoubleArgumentType.getDouble(ctx, "x"), DoubleArgumentType.getDouble(ctx, "y"),
+                                                                                                        DoubleArgumentType.getDouble(ctx, "z")))))))))
+                                                        .then(Commands.literal("facevelocity").executes(ctx -> helmScript(ctx, helm -> scriptCommand("faceVelocity",
+                                                                () -> com.voidreclaimer.debug.HelmStandIn.faceVelocity(helm)))))
+                                                        .then(Commands.literal("hold")
+                                                                .executes(ctx -> helmScript(ctx, helm -> scriptCommand("holdPosition",
+                                                                        () -> com.voidreclaimer.debug.HelmStandIn.holdPosition(helm, null))))
+                                                                .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                                                        .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                                                                                .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                                                                        .executes(ctx -> helmScript(ctx, helm -> scriptCommand("holdPosition",
+                                                                                                () -> com.voidreclaimer.debug.HelmStandIn.holdPosition(helm, new net.minecraft.world.phys.Vec3(
+                                                                                                        DoubleArgumentType.getDouble(ctx, "x"), DoubleArgumentType.getDouble(ctx, "y"),
+                                                                                                        DoubleArgumentType.getDouble(ctx, "z"))))))))))
+                                                        .then(Commands.literal("match").executes(ctx -> helmScript(ctx, helm -> scriptCommand("matchVelocity",
+                                                                () -> com.voidreclaimer.debug.HelmStandIn.matchVelocity(helm)))))
+                                                        .then(Commands.literal("dock").executes(ctx -> helmScript(ctx, helm -> scriptCommand("approachDock",
+                                                                () -> com.voidreclaimer.debug.HelmStandIn.approachDock(helm)))))
+                                                        .then(Commands.literal("clear").executes(ctx -> helmScript(ctx, helm -> com.voidreclaimer.debug.HelmStandIn.clearCommand(helm)
+                                                                ? "The stand-in's command ended; it keeps the Helm, its axes and its holds."
+                                                                : "The stand-in has no command to end."))))
+                                                .then(Commands.literal("lose").executes(ctx -> helmScript(ctx, helm -> com.voidreclaimer.debug.HelmStandIn.lose(helm)
+                                                        ? "The stand-in is cut off: the Helm finds it gone within a second and drops its input (read it with debug helm at)."
+                                                        : "The stand-in is not this Helm's script, so there is nothing to lose.")))
+                                                .then(Commands.literal("clear").executes(ctx -> helmScript(ctx, helm -> com.voidreclaimer.debug.HelmStandIn.clear(helm)
+                                                        ? "The stand-in let go of the Helm."
+                                                        : "The stand-in is not this Helm's script, so it has nothing to let go of.")))))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("propulsion")
