@@ -334,22 +334,32 @@ class ComponentPricesTest {
     }
 
     /**
-     * The owner's answer of 2026-11-16 ("every recipe whose dust covers a component, tier by tier from Awakening") reprices the early tiers one
-     * at a time: Awakening, First Dust and First Structure have their components (the next three tests); Diversified stays dust only until its
-     * turn, so nothing a player can make there asks for a component yet.
+     * The owner's answer of 2026-11-16 ("every recipe whose dust covers a component, tier by tier from Awakening") reprices the four early tiers
+     * (the next four tests). They ask for plates and circuits only: a motor needs a Create part, a power cell opens at Expansion and a superconductor
+     * at the Starship, so a body this early may hold none of them. Counting the recipes that take any keeps the rule from going unnoticed when a tier is repriced.
      */
     @Test
-    void noRecipeBeforeExpansionTakesAComponentBeforeItsTierIsRepriced() throws Exception {
-        List<String> early = List.of("void_reclaimer:diversified");
+    void theEarlyTiersTakeOnlyPlatesAndCircuits() throws Exception {
+        List<String> early = List.of("void_reclaimer:awakening", "void_reclaimer:first_dust", "void_reclaimer:first_structure", "void_reclaimer:diversified");
+        int takers = 0;
         for (var entry : replicatorRecipesWithInputs().entrySet()) {
             JsonObject recipe = entry.getValue();
             if (!early.contains(recipe.get("milestone").getAsString())) {
                 continue;
             }
+            boolean takesAny = false;
             for (ResourceLocation kind : ComponentKinds.BUILTIN.keySet()) {
-                assertTrue(!takes(recipe, kind.getPath()), entry.getKey() + " opens at " + recipe.get("milestone").getAsString() + " and takes a " + kind.getPath());
+                if (takes(recipe, kind.getPath())) {
+                    takesAny = true;
+                    assertTrue(kind.getPath().equals("plate") || kind.getPath().equals("circuit"),
+                            entry.getKey() + " opens at " + recipe.get("milestone").getAsString() + " and takes a " + kind.getPath());
+                }
+            }
+            if (takesAny) {
+                takers++;
             }
         }
+        assertEquals(3 + 13 + 14 + 15, takers, "the recipes of the four early tiers that take a component");
     }
 
     /**
@@ -446,6 +456,46 @@ class ComponentPricesTest {
             assertEquals((float) priced.ice(), dust(old, DustKinds.ICE), line.getKey() + " dust alone in Ice");
             assertEquals((float) priced.carbon(), dust(old, DustKinds.CARBON), line.getKey() + " dust alone in Carbon");
         }
+    }
+
+    /**
+     * The Diversified tier (the last of the early tiers repriced): 15 of its 16 recipes take plates or circuits, each paying the rest in dust and
+     * keeping its old dust as the second price. The Wired Conduit (x8) has 1 Metallic of dust a piece, which covers no component, so it keeps one
+     * price, as the Scaffold did. The four machines (Holo Projector, Electrolyzer, Cloud Siphon, Spinner) are Replicator recipes behind a config
+     * toggle, and a batch recipe takes one take for the whole batch.
+     */
+    @Test
+    void theDiversifiedTierTakesPlatesAndCircuitsAndKeepsItsDustAlone() throws Exception {
+        Map<String, Priced> table = Map.ofEntries(
+                Map.entry("cloud_collector", new Priced(30, 25, 15, 20, Map.of("circuit", 1, "plate", 2))),
+                Map.entry("sky_sensor", new Priced(15, 20, 5, 10, Map.of("circuit", 1))),
+                Map.entry("holo_projector", new Priced(30, 40, 10, 20, Map.of("circuit", 2))),
+                Map.entry("electrolyzer", new Priced(30, 20, 10, 10, Map.of("circuit", 1, "plate", 2))),
+                Map.entry("cloud_siphon", new Priced(35, 25, 20, 25, Map.of("circuit", 1, "plate", 2))),
+                Map.entry("spinner", new Priced(25, 15, 0, 15, Map.of("plate", 2))),
+                Map.entry("running_lights", new Priced(8, 4, 0, 4, Map.of("plate", 1))),
+                Map.entry("cogwheel_crown", new Priced(8, 0, 0, 4, Map.of("plate", 1))),
+                Map.entry("wreck_finder", new Priced(20, 20, 10, 20, Map.of("circuit", 1))),
+                Map.entry("hull_plating_mk1", new Priced(40, 20, 10, 0, Map.of("plate", 4))),
+                Map.entry("solar_core_mk1", new Priced(25, 15, 5, 10, Map.of("circuit", 1))),
+                Map.entry("sliding_hatch", new Priced(4, 1, 0, 1, Map.of("plate", 1))),
+                Map.entry("hull_lamp", new Priced(2, 3, 0, 1, Map.of("plate", 1))),
+                Map.entry("wired_hull_plate", new Priced(2, 8, 0, 2, Map.of("plate", 1))),
+                Map.entry("hull_battery", new Priced(12, 6, 0, 10, Map.of("plate", 2))));
+        assertPriced(table, "void_reclaimer:diversified");
+        for (var line : table.entrySet()) {
+            Priced priced = line.getValue();
+            JsonObject old = recipe("replicator/" + line.getKey()).getAsJsonObject("dust_only");
+            assertTrue(old != null, line.getKey() + " keeps its old dust as the second price");
+            assertEquals((float) priced.metallic(), dust(old, DustKinds.METALLIC), line.getKey() + " dust alone in Metallic");
+            assertEquals((float) priced.silicate(), dust(old, DustKinds.SILICATE), line.getKey() + " dust alone in Silicate");
+            assertEquals((float) priced.ice(), dust(old, DustKinds.ICE), line.getKey() + " dust alone in Ice");
+            assertEquals((float) priced.carbon(), dust(old, DustKinds.CARBON), line.getKey() + " dust alone in Carbon");
+        }
+        JsonObject conduit = recipe("replicator/wired_conduit");
+        assertTrue(!conduit.has("inputs"), "the Wired Conduit takes no component");
+        assertTrue(!conduit.has("dust_only"), "the Wired Conduit has one price");
+        assertEquals("void_reclaimer:diversified", conduit.get("milestone").getAsString());
     }
 
     /** A superconductor is made at the Starship, so no recipe that takes one can open before it (or it would be locked behind a thing not yet makeable). */

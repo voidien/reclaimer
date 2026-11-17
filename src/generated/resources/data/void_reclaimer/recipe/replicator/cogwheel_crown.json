@@ -3,8 +3,20 @@
   "category": "void_reclaimer:parts",
   "cost": {
     "void_reclaimer:carbon": 4.0,
+    "void_reclaimer:metallic": 6.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 4.0,
     "void_reclaimer:metallic": 8.0
   },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:diversified",
   "result": {
     "count": 1,
