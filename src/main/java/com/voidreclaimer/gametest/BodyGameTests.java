@@ -69,6 +69,54 @@ public final class BodyGameTests {
         helper.succeed();
     }
 
+    /**
+     * {@code body fit <player> <module> <socket> <index>} (p1116-debug-batch): with a Signal Mapper fitted by the plain form on the first
+     * sensor mount, a Storm Scanner named into the second goes there and leaves the Mapper on, which the plain form cannot (it takes the
+     * first mount that takes it, replacing the Mapper); a mount the body has not got changes nothing.
+     */
+    @GameTest(template = "empty")
+    public static void theFitCommandPutsAModuleInANamedMount(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 64_500.5, 80, 0.5);
+        try {
+            BodyData body = null;
+            List<BodyData.Mount> sensors = List.of();
+            for (var chassis : List.of(com.voidreclaimer.body.BuiltinBodies.MECH, com.voidreclaimer.body.BuiltinBodies.SHIP, com.voidreclaimer.body.BuiltinBodies.SHUTTLE)) {
+                Bodies.store(player, Bodies.preset(chassis));
+                sensors = Bodies.view(player).mounts().stream().filter(mount -> mount.kind() == ModuleKind.SENSOR).toList();
+                if (sensors.size() >= 2) {
+                    body = Bodies.data(player);
+                    break;
+                }
+            }
+            helper.assertTrue(body != null, "no preset has two sensor mounts, so this proves nothing");
+            var commands = player.server.getCommands();
+            var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+            commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:signal_mapper");
+            BodyData fitted = Bodies.data(player);
+            BodyData.Mount first = sensors.stream().filter(mount -> fitted.module(mount).is(com.voidreclaimer.registry.ModItems.SIGNAL_MAPPER.get()))
+                    .findFirst().orElse(null);
+            helper.assertTrue(first != null, "the plain form fitted no Signal Mapper: " + fitted.modules());
+            BodyData.Mount second = sensors.stream().filter(mount -> !mount.equals(first)).findFirst().orElseThrow();
+            commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:storm_scanner " + second.socket() + " " + second.index());
+            helper.assertTrue(Bodies.data(player).module(second).is(com.voidreclaimer.registry.ModItems.STORM_SCANNER.get())
+                            && Bodies.data(player).module(first).is(com.voidreclaimer.registry.ModItems.SIGNAL_MAPPER.get()),
+                    "the named form did not put the Scanner on " + second + " beside the Mapper: " + Bodies.data(player).modules());
+            String before = fittedItems(Bodies.data(player));
+            commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:storm_scanner no_such_socket 0");
+            helper.assertTrue(fittedItems(Bodies.data(player)).equals(before), "a mount the body has not got changed it: " + fittedItems(Bodies.data(player)));
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** Each mount's module as its item id, in a fixed order, to compare two bodies by. */
+    private static String fittedItems(BodyData body) {
+        return body.modules().entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.getValue().getItem()))
+                .sorted().toList().toString();
+    }
+
     private static int put(ServerPlayer player, int slot, ItemStack stack) {
         player.getInventory().items.set(slot, stack);
         return slot;

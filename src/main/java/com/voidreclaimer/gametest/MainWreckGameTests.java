@@ -384,4 +384,33 @@ public final class MainWreckGameTests {
             LinkOutboxGameTests.finish(helper, player, player.serverLevel(), id);
         });
     }
+
+    /**
+     * {@code debug issued <player>}: a player given a new starter body reads every part of it as issued under this issue, and an inventory
+     * holding a part of this issue, one of an older issue and a made one reads two issued, one of each.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theDebugIssuedCountsABodysAndAnInventorysIssuedParts(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_800, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            IssuedParts.issueStarter(player);
+            int current = IssuedParts.current(player);
+            BodyData body = Bodies.data(player);
+            int parts = body.sections().size() + body.modules().size();
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), current));
+            player.getInventory().setItem(1, IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), current - 1));
+            player.getInventory().setItem(2, new ItemStack(ModItems.THRUSTER_MK1.get()));
+            String said = String.join("\n", AeronauticsGameTests.command(player.getServer(), player.serverLevel(), origin,
+                    "void_reclaimer debug issued " + player.getScoreboardName()));
+            for (String part : java.util.List.of("is on starter issue " + current + ", in the main body",
+                    "In the body: " + parts + " issued (" + parts + " of this issue, 0 of another)",
+                    "In the inventory: 2 issued (1 of this issue, 1 of another)")) {
+                helper.assertTrue(said.contains(part), "debug issued did not say \"" + part + "\": " + said);
+            }
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
 }
