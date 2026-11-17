@@ -39,13 +39,14 @@ public final class ShipCrashGameTests {
      * puts them back after it with {@link #afterCrashes}: {@code ship_crash_fast}, or {@code CCPeripheralGameTests}' {@code cc_ship_crash}.
      */
     static void setup() {
-        ShipSpeedLimitGameTests.sweepSetup();
+        // Read before the sweep's setup turns breaking off, or breaksBefore is always false.
         if (mostBefore == null) {
             mostBefore = Config.CRASH_MOST_BLOCKS.get();
             pastBefore = Config.CRASH_MORE_PAST.get();
             safeBefore = Config.CRASH_SAFE_SPEED.get();
             breaksBefore = Config.CRASH_BREAKS_BLOCKS.get();
         }
+        ShipSpeedLimitGameTests.sweepSetup();
         Config.CRASH_BREAKS_BLOCKS.set(true);
         Config.CRASH_MOST_BLOCKS.set(32);
         Config.CRASH_MORE_PAST.set(150.0);
