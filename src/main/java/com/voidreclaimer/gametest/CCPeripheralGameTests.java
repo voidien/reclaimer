@@ -82,16 +82,34 @@ public final class CCPeripheralGameTests {
 
         /**
          * Calls the Lua function {@code name} as {@code computer} would, through CC's peripheral object, so CC itself fills in the
-         * function's computer. Only for functions that do not need the main thread: this test has no Lua machine to wait on one.
+         * function's computer. A function that needs the main thread runs at once, since a GameTest is on it already: this test has
+         * no Lua machine to wait on a task, so the task's answer is handed back the way CC's {@code task_complete} event would.
          */
         Object[] call(dan200.computercraft.api.peripheral.IComputerAccess computer, String name, Object... arguments) throws LuaException {
             int index = Arrays.asList(peripheral.getMethodNames()).indexOf(name);
             if (index < 0) {
                 throw new LuaException("no function " + name);
             }
-            return peripheral.callMethod(computer, task -> {
-                throw new LuaException(name + " asked for the main thread");
-            }, index, new ObjectArguments(arguments)).getResult();
+            long[] issued = {0};
+            Object[][] answers = {null};
+            dan200.computercraft.api.lua.MethodResult result = peripheral.callMethod(computer, task -> {
+                issued[0]++;
+                Object[] done = task.execute();
+                answers[0] = done == null ? new Object[0] : done;
+                return issued[0];
+            }, index, new ObjectArguments(arguments));
+            for (int turns = 0; result.getCallback() != null; turns++) {
+                if (answers[0] == null || turns > 4) {
+                    throw new LuaException(name + " waited for something other than the main thread");
+                }
+                Object[] event = new Object[3 + answers[0].length];
+                event[0] = "task_complete";
+                event[1] = issued[0];
+                event[2] = Boolean.TRUE;
+                System.arraycopy(answers[0], 0, event, 3, answers[0].length);
+                result = result.getCallback().resume(event);
+            }
+            return result.getResult();
         }
 
         /**
