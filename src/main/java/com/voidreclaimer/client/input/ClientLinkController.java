@@ -12,7 +12,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The Leave Shell key: two presses, see {@link LeaveConfirm}. */
+/** The link's keys: the Uplink, separating, the Signal Map, the far screens list and the Leave Shell key (two presses, see {@link LeaveConfirm}). */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientLinkController {
     private static final LeaveConfirm CONFIRM = new LeaveConfirm();
@@ -30,6 +30,11 @@ public final class ClientLinkController {
         while (ModKeyMappings.OPEN_UPLINK.consumeClick()) {
             if (player != null) {
                 PacketDistributor.sendToServer(new com.voidreclaimer.network.OpenUplinkPayload());
+            }
+        }
+        while (ModKeyMappings.FAR_SCREENS.consumeClick()) {
+            if (player != null) {
+                PacketDistributor.sendToServer(new com.voidreclaimer.network.AskFarScreensPayload());
             }
         }
         while (ModKeyMappings.SEPARATE.consumeClick()) {

@@ -361,6 +361,13 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (n1116z-debug-anchor-look) **`debug anchor` by the block you look at** (mine): today it takes the Anchor's own position, in its station's plot, as `debug helm at` does; a look-at form would save finding it.
 - (n1116z-fuzz-every-menu) **Run the menu fuzzer on every menu of ours** (mine): the Fabricator, the Dust Tank, the Replicator's screens and the Station Core's storage to come; each is a few lines with `MenuFuzz.fuzz`, and any page or closed-slot rule gets the same check the Anchor's chest has.
 - (n1116z-speed-helper-gone) **Test helpers that read a ship's speed say when the ship is gone** (mine): `HeldPlayerGameTests.speedAlong` threw "Body has been removed" when a fault drove the deck out of its chunks, so the failure did not say what the test checks. A removed deck could read as "driven away".
+- (n1117a-debug-farscreen) **`debug farscreen <pos>`:** runs a far open for the player and prints the body's reading (strength, hops, which node reached the body, storm loss). Nothing in a client sends the open until PR 3, so today the server half can't be tried in game at all.
+- (n1117a-menu-round-trip) **One round-trip test for every menu:** each menu's `writeClientSideData` read by its client constructor, by hand and from afar, same slots and every byte read. PR 2b adds the far flag to the paged chests, and `/vrphoto` broke on exactly this.
+- (n1117a-sweep-turn-lines) `debug sweep` lines for turn stops: the change of spin split into roll, pitch and yaw, and the turning energy before and after; it would have shown the second review's finding 1 at once.
+- (n1117a-one-contact-rule) One contact rule: the straight-line stop and the turn stop as one rigid-body push, `j = closing / (1/m + u·M u)`, which can't add energy by construction and, shared by effective mass, gives a turn stop against another ship too (finding 5).
+- (n1117a-turn-chain-fuzz) A "turn chain" fuzz beside `ShipStopsTest`'s chains: random inertia and several contacts on one face, checking energy and that passes settle (finding 3's case).
+- (n1117a-scene-roll) A `scene roll`: a long deck pitched 2° rolling at 2 rad/s onto a floor, read with `debug sweep` and `debug crash`.
+- (n1117a-sweep-branch) `debug sweep` says which branch each turn stop took (smallest change or push), with the change of spin times the reach beside it: whether a stop on a short arm swung the tips, and whether the crash's flag came from a real turn stop.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -390,6 +397,10 @@ Older ones are in `docs/history/`: 2026-11-07 to 2026-11-12 in `decisions-2026-1
 - **A page made before the id rule builds with `"legacy_ids": true`** (mine, 2026-11-16, Running page row `n1116z-page-old-ids`): the other choice was to check only rows added from now on, which `build.py` cannot tell apart. Default: as built.
 - **What `tools/ideas_built.py` counts as built** (mine, 2026-11-16, Running page row `n1116z-ideas-built-scope`): only dated ideas, from the day after their date, by a command word added to the code or a name in a commit message; not tags, and not a name merely in the code today, as most ideas name classes that were there before them. Default: as built.
 - **The question timeout** (p1116-solo-ask-timeout; mine, 2026-11-16, Running page row `n1116z-ask-timeout-setting`): Claude Code's own `askUserQuestionTimeout` does what the idea asks, but `/config` marks it as needing the user's consent, so I left it unset rather than write it into `settings.json`. Default: unset; set it to 10m in `/config` ("Question auto-continue timeout") to have it.
+- (n1117a-far-vessel) **A far screen does not keep a vessel loaded.** A machine aboard a ship opens from afar only while the ship is loaded, and its screen closes when the ship unloads. Default: as built; asked: should an open far screen hold its ship loaded (a ship ticket with a release)?
+- (n1117a-far-seat) **"A seat's range" counts only for the seat a shell is linked from.** Your answer counts a seat's range; nothing lists the seats, so the main body, not linked, can't be reached by one. Default: the linked seat only (`Signal.fromBody`). Asked: should every placed seat count, which needs a saved list of seats like the relays'?
+- (n1117a-far-api) **`FarMenus.Host` and `FarMenus.Menu` stay in `link`, not in `api`, until the other menus are done.** An addon's machine in the tag is refused ("can't be opened from afar") until then. Default: move them to `api` with the last menu PR, once their shape has held for every menu of ours.
+- **What "the network reaches you" means for the main body** (mine, 2026-11-16, for `ar1116-screens-from`): inside a powered Relay's range, or a seat's range too. Default for PR 2: a lit Relay's range, a Range Module's, or a seat's, since those are the network's nodes today. A seat's reach then also lets you open screens from beside your own seat.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -9470,6 +9481,315 @@ The owner approved this on 2026-11-16: "a block that carries a Fabricator's stor
 - **The full CI** ran twice on the T14, each a clean checkout with real saves: on 606a05ae3 (the dead-man guards), green in 2655 s, and on 836b997bd (the Range Module's part 2, which saves a shell's relaying), green in 2680 s, its 43 restart tests in one lane in 1673 s. The Omen ran none, as the rule has it while the T14 is up.
 - The T14 built the Diversified tier, the no-recipe test, the Shift-check fix and b1116-storage-cable in the same hours (its own notes).
 - **The Running page** (v184, https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs) has 39 open rows: the T14's three on the Storage Link cable (`t1116a-cable-price`, `t1116a-cable-rule`, `t1116a-cable-reach-line`), three on the tools (`n1116z-page-old-ids`, `n1116z-ideas-built-scope`, `n1116z-ask-timeout-setting`), 29 Helm and autopilot follow-ups from Ideas (`n1116z-ap-*`, p1116-autopilot-rows, each Build it, Later or No with my pick first: 20 Build it, 7 Later, 2 keep as is), the debug batch's two and i113's two. No answers came in during the stretch.
+
+## 2026-11-17: the owner's 40 answers on the Running Decisions page
+The owner answered every open row on the Running page (v185; v186 has them under "Answered already", none open). 36 as recommended; the changes:
+- **t1116a-cable-rule:** "More cables in a run (say 64)": `fabricator.cableBlocks` goes from 32 to 64 (the T14's).
+- **n1116z-ap-debug-helm-script:** Build it, "Build tbis before any more CC integration": first of the autopilot rows.
+- **n1116z-ap-match-owns-target** and **n1116z-ap-vr-here:** Build it (Later was recommended).
+
+The other answers: 19 more autopilot rows Build it and 5 Later, two Keep (`docs/approved-ideas.md`); i113 gets a turn stop rule (n1116z-i113-turn-stop); far screens count a lit Relay's, a Range Module's or a seat's range (n1116z-far-screens-reach); `askUserQuestionTimeout` is set to 10m in the user settings, as the owner asked (n1116z-ask-timeout-setting); the rest kept as built.
+
+Who builds what this stretch (the owner's briefing, 2026-11-17): the T14 the cable change and the autopilot rows, the debug helm script first; the Omen far screens and i113, each risky one after a reviewer agent's pass.
+
+## 2026-11-17: a run of Storage Link Cables may be 64 long (`t1116a-cable-rule`)
+The owner answered the Running page's row `t1116a-cable-rule` ("how a run links", the T14's default of 32 cables a run) with the change "More cables in a run (say 64)". The other cable rows stand: `t1116a-cable-price` Keep, `t1116a-cable-reach-line` Later.
+
+- **The change:** `fabricator.cableBlocks` defaults to 64 (it was 32; its range is still 1 to 512, and a world that has set it keeps its own number). Nothing else about the rule moves: faces only, nearest cables kept past the limit, the same walk (`StorageLinks.cablesAt`) for a Fabricator and a Blueprint Printer.
+- **Docs:** the number in `docs/design/replicator-and-tools.md` ("The Storage Link Cable"), in `docs/CC_PERIPHERALS.md` ("Storage Link Cable", where `getNetwork()` reports `limit`) and in the approved-ideas entry that says it is built.
+- **Test:** `FabricatorCableGameTests.aRunOfSixtyFiveCablesCarriesTheLinkAsFarAsTheSixtyFourth` builds a run of 65 straight up from a Fabricator at the default limit: the walk keeps 64 and says it was cut, the chest beside the 64th cable counts and the one beside the 65th does not; it also asserts the default is 64. The earlier limit test (`aRunPastTheLimitKeepsTheNearestCables`) sets the limit to 3 and is unchanged.
+- **Cost:** a run is walked on each read of `StorageLinks.around`: at most 64 cables and their six faces each, and no walk at all when no cable touches the Fabricator.
+- **Lang:** the config's tooltip carries its default, so `en_us.json` is regenerated (`ConfigNamesTest` fails until it is). The tooltip text itself is the same.
+- **Client look:** none needed; no other player text changed.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: the full CI on `025fa7ba8` is green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran on the Omen on `025fa7ba8`, the merge of i113's sweep-spin, owed straight after far screens PR 2a (`47be114c7`), which holds a far machine's chunk with a ticket while its screen is open: **green in 1180 s**, its 44 restart tests in two lanes in 770 s.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the run, and the merge count is set back to the merges since it: 1 (`helm-command-log`, the only game-code merge after `025fa7ba8`).
+
+## 2026-11-17: the full CI on `fa8c5637c` is green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran on the T14 on `fa8c5637c`, the merge of the owner's answers after far screens PR 1 (which saves a player's list of machine places): **green in 2750 s**, its 44 restart tests in one lane in 1760 s.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the run, and the merge count is set back to the merges since it: 1 (`cable-64`, the only game-code merge after `fa8c5637c`). Whoever runs the full CI sets the count back in a docs-only PR (`docs/testing.md`); the count moves by itself after that (`tools/ci_due.py`).
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: the full CI on `e6bb2bdd7` is green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran on the Omen on `e6bb2bdd7`, the merge of far screens PR 3a, owed straight after it because it changes saved data (each far screens row keeps its machine's kind; older rows read with none): **green in 1161 s**, its 44 restart tests in two lanes in 760 s.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the run, and the merge count is set back to the game-code merges since it: 2 (helm-phase-vessel, helm-readings).
+
+## 2026-11-16: a filtered GameTest run keeps every batch's tidy-up (aRamShattersRock fixed)
+The known issue of the late stretch (`stretch-1116d`): `CrashGameTests.aRamShattersRock` failed beside the sweep and crash tests and passed alone. **The cause:** `GameTestRegistryMixin` filters `-PgametestFilter` runs by cancelling `GameTestRegistry.register(Method, Set)` for every method whose class and name miss the filter, and vanilla registers `@BeforeBatch` and `@AfterBatch` methods through that same call. So in a filtered run the sweep batches' restores (`afterHollow` and the rest, whose names match no term) never registered, `ShipSpeedLimitGameTests.sweepSetup()` left `crash.breaksBlocks` off, and the rock test in a later batch broke nothing. A batch function named like a bench or a restart test (`ShipCrashGameTests.afterYawBench`) never registered at all, filter or not. The mixin now lets every batch function register: vanilla calls one only for a batch that runs.
+
+Two more gaps of the same kind were found by reading every test that calls `sweepSetup()`:
+- `ship_speed_limit_throws` (`anAddonThatThrowsLeavesTheConfigLimit`) had no `@AfterBatch` at all, so every batch after it ran with crashes breaking nothing, until another sweep batch put them back. It now has `afterThrows`.
+- `print_rewind` (`GhostPrintGameTests.aPrintFromOffAFastShipIsMeasuredWhereTheShipWas`) put them back only in its own `finally`, which a failure before the deck stands never reaches. It now also has `afterRewind`.
+- `ShipCrashGameTests.setup()` kept its own "before" values after `sweepSetup()` had already turned breaking off, so its `breaksBefore` was always false. Only `sweepRestore()` running after it set things right. It now reads them first.
+
+- **Seen:** the known issue's own filter (`tools/gametest.sh main "aShipAtTheSpeedLimit,aHollowShip,aTurnedShip,aShipDrivenInto,HeadOn,ram,slide,ship_sweep,ShipCrash"`) failed on `main` (e6c61d899), 1 of 61 ("a Ship at 0.7 of top speed did not shatter rock"), and passes with the change, 61 of 61. Batches run in `HashMap` order of their names, so a pair's order can be set: with `aRamShattersRock` moved by hand into a batch named `probe_0` (bucket 13, after `ship_speed_limit_throws`'s 5) and a log line, `anAddonThatThrows,aRamShattersRock` failed on `main` with `crash.breaksBlocks` false, failed again with only the three restores added (the mixin still dropped them), and passed with the mixin's change. **Seen to fail:** with the mixin's change kept and `afterThrows` taken out, the pair failed again, breaking off. The probe batch and the log line were not committed.
+
+Test infrastructure only: the mixin changes what the GameTest server registers, and nothing a player runs (it sits under `src/main`, so the full-CI count moves).
+
+### Ideas for the owner
+- (n1116z-after-batch-check) **A `fastTest` that fails for a batch that calls `sweepSetup()` with no `@AfterBatch` putting it back** (mine): today `GameTestConfigBatchTest` checks that a test setting config has a batch of its own, but not that the batch puts the values back. The scan that found these two was 30 lines of Python. `bench_tug` (`AsteroidTugBench`, run by name only) puts them back in its body alone.
+
+## 2026-11-17: `debug helm script`, a stand-in computer that flies a Helm from chat (`n1116z-ap-debug-helm-script`)
+The owner answered the Running page's row `n1116z-ap-debug-helm-script` "Build it", with the note "Build this before any more CC integration", so it comes first of the autopilot rows. Before this, nothing in `docs/debug-commands.md` flew a Helm with no player: `debug helm at <pos>` only reads one a computer flies.
+
+- **The command (`/void_reclaimer debug helm script <pos> ...`, `debug/HelmStandIn`, `ModCommands`):** the stand-in computer does one thing at the Helm that stands at `<pos>` (named as `debug helm at` names it), then the Helm's own readout (`flyerLines`: who flies it, the script's holds and axes, the dead man's switch's ticks left) is printed.
+  - `axes <surge> <sway> <heave> <roll> <pitch> <yaw>`: a computer's `setInput`, any number held to -1 to 1; the stand-in takes the Helm in place of any other script.
+  - `dampener on|off` and `rcslock on|off`: the script's own switches, touching no axis.
+  - `loss hold|coast`: the Helm's own setting for a lost script (`setOnScriptLoss`).
+  - `lose`: the stand-in is cut off as a computer is when it is shut down: the Helm finds it gone within a second (its own check, not a shortcut) and drops its input, then holds or coasts as set. The next command makes a new stand-in.
+  - `clear`: lets go of the Helm, as `clearInput` does; false (and a message) when the stand-in is not the Helm's script.
+  - `command face <x> <y> <z>`, `command facevelocity`, `command hold [<x> <y> <z>]`, `command match`, `command dock`, `command clear`: the autopilot commands (`faceDirection`, `faceVelocity`, `holdPosition`, `matchVelocity`, `approachDock`, `clearAutopilot`), each saying if it was taken or why not.
+- **The seam:** `HelmBlockEntity.Computer` is a two-method interface with no CC in it, so the stand-in is a small class that is always attached until cut off. The steering, the thrusters, the supplies, the speed cap, the dead man's switch (`helmScriptTimeout`: give `axes` again, or the stand-in is lost) and the loss all work as for a computer, because they are the same code.
+- **The idea's wording:** the approved idea says `debug helm command <name>`; the commands live under `debug helm script <pos> command <name>` so every stand-in action names its Helm the same way.
+- **Tests:** `AeronauticsGameTests.aDebugStandInFliesTheHelmAndIsLostLikeAComputer` (half of surge opens the stern engine about half way and the Helm names the stand-in; its switches touch no axis; `faceDirection` is taken, read back by `getAutopilot` and ended by `command clear` with the Helm kept; cut off under `coast` the Helm drops it within 25 ticks and the engine goes quiet; a new command is a new stand-in, and under `hold` a loss holds the vessel; `clear` answers true then false). `DebugCommandsListedTest` holds the listing.
+- **Client look:** none needed; no screen or player text, a chat command.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: far machine screens, PR 2b: the paged chests from afar
+PR 2b of "Next, far machine screens" (`docs/design/plans.md`), on PR 2a's `link/FarMenus`: the Station Core's and the Station Anchor's screens open from afar.
+- **`station/PagedChestMenu`** is a `FarMenus.Menu`: opened from afar it shows a page of the chest and no body slots, takes no slot click of any kind and moves nothing by shift-click, so it is a view of the chest; the page buttons and the Anchor's hold switch still work. Its `stillValid` reads the network once a second through `FarMenus.Check`, with the block entity it was opened on. `StationCoreMenu` and `StationAnchorMenu` read the far flag after their position on the client and `FarMenus.opening` on the server; the two block entities are `FarMenus.Host`s and write the flag.
+- **The screens** leave out the "Inventory" label when opened from afar (`StationCoreScreen`, `StationAnchorScreen`); nothing else of theirs reads the client's block entity.
+
+Tests: GameTest `FarScreensGameTests.thePagedChestsOpenFromAfarAsAViewAndTheirControls` (batch `far_screens_chests`): by hand 63 slots; from afar 27, the client's menu read from the same bytes (same slots, every byte read, far); a click, a hotbar key and a shift-click move nothing; the next page turns; the Anchor's hold switch flips; a broken block closes it.
+Seen to fail (`tools/fault.py`, 4 of 4 caught): the body's slots kept from afar (63 slots), a slot click let through, `stillValid` by distance from afar, and the Station Core not writing the far flag (the client's menu read past its bytes).
+Filters run: `FarScreens,Station`, 29 of 29.
+Not seen in a client: nothing sends the open yet (PR 3).
+
+## 2026-11-17: far machine screens, PR 2c: the Gravity Generator and the Artificial Mass from afar
+Of "Next, far machine screens" (`docs/design/plans.md`), on PR 2a's `link/FarMenus`: the two gravity machines' screens open from afar.
+- **Their numbers travel in the menu.** Both screens read the client's own copy of the block entity, which a far client does not have. `station/GravityGeneratorSettings` (mode, shape, radius, the box's sides, strength, lit, switched off, use) and `station/ArtificialMassReadings` (mass, lit, switched off, gravity where it stands, which way it pulls, energy, buffer, use) are now what the screens show: on the server the block entity's own, on the client the menu's numbers, each in 16 bits (a generator's strength in thousandths, negative pushes away; a mass in ten-thousandths; no pull face as -1; the big numbers in two halves, as the Station Anchor's). Opened by hand they show the same as before, now a tick behind the server instead of a block update behind.
+- **Far menus.** Both menus are `FarMenus.Menu`s (no slots to guard; their `stillValid` reads the network once a second through `FarMenus.Check`), both block entities `FarMenus.Host`s that write the far flag after the position. Their server constructors now take the player's inventory, for `FarMenus.opening`.
+- **The field preview** (`GravityPreviewRenderer`) needs the client's own block entity, so its button shows only at the block, and in a `/vrphoto screen` picture: a far screen has no client copy, and the client does not know the far machine's dimension, where a same-place block in its own world would be the wrong one.
+
+Tests: GameTest `FarScreensGravityGameTests.theGravityScreensOpenFromAfarWithTheirNumbers` (batch `far_screens_gravity`): by hand and from afar the client's menu is read from the same bytes; from afar no slots; every number the screens show matches the block's as the client gets it (each cut to 16 bits and read back signed, a pushing field among them); the mode button and a stepper work from afar; the mass's stepper works; a broken block closes each.
+Seen to fail (`tools/fault.py`, 5 of 5 caught): a pushing strength clamped at 0, the mass's stored energy's low half dropped, the generator not writing the far flag (the client read past its bytes), the generator's `stillValid` by distance from afar, and the mass in hundredths.
+Filters run: `FarScreens,Gravity,ArtificialMass,MassPull`, 43 of 43.
+Not seen in a client: nothing sends the open yet (PR 3); the screens by hand were not looked at after the switch to the menu's numbers.
+
+## 2026-11-17: far machine screens, PR 3a: the list knows what each machine is
+The first step of PR 3, the client's list, of "Next, far machine screens" (`docs/design/plans.md`). A list screen must name and draw machines whose chunks are not loaded, which is most of them, so the list now keeps what each one is.
+- **`link/FarScreens.Row`** is a place and the machine's block id as last seen (`kind`, optional). It is saved as the place's own fields with `kind` beside them, so a row of the older form, a bare place, reads as one with no kind (`FarScreensTest.aRowSavedAsABarePlaceReadsWithNoKind`); an id of a mod that has gone is kept as it is. `places()`, `has` and `without` are as they were; `with(place, kind)` gives a listed place a new kind in its spot, and `kind(place)` reads it.
+- **`link/FarScreenPlaces`** notes the kind on placing (the placed block) and on a hand open (the block there), and `checked` takes what a loaded chunk shows as each row's kind, so an older row gets one the first time its chunk is loaded and a machine swapped for another is named anew. A kind change alone does not save the player file at once (a new row still does).
+
+Tests: unit `FarScreensTest` (+2: kinds kept, saved and taken in place; the older form read); GameTest `FarScreensGameTests.aMachineJoinsTheFarScreensListWhenPlacedOrOpenedByHand` (the placed and the opened rows say Fabricator; a machine swapped for a Probe Launcher says so after a check; an unloaded row has no kind); restart test `aFarScreenListOutlivesACrash` (the kind outlives the crash too). Saved data: the full CI runs after it.
+Seen to fail (`tools/fault.py`, 4 of 4 caught): a listed place given a new kind keeping its old one (unit), `checked` not taking a loaded chunk's kind (the swapped machine), a placed machine noted with no kind, and the codec writing no kind (the restart test: the crash lost it).
+Not seen in a client: nothing shows the list yet (PR 3c).
+
+## 2026-11-16: far machine screens, PR 1: the tag and the player's list
+PR 1 of "Next, far machine screens" (`docs/design/plans.md`):
+- **The tag:** `#void_reclaimer:far_screens` holds our seven machines with screens (Fabricator, Station Core, Station Anchor, Probe Launcher, Gravity Generator, Artificial Mass, Data Monolith), and a pack can add its own.
+- **The list:** `link/FarScreens` is the player's list of machine places, saved as the `far_screens` attachment and kept on death. A place joins once. Past 256 the oldest goes. A row it can't read (a dimension from a gone mod) is kept and written back.
+
+**PR 1b (same branch):** `link/FarScreenPlaces` adds a place when a player places a tagged machine (`BlockEvent.EntityPlaceEvent`) or right-clicks one by hand (`PlayerInteractEvent.RightClickBlock`; a sneaking player with something in hand uses the item, as vanilla does). A new row saves the player file at once (`Links.saveNow`), so a crash right after keeps it; it happens once a machine. `FarScreenPlaces.checked` drops a row only when a loaded chunk shows its block gone, like the relay list: a break event misses explosions, ships and other breakers, and an unloaded chunk says nothing. Nothing reads the list yet (PR 2 opens the screens and calls `checked`).
+
+Tests: `FarScreensTest` (3); GameTest `FarScreensGameTests.aMachineJoinsTheFarScreensListWhenPlacedOrOpenedByHand`; restart test `RestartGameTests.aFarScreenListOutlivesACrash` (in `build.yml`'s `restart:` list). Seen to fail by hand: with no eviction, the oldest stayed; reading every row as unread-free, "the row it couldn't read is kept" failed; with no save on a new row, "the crash lost the far screen place"; with no place hook, "a placed machine did not join"; with no loaded-chunk check, "a machine in a chunk that is not loaded left".
+Not seen in a client: there is nothing to see yet.
+
+Open for PR 2: a machine on a ship has a plot position, and another ship can take over a plot (as the relay list found).
+
+## 2026-11-17: far machine screens, PR 2a: opening a screen from afar, the Probe Launcher first
+PR 2 of "Next, far machine screens" (`docs/design/plans.md`), split: this one is the server half and one menu.
+- **The read from a body (`Signal.fromBody`, `RelayGraph.reach`):** the signal at a machine from the player's body, which passes nothing on itself. A chain starts at any node that reaches the body: a lit relay, a body carrying a Range Module, or the seat the player's shell is linked from (the owner's answer `n1116z-far-screens-reach`: a relay's, a Range Module's or a seat's range). The first hop counts as the rest do, the static band is the usual one away from a station, and a storm where the machine is thins it as it does a link.
+- **The open (`link/FarMenus`, `network/OpenFarScreenPayload`):** a client asks with the machine's place; the server refuses, with a line over the hotbar, unless the place is on the player's list (`FarScreenPlaces.checked`), its level exists, a plot place is aboard a loaded ship (another ship can take over a plot), the block is in `#void_reclaimer:far_screens` and its block entity is a `FarMenus.Host`, and the body reaches it. A machine in a chunk that is not loaded is loaded for it, and a chunk ticket (radius 2, lapsing 60 ticks after the last read) keeps it ticking while the screen is open.
+- **A far menu (`FarMenus.Menu`, `FarMenus.Check`):** controls only. It has no player inventory slots, takes no slot click of any kind (`clicked` does nothing, so no pick-up, hotbar key or drag), and shift-click moves nothing; buttons still work. Its `stillValid` reads the network once a second instead of the distance, and closes when the block goes or the network no longer reaches it. A menu looks its block up through itself, never `player.level()`.
+- **The Probe Launcher** is the one menu so far: `ProbeMenu` (and `ProbeAimPayload`, `ProbeChart`, which now uses the launcher's level).
+- **Why the other machines wait:** the Fabricator's `queue`, `cancel` and `pool` pay from and refund to the body's inventory and use `player.level()`, while a far job must pay from storage as a computer's does; the Gravity Generator's and Artificial Mass's screens read the client's own block entity (`GravityGeneratorScreen`, `ArtificialMassScreen`), which a far client may not have, so they need their numbers in menu data first; the Monolith's tests need Ruined Earth and a healed sector. The paged chests (Station Core, Station Anchor) come next.
+
+Tests: `RelayGraphTest` (7 new: a body's read, a chain, the first hop's strength, one way only, a bridge, the seat read unchanged); GameTest `FarScreensGameTests.aListedLauncherOpensFromAfarOverTheRelaysAsControlsOnly` (batch `far_screens_open`): by hand the screen keeps the body's slots; refused unlisted and out of reach; the linked seat's reach opens it, and nothing does past it without the seat; a two-relay chain opens it with 14 slots; a click, a hotbar key and a shift-click move nothing; the blind toggle works; a dark relay closes it after a read; a broken launcher closes it; a storm on a 0.97 hop refuses it. Seen to fail with `tools/fault.py`, 10 of 10: no list check, no reach check, no storm, no seat node, the body's slots added, no `clicked` guard, no shift-click guard ("Index 49 out of bounds"), a far `stillValid` always true, no re-read, no block check.
+Not seen in a client: nothing sends the payload yet (PR 3, the list screen).
+
+**The review (reviewer agent, 2026-11-17):** one HIGH, fixed: a far screen of a machine aboard a ship that is then removed (a black hole takes it) read the network at a plot with no world place (a null, thrown from the player's tick) and could send a block update into the lingering plot, which Sable refuses. A far menu now closes when its place is in a removed ship's plot (`Ships.lingering`), and a place with no world centre is not reached. Mediums fixed: no vanilla chunk ticket on a plot's chunks (they are the ship's); reach is read before anything is loaded, so a refused open loads nothing (a client could send it again and again); `/vrphoto screen` menus write the far flag too (`DebugScreens.atOrigin`). Lows fixed: a host whose menu ignores the far open has that menu closed, not left open with the body's slots; a dead player opens nothing. Tests added: `aFarScreenAboardARemovedShipClosesWithoutAThrow` (batch `far_screens_ship`: a launcher on a deck opens from afar, the deck is removed, the screen closes with nothing thrown and the place reads not loaded), and a round trip of the client's buffer by hand and from afar (same slots, every byte read; caught the write left out). Not caught: the lingering check alone (the block entity identity check closes it first in the test; kept as a second guard). No test holds the ticket or the refused open's loading: the launcher sits in a forced area.
+
+Known, from the review: a row on the list names no ship, so after a vessel is removed and another takes its plot, a far-screen block at the same plot place opens from the old row (the list is PR 1's saved data); no `FarScreenOpenEvent` yet (with the move to `api`); cross-dimension far screens can't happen until live reads pass bridges, and a machine in a level with no player stops ticking after 300 ticks even under a ticket.
+
+Known, for PR 3: `ProbeScreen` reads the aim target from the client's block entity, so a far screen of a launcher the client has not loaded shows no target until the player sets one.
+
+## 2026-11-16: a plan for far machine screens (build order step 6)
+`docs/design/plans.md`, under "Remote control", gets "Next, far machine screens". It holds the four Antenna page rows on it (all as recommended), what the code has today, and the three PRs to build it in. Nothing is built: the late stretch ended before it, and PR 1 adds saved data, which wants the full CI after it.
+
+Docs only, no code.
+Client look: none needed, since no player text changed.
+
+## 2026-11-17: far machine screens, PR 3b: the list's rows for the client
+The second step of PR 3, the client's list, of "Next, far machine screens" (`docs/design/plans.md`), on PR 3a's kinds.
+- **`network/AskFarScreensPayload`** (client to server, no fields) asks for the player's own list; **`network/FarScreenListPayload`** answers with `link/FarScreenRow`s, oldest machine first, up to `FarScreens.MOST`: each its place, its kind (the block id as last seen), its distance from the body (-1 in another dimension or where it has no place), its status (`ready`, `out_of_reach`, `not_loaded`) and the signal there. The client handler is installed by PR 3c, the screen; until then the answer is dropped.
+- **`FarMenus.rows`** reads each row as `FarMenus.open` would: a machine aboard a ship that is not loaded (or whose ship is gone, its plot lingering) or in a dimension that is not loaded is `not_loaded`; else the network from the body (`Signal.fromBody`) says `ready` or `out_of_reach`. It goes through `FarScreenPlaces.checked`, so a machine broken in a loaded chunk leaves the list, and loads nothing.
+- **`Signal.fromBody(player)`** gathers the network once (the relays, Range Modules and the linked seat) and reads it at many places (`Signal.FromBody`), so a list of 256 machines builds one graph; the one-place `fromBody` goes through it.
+
+Tests: GameTest `FarScreenListGameTests.theListTellsEachMachinesKindDistanceAndReach` (batch `far_screens_list`): with no relay a listed launcher is out of reach; over a chain it is ready, with its kind, distance and a signal; an unloaded place no relay reaches is out of reach with no kind; a place in a dimension that is not loaded is not loaded; a machine broken in a loaded chunk leaves the list; the rows come through the payload's codec unchanged.
+Known: nothing limits how often a client asks (as with the shell picker); each ask reads every row, up to 256, over one graph.
+Seen to fail (`tools/fault.py`, 4 of 5 caught): every row ready whatever the network says, the distance read as 0, the rows read from the saved list instead of `checked` (the broken machine stayed), and the storm's thinning left out of `Signal.FromBody` (the 2a far-open test). Not caught: the rows' guard for a ship's plot that is not loaded or lingering, replaced by `false`; `Ships.worldCentre` already gives no place for a removed ship, so the row still says `not_loaded`, and the guard stays as the same check `FarMenus.open` makes.
+Filters run: `FarScreen`, 6 of 6.
+
+## 2026-11-17: far machine screens, PR 3c: the list screen
+The last step of PR 3 of "Next, far machine screens" (`docs/design/plans.md`), on PR 3b's rows: a player can now open a machine's screen from afar.
+- **`client/screen/FarScreensScreen`**: the machines on the player's list, eight a page with a More button, as the shell picker is; each row the machine's item icon and a button saying its name, how far or in which dimension, and its signal or why it can't be reached (`docs/design/ui.md`, "The far screens list"). Only a ready row is lit; a click sends `OpenFarScreenPayload` and closes the list, and the server reads everything again before it opens the machine's screen. Empty, it says how a machine joins.
+- **The Far Screens key** (`ModKeyMappings.FAR_SCREENS`) sends `AskFarScreensPayload`; the answer opens the list only over the game or the list itself (`VoidReclaimerClient`). Unbound: no letter is free of a vanilla or our own key in play, and the owner picks (decision pending `n1117b-far-key`).
+- **`/vrphoto screen far_screens`** (`client/debug/DebugScreens`): eleven made-up machines, every status, a kind not known yet, a gone mod's and Earth's.
+
+Decisions pending: `n1117b-far-key`: which key opens the list. Default taken: unbound, set in Controls (a bound default would clash: the free letters are vanilla's or ours, P is vanilla's social screen and ours at the Helm, L vanilla's advancements, C vanilla's toolbar).
+Client look: `/vrphoto screen far_screens` (2026-11-17, headless client 1280 x 720, GUI scale 3): page one has eight rows, each with its block's icon; Station Core (1240 blocks: 80%), Station Anchor and the Data Monolith in Ruined Earth (60%) are lit, and the out-of-reach and not-loaded rows are greyed with the reason. More turns to page two: an unknown machine with no icon, and two Fabricators at 50%. A row's tooltip gives its place and dimension ("At 10000, 80, -5000 in Deep Space"). The empty list and the key were not tried in a client.
+Tests: client-only; the server half is 3b's GameTest.
+
+## 2026-11-17: each autopilot command has a number, and an end says how it ended and who caused it (`n1116z-ap-command-serial`, `-last-end`, `-self-flag`)
+The owner answered three of the Running page's autopilot rows "Build it" (2026-11-17): a rising number for each command, how the last command ended, and a flag when the Helm's own script caused an end. They share one small record at the Helm, so one PR.
+
+- **`ship/CommandLog` (pure, tested without a world):** the Helm keeps one, not saved. `give(renewal)` takes the next number for a new command and keeps the standing number for a renewal (the same computer giving the same name again); `end(serial, command, reason, own)` remembers the last end and clears the standing command only when it is the one that ended (a replaced command's end, told after its replacement was numbered, leaves the new one standing). Numbers never repeat while the Helm stays loaded; they start again after a load, like the dead man's switch and the loss hold.
+- **A number (ap-command-serial):** `getAutopilot()` gains `serial`.
+- **How the last command ended (ap-last-end):** a new `getLastAutopilotEnd()` returns `{ serial, command, reason, byScript }`, or nil when no command has ended since the Helm loaded. It is there when `getAutopilot()` is nil, which is when a script wants it.
+- **Who caused it (ap-self-flag):** `byScript` is true for `cleared` (`clearAutopilot()`, `clearInput()`, ending the match a `matchVelocity` kept pace with) and for a command that another command of the same script took the place of; it is false for every end the world makes (`out_of_range`, `docked`, `refused`, `not_ready`, `pilot`), for another computer taking the Helm, and for `script_lost`.
+- **The end event:** `HelmAutopilotEndedEvent` (`api.event`) gains `getSerial()` and `isByScript()`; the older constructors still work and say 0 and "a `cleared` end is the script's". The dock's end (`ship/DockingAutopilots`) is told through the Helm's own log, so `getLastAutopilotEnd()` reads it. `vr_autopilot_done` carries the two as two values after the reason (`command, reason, serial, byScript`), so a script that reads the first two reads what it always did. The Lua number is a double.
+- **Tests:** `CommandLogTest` (unit); `AeronauticsGameTests.aCommandHasANumberAndItsEndSaysWhoCausedIt` steps one Helm through a renewal, another command, a clear, a take-over by another computer and a letting go, and checks `getAutopilot().serial`, `getLastAutopilotEnd()`, the game bus and a listening computer for each end. Tests that print `getAutopilot()` now print it through `unnumbered(...)`, which drops `serial`; the tests that pinned `vr_autopilot_done`'s exact values pin its five now.
+- **Docs:** `docs/CC_PERIPHERALS.md` (`getAutopilot()`, `getLastAutopilotEnd()`, `vr_autopilot_done`), `docs/design/extension-points.md` (the event's row) and `docs/design/ships-and-stations.md`.
+- **Client look:** none needed; no screen or player text changed.
+
+### Decisions pending (for the owner)
+- **Where "how the last command ended" is read.** The row said "`getAutopilot()` says how the last command ended". `getAutopilot()` is nil when no command stands, which is when a script asks, and a script may test it for nil; so the default is a separate `getLastAutopilotEnd()`. The reverse is cheap: also put `lastEnd` into `getAutopilot()` while a command stands.
+- **`script_lost` is not the script's own doing.** The default says `byScript` false when the Helm lost its script (the computer shut down or went silent), because the script did not choose that end. The reverse is one line in `CommandLog.ownByReason`.
+- **The flag's name** is `byScript`, in the event, the CC event and the table. A rename is mechanical.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: `faceVelocity` looks the way the ship goes past the vessel it matches (`n1116z-ap-face-velocity-matched`)
+The owner answered the Running page's row `n1116z-ap-face-velocity-matched` "Build it" (2026-11-17). A script that matched speed with a vessel (`matchNearestVessel()`) and then asked for `faceVelocity()` got the nose along the ship's way in the world, which beside a vessel going the same way points nowhere useful.
+
+- **The change:** `Autopilot.FaceVelocity.facing` takes the velocity of the matched vessel (`Situation.matched()`, already handed to every command) off the ship's before it picks the way; with no match it is the world's way as before. Slower than `SLOWEST` (0.1 blocks a second) past that vessel it asks nothing, so a ship pacing the other vessel exactly leaves the nose to the script's RCS lock. The Helm needed no change: it already hands the matched vessel's velocity to every command.
+- **Not a `matchVelocity`:** a standing `matchVelocity` command is replaced by `faceVelocity` and takes its match with it (one command at a time, as before), so this is for the match a script makes with `matchNearestVessel()`, or a pilot's match left standing.
+- **Tests:** `AutopilotTest.faceVelocityLooksTheWayTheVesselGoesPastTheOneItMatches` (the way past the vessel, back from a faster one, nothing when pacing it, the world's way with none matched) and the GameTest `AeronauticsGameTests.aScriptsFaceVelocityLooksPastTheVesselItMatches` (spot 423_000: the gyroscope rig matches a stone vessel going north a little slower and so goes north-east past it; the nose, which starts north, turns onto that way and not onto the ship's own).
+- **Docs:** `docs/CC_PERIPHERALS.md` (the `faceVelocity()` row) and the autopilot table in `docs/design/ships-and-stations.md`.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: `getAutopilot()` says when the nose is on the way a facing command wants it (`n1116z-ap-face-reached`)
+The owner answered the Running page's row `n1116z-ap-face-reached` "Build it" (2026-11-17). A script that turned the ship with `faceDirection` or `faceVelocity` had to read the nose itself and work out when the turn was done.
+
+- **The change:** `getAutopilot()` gains `reached`, a boolean, for `faceDirection` and `faceVelocity`: true while the nose is within `Autopilot.FACING_REACHED_DEGREES` (2 degrees) of the way the command wants it, as of the Helm's last tick (`Autopilot.onWay`, pure; `HelmBlockEntity.faceReached()`, not saved). It is left out until the Helm has ticked since the command changed, so a script never reads the old command's answer for a new one; the same command given again (a script renewing its dead man's switch) keeps it. It is also left out for a `faceVelocity` with no way to face (going nowhere, slower than 0.1 blocks a second) and for the other commands.
+- **Only the nose:** it says nothing of the roll (a command's `level`) or of the spin: a ship still swinging past the way reads true for the tick it crosses. A script that wants the ship settled reads `getAngularVelocity()` too.
+- **Tests:** `AutopilotTest` (`theNoseIsOnTheWayWithinTwoDegrees`, `aWayThatIsNotAWayIsNeverReached`) and the GameTest `AeronauticsGameTests.aFacingCommandSaysWhenTheNoseIsOnItsWay` (spot 424_000: absent before the first tick, false five ticks into a quarter turn, false when the command is renewed mid-turn, true at the end, absent at once for a new way and false three ticks on, absent for `holdPosition`). The helper `unnumbered(...)` drops `reached` as it does `vessel` and `phase`, so the older tests that compare the table stay as they were.
+- **Docs:** `docs/CC_PERIPHERALS.md` (the `getAutopilot()` row).
+
+### Decisions pending (for the owner)
+- **Is 2 degrees the right band?** The row named a "reached" field and no number. The default is the 1-degree-and-a-bit the aero tests already hold the nose to, rounded up to 2 so a ship that is still settling reads true. A looser or tighter band is one constant (`Autopilot.FACING_REACHED_DEGREES`); `ap-face-hysteresis` (a band against flicker at the edge) is a separate item still to build.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: the pilot is told when a speed match is dropped for distance (`n1116z-ap-match-end-hud`)
+The owner answered the Running page's row `n1116z-ap-match-end-hud` "Build it" (2026-11-17). Until now a pilot who had matched speed with a vessel found the match gone only by feeling the dampener stop the ship dead.
+
+- **The change:** `HelmBlockEntity.matchedVessel()` drops a match once the vessel is gone or past the range it is kept in (one and a half times `ship.helmMatchRange`, `SpeedMatch.KEEP`). When the drop is because the vessel is still there and too far, and a pilot sits in the chair, the pilot gets an action-bar line, "Matching speed: OFF. The vessel is more than N blocks away; the dampener stops you dead." (`message.void_reclaimer.match_speed_lost`, N the kept range). A match lost because the vessel is gone, or because the Helm is on no ship, says nothing: there is nothing for the pilot to act on, and a script that kept pace is told by `vr_autopilot_done` `out_of_range`.
+- **Told once:** the drop clears the match, so the next tick has nothing to drop and tells nothing. `HelmBlockEntity.matchLostTold()` is the game time of the last telling (-1 for never; not saved), the seam the test reads.
+- **Test:** `AeronauticsGameTests.aPilotIsToldWhenTheMatchedVesselDriftsOutOfRange`: a seated pilot matches a second vessel (nothing told, the match reads its name), the vessel is moved far past the kept range, and six ticks later the match reads nil, the pilot was told and still sits.
+- **Lang:** `en_us.json` regenerated for the new line.
+- **Client look:** the line is the same kind as `match_speed_off` (an action-bar message, no new screen); not looked at in a client yet.
+
+- **The test keeps the vessel loaded:** the first GameTest run found the pilot told nothing, because the vessel it sent 140 blocks off was in no loaded chunk, so Sable unloaded it and the match was dropped as a vessel that is gone. The test now forces the chunks round the vessel's new place, and the real drift (a vessel in range of loaded chunks) is what it checks.
+
+### Decisions pending (for the owner)
+- **Is a match lost to a vanished vessel told too?** The row said "the pilot told when a match ends out of range". The default tells only the distance case, which the pilot can act on (fly after it, match again). A vessel that is gone (unloaded, scrapped) says nothing, as before; telling that too is one more line in `matchedVessel()` with a message of its own.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: `getAutopilot()` names the vessel it matches and the phase of a docking (`n1116z-ap-autopilot-match-vessel`, `-autopilot-phase`)
+The owner answered both of the Running page's rows "Build it" (2026-11-17). Both are one more key in the table `getAutopilot()` gives, so one PR.
+
+- **`vessel` (ap-autopilot-match-vessel):** for a `matchVelocity` command, the name of the vessel it keeps pace with, as `getMatchedVessel()` names it (`""` for one with no name); left out while there is no match. A script no longer needs a second call, which can disagree with the first by a tick.
+- **`phase` (ap-autopilot-phase):** for an `approachDock` command, `"approaching"` (the clamp would not take the vessel yet and the hull is still on its way to the spot it waits at), `"waiting"` (at that spot, off a clamp that would not take it) or `"closing"` (the clamp would take it and the hull flies in to its face). The rule is one pure function, `Autopilot.ApproachDock.phase(Dock)`, beside `waiting`, which it uses; the Helm records it each tick (`HelmBlockEntity.dockPhase()`, not saved), so the key is left out until the Helm has ticked once after the command is given.
+- **Tests:** `AutopilotTest.aDockingIsInOneOfThreePhasesByTheClampAndWhereTheHullIs` (unit); the matchVelocity and approachDock GameTests read the two keys (`AeronauticsGameTests`); the tests that print the table print it through `unnumbered(...)`, which now drops `serial`, `vessel` and `phase`.
+- **Docs:** `docs/CC_PERIPHERALS.md` (`getAutopilot()`).
+- **Client look:** none needed; no screen or player text changed.
+
+### Decisions pending (for the owner)
+- **The phase names and how many there are.** The row said "which phase a docking is in" and named none. The default is three words by the two things the Helm already knows (the clamp would take the vessel, the hull is at its waiting spot): `approaching`, `waiting`, `closing`. A finer split (a lined-up check, the last block in) would need the Helm to count more; a rename is mechanical.
+
+### Ideas for the owner
+- None.
+
+## 2026-11-17: small Helm answers (`n1116z-ap-speed-cap`, `-acceleration`, `-clear-loss-hold`, `-goggles-waits`)
+The owner answered four of the Running page's autopilot rows "Build it" (2026-11-17). They are small and all at the Helm (`compat/cc/HelmPeripheral`, `ship/HelmBlockEntity`), so one PR.
+
+- **`getSpeedCap()` (ap-speed-cap):** the Helm's top speed in blocks per second, the config `ship.helmSpeedCap` (100 by default), as the pilot's HUD is sent it (`Readout.speedCap`). The keys, a script's axes and the Helm's holds stop adding speed there. 0 on no ship, since the Helm has no readout then. A script no longer hard-codes the number.
+- **`getAcceleration()` (ap-acceleration):** the most the thrusters can speed the vessel up in any one way, blocks per second squared (their strongest push over the vessel's mass, `Readout.acceleration`, the number the pilot's black hole row marks the point of no return by). 0 on no ship or when the mass is not known. It is worked out when asked (`HelmBlockEntity.acceleration()`), not read off the readout: with no pilot, parking hold or script the Helm's readout looks at no thruster, and a script asks before it flies, to plan its burn (the first GameTest run found 0 on an idle Helm). The row said "its acceleration, or its point of no return": the acceleration is the reading, and a script can set it against `getBlackHoles()`'s `reach` and `edge` itself; no separate point-of-no-return field is added.
+- **`setParked(false)` ends a lost script's hold (ap-clear-loss-hold):** `HelmBlockEntity.endLossHold()`, called by the peripheral's `setParked` when it turns the parking switch off. Until now the only way out of the hold a lost script leaves, from Lua and without changing the saved setting, was to take the Helm again (`setDampener(false)`) and then `clearInput()`. Only the Lua call does it: a player's own parking button is unchanged, and `setParked(true)` leaves a hold standing.
+- **The goggles say a computer waits (ap-goggles-waits):** a Helm with a script at it, while a pilot sits or a clamp holds the vessel, now shows "A computer waits for the Helm" (grey) in place of "A computer has the Helm", which stays for a script that flies. A new goggles state, `Goggles.SCRIPT_WAITS` (3), sent in the block's update tag; `en_us.json` regenerated.
+- **Tests:** `AeronauticsGameTests.theGogglesSayAComputerWaitsWhileAPilotSits` (state 3 with a pilot in the chair, 1 once the pilot has left); `AeronauticsGameTests.aScriptReadsTheSpeedCapAndTheAcceleration` (the cap is the config's; the acceleration is above 0 on an idle Helm of a ship with an engine, and the readout of the Helm flying agrees) and `setParkedFalseEndsTheHoldALostScriptLeft` (no hold to end changes nothing; after a loss `setParked(true)` leaves the hold and `setParked(false)` ends it and leaves the parking switch off). `CCPeripheralsListedTest` holds the docs rows.
+- **Client look:** not seen in a client yet: the new goggles line is player text, and the state that picks it is tested.
+
+### Decisions pending (for the owner)
+- None.
+
+### Ideas for the owner
+- None.
+
+## The sweep counts spin, with a turn stop at the world's blocks (i113, 2026-11-16 to 11-17)
+Before this, a ship spinning in place was never swept: the gate read its straight-line speed only, and every box moved by the ship's one step, so a long deck's tip could pass straight through a wall between two of Sable's steps. Plan: `PROGRESS.md`, "i113 groundwork". The 11-16 version was held back after the reviewer agent's six findings. The owner then asked for a stop rule for a turn into a wall, a crash with no bounce for the spin too (Running page row `n1116z-i113-turn-stop`, 2026-11-17). This is the finished change.
+
+- **The gate:** a ship is fast when `(speed + spin × reach) × step > 5/6`. Reach is first the farthest corner of its box in the world from its centre of mass (cheap, up to √3 too far). Only when that says the ship is fast by its turn alone is it measured from its own boxes, turned (`Moving.measureReach`, `ShipSweep.farthest(centre, box)`), so a slow spin-gravity ring costs nothing and a ring is fast only when its rim is (finding 4).
+- **The path:** a turning ship's boxes are cut into pieces (`ShipSweep.pieces`): a corner strays at most `SPIN_TOLERANCE` (0.25 of a block) from its piece's path in a step, a box gets at most 16 cuts an axis and 64 pieces, and a ship at most `MOST_SHIP_PIECES` (512), the tolerance growing by a quarter until they fit (finding 4). Each piece goes by its own middle's speed, another ship's turning parts are cut the same way, and the world's blocks are gathered along each piece's own path.
+- **A meeting partway** goes by the met box's own step. The ship is held back by that share of its speed and of its turn, and given both back after the step, less what a contact took against what was held.
+- **A meeting at once (a touch):**
+  - It is judged with each ship going its share this step (`heldClosing`). A piece whose touching point parts is done with that one obstacle (a pair skip, `ShipSweep.pair`), and nothing is held back for it, so a long ship pivoting off a corner it hit doesn't hang on the wall (finding 2). Other pieces may still meet the obstacle (finding 3).
+  - The stop rules act on the middles' closing, as before.
+  - **The turn stop** (`ShipStops.turnStop`) acts against the world's blocks only. With `u = arm × way` and `t = min(closing, spin·u)`, it is the smallest change of spin, `−t/|u|² · u`, unless that adds turning energy, and then the change a push on the touching point makes, `−t/(u·M u) · M u` with `M` the inverse inertia about the world's axes (`Moving.inverseInertia`), which never does. Either takes exactly the turn's closing at that point off, a dead stop with no bounce, and keeps what turns the ship away or along the wall. Against another ship a turn alone is still left to Sable's contact (a pair skip), and no `ShipHitEvent` is fired for a turn stop. A turn stop asks for another pass only when its change of spin times the ship's reach is more than a creep (`SETTLED`).
+  - A crash goes by the touching point's own closing, its turn included, not by the slower middles' (finding 1). After a turn stop it still asks that each block touched what it met (i150), since the stop changes the far end's speed toward what it never reached (`ShipSweeper.turnStoppedThisTick`).
+  - **Another ship that goes less far this step** (a deck pushed into a wall and held to its share there): the ship is slowed to keep to it, as before i113. The push tests found this while the change was being finished. A gate at full speed saw the ram and the deck it pushed close at 0 and skipped them, so the ram drove the deck half a block into the plate (5 push tests failed). Each half of the fix was faulted and caught.
+- **Tests:**
+  - `ShipStopsTest.theTurnStopTakesOffOnlyTheTurnIntoTheWall`: a fuzz of 200,000 turns, with a random inertia (any axes, round to long and thin) on four in five and a closing asked past the turn's own on one in three: exactly the closing comes off, never a bounce, never more energy. It was run at a million on fresh seeds, with the other three fuzzes, then put back (the motion rule); again alone at a million on a fresh seed after the inertia came in (passed, 7 s).
+  - `ShipStopsTest.aDeckRolledOntoAFloorRocksNoHarderThanItTouched`: the second review's case, a 41 × 1 × 9 deck rolling at 2 rad/s onto a floor corner. The smallest change of spin alone took it to 1.8 times the energy; now half, and the far corner closes at the 9 b/s it already did.
+  - `ShipSweepTest`: pieces cover their box and stay under the caps; a piece done with a wall leaves the other pieces to meet it; `farthest` of a turned box.
+  - `ShipSpeedLimitGameTests.aLongDeckSpinningInPlaceNeverPassesAWallBesideItsTip` (41 blocks at 600°/s) and `aLongerDeckSpinningFasterNeverPassesAWallBesideItsTip` (61 blocks at 900°/s, finding 3): four walls 2 to 5 blocks off. Poses come from `ShipWatch`, the wall runs from 9 blocks out, and points are checked from 10 out (finding 6). No point may pass the wall, and at the end the beam may keep at most 0.1 of its spin, never turned back.
+  - `ShipCrashGameTests.aDriftingBeamSpunIntoGlassBreaksIt` (finding 1): a 41-block beam drifting at 3 b/s, its tip spinning at 110 b/s into glass, breaks 3 of 36 (9 before the touch check came back after a turn stop).
+  - **Faults:**
+    - Caught:
+      - no turn stop: the beams stayed held at the wall, still spinning, 20 fast steps in 10 ticks; caught by the spin kept;
+      - the crash by the middles' closing: 0 glass;
+      - each half of the touch gate at full speed: 5 push tests;
+      - the smallest change of spin even when it adds energy: the fuzz and the rolling deck;
+      - the push weighed by inertia every time: the 61-block beam kept 0.17 of its spin. Sable gives a 1-block beam almost no inertia about its length, so the one point the sweep takes for a face's touch, a little off its middle, set it rolling in place of stopping its turn.
+    - **Not caught:** another pass after every turn stop, however small (the second review's finding 3: in its model several pieces of one face ran out of passes and froze the ship); no test has many pieces of one face touching. The crash's touch check after a turn stop (finding 4) has no test either: a far end within the look-ahead of glass it never reaches sits on the look-ahead's half-block steps.
+    - **Not caught:** a whole-obstacle skip in place of the pair skip. With the turn stop the beam stops whole at its first touch; without it, Sable's contact keeps the beam out. The pure skip is pinned by `ShipSweepTest.aPieceDoneWithAWallLeavesTheOtherPiecesToMeetIt`.
+  - **Filtered run, 94 of 94:** `tools/gametest.sh main "aShipAtTheSpeedLimit,aHollowShip,aTurnedShip,aShipDrivenInto,HeadOn,ram,slide,ship_sweep,ShipCrash,Spinning,aTumbling,aTouchingPair,push,Passes"`. `CrashGameTests.aRamShattersRock` passed in it this time; it had failed in that filter on `main` before.
+- **`shipCrashYawBench`:** 105 glass of 416 broke, against 95 on `main` and 120 on the 11-16 branch. The still decks broke 63, and those spinning at 90°/s broke 42 (`main` 34). Running page row `n1116z-i113-glass`.
+- **The second review (2026-11-17, reviewer agent on 21b218757):** finding 1 (HIGH, the turn stop added energy to a ship rolling about its long axis) fixed as above; 3 (a pass after every turn stop) and 4 (the crash's touch check) fixed; 8 (`extension-points.md`, `ShipHitEvent`: a turn stop isn't asked, and a bounce asked for on the straight-line part leaves a point that also closes by the turn at rest) written. Left, below: 2, 5, 6, 7.
+- **The re-check of the fix (same reviewer):** no HIGH left; both branches of the hybrid provably never add energy (in its model of many pieces of one face, 4,000 decks, energy never above 1.000 and runs out of passes 154 of 4,000, from 2,703). Its three lows fixed: the creep is measured at the ship's reach, not the touching point (a stop on a short arm swings the tips more); only a turn stop that swings some block past `crash.safeSpeed` counts as one for the crash (a straight hit with a slight yaw no longer flips the touch test by the yaw's sign); the crash section of `ships-and-stations.md`.
+- **Known, left from the reviews:**
+  - **A meeting partway still skips the whole obstacle** (second review, finding 2), though each piece now goes its own step: the world's blocks merge into a few boxes, so a slow piece meeting a wall first (a nose at the centre of mass creeping in at 0.4 b/s) sets a share that a fast piece of the same ship (a tip at 4 rad/s) then overshoots by its own step, up to through a 1-block wall. A pair skip in both partway branches would let the next round find the faster piece, at the cost of a round per piece for a flat face meeting a wall (512 pieces). Not a regression: `main` sweeps no turn.
+  - **A turn alone against another ship is still Sable's** (finding 5), which only slows an edge hit, so a long ship spinning beside a parked thin hull can drive its tip in deeper step by step. No test spins one ship into another.
+  - **Cost** (finding 6): `measureReach` runs every step for a ship fast by its box and not by its shape, looping over every corner, and `shape()` rescans the plot every 20 ticks; at 1 g that is a ring of radius 17 to 35, so a slow spin-gravity ring is not free. Caching the reach with the shape, in the ship's own frame, would be. `ShipSweep.pieces` builds the whole list again on every 1.25× retry.
+  - **Tests** (finding 7): nothing fails if the per-piece pair skip becomes an obstacle skip (a beam at 3° to a wall, one end touching and parting while the other crosses the same wall in one step, would); no test rolls a ship in the world.
+  - The 0.25 tolerance is not strictly held: `MOST_CUTS` and the 512 cap can grow it, and the tangent's error r·θ²/2 is not counted.
+  - In a torque-free step, a tumbling hull's change of spin can read as a contact, and the give-back then keeps what it "took" (finding 5).
+  - Two cost items aren't done: cutting only the boxes whose uncut reach meets an obstacle, and a cost measure on a ring with docked vessels (`debug/ShipCost`).
+- **Ideas from the reviews:**
+  - `debug sweep` could say why a ship is fast (speed or turn), its reach, and its piece and obstacle counts.
+  - A `scene` with a spin-gravity ring and docked vessels, to measure the sweep's cost before rings get big in play.
+  - A turn stop against another ship, which is now Sable's contact alone.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
