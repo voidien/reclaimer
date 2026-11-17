@@ -7,7 +7,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Main-inventory rows unlocked by the body: the hotbar always, then one row per frame base row and storage row
- * ({@link BodyStats#rows()}). Locked slots can't take new items (they can still be emptied, so nothing is ever
+ * ({@link BodyStats#rows()}); a flown drone's body opens slot 0 alone, the drone's one cargo stack (drone takeover PR 3, the owner's
+ * {@code ar1116-drone-body}; {@link BodyRules#droneBody}, read from the synced body, so both sides agree). Locked slots can't take new items (they can still be emptied, so nothing is ever
  * trapped). Creative and spectator players are not limited. Enforced by {@code InventoryLockMixin} (picking up and
  * {@code Inventory#add}), {@code SlotLockMixin} (menus) and {@code PlayerInvLockMixin} (NeoForge's player item handler, which
  * {@code ItemHandlerHelper.giveItemToPlayer} and addons use).
@@ -15,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
 public final class InventoryLock {
     /** Hotbar slots 0..8 are always usable. */
     private static final int HOTBAR = 9;
+    /** The slots a flown drone's body opens: its one cargo stack, in slot 0. */
+    public static final int DRONE_SLOTS = 1;
     /** Player main inventory size (hotbar + 3 rows). */
     private static final int MAIN = 36;
 
@@ -58,9 +61,12 @@ public final class InventoryLock {
 
     /** As {@link #isLocked(Player, int)}, for a body that would unlock {@code slots} main-inventory slots. */
     public static boolean isLocked(Player player, int index, int slots) {
-        if (index < HOTBAR || index >= MAIN || Energy.isExempt(player)) {
+        if (index < 0 || index >= MAIN || Energy.isExempt(player)) {
             return false;
         }
-        return index >= slots;
+        if (BodyRules.droneBody(Bodies.data(player))) {
+            return index >= DRONE_SLOTS;
+        }
+        return index >= HOTBAR && index >= slots;
     }
 }

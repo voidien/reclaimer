@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.debug.ItemCensus;
@@ -111,6 +112,15 @@ public final class DroneTakeoverGameTests {
             helper.assertTrue(Bodies.data(player).equals(worn), "the drone body changed: " + Bodies.data(player));
             helper.assertTrue(player.getInventory().getItem(0).is(Items.COBBLESTONE) && player.getInventory().getItem(0).getCount() == 5,
                     "slot 0 holds " + player.getInventory().getItem(0) + ", not the drone's stack");
+            // One slot open (PR 3): its cargo stack's. What it picks up goes there or nowhere.
+            boolean[] locks = {InventoryLock.isLocked(player, 0), InventoryLock.isLocked(player, 1), InventoryLock.isLocked(player, 8),
+                    InventoryLock.isLocked(player, 35)};
+            boolean dirt = player.getInventory().add(new ItemStack(Items.DIRT));
+            boolean more = player.getInventory().add(new ItemStack(Items.COBBLESTONE, 2));
+            helper.assertTrue(!locks[0] && locks[1] && locks[2] && locks[3] && !dirt && more && player.getInventory().getItem(0).getCount() == 7
+                            && player.getInventory().countItem(Items.DIRT) == 0,
+                    "the drone body's slots: 0 locked " + locks[0] + ", 1 " + locks[1] + ", 8 " + locks[2] + ", 35 " + locks[3] + "; dirt taken " + dirt
+                            + ", cobblestone taken " + more + ", slot 0 " + player.getInventory().getItem(0));
             EnergyData energy = player.getData(ModAttachments.ENERGY);
             helper.assertTrue(energy.capacity() > 0f && Math.abs(energy.energy() - 0.5f * energy.capacity()) < 0.01f * energy.capacity(),
                     "the body's energy is " + energy.energy() + " of " + energy.capacity() + ", not the battery's half");
