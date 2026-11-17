@@ -176,6 +176,9 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         Component slots = menu.pages() > 1 ? Component.translatable(KEY + "slots_paged", menu.openSlots(), menu.page() + 1, menu.pages())
                 : Component.translatable(KEY + "slots", menu.openSlots());
         graphics.drawString(font, slots, StationAnchorMenu.SLOT_X, PAGE_Y + 2, Kit.TEXT, false);
-        graphics.drawString(font, playerInventoryTitle, StationAnchorMenu.SLOT_X, LABEL_Y, Kit.DIM, false);
+        // Opened from afar the body's slots are not there, so neither is their label.
+        if (menu.far() == null) {
+            graphics.drawString(font, playerInventoryTitle, StationAnchorMenu.SLOT_X, LABEL_Y, Kit.DIM, false);
+        }
     }
 }
