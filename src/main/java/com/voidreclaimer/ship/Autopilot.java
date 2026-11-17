@@ -391,10 +391,12 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
     }
 
     /**
-     * Keep pace with the vessel the Helm matches speed with: the Helm's dampener holds the vessel to that one's velocity, whatever the
-     * script set its own dampener to. It ends when that vessel is out of range or gone ({@link #OUT_OF_RANGE}).
+     * Keep pace with {@code vessel}, the nearest other vessel in range when the script gave the command: the Helm's dampener holds the
+     * vessel to that one's velocity, whatever the script set its own dampener to. The command owns its vessel (n1116z-ap-match-owns-target):
+     * it is not the Helm's own match, which a pilot's Ctrl+Z and a script's {@code matchNearestVessel} make, and neither makes or ends the
+     * other. It ends when that vessel is out of range or gone ({@link #OUT_OF_RANGE}).
      */
-    record MatchVelocity() implements Autopilot {
+    record MatchVelocity(java.util.UUID vessel) implements Autopilot {
         @Override
         public String name() {
             return "matchVelocity";
