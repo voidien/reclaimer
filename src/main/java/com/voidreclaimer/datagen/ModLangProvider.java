@@ -691,6 +691,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.parking_hold_on", "Parking hold: ON. The vessel holds still while nobody is at the Helm.");
         add("message.void_reclaimer.parking_hold_off", "Parking hold: OFF. The vessel drifts while nobody is at the Helm.");
         add("key.void_reclaimer.toggle_match_speed", "Match Speed With Nearest Vessel (at the Helm)");
+        add("key.void_reclaimer.toggle_mag_clamps", "Mag Clamps On/Off (at the Helm)");
+        add("message.void_reclaimer.mag_clamps_on", "Mag Clamps: ON (%s aboard). Each locks to a vessel at its face, or pulls one in.");
+        add("message.void_reclaimer.mag_clamps_off", "Mag Clamps: OFF (%s aboard). Whatever they held drifts free.");
+        add("message.void_reclaimer.mag_clamps_off_redstone", "Mag Clamps: OFF (%s aboard), but redstone keeps %s of them on.");
+        add("message.void_reclaimer.mag_clamps_none", "No Mag Clamp aboard this vessel.");
         add("message.void_reclaimer.match_speed_on", "Matching speed with %s. The dampener holds you beside it.");
         add("message.void_reclaimer.match_speed_unnamed", "Matching speed with the nearest vessel. The dampener holds you beside it.");
         add("message.void_reclaimer.match_speed_off", "Matching speed: OFF. The dampener stops the vessel dead.");

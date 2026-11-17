@@ -30,7 +30,9 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         /** Not the player's own either: the speed match of the Helm they sit in ({@code HelmBlockEntity.toggleMatch}). */
         MATCH_SPEED,
         /** A body with legs or a Mag Boots module switches its thrusters off or on ({@code FlightSettings.thrustersOff}); any other body's stay on. */
-        THRUSTERS;
+        THRUSTERS,
+        /** Not the player's own: every Mag Clamp aboard the vessel of the Helm they sit in ({@code ship/MagClamps.toggleAtHelm}). */
+        MAG_CLAMPS;
 
         private static final IntFunction<Setting> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Setting> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -58,6 +60,17 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
             }
             return;
         }
+        if (payload.setting() == Setting.MAG_CLAMPS) {
+            com.voidreclaimer.ship.MagClamps.Toggled toggled = com.voidreclaimer.ship.MagClamps.toggleAtHelm(player);
+            if (toggled != null) {
+                Component said = toggled.clamps() == 0 ? Component.translatable("message.void_reclaimer.mag_clamps_none")
+                        : toggled.on() ? Component.translatable("message.void_reclaimer.mag_clamps_on", toggled.clamps())
+                        : toggled.keptOn() > 0 ? Component.translatable("message.void_reclaimer.mag_clamps_off_redstone", toggled.clamps(), toggled.keptOn())
+                        : Component.translatable("message.void_reclaimer.mag_clamps_off", toggled.clamps());
+                player.displayClientMessage(said.copy().withStyle(ChatFormatting.AQUA), true);
+            }
+            return;
+        }
         if (payload.setting() == Setting.MATCH_SPEED) {
             com.voidreclaimer.ship.HelmBlockEntity.Match match = com.voidreclaimer.ship.HelmBlockEntity.toggleMatch(player);
             if (match != null) {
@@ -81,7 +94,7 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
                 player.displayClientMessage(Component.translatable(settings.rcsLock()
                         ? "message.void_reclaimer.rcs_lock_on" : "message.void_reclaimer.rcs_lock_off").withStyle(ChatFormatting.AQUA), true);
             }
-            case PARKING_HOLD, MATCH_SPEED -> { }
+            case PARKING_HOLD, MATCH_SPEED, MAG_CLAMPS -> { }
             case THRUSTERS -> {
                 if (!com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player)) {
                     return;
