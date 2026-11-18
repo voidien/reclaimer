@@ -17,4 +17,16 @@ public class WearingSlab extends SlabBlock {
         super.createBlockStateDefinition(builder);
         builder.add(BlockWearStage.STAGE);
     }
+
+    /** Earth's weather wears it now and then ({@link BlockWeather}). */
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos,
+            net.minecraft.util.RandomSource random) {
+        BlockWeather.randomTick(state, level, pos, random);
+    }
 }
