@@ -67,6 +67,13 @@ public final class ShipCrash {
     public static final double NO_MASS = 10.0;
     /** Each ship's motion at the last tick. */
     private static final Map<UUID, Motion> LAST = new HashMap<>();
+    /**
+     * Blocks a ship's crash has hit in this server tick ({@link #hitTick}), by level. Two ships that meet each find the same pair of
+     * blocks, one look after the other; before block wear the first look broke them, but a block that wears is still there, softer, and
+     * a second hit in the same tick would wear it again (the wear-crash review). So a block is hit once a tick, by the first look.
+     */
+    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Set<BlockPos>> HIT_THIS_TICK = new HashMap<>();
+    private static long hitTick = Long.MIN_VALUE;
     /** The last ticks the check looked at, for the sixteen ships that had any most lately, for {@code debug crash}. */
     private static final Map<UUID, CrashTrace> TRACES = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -138,6 +145,8 @@ public final class ShipCrash {
     static void onServerStopped(ServerStoppedEvent event) {
         LAST.clear();
         TRACES.clear();
+        HIT_THIS_TICK.clear();
+        hitTick = Long.MIN_VALUE;
     }
 
     /** The last ticks the check looked at for {@code ship}, or null if it has looked at none since the game began. */
@@ -261,12 +270,12 @@ public final class ShipCrash {
         }
         targets.stream().sorted(Comparator.comparingDouble(Target::hardness)).limit(limit).forEach(target -> {
             if (traced == null) {
-                hit(level, target.pos(), hitSpeed, hardest);
+                hitOnce(level, target.pos(), hitSpeed, hardest);
                 return;
             }
             // A block still there afterwards, as it was, was kept by an addon; one there but changed was worn (block wear).
             BlockState was = level.getBlockState(target.pos());
-            hit(level, target.pos(), hitSpeed, hardest);
+            hitOnce(level, target.pos(), hitSpeed, hardest);
             BlockState left = level.getBlockState(target.pos());
             String what = target.pos().toShortString() + " " + BuiltInRegistries.BLOCK.getKey(was.getBlock()).getPath()
                     + (left != was && left.is(was.getBlock()) ? " worn to " + BlockWearStage.of(left) : "")
@@ -454,9 +463,31 @@ public final class ShipCrash {
         float own = state.getDestroySpeed(level, pos);
         // A worn block is softer to a hit (block wear), so it is reached sooner and goes first.
         double hardness = BlockWear.crashHardness(state, own);
-        if (!state.isAir() && own >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF) && seen.add(pos)) {
+        if (!state.isAir() && own >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF) && !hitThisTick(level, pos) && seen.add(pos)) {
             targets.add(new Target(pos, hardness));
         }
+    }
+
+    /** Whether a crash has hit {@code pos} already in this server tick. */
+    private static boolean hitThisTick(ServerLevel level, BlockPos pos) {
+        return hitTick == level.getServer().getTickCount() && HIT_THIS_TICK.getOrDefault(level.dimension(), Set.of()).contains(pos);
+    }
+
+    /**
+     * {@link #hit}, unless a crash has hit {@code pos} already in this server tick: whether it hit. A ship's crash hits through here, so
+     * two ships that meet wear (or break) each block of theirs that touched once, not twice. Public for the tests.
+     */
+    public static boolean hitOnce(ServerLevel level, BlockPos pos, double speed, double hardest) {
+        long now = level.getServer().getTickCount();
+        if (now != hitTick) {
+            HIT_THIS_TICK.clear();
+            hitTick = now;
+        }
+        if (!HIT_THIS_TICK.computeIfAbsent(level.dimension(), key -> new HashSet<>()).add(pos.immutable())) {
+            return false;
+        }
+        hit(level, pos, speed, hardest);
+        return true;
     }
 
     /**
