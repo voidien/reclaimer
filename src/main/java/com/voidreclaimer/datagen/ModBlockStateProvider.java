@@ -29,11 +29,39 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         return model;
     }
 
+    /**
+     * A full block that wears ({@code api.blockwear.BlockWearStage.STAGE}): whole it is {@code whole}; worn, damaged and failing it is the
+     * same cube with the stage's crack drawn over it ({@code textures/block/wear_crack_1} to {@code _3}, placeholders), a second element
+     * of the same size, as grass's side overlay is, cut out so the crack's clear pixels show the block (block wear PR 4a).
+     */
+    private net.neoforged.neoforge.client.model.generators.ModelFile wearCubeParent;
+
+    private void wearingCube(net.minecraft.world.level.block.Block block, net.neoforged.neoforge.client.model.generators.ModelFile whole,
+            net.minecraft.resources.ResourceLocation texture) {
+        if (wearCubeParent == null) {
+            var parent = models().getBuilder("block/wear_cube").parent(models().getExistingFile(mcLoc("block/block")))
+                    .texture("particle", "#all");
+            parent.element().from(0, 0, 0).to(16, 16, 16).allFaces((direction, face) -> face.texture("#all").cullface(direction)).end();
+            parent.element().from(0, 0, 0).to(16, 16, 16).allFaces((direction, face) -> face.texture("#crack").cullface(direction)).end();
+            wearCubeParent = parent;
+        }
+        String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
+        var stages = new net.neoforged.neoforge.client.model.generators.ModelFile[4];
+        stages[0] = whole;
+        for (int stage = 1; stage <= 3; stage++) {
+            stages[stage] = models().getBuilder("block/" + name + "_wear_" + stage).parent(wearCubeParent)
+                    .texture("all", texture).texture("crack", modLoc("block/wear_crack_" + stage)).renderType("cutout");
+        }
+        getVariantBuilder(block).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(stages[state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE)]).build());
+        simpleBlockItem(block, whole);
+    }
+
     @Override
     protected void registerStatesAndModels() {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
         simpleBlockWithItem(ModBlocks.AIRSHIP_ENVELOPE.get(), cubeAll(ModBlocks.AIRSHIP_ENVELOPE.get()));
-        simpleBlockWithItem(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()));
+        wearingCube(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()), modLoc("block/gondola_hull"));
         simpleBlockWithItem(ModBlocks.WIRED_HULL_PLATE.get(), cubeAll(ModBlocks.WIRED_HULL_PLATE.get()));
         simpleBlockWithItem(ModBlocks.HULL_BATTERY.get(), cubeAll(ModBlocks.HULL_BATTERY.get()));
         wiredConduit();
@@ -200,7 +228,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         ModBlocks.HULL.values().forEach(set -> {
             var texture = modLoc("block/" + set.grade().name());
             var full = models().cubeAll(set.grade().name(), texture);
-            simpleBlockWithItem(set.block().get(), full);
+            wearingCube(set.block().get(), full, texture);
             slabBlock(set.slab().get(), modLoc("block/" + set.grade().name()), texture);
             simpleBlockItem(set.slab().get(), models().getExistingFile(modLoc("block/" + set.grade().slab())));
             stairsBlock(set.stairs().get(), texture);
@@ -208,11 +236,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         });
         // Viewports and grating: see-through, drawn cut out.
         var viewport = modLoc("block/viewport");
-        simpleBlockWithItem(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"));
+        wearingCube(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"), viewport);
         paneBlockWithRenderType(ModBlocks.VIEWPORT_PANE.get(), viewport, modLoc("block/viewport_pane_top"), "cutout");
         itemModels().withExistingParent("viewport_pane", mcLoc("item/generated")).texture("layer0", viewport).renderType("cutout");
         var grating = modLoc("block/deck_grating");
-        simpleBlockWithItem(ModBlocks.DECK_GRATING.get(), models().cubeAll("deck_grating", grating).renderType("cutout"));
+        wearingCube(ModBlocks.DECK_GRATING.get(), models().cubeAll("deck_grating", grating).renderType("cutout"), grating);
         slabBlock(ModBlocks.DECK_GRATING_SLAB.get(),
                 models().slab("deck_grating_slab", grating, grating, grating).renderType("cutout"),
                 models().slabTop("deck_grating_slab_top", grating, grating, grating).renderType("cutout"),
@@ -221,7 +249,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         // Frames along an axis, end grain on the ends; the truss is cut out.
         axisBlock(ModBlocks.HULL_FRAME.get(), modLoc("block/hull_frame"), modLoc("block/hull_frame_end"));
         simpleBlockItem(ModBlocks.HULL_FRAME.get(), models().getExistingFile(modLoc("block/hull_frame")));
-        simpleBlockWithItem(ModBlocks.HULL_TRUSS.get(), models().cubeAll("hull_truss", modLoc("block/hull_truss")).renderType("cutout"));
+        wearingCube(ModBlocks.HULL_TRUSS.get(), models().cubeAll("hull_truss", modLoc("block/hull_truss")).renderType("cutout"),
+                modLoc("block/hull_truss"));
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
         itemModels().basicItem(ModItems.HULL_DOOR.get());

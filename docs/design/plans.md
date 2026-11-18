@@ -203,7 +203,9 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   3. **wear-weather:** causes (b) and (c), and the other ship blocks get the property. In two halves:
      - **3a, done (2026-11-17, `wear-weather`):** causes (b) and (c). A debris rock wears a block it would break (`weather/DebrisRock`); on Ruined Earth, with Acid Drizzle on, a block with nothing over it wears a stage on a random tick, with a chance of `blockWear.weatherChance` times the drizzle there (`blockwear/BlockWeather`). GameTests `BlockWeatherGameTests`. `docs/progress/wear-weather.md`.
      - **3b, done (2026-11-17, `wear-blocks`):** the viewport and its pane, the deck grating and its slab, the hull frame and the truss get the property (`blockwear/WearingTransparent`, `WearingPane`, `WearingPillar`, `WearingSlab`). GameTest `BlockWearGameTests.theOtherShipBlocksWearToo`. `docs/progress/wear-blocks.md`.
-  4. **wear-look:** the crack overlays (client only).
+  4. **wear-look:** the crack overlays (client only). In two halves:
+     - **4a, `wear-look`:** the full blocks (the hull plating's eight blocks, the gondola hull, the viewport, the deck grating, the truss): worn, damaged and failing, each is its cube with that stage's crack drawn over it, a second element of the same size, cut out (`ModBlockStateProvider.wearingCube`, parent `block/wear_cube`, placeholder textures `block/wear_crack_1` to `_3`). Unit test `blockwear/WearLookModelsTest`. `docs/progress/wear-look.md`.
+     - **4b:** the slabs, stairs, the pane and the hull frame, each with an overlay of its own shape.
   5. **wear-swarm:** the Swarm mends a stage, at its cost.
   6. **wear-ghosts:** ghosts kept and drawn, and the Swarm refills one aboard a ship.
   7. **wear-drone:** the repair job (save format, so it gets a review).

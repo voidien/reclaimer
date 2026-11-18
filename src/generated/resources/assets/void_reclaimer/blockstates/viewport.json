@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "wear=0": {
       "model": "void_reclaimer:block/viewport"
+    },
+    "wear=1": {
+      "model": "void_reclaimer:block/viewport_wear_1"
+    },
+    "wear=2": {
+      "model": "void_reclaimer:block/viewport_wear_2"
+    },
+    "wear=3": {
+      "model": "void_reclaimer:block/viewport_wear_3"
     }
   }
 }
