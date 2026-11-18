@@ -85,6 +85,7 @@ public final class CCRealComputerGameTests {
     private static final int WEATHER_MENDED_COMPUTER = 5_226_017;
     private static final int FUEL_FOUND_COMPUTER = 5_226_018;
     private static final int FUEL_MENDED_COMPUTER = 5_226_019;
+    private static final int MANIFEST_COMPUTER = 5_226_020;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -1315,6 +1316,97 @@ public final class CCRealComputerGameTests {
                         "the mended file did not read the real Helm's four keys and say nothing is aboard: " + read);
                 deck.remove(space);
             });
+        });
+    }
+
+    /** The test's own wrapper for {@code manifest}: it runs the program as it is and drops a file when the program says it is watching, so a test knows the first count is over. */
+    private static final String MANIFEST_FLAGGED = """
+            local say = print
+            _G.print = function(...)
+              say(...)
+              if tostring((...)):find("Watching", 1, true) and not fs.exists("looked") then fs.open("looked", "w").close() end
+            end
+            shell.run("manifest", ...)
+            """;
+
+    /**
+     * The found script {@code manifest} (the ship kind's last log, "Manifest", beside {@code rota}), run as shipped by a real computer beside a real
+     * Charging Pad with a real helper drone in reach and two real chests. The program counts the drones through the real pad's {@code getDrones}
+     * and CC's own conversion of its table: the count, and the drone's row with the start of its id, its battery, its status and "no job". Once it
+     * says it is watching (a wrapper drops a file, so the change comes after the first count however long the boot takes) the test gives the drone a
+     * ferry through the real pad's {@code setFerry}, and at its next look the program says the drone's job changed, from "no job" to "ferry". The
+     * program is stopped by the computer once its window shows that line.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_manifest")
+    public static void aRealComputerRunsManifestBesideARealChargingPadCountsARealDroneAndSaysWhenItsJobChanges(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(434_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.getEntitiesOfClass(HelperDrone.class, new AABB(computerAt).inflate(60)).forEach(HelperDrone::discard);
+            BlockPos padAt = computerAt.east();
+            BlockPos from = padAt.east(3);
+            BlockPos to = padAt.east(6);
+            level.setBlock(padAt, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            helper.assertTrue(level.getBlockEntity(padAt) instanceof ChargingPadBlockEntity, "the Charging Pad has no block entity");
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(padAt);
+            for (BlockPos at : new BlockPos[] {from, to}) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+            }
+            fill(level, from, new ItemStack(Items.STONE, 20));
+            fill(level, to);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(padAt.above(2)), HelperLinks.EMPTY, null);
+            String id = drone.getUUID().toString();
+            String start = id.substring(0, 8);
+            WritableMount folder;
+            try {
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + MANIFEST_COMPUTER, 1_000_000L);
+                if (before.exists("looked")) {
+                    before.delete("looked");
+                }
+                write(before, "flagged.lua", MANIFEST_FLAGGED);
+                // Stopped by what it has done, not by seconds: the ticks of the GameTest server run faster than the computer's own thread.
+                folder = startComputerWith(helper, level, computerAt, MANIFEST_COMPUTER, startupUntil("flagged 1", "shows('Was ')"), "void_reclaimer/ship/7/manifest.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        pace();
+                        try {
+                            helper.assertTrue(folder.exists("looked"), "manifest has not counted the drones yet");
+                        } catch (IOException e) {
+                            helper.fail("reading the computer's folder: " + e);
+                        }
+                    })
+                    .thenExecute(() -> {
+                        try {
+                            lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                            helper.fail("setFerry: " + e.getMessage());
+                        }
+                    })
+                    // The program is stopped once its window shows the change; then the computer writes what its window shows.
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.size() == 4 && lines.get(0).equals("Manifest: 1 drone in reach.") && lines.get(2).equals("Watching. Hold Ctrl+T to stop.")
+                                && lines.get(3).matches(start + ": \\w+, ferry\\. Was \\w+, no job\\."),
+                                "manifest printed " + lines + ": the count, the drone with no job, and the change to a ferry");
+                        // The drone's battery as the program says it (a charge may have moved a point or two since).
+                        java.util.regex.Matcher row = java.util.regex.Pattern.compile(start + " +(\\d+)% +\\w+ +no job").matcher(lines.get(1));
+                        helper.assertTrue(row.matches() && Math.abs(Integer.parseInt(row.group(1)) - Math.round(drone.battery() * 100)) <= 5,
+                                "the drone's row is not its id, its battery (" + Math.round(drone.battery() * 100) + "%), its status and no job: " + lines.get(1));
+                    })
+                    .thenExecute(() -> {
+                        drone.discard();
+                        for (BlockPos at : new BlockPos[] {computerAt, padAt, from, to}) {
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenSucceed();
         });
     }
 }
