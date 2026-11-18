@@ -2327,6 +2327,8 @@
   "void_reclaimer.configuration.bioSlurry.tooltip": "The Bio-Nutrient Slurry recipe (mixed in a basin; the Terraforming Spire drinks it).\nRecipes read this when they load: restart or /reload after changing it.",
   "void_reclaimer.configuration.blackHoles": "Black holes",
   "void_reclaimer.configuration.blackHoles.tooltip": "Black holes in deep space. They lie where the world seed says, so changing region, clearance or heightRange moves every one, found or not.",
+  "void_reclaimer.configuration.blockWear": "Block wear",
+  "void_reclaimer.configuration.blockWear.tooltip": "Block wear: our hull and vessel blocks wear in stages (worn, damaged, failing) and break past failing (docs/design/plans.md, \"Block wear and repair\"). A body's own wear is the section above.",
   "void_reclaimer.configuration.blockedRetry": "Blocked retry",
   "void_reclaimer.configuration.blockedRetry.tooltip": "Ticks a drone with no way to its target holds still before it looks again.\nDefault: 100",
   "void_reclaimer.configuration.blueprint": "Blueprint",

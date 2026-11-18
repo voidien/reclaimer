@@ -53,7 +53,7 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> AIRSHIP_ENVELOPE = BLOCKS.registerSimpleBlock("airship_envelope",
             BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8f).sound(SoundType.WOOL));
     /** A light hull for what hangs under an envelope: light through the tag {@code sable:light}. */
-    public static final DeferredBlock<Block> GONDOLA_HULL = BLOCKS.registerSimpleBlock("gondola_hull",
+    public static final DeferredBlock<Block> GONDOLA_HULL = BLOCKS.<Block>registerBlock("gondola_hull", com.voidreclaimer.blockwear.WearingBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f, 3.0f).sound(SoundType.WOOD));
     public static final DeferredBlock<com.voidreclaimer.ship.AirshipPropellerBlock> AIRSHIP_PROPELLER = BLOCKS.registerBlock("airship_propeller",
             com.voidreclaimer.ship.AirshipPropellerBlock::new,
@@ -355,10 +355,13 @@ public final class ModBlocks {
         for (com.voidreclaimer.hull.HullGrade grade : com.voidreclaimer.hull.HullGrade.EVERY) {
             java.util.function.Supplier<BlockBehaviour.Properties> properties = () -> BlockBehaviour.Properties.of().mapColor(grade.color())
                     .strength(grade.hardness(), grade.blast()).sound(grade.sound());
-            DeferredBlock<net.minecraft.world.level.block.Block> block = BLOCKS.registerBlock(grade.name(), net.minecraft.world.level.block.Block::new, properties.get());
-            DeferredBlock<net.minecraft.world.level.block.SlabBlock> slab = BLOCKS.registerBlock(grade.slab(), net.minecraft.world.level.block.SlabBlock::new, properties.get());
-            DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs = BLOCKS.registerBlock(grade.stairs(),
-                    p -> new net.minecraft.world.level.block.StairBlock(block.get().defaultBlockState(), p), properties.get());
+            // Each wears (block wear, build order step 7): worn, damaged, failing, in its state.
+            DeferredBlock<net.minecraft.world.level.block.Block> block = BLOCKS.<net.minecraft.world.level.block.Block>registerBlock(grade.name(),
+                    com.voidreclaimer.blockwear.WearingBlock::new, properties.get());
+            DeferredBlock<net.minecraft.world.level.block.SlabBlock> slab = BLOCKS.<net.minecraft.world.level.block.SlabBlock>registerBlock(grade.slab(),
+                    com.voidreclaimer.blockwear.WearingSlab::new, properties.get());
+            DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs = BLOCKS.<net.minecraft.world.level.block.StairBlock>registerBlock(grade.stairs(),
+                    p -> new com.voidreclaimer.blockwear.WearingStairs(block.get().defaultBlockState(), p), properties.get());
             sets.put(grade.name(), new HullSet(grade, block, slab, stairs));
         }
         return java.util.Collections.unmodifiableMap(sets);

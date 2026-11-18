@@ -908,6 +908,20 @@ public final class ModCommands {
                                     lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                                     return lines.size() / 2;
                                 }))
+                        .then(Commands.literal("blockwear")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.show(ctx.getSource(),
+                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))
+                                        .then(Commands.literal("set")
+                                                .then(Commands.argument("stage", IntegerArgumentType.integer(0, 3))
+                                                        .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.set(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                                IntegerArgumentType.getInteger(ctx, "stage")))))
+                                        .then(Commands.literal("wear")
+                                                .then(Commands.argument("stages", IntegerArgumentType.integer(1, 4))
+                                                        .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.wear(ctx.getSource(),
+                                                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                                IntegerArgumentType.getInteger(ctx, "stages")))))))
                         .then(Commands.literal("mass")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());

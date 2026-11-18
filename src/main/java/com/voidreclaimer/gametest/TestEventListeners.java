@@ -369,6 +369,35 @@ public final class TestEventListeners {
         }
     }
 
+    /** Wear at a block in this set is cancelled, as an addon's armour plating would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Wear at a block in this set goes twice as far, as an addon's brittle block would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_DOUBLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Wear at a block in this set makes the listener throw, as a broken addon's would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Wear at a block in this set makes the listener break the block to air itself, without cancelling, as an addon's own rule would. */
+    static final java.util.Set<net.minecraft.core.BlockPos> WEAR_BREAKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onBlockWear(com.voidreclaimer.api.event.BlockWearEvent event) {
+        if (WEAR_BREAKS.contains(event.getPos())) {
+            event.getLevel().setBlock(event.getPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                    net.minecraft.world.level.block.Block.UPDATE_ALL);
+            return;
+        }
+        if (WEAR_THROWS.contains(event.getPos())) {
+            event.setStages(3);
+            throw new IllegalStateException("a broken addon's wear listener (test)");
+        }
+        if (WEAR_REFUSED.contains(event.getPos())) {
+            event.setCanceled(true);
+        } else if (WEAR_DOUBLED.contains(event.getPos())) {
+            event.setStages(event.getStages() * 2);
+        }
+    }
+
     /** Weather does not reach this player. */
     public static final String NO_WEATHER = "vr_test_no_weather";
     /** What weather did, by id, for every level. */
