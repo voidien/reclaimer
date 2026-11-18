@@ -64,7 +64,7 @@ class WearLookModelsTest {
                 assertEquals("void_reclaimer:block/wear_cube", worn.get("parent").getAsString(), name);
                 assertEquals(texture, worn.getAsJsonObject("textures").get("all").getAsString(), name + " should be drawn with the block's own texture");
                 assertEquals("void_reclaimer:block/wear_crack_" + stage, worn.getAsJsonObject("textures").get("crack").getAsString(), name);
-                assertEquals("minecraft:cutout", worn.get("render_type").getAsString(),
+                assertEquals("minecraft:cutout", worn.has("render_type") ? worn.get("render_type").getAsString() : "none (solid)",
                         name + " must be cut out, or the crack's clear pixels draw black over the block");
             }
         }
