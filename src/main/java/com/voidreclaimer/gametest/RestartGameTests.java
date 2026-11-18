@@ -148,6 +148,46 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final BlockPos WORN_SPOT = new BlockPos(77_400, 80, 0);
+
+    /**
+     * Block wear lives in the block's state (block wear PR 1): a damaged hull stairs facing east and a failing gondola hull must come back
+     * from the disk as they were saved, through a real stop and start, not only a state codec round trip. (A vessel's blocks are saved by
+     * Sable with their states the same way; that is not tested here.)
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWornHullOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, WORN_SPOT, 1, () -> {
+            ModBlocks.HullSet hull = ModBlocks.HULL.values().iterator().next();
+            space.setBlock(WORN_SPOT, hull.stairs().get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+            space.setBlock(WORN_SPOT.east(), ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
+            helper.assertTrue(com.voidreclaimer.api.blockwear.BlockWearStage.wear(space, WORN_SPOT, 2, com.voidreclaimer.api.blockwear.BlockWearStage.COMMAND)
+                    == com.voidreclaimer.api.blockwear.BlockWearStage.DAMAGED, "the stairs did not wear to damaged");
+            helper.assertTrue(com.voidreclaimer.api.blockwear.BlockWearStage.wear(space, WORN_SPOT.east(), 3, com.voidreclaimer.api.blockwear.BlockWearStage.COMMAND)
+                    == com.voidreclaimer.api.blockwear.BlockWearStage.FAILING, "the gondola hull did not wear to failing");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWornHullOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ModBlocks.HullSet hull = ModBlocks.HULL.values().iterator().next();
+        var stairs = space.getChunk(WORN_SPOT).getBlockState(WORN_SPOT);
+        var gondola = space.getChunk(WORN_SPOT.east()).getBlockState(WORN_SPOT.east());
+        helper.assertTrue(stairs.is(hull.stairs().get()) && stairs.getValue(net.minecraft.world.level.block.StairBlock.FACING) == net.minecraft.core.Direction.EAST
+                && com.voidreclaimer.api.blockwear.BlockWearStage.of(stairs) == com.voidreclaimer.api.blockwear.BlockWearStage.DAMAGED,
+                "the damaged hull stairs came back as " + stairs);
+        helper.assertTrue(gondola.is(ModBlocks.GONDOLA_HULL.get())
+                && com.voidreclaimer.api.blockwear.BlockWearStage.of(gondola) == com.voidreclaimer.api.blockwear.BlockWearStage.FAILING,
+                "the failing gondola hull came back as " + gondola);
+        space.setBlock(WORN_SPOT, Blocks.AIR.defaultBlockState(), 3);
+        space.setBlock(WORN_SPOT.east(), Blocks.AIR.defaultBlockState(), 3);
+        helper.succeed();
+    }
+
     private static final UUID FAR_SCREENS_PLAYER = new UUID(0xFA2L, 0x5C2EL);
     private static final BlockPos FAR_SCREEN_SPOT = new BlockPos(75_800, 80, 0);
 

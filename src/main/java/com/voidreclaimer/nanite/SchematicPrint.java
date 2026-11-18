@@ -215,7 +215,7 @@ public final class SchematicPrint {
             if (!level.hasChunkAt(at) || !GhostPrint.inReach(eyes, at) || GhostPrint.overBody(at, body)) {
                 continue;
             }
-            BlockState want = plan.getBlockState(at);
+            BlockState want = com.voidreclaimer.blockwear.BlockWear.whole(plan.getBlockState(at)); // a print is new
             ItemRequirement needs = ItemRequirement.of(want, plan.getBlockEntity(at));
             if (needs.isInvalid()) {
                 continue; // Create can't print it either: a block with no item

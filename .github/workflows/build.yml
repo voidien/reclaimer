@@ -128,6 +128,7 @@ jobs:
           - aHeldPigOutlivesARestart
           - aFoundBlackHoleOutlivesARestart
           - aSpillOutlivesACrash
+          - aWornHullOutlivesARestart
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash
           - aDroneRowOutlivesACrash

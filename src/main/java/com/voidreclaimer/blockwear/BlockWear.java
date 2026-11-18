@@ -30,14 +30,27 @@ public final class BlockWear {
         return next > BlockWearStage.FAILING ? BlockWearStage.BROKEN : (int) next;
     }
 
+    /** {@code state} at {@link BlockWearStage#WHOLE}: what a printer prints, whatever stage a plan saved (a print is new). */
+    public static BlockState whole(BlockState state) {
+        return BlockWearStage.wears(state) ? state.setValue(BlockWearStage.STAGE, BlockWearStage.WHOLE) : state;
+    }
+
     /** See {@link BlockWearStage#wear}. */
     public static int wear(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause) {
+        // Never loads a chunk: an addon calling this for a far block gets "not worn".
+        if (!level.isLoaded(pos)) {
+            return BlockWearStage.NOT_WORN;
+        }
         BlockState state = level.getBlockState(pos);
         if (!BlockWearStage.wears(state) || !Config.BLOCK_WEAR_ENABLED.get() || stages <= 0) {
             return BlockWearStage.NOT_WORN;
         }
         // A handler that throws is logged once and the block wears as if no addon had answered: a crash or a storm goes on.
         BlockWearEvent event = ShipEvents.ask(new BlockWearEvent(level, pos.immutable(), state, cause, stages), "the block wears as asked");
+        // A listener that changed the block (broke it, swapped it) took over: wearing the old state on top would undo what it did.
+        if (level.getBlockState(pos) != state) {
+            return BlockWearStage.NOT_WORN;
+        }
         int stage = state.getValue(BlockWearStage.STAGE);
         int next = after(stage, event == null ? stages : event.isCanceled() ? 0 : event.getStages());
         if (next == stage) {
