@@ -9,21 +9,28 @@ import com.voidreclaimer.fabricator.FabricatorRules;
 import com.voidreclaimer.fabricator.OutputTo;
 import com.voidreclaimer.fabricator.PayFrom;
 import com.voidreclaimer.fabricator.StockOrder;
+import com.voidreclaimer.fabricator.StorageCrafting;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.IntFunction;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Client to server: a Fabricator screen action. It acts only for a player whose open menu is that Fabricator's and still in reach; the
- * queue itself checks the recipe, the room, the energy and the items ({@link Fabricator#queue}).
+ * queue itself checks the recipe, the room, the energy and the items ({@link Fabricator#queue}). On a screen opened from afar
+ * ({@link com.voidreclaimer.link.FarMenus}) a job is queued as a computer queues one, paid from the storage, the Fabricator's own Forge
+ * Energy and the dust sources touching it ({@link com.voidreclaimer.fabricator.StorageCrafting}), and a cancel gives back into the storage
+ * and the output ({@link FabricatorBlockEntity#cancelIntoOutput}): nothing goes to or from the body.
  *
  * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL}, what the job to cancel makes, so a click on a queue
  *               that has moved on since (a double-click, a job that just finished) cancels nothing rather than the job behind it; for
@@ -119,15 +126,17 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
     /** Does it, for a player who really has that Fabricator's screen open. Returns whether anything changed. */
     public boolean apply(ServerPlayer player) {
         if (player.isSpectator() || !(player.containerMenu instanceof FabricatorMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)
-                || !(player.level().getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator)) {
+                || !(menu.block() instanceof FabricatorBlockEntity fabricator) || !(fabricator.getLevel() instanceof ServerLevel level)) {
             return false;
         }
+        boolean far = menu.far() != null;
         return switch (action) {
             case QUEUE -> recipe.map(id -> {
                 int asked = Math.max(1, Math.min(number, Config.FABRICATOR_QUEUE.get()));
                 int queued = 0;
                 FabricatorRules.Result last = FabricatorRules.Result.QUEUED;
-                while (queued < asked && (last = Fabricator.queue(player, fabricator, id, false)) == FabricatorRules.Result.QUEUED) {
+                while (queued < asked && (last = far ? StorageCrafting.craft(level, fabricator, id, true) : Fabricator.queue(player, fabricator, id, false))
+                        == FabricatorRules.Result.QUEUED) {
                     queued++;
                 }
                 var jobs = fabricator.jobs();
@@ -137,7 +146,17 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
             case CANCEL -> {
                 var jobs = fabricator.jobs();
                 boolean same = number >= 0 && number < jobs.size() && recipe.map(id -> id.equals(jobs.get(number).recipe())).orElse(false);
-                yield same && Fabricator.cancel(player, fabricator, number);
+                if (!same) {
+                    yield false;
+                }
+                if (!far) {
+                    yield Fabricator.cancel(player, fabricator, number);
+                }
+                net.minecraft.world.item.ItemStack made = jobs.get(number).result();
+                boolean cancelled = fabricator.cancelIntoOutput(number);
+                player.displayClientMessage((cancelled ? Component.translatable("message.void_reclaimer.fabricator.cancelled", made.getHoverName())
+                        : Component.translatable("message.void_reclaimer.fabricator.far_cancel_refused")).withStyle(ChatFormatting.GRAY), true);
+                yield cancelled;
             }
             case PAY -> {
                 if (number < 0 || number >= PayFrom.values().length) {
@@ -164,8 +183,14 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
             }).orElse(false);
             case FORGET_PATTERN -> recipe.map(fabricator::forgetPattern).orElse(false);
             // Tells the player what came of it (queued, or what is short and why); true only when a job was queued.
-            case QUEUE_TREE -> recipe.map(item -> Fabricator.queueTree(player, fabricator, item, Math.max(1, number), true) instanceof Fabricator.TreeOutcome.Queued)
-                    .orElse(false);
+            case QUEUE_TREE -> recipe.map(item -> {
+                if (!far) {
+                    return Fabricator.queueTree(player, fabricator, item, Math.max(1, number), true) instanceof Fabricator.TreeOutcome.Queued;
+                }
+                Fabricator.TreeOutcome outcome = StorageCrafting.queueTree(level, fabricator, item, Math.max(1, number));
+                Fabricator.tellTree(player, outcome);
+                return outcome instanceof Fabricator.TreeOutcome.Queued;
+            }).orElse(false);
             // Nothing is told to the player either: the screen reads the orders it is sent, and greys its Keep button while the list is full.
             // True only when the list changed (the same order given again, or a refusal, changes nothing).
             case SET_STOCK -> recipe.map(id -> Fabricator.setStock(player, fabricator, id, number)).orElse(false);

@@ -32,12 +32,14 @@ class LuaProgramsTest {
     private static final String SQUARE_FILE = FOUND + "ship/5/square.lua";
     private static final String ROLL_CALL_FILE = FOUND + "mind/2/roll-call.lua";
     private static final String MANIFEST_FILE = FOUND + "ship/7/manifest.lua";
+    private static final String ROTA_FILE = FOUND + "ship/7/rota.lua";
     private static final String DISPATCH_FILE = FOUND + "ship/7/dispatch.lua";
     private static final String ORBIT_KEEPER_FILE = FOUND + "mind/3/orbit-keeper.lua";
     private static final String FORMATION_FILE = FOUND + "ship/6/formation.lua";
     private static final String FUEL_GAUGE_FILE = FOUND + "ship/6/fuel-gauge.lua";
     private static final String WEATHER_NOTE_FILE = FOUND + "ship/4/weather-note.lua";
     private static final String BRAKING_FILE = FOUND + "ship/6/braking.lua";
+    private static final String STOWAGE_FILE = FOUND + "ship/7/stowage.lua";
 
     /** What a {@code peripheral.find} sees: a test puts a stand-in in {@code __devices} under the type id the program asks for. */
     private static final String PERIPHERALS = """
@@ -1132,6 +1134,356 @@ class LuaProgramsTest {
         LuaRun.Result result = manifest("__reach = {}");
         assertNull(result.error());
         assertEquals(List.of("ERR: manifest: no Charging Pad on this network"), result.out());
+    }
+
+    /**
+     * Six idle, charged drones, one Charging Pad (more pads are more entries of {@code __reach}, each the keys of the drones it reaches, the nearest
+     * first), a plan file in {@code __files} and the CC {@code fs}, {@code shell} and {@code sleep} that reach it. A pad's {@code setFerry},
+     * {@code setMine} and {@code setCollect} note themselves in the output ("pad1 setCollect aaaaaaaa 3 3 3"), then are refused with the message in
+     * {@code __refuse} under the first place, or give the drone the job, as the real pad does. {@code __notYours[pad][drone]} makes that pad say the
+     * drone is not its owner's.
+     */
+    private static final String ROTA = """
+            __drones = {
+              a = { id = "aaaaaaaa-0001", battery = 0.8, status = "idle", job = "none", carrying = false, yours = true, complete = false },
+              b = { id = "bbbbbbbb-0002", battery = 0.9, status = "idle", job = "none", carrying = false, yours = true, complete = false },
+              c = { id = "cccccccc-0003", battery = 1.0, status = "idle", job = "none", carrying = false, yours = true, complete = false },
+              d = { id = "dddddddd-0004", battery = 0.6, status = "idle", job = "none", carrying = false, yours = true, complete = false },
+              e = { id = "eeeeeeee-0005", battery = 0.7, status = "idle", job = "none", carrying = false, yours = true, complete = false },
+              f = { id = "ffffffff-0006", battery = 0.95, status = "idle", job = "none", carrying = false, yours = true, complete = false },
+            }
+            __reach = { { "a", "b", "c" } }
+            __notYours = {}
+            __refuse = {}
+            __files = { ["rota.txt"] = "" }
+            local function copy(value)
+              if type(value) ~= "table" then return value end
+              local out = {}
+              for k, v in pairs(value) do out[k] = copy(v) end
+              return out
+            end
+            local function place(t, n) return { x = t[n], y = t[n + 1], z = t[n + 2] } end
+            local function pad(i)
+              local function order(name, job, links)
+                return function(id, ...)
+                  local at = { ... }
+                  __out[#__out + 1] = "pad" .. i .. " " .. name .. " " .. id:sub(1, 8) .. " " .. table.concat(at, " ")
+                  local refusal = __refuse[at[1] .. " " .. at[2] .. " " .. at[3]]
+                  if refusal then error(refusal, 0) end
+                  for _, drone in pairs(__drones) do
+                    if drone.id == id then
+                      drone.job = job
+                      drone.source, drone.destination, drone.mine, drone.collect = nil, nil, nil, nil
+                      links(drone, at)
+                    end
+                  end
+                end
+              end
+              return {
+                getDrones = function()
+                  local list = {}
+                  for _, key in ipairs(__reach[i]) do
+                    local drone = copy(__drones[key])
+                    if __notYours[i] and __notYours[i][key] then drone.yours = false end
+                    list[#list + 1] = drone
+                  end
+                  return list
+                end,
+                setFerry = order("setFerry", "ferry", function(d, at) d.source = place(at, 1); d.destination = place(at, 4) end),
+                setMine = order("setMine", "mine", function(d, at) d.mine = place(at, 1); d.destination = place(at, 4) end),
+                setCollect = order("setCollect", "collect", function(d, at) d.collect = place(at, 1) end),
+              }
+            end
+            peripheral.find = function(kind)
+              if kind ~= "void_reclaimer:charging_pad" then return end
+              local pads = {}
+              for i = 1, #__reach do pads[i] = pad(i) end
+              return unpack(pads)
+            end
+            shell = { resolve = function(path) return "/" .. path end }
+            fs = {
+              exists = function(path) return __files[path:sub(2)] ~= nil end,
+              open = function(path)
+                local text = __files[path:sub(2)]
+                return { readAll = function() return text end, close = function() end }
+              end,
+            }
+            __steps = {}
+            function sleep(seconds)
+              __out[#__out + 1] = "sleep " .. seconds
+              local step = table.remove(__steps, 1)
+              if not step then error("Terminated", 0) end
+              step()
+            end
+            """;
+
+    private static LuaRun.Result rota(String setup, String... args) throws IOException {
+        return LuaRun.run(PERIPHERALS + ROTA + setup, "rota.lua", Files.readString(ROOT.resolve(ROTA_FILE)), args);
+    }
+
+    private static void assertCtrlT(LuaRun.Result result) {
+        assertTrue(result.error() != null && result.error().startsWith("Terminated"), "it never ends but by Ctrl+T, which CC raises as Terminated: " + result.error());
+    }
+
+    @Test
+    void rotaGivesEachJobNobodyHoldsToTheNearestIdleDroneOnceAndSaysSo() throws IOException {
+        LuaRun.Result result = rota("""
+                __files["rota.txt"] = [[
+                # the evening round
+                ferry 10 64 20  to  12 64 25   # ore to the furnaces
+                mine  40 70 33  to  12 64 25
+                collect 100 80 100
+                ]]
+                __steps = { function() end }
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "Rota: 3 jobs in rota.txt, 3 drones in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "pad1 setFerry aaaaaaaa 10 64 20 12 64 25",
+                "aaaaaaaa: ferry 10 64 20 to 12 64 25.",
+                "pad1 setMine bbbbbbbb 40 70 33 12 64 25",
+                "bbbbbbbb: mine 40 70 33 to 12 64 25.",
+                "pad1 setCollect cccccccc 100 80 100",
+                "cccccccc: collect at 100 80 100.",
+                "sleep 10",
+                "sleep 10"), result.out(), "each job goes to the next drone in reach, and a look when every job is held says and does nothing");
+    }
+
+    @Test
+    void rotaSkipsADroneThatIsCarryingLowOnChargeBusyOrNotTheOwnersAndTakesOneAtExactlyHalf() throws IOException {
+        LuaRun.Result result = rota("""
+                __reach = { { "a", "b", "c", "d", "e", "f" } }
+                __drones.a.carrying = true
+                __drones.b.battery = 0.49
+                __drones.c.job = "mine"
+                __drones.c.mine = { x = 1, y = 2, z = 3 }
+                __drones.c.destination = { x = 4, y = 5, z = 6 }
+                __drones.d.yours = false
+                __drones.e.battery = 0.5
+                __files["rota.txt"] = [[
+                ferry 1 1 1 to 2 2 2
+                collect 3 3 3
+                collect 4 4 4
+                ]]
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "Rota: 3 jobs in rota.txt, 6 drones in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "pad1 setFerry eeeeeeee 1 1 1 2 2 2",
+                "eeeeeeee: ferry 1 1 1 to 2 2 2.",
+                "pad1 setCollect ffffffff 3 3 3",
+                "ffffffff: collect at 3 3 3.",
+                "1 job waits for a drone.",
+                "sleep 10"), result.out(), "only the drone at half charge and the one beyond it were free; the third job waits, and a busy drone's own job is not touched");
+    }
+
+    @Test
+    void rotaNeverGivesAJobAHandHoldsAndStaffsAgainAJobWhoseHandIsLost() throws IOException {
+        LuaRun.Result result = rota("""
+                __reach = { { "a", "b" } }
+                __drones.a.job = "ferry"
+                __drones.a.source = { x = 1, y = 1, z = 1 }
+                __drones.a.destination = { x = 2, y = 2, z = 2 }
+                __files["rota.txt"] = [[
+                ferry 1 1 1 to 2 2 2
+                ferry 1 1 1 to 2 2 2
+                mine 5 5 5 to 6 6 6
+                ]]
+                __steps = {
+                  function() __reach = { { "b", "c" } } end,
+                  function() __reach = { { "b", "c", "d" } } end,
+                }
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "Rota: 3 jobs in rota.txt, 2 drones in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "pad1 setFerry bbbbbbbb 1 1 1 2 2 2",
+                "bbbbbbbb: ferry 1 1 1 to 2 2 2.",
+                "1 job waits for a drone.",
+                "sleep 10",
+                "pad1 setFerry cccccccc 1 1 1 2 2 2",
+                "cccccccc: ferry 1 1 1 to 2 2 2.",
+                "sleep 10",
+                "pad1 setMine dddddddd 5 5 5 6 6 6",
+                "dddddddd: mine 5 5 5 to 6 6 6.",
+                "Every job has a drone.",
+                "sleep 10"), result.out(), "the same line twice is two jobs, one drone holding it covers one; a lost drone's job goes to the next idle drone");
+    }
+
+    @Test
+    void rotaHoldsAMineAFerryAndACollectJobByEveryPlaceOfItAndGivesTheOneNoDroneMatches() throws IOException {
+        LuaRun.Result result = rota("""
+                __reach = { { "a", "b", "c", "d", "e", "f" } }
+                __drones.a.job = "mine"
+                __drones.a.mine = { x = 5, y = 6, z = 7 }
+                __drones.a.destination = { x = 8, y = 9, z = 10 }
+                __drones.b.job = "collect"
+                __drones.b.collect = { x = 1, y = 2, z = 3 }
+                __drones.c.job = "mine"
+                __drones.c.mine = { x = 5, y = 6, z = 7 }
+                __drones.c.destination = { x = 8, y = 9, z = 11 }
+                __drones.d.job = "ferry"
+                __drones.d.source = { x = 14, y = 15, z = 16 }
+                __drones.d.destination = { x = 1, y = 2, z = 4 }
+                __drones.f.job = "collect"
+                __drones.f.collect = { x = 20, y = 21, z = 23 }
+                __files["rota.txt"] = [[
+                mine 5 6 7 to 8 9 10
+                collect 1 2 3
+                mine 5 6 7 to 11 12 13
+                ferry 14 15 16 to 1 2 3
+                collect 20 21 22
+                ]]
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "Rota: 5 jobs in rota.txt, 6 drones in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "pad1 setMine eeeeeeee 5 6 7 11 12 13",
+                "eeeeeeee: mine 5 6 7 to 11 12 13.",
+                "2 jobs wait for a drone.",
+                "sleep 10"), result.out(), "a drone whose job is the same but for one number of one place holds nothing of the plan, and a busy drone is not given another");
+    }
+
+    @Test
+    void rotaTellsOnceWhenThePadRefusesAJobGoesOnWithTheRestAndTriesItAgainSilently() throws IOException {
+        LuaRun.Result result = rota("""
+                __reach = { { "a" } }
+                __refuse["7 7 7"] = "there is no inventory at 7 7 7"
+                __files["rota.txt"] = [[
+                ferry 7 7 7 to 8 8 8
+                collect 3 3 3
+                ]]
+                __steps = { function() __reach = { { "a", "b" } } end }
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "Rota: 2 jobs in rota.txt, 1 drone in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "pad1 setFerry aaaaaaaa 7 7 7 8 8 8",
+                "ERR: rota: rota.txt line 1, \"ferry 7 7 7 8 8 8\": there is no inventory at 7 7 7",
+                "pad1 setCollect aaaaaaaa 3 3 3",
+                "aaaaaaaa: collect at 3 3 3.",
+                "sleep 10",
+                "pad1 setFerry bbbbbbbb 7 7 7 8 8 8",
+                "sleep 10"), result.out(), "the refusal does not use up the drone, and is said once though the job is tried at every look");
+    }
+
+    @Test
+    void rotaReadsThePlanAgainAtEveryLookAndSaysOnceWhatIsWrongWithALineAndWhenTheFileIsGone() throws IOException {
+        LuaRun.Result result = rota("""
+                __reach = { { "a" } }
+                __files["rota.txt"] = [[
+                dig 1 2 3
+                ferry 1 2 3 to 4 5
+                mine 1 2 x to 4 5 6
+                collect 1.5 2 3
+                ]]
+                __steps = {
+                  function() end,
+                  function() __files["rota.txt"] = "dig 1 2 3\\nFERRY 1,2,3 -> 4,5,6    # capitals, commas and an arrow\\n" end,
+                  function() __files["rota.txt"] = nil end,
+                  function() end,
+                }
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "ERR: rota: rota.txt line 1, \"dig 1 2 3\": I do not know that job. I know ferry, mine and collect.",
+                "ERR: rota: rota.txt line 2, \"ferry 1 2 3 4 5\": a ferry wants 6 whole numbers.",
+                "ERR: rota: rota.txt line 3, \"mine 1 2 x 4 5 6\": a mine wants 6 whole numbers.",
+                "ERR: rota: rota.txt line 4, \"collect 1.5 2 3\": a collect wants 3 whole numbers.",
+                "Rota: 0 jobs in rota.txt, 1 drone in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "sleep 10",
+                "sleep 10",
+                "pad1 setFerry aaaaaaaa 1 2 3 4 5 6",
+                "aaaaaaaa: ferry 1 2 3 to 4 5 6.",
+                "sleep 10",
+                "ERR: rota: no file called rota.txt any more, so the jobs stay as they were.",
+                "sleep 10",
+                "sleep 10"), result.out(), "a bad line is named once with its number, a new line is read at the next look, and a missing file is said once and changes nothing");
+    }
+
+    @Test
+    void rotaCountsTheJobsThatWaitForADroneAndSaysWhenTheCountChangesAndWhenNoneWaits() throws IOException {
+        LuaRun.Result result = rota("""
+                __reach = { { "a", "b" } }
+                __drones.a.carrying = true
+                __drones.b.carrying = true
+                __files["rota.txt"] = [[
+                collect 1 1 1
+                collect 2 2 2
+                collect 3 3 3
+                ]]
+                __steps = {
+                  function() __drones.a.carrying = false end,
+                  function() end,
+                  function() __drones.b.carrying = false; __reach = { { "a", "b", "c" } } end,
+                }
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "Rota: 3 jobs in rota.txt, 2 drones in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "3 jobs wait for a drone.",
+                "sleep 10",
+                "pad1 setCollect aaaaaaaa 1 1 1",
+                "aaaaaaaa: collect at 1 1 1.",
+                "2 jobs wait for a drone.",
+                "sleep 10",
+                "sleep 10",
+                "pad1 setCollect bbbbbbbb 2 2 2",
+                "bbbbbbbb: collect at 2 2 2.",
+                "pad1 setCollect cccccccc 3 3 3",
+                "cccccccc: collect at 3 3 3.",
+                "Every job has a drone.",
+                "sleep 10"), result.out());
+    }
+
+    @Test
+    void rotaCountsADroneTwoPadsReachOnceAndOrdersItByThePadWhoseOwnerItIs() throws IOException {
+        LuaRun.Result result = rota("""
+                __reach = { { "a", "b" }, { "a", "b" } }
+                __notYours = { [1] = { a = true } }
+                __files["rota.txt"] = [[
+                collect 1 1 1
+                collect 2 2 2
+                ]]
+                """);
+        assertCtrlT(result);
+        assertEquals(List.of(
+                "Rota: 2 jobs in rota.txt, 2 drones in reach.",
+                "Watching. Hold Ctrl+T to stop.",
+                "pad2 setCollect aaaaaaaa 1 1 1",
+                "aaaaaaaa: collect at 1 1 1.",
+                "pad1 setCollect bbbbbbbb 2 2 2",
+                "bbbbbbbb: collect at 2 2 2.",
+                "sleep 10"), result.out());
+    }
+
+    @Test
+    void rotaTakesTheFileAndTheSecondsFromItsArgumentsAndHoldsANonsenseIntervalToASecond() throws IOException {
+        String plan = "__files = { [\"plan.txt\"] = \"collect 1 1 1\" }\n";
+        LuaRun.Result named = rota(plan, "plan.txt", "30");
+        assertEquals("Rota: 1 job in plan.txt, 3 drones in reach.", named.out().get(0));
+        assertEquals("sleep 30", named.out().getLast());
+        assertEquals("sleep 10", rota(plan, "plan.txt").out().getLast(), "the file alone is enough; the seconds are ten");
+        assertEquals("sleep 1", rota(plan, "plan.txt", "0").out().getLast());
+        assertEquals("sleep 10", rota(plan, "plan.txt", "soon").out().getLast(), "words for seconds are ten, as none were given");
+        assertEquals("Rota: 0 jobs in rota.txt, 3 drones in reach.", rota("__files = { [\"rota.txt\"] = \"\" }").out().get(0), "with no arguments it reads rota.txt");
+    }
+
+    @Test
+    void rotaSaysSoWhenThereIsNoChargingPadOrNoPlan() throws IOException {
+        LuaRun.Result noPad = rota("__reach = {}");
+        assertNull(noPad.error());
+        assertEquals(List.of("ERR: rota: no Charging Pad on this network"), noPad.out());
+        LuaRun.Result noPlan = rota("__files = {}");
+        assertNull(noPlan.error());
+        assertEquals(List.of("ERR: rota: no plan in rota.txt. Write one job to a line, such as: ferry 10 64 20 to 12 64 25"), noPlan.out());
     }
 
     /**
@@ -2577,5 +2929,102 @@ class LuaProgramsTest {
         assertEquals(List.of("ERR: braking: this Helm is not built into a ship, so there is nothing to stop."), braking(fixed, 40, 20, false).out());
         LuaRun.Result none = LuaRun.run(PERIPHERALS, "braking.lua", fixed);
         assertEquals(List.of("ERR: braking: no Helm found. Put this computer beside one, or on its wired network."), none.out());
+    }
+
+    /** The one line of {@code stowage} that is broken on purpose: it counts a store's slots up to the one before the last. */
+    private static final String STOWAGE_BROKEN = "for slot = 1, size - 1 do\n";
+    private static final String STOWAGE_FIXED = "for slot = 1, size do\n";
+
+    /**
+     * Stand-in stores for CC's own {@code inventory} peripheral: {@code __stores[name] = { size = n, items = { [slot] = { name = ..., count = ... } } }},
+     * found by {@code peripheral.find("inventory")} in no set order, each with {@code size()} and {@code list()} (the occupied slots only, as CC gives them).
+     */
+    private static final String STOWAGE = """
+            __stores = {}
+            peripheral = {
+              find = function(kind)
+                if kind ~= "inventory" then return nil end
+                local found = {}
+                for name, store in pairs(__stores) do
+                  found[#found + 1] = {
+                    __name = name,
+                    size = function() return store.size end,
+                    list = function()
+                      local held = {}
+                      for slot, stack in pairs(store.items) do held[slot] = { name = stack.name, count = stack.count } end
+                      return held
+                    end,
+                  }
+                end
+                return unpack(found)
+              end,
+              getName = function(store) return store.__name end,
+            }
+            """;
+
+    private static LuaRun.Result stowage(String source, String stores) {
+        return LuaRun.run(STOWAGE + stores, "stowage.lua", source);
+    }
+
+    /**
+     * The fourth script broken on purpose, of a fourth kind: {@code fuel-gauge} stops with an error, {@code weather-note} denies a sensor,
+     * {@code braking} prints numbers twenty times too big, and this one counts one short, quietly: its loop stops at the slot before the last, so a
+     * stack in a store's last slot is never on the list. The unfixed and the mended file run side by side, so the mend is the one the file's own
+     * comment points at (where each count starts and where it ends) and deletes four characters.
+     */
+    @Test
+    void stowageIsBrokenOnPurposeByAnOffByOneAndWorksOnceThatLineIsMended() throws IOException {
+        String broken = Files.readString(ROOT.resolve(STOWAGE_FILE));
+        assertEquals(1, broken.split(java.util.regex.Pattern.quote(STOWAGE_BROKEN), -1).length - 1, "the off-by-one is in the file once");
+        String chest = """
+                __stores["minecraft:chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:stone", count = 64 },
+                  [2] = { name = "minecraft:diamond", count = 3 },
+                  [27] = { name = "minecraft:wheat_seeds", count = 8 },
+                } }
+                """;
+        LuaRun.Result unfixed = stowage(broken, chest);
+        assertNull(unfixed.error(), "the file as found does not crash: its count is only one slot short");
+        assertEquals(List.of(
+                "minecraft:chest_0: 2 of 27 slots in use, 67 items.",
+                "  64 minecraft:stone",
+                "  3 minecraft:diamond"), unfixed.out(), "the sack of seed in the last slot is not on the list, as the file's own comment says");
+        String fixed = broken.replace(STOWAGE_BROKEN, STOWAGE_FIXED);
+        assertEquals(4, broken.length() - fixed.length(), "the mend deletes ' - 1' and nothing else");
+        assertEquals(List.of(
+                "minecraft:chest_0: 3 of 27 slots in use, 75 items.",
+                "  64 minecraft:stone",
+                "  8 minecraft:wheat_seeds",
+                "  3 minecraft:diamond"), stowage(fixed, chest).out());
+    }
+
+    @Test
+    void stowageMendedCountsEachStoreOnceTheMostFirstAndSaysTheTotalForMoreThanOne() throws IOException {
+        String fixed = Files.readString(ROOT.resolve(STOWAGE_FILE)).replace(STOWAGE_BROKEN, STOWAGE_FIXED);
+        assertEquals(List.of("minecraft:chest_0: 0 of 27 slots in use, 0 items."), stowage(fixed, "__stores[\"minecraft:chest_0\"] = { size = 27, items = {} }").out(), "an empty store says so, and no total for one");
+        assertEquals(List.of("minecraft:chest_0: 1 of 1 slot in use, 1 item.", "  1 minecraft:stone"),
+                stowage(fixed, "__stores[\"minecraft:chest_0\"] = { size = 1, items = { [1] = { name = \"minecraft:stone\", count = 1 } } }").out(), "one slot is one slot, and one is not plural");
+        assertEquals(List.of("minecraft:chest_0: 0 of 0 slots in use, 0 items."), stowage(fixed, "__stores[\"minecraft:chest_0\"] = { size = 0, items = {} }").out(), "a store with no slots has none to count");
+        assertEquals(List.of(
+                "barrel_0: 3 of 9 slots in use, 14 items.",
+                "  7 minecraft:apple",
+                "  7 minecraft:bread",
+                "chest_0: 3 of 27 slots in use, 148 items.",
+                "  74 minecraft:coal",
+                "  74 minecraft:stone",
+                "All 2 stores: 6 of 36 slots in use, 162 items."), stowage(fixed, """
+                __stores["chest_0"] = { size = 27, items = {
+                  [1] = { name = "minecraft:stone", count = 64 },
+                  [5] = { name = "minecraft:coal", count = 74 },
+                  [27] = { name = "minecraft:stone", count = 10 },
+                } }
+                __stores["barrel_0"] = { size = 9, items = {
+                  [1] = { name = "minecraft:apple", count = 2 },
+                  [2] = { name = "minecraft:bread", count = 7 },
+                  [9] = { name = "minecraft:apple", count = 5 },
+                } }
+                """).out(), "stores in the order of their names, a kind added up over its slots, equal counts by name, and a total after more than one");
+        LuaRun.Result none = LuaRun.run("peripheral = { find = function() end }\n", "stowage.lua", fixed);
+        assertEquals(List.of("ERR: stowage: no chest or other inventory on this network. Put this computer beside one, or on its wired network."), none.out());
     }
 }
