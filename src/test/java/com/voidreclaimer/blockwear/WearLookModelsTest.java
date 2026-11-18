@@ -24,6 +24,11 @@ class WearLookModelsTest {
             "cyan_hull_plating", "pale_hull_plating", "dark_hull_plating", "hazard_plating", "gondola_hull", "viewport", "deck_grating",
             "hull_truss");
 
+    /** Every slab that wears: the hull plating's eight and the deck grating's; each one's double is its full block (block wear PR 4b). */
+    private static final List<String> SLABS = List.of("light_alloy_plating_slab", "hull_plating_slab", "armored_plating_slab",
+            "plum_hull_plating_slab", "cyan_hull_plating_slab", "pale_hull_plating_slab", "dark_hull_plating_slab", "hazard_plating_slab",
+            "deck_grating_slab");
+
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
         while (!Files.exists(path.resolve("CLAUDE.md"))) {
@@ -86,6 +91,64 @@ class WearLookModelsTest {
                 assertEquals(face, faces.getAsJsonObject(face).get("cullface").getAsString(), "hidden faces stay culled: " + face);
             }
         }
+    }
+
+    @Test
+    void aSlabsHalvesAndItsDoubleEachShowTheirStage() throws IOException {
+        for (String slab : SLABS) {
+            String full = slab.substring(0, slab.length() - "_slab".length());
+            JsonObject variants = read("blockstates/" + slab + ".json").getAsJsonObject("variants");
+            assertEquals(12, variants.size(), slab + ": bottom, top and double, at four stages each");
+            for (int stage = 0; stage <= 3; stage++) {
+                String suffix = stage == 0 ? "" : "_wear_" + stage;
+                assertEquals("void_reclaimer:block/" + slab + suffix, model(variants, "type=bottom,wear=" + stage), slab + " bottom " + stage);
+                assertEquals("void_reclaimer:block/" + slab + "_top" + suffix, model(variants, "type=top,wear=" + stage), slab + " top " + stage);
+                assertEquals("void_reclaimer:block/" + full + suffix, model(variants, "type=double,wear=" + stage),
+                        slab + " double at " + stage + " should look as its full block does");
+            }
+            String texture = read("models/block/" + slab + ".json").getAsJsonObject("textures").get("side").getAsString();
+            for (int stage = 1; stage <= 3; stage++) {
+                for (String half : List.of("", "_top")) {
+                    String name = slab + half + "_wear_" + stage;
+                    JsonObject worn = read("models/block/" + name + ".json");
+                    assertEquals("void_reclaimer:block/wear_slab" + half, worn.get("parent").getAsString(), name);
+                    assertEquals(texture, worn.getAsJsonObject("textures").get("all").getAsString(), name + " should be drawn with the slab's own texture");
+                    assertEquals("void_reclaimer:block/wear_crack_" + stage, worn.getAsJsonObject("textures").get("crack").getAsString(), name);
+                    assertEquals("minecraft:cutout", worn.has("render_type") ? worn.get("render_type").getAsString() : "none (solid)", name);
+                }
+            }
+        }
+    }
+
+    @Test
+    void theSlabParentsDrawTheHalfThenTheCrackOverItAndKeepTheInnerFaceUnculled() throws IOException {
+        for (String half : List.of("", "_top")) {
+            var elements = read("models/block/wear_slab" + half + ".json").getAsJsonArray("elements");
+            assertEquals(2, elements.size(), "the half, then the crack over it");
+            String inner = half.isEmpty() ? "up" : "down";
+            String from = half.isEmpty() ? "[0,0,0]" : "[0,8,0]";
+            String to = half.isEmpty() ? "[16,8,16]" : "[16,16,16]";
+            String[] textures = {"#all", "#crack"};
+            for (int i = 0; i < 2; i++) {
+                JsonObject element = elements.get(i).getAsJsonObject();
+                assertEquals(from, element.get("from").toString().replace(".0", ""), "wear_slab" + half);
+                assertEquals(to, element.get("to").toString().replace(".0", ""), "wear_slab" + half);
+                JsonObject faces = element.getAsJsonObject("faces");
+                assertEquals(6, faces.size());
+                for (String face : faces.keySet()) {
+                    assertEquals(textures[i], faces.getAsJsonObject(face).get("texture").getAsString(), face);
+                    if (face.equals(inner)) {
+                        assertTrue(!faces.getAsJsonObject(face).has("cullface"), "the slab's inner face shows whatever is beside it: " + face);
+                    } else {
+                        assertEquals(face, faces.getAsJsonObject(face).get("cullface").getAsString(), face);
+                    }
+                }
+            }
+        }
+    }
+
+    private static String model(JsonObject variants, String key) {
+        return variants.has(key) ? variants.getAsJsonObject(key).get("model").getAsString() : "no variant " + key;
     }
 
     @Test

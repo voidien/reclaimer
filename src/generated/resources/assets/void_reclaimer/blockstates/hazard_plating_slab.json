@@ -1,13 +1,40 @@
 {
   "variants": {
-    "type=bottom": {
+    "type=bottom,wear=0": {
       "model": "void_reclaimer:block/hazard_plating_slab"
     },
-    "type=double": {
+    "type=bottom,wear=1": {
+      "model": "void_reclaimer:block/hazard_plating_slab_wear_1"
+    },
+    "type=bottom,wear=2": {
+      "model": "void_reclaimer:block/hazard_plating_slab_wear_2"
+    },
+    "type=bottom,wear=3": {
+      "model": "void_reclaimer:block/hazard_plating_slab_wear_3"
+    },
+    "type=double,wear=0": {
       "model": "void_reclaimer:block/hazard_plating"
     },
-    "type=top": {
+    "type=double,wear=1": {
+      "model": "void_reclaimer:block/hazard_plating_wear_1"
+    },
+    "type=double,wear=2": {
+      "model": "void_reclaimer:block/hazard_plating_wear_2"
+    },
+    "type=double,wear=3": {
+      "model": "void_reclaimer:block/hazard_plating_wear_3"
+    },
+    "type=top,wear=0": {
       "model": "void_reclaimer:block/hazard_plating_slab_top"
+    },
+    "type=top,wear=1": {
+      "model": "void_reclaimer:block/hazard_plating_slab_top_wear_1"
+    },
+    "type=top,wear=2": {
+      "model": "void_reclaimer:block/hazard_plating_slab_top_wear_2"
+    },
+    "type=top,wear=3": {
+      "model": "void_reclaimer:block/hazard_plating_slab_top_wear_3"
     }
   }
 }
