@@ -735,4 +735,31 @@ public final class ReplicatorGameTests {
         tag.putInt("count", 1);
         return tag;
     }
+
+    /**
+     * What a block is worth in dust alone ({@code replicator/DustWorth}), from the game's own recipes: hull plating by its cheapest price;
+     * a cyan one, eight from eight and a dye, the same; a slab, two cut from one, half; stairs, one cut from one, the same; a gondola hull
+     * by its Replicator price alone (30 dust for four); and nothing for stone, which no recipe here makes. Asked twice, after the worths
+     * are forgotten (as a reload forgets them), it is the same.
+     */
+    @GameTest(template = "empty")
+    public static void aBlockIsWorthItsCheapestRecipesDust(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        var registries = helper.getLevel().registryAccess();
+        var set = com.voidreclaimer.registry.ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow();
+        var cyan = com.voidreclaimer.registry.ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("cyan_hull_plating")).findFirst().orElseThrow();
+        float hull = com.voidreclaimer.replicator.DustWorth.of(recipes, registries, set.block().get().asItem()).total();
+        helper.assertTrue(hull > 0f && hull <= 1f, "hull plating is worth " + hull + ", not more than its price in dust alone (8 for eight)");
+        float painted = com.voidreclaimer.replicator.DustWorth.of(recipes, registries, cyan.block().get().asItem()).total();
+        float slab = com.voidreclaimer.replicator.DustWorth.of(recipes, registries, set.slab().get().asItem()).total();
+        float stairs = com.voidreclaimer.replicator.DustWorth.of(recipes, registries, set.stairs().get().asItem()).total();
+        helper.assertTrue(Math.abs(painted - hull) < 1e-4f && Math.abs(slab - hull / 2f) < 1e-4f && Math.abs(stairs - hull) < 1e-4f,
+                "worths: hull " + hull + ", cyan " + painted + ", slab " + slab + ", stairs " + stairs);
+        float gondola = com.voidreclaimer.replicator.DustWorth.of(recipes, registries, com.voidreclaimer.registry.ModBlocks.GONDOLA_HULL.get().asItem()).total();
+        helper.assertTrue(Math.abs(gondola - 7.5f) < 1e-4f, "a gondola hull is worth " + gondola + ", not 7.5");
+        helper.assertTrue(com.voidreclaimer.replicator.DustWorth.of(recipes, registries, net.minecraft.world.item.Items.STONE).isFree(), "stone is worth dust");
+        com.voidreclaimer.replicator.DustWorth.forget();
+        helper.assertTrue(com.voidreclaimer.replicator.DustWorth.of(recipes, registries, set.block().get().asItem()).total() == hull, "worked out again, it changed");
+        helper.succeed();
+    }
 }
