@@ -29,7 +29,4 @@ A plain click with the Nanite Swarm aimed at a broken block's ghost aboard a ves
   - one right-click put the stairs back from the offhand (2 became 1), and `debug ghosts` then listed none.
 - Docs: `docs/design/plans.md` (6c done), `docs/design/replicator-and-tools.md` (the Swarm).
 
-## Decisions pending (for the owner)
-- **A click puts back the one ghost aimed at** (Running row `n1118b-refill-which`). Printing a Monolith's ghost fills cells by itself, two a use. A ship's holes are each aimed at, because each is a different block from the pack. The other ways: every ghost in reach, two a use like printing; or the one aimed at and the ghosts beside it.
-- **Only a ghost beside a block of its vessel is filled** (Running row `n1118b-refill-beside`). A line of holes fills from the hull inward, and nothing is built hanging from air. The other way fills any ghost still standing (one that reaches the hull through other ghosts).
-- **An addon refuses a refill through NeoForge's own place event, not an event of ours** (Running row `n1118b-refill-event`). It is the event every block-guarding mod already listens to, and printing a blueprint asks it too. The other way adds a `GhostFillEvent` beside `BlockMendEvent`.
+- The owner's answers of 2026-11-18 to this note's three rows: `n1118b-refill-beside` and `n1118b-refill-event` kept as built; `n1118b-refill-which` changed to "every ghost in reach, two a click, as printing does", built in 6d (`docs/progress/wear-ghosts-reach.md`), which replaces the aimed click and `GhostAim`'s target described above.

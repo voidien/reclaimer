@@ -24,9 +24,9 @@ public final class ToolModules {
 
     /**
      * Nanite Swarm: right-click builds in empty space ahead; sneak + right-click on a block builds against its face (a
-     * plain right-click on a block still uses the block, but a ghost in front of its face is put back, block wear PR 6c,
-     * {@link com.voidreclaimer.blockwear.SwarmRefill}, and a worn block that wears is mended a stage, block wear PR 5c,
-     * {@link com.voidreclaimer.blockwear.SwarmMend}).
+     * plain right-click on a block still uses the block, but a worn block that wears is mended a stage, block wear PR 5c,
+     * {@link com.voidreclaimer.blockwear.SwarmMend}). With broken blocks' ghosts aboard a vessel in reach, a plain use puts two back,
+     * as printing does (block wear PR 6c and 6d, {@link com.voidreclaimer.blockwear.SwarmRefill}).
      */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> NANITE_SWARM = TYPES.register("nanite_swarm", () -> new ToolModuleType() {
         @Override
@@ -45,26 +45,31 @@ public final class ToolModules {
                 return print == GhostPrint.Result.PRINTED;
             }
             HitResult hit = Modules.aim(player);
-            Nanites.Result result;
-            if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
-                if (!sneak) {
-                    // A ghost in front of the face clicked is put back first (block wear PR 6c): it is what the client drew and aimed at.
-                    com.voidreclaimer.blockwear.SwarmRefill.Result refilled = com.voidreclaimer.blockwear.SwarmRefill.fill(player,
-                            blockHit.getBlockPos().relative(blockHit.getDirection()), blockHit.getDirection());
-                    if (refilled != com.voidreclaimer.blockwear.SwarmRefill.Result.NO_GHOST) {
-                        if (refilled == com.voidreclaimer.blockwear.SwarmRefill.Result.FILLED) {
-                            player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
-                            return true;
-                        }
-                        return false;
-                    }
-                    com.voidreclaimer.blockwear.SwarmMend.Result mended = com.voidreclaimer.blockwear.SwarmMend.mend(player, blockHit.getBlockPos());
-                    if (mended == com.voidreclaimer.blockwear.SwarmMend.Result.MENDED) {
-                        player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
-                        return true;
-                    }
-                    return false;
+            BlockHitResult onBlockHit = hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK ? blockHit : null;
+            // A worn block aimed at is mended a stage (block wear PR 5c): an aim at it says so, even with ghosts in reach.
+            if (!sneak && onBlockHit != null && com.voidreclaimer.blockwear.SwarmMend.worn(player.level().getBlockState(onBlockHit.getBlockPos()))) {
+                if (com.voidreclaimer.blockwear.SwarmMend.mend(player, onBlockHit.getBlockPos()) == com.voidreclaimer.blockwear.SwarmMend.Result.MENDED) {
+                    player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
+                    return true;
                 }
+                return false;
+            }
+            // Else the ghosts of broken blocks aboard a vessel in reach are put back, two a use, as printing does (block wear PR 6c, 6d).
+            com.voidreclaimer.blockwear.SwarmRefill.Result refilled = sneak ? com.voidreclaimer.blockwear.SwarmRefill.Result.NO_GHOST
+                    : com.voidreclaimer.blockwear.SwarmRefill.use(player);
+            if (refilled == com.voidreclaimer.blockwear.SwarmRefill.Result.FILLED) {
+                player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
+                return true;
+            }
+            if (refilled != com.voidreclaimer.blockwear.SwarmRefill.Result.NO_GHOST) {
+                return false; // ghosts in reach and none put back: it said why, and builds nothing else
+            }
+            Nanites.Result result;
+            if (onBlockHit != null) {
+                if (!sneak) {
+                    return false; // a plain click on a block is the block's
+                }
+                BlockHitResult blockHit = onBlockHit;
                 result = Nanites.buildAt(player, blockHit.getBlockPos().relative(blockHit.getDirection()), blockHit.getDirection());
             } else {
                 result = Nanites.build(player, Nanites.range(module));
