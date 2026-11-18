@@ -10607,6 +10607,45 @@ The third of the PRs in `docs/design/plans.md`, "Block wear and repair" (build o
 - Checks: GameTests `BlockWear,BlockWeather,Weather,AcidDrizzle` 32/32; faults 4 of 4 caught, each for its own reason (a flying rock breaking a plate instead of wearing it; no roof check; the drizzle ignored, so restored ground wore; no Ruined Earth check, so deep space wore); runData (the config's lang lines); fastTest passed. The first run caught a real fault: open sky was read from sky light, which lags a roof placed this tick, so it now reads the heightmap.
 - Not seen in a client: no art yet (PR 4); a worn block looks whole. No reviewer: the causes go through the reviewed `BlockWear.wear` and its event, and there is no new saved data or extension point.
 
+## 2026-11-17: the full CI on `9020874e0` is green (the record, and the count set back)
+The full set (`tools/ci-local.sh`, a clean checkout with real saves) ran on the Omen on `9020874e0`, wear-breaker with the fold, at 11 of 10 code merges and after wear-blocks gave six more blocks the saved `wear` state. **Green in 1292 s**, its 49 restart tests in two lanes in 858 s.
+
+- `HANDOFF.md` and `docs/testing.md` ("CI") name the run, and the merge count is set to 0.
+- `HANDOFF.md`'s first "Where things stand" item now names build order step 7, block wear (PRs 1 to 3 built; next PR 4 `wear-look`), and says step 6 is done. `docs/design/plans.md`: the block wear plan's heading says PRs 1 to 3 are built, and the far screens plan is marked done in its heading and in build order step 6.
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-17: a worn hull frame shows its crack (block wear PR 4c, `wear-look-frame`)
+The third step of block wear PR 4, the crack overlays (`docs/design/plans.md`, "Block wear and repair"), after the full blocks (4a) and the slabs (4b). Client only.
+
+- `datagen/ModBlockStateProvider.wearingPillar`: the hull frame's block state is now a multipart. Its three axis parts are its old models with their old turns, so it looks as before at stage 0. At worn, damaged and failing, a fourth part draws a crack cube over it: `block/wear_crack_cube_<stage>`, a full cube of only the stage's crack, cut out, every face culled as the frame's are. Adding a part leaves the column's own faces and turns alone, with no copy of its model.
+- Unit test in `blockwear/WearLookModelsTest`: the six parts with their conditions, models and turns, and the crack cube is cut out, one element, the stage's crack on every face.
+- Fault checks (`tools/fault.py`, on the generated files): the crack cube not cut out, and the failing part shown at damaged. Both were caught.
+- Left for 4d: the stairs and the viewport pane.
+
+Client look (headless client, 2026-11-17, with Sodium and the other three): hull frames along y, x and z set at stages 0 to 3. Whole looks as before; each stage shows its crack on every face over the frame, more each stage; no black around the crack, and no flicker where the cut-out crack meets the solid frame under it.
+
+## 2026-11-17: a worn slab shows its crack (block wear PR 4b, `wear-look-slabs`)
+The second step of block wear PR 4, the crack overlays (`docs/design/plans.md`, "Block wear and repair"), after `wear-look` (4a, the full blocks). Client only.
+
+- `datagen/ModBlockStateProvider.wearingSlab` covers the hull plating's eight slabs and the deck grating's. At stage 0 a slab keeps its bottom, top and double models, as before. Worn, damaged and failing, each half uses a model of its own, `block/<slab>_wear_<stage>` or `block/<slab>_top_wear_<stage>`: the same half with the stage's crack drawn over it, cut out, on the parents `block/wear_slab` and `block/wear_slab_top`. Their inner face is not culled, the same as vanilla's slab. A double slab at a stage uses its full block's stage model from 4a.
+- Unit tests in `blockwear/WearLookModelsTest`: twelve variants per slab (three types at four stages), with the right model for each; each stage model is the slab's own texture with that stage's crack, cut out; and the two parents put the half and then the crack over it, with the inner face left unculled.
+- Fault checks (`tools/fault.py`, on the generated files the test reads): a double slab's stage pointing at the whole model, and the top half's inner face culled. Both were caught.
+- Left for 4c: the stairs, the viewport pane and the hull frame.
+
+Client look (headless client, 2026-11-17, with Sodium and the other three): hazard plating bottom slabs, hull plating top slabs and deck grating slabs set at stages 0 to 3 with `setblock ...[type=...,wear=N]`. Whole looks as before; each stage shows its crack on the half's top and sides, more each stage; no black around the crack and no flicker. Double slabs use the full blocks' models, looked at in `wear-look`.
+
+## 2026-11-17: a worn full block shows its crack (block wear PR 4a, `wear-look`)
+Block wear PR 4 (`docs/design/plans.md`, "Block wear and repair") is the crack overlays, client only. 4a covers the full blocks that wear: the hull plating's eight blocks (three grades, five paints), the gondola hull, the viewport, the deck grating and the hull truss.
+
+- `datagen/ModBlockStateProvider.wearingCube`: stage 0 keeps the block's own model, as before. Worn, damaged and failing (stages 1 to 3) each use a model of their own, `block/<name>_wear_<stage>`. That model is the same cube with the stage's crack drawn over it, a second element of the same size (as grass draws its side overlay), and it is cut out, so the crack's clear pixels show the block. The parent model is `block/wear_cube`.
+- A whole block stays in its old render type (solid for the plating and the gondola hull). Only a worn one is drawn cut out.
+- Placeholder art: `textures/block/wear_crack_1.png` to `_3.png`, dark lines on clear pixels with more of them each stage (programmer art, made by script, until the owner's).
+- Unit test `blockwear/WearLookModelsTest`, which reads the generated files: one model per stage, each stage the right crack over the block's own texture, cut out, and the parent's two elements culled on every face.
+- `docs/testing.md`, the full CI's record: the T14's green run on `07dd47e6c` (2908 s, after wear-stage) goes in before the Omen's on `9020874e0`, sent after ci-record-9020874e0 had landed.
+- Left for 4b: the slabs, the stairs, the viewport pane and the hull frame, each needing an overlay of its own shape. Until then they look whole at every stage.
+
+Client look (headless client, 2026-11-17, with Sodium and the other three): rows of the hazard plating, the hull plating, the gondola hull and the viewport, set at stages 0 to 3 with `setblock ...[wear=N]`. Whole looks as before; each stage shows its crack on every face, a few lines at worn and many at failing; no black around the crack and no flicker between the block and its crack. Not looked at: the deck grating and the truss (the same model path).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
