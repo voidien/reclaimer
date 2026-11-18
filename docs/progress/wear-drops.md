@@ -9,8 +9,8 @@ As the owner answered (Running row `n1117k-wear-free-repair`, then asked directl
 - Docs: `docs/design/plans.md` ("Block wear and repair": PR 5 in two halves, and the Swarm's mend costs no plate, the owner's other answer of the morning).
 Not seen in a client: loot only.
 
-### Ideas for the owner
+## Ideas for the owner
 - (n1118a-repair-arm-blocks) **The Repair Arm mends a worn block too.** `plans.md` ("Tools") once planned it for ship blocks, and its own doc says they had no condition to mend; now they do. The Swarm mends from stock (PR 5b); the Arm could mend at the same cost without the Swarm's build-ahead aim.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - **Each block's chance is its own share of a plate** (Running row `n1118a-worn-drop-shares`). Default: as above, so a slab, a truss or a pane can't be farmed for plates. The other way, a flat 1-in-4 for every block, gives a pane (about 1/43 of a plate) six times its worth.

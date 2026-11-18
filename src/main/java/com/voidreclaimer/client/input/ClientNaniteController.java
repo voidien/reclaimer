@@ -98,6 +98,18 @@ public final class ClientNaniteController {
         return true;
     }
 
+    /**
+     * Whether a plain right-click on the block aimed at is the Swarm's mend (block wear PR 5c, {@code blockwear/SwarmMend}): the Swarm is
+     * the tool and the block wears and is worn. The server decides the rest (dust, energy, an addon's refusal) and says so.
+     */
+    private static boolean mends(Minecraft mc, LocalPlayer player) {
+        if (Modules.activeType(player) != ToolModules.NANITE_SWARM.get() || !(mc.hitResult instanceof BlockHitResult hit)) {
+            return false;
+        }
+        BlockState state = player.level().getBlockState(hit.getBlockPos());
+        return com.voidreclaimer.api.blockwear.BlockWearStage.of(state) > com.voidreclaimer.api.blockwear.BlockWearStage.WHOLE;
+    }
+
     @SubscribeEvent
     static void onUseKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
@@ -110,7 +122,7 @@ public final class ClientNaniteController {
             return; // what wants a hand gets it, as a block does
         }
         boolean onBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
-        if (onBlock && !sneakHeld(mc) && !printing(mc, player)) {
+        if (onBlock && !sneakHeld(mc) && !printing(mc, player) && !mends(mc, player)) {
             return; // a plain right-click on a block uses the block
         }
         event.setCanceled(true);

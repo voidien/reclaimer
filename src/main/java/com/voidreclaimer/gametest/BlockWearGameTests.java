@@ -47,7 +47,7 @@ public final class BlockWearGameTests {
      * The Nanite Swarm mends a worn block (block wear PR 5c, the owner's answers of 2026-11-18): a plain click with the Swarm on a failing
      * hull plating mends it to damaged, for a fifth of its worth in dust (1.0, so 0.15 Metallic and 0.05 Silicate) and a block's energy;
      * on to whole, and then nothing more is taken. With too little dust nothing is mended or taken. An addon that cancels the mend
-     * ({@code BlockMendEvent}) costs nothing; one that doubles it mends two stages for the price of one. A plain click on a whole block
+     * ({@code BlockMendEvent}) costs nothing; one that doubles it mends two stages for the price of one, and never past whole. A plain click on a whole block
      * or on stone mends nothing and is left to the block.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -99,6 +99,9 @@ public final class BlockWearGameTests {
                         && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN
                         && Math.abs(player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) - 9.85f) < 1e-3f,
                         "a doubled mend left it " + level.getBlockState(at) + ", " + player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) + " Metallic");
+                // Doubled again on a worn block, it stops at whole: never past it.
+                helper.assertTrue(com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.MENDED
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WHOLE, "a doubled mend of a worn block left it " + level.getBlockState(at));
                 TestEventListeners.MEND_DOUBLED.remove(at);
 
                 // A whole block, and stone, are left to themselves: a plain click mends nothing (the cooldown has passed by being reset).
