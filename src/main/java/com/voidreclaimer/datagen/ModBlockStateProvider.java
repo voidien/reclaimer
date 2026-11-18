@@ -57,6 +57,58 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(block, whole);
     }
 
+    /**
+     * A slab that wears: whole it is its own bottom, top and double models; worn, damaged and failing each half is the same half with the
+     * stage's crack drawn over it, cut out ({@code block/wear_slab}, {@code block/wear_slab_top}), and a double slab is its full block's
+     * stage model ({@link #wearingCube}) (block wear PR 4b).
+     */
+    private net.neoforged.neoforge.client.model.generators.ModelFile[] wearSlabParents;
+
+    private void wearingSlab(net.minecraft.world.level.block.SlabBlock block, net.neoforged.neoforge.client.model.generators.ModelFile bottom,
+            net.neoforged.neoforge.client.model.generators.ModelFile top, String full, net.minecraft.resources.ResourceLocation texture) {
+        if (wearSlabParents == null) {
+            var lower = models().getBuilder("block/wear_slab").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", "#all");
+            var upper = models().getBuilder("block/wear_slab_top").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", "#all");
+            for (String layer : new String[] {"#all", "#crack"}) {
+                lower.element().from(0, 0, 0).to(16, 8, 16)
+                        .allFaces((direction, face) -> {
+                            face.texture(layer);
+                            if (direction != net.minecraft.core.Direction.UP) {
+                                face.cullface(direction);
+                            }
+                        }).end();
+                upper.element().from(0, 8, 0).to(16, 16, 16)
+                        .allFaces((direction, face) -> {
+                            face.texture(layer);
+                            if (direction != net.minecraft.core.Direction.DOWN) {
+                                face.cullface(direction);
+                            }
+                        }).end();
+            }
+            wearSlabParents = new net.neoforged.neoforge.client.model.generators.ModelFile[] {lower, upper};
+        }
+        String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
+        var models = new net.neoforged.neoforge.client.model.generators.ModelFile[3][4];
+        models[0][0] = bottom;
+        models[1][0] = top;
+        models[2][0] = models().getExistingFile(modLoc("block/" + full));
+        for (int stage = 1; stage <= 3; stage++) {
+            var crack = modLoc("block/wear_crack_" + stage);
+            models[0][stage] = models().getBuilder("block/" + name + "_wear_" + stage).parent(wearSlabParents[0])
+                    .texture("all", texture).texture("crack", crack).renderType("cutout");
+            models[1][stage] = models().getBuilder("block/" + name + "_top_wear_" + stage).parent(wearSlabParents[1])
+                    .texture("all", texture).texture("crack", crack).renderType("cutout");
+            models[2][stage] = models().getExistingFile(modLoc("block/" + full + "_wear_" + stage));
+        }
+        getVariantBuilder(block).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(models[switch (state.getValue(net.minecraft.world.level.block.SlabBlock.TYPE)) {
+                    case BOTTOM -> 0;
+                    case TOP -> 1;
+                    case DOUBLE -> 2;
+                }][state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE)]).build(),
+                net.minecraft.world.level.block.SlabBlock.WATERLOGGED);
+    }
+
     @Override
     protected void registerStatesAndModels() {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
@@ -229,7 +281,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             var texture = modLoc("block/" + set.grade().name());
             var full = models().cubeAll(set.grade().name(), texture);
             wearingCube(set.block().get(), full, texture);
-            slabBlock(set.slab().get(), modLoc("block/" + set.grade().name()), texture);
+            String slab = set.grade().slab();
+            wearingSlab(set.slab().get(), models().slab(slab, texture, texture, texture), models().slabTop(slab + "_top", texture, texture, texture),
+                    set.grade().name(), texture);
             simpleBlockItem(set.slab().get(), models().getExistingFile(modLoc("block/" + set.grade().slab())));
             stairsBlock(set.stairs().get(), texture);
             simpleBlockItem(set.stairs().get(), models().getExistingFile(modLoc("block/" + set.grade().stairs())));
@@ -241,10 +295,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         itemModels().withExistingParent("viewport_pane", mcLoc("item/generated")).texture("layer0", viewport).renderType("cutout");
         var grating = modLoc("block/deck_grating");
         wearingCube(ModBlocks.DECK_GRATING.get(), models().cubeAll("deck_grating", grating).renderType("cutout"), grating);
-        slabBlock(ModBlocks.DECK_GRATING_SLAB.get(),
+        wearingSlab(ModBlocks.DECK_GRATING_SLAB.get(),
                 models().slab("deck_grating_slab", grating, grating, grating).renderType("cutout"),
-                models().slabTop("deck_grating_slab_top", grating, grating, grating).renderType("cutout"),
-                models().getExistingFile(modLoc("block/deck_grating")));
+                models().slabTop("deck_grating_slab_top", grating, grating, grating).renderType("cutout"), "deck_grating", grating);
         simpleBlockItem(ModBlocks.DECK_GRATING_SLAB.get(), models().getExistingFile(modLoc("block/deck_grating_slab")));
         // Frames along an axis, end grain on the ends; the truss is cut out.
         axisBlock(ModBlocks.HULL_FRAME.get(), modLoc("block/hull_frame"), modLoc("block/hull_frame_end"));

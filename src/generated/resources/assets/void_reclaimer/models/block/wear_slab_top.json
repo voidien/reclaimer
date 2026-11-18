@@ -1,0 +1,82 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#all"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#all"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#all"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#all"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#all"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#all"
+        }
+      },
+      "from": [
+        0,
+        8,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#crack"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#crack"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#crack"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#crack"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#crack"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#crack"
+        }
+      },
+      "from": [
+        0,
+        8,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "#all"
+  }
+}
