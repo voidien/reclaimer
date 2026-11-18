@@ -202,7 +202,7 @@ public final class GhostPrint {
     }
 
     /** The body's boxes in the frame of a ship's block at {@code pos} (each box's bounds, turned into the plot), or as they are in the world. */
-    static List<AABB> bodyFor(ServerPlayer player, BlockPos pos) {
+    public static List<AABB> bodyFor(ServerPlayer player, BlockPos pos) {
         SubLevel ship = Ships.shipAt(player.level(), pos);
         List<AABB> out = new java.util.ArrayList<>();
         for (BodyBoxes.Box box : BoxCollision.footprint(player)) {

@@ -24,7 +24,8 @@ public final class ToolModules {
 
     /**
      * Nanite Swarm: right-click builds in empty space ahead; sneak + right-click on a block builds against its face (a
-     * plain right-click on a block still uses the block, but a worn block that wears is mended a stage, block wear PR 5c,
+     * plain right-click on a block still uses the block, but a ghost in front of its face is put back, block wear PR 6c,
+     * {@link com.voidreclaimer.blockwear.SwarmRefill}, and a worn block that wears is mended a stage, block wear PR 5c,
      * {@link com.voidreclaimer.blockwear.SwarmMend}).
      */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> NANITE_SWARM = TYPES.register("nanite_swarm", () -> new ToolModuleType() {
@@ -47,6 +48,16 @@ public final class ToolModules {
             Nanites.Result result;
             if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
                 if (!sneak) {
+                    // A ghost in front of the face clicked is put back first (block wear PR 6c): it is what the client drew and aimed at.
+                    com.voidreclaimer.blockwear.SwarmRefill.Result refilled = com.voidreclaimer.blockwear.SwarmRefill.fill(player,
+                            blockHit.getBlockPos().relative(blockHit.getDirection()), blockHit.getDirection());
+                    if (refilled != com.voidreclaimer.blockwear.SwarmRefill.Result.NO_GHOST) {
+                        if (refilled == com.voidreclaimer.blockwear.SwarmRefill.Result.FILLED) {
+                            player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
+                            return true;
+                        }
+                        return false;
+                    }
                     com.voidreclaimer.blockwear.SwarmMend.Result mended = com.voidreclaimer.blockwear.SwarmMend.mend(player, blockHit.getBlockPos());
                     if (mended == com.voidreclaimer.blockwear.SwarmMend.Result.MENDED) {
                         player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);

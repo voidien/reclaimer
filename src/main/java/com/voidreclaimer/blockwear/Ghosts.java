@@ -279,10 +279,34 @@ public final class Ghosts {
         }
     }
 
-    /** The ghost still standing at {@code pos}, aboard whatever vessel is there (for the Swarm's refill, 6c). */
-    public static Optional<BlockState> at(ServerLevel level, BlockPos pos) {
+    /**
+     * The ghost at {@code pos} that can be filled now, aboard whatever vessel is there (the Swarm's refill, 6c): kept, its place empty, and
+     * beside a block of its vessel, so a refill always builds against the hull; a ghost hanging on other ghosts waits until one beside it
+     * is filled. One place only, never the vessel's whole list. A place found filled drops its ghost; a block that can't be read is empty.
+     */
+    public static Optional<BlockState> fillable(ServerLevel level, BlockPos pos) {
         UUID vessel = Ships.idAt(level, pos);
-        return vessel == null ? Optional.empty() : Optional.ofNullable(of(level, vessel).get(pos.immutable()));
+        Data data = data(level);
+        LinkedHashMap<Long, CompoundTag> ghosts = vessel == null ? null : data.byVessel.get(vessel);
+        CompoundTag saved = ghosts == null ? null : ghosts.get(pos.asLong());
+        if (saved == null) {
+            return Optional.empty();
+        }
+        if (!level.getBlockState(pos).isAir()) {
+            ghosts.remove(pos.asLong());
+            data.setDirty();
+            return Optional.empty();
+        }
+        boolean beside = false;
+        for (Direction side : Direction.values()) {
+            BlockPos next = pos.relative(side);
+            if (level.isLoaded(next) && !level.getBlockState(next).isAir() && vessel.equals(Ships.idAt(level, next))) {
+                beside = true;
+                break;
+            }
+        }
+        BlockState state = beside ? read(level.holderLookup(Registries.BLOCK), saved) : null;
+        return state == null || state.isAir() ? Optional.empty() : Optional.of(state);
     }
 
     /** Drops the ghost at {@code pos} of {@code vessel}, if there is one: it was filled. */

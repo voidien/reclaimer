@@ -307,14 +307,16 @@ public final class SchematicPrint {
         return out;
     }
 
-    private record Paid(ItemStack stack) {}
+    /** One item a print takes, as found in the offhand or pack (a creative body's is a copy). */
+    public record Paid(ItemStack stack) {}
 
     /**
      * Pays {@code needs} from the offhand, then the pack: consumed items are taken, a tool loses durability. With {@code dryRun}, only
-     * whether it could, and with what. Null when it can't. A creative body pays nothing.
+     * whether it could, and with what. Null when it can't. A creative body pays nothing. The Swarm's refill of a ghost pays so too
+     * ({@code blockwear/SwarmRefill}).
      */
     @Nullable
-    private static List<Paid> pay(ServerPlayer player, ItemRequirement needs, boolean dryRun) {
+    public static List<Paid> pay(ServerPlayer player, ItemRequirement needs, boolean dryRun) {
         List<Paid> out = new ArrayList<>();
         for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
             ItemStack from = source(player, one);

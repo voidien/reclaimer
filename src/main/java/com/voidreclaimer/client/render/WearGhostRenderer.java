@@ -35,6 +35,8 @@ public final class WearGhostRenderer {
     private static final float ALPHA = 0.22f;
     private static final float INSET = 0.04f;
     private static final Map<UUID, List<BlockPos>> SHOWN = new ConcurrentHashMap<>();
+    /** The same places as longs, for a quick look along the Swarm's aim ({@code client/input/GhostAim}). */
+    private static final Map<UUID, java.util.Set<Long>> PLACES = new ConcurrentHashMap<>();
 
     private WearGhostRenderer() {}
 
@@ -42,8 +44,10 @@ public final class WearGhostRenderer {
     public static void onGhosts(GhostsPayload payload) {
         if (payload.places().isEmpty()) {
             SHOWN.remove(payload.vessel());
+            PLACES.remove(payload.vessel());
         } else {
             SHOWN.put(payload.vessel(), payload.places());
+            PLACES.put(payload.vessel(), java.util.Set.copyOf(payload.places().stream().map(BlockPos::asLong).toList()));
         }
     }
 
@@ -52,9 +56,15 @@ public final class WearGhostRenderer {
         return Map.copyOf(SHOWN);
     }
 
+    /** Each vessel's ghost places as longs, as the client keeps them now (read only). */
+    public static Map<UUID, java.util.Set<Long>> places() {
+        return java.util.Collections.unmodifiableMap(PLACES);
+    }
+
     @SubscribeEvent
     static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         SHOWN.clear();
+        PLACES.clear();
     }
 
     @SubscribeEvent
