@@ -3,7 +3,11 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.fabricator.FabricatorRules.Result;
 import com.voidreclaimer.fabricator.PayFrom;
+import com.voidreclaimer.fabricator.StorageCrafting;
 import com.voidreclaimer.link.FarMenus;
 import com.voidreclaimer.link.FarScreenPlaces;
 import com.voidreclaimer.link.FarScreens;
@@ -14,11 +18,13 @@ import com.voidreclaimer.network.FabricatorActionPayload;
 import com.voidreclaimer.network.FabricatorStorageActionPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.space.ModDimensions;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -51,6 +57,12 @@ public final class FarScreensFabricatorGameTests {
     private static final UUID FAR_ROW = new UUID(178_500L, 2L);
     private static final UUID SYNC_NEAR_ROW = new UUID(178_540L, 1L);
     private static final UUID SYNC_FAR_ROW = new UUID(178_540L, 2L);
+    private static final UUID MINE_NEAR_ROW = new UUID(178_580L, 1L);
+    private static final UUID MINE_FAR_ROW = new UUID(178_580L, 2L);
+    /** One iron ingot makes iron bars, behind the Restoration milestone ({@code gametest_pack}). */
+    private static final ResourceLocation LOCKED = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/locked");
+    /** Two iron ingots and five Metallic dust make two chains, with no milestone ({@code gametest_pack}). */
+    private static final ResourceLocation DUSTY = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/dusty");
     private static final ResourceLocation STICK = ResourceLocation.withDefaultNamespace("stick");
     private static final ResourceLocation CHEST = ResourceLocation.withDefaultNamespace("chest");
 
@@ -61,7 +73,8 @@ public final class FarScreensFabricatorGameTests {
     public static void afterFabricator(ServerLevel level) {
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
         if (space != null) {
-            space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW).without(SYNC_NEAR_ROW).without(SYNC_FAR_ROW));
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW).without(SYNC_NEAR_ROW).without(SYNC_FAR_ROW)
+                    .without(MINE_NEAR_ROW).without(MINE_FAR_ROW));
         }
     }
 
@@ -281,6 +294,92 @@ public final class FarScreensFabricatorGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /**
+     * From afar a job uses the opener's milestones, not the placer's, and pays its dust from the blocks alone, never a body (the owner's
+     * answer of 2026-11-18, {@code n1117h-far-fab-computer}). A Fabricator nobody placed refuses a milestone recipe from afar until the
+     * opener has reached it, then queues it and its tree, while a computer there is still refused it. With the opener as its placer,
+     * standing beside it with dust and no tank, a far job that takes dust is refused and the body keeps its dust, where a computer's job is
+     * paid from that body; and the far screen is told of no dust.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aFarFabricatorUsesTheOpenersMilestonesAndNoBodysDust(GameTestHelper helper) {
+        BlockPos at = new BlockPos(178_580, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(at).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(178_580, 80, 900_000);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            Relays.note(level, new RelayList.Entry(MINE_NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+            Relays.note(level, new RelayList.Entry(MINE_FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+            int range = com.voidreclaimer.Config.FABRICATOR_BODY_DUST_RANGE.get();
+            try {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+                var fabricator = (FabricatorBlockEntity) level.getBlockEntity(at);
+                ChestBlockEntity chest = chestWith(level, at.east(), new ItemStack(Items.IRON_INGOT, 8));
+                fabricator.setPay(PayFrom.STORAGE);
+                helper.assertTrue(fabricator.owner().isEmpty() && !player.getData(ModAttachments.REPLICATOR).isUnlocked(Milestones.RESTORATION),
+                        "the test needs a Fabricator nobody placed and an opener short of Restoration");
+
+                GlobalPos place = GlobalPos.of(level.dimension(), at);
+                FarScreenPlaces.note(player, place);
+                Component refusal = FarMenus.open(player, place);
+                helper.assertTrue(refusal == null && player.containerMenu instanceof FabricatorMenu, "the Fabricator did not open from afar: " + key(refusal));
+                var menu = (FabricatorMenu) player.containerMenu;
+
+                // Short of the milestone, the far job is refused as it would be at the block.
+                helper.assertTrue(!FabricatorActionPayload.queue(at, LOCKED, 1).apply(player) && fabricator.jobs().isEmpty() && held(chest, Items.IRON_INGOT) == 8,
+                        "a far job behind a milestone the opener has not reached was queued: " + fabricator.jobs().size() + " jobs");
+                // The opener reaches it: queued from afar and paid from the chest, and its tree too; a computer, with no placer, is not.
+                player.setData(ModAttachments.REPLICATOR, player.getData(ModAttachments.REPLICATOR).withUnlocked(Milestones.RESTORATION));
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, LOCKED, false) == Result.LOCKED, "a computer used the far opener's milestone");
+                helper.assertTrue(FabricatorActionPayload.queue(at, LOCKED, 1).apply(player) && fabricator.jobs().size() == 1 && held(chest, Items.IRON_INGOT) == 7,
+                        "a far job did not use the opener's milestone: " + fabricator.jobs().size() + " jobs, chest " + held(chest, Items.IRON_INGOT) + " iron");
+                fabricator.savePattern(LOCKED, 16);
+                helper.assertTrue(FabricatorActionPayload.queueTree(at, BuiltInRegistries.ITEM.getKey(Items.IRON_BARS), 1).apply(player)
+                                && fabricator.jobs().size() == 2 && held(chest, Items.IRON_INGOT) == 6,
+                        "a far tree did not use the opener's milestone: " + fabricator.jobs().size() + " jobs, chest " + held(chest, Items.IRON_INGOT) + " iron");
+                fabricator.cancelIntoOutput(1);
+                fabricator.cancelIntoOutput(0);
+
+                // The opener placed it and stands beside it with 20 Metallic, and no tank touches it.
+                fabricator.setOwner(player.getUUID());
+                player.setPos(at.getX() + 0.5, at.getY() + 2, at.getZ() + 0.5);
+                player.setData(ModAttachments.DUST, DustData.of(20f, 0f, 0f, 0f));
+                com.voidreclaimer.Config.FABRICATOR_BODY_DUST_RANGE.set(8);
+                helper.assertTrue(!FabricatorActionPayload.queue(at, DUSTY, 1).apply(player) && fabricator.jobs().isEmpty() && metallic(player) == 20f,
+                        "a far job took its dust from the body: " + fabricator.jobs().size() + " jobs, body " + metallic(player) + " Metallic, not 20");
+                // A computer's job there is paid from that body: the body was in reach, and it is the far rule that left it alone.
+                helper.assertTrue(StorageCrafting.craft(level, fabricator, DUSTY, true) == Result.QUEUED && metallic(player) == 15f,
+                        "a computer's job was not paid from the placer beside it: body " + metallic(player) + " Metallic, not 15");
+                menu.refreshFar();
+                var look = menu.farUpdate();
+                helper.assertTrue(look != null && look.dust().get(DustKinds.METALLIC) == 0f,
+                        "the far screen was told of the body's dust: " + (look == null ? "no look" : look.dust()));
+                fabricator.cancelIntoOutput(0);
+                player.closeContainer();
+                emptied(chest, fabricator);
+                helper.succeed();
+            } finally {
+                com.voidreclaimer.Config.FABRICATOR_BODY_DUST_RANGE.set(range);
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(MINE_NEAR_ROW).without(MINE_FAR_ROW));
+                if (level.getBlockEntity(at.east()) instanceof ChestBlockEntity chest && level.getBlockEntity(at) instanceof FabricatorBlockEntity fabricator) {
+                    emptied(chest, fabricator);
+                }
+                level.removeBlock(at.east(), false);
+                level.removeBlock(at, false);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    private static float metallic(ServerPlayer player) {
+        return player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
     }
 
     private static ChestBlockEntity chestWith(ServerLevel level, BlockPos at, ItemStack stack) {
