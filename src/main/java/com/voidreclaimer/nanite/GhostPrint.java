@@ -188,7 +188,7 @@ public final class GhostPrint {
      * in a ship's plot with no ship there.
      */
     @Nullable
-    static Vec3 eyesFor(Player player, BlockPos pos) {
+    public static Vec3 eyesFor(Player player, BlockPos pos) {
         Level level = player.level();
         SubLevel ship = Ships.shipAt(level, pos);
         if (ship instanceof ServerSubLevel server) {
@@ -271,7 +271,7 @@ public final class GhostPrint {
     }
 
     /** Whether the cell at {@code at} is in reach of {@code eyes}, both in the ghost's own frame. */
-    static boolean inReach(Vec3 eyes, BlockPos at) {
+    public static boolean inReach(Vec3 eyes, BlockPos at) {
         double reach = Config.PRINT_REACH.get();
         return at.distToCenterSqr(eyes) <= reach * reach;
     }

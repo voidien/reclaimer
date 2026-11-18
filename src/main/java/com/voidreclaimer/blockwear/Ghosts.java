@@ -334,6 +334,12 @@ public final class Ghosts {
         return ghosts == null || ghosts.isEmpty() ? null : BlockPos.of(ghosts.keySet().iterator().next());
     }
 
+    /** The places of {@code vessel}'s ghosts as kept, none read or dropped: cheap, for the Swarm to find those in its reach. */
+    public static java.util.List<BlockPos> places(ServerLevel level, UUID vessel) {
+        LinkedHashMap<Long, CompoundTag> ghosts = data(level).byVessel.get(vessel);
+        return ghosts == null ? java.util.List.of() : ghosts.keySet().stream().map(BlockPos::of).toList();
+    }
+
     /** How many ghosts each vessel of the level keeps, as saved, none dropped (for {@code debug ghosts} and the tests). */
     public static Map<UUID, Integer> counts(ServerLevel level) {
         Map<UUID, Integer> counts = new LinkedHashMap<>();

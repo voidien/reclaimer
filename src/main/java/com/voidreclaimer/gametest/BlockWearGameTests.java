@@ -533,27 +533,36 @@ public final class BlockWearGameTests {
     }
 
     /**
-     * The Swarm puts a ghost back (block wear PR 6c, {@code blockwear/SwarmRefill}): a vessel of iron, hull plating stairs turned north and
-     * upside down, and iron. The stairs broken aboard leave a ghost; a plain use of the Swarm, its client aimed at the iron's face beside
-     * the ghost, puts the stairs back as they stood, from the offhand first, for a block's energy, and the ghost goes. Broken again, the
-     * next is paid from the pack. With none carried nothing is placed and the ghost stays; with the body in the place, nothing either. A
-     * ghost beside only another ghost can't be filled until that one is; then it can. A place in the world is no ghost.
+     * The Swarm puts ghosts back (block wear PR 6c, and 6d for the owner's answer {@code n1118b-refill-which}: every ghost in reach, two a
+     * use, as printing does; {@code blockwear/SwarmRefill}). A vessel is a wall of hull plating five wide and two high, with stairs turned
+     * north and upside down in the bottom row's middle. With nothing aimed at:
+     * - the stairs broken aboard come back as they stood, from the offhand first, for a block's energy; the ghost goes and the Swarm cools down;
+     * - three broken in the top row: one use puts back two, the next the third, paid from the pack;
+     * - a worn block aimed at is mended, and the ghost beside it waits for the next use;
+     * - with none carried, with the body in the place, or from out of reach, nothing is placed or paid;
+     * - a ghost beside only another ghost can't be filled alone, but once that one is back it can, in the same use, though it is nearer;
+     * - a place in the world is no ghost.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
-    public static void theSwarmPutsAGhostBackFromTheOffhandThenThePack(GameTestHelper helper) {
+    public static void theSwarmPutsTwoGhostsInReachBackAUse(GameTestHelper helper) {
         BlockPos at = new BlockPos(187_200, 80, 6_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
             ServerSubLevel ship = null;
-            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 3.5);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 2.5, at.getY(), at.getZ() + 3.5);
             var set = ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow();
             net.minecraft.world.item.Item stairsItem = set.stairs().get().asItem();
+            net.minecraft.world.item.Item hullItem = set.block().get().asItem();
             net.minecraft.world.item.Item swarmItem = com.voidreclaimer.registry.ModItems.NANITE_SWARM.get();
+            var inventory = player.getInventory().items;
             try {
-                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
-                space.setBlock(at.east(), set.stairs().get().defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH)
+                for (int x = 0; x <= 4; x++) {
+                    for (int y = 0; y <= 1; y++) {
+                        space.setBlock(at.offset(x, y, 0), set.block().get().defaultBlockState(), 2);
+                    }
+                }
+                space.setBlock(at.east(2), set.stairs().get().defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH)
                         .setValue(StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP), 2);
-                space.setBlock(at.east(2), Blocks.IRON_BLOCK.defaultBlockState(), 2);
                 var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
                 ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
                 helper.assertTrue(ship != null, "the vessel was not made");
@@ -564,61 +573,82 @@ public final class BlockWearGameTests {
                         stairs = pos.immutable();
                     }
                 }
-                helper.assertTrue(stairs != null && space.getBlockState(stairs.west()).is(Blocks.IRON_BLOCK), "the vessel lacks its stairs beside iron: " + stairs);
+                helper.assertTrue(stairs != null && space.getBlockState(stairs.above()).is(set.block().get()), "the vessel lacks its stairs under hull: " + stairs);
                 BlockState asBuilt = space.getBlockState(stairs);
-                BlockPos iron = stairs.west();
-                BlockHitResult onIron = new BlockHitResult(Vec3.atCenterOf(iron).add(0.5, 0, 0), Direction.EAST, iron, false);
+                BlockState hull = space.getBlockState(stairs.above());
+                BlockPos left = stairs.above().west();
+                BlockPos top = stairs.above();
+                BlockPos right = stairs.above().east();
                 TestPlayers.installModule(player, com.voidreclaimer.api.body.ModuleKind.TOOL, 0, new net.minecraft.world.item.ItemStack(swarmItem));
                 player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(stairsItem, 1));
-                player.getInventory().items.set(5, new net.minecraft.world.item.ItemStack(stairsItem, 3));
+                inventory.set(5, new net.minecraft.world.item.ItemStack(stairsItem, 3));
+                inventory.set(6, new net.minecraft.world.item.ItemStack(hullItem, 4));
 
+                // The stairs: back as they stood, from the offhand, for a block's energy, and the Swarm cools down.
                 com.voidreclaimer.blockwear.Ghosts.breakLeaving(space, stairs, false, null);
                 helper.assertTrue(space.getBlockState(stairs).isAir() && com.voidreclaimer.blockwear.Ghosts.raw(space, vessel).containsKey(stairs),
                         "the stairs broken aboard left no ghost: " + com.voidreclaimer.blockwear.Ghosts.raw(space, vessel));
                 float energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy();
-                com.voidreclaimer.body.Modules.use(player, false, onIron);
-                helper.assertTrue(space.getBlockState(stairs) == asBuilt, "a click beside the ghost put back " + space.getBlockState(stairs) + ", not " + asBuilt);
-                helper.assertTrue(player.getOffhandItem().isEmpty() && player.getInventory().items.get(5).getCount() == 3,
-                        "the first refill took " + player.getOffhandItem() + " left in the offhand and " + player.getInventory().items.get(5) + " in the pack");
+                com.voidreclaimer.body.Modules.use(player, false, null);
+                helper.assertTrue(space.getBlockState(stairs) == asBuilt, "a use put back " + space.getBlockState(stairs) + ", not " + asBuilt);
+                helper.assertTrue(player.getOffhandItem().isEmpty() && inventory.get(5).getCount() == 3,
+                        "the refill took " + player.getOffhandItem() + " left in the offhand and " + inventory.get(5) + " in the pack");
                 helper.assertTrue(!com.voidreclaimer.blockwear.Ghosts.raw(space, vessel).containsKey(stairs), "the filled ghost was kept");
                 helper.assertTrue(Math.abs(energy - player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() - 1f) < 1e-3f, "a refill took no block's energy");
-                helper.assertTrue(player.getCooldowns().isOnCooldown(swarmItem), "a refill did not take the click: the Swarm is not cooling down");
+                helper.assertTrue(player.getCooldowns().isOnCooldown(swarmItem), "a refill did not take the use: the Swarm is not cooling down");
 
-                // Broken again: paid from the pack.
-                com.voidreclaimer.blockwear.Ghosts.breakLeaving(space, stairs, false, null);
+                // Three in the top row: two a use, then the third, from the pack.
+                for (BlockPos each : List.of(left, top, right)) {
+                    com.voidreclaimer.blockwear.Ghosts.breakLeaving(space, each, false, null);
+                }
                 player.getCooldowns().removeCooldown(swarmItem); // a test player's cooldowns don't tick
-                com.voidreclaimer.body.Modules.use(player, false, onIron);
-                helper.assertTrue(space.getBlockState(stairs) == asBuilt && player.getInventory().items.get(5).getCount() == 2,
-                        "the second refill left " + space.getBlockState(stairs) + " and " + player.getInventory().items.get(5) + " in the pack");
+                com.voidreclaimer.body.Modules.use(player, false, null);
+                long back = List.of(left, top, right).stream().filter(each -> space.getBlockState(each) == hull).count();
+                helper.assertTrue(back == 2 && inventory.get(6).getCount() == 2, "one use put back " + back + " of three, the pack holds " + inventory.get(6));
+                player.getCooldowns().removeCooldown(swarmItem);
+                com.voidreclaimer.body.Modules.use(player, false, null);
+                helper.assertTrue(List.of(left, top, right).stream().allMatch(each -> space.getBlockState(each) == hull) && inventory.get(6).getCount() == 1,
+                        "a second use left the top row " + List.of(left, top, right).stream().map(space::getBlockState).toList());
+
+                // A worn block aimed at is mended; the ghost beside it waits.
+                com.voidreclaimer.blockwear.Ghosts.breakLeaving(space, top, false, null);
+                space.setBlock(left, hull.setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 3);
+                player.setData(com.voidreclaimer.registry.ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10f, 10f, 0f, 0f));
+                player.getCooldowns().removeCooldown(swarmItem);
+                com.voidreclaimer.body.Modules.use(player, false, new BlockHitResult(Vec3.atCenterOf(left).add(0, 0, 0.5), Direction.SOUTH, left, false));
+                helper.assertTrue(BlockWearStage.of(space.getBlockState(left)) == BlockWearStage.DAMAGED && space.getBlockState(top).isAir(),
+                        "a use aimed at a failing hull beside a ghost left it " + space.getBlockState(left) + " and the ghost's place " + space.getBlockState(top));
 
                 // None carried: nothing placed, the ghost stays.
-                com.voidreclaimer.blockwear.Ghosts.breakLeaving(space, stairs, false, null);
-                player.getInventory().items.set(5, net.minecraft.world.item.ItemStack.EMPTY);
+                inventory.set(6, net.minecraft.world.item.ItemStack.EMPTY);
                 player.getCooldowns().removeCooldown(swarmItem);
-                com.voidreclaimer.body.Modules.use(player, false, onIron);
-                helper.assertTrue(space.getBlockState(stairs).isAir() && com.voidreclaimer.blockwear.Ghosts.raw(space, vessel).containsKey(stairs),
-                        "with no stairs carried the place holds " + space.getBlockState(stairs));
+                com.voidreclaimer.body.Modules.use(player, false, null);
+                helper.assertTrue(space.getBlockState(top).isAir() && com.voidreclaimer.blockwear.Ghosts.raw(space, vessel).containsKey(top)
+                        && !player.getCooldowns().isOnCooldown(swarmItem), "with no hull carried the place holds " + space.getBlockState(top)
+                        + (player.getCooldowns().isOnCooldown(swarmItem) ? ", and the Swarm cools down after doing nothing" : ""));
 
                 // The body in the place: nothing placed, nothing paid.
-                player.getInventory().items.set(5, new net.minecraft.world.item.ItemStack(stairsItem, 1));
-                Vec3 inPlace = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(stairs));
+                inventory.set(6, new net.minecraft.world.item.ItemStack(hullItem, 1));
+                Vec3 inPlace = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(top));
                 player.teleportTo(inPlace.x, inPlace.y, inPlace.z);
-                com.voidreclaimer.body.Modules.use(player, false, onIron);
-                helper.assertTrue(space.getBlockState(stairs).isAir() && player.getInventory().items.get(5).getCount() == 1,
-                        "with the body in the place it put back " + space.getBlockState(stairs));
-                player.teleportTo(at.getX() + 1.5, at.getY(), at.getZ() + 3.5);
+                com.voidreclaimer.body.Modules.use(player, false, null);
+                helper.assertTrue(space.getBlockState(top).isAir() && inventory.get(6).getCount() == 1, "with the body in the place it put back " + space.getBlockState(top));
 
-                // A ghost beside only the stairs' ghost waits for it; once the stairs are back, it can be filled.
-                BlockPos above = stairs.above();
-                com.voidreclaimer.blockwear.Ghosts.leave(space, vessel, above, Blocks.GLASS.defaultBlockState());
-                player.getInventory().items.set(6, new net.minecraft.world.item.ItemStack(Blocks.GLASS.asItem(), 1));
-                helper.assertTrue(com.voidreclaimer.blockwear.SwarmRefill.fill(player, above, Direction.UP) == com.voidreclaimer.blockwear.SwarmRefill.Result.NO_GHOST
-                        && space.getBlockState(above).isAir(), "a ghost beside only a ghost was filled: " + space.getBlockState(above));
-                com.voidreclaimer.body.Modules.use(player, false, onIron);
-                helper.assertTrue(space.getBlockState(stairs) == asBuilt
-                        && com.voidreclaimer.blockwear.SwarmRefill.fill(player, above, Direction.UP) == com.voidreclaimer.blockwear.SwarmRefill.Result.FILLED
-                        && space.getBlockState(above).is(Blocks.GLASS) && player.getInventory().items.get(6).isEmpty(),
-                        "with the stairs back the glass above holds " + space.getBlockState(above));
+                // Out of reach (16), 18 blocks off: nothing.
+                player.teleportTo(at.getX() + 2.5, at.getY(), at.getZ() + 18.5);
+                com.voidreclaimer.body.Modules.use(player, false, null);
+                helper.assertTrue(space.getBlockState(top).isAir() && inventory.get(6).getCount() == 1, "from out of reach it put back " + space.getBlockState(top));
+                player.teleportTo(at.getX() + 2.5, at.getY(), at.getZ() + 3.5);
+
+                // A ghost hanging in front of the top row's ghost, nearer the eyes, waits for it; with that one back, it fills in the same use.
+                BlockPos front = top.south();
+                com.voidreclaimer.blockwear.Ghosts.leave(space, vessel, front, Blocks.GLASS.defaultBlockState());
+                inventory.set(7, new net.minecraft.world.item.ItemStack(Blocks.GLASS.asItem(), 1));
+                helper.assertTrue(com.voidreclaimer.blockwear.SwarmRefill.fill(player, front, Direction.UP) == com.voidreclaimer.blockwear.SwarmRefill.Result.NO_GHOST
+                        && space.getBlockState(front).isAir(), "a ghost beside only a ghost was filled: " + space.getBlockState(front));
+                com.voidreclaimer.body.Modules.use(player, false, null);
+                helper.assertTrue(space.getBlockState(top) == hull && space.getBlockState(front).is(Blocks.GLASS) && inventory.get(7).isEmpty(),
+                        "one use left the top row's place " + space.getBlockState(top) + " and the glass's in front " + space.getBlockState(front));
                 helper.assertTrue(com.voidreclaimer.blockwear.SwarmRefill.fill(player, at.south(2), Direction.UP) == com.voidreclaimer.blockwear.SwarmRefill.Result.NO_GHOST,
                         "a place in the world was taken for a ghost");
                 helper.succeed();
@@ -626,8 +656,10 @@ public final class BlockWearGameTests {
                 if (ship != null && !ship.isRemoved()) {
                     SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
                 }
-                for (int x = 0; x <= 2; x++) {
-                    space.setBlock(at.east(x), Blocks.AIR.defaultBlockState(), 2);
+                for (int x = 0; x <= 4; x++) {
+                    for (int y = 0; y <= 2; y++) {
+                        space.setBlock(at.offset(x, y, 0), Blocks.AIR.defaultBlockState(), 2);
+                    }
                 }
                 space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(16)).forEach(ItemEntity::discard);
                 TestPlayers.remove(player);
