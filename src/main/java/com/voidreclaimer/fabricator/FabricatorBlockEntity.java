@@ -41,7 +41,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * drops on a break would otherwise come twice.
  */
 public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable,
-        com.voidreclaimer.link.FarMenus.Host {
+        com.voidreclaimer.api.link.FarScreenHost {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     public static final int OUTPUT_SLOTS = 9;
     private static final String JOBS = "jobs";

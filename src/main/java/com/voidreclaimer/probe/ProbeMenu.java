@@ -23,7 +23,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * A Probe Launcher's slots and numbers. Opened from afar ({@link FarMenus}) it is controls only: no player inventory, no slot clicks, and
  * the launcher is the one it was opened on, wherever that is.
  */
-public class ProbeMenu extends AbstractContainerMenu implements FarMenus.Menu {
+public class ProbeMenu extends AbstractContainerMenu implements com.voidreclaimer.api.link.FarScreenMenu {
     public static final int ENERGY_PERCENT = 0;
     public static final int SPEED = 1;
     public static final int RANGE = 2;
