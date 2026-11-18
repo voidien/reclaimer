@@ -179,6 +179,36 @@ class WearLookModelsTest {
         }
     }
 
+    @Test
+    void theViewportPaneDrawsItsNinePartsAgainInTheCrackAtEachStage() throws IOException {
+        var parts = read("blockstates/viewport_pane.json").getAsJsonArray("multipart");
+        assertEquals(36, parts.size(), "the pane's own nine parts, then nine crack parts for each stage");
+        for (int i = 0; i < 9; i++) {
+            JsonObject part = parts.get(i).getAsJsonObject();
+            assertTrue(!part.has("when") || !part.getAsJsonObject("when").has("wear"), "the pane's own part " + i + " shows at every stage");
+        }
+        for (int stage = 1; stage <= 3; stage++) {
+            for (int i = 0; i < 9; i++) {
+                JsonObject part = parts.get(9 * stage + i).getAsJsonObject();
+                JsonObject own = parts.get(i).getAsJsonObject();
+                assertEquals(String.valueOf(stage), part.getAsJsonObject("when").get("wear").getAsString(), "crack part " + i + " at " + stage);
+                if (own.has("when")) {
+                    for (String key : own.getAsJsonObject("when").keySet()) {
+                        assertEquals(own.getAsJsonObject("when").get(key), part.getAsJsonObject("when").get(key), "crack part " + i + " shows with its side");
+                    }
+                }
+                String ownModel = own.getAsJsonObject("apply").get("model").getAsString();
+                String crackModel = part.getAsJsonObject("apply").get("model").getAsString();
+                assertEquals(ownModel.replace("void_reclaimer:block/viewport_pane", "void_reclaimer:block/wear_pane_crack_" + stage), crackModel,
+                        "crack part " + i + " is the same shape as the pane's own");
+                assertEquals(own.getAsJsonObject("apply").get("y"), part.getAsJsonObject("apply").get("y"), "crack part " + i + "'s turn");
+                JsonObject model = read("models/block/" + crackModel.substring("void_reclaimer:block/".length()) + ".json");
+                assertEquals("minecraft:cutout", model.has("render_type") ? model.get("render_type").getAsString() : "none (solid)", crackModel);
+                assertEquals("void_reclaimer:block/wear_crack_" + stage, model.getAsJsonObject("textures").get("pane").getAsString(), crackModel);
+            }
+        }
+    }
+
     private static String model(JsonObject variants, String key) {
         return variants.has(key) ? variants.getAsJsonObject(key).get("model").getAsString() : "no variant " + key;
     }
