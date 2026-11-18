@@ -27,6 +27,8 @@ public final class BlockWearStage {
     public static final ResourceLocation G_FORCE = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "g_force");
     /** {@code /void_reclaimer debug blockwear}. */
     public static final ResourceLocation COMMAND = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "command");
+    /** What mended it, as a {@link com.voidreclaimer.api.event.BlockMendEvent} says: the Nanite Swarm. */
+    public static final ResourceLocation SWARM = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "swarm");
 
     private BlockWearStage() {}
 
@@ -43,7 +45,7 @@ public final class BlockWearStage {
     /**
      * Wears the block at {@code pos} by {@code stages}, as {@code cause}, on the server: it posts a {@link
      * com.voidreclaimer.api.event.BlockWearEvent} first, which may cancel it or change the stages, and a block worn past {@link #FAILING}
-     * breaks, dropping what its loot table gives with no tool (ours drop themselves). Returns its stage after, {@link #BROKEN} when it
+     * breaks, dropping what its loot table gives with no tool from the state it broke from (ours, failing, drop a plate at most). Returns its stage after, {@link #BROKEN} when it
      * broke, or {@link #NOT_WORN} when nothing changed (it doesn't wear, its chunk isn't loaded, wear is off in the config, the event was
      * cancelled or left no stages, or a listener changed the block). It never loads a chunk.
      */
@@ -51,8 +53,18 @@ public final class BlockWearStage {
         return com.voidreclaimer.blockwear.BlockWear.wear(level, pos, stages, cause);
     }
 
+    /**
+     * Mends the block at {@code pos} by {@code stages}, as {@code cause}, on the server, never past {@link #WHOLE}: it posts a {@link
+     * com.voidreclaimer.api.event.BlockMendEvent} first, which may cancel it or change the stages. Nothing is paid here: the Swarm takes
+     * its cost once the block is mended. Returns its stage after, or {@link #NOT_WORN} when nothing changed (it doesn't wear or is whole, its chunk isn't
+     * loaded, the event was cancelled or left no stages, or a listener changed the block). It never loads a chunk.
+     */
+    public static int mend(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause) {
+        return com.voidreclaimer.blockwear.BlockWear.mend(level, pos, stages, cause);
+    }
+
     /** What {@link #wear} returns when the block broke. */
     public static final int BROKEN = 4;
-    /** What {@link #wear} returns when nothing changed. */
+    /** What {@link #wear} and {@link #mend} return when nothing changed. */
     public static final int NOT_WORN = -1;
 }

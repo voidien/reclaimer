@@ -179,6 +179,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_SOFTER_PER_STAGE;
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_CRASH_STEP;
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_WEATHER_CHANCE;
+    public static final ModConfigSpec.DoubleValue BLOCK_WEAR_REPAIR_SHARE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_THRUST_MINUTE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_TOOL_USE;
     public static final ModConfigSpec.DoubleValue REPAIR_COST_FRACTION;
@@ -836,6 +837,8 @@ public final class Config {
                 .defineInRange("crashStageStep", 0.5, 0.01, 10.0);
         BLOCK_WEAR_WEATHER_CHANCE = BUILDER.comment("On Ruined Earth, the chance that a block that wears, with nothing over it, wears a stage on each random tick, times how much Acid Drizzle falls there (none over restored ground). A block gets a random tick about once a minute, and only near a player.")
                 .defineInRange("weatherChance", 0.05, 0.0, 1.0);
+        BLOCK_WEAR_REPAIR_SHARE = BUILDER.comment("What the Nanite Swarm takes to mend a worn block one stage, as a share of what one of the block is worth in dust alone by its cheapest recipe: at 0.2, a fifth, as a body section's repair. Paid from the body's dust, with the Swarm's energy.")
+                .defineInRange("repairShare", 0.2, 0.0, 10.0);
         BUILDER.pop();
 
         BUILDER.comment("Backup Cores.").push("backupCore");

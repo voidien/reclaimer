@@ -23,6 +23,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
@@ -41,6 +42,80 @@ public final class BlockWearGameTests {
     private static final String BLUEPRINT_OWNER = "vr_test_block_wear";
 
     private BlockWearGameTests() {}
+
+    /**
+     * The Nanite Swarm mends a worn block (block wear PR 5c, the owner's answers of 2026-11-18): a plain click with the Swarm on a failing
+     * hull plating mends it to damaged, for a fifth of its worth in dust (1.0, so 0.15 Metallic and 0.05 Silicate) and a block's energy;
+     * on to whole, and then nothing more is taken. With too little dust nothing is mended or taken. An addon that cancels the mend
+     * ({@code BlockMendEvent}) costs nothing; one that doubles it mends two stages for the price of one. A plain click on a whole block
+     * or on stone mends nothing and is left to the block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theSwarmMendsAWornBlockAStageForAFifthOfItsWorth(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(52_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 4, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel level = player.serverLevel();
+            // Straight ahead of the eyes, two blocks off: what a plain click with the Swarm aims at.
+            BlockPos at = origin.offset(0, 1, 2);
+            var set = ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow();
+            BlockState failing = set.block().get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.FAILING);
+            net.minecraft.world.item.ItemStack swarm = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.NANITE_SWARM.get());
+            var metallic = com.voidreclaimer.dust.DustKinds.METALLIC;
+            var silicate = com.voidreclaimer.dust.DustKinds.SILICATE;
+            try {
+                level.setBlock(at, failing, 3);
+                player.setData(com.voidreclaimer.registry.ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10f, 10f, 0f, 0f));
+                float energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy();
+                helper.assertTrue(com.voidreclaimer.body.ToolModules.NANITE_SWARM.get().use(player, swarm, true, false)
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.DAMAGED, "a click on a failing hull left it " + level.getBlockState(at));
+                var dust = player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
+                helper.assertTrue(Math.abs(dust.get(metallic) - 9.85f) < 1e-3f && Math.abs(dust.get(silicate) - 9.95f) < 1e-3f,
+                        "a stage cost " + (10f - dust.get(metallic)) + " Metallic and " + (10f - dust.get(silicate)) + " Silicate, not 0.15 and 0.05");
+                helper.assertTrue(Math.abs(energy - player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() - 1f) < 1e-3f, "a stage took no block's energy");
+                helper.assertTrue(com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.MENDED
+                        && com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.MENDED
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WHOLE, "two more stages left it " + level.getBlockState(at));
+                float whole = player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic);
+                helper.assertTrue(com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.NOT_WORN
+                        && player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) == whole, "a whole block was mended or paid for");
+
+                // Too little dust: nothing mended, nothing taken.
+                level.setBlock(at, failing, 3);
+                player.setData(com.voidreclaimer.registry.ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(0.1f, 10f, 0f, 0f));
+                helper.assertTrue(com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.NO_DUST
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.FAILING
+                        && player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) == 0.1f, "short of dust it mended or took");
+
+                // An addon refuses it: nothing taken. One doubles it: two stages for the price of one.
+                player.setData(com.voidreclaimer.registry.ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10f, 10f, 0f, 0f));
+                TestEventListeners.MEND_REFUSED.add(at);
+                helper.assertTrue(com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.REFUSED
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.FAILING
+                        && player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) == 10f, "a refused mend mended or took");
+                TestEventListeners.MEND_REFUSED.remove(at);
+                TestEventListeners.MEND_DOUBLED.add(at);
+                helper.assertTrue(com.voidreclaimer.blockwear.SwarmMend.mend(player, at) == com.voidreclaimer.blockwear.SwarmMend.Result.MENDED
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN
+                        && Math.abs(player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) - 9.85f) < 1e-3f,
+                        "a doubled mend left it " + level.getBlockState(at) + ", " + player.getData(com.voidreclaimer.registry.ModAttachments.DUST).get(metallic) + " Metallic");
+                TestEventListeners.MEND_DOUBLED.remove(at);
+
+                // A whole block, and stone, are left to themselves: a plain click mends nothing (the cooldown has passed by being reset).
+                player.getCooldowns().removeCooldown(swarm.getItem());
+                level.setBlock(at, set.block().get().defaultBlockState(), 3);
+                helper.assertTrue(!com.voidreclaimer.body.ToolModules.NANITE_SWARM.get().use(player, swarm, true, false), "a click on a whole hull was taken");
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+                helper.assertTrue(!com.voidreclaimer.body.ToolModules.NANITE_SWARM.get().use(player, swarm, true, false), "a click on stone was taken");
+                helper.succeed();
+            } finally {
+                TestEventListeners.MEND_REFUSED.remove(at);
+                TestEventListeners.MEND_DOUBLED.remove(at);
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+        });
+    }
 
     /**
      * What a block that wears drops (block wear PR 5a, the owner's answers of 2026-11-18), from its live loot table: whole or worn, itself;
