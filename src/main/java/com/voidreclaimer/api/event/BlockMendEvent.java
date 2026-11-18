@@ -9,8 +9,8 @@ import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * A worn block ({@code api.blockwear.BlockWearStage}) is about to be mended, on the game bus and the server side: the Nanite Swarm's
- * mend (cause {@code void_reclaimer:swarm}), or an addon's own. Cancel it and the block stays as worn as it is, and the Swarm takes
- * nothing for it; change {@link #setStages} to mend it more or less (0 or less mends nothing; never past whole). A listener that changes
+ * mend (cause {@code void_reclaimer:swarm}), a helper drone's repair job (cause {@code void_reclaimer:drone}), or an addon's own. Cancel it
+ * and the block stays as worn as it is: the Swarm takes nothing for it, and a drone gives back the dust it paid and leaves the block a while; change {@link #setStages} to mend it more or less (0 or less mends nothing; never past whole). A listener that changes
  * the block itself takes over: the mend is then dropped, as if cancelled. A handler that throws is logged once and the block is mended as
  * if no addon had answered.
  */

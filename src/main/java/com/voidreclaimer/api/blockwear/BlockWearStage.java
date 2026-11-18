@@ -29,6 +29,8 @@ public final class BlockWearStage {
     public static final ResourceLocation COMMAND = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "command");
     /** What mended it, as a {@link com.voidreclaimer.api.event.BlockMendEvent} says: the Nanite Swarm. */
     public static final ResourceLocation SWARM = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "swarm");
+    /** What mended it: a helper drone's repair job (block wear PR 7b). */
+    public static final ResourceLocation DRONE = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "drone");
 
     private BlockWearStage() {}
 
