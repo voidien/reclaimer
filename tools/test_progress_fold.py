@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Tests for progress_fold.py: python3 tools/test_progress_fold.py"""
+import contextlib
+import io
 import pathlib
 import sys
 import unittest
@@ -109,6 +111,14 @@ class Fold(unittest.TestCase):
         with self.assertRaises(ValueError):
             sections("no heading\n## A\n")
 
+    def test_a_list_under_a_lower_heading_is_refused(self):
+        for heading in ("### Ideas for the owner", "### Decisions pending (for the owner)", "#### Ideas for the owner", "### ideas for the owner"):
+            with self.assertRaises(ValueError, msg=heading):
+                sections(f"## A: done\n- Built.\n\n{heading}\n- Something.\n")
+
+    def test_a_lower_heading_that_is_not_a_list_stays(self):
+        self.assertEqual(2, len(sections("## A: done\n### What it does\n- Built.\n### Decisions made\n- Taken.\n## Ideas for the owner\n- One.\n")))
+
 
 class MainTest(unittest.TestCase):
     """main() run on a scratch repository, never on this one."""
@@ -135,6 +145,17 @@ class MainTest(unittest.TestCase):
 
     def test_an_argument_is_refused_before_a_file_is_touched(self):
         self.assertEqual(2, main(["docs/progress/a.md"], self.root))
+        self.untouched()
+
+    def test_a_list_under_a_lower_heading_is_refused_naming_the_file_and_nothing_is_touched(self):
+        bad = self.root / "docs" / "progress" / "b.md"
+        bad.write_text("## B: done\n- B.\n\n### Ideas for the owner\n- An idea.\n")
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            self.assertEqual(1, main([], self.root))
+        self.assertIn("b.md", said.getvalue())
+        self.assertNotIn("a.md", said.getvalue())
+        self.assertTrue(bad.exists())
         self.untouched()
 
     def test_no_arguments_folds(self):

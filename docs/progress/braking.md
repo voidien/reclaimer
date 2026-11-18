@@ -9,10 +9,10 @@ The approved `n1113v` item "the broken scripts" (the owner's answer of 2026-11-1
 - **No disk-test change.** A script at log 6 does not change `CCDataDiskGameTests`' exact file list (that one lists log 4).
 - Not seen in a client: text a computer prints, nothing a player sees on a screen changes.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - **What kind of break.** Default: a unit slip (a push divided by a tick rate the speed beside it never had), no crash, plausible wrong numbers. The other ways for a later script: an operator-precedence slip (`speed * speed / 2 * push` for `speed * speed / (2 * push)`), an off-by-one in a count, a percentage over the wrong capacity. It is one data file each.
 - **Log 6 for it.** Default: beside `fuel-gauge` and `last-burn` ("Last Burn" is about keeping a correction back, and a stopping distance is how a pilot knows when). A datapack or one file moves it to log 5 or 7.
 - **A real-computer GameTest.** Default: none; the script reads three Helm calls and prints, and the unit test on CC's VM runs the broken and the mended file. `FoundScriptsShippedTest` reads the Helm's keys and units from the source.
 
-### Ideas for the owner
+## Ideas for the owner
 - **A fourth kind of break: an off-by-one in a count.** For log 7 beside `manifest` ("a count is the only honest thing to leave behind"): a count of the helper drones in reach that is one too many or too few, because a list is walked from 0 or its length is read before it is filtered. Not built.
