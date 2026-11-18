@@ -36,7 +36,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** A Data Monolith. It runs on Forge Energy from any energy mod and goes dark without it, and its slots hold tributes for a funnel to empty. */
-public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised, net.minecraft.world.Clearable {
+public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised, net.minecraft.world.Clearable, com.voidreclaimer.link.FarMenus.Host {
     public static final int SLOTS = 9;
     private static final String ENERGY = "energy";
     private static final String TRIBUTES = "tributes";
@@ -268,10 +268,21 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         return player.isSpectator() ? null : new MonolithMenu(id, inventory, this);
     }
 
-    /** Where it is, for the client's menu: written here, so every way of opening it sends it (a spectator's right-click skips the block's own). */
+    /**
+     * Where it is, and whether it was opened from afar, for the client's menu: written here, so every way of opening it sends it (a
+     * spectator's right-click skips the block's own).
+     */
     @Override
     public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
+        com.voidreclaimer.link.FarMenus.write(menu, buffer);
+    }
+
+    /** From afar, as by hand: a Monolith not raised yet has no screen, only how much is left to fill. */
+    @javax.annotation.Nullable
+    @Override
+    public Component farRefusal() {
+        return raised ? null : readout();
     }
 
     ContainerData menuData() {

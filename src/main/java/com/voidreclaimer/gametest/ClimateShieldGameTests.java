@@ -445,6 +445,7 @@ public final class ClimateShieldGameTests {
                     // A menu with empty slots, as a client builds one: the button needs no Monolith's own slots.
                     var placed = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
                     placed.writeBlockPos(pos);
+                    placed.writeBoolean(false);
                     var menu = new com.voidreclaimer.monolith.MonolithMenu(1, inventory, placed);
                     helper.assertTrue(menu.clickMenuButton(player, com.voidreclaimer.monolith.MonolithMenu.RAISE_SHIELD), "the Monolith's button did nothing");
                     helper.assertTrue(ClimateShield.isUp(earth), "the Monolith's button did not raise it");

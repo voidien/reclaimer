@@ -44,12 +44,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: all but 4 and 8. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: all but 8, and 4 twice, the far screen's test in a batch of its own. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class MonolithGameTests {
     private static final String BATCH = "monolith";
+    /** The far screen's test, in sector 4 as {@link #aListeningComputerHearsItsVillage} is: a batch of its own, so the two never run at once. */
+    private static final String FAR_BATCH = "monolith_far";
     private static final int HEALED = 5;
     private static final int RUINED = 6;
     private static final int Y = 220;
@@ -918,6 +920,91 @@ public final class MonolithGameTests {
                             earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                             Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
                             SpireGameTests.forceChunks(earth, pos, 3, false);
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * From afar (far machine screens 2d): a Monolith not raised yet refuses with what its right-click says; raised, it opens over a relay
+     * with its tributes and archive and no body slots, the client's menu read from the same bytes; its numbers read the block; a click or
+     * shift-click on a tribute moves nothing; and the screen closes when the block goes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = FAR_BATCH)
+    public static void aMonolithFromAfarShowsItsNumbersAndMovesNoItem(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(4, 0);
+        java.util.UUID relayRow = new java.util.UUID(4_064L, 1L);
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
+            // One lit relay halfway reaches the body and the Monolith: a row in a chunk that is not loaded is taken as it was noted.
+            double r = com.voidreclaimer.link.Signal.relayRange(earth.getServer());
+            net.minecraft.world.phys.Vec3 body = net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, -0.6 * r);
+            com.voidreclaimer.link.Relays.note(earth, new com.voidreclaimer.link.RelayList.Entry(relayRow, pos.offset(0, 0, 900_000),
+                    body.add(0, 0, 0.3 * r), true, java.util.Optional.empty()));
+            ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, body.x, body.y, body.z);
+            player.setData(com.voidreclaimer.registry.ModAttachments.FAR_SCREENS, com.voidreclaimer.link.FarScreens.NONE);
+            net.minecraft.core.GlobalPos place = net.minecraft.core.GlobalPos.of(earth.dimension(), pos);
+            Runnable cleanUp = () -> {
+                TestPlayers.remove(player);
+                earth.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, com.voidreclaimer.link.Relays.of(earth).without(relayRow));
+                for (int slot = 0; slot < MonolithBlockEntity.SLOTS; slot++) {
+                    monolith.tributes().setStackInSlot(slot, ItemStack.EMPTY);
+                }
+                earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                SpireGameTests.forceChunks(earth, pos, 3, false);
+            };
+            try {
+                com.voidreclaimer.link.FarScreenPlaces.note(player, place);
+                net.minecraft.network.chat.Component early = com.voidreclaimer.link.FarMenus.open(player, place);
+                helper.assertTrue(early != null && early.getString().equals(monolith.readout().getString()) && !(player.containerMenu instanceof com.voidreclaimer.monolith.MonolithMenu),
+                        "a Monolith not raised yet opened from afar, or said " + (early == null ? "nothing" : early.getString()) + " and not its readout");
+            } catch (RuntimeException | AssertionError e) {
+                cleanUp.run();
+                throw e;
+            }
+            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise"))
+                    .thenExecute(() -> {
+                        try {
+                            monolith.tributes().setStackInSlot(0, new ItemStack(Items.WHEAT, 4));
+                            monolith.energy().receiveEnergy(monolith.energyCapacity() / 2, false);
+                            player.getInventory().clearContent();
+                            net.minecraft.network.chat.Component refusal = com.voidreclaimer.link.FarMenus.open(player, place);
+                            helper.assertTrue(refusal == null && player.containerMenu instanceof com.voidreclaimer.monolith.MonolithMenu,
+                                    "the raised Monolith did not open from afar: " + (refusal == null ? "no menu" : refusal.getString()));
+                            var menu = (com.voidreclaimer.monolith.MonolithMenu) player.containerMenu;
+                            helper.assertTrue(menu.far() != null && menu.slots.size() == MonolithBlockEntity.SLOTS + 1,
+                                    "the Monolith from afar has " + menu.slots.size() + " slots, not its " + MonolithBlockEntity.SLOTS + " tributes and archive alone");
+                            var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), earth.registryAccess());
+                            monolith.writeClientSideData(menu, written);
+                            var client = new com.voidreclaimer.monolith.MonolithMenu(0, player.getInventory(), written);
+                            helper.assertTrue(client.slots.size() == menu.slots.size() && written.readableBytes() == 0 && client.far() != null,
+                                    "the client's menu has " + client.slots.size() + " slots against " + menu.slots.size() + ", " + written.readableBytes()
+                                            + " bytes unread, far " + (client.far() != null));
+                            helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST) == monolith.trust()
+                                    && menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER) == 50, "the far screen's trust reads "
+                                    + menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST) + " and power " + menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER));
+
+                            // A tribute shows and takes no click: not a pick-up, not a shift-click.
+                            menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
+                            menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+                            helper.assertTrue(menu.quickMoveStack(player, 0).isEmpty() && menu.getCarried().isEmpty() && player.getInventory().countItem(Items.WHEAT) == 0
+                                    && monolith.tributes().getStackInSlot(0).getCount() == 4, "a click on a far tribute moved its wheat: carried " + menu.getCarried()
+                                    + ", body " + player.getInventory().countItem(Items.WHEAT) + ", tribute " + monolith.tributes().getStackInSlot(0));
+
+                            helper.assertTrue(menu.stillValid(player), "the Monolith's far screen closed at once");
+                            monolith.tributes().setStackInSlot(0, ItemStack.EMPTY);
+                            earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            helper.assertTrue(!menu.stillValid(player), "the Monolith's far screen stayed open with the block gone");
+                            player.closeContainer();
+                        } finally {
+                            cleanUp.run();
                         }
                     })
                     .thenSucceed();
