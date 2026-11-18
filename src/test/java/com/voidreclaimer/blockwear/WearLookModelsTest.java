@@ -147,6 +147,38 @@ class WearLookModelsTest {
         }
     }
 
+    @Test
+    void theHullFrameKeepsItsAxisPartsAndDrawsACrackCubeOverThemAtEachStage() throws IOException {
+        var parts = read("blockstates/hull_frame.json").getAsJsonArray("multipart");
+        assertEquals(6, parts.size(), "three axis parts, as the frame had, and a crack part for each stage");
+        String[][] axes = {{"axis", "y", "hull_frame", "0", "0"}, {"axis", "z", "hull_frame_horizontal", "90", "0"},
+                {"axis", "x", "hull_frame_horizontal", "90", "90"}, {"wear", "1", "wear_crack_cube_1", "0", "0"},
+                {"wear", "2", "wear_crack_cube_2", "0", "0"}, {"wear", "3", "wear_crack_cube_3", "0", "0"}};
+        for (int i = 0; i < 6; i++) {
+            JsonObject part = parts.get(i).getAsJsonObject();
+            String[] want = axes[i];
+            assertEquals(want[1], part.getAsJsonObject("when").get(want[0]).getAsString(), "part " + i + " is shown for " + want[0] + "=" + want[1]);
+            JsonObject apply = part.getAsJsonObject("apply");
+            assertEquals("void_reclaimer:block/" + want[2], apply.get("model").getAsString(), "part " + i);
+            assertEquals(want[3], apply.has("x") ? apply.get("x").getAsString() : "0", "part " + i + "'s turn about x");
+            assertEquals(want[4], apply.has("y") ? apply.get("y").getAsString() : "0", "part " + i + "'s turn about y");
+        }
+        for (int stage = 1; stage <= 3; stage++) {
+            JsonObject crack = read("models/block/wear_crack_cube_" + stage + ".json");
+            assertEquals("minecraft:cutout", crack.has("render_type") ? crack.get("render_type").getAsString() : "none (solid)",
+                    "the crack cube must be cut out, or it hides the frame under it");
+            assertEquals("void_reclaimer:block/wear_crack_" + stage, crack.getAsJsonObject("textures").get("crack").getAsString());
+            var elements = crack.getAsJsonArray("elements");
+            assertEquals(1, elements.size(), "only the crack: the frame's own parts draw the frame");
+            JsonObject faces = elements.get(0).getAsJsonObject().getAsJsonObject("faces");
+            assertEquals(6, faces.size());
+            for (String face : faces.keySet()) {
+                assertEquals("#crack", faces.getAsJsonObject(face).get("texture").getAsString(), face);
+                assertEquals(face, faces.getAsJsonObject(face).get("cullface").getAsString(), face);
+            }
+        }
+    }
+
     private static String model(JsonObject variants, String key) {
         return variants.has(key) ? variants.getAsJsonObject(key).get("model").getAsString() : "no variant " + key;
     }

@@ -206,7 +206,8 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   4. **wear-look:** the crack overlays (client only). In two halves:
      - **4a, `wear-look`:** the full blocks (the hull plating's eight blocks, the gondola hull, the viewport, the deck grating, the truss): worn, damaged and failing, each is its cube with that stage's crack drawn over it, a second element of the same size, cut out (`ModBlockStateProvider.wearingCube`, parent `block/wear_cube`, placeholder textures `block/wear_crack_1` to `_3`). Unit test `blockwear/WearLookModelsTest`. `docs/progress/wear-look.md`.
      - **4b, `wear-look-slabs`:** the slabs (the hull plating's eight and the deck grating's): each half worn is the same half with the crack over it, cut out (`ModBlockStateProvider.wearingSlab`, parents `block/wear_slab` and `wear_slab_top`), and a double slab is its full block's stage model. `docs/progress/wear-look-slabs.md`.
-     - **4c:** the stairs, the viewport pane and the hull frame, each with an overlay of its own shape.
+     - **4c, `wear-look-frame`:** the hull frame: its axis parts stay, and a crack cube (`block/wear_crack_cube_<stage>`, cut out) is a part of its own at each stage (`ModBlockStateProvider.wearingPillar`). `docs/progress/wear-look-frame.md`.
+     - **4d:** the stairs and the viewport pane, each with an overlay of its own shape.
   5. **wear-swarm:** the Swarm mends a stage, at its cost.
   6. **wear-ghosts:** ghosts kept and drawn, and the Swarm refills one aboard a ship.
   7. **wear-drone:** the repair job (save format, so it gets a review).

@@ -109,6 +109,26 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 net.minecraft.world.level.block.SlabBlock.WATERLOGGED);
     }
 
+    /**
+     * A pillar that wears (the hull frame): its axis models stay as they are, and at each stage a crack cube is drawn over them, cut out, as
+     * a part of its own ({@code block/wear_crack_cube_<stage>}, a full cube of the stage's crack and nothing else). A part beside the axis
+     * parts keeps the column's own faces and turns, and needs no copy of the column's model (block wear PR 4c).
+     */
+    private void wearingPillar(net.minecraft.world.level.block.RotatedPillarBlock block, net.neoforged.neoforge.client.model.generators.ModelFile vertical,
+            net.neoforged.neoforge.client.model.generators.ModelFile horizontal) {
+        var axis = net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
+        var parts = getMultipartBuilder(block);
+        parts.part().modelFile(vertical).addModel().condition(axis, net.minecraft.core.Direction.Axis.Y).end();
+        parts.part().modelFile(horizontal).rotationX(90).addModel().condition(axis, net.minecraft.core.Direction.Axis.Z).end();
+        parts.part().modelFile(horizontal).rotationX(90).rotationY(90).addModel().condition(axis, net.minecraft.core.Direction.Axis.X).end();
+        for (int stage = 1; stage <= 3; stage++) {
+            var crack = models().getBuilder("block/wear_crack_cube_" + stage).parent(models().getExistingFile(mcLoc("block/block")))
+                    .texture("particle", "#crack").texture("crack", modLoc("block/wear_crack_" + stage)).renderType("cutout");
+            crack.element().from(0, 0, 0).to(16, 16, 16).allFaces((direction, face) -> face.texture("#crack").cullface(direction)).end();
+            parts.part().modelFile(crack).addModel().condition(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE, stage).end();
+        }
+    }
+
     @Override
     protected void registerStatesAndModels() {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
@@ -300,7 +320,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 models().slabTop("deck_grating_slab_top", grating, grating, grating).renderType("cutout"), "deck_grating", grating);
         simpleBlockItem(ModBlocks.DECK_GRATING_SLAB.get(), models().getExistingFile(modLoc("block/deck_grating_slab")));
         // Frames along an axis, end grain on the ends; the truss is cut out.
-        axisBlock(ModBlocks.HULL_FRAME.get(), modLoc("block/hull_frame"), modLoc("block/hull_frame_end"));
+        wearingPillar(ModBlocks.HULL_FRAME.get(), models().cubeColumn("hull_frame", modLoc("block/hull_frame"), modLoc("block/hull_frame_end")),
+                models().cubeColumnHorizontal("hull_frame_horizontal", modLoc("block/hull_frame"), modLoc("block/hull_frame_end")));
         simpleBlockItem(ModBlocks.HULL_FRAME.get(), models().getExistingFile(modLoc("block/hull_frame")));
         wearingCube(ModBlocks.HULL_TRUSS.get(), models().cubeAll("hull_truss", modLoc("block/hull_truss")).renderType("cutout"),
                 modLoc("block/hull_truss"));

@@ -1,16 +1,55 @@
 {
-  "variants": {
-    "axis=x": {
-      "model": "void_reclaimer:block/hull_frame_horizontal",
-      "x": 90,
-      "y": 90
+  "multipart": [
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_frame"
+      },
+      "when": {
+        "axis": "y"
+      }
     },
-    "axis=y": {
-      "model": "void_reclaimer:block/hull_frame"
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_frame_horizontal",
+        "x": 90
+      },
+      "when": {
+        "axis": "z"
+      }
     },
-    "axis=z": {
-      "model": "void_reclaimer:block/hull_frame_horizontal",
-      "x": 90
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_frame_horizontal",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "axis": "x"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/wear_crack_cube_1"
+      },
+      "when": {
+        "wear": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/wear_crack_cube_2"
+      },
+      "when": {
+        "wear": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/wear_crack_cube_3"
+      },
+      "when": {
+        "wear": "3"
+      }
     }
-  }
+  ]
 }
