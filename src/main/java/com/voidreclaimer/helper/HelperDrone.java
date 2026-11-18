@@ -89,12 +89,14 @@ public class HelperDrone extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> MINE_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> COLLECT_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> REPAIR_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HOLDING = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BOOLEAN);
     /** The links and the status, for the marks a held Helper Drone item shows (UI 6.2); the client knows nothing else of the job. */
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_SOURCE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_DESTINATION = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_MINE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Optional<BlockPos>> LINK_COLLECT = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Optional<BlockPos>> LINK_REPAIR = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.idle");
     private static final RawAnimation THRUST = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.thrust");
@@ -202,7 +204,9 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     /** The phase of the job the links name, as a drone starts it: idle until it has what it needs, then at work. */
     private void startJob() {
-        if (links.collecting()) {
+        if (links.repairing()) {
+            setRepairPhase(Repairing.Phase.TO_PAD);
+        } else if (links.collecting()) {
             setCollectPhase(Collecting.after(Collecting.Phase.IDLE, Collecting.Action.NONE, links.complete(), false, false, false, false, false));
         } else if (links.mining()) {
             setMinePhase(Mining.after(Mining.Phase.IDLE, Mining.Action.NONE, links.complete(), false, false, false, false));
@@ -230,11 +234,13 @@ public class HelperDrone extends Entity implements GeoEntity {
         builder.define(PHASE, (byte) Ferry.Phase.IDLE.ordinal());
         builder.define(MINE_PHASE, (byte) Mining.Phase.IDLE.ordinal());
         builder.define(COLLECT_PHASE, (byte) Collecting.Phase.IDLE.ordinal());
+        builder.define(REPAIR_PHASE, (byte) Repairing.Phase.IDLE.ordinal());
         builder.define(HOLDING, false);
         builder.define(LINK_SOURCE, Optional.empty());
         builder.define(LINK_DESTINATION, Optional.empty());
         builder.define(LINK_MINE, Optional.empty());
         builder.define(LINK_COLLECT, Optional.empty());
+        builder.define(LINK_REPAIR, Optional.empty());
         builder.define(STATUS, (byte) HelperStatus.IDLE.ordinal());
     }
 
@@ -245,17 +251,20 @@ public class HelperDrone extends Entity implements GeoEntity {
         entityData.set(LINK_DESTINATION, links.destination());
         entityData.set(LINK_MINE, links.mine());
         entityData.set(LINK_COLLECT, links.collect());
+        entityData.set(LINK_REPAIR, links.repair());
     }
 
     /** The links as synced: the same as {@link #links()} on the server, and the only copy on the client. */
     public HelperLinks syncedLinks() {
-        return new HelperLinks(entityData.get(LINK_SOURCE), entityData.get(LINK_DESTINATION), entityData.get(LINK_MINE), entityData.get(LINK_COLLECT));
+        return new HelperLinks(entityData.get(LINK_SOURCE), entityData.get(LINK_DESTINATION), entityData.get(LINK_MINE), entityData.get(LINK_COLLECT),
+                Optional.empty(), entityData.get(LINK_REPAIR));
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
         super.onSyncedDataUpdated(accessor);
-        if (level().isClientSide && (accessor == LINK_SOURCE || accessor == LINK_DESTINATION || accessor == LINK_MINE || accessor == LINK_COLLECT)) {
+        if (level().isClientSide && (accessor == LINK_SOURCE || accessor == LINK_DESTINATION || accessor == LINK_MINE || accessor == LINK_COLLECT
+                || accessor == LINK_REPAIR)) {
             links = syncedLinks();
         }
     }
@@ -266,10 +275,20 @@ public class HelperDrone extends Entity implements GeoEntity {
     }
 
     private HelperStatus markNow() {
-        boolean waiting = links.collecting() ? collectPhase() == Collecting.Phase.WAITING
+        boolean waiting = links.repairing() ? Repairing.waiting(repairPhase()) : links.collecting() ? collectPhase() == Collecting.Phase.WAITING
                 : links.mining() ? minePhase() == Mining.Phase.WAITING : phase() == Ferry.Phase.WAITING;
         boolean low = battery < Config.HELPER_HOME_BELOW.get().floatValue();
         return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()), low, nextReach());
+    }
+
+    /** The repair job's phase (block wear PR 7), as synced. */
+    public Repairing.Phase repairPhase() {
+        byte phase = entityData.get(REPAIR_PHASE);
+        return phase >= 0 && phase < Repairing.Phase.values().length ? Repairing.Phase.values()[phase] : Repairing.Phase.IDLE;
+    }
+
+    private void setRepairPhase(Repairing.Phase phase) {
+        entityData.set(REPAIR_PHASE, (byte) phase.ordinal());
     }
 
     public Collecting.Phase collectPhase() {
@@ -396,6 +415,9 @@ public class HelperDrone extends Entity implements GeoEntity {
         if (level().isClientSide && mark().onTripToCharge()) {
             return mark() == HelperStatus.GOING_HOME;
         }
+        if (links.repairing()) {
+            return Repairing.moving(repairPhase());
+        }
         if (links.collecting()) {
             return Collecting.moving(collectPhase());
         }
@@ -415,6 +437,9 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     /** The block the drone is flying to in its current phase, if it is flying to one. */
     private Optional<BlockPos> targetLink() {
+        if (links.repairing()) {
+            return repairPhase() == Repairing.Phase.TO_PAD ? links.repair() : Optional.empty();
+        }
         if (links.mining()) {
             return switch (minePhase()) {
                 case TO_ROCK -> Optional.ofNullable(rock);
@@ -545,6 +570,8 @@ public class HelperDrone extends Entity implements GeoEntity {
         }
         if (home != null) {
             tickHome();
+        } else if (links.repairing()) {
+            tickRepairing(server);
         } else if (links.collecting()) {
             tickCollecting(server);
         } else if (links.mining()) {
@@ -643,6 +670,24 @@ public class HelperDrone extends Entity implements GeoEntity {
         } else {
             fly(Optional.of(home.at()));
         }
+    }
+
+    /**
+     * The repair job (block wear PR 7): to its Charging Pad, and waits there. A pad is looked for only in a loaded chunk ({@code helper/CLAUDE.md}):
+     * one broken, or not loaded, holds the drone still where it is.
+     */
+    private void tickRepairing(ServerLevel server) {
+        BlockPos pad = links.repair().orElse(null);
+        boolean padThere = pad != null && server.isLoaded(pad) && server.getBlockEntity(pad) instanceof ChargingPadBlockEntity;
+        Repairing.Phase phase = repairPhase();
+        boolean arrived = phase == Repairing.Phase.AT_PAD;
+        if (padThere && !arrived) {
+            setRepairPhase(Repairing.Phase.TO_PAD);
+            arrived = fly(target());
+        } else {
+            fly(Optional.empty());
+        }
+        setRepairPhase(Repairing.after(links.complete(), padThere, arrived));
     }
 
     private void tickFerry(ServerLevel server) {

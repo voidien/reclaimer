@@ -16,8 +16,14 @@ import net.minecraft.server.level.ServerLevel;
 public final class DroneJobs {
     private DroneJobs() {}
 
-    /** The kind of job these links are, as a script reads it: {@code ferry}, {@code mine}, {@code collect}, or {@code none} for a drone with no link at all. */
+    /**
+     * The kind of job these links are, as a script reads it: {@code ferry}, {@code mine}, {@code collect}, {@code repair} (block wear PR 7), or
+     * {@code none} for a drone with no link at all.
+     */
     public static String job(HelperLinks links) {
+        if (links.repairing()) {
+            return "repair";
+        }
         if (links.collecting()) {
             return "collect";
         }
@@ -79,6 +85,21 @@ public final class DroneJobs {
         }
         if (no.isEmpty()) {
             drone.assign(HelperLinks.EMPTY.withCollect(at));
+        }
+        return no;
+    }
+
+    /**
+     * A repair drone (block wear PR 7): it mends and refills the vessels within {@code helper.homeRange} of the Charging Pad at {@code pad}, paid
+     * from that pad's storage. A computer at a pad gives its own pad.
+     */
+    public static Optional<String> repair(ServerLevel level, HelperDrone drone, BlockPos pad) {
+        Optional<String> no = busy(drone);
+        if (no.isEmpty() && !(level.isLoaded(pad) && level.getBlockEntity(pad) instanceof ChargingPadBlockEntity)) {
+            no = Optional.of("no Charging Pad at " + pad.toShortString() + " (or its chunk is not loaded)");
+        }
+        if (no.isEmpty()) {
+            drone.assign(HelperLinks.EMPTY.withRepair(pad));
         }
         return no;
     }

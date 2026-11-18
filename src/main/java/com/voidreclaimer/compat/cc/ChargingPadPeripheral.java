@@ -19,7 +19,8 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * Lua functions of the Charging Pad (CC: Tweaked generic peripheral): what the pad holds, and the drones in its reach: a list of them, a job for each
- * (a ferry, a miner or a collector, as a player sets it with sneak-use on the drone's item) and a way to take the job away ({@link DroneJobs}).
+ * (a ferry, a miner, a collector, or a repairer round this pad, as a player sets it with sneak-use on the drone's item) and a way to take the job
+ * away ({@link DroneJobs}).
  */
 public final class ChargingPadPeripheral implements GenericPeripheral {
     @Override
@@ -60,9 +61,9 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     /**
      * The drones in reach of the pad, the nearest first, each a table: {@code id} (give it to the functions below), {@code x}, {@code y}, {@code z},
      * {@code battery} (0 to 1), {@code status} (what its mark says: {@code working}, {@code waiting}, {@code charging}...), {@code job}
-     * ({@code ferry}, {@code mine}, {@code collect} or {@code none}), {@code complete} (it has what it needs to work), {@code carrying}, {@code yours}
-     * (this pad may give it a job: {@link DroneJobs#notYours}), and the links it has as {@code source}, {@code destination}, {@code mine} and
-     * {@code collect}, each a table of {@code x}, {@code y}, {@code z}.
+     * ({@code ferry}, {@code mine}, {@code collect}, {@code repair} or {@code none}), {@code complete} (it has what it needs to work), {@code carrying},
+     * {@code yours} (this pad may give it a job: {@link DroneJobs#notYours}), and the links it has as {@code source}, {@code destination}, {@code mine},
+     * {@code collect} and {@code repair} (its pad), each a table of {@code x}, {@code y}, {@code z}.
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getDrones(ChargingPadBlockEntity pad) {
@@ -96,6 +97,16 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     public final void setCollect(ChargingPadBlockEntity pad, String id, int x, int y, int z) throws LuaException {
         ServerLevel level = level(pad);
         refuse(DroneJobs.collect(level, drone(level, pad, id), new BlockPos(x, y, z)));
+    }
+
+    /**
+     * Sets the drone to repair round this pad (block wear PR 7): it mends and refills the vessels within {@code helper.homeRange} of the pad,
+     * paid from the pad's storage.
+     */
+    @LuaFunction(mainThread = true)
+    public final void setRepair(ChargingPadBlockEntity pad, String id) throws LuaException {
+        ServerLevel level = level(pad);
+        refuse(DroneJobs.repair(level, drone(level, pad, id), pad.getBlockPos()));
     }
 
     /** Takes the drone's job away: it stays where it is, with what it carries. */
@@ -142,6 +153,7 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
         put(table, "destination", links.destination());
         put(table, "mine", links.mine());
         put(table, "collect", links.collect());
+        put(table, "repair", links.repair());
         return table;
     }
 

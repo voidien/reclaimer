@@ -33,4 +33,9 @@ class DroneJobsTest {
         assertEquals("collect", DroneJobs.job(HelperLinks.EMPTY.withCollect(A)));
         assertEquals("collect", DroneJobs.job(HelperLinks.EMPTY.withCollect(A).withDestination(B)));
     }
+
+    @Test
+    void aRepairPadIsARepairer() {
+        assertEquals("repair", DroneJobs.job(HelperLinks.EMPTY.withRepair(new net.minecraft.core.BlockPos(1, 2, 3))));
+    }
 }

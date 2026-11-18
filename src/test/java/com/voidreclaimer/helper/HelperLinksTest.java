@@ -67,4 +67,34 @@ class HelperLinksTest {
         HelperLinks.STREAM_CODEC.encode(buffer, HelperLinks.EMPTY);
         assertEquals(HelperLinks.EMPTY, HelperLinks.STREAM_CODEC.decode(buffer));
     }
+
+    @Test
+    void aRepairPadReplacesEveryOtherLinkAndCountsAsAWholeJob() {
+        HelperLinks ferry = HelperLinks.EMPTY.withSource(A).withDestination(B).madeIn(Level.NETHER);
+        HelperLinks repair = ferry.withRepair(A);
+        assertEquals(Optional.of(A), repair.repair());
+        assertTrue(repair.source().isEmpty() && repair.destination().isEmpty() && repair.mine().isEmpty() && repair.collect().isEmpty(),
+                "a repair link kept another job's links: " + repair);
+        assertEquals(Optional.of(Level.NETHER), repair.dimension(), "a repair link lost the dimension");
+        assertTrue(repair.repairing() && repair.complete(), "a pad alone is not a whole repair job");
+        assertFalse(repair.withSource(B).repairing() || repair.withMine(B).repairing() || repair.withCollect(B).repairing(),
+                "another job's link left the repair pad in place");
+        assertFalse(ferry.repairing());
+    }
+
+    @Test
+    void theRepairPadIsSavedAndASaveFromBeforeItStillLoads() {
+        HelperLinks links = HelperLinks.EMPTY.withRepair(B).madeIn(Level.END);
+        JsonObject saved = HelperLinks.CODEC.encodeStart(JsonOps.INSTANCE, links).getOrThrow().getAsJsonObject();
+        assertTrue(saved.has("repair"));
+        assertEquals(links, HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+        // A drone's links written before PR 7: no repair field, and the rest as it was.
+        JsonObject before = com.google.gson.JsonParser.parseString("{\"source\": [1, 2, 3], \"destination\": [4, 5, 6]}").getAsJsonObject();
+        HelperLinks old = HelperLinks.CODEC.parse(JsonOps.INSTANCE, before).getOrThrow();
+        assertEquals(HelperLinks.EMPTY.withSource(A).withDestination(B), old);
+        assertFalse(old.repairing());
+        ByteBuf buffer = Unpooled.buffer();
+        HelperLinks.STREAM_CODEC.encode(buffer, links);
+        assertEquals(links, HelperLinks.STREAM_CODEC.decode(buffer), "the repair pad did not travel to the client");
+    }
 }

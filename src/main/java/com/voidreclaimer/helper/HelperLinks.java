@@ -14,7 +14,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * What a helper drone works on: either a source inventory (the ferry) or a mine point near asteroid rock (mining), and
- * the destination inventory it brings things to. Set on the drone's item, carried by the drone.
+ * the destination inventory it brings things to; or a collect point; or a Charging Pad to repair round (block wear PR 7, the owner's answers
+ * of 2026-11-18: the vessels within {@code helper.homeRange} of the pad, paid from its storage). Set on the drone's item, carried by the drone.
+ * {@code repair} is new in PR 7: links saved before it have none.
  *
  * <p>{@code dimension} is the dimension the links were made in (the owner's answer of 2026-11-13: a drone refuses links in another dimension, and
  * a drone with links in another dimension is not released). Positions are plain block positions, so without it the same numbers in another
@@ -22,7 +24,7 @@ import net.minecraft.world.level.Level;
  * drone with no links.
  */
 public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect,
-                          Optional<ResourceKey<Level>> dimension) {
+                          Optional<ResourceKey<Level>> dimension, Optional<BlockPos> repair) {
     /** A dimension's id, ours when bare (extensibility rule 9: a hand-written component says {@code "deep_space"}). */
     private static final Codec<ResourceKey<Level>> DIMENSION = ModCodecs.ID.xmap(id -> ResourceKey.create(Registries.DIMENSION, id), ResourceKey::location);
     public static final HelperLinks EMPTY = new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
@@ -31,7 +33,8 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
             BlockPos.CODEC.optionalFieldOf("destination").forGetter(HelperLinks::destination),
             BlockPos.CODEC.optionalFieldOf("mine").forGetter(HelperLinks::mine),
             BlockPos.CODEC.optionalFieldOf("collect").forGetter(HelperLinks::collect),
-            DIMENSION.optionalFieldOf("dimension").forGetter(HelperLinks::dimension)
+            DIMENSION.optionalFieldOf("dimension").forGetter(HelperLinks::dimension),
+            BlockPos.CODEC.optionalFieldOf("repair").forGetter(HelperLinks::repair)
     ).apply(instance, HelperLinks::new));
     public static final StreamCodec<ByteBuf, HelperLinks> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::source,
@@ -39,7 +42,14 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::mine,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::collect,
             ByteBufCodecs.optional(ResourceKey.streamCodec(Registries.DIMENSION)), HelperLinks::dimension,
+            ByteBufCodecs.optional(BlockPos.STREAM_CODEC), HelperLinks::repair,
             HelperLinks::new);
+
+    /** Links with no repair pad. */
+    public HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect,
+                       Optional<ResourceKey<Level>> dimension) {
+        this(source, destination, mine, collect, dimension, Optional.empty());
+    }
 
     /** Links with no dimension: what a drone synced to a client holds, and what a test makes. */
     public HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destination, Optional<BlockPos> mine, Optional<BlockPos> collect) {
@@ -58,26 +68,31 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
 
     /** A source makes a ferry: it replaces any mine point. */
     public HelperLinks withSource(BlockPos pos) {
-        return new HelperLinks(Optional.of(pos.immutable()), destination, Optional.empty(), Optional.empty(), dimension);
+        return new HelperLinks(Optional.of(pos.immutable()), destination, Optional.empty(), Optional.empty(), dimension, Optional.empty());
     }
 
     public HelperLinks withDestination(BlockPos pos) {
-        return new HelperLinks(source, Optional.of(pos.immutable()), mine, collect, dimension);
+        return new HelperLinks(source, Optional.of(pos.immutable()), mine, collect, dimension, repair);
     }
 
     /** A mine point makes a miner: it replaces any source. */
     public HelperLinks withMine(BlockPos pos) {
-        return new HelperLinks(Optional.empty(), destination, Optional.of(pos.immutable()), Optional.empty(), dimension);
+        return new HelperLinks(Optional.empty(), destination, Optional.of(pos.immutable()), Optional.empty(), dimension, Optional.empty());
     }
 
     /** A collect point makes a dust collector that brings its dust to its owner: it replaces a source or mine point. */
     public HelperLinks withCollect(BlockPos pos) {
-        return new HelperLinks(Optional.empty(), destination, Optional.empty(), Optional.of(pos.immutable()), dimension);
+        return new HelperLinks(Optional.empty(), destination, Optional.empty(), Optional.of(pos.immutable()), dimension, Optional.empty());
+    }
+
+    /** A Charging Pad to repair round makes a repair drone: it replaces every other link, as the job needs nothing else. */
+    public HelperLinks withRepair(BlockPos pad) {
+        return new HelperLinks(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), dimension, Optional.of(pad.immutable()));
     }
 
     /** These links, made in {@code in}. */
     public HelperLinks madeIn(ResourceKey<Level> in) {
-        return new HelperLinks(source, destination, mine, collect, Optional.of(in));
+        return new HelperLinks(source, destination, mine, collect, Optional.of(in), repair);
     }
 
     /** Whether links made here are one more of these: no dimension is known, or it is {@code here}. Links in another dimension name other blocks. */
@@ -90,13 +105,18 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
         return collect.isPresent();
     }
 
+    /** Whether the drone repairs the vessels round a Charging Pad (block wear PR 7). */
+    public boolean repairing() {
+        return repair.isPresent();
+    }
+
     /** Whether the drone mines (a mine point) rather than ferries (a source). */
     public boolean mining() {
         return mine.isPresent();
     }
 
-    /** A job and where it goes (a destination, or the owner for a collector): the drone can work. */
+    /** A job and where it goes (a destination, or the owner for a collector; a repair needs only its pad): the drone can work. */
     public boolean complete() {
-        return collect.isPresent() || ((source.isPresent() || mine.isPresent()) && destination.isPresent());
+        return collect.isPresent() || repair.isPresent() || ((source.isPresent() || mine.isPresent()) && destination.isPresent());
     }
 }

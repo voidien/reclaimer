@@ -37,6 +37,7 @@ public final class LinkMarks {
         links.source().ifPresent(pos -> marks.add(new Mark(pos, KEY + "source")));
         links.mine().ifPresent(pos -> marks.add(new Mark(pos, KEY + "mine")));
         links.collect().ifPresent(pos -> marks.add(new Mark(pos, KEY + "collect")));
+        links.repair().ifPresent(pos -> marks.add(new Mark(pos, KEY + "repair")));
         links.destination().ifPresent(pos -> marks.add(new Mark(pos, KEY + "destination")));
         return marks;
     }
@@ -46,7 +47,7 @@ public final class LinkMarks {
      * owner, who moves, so its route has no leg; a half-linked drone has none either.
      */
     public static List<Leg> legs(HelperLinks links) {
-        if (links.collecting()) {
+        if (links.collecting() || links.repairing()) {
             return List.of();
         }
         Optional<BlockPos> from = links.source().or(links::mine);
@@ -61,6 +62,14 @@ public final class LinkMarks {
      * shows its mine point: the rock it chose is near it, and only the server knows which.
      */
     public static Optional<BlockPos> heading(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting) {
+        return heading(links, ferry, mining, collecting, Repairing.Phase.IDLE);
+    }
+
+    /** As the four-phase one, with the repair job's phase too (block wear PR 7): a repair drone flying to its pad shows the pad. */
+    public static Optional<BlockPos> heading(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting, Repairing.Phase repairing) {
+        if (links.repairing()) {
+            return repairing == Repairing.Phase.TO_PAD ? links.repair() : Optional.empty();
+        }
         if (links.collecting()) {
             return collecting == Collecting.Phase.TO_POINT ? links.collect() : Optional.empty();
         }
