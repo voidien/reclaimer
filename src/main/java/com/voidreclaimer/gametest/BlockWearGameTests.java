@@ -467,7 +467,7 @@ public final class BlockWearGameTests {
      * ghost of a block no mod here knows is kept as saved and not shown; and a ghost where its vessel isn't (the world, here) is kept, not
      * judged, however it touches nothing.
      */
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "ghosts_most")
     public static void ghostsKeepTheNewestAndWhatCantBeJudged(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         java.util.UUID vessel = new java.util.UUID(0x6405L, 0xCA9L);
