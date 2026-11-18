@@ -6,7 +6,7 @@ Last updated 2026-11-16.
 
 ## Where things stand (2026-11-16): read this first
 **Next, in the owner's order (the Next Stretch Calls page, 2026-11-16, all 21 answered: https://claude.ai/artifact/2PV6mJoXsAiJyLqMb46gb6):**
-1. The rest of build order step 6 (`docs/design/plans.md`, "Build order"), in the order of the owner's Antenna and Mag Clamp page (all 20 rows on recommended, https://claude.ai/artifact/J8DaDuhFS4rBMsuti7S6bM): opening your machines' screens from far away, then taking over a helper drone, with the Mag Clamp's Helm key (every clamp aboard on or off) and its events between. The hop, the Uplink key, the clamp's lock and pull and the range module (both parts) are built. The drone takeover touches link saves and networking: the reviewer, and a full CI after it.
+1. The rest of build order step 6 (`docs/design/plans.md`, "Build order"), in the order of the owner's Antenna and Mag Clamp page (all 20 rows on recommended, https://claude.ai/artifact/J8DaDuhFS4rBMsuti7S6bM): far machine screens (PRs 1 to 3) and drone takeover (PRs 1 to 4) are built (2026-11-17; the hop, the Uplink key, the clamp's lock, pull, Helm key and events, and the range module before them). Left: the Fabricator's far screen (the server side `far-fabricator`, then its look `far-fabricator-view`) and the Data Monolith's.
 2. Held bodies 6.2, big bodies aboard. Then `docs/approved-ideas.md`, "Build it", which holds the Storage Link cable.
 - **i113** (the sweep counts spin) is built on branch `sweep-spin` (f779360f8, in `reclaimer-w18`) and **not merged**: the reviewer agent found one high and three medium problems, listed with their fixes in that branch's `docs/progress/sweep-spin.md`. Most come from a spinning tip already touching a wall, which the Running page's row `n1116z-i113-turn-stop` asks about (a turn stop of our own, recommended); finish it once that is answered.
 - **While the T14 is down** the Omen takes its lane (standing rules below): CC item 11's programs. The Mag Clamp's recipe and the First Dust, First Structure and Diversified component tiers are built (2026-11-16).
@@ -22,7 +22,7 @@ Last updated 2026-11-16.
 
 **Playable?** On paper, yes, since the Solar Tracker (2026-11-08; `docs/reachability.md`). Nobody has played a survival run to Starship, and the four power sources have not been looked at in a client.
 
-**Full CI** last ran green on 8af447c2d (2026-11-17, on the Omen, 1255 s: the run owed after drone takeover PR 3's speed cap (a8138acf6), which adds a synced player attachment; the Titan parking, the rest of PR 3 and the T14's formation-real and fuel-gauge merged since the last run). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 9.
+**Full CI** last ran green on 83daaee30 (2026-11-17, on the Omen, 1257 s: the run owed after drone-hop (54f88523c), which changed a restart test; the Titan join place, drone takeover PR 4 (4b's body panel, 4a's picker rows) and the T14's braking and found-script-lore merged since the last run). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 1.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
