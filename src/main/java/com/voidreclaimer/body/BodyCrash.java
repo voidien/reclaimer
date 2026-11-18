@@ -130,12 +130,17 @@ public final class BodyCrash {
                 .sorted(Comparator.comparingDouble((BlockPos pos) -> hardness(level, pos))
                         .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())))
                 .limit(most).toList();
-        // A block that wears wears instead, and breaks past failing (block wear).
-        hit.forEach(pos -> {
-            if (!com.voidreclaimer.blockwear.BlockWear.crash(level, pos, hardest)) {
-                level.destroyBlock(pos, true, player);
-            }
-        });
+        hit.forEach(pos -> hitBlock(level, pos, hardest, player));
+    }
+
+    /**
+     * A body's crash, as hard as {@code hardest}, at a block it breaks ({@link #canBreak}): a block that wears wears instead, and breaks
+     * past failing (block wear); any other breaks, by {@code by}. Public for the tests.
+     */
+    public static void hitBlock(ServerLevel level, BlockPos pos, double hardest, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
+        if (!com.voidreclaimer.blockwear.BlockWear.crash(level, pos, hardest)) {
+            level.destroyBlock(pos, true, by);
+        }
     }
 
     private static boolean breaks(ServerLevel level, BlockPos pos, double hardest) {

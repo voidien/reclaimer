@@ -1130,6 +1130,23 @@ class LuaProgramsTest {
     }
 
     @Test
+    void manifestSaysAJobChangedWhenTheStatusStaysTheSame() throws IOException {
+        LuaRun.Result result = manifest("""
+                __reach = { { "b" }, {} }
+                __steps = { function() __drones.b.job = "mine" end, function() __drones.b.job = "none" end }
+                """);
+        assertEquals(List.of(
+                "Manifest: 1 drone in reach.",
+                "bbbbbbbb   30%  idle        no job",
+                "Watching. Hold Ctrl+T to stop.",
+                "sleep 10",
+                "bbbbbbbb: idle, mine. Was idle, no job.",
+                "sleep 10",
+                "bbbbbbbb: idle, no job. Was idle, mine.",
+                "sleep 10"), result.out(), "a job that changes alone, with the drone still idle, is told both ways");
+    }
+
+    @Test
     void manifestSaysSoWhenThereIsNoChargingPad() throws IOException {
         LuaRun.Result result = manifest("__reach = {}");
         assertNull(result.error());
