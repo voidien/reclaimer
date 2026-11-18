@@ -1,0 +1,213 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.blueprint.ShipBlueprints;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Block wear's first step (build order step 7, {@code docs/design/plans.md}, "Block wear and repair"): the stage in the block's state,
+ * the one call every cause wears through, its event, and a vessel keeping its blocks' wear.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BlockWearGameTests {
+    private static final String BLUEPRINT_OWNER = "vr_test_block_wear";
+
+    private BlockWearGameTests() {}
+
+    /**
+     * A gondola hull is placed whole, keeps its stage through a save, and wears stage by stage through the one call; worn past failing it
+     * breaks and drops one whole block. A wear of no stages changes nothing, stairs keep their shape as they wear, and stone, which doesn't wear, is left alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void wearRaisesTheStageAndPastFailingTheBlockBreaksWhole(GameTestHelper helper) {
+        BlockPos at = new BlockPos(182_200, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, at, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            AABB around = new AABB(at).inflate(4);
+            BlockPos stone = at.east(2);
+            BlockPos stairs = at.west(2);
+            level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+            try {
+                level.setBlock(at, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
+                level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+                ModBlocks.HullSet hull = ModBlocks.HULL.values().iterator().next();
+                level.setBlock(stairs, hull.stairs().get().defaultBlockState().setValue(StairBlock.FACING, Direction.EAST), 3);
+                BlockState placed = level.getBlockState(at);
+                helper.assertTrue(BlockWearStage.wears(placed) && BlockWearStage.of(placed) == BlockWearStage.WHOLE,
+                        "a gondola hull was not placed whole, with the wear property: " + placed);
+
+                // Saved as a chunk's palette saves it, a stage comes back; a block saved before wear existed comes back whole.
+                BlockState damaged = placed.setValue(BlockWearStage.STAGE, BlockWearStage.DAMAGED);
+                BlockState reloaded = BlockState.CODEC.parse(NbtOps.INSTANCE, BlockState.CODEC.encodeStart(NbtOps.INSTANCE, damaged).getOrThrow())
+                        .getOrThrow();
+                CompoundTag before = new CompoundTag();
+                before.putString("Name", "void_reclaimer:gondola_hull");
+                BlockState old = BlockState.CODEC.parse(NbtOps.INSTANCE, before).getOrThrow();
+                helper.assertTrue(reloaded == damaged && old == placed, "saved and loaded, a damaged hull is " + reloaded + ", an older one " + old);
+
+                helper.assertTrue(BlockWearStage.wear(level, at, 0, BlockWearStage.COMMAND) == BlockWearStage.NOT_WORN
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WHOLE, "a wear of no stages changed it");
+                int worn = BlockWearStage.wear(level, at, 1, BlockWearStage.COMMAND);
+                helper.assertTrue(worn == BlockWearStage.WORN && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN,
+                        "worn by one it is at " + worn + ", " + level.getBlockState(at));
+                int failing = BlockWearStage.wear(level, at, 2, BlockWearStage.COMMAND);
+                helper.assertTrue(failing == BlockWearStage.FAILING && level.getBlockState(at).is(ModBlocks.GONDOLA_HULL.get())
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.FAILING, "worn by two more it is at " + failing + ", "
+                        + level.getBlockState(at));
+
+                int broke = BlockWearStage.wear(level, at, 1, BlockWearStage.COMMAND);
+                helper.assertTrue(broke == BlockWearStage.BROKEN && level.getBlockState(at).isAir(),
+                        "worn past failing it did not break: " + broke + ", " + level.getBlockState(at));
+                List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, around);
+                int hulls = dropped.stream().filter(item -> item.getItem().is(ModBlocks.GONDOLA_HULL.get().asItem()))
+                        .mapToInt(item -> item.getItem().getCount()).sum();
+                helper.assertTrue(dropped.size() == 1 && hulls == 1, "broken, it dropped " + dropped.stream().map(ItemEntity::getItem).toList());
+
+                int stairsWorn = BlockWearStage.wear(level, stairs, 2, BlockWearStage.DEBRIS);
+                BlockState stairsNow = level.getBlockState(stairs);
+                helper.assertTrue(stairsWorn == BlockWearStage.DAMAGED && stairsNow.is(hull.stairs().get())
+                        && stairsNow.getValue(StairBlock.FACING) == Direction.EAST && BlockWearStage.of(stairsNow) == BlockWearStage.DAMAGED,
+                        "hull stairs worn by two: " + stairsNow);
+
+                helper.assertTrue(BlockWearStage.wear(level, stone, 3, BlockWearStage.COMMAND) == BlockWearStage.NOT_WORN
+                        && level.getBlockState(stone).is(Blocks.STONE), "stone, which doesn't wear, was worn: " + level.getBlockState(stone));
+                helper.succeed();
+            } finally {
+                level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+                for (BlockPos pos : List.of(at, stone, stairs)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        });
+    }
+
+    /**
+     * The extension point {@code BlockWearEvent}: a listener cancels the wear of one block, which stays whole, and doubles another's,
+     * which goes two stages for one; a listener that throws (after changing the stages) is logged and the block wears as asked (the test
+     * listeners act only at these places).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anAddonCancelsWearOrChangesHowFarItGoes(GameTestHelper helper) {
+        BlockPos refused = new BlockPos(183_600, 80, 0);
+        BlockPos doubled = refused.east(2);
+        BlockPos thrown = refused.west(2);
+        NaniteGameTests.inLoadedArea(helper, refused, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            TestEventListeners.WEAR_REFUSED.add(refused);
+            TestEventListeners.WEAR_DOUBLED.add(doubled);
+            TestEventListeners.WEAR_THROWS.add(thrown);
+            try {
+                level.setBlock(thrown, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
+                level.setBlock(refused, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
+                level.setBlock(doubled, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
+                int kept = BlockWearStage.wear(level, refused, 2, BlockWearStage.DEBRIS);
+                helper.assertTrue(kept == BlockWearStage.NOT_WORN && BlockWearStage.of(level.getBlockState(refused)) == BlockWearStage.WHOLE,
+                        "a cancelled wear wore it: " + kept + ", " + level.getBlockState(refused));
+                int twice = BlockWearStage.wear(level, doubled, 1, BlockWearStage.DEBRIS);
+                helper.assertTrue(twice == BlockWearStage.DAMAGED && BlockWearStage.of(level.getBlockState(doubled)) == BlockWearStage.DAMAGED,
+                        "a wear the listener doubled went to " + twice + ", " + level.getBlockState(doubled));
+                int asked = BlockWearStage.wear(level, thrown, 1, BlockWearStage.DEBRIS);
+                helper.assertTrue(asked == BlockWearStage.WORN && BlockWearStage.of(level.getBlockState(thrown)) == BlockWearStage.WORN,
+                        "with a listener that threw, a wear of one went to " + asked + ", " + level.getBlockState(thrown));
+                helper.succeed();
+            } finally {
+                TestEventListeners.WEAR_REFUSED.remove(refused);
+                TestEventListeners.WEAR_DOUBLED.remove(doubled);
+                TestEventListeners.WEAR_THROWS.remove(thrown);
+                level.setBlock(thrown, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(refused, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(doubled, Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
+
+    /**
+     * Why wear is in the block's state: a damaged gondola hull built into a vessel is still damaged aboard (Sable moves blocks with their
+     * states), and wears on there through the same call, at its place in the vessel's own blocks; a blueprint of the vessel saves it
+     * whole.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aVesselBuiltFromAWornBlockKeepsItsWear(GameTestHelper helper) {
+        BlockPos at = new BlockPos(183_800, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
+            ServerSubLevel ship = null;
+            try {
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(at.east(), ModBlocks.GONDOLA_HULL.get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.DAMAGED), 2);
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+                ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "the vessel was not made");
+                BlockPos aboard = null;
+                for (BlockPos pos : StationAssembly.blocksOf(space, ship)) {
+                    if (space.getBlockState(pos).is(ModBlocks.GONDOLA_HULL.get())) {
+                        aboard = pos.immutable();
+                    }
+                }
+                helper.assertTrue(aboard != null, "no gondola hull aboard the vessel");
+                BlockState there = space.getBlockState(aboard);
+                helper.assertTrue(BlockWearStage.of(there) == BlockWearStage.DAMAGED, "aboard, the damaged hull is " + there);
+                // A blueprint of the vessel saves it whole: a print is new.
+                CompoundTag data = blueprint(space, ship);
+                List<String> hullWear = data.getList("palette", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)
+                        .filter(state -> state.getString("Name").equals("void_reclaimer:gondola_hull"))
+                        .map(state -> state.getCompound("Properties").getString("wear")).toList();
+                helper.assertTrue(hullWear.equals(List.of("0")), "the vessel's blueprint saved its gondola hull at wear " + hullWear);
+
+                int worn = BlockWearStage.wear(space, aboard, 1, BlockWearStage.CRASH);
+                helper.assertTrue(worn == BlockWearStage.FAILING && BlockWearStage.of(space.getBlockState(aboard)) == BlockWearStage.FAILING,
+                        "aboard, it did not wear on: " + worn + ", " + space.getBlockState(aboard));
+                helper.succeed();
+            } finally {
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                space.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 2);
+            }
+        });
+    }
+
+    /** What a blueprint of {@code ship} saves, its file deleted after. */
+    private static CompoundTag blueprint(ServerLevel space, ServerSubLevel ship) {
+        try {
+            ShipBlueprints.Saved saved = ShipBlueprints.save(space, ship, BLUEPRINT_OWNER, "worn vessel");
+            Path file = ShipBlueprints.folder(BLUEPRINT_OWNER).resolve(saved.file());
+            try (InputStream in = Files.newInputStream(file)) {
+                return NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+            } finally {
+                Files.deleteIfExists(file);
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+}

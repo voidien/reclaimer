@@ -3,12 +3,12 @@ package com.voidreclaimer.blockwear;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.event.BlockWearEvent;
+import com.voidreclaimer.ship.motion.ShipEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Block wear, the one way any cause wears a block ({@link BlockWearStage#wear}): the event, then the new stage, or the block broken past
@@ -36,9 +36,10 @@ public final class BlockWear {
         if (!BlockWearStage.wears(state) || !Config.BLOCK_WEAR_ENABLED.get() || stages <= 0) {
             return BlockWearStage.NOT_WORN;
         }
-        BlockWearEvent event = NeoForge.EVENT_BUS.post(new BlockWearEvent(level, pos.immutable(), state, cause, stages));
+        // A handler that throws is logged once and the block wears as if no addon had answered: a crash or a storm goes on.
+        BlockWearEvent event = ShipEvents.ask(new BlockWearEvent(level, pos.immutable(), state, cause, stages), "the block wears as asked");
         int stage = state.getValue(BlockWearStage.STAGE);
-        int next = after(stage, event.isCanceled() ? 0 : event.getStages());
+        int next = after(stage, event == null ? stages : event.isCanceled() ? 0 : event.getStages());
         if (next == stage) {
             return BlockWearStage.NOT_WORN;
         }

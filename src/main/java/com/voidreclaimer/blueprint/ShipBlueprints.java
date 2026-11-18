@@ -78,6 +78,7 @@ public final class ShipBlueprints {
         template.fillFromWorld(level, min, size, false, Blocks.AIR);
         CompoundTag data = template.save(new CompoundTag());
         withoutContents(level, min, data);
+        whole(data);
         Path folder = folder(owner);
         Files.createDirectories(folder);
         String file = FilesHelper.findFirstValidFilename(FilesHelper.slug(name), folder, "nbt");
@@ -92,6 +93,36 @@ public final class ShipBlueprints {
             NbtIo.writeCompressed(data, out);
         }
         return new Saved(file, blocks.size(), size);
+    }
+
+    /**
+     * Saves every block that wears ({@code BlockWearStage.STAGE}) whole, in every palette of {@code data}: a print is new, by our printer
+     * or Create's schematicannon (block wear, {@code docs/design/plans.md}). Another mod's property that happens to be named {@code wear}
+     * is left as it is.
+     */
+    static void whole(CompoundTag data) {
+        for (Tag state : data.getList("palette", Tag.TAG_COMPOUND)) {
+            whole((CompoundTag) state);
+        }
+        for (Tag palette : data.getList("palettes", Tag.TAG_LIST)) {
+            for (Tag state : (ListTag) palette) {
+                whole((CompoundTag) state);
+            }
+        }
+    }
+
+    private static void whole(CompoundTag state) {
+        String wear = com.voidreclaimer.api.blockwear.BlockWearStage.STAGE.getName();
+        CompoundTag properties = state.getCompound("Properties");
+        if (!properties.contains(wear)) {
+            return;
+        }
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(state.getString("Name"));
+        net.minecraft.world.level.block.Block block = id == null ? null
+                : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
+        if (block != null && block.getStateDefinition().getProperty(wear) == com.voidreclaimer.api.blockwear.BlockWearStage.STAGE) {
+            properties.putString(wear, String.valueOf(com.voidreclaimer.api.blockwear.BlockWearStage.WHOLE));
+        }
     }
 
     /** Keeps of each block entity in {@code data} only what Create's schematics print in survival: a chest's items, a tank's fluid go. */
