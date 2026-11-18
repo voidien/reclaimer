@@ -241,6 +241,8 @@ class DebugScreensTest {
         assertTrue(rows.stream().anyMatch(row -> row.recoverable() && row.distance() >= 100_000), "the widest row is an old copy six digits off: keep one, it is what clipped");
         assertEquals(rows.size(), rows.stream().map(ShellRow::shell).distinct().count(), "two shells share an id");
         assertEquals(rows.size(), rows.stream().map(ShellRow::number).distinct().count(), "two shells share a number");
+        assertTrue(rows.stream().anyMatch(ShellRow::showsBattery) && rows.stream().anyMatch(row -> row.drone() && !row.showsBattery()),
+                "the picture needs a drone with its battery and one the server hasn't loaded");
     }
 
     @Test

@@ -155,7 +155,7 @@ public final class DebugScreens {
         VoidReclaimer.LOGGER.info("[screen] {}", line);
     }
 
-    /** Eleven rows, so the second page and its Next button show, one of each status, one in another dimension and a helper drone. */
+    /** Eleven rows, so the second page and its Next button show, one of each status, one in another dimension, and two helper drones, one with its battery. */
     static List<ShellRow> shellRows() {
         String here = "void_reclaimer:deep_space";
         String earth = "void_reclaimer:ruined_earth";
@@ -167,8 +167,10 @@ public final class DebugScreens {
         rows.add(row(5, here, 126500, ShellRow.OLD_COPY, 0f));
         rows.add(row(6, earth, -1, ShellRow.READY, 0.6f));
         rows.add(row(7, earth, -1, ShellRow.OUT_OF_RANGE, 0f));
-        rows.add(new ShellRow(new UUID(0xD3B06L, 8), 8, here, 64, ShellRow.READY, 0.8f, true));
-        for (int number = 9; number <= 11; number++) {
+        rows.add(new ShellRow(new UUID(0xD3B06L, 8), 8, here, 64, ShellRow.READY, 0.8f, true, 0.45f));
+        // A drone the server hasn't loaded: no battery to show.
+        rows.add(new ShellRow(new UUID(0xD3B06L, 9), 9, earth, -1, ShellRow.READY, 0.4f, true, ShellRow.NO_BATTERY));
+        for (int number = 10; number <= 11; number++) {
             rows.add(row(number, here, number * 130, ShellRow.READY, 0.5f));
         }
         return rows;
