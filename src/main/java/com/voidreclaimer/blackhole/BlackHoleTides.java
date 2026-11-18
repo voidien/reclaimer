@@ -130,7 +130,8 @@ public final class BlackHoleTides {
             if (asked != null && asked.isCanceled()) {
                 return false;
             }
-            level.destroyBlock(block.pos(), true);
+            // Torn off aboard, it leaves its ghost, as a crash's break does (block wear PR 6a).
+            com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, block.pos(), true, null);
             return true;
         }, MOST, ship::isRemoved);
         if (spent.broken() > 0) {

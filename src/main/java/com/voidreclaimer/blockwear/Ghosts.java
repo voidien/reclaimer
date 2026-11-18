@@ -39,9 +39,10 @@ import net.minecraft.world.level.saveddata.SavedData;
  * {@code blockWear.mostGhosts}, the oldest going first. A state is kept as it was written, so the ghost of a block from a mod that is gone
  * stays and is read again when the mod is back.
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = com.voidreclaimer.VoidReclaimer.MOD_ID)
 public final class Ghosts {
     private static final String NAME = "void_reclaimer_ghosts";
-    /** Vessels Sable removed for good, by level, forgotten at the next look at that level's ghosts (Sable's observer is no place to write). */
+    /** Vessels Sable removed for good, by level, forgotten at the level's next tick (Sable's observer is no place to write). */
     private static final Map<ServerLevel, Set<UUID>> REMOVED = Collections.synchronizedMap(new WeakHashMap<>());
 
     private Ghosts() {}
@@ -99,7 +100,10 @@ public final class Ghosts {
                 LinkedHashMap<Long, CompoundTag> ghosts = new LinkedHashMap<>();
                 for (Tag one : entry.getList("ghosts", Tag.TAG_COMPOUND)) {
                     CompoundTag ghost = (CompoundTag) one;
-                    ghosts.put(ghost.getLong("pos"), ghost.getCompound("state"));
+                    // An entry with no place can't be put back anywhere: it is skipped, not read as the world's middle.
+                    if (ghost.contains("pos", Tag.TAG_LONG) && ghost.contains("state", Tag.TAG_COMPOUND)) {
+                        ghosts.put(ghost.getLong("pos"), ghost.getCompound("state"));
+                    }
                 }
                 data.byVessel.put(entry.getUUID("vessel"), ghosts);
             }
@@ -108,6 +112,17 @@ public final class Ghosts {
     }
 
     private static final SavedData.Factory<Data> FACTORY = new SavedData.Factory<>(Data::new, (tag, registries) -> Data.load(tag), null);
+
+    /** Forgets the ghosts of the vessels Sable removed for good, each server tick of a level that has any: none outlives its vessel in the save. */
+    @net.neoforged.bus.api.SubscribeEvent
+    static void onLevelTick(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            Set<UUID> removed = REMOVED.get(level);
+            if (removed != null && !removed.isEmpty()) {
+                data(level);
+            }
+        }
+    }
 
     /** The level's ghosts, with the vessels Sable has removed since the last look forgotten. */
     private static Data data(ServerLevel level) {
@@ -126,15 +141,25 @@ public final class Ghosts {
 
     /**
      * Breaks the block at {@code pos}, as {@code destroyBlock} does (dropping its loot when {@code drop}, by {@code by}), and when it was
-     * aboard a vessel and is gone, leaves its ghost. Every break by a crash, a debris rock or wear past failing goes through here.
+     * aboard a vessel, is gone, and the vessel is still there, leaves its ghost. A block in {@code #void_reclaimer:leaves_no_ghost} (rock)
+     * or one that can be replaced (fire, plants) leaves none. Every break by a crash, a debris rock, a black hole's tides or wear past
+     * failing goes through here.
      */
     public static void breakLeaving(ServerLevel level, BlockPos pos, boolean drop, @Nullable Entity by) {
         BlockState state = level.getBlockState(pos);
-        UUID vessel = state.isAir() ? null : Ships.idAt(level, pos);
+        UUID vessel = state.isAir() || state.canBeReplaced() || state.is(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST) ? null : Ships.idAt(level, pos);
         level.destroyBlock(pos, drop, by);
-        if (vessel != null && level.getBlockState(pos).isAir()) {
+        // A vessel the break emptied may be gone now: its ghost would outlive it.
+        if (vessel != null && level.getBlockState(pos).isAir() && vessel.equals(Ships.idAt(level, pos))) {
             leave(level, vessel, pos, BlockWear.whole(state));
         }
+    }
+
+    /** For a test, or a pack's own tool: leaves a ghost of a state as saved, which may be a block no mod here knows. */
+    public static void leaveSaved(ServerLevel level, UUID vessel, BlockPos pos, CompoundTag state) {
+        Data data = data(level);
+        data.byVessel.computeIfAbsent(vessel, id -> new LinkedHashMap<>()).put(pos.asLong(), state.copy());
+        data.setDirty();
     }
 
     /** Leaves the ghost of {@code state} at {@code pos} of {@code vessel}, the newest; a vessel over its most loses its oldest. */
@@ -154,8 +179,8 @@ public final class Ghosts {
     /**
      * The ghosts of {@code vessel} still standing, by place, in the order they were left. A ghost whose place is filled goes; so does one
      * that no longer reaches a block of the vessel, touching one or through other ghosts that do (a split off part's ghosts, or a hole
-     * left alone when all round it went with nothing to hang from). One in a chunk that isn't loaded is kept and not shown; so is one whose
-     * block can't be read (its mod is gone).
+     * left alone when all round it went with nothing to hang from). One where its vessel isn't loaded (or isn't now) is kept and not shown, and so is one
+     * whose block can't be read (its mod is gone).
      */
     public static Map<BlockPos, BlockState> of(ServerLevel level, UUID vessel) {
         Data data = data(level);
@@ -164,11 +189,13 @@ public final class Ghosts {
         if (ghosts == null) {
             return standing;
         }
-        // The open places: loaded, and still empty. A filled place's ghost goes now.
+        // Whose blocks each chunk holds, looked up once a chunk: a ghost is judged only where its own vessel is loaded.
+        Map<Long, Optional<UUID>> owners = new HashMap<>();
+        // The open places: the vessel's, and still empty. A filled place's ghost goes now.
         Set<Long> open = new java.util.HashSet<>();
         for (Iterator<Map.Entry<Long, CompoundTag>> it = ghosts.entrySet().iterator(); it.hasNext(); ) {
             BlockPos pos = BlockPos.of(it.next().getKey());
-            if (!level.isLoaded(pos)) {
+            if (!vessel.equals(owner(level, pos, owners))) {
                 continue;
             }
             if (!level.getBlockState(pos).isAir()) {
@@ -182,7 +209,7 @@ public final class Ghosts {
         Set<Long> reached = new java.util.HashSet<>();
         java.util.ArrayDeque<Long> next = new java.util.ArrayDeque<>();
         for (long place : open) {
-            if (touchesABlock(level, BlockPos.of(place))) {
+            if (touchesABlock(level, BlockPos.of(place), vessel, owners)) {
                 reached.add(place);
                 next.add(place);
             }
@@ -207,8 +234,8 @@ public final class Ghosts {
                 data.setDirty();
                 continue;
             }
-            BlockState state = NbtUtils.readBlockState(blocks, ghost.getValue());
-            if (!state.isAir()) {
+            BlockState state = read(blocks, ghost.getValue());
+            if (state != null && !state.isAir()) {
                 standing.put(BlockPos.of(ghost.getKey()), state);
             }
         }
@@ -218,14 +245,38 @@ public final class Ghosts {
         return standing;
     }
 
-    /** Whether a block touches {@code pos}: a plot holds one vessel's blocks, so any block beside it is the vessel's. */
-    private static boolean touchesABlock(ServerLevel level, BlockPos pos) {
+    /** The vessel whose blocks hold {@code pos}'s chunk, or null (the world, a plot no vessel holds now, or one not loaded). */
+    @Nullable
+    private static UUID owner(ServerLevel level, BlockPos pos, Map<Long, Optional<UUID>> owners) {
+        return owners.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(pos),
+                chunk -> Optional.ofNullable(level.isLoaded(pos) ? Ships.idAt(level, pos) : null)).orElse(null);
+    }
+
+    /**
+     * Whether a block of {@code vessel} touches {@code pos}. A place beside it that isn't loaded counts as touching, so a ghost is never
+     * dropped for what can't be seen; a block of another vessel next door (plots adjoin) does not.
+     */
+    private static boolean touchesABlock(ServerLevel level, BlockPos pos, UUID vessel, Map<Long, Optional<UUID>> owners) {
         for (Direction side : Direction.values()) {
-            if (!level.getBlockState(pos.relative(side)).isAir()) {
+            BlockPos beside = pos.relative(side);
+            if (!level.isLoaded(beside)) {
+                return true;
+            }
+            if (!level.getBlockState(beside).isAir() && vessel.equals(owner(level, beside, owners))) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** A ghost's state, or null when it can't be read now (its mod is gone, or the entry is broken): it is kept as saved. */
+    @Nullable
+    private static BlockState read(net.minecraft.core.HolderGetter<net.minecraft.world.level.block.Block> blocks, CompoundTag state) {
+        try {
+            return NbtUtils.readBlockState(blocks, state);
+        } catch (RuntimeException unreadable) {
+            return null;
+        }
     }
 
     /** The ghost still standing at {@code pos}, aboard whatever vessel is there (for the Swarm's refill, 6c). */
