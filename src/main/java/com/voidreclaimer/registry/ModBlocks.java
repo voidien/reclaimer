@@ -369,25 +369,25 @@ public final class ModBlocks {
 
     /** A window in a hull: steel-framed glass, sturdier than glass and still see-through. */
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> VIEWPORT = BLOCKS.registerBlock("viewport",
-            net.minecraft.world.level.block.TransparentBlock::new, seeThrough(1.0f, SoundType.GLASS));
+            com.voidreclaimer.blockwear.WearingTransparent::new, seeThrough(1.0f, SoundType.GLASS));
     /** A thin viewport, joining its neighbours as a glass pane does. */
     public static final DeferredBlock<net.minecraft.world.level.block.IronBarsBlock> VIEWPORT_PANE = BLOCKS.registerBlock("viewport_pane",
-            net.minecraft.world.level.block.IronBarsBlock::new, seeThrough(0.6f, SoundType.GLASS));
+            com.voidreclaimer.blockwear.WearingPane::new, seeThrough(0.6f, SoundType.GLASS));
     /** An open steel floor: you see through it, and it weighs little. */
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> DECK_GRATING = BLOCKS.registerBlock("deck_grating",
-            net.minecraft.world.level.block.TransparentBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
+            com.voidreclaimer.blockwear.WearingTransparent::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
     /** Half a grating: a catwalk. */
     public static final DeferredBlock<net.minecraft.world.level.block.SlabBlock> DECK_GRATING_SLAB = BLOCKS.registerBlock("deck_grating_slab",
-            net.minecraft.world.level.block.SlabBlock::new,
+            com.voidreclaimer.blockwear.WearingSlab::new,
             seeThrough(1.0f, SoundType.COPPER_GRATE));
 
     /** A ship's skeleton: a steel beam along an axis, stronger than plate for its weight. */
     public static final DeferredBlock<net.minecraft.world.level.block.RotatedPillarBlock> HULL_FRAME = BLOCKS.registerBlock("hull_frame",
-            net.minecraft.world.level.block.RotatedPillarBlock::new,
+            com.voidreclaimer.blockwear.WearingPillar::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 8.0f).sound(SoundType.NETHERITE_BLOCK));
     /** An open lattice of struts, for long reaches that must weigh little; see-through. */
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> HULL_TRUSS = BLOCKS.registerBlock("hull_truss",
-            net.minecraft.world.level.block.TransparentBlock::new, seeThrough(1.0f, SoundType.CHAIN));
+            com.voidreclaimer.blockwear.WearingTransparent::new, seeThrough(1.0f, SoundType.CHAIN));
 
     /** A steel door two blocks tall, opened by hand, redstone or a script. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullDoorBlock> HULL_DOOR = BLOCKS.registerBlock("hull_door",
