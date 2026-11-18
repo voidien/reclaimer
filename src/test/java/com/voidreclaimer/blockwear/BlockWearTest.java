@@ -44,6 +44,25 @@ class BlockWearTest {
         assertEquals(0, BlockWear.crashStages(5.0, -1.0, 0.1));
     }
 
+    /**
+     * At the step of 0.5 (the owner's answer of 2026-11-18, {@code n1117k-crash-step}) a whole block wears a stage for each further half of
+     * its hardness, and breaks from two and a half times it; in speed past the safe speed, its band is the square root of that, about 58%
+     * wider than where a crash first reaches it (10.13 to 13.11 blocks a second for the test deck, which broke from 10.85 at 0.1).
+     */
+    @Test
+    void atAHalfAWholeBlockWearsOverAboutThreeFifthsMoreSpeed() {
+        double hardness = 1.5;
+        assertEquals(1, BlockWear.crashStages(hardness, hardness, 0.5));
+        assertEquals(2, BlockWear.crashStages(hardness * 1.5, hardness, 0.5));
+        assertEquals(3, BlockWear.crashStages(hardness * 2.49, hardness, 0.5));
+        assertEquals(BlockWearStage.FAILING + 1, BlockWear.crashStages(hardness * 2.5, hardness, 0.5));
+        double safe = 5.0;
+        double mass = 1000.0;
+        double wears = com.voidreclaimer.body.CrashRules.speedFor(hardness, mass, safe);
+        double breaks = com.voidreclaimer.body.CrashRules.speedFor(hardness * 2.5, mass, safe);
+        assertEquals(Math.sqrt(2.5), (breaks - safe) / (wears - safe), 1e-9);
+    }
+
     @Test
     void noStagesOrFewerWearNothing() {
         assertEquals(BlockWearStage.DAMAGED, BlockWear.after(BlockWearStage.DAMAGED, 0));

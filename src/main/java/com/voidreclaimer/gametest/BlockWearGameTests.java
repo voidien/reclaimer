@@ -295,7 +295,8 @@ public final class BlockWearGameTests {
 
     /**
      * A crash at a block that wears (PR 2, wear-crash), called as a ship's hit calls it: a hit that would break a whole gondola hull (1.5)
-     * only just, at 1.6, wears it one stage; at 1.9, three; with no limit it breaks. A listener that cancels the wear keeps the block
+     * only just, at 1.6, wears it one stage; at 3.3, three (at {@code blockWear.crashStageStep} 0.5, a stage for each further half; at the
+     * old 0.1 it took 1.9); with no limit it breaks. A listener that cancels the wear keeps the block
      * whole (the crash event itself is not cancelled). A body's crash rule sees a failing hull, a quarter as hard, broken by a hit of
      * 1.0, which leaves a whole one be.
      */
@@ -316,8 +317,8 @@ public final class BlockWearGameTests {
                 com.voidreclaimer.ship.ShipCrash.hit(level, at, 10.0, 1.6);
                 helper.assertTrue(BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN, "a hit of 1.6 left " + level.getBlockState(at));
                 level.setBlock(at, whole, 3);
-                com.voidreclaimer.ship.ShipCrash.hit(level, at, 10.0, 1.9);
-                helper.assertTrue(BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.FAILING, "a hit of 1.9 left " + level.getBlockState(at));
+                com.voidreclaimer.ship.ShipCrash.hit(level, at, 10.0, 3.3);
+                helper.assertTrue(BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.FAILING, "a hit of 3.3 left " + level.getBlockState(at));
                 com.voidreclaimer.ship.ShipCrash.breakBlock(level, at, 10.0);
                 helper.assertTrue(level.getBlockState(at).isAir(), "a hit with no limit left " + level.getBlockState(at));
 
@@ -350,11 +351,13 @@ public final class BlockWearGameTests {
                         && !com.voidreclaimer.ship.ShipCrash.hitOnce(level, at, 10.0, 1.55)
                         && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN,
                         "two crash hits in one tick left " + level.getBlockState(at));
-                // The next tick (the test's own cleanup has run by then, so it sets the worn hull again) it is hit, softer, and breaks.
+                // The next tick (the test's own cleanup has run by then, so it sets the worn hull again) it is hit, softer, and wears on to
+                // damaged (at the step of 0.5; at 0.1 the same hit broke it).
                 helper.runAfterDelay(1, () -> {
                     try {
                         level.setBlock(at, whole.setValue(BlockWearStage.STAGE, BlockWearStage.WORN), 3);
-                        helper.assertTrue(com.voidreclaimer.ship.ShipCrash.hitOnce(level, at, 10.0, 1.55) && level.getBlockState(at).isAir(),
+                        helper.assertTrue(com.voidreclaimer.ship.ShipCrash.hitOnce(level, at, 10.0, 1.55)
+                                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.DAMAGED,
                                 "a worn hull hit again the next tick, softer, left " + level.getBlockState(at));
                         helper.succeed();
                     } finally {
