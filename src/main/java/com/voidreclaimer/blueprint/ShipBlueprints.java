@@ -102,16 +102,16 @@ public final class ShipBlueprints {
      */
     static void whole(CompoundTag data) {
         for (Tag state : data.getList("palette", Tag.TAG_COMPOUND)) {
-            whole((CompoundTag) state);
+            wholeState((CompoundTag) state);
         }
         for (Tag palette : data.getList("palettes", Tag.TAG_LIST)) {
             for (Tag state : (ListTag) palette) {
-                whole((CompoundTag) state);
+                wholeState((CompoundTag) state);
             }
         }
     }
 
-    private static void whole(CompoundTag state) {
+    private static void wholeState(CompoundTag state) {
         String wear = com.voidreclaimer.api.blockwear.BlockWearStage.STAGE.getName();
         CompoundTag properties = state.getCompound("Properties");
         if (!properties.contains(wear)) {

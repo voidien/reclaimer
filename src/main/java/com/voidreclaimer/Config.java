@@ -825,7 +825,7 @@ public final class Config {
                 .defineInRange("repairCostFraction", 0.2, 0.0, 10.0);
         BUILDER.pop();
 
-        BUILDER.comment("Block wear: our hull and ship blocks wear in stages (worn, damaged, failing) and break past failing (docs/design/plans.md, \"Block wear and repair\"). A body's own wear is the section above.").push("blockWear");
+        BUILDER.comment("Block wear: our hull and vessel blocks wear in stages (worn, damaged, failing) and break past failing (docs/design/plans.md, \"Block wear and repair\"). A body's own wear is the section above.").push("blockWear");
         BLOCK_WEAR_ENABLED = BUILDER.comment("Whether blocks wear at all. Off, nothing wears them and the stages they have stay as they are.").define("enabled", true);
         BUILDER.pop();
 
