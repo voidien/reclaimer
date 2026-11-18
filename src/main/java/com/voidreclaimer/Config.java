@@ -175,6 +175,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue PRINT_CELLS;
 
     public static final ModConfigSpec.BooleanValue WEAR_ENABLED;
+    public static final ModConfigSpec.BooleanValue BLOCK_WEAR_ENABLED;
     public static final ModConfigSpec.DoubleValue WEAR_PER_THRUST_MINUTE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_TOOL_USE;
     public static final ModConfigSpec.DoubleValue REPAIR_COST_FRACTION;
@@ -822,6 +823,10 @@ public final class Config {
                 .defineInRange("perToolUse", 0.002, 0.0, 1.0);
         REPAIR_COST_FRACTION = BUILDER.comment("Repairing a section from 0% costs this fraction of its recipe's dust (less when less worn).")
                 .defineInRange("repairCostFraction", 0.2, 0.0, 10.0);
+        BUILDER.pop();
+
+        BUILDER.comment("Block wear: our hull and ship blocks wear in stages (worn, damaged, failing) and break past failing (docs/design/plans.md, \"Block wear and repair\"). A body's own wear is the section above.").push("blockWear");
+        BLOCK_WEAR_ENABLED = BUILDER.comment("Whether blocks wear at all. Off, nothing wears them and the stages they have stay as they are.").define("enabled", true);
         BUILDER.pop();
 
         BUILDER.comment("Backup Cores.").push("backupCore");
