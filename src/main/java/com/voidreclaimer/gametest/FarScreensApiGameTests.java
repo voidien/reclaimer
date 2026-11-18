@@ -15,6 +15,7 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModMenus;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.weather.WeatherState;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -31,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -56,6 +58,7 @@ public final class FarScreensApiGameTests {
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
         if (space != null) {
             space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW));
+            space.setData(ModAttachments.WEATHER, WeatherState.NONE);
         }
     }
 
@@ -63,7 +66,8 @@ public final class FarScreensApiGameTests {
      * An addon's machine, written against the api alone, in a Fabricator's place (the block is in {@code #void_reclaimer:far_screens}):
      * its refusal is what the far open says; with none it opens over the relays, its menu made with the check {@link
      * FarScreenMenu#opening} gave, and the client's menu reads the far flag back from the host's bytes; a menu made by hand gets no
-     * check and writes none; and the check closes the screen when the block goes. It all runs within one tick, before the borrowed
+     * check and writes none; a far menu that kept the body's slots is shut and refused; and the check closes the screen when the block
+     * goes, never handing the menu's own test a missing block. It all runs within one tick, before the borrowed
      * block's own ticker could meet a block entity of another class.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
@@ -76,6 +80,8 @@ public final class FarScreensApiGameTests {
             BlockPos unloaded = new BlockPos(178_700, 80, 900_000);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
             player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            // An ion storm left by another test would take the middle hop down.
+            level.setData(ModAttachments.WEATHER, WeatherState.NONE);
             Relays.note(level, new RelayList.Entry(NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
             Relays.note(level, new RelayList.Entry(FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
             try {
@@ -93,6 +99,12 @@ public final class FarScreensApiGameTests {
                         "the addon's refusal was not what the far open said: " + (refused == null ? "it opened" : refused.getString()));
 
                 host.refusal = null;
+                host.bodySlots = true;
+                Component kept = FarMenus.open(player, place);
+                helper.assertTrue(kept != null && !(player.containerMenu instanceof TestMenu),
+                        "a far menu with the body's slots in it was left open");
+                host.bodySlots = false;
+
                 Component refusal = FarMenus.open(player, place);
                 helper.assertTrue(refusal == null && player.containerMenu instanceof TestMenu, "the addon's machine did not open from afar: "
                         + (refusal == null ? player.containerMenu : refusal.getString()));
@@ -114,10 +126,17 @@ public final class FarScreensApiGameTests {
                 helper.assertTrue(menu.stillValid(player), "the addon's far screen closed at once");
                 level.removeBlock(at, false);
                 helper.assertTrue(!menu.stillValid(player), "the addon's far screen stayed open with its block gone");
+                boolean[] handedNothing = {false};
+                menu.far().stillValid(player, found -> {
+                    handedNothing[0] |= found == null;
+                    return true;
+                });
+                helper.assertFalse(handedNothing[0], "the addon's test was handed no block entity, its block gone");
                 player.closeContainer();
                 helper.succeed();
             } finally {
                 level.setData(ModAttachments.RELAYS, Relays.of(level).without(NEAR_ROW).without(FAR_ROW));
+                level.setData(ModAttachments.WEATHER, WeatherState.NONE);
                 level.removeBlock(at, false);
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
                 TestPlayers.remove(player);
@@ -129,6 +148,8 @@ public final class FarScreensApiGameTests {
     private static final class TestHost extends BlockEntity implements FarScreenHost {
         @Nullable
         private Component refusal;
+        /** Whether its menu, made from afar, keeps a body slot as a careless addon's would. */
+        private boolean bodySlots;
 
         private TestHost(BlockPos pos) {
             super(ModBlockEntities.FABRICATOR.get(), pos, ModBlocks.FABRICATOR.get().defaultBlockState());
@@ -171,6 +192,9 @@ public final class FarScreensApiGameTests {
             this.host = host;
             this.pos = host.getBlockPos();
             this.far = FarScreenMenu.opening(player);
+            if (host.bodySlots) {
+                addSlot(new Slot(player.getInventory(), 0, 8, 84));
+            }
         }
 
         /** On the client, from what the host wrote. */

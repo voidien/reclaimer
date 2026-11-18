@@ -69,7 +69,12 @@ public final class FarMenus {
             ServerLevel level = server.server.getLevel(place.dimension());
             // A removed ship's plot lingers with its block entities in place: its blocks are nowhere in the world now, it has no world
             // place to read the network at, and Sable refuses a block update there, which a button would send (the review of 2026-11-17).
-            if (level == null || !level.isLoaded(place.pos()) || Ships.lingering(level, place.pos()) || !there.test(level.getBlockEntity(place.pos()))) {
+            if (level == null || !level.isLoaded(place.pos()) || Ships.lingering(level, place.pos())) {
+                return false;
+            }
+            // The menu's own test never meets a missing block: an addon's may cast what it is handed (the review of 2026-11-17).
+            BlockEntity found = level.getBlockEntity(place.pos());
+            if (found == null || found.isRemoved() || !there.test(found)) {
                 return false;
             }
             long now = server.server.getTickCount();
@@ -111,7 +116,8 @@ public final class FarMenus {
     /**
      * Opens the screen of the machine at {@code place} for {@code player} from wherever they are. It must be on their list, loaded or
      * loadable (a machine aboard a ship only while that ship is loaded: its chunks are the ship's), in {@code #void_reclaimer:far_screens},
-     * a {@link FarScreenHost}, and reached by the network. Returns why it did not open, or null when it did.
+     * a {@link FarScreenHost}, and reached by the network; and its menu must have read {@link #opening} and hold none of the body's slots.
+     * Returns why it did not open, or null when it did.
      */
     @Nullable
     public static Component open(ServerPlayer player, GlobalPos place) {
@@ -153,11 +159,14 @@ public final class FarMenus {
         } finally {
             OPENING.remove();
         }
-        if (far(player.containerMenu)) {
+        AbstractContainerMenu menu = player.containerMenu;
+        // Controls only, held here for every host: a far menu that kept the body's slots (an addon's that copied its hand open) is not
+        // left open (the review of 2026-11-17).
+        if (far(menu) && menu.slots.stream().noneMatch(slot -> slot.container == player.getInventory())) {
             return null;
         }
-        // A host whose menu did not read {@link #opening} opened one by hand, with the body's slots: not left open.
-        if (player.containerMenu != player.inventoryMenu) {
+        // A host whose menu did not read {@link #opening} opened one by hand, with the body's slots: not left open either.
+        if (menu != player.inventoryMenu) {
             player.closeContainer();
         }
         return Component.translatable("message.void_reclaimer.far_screen.cannot_open");

@@ -13,6 +13,17 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
  * <p>Its server constructor keeps {@link #opening}; the host's {@code writeClientSideData} calls {@link #write} after the block's
  * position; the client constructor keeps {@link #read} after reading that position. Its {@code stillValid} asks the check when there is
  * one ({@link FarScreenCheck#stillValid}), and the usual reach otherwise.
+ *
+ * <p>What else holds, or a far open goes wrong:
+ * <ul>
+ *   <li>The client has no copy of a far block: the screen shows only what the menu carries (data slots, its own payloads), and never
+ *       reads {@code level.getBlockEntity} for it.</li>
+ *   <li>Every open, by hand too, goes through the host's {@code writeClientSideData} (as {@code player.openMenu(host)} does), since the
+ *       client constructor reads the far flag after the position.</li>
+ *   <li>A button acts through {@code clickMenuButton}, which vanilla runs only while {@code stillValid} holds; a payload of the
+ *       addon's own must ask {@code stillValid} itself and act on the menu's block.</li>
+ *   <li>A far open whose menu kept any of the body's slots is shut at once and refused.</li>
+ * </ul>
  */
 public interface FarScreenMenu {
     /** How it was opened from afar, or null when it was opened by hand at the block. */
