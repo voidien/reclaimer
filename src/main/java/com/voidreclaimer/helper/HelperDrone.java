@@ -117,6 +117,14 @@ public class HelperDrone extends Entity implements GeoEntity {
     @Nullable
     private CompoundTag unreadCargo;
     private int wait;
+    /** The repair job's work in hand (block wear PR 7b), server side, not saved: a drone loaded again looks for its work afresh. */
+    @Nullable
+    private RepairWork.Job repairJob;
+    /** Ticks worked on {@link #repairJob}, and ticks until a repair drone with no work looks again. */
+    private int repairWorked;
+    private int repairLookIn;
+    /** Places a repair drone could not work on (refused, or no way to them), until the game time it may take each again; not saved. */
+    private final java.util.Map<BlockPos, Long> repairSkipped = new java.util.HashMap<>();
     @Nullable
     private UUID owner;
     /** Mining: the rock being worked, how long it has been dug, and when to look for a rock again. */
@@ -226,6 +234,10 @@ public class HelperDrone extends Entity implements GeoEntity {
         dug = 0f;
         scanIn = 0;
         route.clear();
+        repairJob = null;
+        repairWorked = 0;
+        repairLookIn = 0;
+        repairSkipped.clear();
         startJob();
     }
 
@@ -438,6 +450,9 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** The block the drone is flying to in its current phase, if it is flying to one. */
     private Optional<BlockPos> targetLink() {
         if (links.repairing()) {
+            if (repairJob != null) {
+                return Optional.of(repairJob.pos());
+            }
             return repairPhase() == Repairing.Phase.TO_PAD ? links.repair() : Optional.empty();
         }
         if (links.mining()) {
@@ -673,21 +688,78 @@ public class HelperDrone extends Entity implements GeoEntity {
     }
 
     /**
-     * The repair job (block wear PR 7): to its Charging Pad, and waits there. A pad is looked for only in a loaded chunk ({@code helper/CLAUDE.md}):
-     * one broken, or not loaded, holds the drone still where it is.
+     * The repair job (block wear PR 7): the nearest work on the vessels round its Charging Pad that the pad's storage can pay for
+     * ({@link RepairWork}), flown to and worked on for {@code helper.repairTicks}, then mended a stage (and on, while it stays worn and paid
+     * for) or put back; then the next, and with none, back to the pad to wait, looking again every {@code helper.pause}. A pad is looked for
+     * only in a loaded chunk ({@code helper/CLAUDE.md}): one broken, or not loaded, holds the drone still where it is. Work it can't get to
+     * (a vessel not loaded or too fast, or no way round to its spot, as inside a closed hull) and work refused is left alone for
+     * {@link RepairWork#SKIP_TICKS}, so other work goes first and nothing is tried every second.
      */
     private void tickRepairing(ServerLevel server) {
         BlockPos pad = links.repair().orElse(null);
         boolean padThere = pad != null && server.isLoaded(pad) && server.getBlockEntity(pad) instanceof ChargingPadBlockEntity;
-        Repairing.Phase phase = repairPhase();
-        boolean arrived = phase == Repairing.Phase.AT_PAD;
-        if (padThere && !arrived) {
-            setRepairPhase(Repairing.Phase.TO_PAD);
-            arrived = fly(target());
+        if (!padThere) {
+            repairJob = null;
+            fly(Optional.empty());
+            setRepairPhase(Repairing.after(links.complete(), false, false, false, false));
+            return;
+        }
+        // Once a second the work in hand is looked at again: another hand may have done it, or the storage run out.
+        if (repairJob != null && tickCount % 20 == 0 && !RepairWork.stillToDo(server, pad, repairJob)) {
+            repairJob = null;
+        }
+        if (repairJob == null && --repairLookIn <= 0) {
+            // A little apart, so drones loaded together don't all look on one tick.
+            repairLookIn = Config.HELPER_PAUSE.get() + getRandom().nextInt(10);
+            long now = server.getGameTime();
+            repairSkipped.values().removeIf(until -> until <= now);
+            repairJob = RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)).orElse(null);
+            repairWorked = 0;
+        }
+        boolean atJob = false;
+        boolean atPad = repairJob == null && repairPhase() == Repairing.Phase.AT_PAD;
+        if (repairJob != null) {
+            Optional<Vec3> spot = spotFor(repairJob.pos());
+            if (spot.isEmpty()) {
+                skipRepair(server); // its vessel can't be flown to now (not loaded, or too fast): other work first
+            } else {
+                atJob = fly(spot);
+                if (!atJob && route.blocked()) {
+                    skipRepair(server); // no way to it, as to the inside of a closed hull: other work first
+                }
+            }
+        } else if (!atPad) {
+            atPad = fly(spotFor(pad));
         } else {
             fly(Optional.empty());
         }
-        setRepairPhase(Repairing.after(links.complete(), padThere, arrived));
+        if (atJob) {
+            spend(Config.HELPER_WORK_DRAIN.get().floatValue() * power());
+            if (++repairWorked >= Config.HELPER_REPAIR_TICKS.get()) {
+                RepairWork.Job done = repairJob;
+                boolean did = done.ghost() ? RepairWork.fill(server, pad, done.pos(), this) : RepairWork.mend(server, pad, done.pos());
+                repairWorked = 0;
+                if (!did) {
+                    // Refused (an addon, a guarded place) or no longer paid: left alone a while, so the drone doesn't try it every second.
+                    repairSkipped.put(done.pos(), server.getGameTime() + RepairWork.SKIP_TICKS);
+                }
+                // A block mended a stage and still worn is worked on again while the pad can pay; anything else, the next work.
+                if (!did || done.ghost() || !RepairWork.stillToDo(server, pad, done)) {
+                    repairJob = RepairWork.next(server, pad, position(), place -> repairSkipped.containsKey(place)).orElse(null);
+                    repairLookIn = Config.HELPER_PAUSE.get();
+                }
+            }
+        }
+        setRepairPhase(Repairing.after(links.complete(), true, repairJob != null, atJob && repairJob != null, atPad));
+    }
+
+    /** Leaves the work in hand for a while ({@link RepairWork#SKIP_TICKS}) and looks for other work on the next tick. */
+    private void skipRepair(ServerLevel server) {
+        repairSkipped.put(repairJob.pos(), server.getGameTime() + RepairWork.SKIP_TICKS);
+        repairJob = null;
+        repairWorked = 0;
+        repairLookIn = 1;
+        route.clear();
     }
 
     private void tickFerry(ServerLevel server) {

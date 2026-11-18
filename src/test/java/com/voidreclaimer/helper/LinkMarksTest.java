@@ -113,12 +113,16 @@ class LinkMarksTest {
     }
 
     @Test
-    void theRepairJobGoesToItsPadWaitsThereAndHoldsWithNoPad() {
-        assertEquals(Repairing.Phase.IDLE, Repairing.after(false, true, false));
-        assertEquals(Repairing.Phase.TO_PAD, Repairing.after(true, true, false));
-        assertEquals(Repairing.Phase.AT_PAD, Repairing.after(true, true, true));
-        assertEquals(Repairing.Phase.NO_PAD, Repairing.after(true, false, true), "a drone waited at a pad that is gone");
-        assertTrue(Repairing.moving(Repairing.Phase.TO_PAD) && !Repairing.moving(Repairing.Phase.AT_PAD) && !Repairing.moving(Repairing.Phase.NO_PAD));
-        assertTrue(Repairing.waiting(Repairing.Phase.AT_PAD) && Repairing.waiting(Repairing.Phase.NO_PAD) && !Repairing.waiting(Repairing.Phase.TO_PAD));
+    void theRepairJobGoesToItsWorkOrItsPadAndHoldsWithNoPad() {
+        assertEquals(Repairing.Phase.IDLE, Repairing.after(false, true, true, true, true));
+        assertEquals(Repairing.Phase.NO_PAD, Repairing.after(true, false, true, true, true), "a drone worked or waited with its pad gone");
+        assertEquals(Repairing.Phase.TO_WORK, Repairing.after(true, true, true, false, true), "a drone with work waited at its pad");
+        assertEquals(Repairing.Phase.WORKING, Repairing.after(true, true, true, true, false));
+        assertEquals(Repairing.Phase.TO_PAD, Repairing.after(true, true, false, false, false));
+        assertEquals(Repairing.Phase.AT_PAD, Repairing.after(true, true, false, false, true));
+        assertTrue(Repairing.moving(Repairing.Phase.TO_PAD) && Repairing.moving(Repairing.Phase.TO_WORK));
+        assertFalse(Repairing.moving(Repairing.Phase.AT_PAD) || Repairing.moving(Repairing.Phase.NO_PAD) || Repairing.moving(Repairing.Phase.WORKING));
+        assertTrue(Repairing.waiting(Repairing.Phase.AT_PAD) && Repairing.waiting(Repairing.Phase.NO_PAD));
+        assertFalse(Repairing.waiting(Repairing.Phase.TO_WORK) || Repairing.waiting(Repairing.Phase.WORKING), "a drone at work reads as waiting");
     }
 }
