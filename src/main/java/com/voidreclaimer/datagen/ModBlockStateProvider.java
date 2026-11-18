@@ -129,6 +129,38 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         }
     }
 
+    /**
+     * A pane that wears (the viewport pane): its own parts stay, and at each stage the same nine parts are drawn again with the stage's crack
+     * as both textures, cut out, each also asking for that stage (block wear PR 4d). Call it after the pane's own block state.
+     */
+    private void wearingPaneCracks(net.minecraft.world.level.block.IronBarsBlock block) {
+        var parts = getMultipartBuilder(block);
+        for (int stage = 1; stage <= 3; stage++) {
+            var crack = modLoc("block/wear_crack_" + stage);
+            String name = "block/wear_pane_crack_" + stage;
+            var post = models().panePost(name + "_post", crack, crack).renderType("cutout");
+            var side = models().paneSide(name + "_side", crack, crack).renderType("cutout");
+            var sideAlt = models().paneSideAlt(name + "_side_alt", crack, crack).renderType("cutout");
+            var noSide = models().paneNoSide(name + "_noside", crack).renderType("cutout");
+            var noSideAlt = models().paneNoSideAlt(name + "_noside_alt", crack).renderType("cutout");
+            var wear = com.voidreclaimer.api.blockwear.BlockWearStage.STAGE;
+            parts.part().modelFile(post).addModel().condition(wear, stage).end();
+            for (var entry : net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.entrySet()) {
+                var dir = entry.getKey();
+                if (!dir.getAxis().isHorizontal()) {
+                    continue;
+                }
+                boolean alt = dir == net.minecraft.core.Direction.SOUTH;
+                parts.part().modelFile(alt || dir == net.minecraft.core.Direction.WEST ? sideAlt : side)
+                        .rotationY(dir.getAxis() == net.minecraft.core.Direction.Axis.X ? 90 : 0).addModel()
+                        .condition(entry.getValue(), true).condition(wear, stage).end();
+                parts.part().modelFile(alt || dir == net.minecraft.core.Direction.EAST ? noSideAlt : noSide)
+                        .rotationY(dir == net.minecraft.core.Direction.WEST ? 270 : dir == net.minecraft.core.Direction.SOUTH ? 90 : 0).addModel()
+                        .condition(entry.getValue(), false).condition(wear, stage).end();
+            }
+        }
+    }
+
     @Override
     protected void registerStatesAndModels() {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
@@ -312,6 +344,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var viewport = modLoc("block/viewport");
         wearingCube(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"), viewport);
         paneBlockWithRenderType(ModBlocks.VIEWPORT_PANE.get(), viewport, modLoc("block/viewport_pane_top"), "cutout");
+        wearingPaneCracks(ModBlocks.VIEWPORT_PANE.get());
         itemModels().withExistingParent("viewport_pane", mcLoc("item/generated")).texture("layer0", viewport).renderType("cutout");
         var grating = modLoc("block/deck_grating");
         wearingCube(ModBlocks.DECK_GRATING.get(), models().cubeAll("deck_grating", grating).renderType("cutout"), grating);
