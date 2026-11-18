@@ -294,6 +294,22 @@ public final class Ghosts {
         }
     }
 
+    /**
+     * A cheap mark of {@code vessel}'s ghosts as kept now, by their places: it changes when one is left, filled or dropped, so
+     * {@link GhostSync} sends them again only then. 0 for none.
+     */
+    public static int signature(ServerLevel level, UUID vessel) {
+        LinkedHashMap<Long, CompoundTag> ghosts = data(level).byVessel.get(vessel);
+        return ghosts == null || ghosts.isEmpty() ? 0 : 31 * ghosts.size() + ghosts.keySet().hashCode();
+    }
+
+    /** One place of {@code vessel}'s ghosts, the oldest, as kept, or null: where to find the vessel (its plot). */
+    @Nullable
+    public static BlockPos anyPlace(ServerLevel level, UUID vessel) {
+        LinkedHashMap<Long, CompoundTag> ghosts = data(level).byVessel.get(vessel);
+        return ghosts == null || ghosts.isEmpty() ? null : BlockPos.of(ghosts.keySet().iterator().next());
+    }
+
     /** How many ghosts each vessel of the level keeps, as saved, none dropped (for {@code debug ghosts} and the tests). */
     public static Map<UUID, Integer> counts(ServerLevel level) {
         Map<UUID, Integer> counts = new LinkedHashMap<>();

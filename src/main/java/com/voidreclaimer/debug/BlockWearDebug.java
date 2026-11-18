@@ -61,7 +61,8 @@ public final class BlockWearDebug {
             return 0;
         }
         if (after == BlockWearStage.BROKEN) {
-            source.sendSuccess(() -> Component.literal(named(state, pos) + " wore past failing and broke, dropping itself whole"), true);
+            // Broken from failing it drops what a failing block drops (a plate by its share, PR 5a), and aboard a vessel leaves a ghost (PR 6a).
+            source.sendSuccess(() -> Component.literal(named(state, pos) + " wore past failing and broke, dropping what a failing block drops"), true);
             return BlockWearStage.BROKEN;
         }
         source.sendSuccess(() -> Component.literal(named(state, pos) + " is now " + NAMES[after]), true);
