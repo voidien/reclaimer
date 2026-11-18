@@ -7,5 +7,5 @@
 - **Docs.** `docs/CC_PERIPHERALS.md` (the `stowage` row) and `docs/design/ships-and-stations.md` (item 11's list).
 - Not seen in a client: text a computer prints, nothing a player sees on a screen changes.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - **A real-computer test for the other found scripts.** Default: none yet. Seven found scripts have no real-computer test (`grep -c` of the script's path in `CCRealComputerGameTests` and `CCRealTurtleGameTests`): `weather-note`, `square`, `braking`, `fuel-gauge`, `last-burn`, `dispatch` and `manifest`. Three of them are the other broken scripts (`weather-note`, `braking`, `fuel-gauge`); each would be one more test of this shape, the file as found and mended side by side, with its own computer id and spot. The ones that read a Helm (`braking`, `fuel-gauge`, `last-burn`, `square`) need a real Helm with a ship, which is heavier. Not built.

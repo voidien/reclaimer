@@ -8,8 +8,8 @@ The approved `n1116z-ap` follow-up "the script and match state as one tested cla
 - **The reviewer ran** on the committed ref (the Helm's hottest file, saved data and an extension surface) and found no behaviour change and no bug, line by line against the old `HelmBlockEntity`: the order of effects, the tick's loss and idle blocks, the saved keys and old saves, and every `setChanged`. Two things it named, both harmless: `setChanged` now runs just after the new `Script` is stored, not just before (the Helm has no override and no comparator output, so nothing sees the order), and `Config.HELM_SCRIPT_TIMEOUT.get()` is read every tick as an argument, even with no script (a cached read). It asked for a test of `give` on a free Helm that is refused (`changed` true, `kept` false); that is added (24 tests).
 - Not seen in a client: a server-side refactor, no player text changes.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - None new. (`Script` and `Computer` stay nested in `HelmBlockEntity` rather than moving to their own files, to keep the public surface of `compat/cc` as it is. A later move is a mechanical change if the owner wants one.)
 
-### Ideas for the owner
+## Ideas for the owner
 - None.
