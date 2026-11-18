@@ -4,8 +4,10 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.replicator.RecipeInputs;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -26,6 +28,12 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * A job has no owner, so no one is credited with the crafting stat. The same
  * checks run in the same order as for a player's queue, and addons are asked ({@link com.voidreclaimer.api.event.FabricatorJobQueuedEvent})
  * with NeoForge's fake player, so one that refuses a job refuses a computer's as well.
+ *
+ * <p>A player at the Fabricator's screen from afar ({@link com.voidreclaimer.link.FarMenus}) queues the same way, paid from the storage, with
+ * two differences, both theirs (the owner's answer of 2026-11-18, {@code n1117h-far-fab-computer}: "Use my milestones from afar, still paying
+ * from the storage"): the milestones and known recipes are the opener's, not the placer's, so a Fabricator nobody placed works from afar as
+ * at the block; and the dust comes from the blocks alone ({@link DustLinks#blocksAround}), never a body, the placer's included, so nothing
+ * moves to or from a body. Addons are still asked with NeoForge's fake player.
  */
 public final class StorageCrafting {
     private StorageCrafting() {}
@@ -42,11 +50,24 @@ public final class StorageCrafting {
                 Config.FABRICATOR_STORAGE_SLOTS.get());
     }
 
+    /** The dust sources a job is paid from: for a computer, every one touching it, the placer's body near it last; from afar, the blocks alone. */
+    private static List<com.voidreclaimer.api.dust.DustSource> dust(ServerLevel level, FabricatorBlockEntity fabricator, @Nullable ServerPlayer opener) {
+        return opener != null ? DustLinks.blocksAround(level, fabricator.getBlockPos()) : DustLinks.around(level, fabricator.getBlockPos());
+    }
+
     /**
-     * Queues recipe {@code id} at {@code fabricator}, paid from its storage, when {@code pay}; else only answers what that would be, and
-     * changes nothing (addons are not asked). {@code QUEUED} when it was (or would be).
+     * Queues recipe {@code id} at {@code fabricator} for a computer, paid from its storage, when {@code pay}; else only answers what that
+     * would be, and changes nothing (addons are not asked). {@code QUEUED} when it was (or would be).
      */
     public static FabricatorRules.Result craft(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id, boolean pay) {
+        return craft(level, fabricator, id, pay, null);
+    }
+
+    /**
+     * As {@link #craft(ServerLevel, FabricatorBlockEntity, ResourceLocation, boolean)}, for {@code opener} at the screen from afar: their
+     * milestones and known recipes, and dust from the blocks alone. A null opener is a computer.
+     */
+    public static FabricatorRules.Result craft(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id, boolean pay, @Nullable ServerPlayer opener) {
         int queued = fabricator.jobs().size();
         int most = Config.FABRICATOR_QUEUE.get();
         PayPool pool = pool(level, fabricator);
@@ -60,8 +81,8 @@ public final class StorageCrafting {
         if (own != null) {
             FabricatingRecipe recipe = own.value();
             fe = FabricatorRules.feCost(recipe.energy(), Config.FABRICATOR_FE_PER_ENERGY.get());
-            result = FabricatorRules.check(true, placerReached(level, fabricator, recipe), queued, most, false, false, held(fabricator, fe), fe);
-            if (result == FabricatorRules.Result.QUEUED && !DustPay.canPay(DustLinks.around(level, fabricator.getBlockPos()), recipe.cost())) {
+            result = FabricatorRules.check(true, reached(level, fabricator, recipe, opener), queued, most, false, false, held(fabricator, fe), fe);
+            if (result == FabricatorRules.Result.QUEUED && !DustPay.canPay(dust(level, fabricator, opener), recipe.cost())) {
                 result = FabricatorRules.Result.MISSING_DUST;
             }
             plan = result == FabricatorRules.Result.QUEUED ? Fabricator.planOwn(pool.stacks(), recipe) : null;
@@ -75,7 +96,7 @@ public final class StorageCrafting {
             ticks = recipe.ticks();
         } else {
             RecipeHolder<CraftingRecipe> holder = Fabricator.recipe(level, id);
-            boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || ownerKnows(level, fabricator, id);
+            boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || knows(level, fabricator, id, opener);
             fe = FabricatorRules.feCost(Config.FABRICATOR_ENERGY.get().floatValue(), Config.FABRICATOR_FE_PER_ENERGY.get());
             result = FabricatorRules.check(holder != null, known, queued, most, false, false, held(fabricator, fe), fe);
             Fabricator.Payment payment = result == FabricatorRules.Result.QUEUED ? Fabricator.plan(pool.stacks(), holder.value(), level) : null;
@@ -101,7 +122,7 @@ public final class StorageCrafting {
             return FabricatorRules.Result.LOW_POWER;
         }
         // Dust, from the sources touching it or aboard (a Dust Tank): a computer has none of its own. Put back if the items fail.
-        List<com.voidreclaimer.api.dust.DustSource> sources = cost.isFree() ? List.of() : DustLinks.around(level, fabricator.getBlockPos());
+        List<com.voidreclaimer.api.dust.DustSource> sources = cost.isFree() ? List.of() : dust(level, fabricator, opener);
         var paidDust = DustPay.pay(sources, cost);
         if (paidDust == null) {
             fabricator.refundEnergy(fe);
@@ -137,19 +158,27 @@ public final class StorageCrafting {
 
     /**
      * Whether a computer may use the pattern for recipe {@code id}: it has reached no milestone and learned no recipe, so it uses the
-     * placer's. One of ours behind a milestone is out of its reach unless the placer has reached it ({@link #placerReached}), and so is
-     * any crafting recipe in a world that limits crafting to known recipes unless the placer has learned it ({@link #ownerKnows}).
+     * placer's (from afar, the opener's). One of ours behind a milestone is out of its reach unless that player has reached it
+     * ({@link #reached}), and so is any crafting recipe in a world that limits crafting to known recipes unless they have learned it
+     * ({@link #knows}).
      */
-    private static boolean computerMay(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
+    private static boolean computerMay(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id, @Nullable ServerPlayer opener) {
         RecipeHolder<FabricatingRecipe> own = Fabricator.fabricating(level, id);
         if (own != null) {
-            return placerReached(level, fabricator, own.value());
+            return reached(level, fabricator, own.value(), opener);
         }
-        return !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || ownerKnows(level, fabricator, id);
+        return !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || knows(level, fabricator, id, opener);
+    }
+
+    /** Whose milestones and known recipes a job uses: the opener from afar, else (a computer's) the placer when in the game, else null. */
+    @Nullable
+    private static ServerPlayer whose(ServerLevel level, FabricatorBlockEntity fabricator, @Nullable ServerPlayer opener) {
+        return opener != null ? opener : placer(level, fabricator);
     }
 
     /** The player who placed the Fabricator, when they are in the game; else null (nobody placed it, or they are away). */
-    private static net.minecraft.server.level.ServerPlayer placer(ServerLevel level, FabricatorBlockEntity fabricator) {
+    @Nullable
+    private static ServerPlayer placer(ServerLevel level, FabricatorBlockEntity fabricator) {
         java.util.Optional<java.util.UUID> owner = fabricator.owner();
         if (owner.isEmpty() || level.getServer() == null) {
             return null;
@@ -161,21 +190,23 @@ public final class StorageCrafting {
      * Whether a computer may run our recipe {@code recipe}: it has no milestone, or the player who placed the Fabricator is in the game
      * and has reached it (the owner's answer of 2026-11-15: "Milestone recipes too, once the owner has reached the milestone"). A
      * Fabricator nobody placed, or placed before it remembered, or whose placer is away, leaves a computer only the recipes with none.
+     * From afar it is the opener who must have reached it.
      */
-    private static boolean placerReached(ServerLevel level, FabricatorBlockEntity fabricator, FabricatingRecipe recipe) {
+    private static boolean reached(ServerLevel level, FabricatorBlockEntity fabricator, FabricatingRecipe recipe, @Nullable ServerPlayer opener) {
         if (recipe.milestone().isEmpty()) {
             return true;
         }
-        net.minecraft.server.level.ServerPlayer player = placer(level, fabricator);
+        ServerPlayer player = whose(level, fabricator, opener);
         return player != null && Fabricator.unlocked(player, recipe);
     }
 
     /**
      * Whether the player who placed the Fabricator is in the game and has learned crafting recipe {@code id}: what a computer's job may use
-     * in a world that limits crafting to known recipes (the owner's answer of 2026-11-14). Nobody placed it, or they are away: no.
+     * in a world that limits crafting to known recipes (the owner's answer of 2026-11-14). Nobody placed it, or they are away: no. From
+     * afar it is the opener who must have learned it.
      */
-    private static boolean ownerKnows(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id) {
-        net.minecraft.server.level.ServerPlayer player = placer(level, fabricator);
+    private static boolean knows(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation id, @Nullable ServerPlayer opener) {
+        ServerPlayer player = whose(level, fabricator, opener);
         return player != null && player.getRecipeBook().contains(id);
     }
 
@@ -189,7 +220,7 @@ public final class StorageCrafting {
      * or the dust sources, which {@link #queueTree} asks.
      */
     public static TreeRecipes.Quote quoteTree(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation item, long count) {
-        return TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, fabricator, id), pool(level, fabricator).stacks(), item, count);
+        return TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, fabricator, id, null), pool(level, fabricator).stacks(), item, count);
     }
 
     /**
@@ -199,8 +230,17 @@ public final class StorageCrafting {
      * nothing is taken when any step fails.
      */
     public static Fabricator.TreeOutcome queueTree(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation item, long count) {
+        return queueTree(level, fabricator, item, count, null);
+    }
+
+    /**
+     * As {@link #queueTree(ServerLevel, FabricatorBlockEntity, ResourceLocation, long)}, for {@code opener} at the screen from afar: their
+     * milestones and known recipes, and dust from the blocks alone. A null opener is a computer.
+     */
+    public static Fabricator.TreeOutcome queueTree(ServerLevel level, FabricatorBlockEntity fabricator, ResourceLocation item, long count,
+            @Nullable ServerPlayer opener) {
         PayPool pool = pool(level, fabricator);
-        TreeRecipes.Quote quote = TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, fabricator, id), pool.stacks(), item, count);
+        TreeRecipes.Quote quote = TreeRecipes.quote(level, savedRecipes(fabricator), id -> computerMay(level, fabricator, id, opener), pool.stacks(), item, count);
         if (quote instanceof TreeRecipes.Quote.Cannot cannot) {
             return new Fabricator.TreeOutcome.Cannot(cannot.why());
         }
@@ -215,7 +255,7 @@ public final class StorageCrafting {
         if (check != FabricatorRules.Result.QUEUED) {
             return new Fabricator.TreeOutcome.Refused(check);
         }
-        List<com.voidreclaimer.api.dust.DustSource> sources = ready.dust().isFree() ? List.of() : DustLinks.around(level, fabricator.getBlockPos());
+        List<com.voidreclaimer.api.dust.DustSource> sources = ready.dust().isFree() ? List.of() : dust(level, fabricator, opener);
         if (!DustPay.canPay(sources, ready.dust())) {
             return new Fabricator.TreeOutcome.Refused(FabricatorRules.Result.MISSING_DUST);
         }

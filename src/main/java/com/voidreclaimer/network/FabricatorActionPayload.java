@@ -29,7 +29,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Client to server: a Fabricator screen action. It acts only for a player whose open menu is that Fabricator's and still in reach; the
  * queue itself checks the recipe, the room, the energy and the items ({@link Fabricator#queue}). On a screen opened from afar
  * ({@link com.voidreclaimer.link.FarMenus}) a job is queued as a computer queues one, paid from the storage, the Fabricator's own Forge
- * Energy and the dust sources touching it ({@link com.voidreclaimer.fabricator.StorageCrafting}), and a cancel gives back into the storage
+ * Energy and the dust blocks touching it, with the opener's own milestones ({@link com.voidreclaimer.fabricator.StorageCrafting}), and a cancel gives back into the storage
  * and the output ({@link FabricatorBlockEntity#cancelIntoOutput}): nothing goes to or from the body.
  *
  * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL}, what the job to cancel makes, so a click on a queue
@@ -136,7 +136,7 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                 int asked = Math.max(1, Math.min(number, Config.FABRICATOR_QUEUE.get()));
                 int queued = 0;
                 FabricatorRules.Result last = FabricatorRules.Result.QUEUED;
-                while (queued < asked && (last = far ? StorageCrafting.craft(level, fabricator, id, true) : Fabricator.queue(player, fabricator, id, false))
+                while (queued < asked && (last = far ? StorageCrafting.craft(level, fabricator, id, true, player) : Fabricator.queue(player, fabricator, id, false))
                         == FabricatorRules.Result.QUEUED) {
                     queued++;
                 }
@@ -188,7 +188,7 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
                 if (!far) {
                     return Fabricator.queueTree(player, fabricator, item, Math.max(1, number), true) instanceof Fabricator.TreeOutcome.Queued;
                 }
-                Fabricator.TreeOutcome outcome = StorageCrafting.queueTree(level, fabricator, item, Math.max(1, number));
+                Fabricator.TreeOutcome outcome = StorageCrafting.queueTree(level, fabricator, item, Math.max(1, number), player);
                 Fabricator.tellTree(player, outcome);
                 return outcome instanceof Fabricator.TreeOutcome.Queued;
             }).orElse(false);
