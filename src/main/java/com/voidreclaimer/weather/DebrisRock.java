@@ -142,14 +142,27 @@ public class DebrisRock extends Entity implements ItemSupplier {
             for (BlockPos pos : BlockPos.betweenClosed(block.getBlockPos().offset(-FALL_REACH, -FALL_REACH, -FALL_REACH), block.getBlockPos().offset(FALL_REACH, FALL_REACH, FALL_REACH))) {
                 float hardness = level.getBlockState(pos).getDestroySpeed(level, pos);
                 if (hardness >= 0f && hardness <= FALL_HARDEST && !level.getBlockState(pos).isAir() && !level.getBlockState(pos).is(com.voidreclaimer.registry.ModBlocks.CRASH_PROOF)) {
-                    level.destroyBlock(pos, false);
+                    // A block that wears wears a stage instead (block wear, cause (b)).
+                    if (!wore(level, pos)) {
+                        level.destroyBlock(pos, false);
+                    }
                 }
             }
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.7f, 1.2f);
-        } else if (BodyCrash.canBreak(level, block.getBlockPos(), CrashRules.hardness(speed(), MASS, Config.CRASH_SAFE_SPEED.get()))) {
+        } else if (BodyCrash.canBreak(level, block.getBlockPos(), CrashRules.hardness(speed(), MASS, Config.CRASH_SAFE_SPEED.get()))
+                && !wore(level, block.getBlockPos())) {
             level.destroyBlock(block.getBlockPos(), true);
         }
         end(level);
+    }
+
+    /** A block that wears, hit where it would break, wears a stage instead (block wear, cause (b)): whether it did, or an addon kept it. */
+    private static boolean wore(ServerLevel level, BlockPos pos) {
+        if (!com.voidreclaimer.blockwear.BlockWear.wearsNow(level.getBlockState(pos))) {
+            return false;
+        }
+        com.voidreclaimer.api.blockwear.BlockWearStage.wear(level, pos, 1, com.voidreclaimer.api.blockwear.BlockWearStage.DEBRIS);
+        return true;
     }
 
     private void end(ServerLevel level) {
