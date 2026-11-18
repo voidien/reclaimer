@@ -4,4 +4,5 @@ The second half of PR 3 in `docs/design/plans.md`, "Block wear and repair" (buil
 - Saves: a block saved before this loads whole (its state has no `wear`); an older build loads a worn one at its default stage. The registered types (`TransparentBlock`, `IronBarsBlock`, `SlabBlock`, `RotatedPillarBlock`) are unchanged, so nothing that reads them changes.
 - Tests: GameTest `BlockWearGameTests.theOtherShipBlocksWearToo` (183_000, 80, 800: each of the six is a whole block that wears, and worn by two through the one call it is damaged with its shape kept).
 - Docs: `docs/design/extension-points.md` (the blocks that wear), `docs/design/structure.md` (`blockwear/`), `docs/design/plans.md` (3b done).
-- Not seen in a client: no art yet (PR 4); a worn block looks whole.
+- Checks: GameTests `BlockWear,Hull,Blueprint` 51/51; faults 2 of 2 caught (the pane and the beam without the property); runData changed no file (the pane's block-state file is a multipart and the others name only their own properties, so `wear` takes any value); fastTest passed. Saved block states change, so the full CI is due after it.
+- Not seen in a client: no art yet (PR 4); a worn block looks whole. No reviewer: the same property and classes as PR 1's, reviewed there.
