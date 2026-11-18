@@ -91,6 +91,32 @@ public final class BlockWear {
         return BlockWearStage.wears(state) ? state.setValue(BlockWearStage.STAGE, BlockWearStage.WHOLE) : state;
     }
 
+    /** See {@link BlockWearStage#mend}. */
+    public static int mend(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause) {
+        if (!level.isLoaded(pos)) {
+            return BlockWearStage.NOT_WORN;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!BlockWearStage.wears(state) || state.getValue(BlockWearStage.STAGE) == BlockWearStage.WHOLE || stages <= 0) {
+            return BlockWearStage.NOT_WORN;
+        }
+        // A handler that throws is logged once and the block is mended as if no addon had answered.
+        com.voidreclaimer.api.event.BlockMendEvent event = ShipEvents.ask(new com.voidreclaimer.api.event.BlockMendEvent(level, pos.immutable(), state, cause,
+                stages), "the block is mended as asked");
+        // A listener that changed the block took over: mending the old state on top would undo what it did.
+        if (level.getBlockState(pos) != state) {
+            return BlockWearStage.NOT_WORN;
+        }
+        int stage = state.getValue(BlockWearStage.STAGE);
+        int by = event == null ? stages : event.isCanceled() ? 0 : event.getStages();
+        int next = Math.max(BlockWearStage.WHOLE, stage - Math.max(0, by));
+        if (next == stage) {
+            return BlockWearStage.NOT_WORN;
+        }
+        level.setBlock(pos, state.setValue(BlockWearStage.STAGE, next), Block.UPDATE_ALL);
+        return next;
+    }
+
     /** See {@link BlockWearStage#wear}. */
     public static int wear(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause) {
         return wear(level, pos, stages, cause, null);

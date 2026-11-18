@@ -390,6 +390,19 @@ public final class TestEventListeners {
         }
     }
 
+    /** A mend at a block in this set is cancelled, as an addon would; one in {@link #MEND_DOUBLED} mends twice the stages. */
+    static final java.util.Set<net.minecraft.core.BlockPos> MEND_REFUSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    static final java.util.Set<net.minecraft.core.BlockPos> MEND_DOUBLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onBlockMend(com.voidreclaimer.api.event.BlockMendEvent event) {
+        if (MEND_REFUSED.contains(event.getPos())) {
+            event.setCanceled(true);
+        } else if (MEND_DOUBLED.contains(event.getPos())) {
+            event.setStages(event.getStages() * 2);
+        }
+    }
+
     /** Wear at a block in this set makes the listener break the block to air itself, without cancelling, as an addon's own rule would. */
     static final java.util.Set<net.minecraft.core.BlockPos> WEAR_BREAKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
