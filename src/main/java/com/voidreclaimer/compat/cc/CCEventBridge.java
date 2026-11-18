@@ -1,6 +1,8 @@
 package com.voidreclaimer.compat.cc;
 
+import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
+import com.voidreclaimer.api.event.BlockWearEvent;
 import com.voidreclaimer.api.event.FabricatorJobFinishedEvent;
 import com.voidreclaimer.api.event.HelmAutopilotEndedEvent;
 import com.voidreclaimer.api.event.HelmPilotEvent;
@@ -169,6 +171,8 @@ public final class CCEventBridge {
         final ServerLevel level;
         final double speed;
         int blocks = 1;
+        /** Of {@link #blocks}, how many wore a stage and stayed (block wear) rather than broke. */
+        int worn;
 
         Crash(ServerLevel level, double speed) {
             this.level = level;
@@ -296,8 +300,8 @@ public final class CCEventBridge {
 
     /**
      * {@link ShipCrashEvent} comes once for each block a hit breaks, and can be cancelled for a block that stays, so this hears it last
-     * and only counts: a ship's Helms are told once, as the tick ends ({@link #onTickEnd}), with the first block's speed and how many
-     * blocks went. A hull losing hundreds of blocks would otherwise fill a computer's queue and push its other events out. A block of
+     * and only counts: a ship's Helms are told once, as the tick ends ({@link #onTickEnd}), with the first block's speed, how many
+     * blocks the hit reached, and how many of those wore and stayed ({@link #onBlockWear}). A hull losing hundreds of blocks would otherwise fill a computer's queue and push its other events out. A block of
      * the world that a ship broke is on no ship, and nobody is told.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -314,7 +318,34 @@ public final class CCEventBridge {
         }
     }
 
-    /** Tells each ship that lost blocks this tick, once: the Helms it still has hear the first block's speed and the count. */
+    /**
+     * Counts a block of a crashing ship that wears and stays rather than breaks, for {@code vr_ship_crash}'s third value (the owner's
+     * answer of 2026-11-18, {@code n1117k-crash-worn-count}). {@link ShipCrashEvent} comes before the wear, so this hears the wear itself:
+     * last, uncancelled, a crash's, on a ship that crashed this tick, and only when the block is still the one asked about and the stages
+     * leave it short of breaking, which is what {@code BlockWear.wear} then does.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onBlockWear(BlockWearEvent event) {
+        if (!BlockWearStage.CRASH.equals(event.getCause()) || !BlockWearStage.wears(event.getState())
+                || event.getLevel().getBlockState(event.getPos()) != event.getState()) {
+            return;
+        }
+        UUID ship = Ships.idAt(event.getLevel(), event.getPos());
+        Crash crash = ship == null ? null : CRASHES.get(ship);
+        if (crash == null) {
+            return;
+        }
+        int stage = event.getState().getValue(BlockWearStage.STAGE);
+        int next = com.voidreclaimer.blockwear.BlockWear.after(stage, event.getStages());
+        if (next != stage && next != BlockWearStage.BROKEN) {
+            crash.worn++;
+        }
+    }
+
+    /**
+     * Tells each ship that lost blocks this tick, once: the Helms it still has hear the first block's speed, the count of blocks reached,
+     * and how many of them wore and stayed.
+     */
     @SubscribeEvent
     static void onTickEnd(ServerTickEvent.Post event) {
         if (CRASHES.isEmpty()) {
@@ -324,7 +355,7 @@ public final class CCEventBridge {
         CRASHES.clear();
         for (Map.Entry<UUID, Crash> entry : told) {
             Crash crash = entry.getValue();
-            toHelms(crash.level, entry.getKey(), SHIP_CRASH, crash.speed, crash.blocks);
+            toHelms(crash.level, entry.getKey(), SHIP_CRASH, crash.speed, crash.blocks, crash.worn);
         }
     }
 

@@ -211,7 +211,7 @@ Events, after `listen()`, for the ship the Helm is built into, for its own chair
 | Event | Values after the block's name | When |
 |---|---|---|
 | `vr_ship_hit` | how fast the two were closing, in blocks a second; the share of the stop this ship takes, 0 to 1 (1 against the world's blocks) | the ship meets the world's blocks or another ship at 1 block a second or more. Both ships' Helms are told |
-| `vr_ship_crash` | how fast the first block was hit, in blocks a second; how many blocks the hit reached that tick (broken, or worn: a block that wears wears instead, block wear) | a hit breaks or wears blocks of this ship. Once a tick, as the tick ends, however many blocks go |
+| `vr_ship_crash` | how fast the first block was hit, in blocks a second; how many blocks the hit reached that tick (broken, or worn: a block that wears wears instead, block wear); how many of those wore a stage and stayed, so the reached count less this one is how many broke | a hit breaks or wears blocks of this ship. Once a tick, as the tick ends, however many blocks go |
 | `vr_ship_rested` | none | the ship, which was moving, has come to rest |
 | `vr_ship_resumed` | none | the ship came back (its chunks loaded again) and was given the speeds it left with |
 | `vr_pilot_seated` | the player's name | a player took this Helm's chair: the Helm flies by their keys, and a script's input is no longer kept. Told to this Helm only, on a ship or not |
