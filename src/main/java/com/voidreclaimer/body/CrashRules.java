@@ -78,6 +78,11 @@ public final class CrashRules {
         return over * over * heft(mass);
     }
 
+    /** The speed a hit needs to break a block as hard as {@code hardness}: the inverse of {@link #hardness}. */
+    public static double speedFor(double hardness, double mass, double safe) {
+        return safe + BREAKING_SPEED * Math.sqrt(Math.max(hardness, 0.0) / heft(mass));
+    }
+
     /** How many blocks a hit breaks at most, however many it reaches. */
     public static int blocks(double speed, double mass, double safe, int most) {
         return speed <= safe ? 0 : Math.min(most, (int) Math.ceil((speed - safe) * heft(mass)));

@@ -127,19 +127,38 @@ public final class BodyCrash {
         Vec3 ahead = lost.normalize().scale(REACH);
         List<BlockPos> hit = BoxCollision.blocksAhead(player, ahead).stream()
                 .filter(pos -> breaks(level, pos, hardest))
-                .sorted(Comparator.comparingDouble((BlockPos pos) -> level.getBlockState(pos).getDestroySpeed(level, pos))
+                .sorted(Comparator.comparingDouble((BlockPos pos) -> hardness(level, pos))
                         .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())))
                 .limit(most).toList();
-        hit.forEach(pos -> level.destroyBlock(pos, true, player));
+        hit.forEach(pos -> hitBlock(level, pos, hardest, player));
+    }
+
+    /**
+     * A body's crash, as hard as {@code hardest}, at a block it breaks ({@link #canBreak}): a block that wears wears instead, and breaks
+     * past failing (block wear); any other breaks, by {@code by}. Public for the tests.
+     */
+    public static void hitBlock(ServerLevel level, BlockPos pos, double hardest, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
+        if (!com.voidreclaimer.blockwear.BlockWear.crash(level, pos, hardest)) {
+            level.destroyBlock(pos, true, by);
+        }
     }
 
     private static boolean breaks(ServerLevel level, BlockPos pos, double hardest) {
         BlockState state = level.getBlockState(pos);
         float hardness = state.getDestroySpeed(level, pos);
-        return hardness >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF);
+        return hardness >= 0f && com.voidreclaimer.blockwear.BlockWear.crashHardness(state, hardness) <= hardest && !state.is(ModBlocks.CRASH_PROOF);
     }
 
-    /** Whether something hitting the block at {@code pos} as hard as {@code hardest} breaks it. */
+    /** The block's hardness to a hit: softer the more it is worn (block wear). */
+    private static double hardness(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return com.voidreclaimer.blockwear.BlockWear.crashHardness(state, state.getDestroySpeed(level, pos));
+    }
+
+    /**
+     * Whether something hitting the block at {@code pos} as hard as {@code hardest} breaks it, or wears it for a block that wears (a worn
+     * one is softer).
+     */
     public static boolean canBreak(ServerLevel level, BlockPos pos, double hardest) {
         return !level.getBlockState(pos).isAir() && breaks(level, pos, hardest);
     }

@@ -2,7 +2,9 @@ package com.voidreclaimer.ship;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.api.event.ShipCrashEvent;
+import com.voidreclaimer.blockwear.BlockWear;
 import com.voidreclaimer.body.CrashRules;
 import com.voidreclaimer.body.CrashTouch;
 import com.voidreclaimer.debug.CrashTrace;
@@ -65,6 +67,13 @@ public final class ShipCrash {
     public static final double NO_MASS = 10.0;
     /** Each ship's motion at the last tick. */
     private static final Map<UUID, Motion> LAST = new HashMap<>();
+    /**
+     * Blocks a ship's crash has hit in this server tick ({@link #hitTick}), by level. Two ships that meet each find the same pair of
+     * blocks, one look after the other; before block wear the first look broke them, but a block that wears is still there, softer, and
+     * a second hit in the same tick would wear it again (the wear-crash review). So a block is hit once a tick, by the first look.
+     */
+    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Set<BlockPos>> HIT_THIS_TICK = new HashMap<>();
+    private static long hitTick = Long.MIN_VALUE;
     /** The last ticks the check looked at, for the sixteen ships that had any most lately, for {@code debug crash}. */
     private static final Map<UUID, CrashTrace> TRACES = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -74,7 +83,7 @@ public final class ShipCrash {
     };
 
     /** One block a hit could break. */
-    private record Target(BlockPos pos, float hardness) {}
+    private record Target(BlockPos pos, double hardness) {}
 
     /** A block met: where it is, in the world's own place or in a ship's plot, its centre in the world, and its ship, if on one. */
     private record Met(BlockPos pos, Vec3 centre, @Nullable UUID ship) {}
@@ -136,6 +145,8 @@ public final class ShipCrash {
     static void onServerStopped(ServerStoppedEvent event) {
         LAST.clear();
         TRACES.clear();
+        HIT_THIS_TICK.clear();
+        hitTick = Long.MIN_VALUE;
     }
 
     /** The last ticks the check looked at for {@code ship}, or null if it has looked at none since the game began. */
@@ -259,14 +270,17 @@ public final class ShipCrash {
         }
         targets.stream().sorted(Comparator.comparingDouble(Target::hardness)).limit(limit).forEach(target -> {
             if (traced == null) {
-                breakBlock(level, target.pos(), hitSpeed);
+                hitOnce(level, target.pos(), hitSpeed, hardest);
                 return;
             }
-            // A block still there afterwards was kept by an addon.
+            // A block still there afterwards, as it was, was kept by an addon; one there but changed was worn (block wear).
             BlockState was = level.getBlockState(target.pos());
-            breakBlock(level, target.pos(), hitSpeed);
-            (level.getBlockState(target.pos()) == was ? traced.kept : traced.broke).add(target.pos().toShortString() + " "
-                    + BuiltInRegistries.BLOCK.getKey(was.getBlock()).getPath() + (Ships.inPlots(level, target.pos()) ? " on a ship" : ""));
+            hitOnce(level, target.pos(), hitSpeed, hardest);
+            BlockState left = level.getBlockState(target.pos());
+            String what = target.pos().toShortString() + " " + BuiltInRegistries.BLOCK.getKey(was.getBlock()).getPath()
+                    + (left != was && left.is(was.getBlock()) ? " worn to " + BlockWearStage.of(left) : "")
+                    + (Ships.inPlots(level, target.pos()) ? " on a ship" : "");
+            (left == was ? traced.kept : traced.broke).add(what);
         });
     }
 
@@ -446,21 +460,54 @@ public final class ShipCrash {
 
     private static void add(List<Target> targets, Set<BlockPos> seen, ServerLevel level, BlockPos pos, double hardest) {
         BlockState state = level.getBlockState(pos);
-        float hardness = state.getDestroySpeed(level, pos);
-        if (!state.isAir() && hardness >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF) && seen.add(pos)) {
+        float own = state.getDestroySpeed(level, pos);
+        // A worn block is softer to a hit (block wear), so it is reached sooner and goes first.
+        double hardness = BlockWear.crashHardness(state, own);
+        if (!state.isAir() && own >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF) && !hitThisTick(level, pos) && seen.add(pos)) {
             targets.add(new Target(pos, hardness));
         }
     }
 
+    /** Whether a crash has hit {@code pos} already in this server tick. */
+    private static boolean hitThisTick(ServerLevel level, BlockPos pos) {
+        return hitTick == level.getServer().getTickCount() && HIT_THIS_TICK.getOrDefault(level.dimension(), Set.of()).contains(pos);
+    }
+
     /**
-     * Breaks {@code pos}, hit at {@code speed}, unless an addon keeps it. Asked through {@link com.voidreclaimer.ship.motion.ShipEvents}:
-     * an addon's handler that throws is logged and the block breaks as if none had answered, so one bad handler can't end the tick
-     * that works out the crash. Public for the tests.
+     * {@link #hit}, unless a crash has hit {@code pos} already in this server tick: whether it hit. A ship's crash hits through here, so
+     * two ships that meet wear (or break) each block of theirs that touched once, not twice. Public for the tests.
+     */
+    public static boolean hitOnce(ServerLevel level, BlockPos pos, double speed, double hardest) {
+        long now = level.getServer().getTickCount();
+        if (now != hitTick) {
+            HIT_THIS_TICK.clear();
+            hitTick = now;
+        }
+        if (!HIT_THIS_TICK.computeIfAbsent(level.dimension(), key -> new HashSet<>()).add(pos.immutable())) {
+            return false;
+        }
+        hit(level, pos, speed, hardest);
+        return true;
+    }
+
+    /**
+     * Breaks {@code pos}, hit at {@code speed} by a hit hard enough to break anything, unless an addon keeps it: {@link #hit} with no
+     * limit, so a block that wears wears past failing and breaks. Public for the tests.
      */
     public static void breakBlock(ServerLevel level, BlockPos pos, double speed) {
+        hit(level, pos, speed, Double.POSITIVE_INFINITY);
+    }
+
+    /**
+     * Hits {@code pos}, which a hit as hard as {@code hardest} breaks, at {@code speed}, unless an addon keeps it: a block that wears
+     * wears instead (block wear, {@link BlockWear#crash}), and any other breaks. Asked through {@link
+     * com.voidreclaimer.ship.motion.ShipEvents}: an addon's handler that throws is logged and the block is hit as if none had answered,
+     * so one bad handler can't end the tick that works out the crash. Public for the tests.
+     */
+    public static void hit(ServerLevel level, BlockPos pos, double speed, double hardest) {
         ShipCrashEvent asked = com.voidreclaimer.ship.motion.ShipEvents.ask(new ShipCrashEvent(level, pos, speed),
-                "the block breaks as if no addon had answered");
-        if (asked == null || !asked.isCanceled()) {
+                "the block is hit as if no addon had answered");
+        if ((asked == null || !asked.isCanceled()) && !BlockWear.crash(level, pos, hardest)) {
             level.destroyBlock(pos, true);
         }
     }
