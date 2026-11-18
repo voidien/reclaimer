@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#crack"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#crack"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#crack"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#crack"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#crack"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#crack"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "crack": "void_reclaimer:block/wear_crack_1",
+    "particle": "#crack"
+  }
+}
