@@ -2423,7 +2423,7 @@
   "void_reclaimer.configuration.crash": "Crash",
   "void_reclaimer.configuration.crash.tooltip": "Crashes: a body flying into something.",
   "void_reclaimer.configuration.crashStageStep": "Crash stage step",
-  "void_reclaimer.configuration.crashStageStep.tooltip": "A crash that would break a block that wears wears it a stage instead, and one stage more for each further share of the block's hardness the hit passes it by: at 0.1, for each further tenth. Worn past failing, it breaks.\nDefault: 0.1",
+  "void_reclaimer.configuration.crashStageStep.tooltip": "A crash that would break a block that wears wears it a stage instead, and one stage more for each further share of the block's hardness the hit passes it by: at 0.5, for each further half. Worn past failing, it breaks. At 0.5 a whole block wears over speeds about 58%% of the way past where the crash first reaches it, and breaks above that.\nDefault: 0.5",
   "void_reclaimer.configuration.cycleTicks": "Cycle ticks",
   "void_reclaimer.configuration.cycleTicks.tooltip": "Ticks per cycle at 64 RPM; faster rotation shortens it in proportion.\nDefault: 60",
   "void_reclaimer.configuration.dampenerHoldShare": "Dampener hold share",
