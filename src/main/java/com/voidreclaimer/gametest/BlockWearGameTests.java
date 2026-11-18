@@ -207,6 +207,46 @@ public final class BlockWearGameTests {
     }
 
     /**
+     * PR 3b: the viewport and its pane, the deck grating and its slab, the hull frame and the truss wear too, through the same call, and
+     * keep their shape as they wear (a pane's side, a slab's half, a beam's axis).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theOtherShipBlocksWearToo(GameTestHelper helper) {
+        BlockPos at = new BlockPos(183_000, 80, 800);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            List<BlockState> states = List.of(
+                    ModBlocks.VIEWPORT.get().defaultBlockState(),
+                    ModBlocks.VIEWPORT_PANE.get().defaultBlockState().setValue(net.minecraft.world.level.block.IronBarsBlock.NORTH, true),
+                    ModBlocks.DECK_GRATING.get().defaultBlockState(),
+                    ModBlocks.DECK_GRATING_SLAB.get().defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                            net.minecraft.world.level.block.state.properties.SlabType.TOP),
+                    ModBlocks.HULL_FRAME.get().defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X),
+                    ModBlocks.HULL_TRUSS.get().defaultBlockState());
+            List<BlockPos> placed = new java.util.ArrayList<>();
+            try {
+                for (int i = 0; i < states.size(); i++) {
+                    BlockPos pos = at.east(i * 2);
+                    placed.add(pos);
+                    BlockState state = states.get(i);
+                    helper.assertTrue(BlockWearStage.wears(state) && BlockWearStage.of(state) == BlockWearStage.WHOLE,
+                            "not a whole block that wears: " + state);
+                    level.setBlock(pos, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                    int worn = BlockWearStage.wear(level, pos, 2, BlockWearStage.COMMAND);
+                    BlockState now = level.getBlockState(pos);
+                    helper.assertTrue(worn == BlockWearStage.DAMAGED && now == state.setValue(BlockWearStage.STAGE, BlockWearStage.DAMAGED),
+                            state + " worn by two is " + worn + ", " + now);
+                }
+                helper.succeed();
+            } finally {
+                for (BlockPos pos : placed) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        });
+    }
+
+    /**
      * Why wear is in the block's state: a damaged gondola hull built into a vessel is still damaged aboard (Sable moves blocks with their
      * states), and wears on there through the same call, at its place in the vessel's own blocks; a blueprint of the vessel saves it
      * whole.
