@@ -1178,6 +1178,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.storage.take_one", "Right-click: take one");
         add("screen.void_reclaimer.fabricator.storage.take_quick", "Shift-click: take it to your inventory");
         add("screen.void_reclaimer.fabricator.storage.put", "Click with an item held: put it in");
+        add("screen.void_reclaimer.fabricator.storage.far", "From afar the storage is shown only: take and put at the Fabricator");
         add("screen.void_reclaimer.fabricator.storage.more", "%s more kinds are not shown");
         add("screen.void_reclaimer.fabricator.patterns", "Patterns");
         add("screen.void_reclaimer.fabricator.patterns.empty", "No patterns saved: click a star by a recipe");
