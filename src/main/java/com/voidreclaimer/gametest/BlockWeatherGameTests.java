@@ -110,8 +110,15 @@ public final class BlockWeatherGameTests {
                 }
                 helper.assertTrue(BlockWearStage.of(earth.getBlockState(open)) == BlockWearStage.WORN, "over restored ground it is " + earth.getBlockState(open));
 
-                helper.assertFalse(BlockWeather.weather(hull, TestPlayers.deepSpace(helper), new BlockPos(185_000, 80, 800), 0.0, 1e9),
-                        "a block in deep space wore by Earth's weather");
+                ServerLevel space = TestPlayers.deepSpace(helper);
+                BlockPos far = new BlockPos(185_000, 80, 800);
+                space.setBlock(far, hull, 3);
+                try {
+                    helper.assertFalse(BlockWeather.weather(hull, space, far, 0.0, 1e9) || BlockWearStage.of(space.getBlockState(far)) != BlockWearStage.WHOLE,
+                            "a block in deep space wore by Earth's weather: " + space.getBlockState(far));
+                } finally {
+                    space.setBlock(far, Blocks.AIR.defaultBlockState(), 3);
+                }
                 helper.succeed();
             } finally {
                 for (BlockPos pos : new BlockPos[] {open, roofed, roof}) {

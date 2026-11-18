@@ -26,6 +26,14 @@ public final class BlockWeather {
         return drizzle > 0f && roll < chance * drizzle;
     }
 
+    /**
+     * Nothing over the block: the heightmap, as {@code AcidDrizzle.underOpenSky} reads it, so a roof counts the moment it is placed (sky
+     * light catches up later).
+     */
+    private static boolean openAbove(ServerLevel level, BlockPos pos) {
+        return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY() + 1;
+    }
+
     /** A wearing block's random tick: anywhere but Ruined Earth it ends at the first check, so a hull in deep space costs next to nothing. */
     public static void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         weather(state, level, pos, random.nextDouble(), Config.BLOCK_WEAR_WEATHER_CHANCE.get());
@@ -37,7 +45,7 @@ public final class BlockWeather {
      * wore.
      */
     public static boolean weather(BlockState state, ServerLevel level, BlockPos pos, double roll, double chance) {
-        if (!RuinedEarth.is(level) || !BlockWear.wearsNow(state) || !Config.EARTH_ACID_DRIZZLE.get() || !level.canSeeSky(pos.above())) {
+        if (!RuinedEarth.is(level) || !BlockWear.wearsNow(state) || !Config.EARTH_ACID_DRIZZLE.get() || !openAbove(level, pos)) {
             return false;
         }
         Vec3 at = Ships.worldCentre(level, pos);
