@@ -13,11 +13,11 @@ The approved `ap-*` follow-up to `manifest` (ship log 7: "the roster half of the
 - **No disk-test change.** A script at log 7 does not change `CCDataDiskGameTests`' exact file list (that one lists log 4).
 - Not seen in a client: text a computer prints, nothing a player sees on a screen changes.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - **What the plan file looks like.** Default: one job to a line (`ferry`, `mine`, `collect` and whole-number places), notes after `#`, read again at every look. The other ways: a table in a Lua file (`return { { "ferry", ... } }`), or the jobs named in a file the pad's own screen writes. A text file is the plainest for a player to write on a computer and the easiest to read in the script.
 - **A line taken away is not recalled.** Default: `rota` never clears a job, because clearing strands what a drone carries. A "recall" that clears only a drone with nothing in its hold is possible; it would be one more line of the script.
 - **How far the real-computer GameTest goes.** Default: one ferry, which proves the plan file, the real pad's tables and `setFerry` and the "never give it twice" rule on a real computer; a mine job (rock to dig) and a collect job (cloud dust) are covered by the unit tests and by `FoundScriptsShippedTest` only, and the sibling `manifest` has no real-computer test at all. A second GameTest for the other two would be one more test with a rock and a cloud.
 
-### Ideas for the owner
+## Ideas for the owner
 - **An off-by-one in a count for log 7.** A found script that tells how many drones the pad reaches, one too many or too few, for a fourth kind of broken script ("a count is the only honest thing to leave behind"). Not built.
 - **Where the jobs come from.** A plan file is the simplest start; the next step is a plan that is a disk: a data disk with `rota.txt` on it in a drive beside the computer, so a plan can be handed to another computer like a log. Not built.

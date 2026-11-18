@@ -10,10 +10,10 @@ The approved `n1113v` item "the broken scripts" (the owner's answer of 2026-11-1
 - **No disk-test change.** A script at log 7 does not change `CCDataDiskGameTests`' exact file list (that one lists log 4).
 - Not seen in a client: text a computer prints, nothing a player sees on a screen changes.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - **A fourth script at all.** Default: built, because "more broken scripts" is in the approved `n1113v` list and the Omen's build order for the stretch left the choice of an approved item in the T14's lane to the T14. It is one data file and its tests, so it is cheap to take out.
 - **Which store and where.** Default: CC's own inventory peripheral (a chest or a barrel the player already has), so it works the moment a player has a chest; ship log 7 beside `manifest`. A datapack or one file moves it.
 - **What kind of break.** Default: an off-by-one at the end of a loop, the commonest one, quiet, in a count. The other off-by-ones are a loop that starts at 0 (which crashes in Lua, so it is a different kind) and a count that adds one for a header.
 
-### Ideas for the owner
+## Ideas for the owner
 - **A fifth kind: a loop that never waits.** The one kind left from the owner's first list. A real computer's `sleep` and a Helm call both yield, so the break has to be a loop with neither (an event loop with a `while true do` and no `os.pullEvent`), which CC kills with "Too long without yielding": a script that works for two seconds and then dies. Not built.

@@ -33,8 +33,9 @@ src/main/java/com/voidreclaimer/
 ├── hint/                         One-time hint cards: the built-in conditions and hints
 ├── codex/                        The Codex's pages: the built-in ones and which a player has
 ├── api/                          public API: registry keys, registry element types, extension interfaces, events
-│                                 (event/ for every event; one subpackage per area: asteroid, body, codex, dust, holo,
-│                                 hint, milestone, monolith, relic, replicator, ship, station, terraform, weather)
+│                                 (event/ for every event; one subpackage per area: asteroid, blackhole, body, codex,
+│                                 component, dust, gravity, holo, hint, link, milestone, monolith, relic, replicator, ship,
+│                                 station, terraform, weather)
 ├── body/                         Phase 5: BodyData attachment (sections per socket, modules per mount), BodyView,
 │   │                             BodyStatsMath (the api's BodyStats added up), BodyRules, BodyMigration, BuiltinBodies, Bodies (server),
 │   │                             ToolModules, Modules, InventoryLock, Cosmetics

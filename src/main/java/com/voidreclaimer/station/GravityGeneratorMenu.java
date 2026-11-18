@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
  * has no copy of the block, shows them too; a button press comes back as a menu button ({@link #clickMenuButton}), so the server checks
  * the player still may use the block.
  */
-public class GravityGeneratorMenu extends AbstractContainerMenu implements GravityGeneratorSettings, com.voidreclaimer.link.FarMenus.Menu {
+public class GravityGeneratorMenu extends AbstractContainerMenu implements GravityGeneratorSettings, com.voidreclaimer.api.link.FarScreenMenu {
     /** The numbers the client gets, each in 16 bits: the strength in thousandths (negative pushes away), the use in two halves. */
     private static final int D_MODE = 0;
     private static final int D_BOX = 1;

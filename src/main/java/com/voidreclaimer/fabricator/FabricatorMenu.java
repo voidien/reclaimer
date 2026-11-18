@@ -29,7 +29,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * there but take no click, the body's inventory is not offered, and a job queued from afar is paid from the storage, as a computer's is
  * ({@link StorageCrafting}), so no item goes to or from the body.
  */
-public class FabricatorMenu extends AbstractContainerMenu implements com.voidreclaimer.link.FarMenus.Menu {
+public class FabricatorMenu extends AbstractContainerMenu implements com.voidreclaimer.api.link.FarScreenMenu {
     public static final int PROGRESS = 0;
     public static final int TOTAL = 1;
     /** 1 when the job in front is done and waits for room in the output. */

@@ -27,7 +27,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * <p>Opened from afar ({@link FarMenus}) it is a view of the chest and its controls: no body slots, no slot click, no shift-click; the
  * page buttons and a menu's own still work.
  */
-public abstract class PagedChestMenu extends AbstractContainerMenu implements FarMenus.Menu {
+public abstract class PagedChestMenu extends AbstractContainerMenu implements com.voidreclaimer.api.link.FarScreenMenu {
     /** The block entity whose chest a menu shows. */
     public interface Host {
         /** Every slot the chest can ever have, open or closed. */

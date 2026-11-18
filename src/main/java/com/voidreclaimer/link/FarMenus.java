@@ -1,5 +1,8 @@
 package com.voidreclaimer.link;
 
+import com.voidreclaimer.api.link.FarScreenCheck;
+import com.voidreclaimer.api.link.FarScreenHost;
+import com.voidreclaimer.api.link.FarScreenMenu;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
@@ -14,7 +17,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.ChunkPos;
@@ -26,9 +28,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * it has no player inventory slots, takes no slot clicks and moves nothing by shift-click, so no item goes to or from the body. It stays
  * open while the block is there and the network still reaches it, read once a second, and holds the machine's chunk loaded meanwhile.
  *
- * <p>A block entity opts in as a {@link Host}, and its menu as a {@link Menu}: the menu reads {@link #opening} in its server constructor
- * and {@link #read} in its client one, after its position, which the host writes with {@link #write}. A menu looks its block up through
- * itself, never through {@code player.level()}: a far machine can be in another dimension.
+ * <p>A block entity opts in as a {@link FarScreenHost}, and its menu as a {@link FarScreenMenu} (in {@code api.link}, for addons too): the
+ * menu reads {@link #opening} in its server constructor and {@link #read} in its client one, after its position, which the host writes
+ * with {@link #write}. A menu looks its block up through itself, never through {@code player.level()}: a far machine can be in another
+ * dimension.
  */
 public final class FarMenus {
     /** How often an open far menu reads the network again, in ticks. */
@@ -42,24 +45,8 @@ public final class FarMenus {
 
     private FarMenus() {}
 
-    /** A block entity whose screen can be opened from afar. */
-    public interface Host extends MenuProvider {
-        /** Why its screen can't open now, as a right-click would say it, or null when it can. */
-        @Nullable
-        default Component farRefusal() {
-            return null;
-        }
-    }
-
-    /** A menu that can be opened from afar. */
-    public interface Menu {
-        /** How it was opened from afar, or null when it was opened by hand at the block. */
-        @Nullable
-        Check far();
-    }
-
     /** What a far menu keeps: where its machine is, and what the network last said, read once a second. On the client, nothing. */
-    public static final class Check {
+    public static final class Check implements FarScreenCheck {
         static final Check CLIENT = new Check(null);
         @Nullable
         private final GlobalPos place;
@@ -74,6 +61,7 @@ public final class FarMenus {
          * Whether the menu stays open: the block is loaded and still {@code there}, and the network reached it when last read. On the
          * client, always.
          */
+        @Override
         public boolean stillValid(Player player, Predicate<BlockEntity> there) {
             if (place == null || !(player instanceof ServerPlayer server)) {
                 return true;
@@ -81,7 +69,12 @@ public final class FarMenus {
             ServerLevel level = server.server.getLevel(place.dimension());
             // A removed ship's plot lingers with its block entities in place: its blocks are nowhere in the world now, it has no world
             // place to read the network at, and Sable refuses a block update there, which a button would send (the review of 2026-11-17).
-            if (level == null || !level.isLoaded(place.pos()) || Ships.lingering(level, place.pos()) || !there.test(level.getBlockEntity(place.pos()))) {
+            if (level == null || !level.isLoaded(place.pos()) || Ships.lingering(level, place.pos())) {
+                return false;
+            }
+            // The menu's own test never meets a missing block: an addon's may cast what it is handed (the review of 2026-11-17).
+            BlockEntity found = level.getBlockEntity(place.pos());
+            if (found == null || found.isRemoved() || !there.test(found)) {
                 return false;
             }
             long now = server.server.getTickCount();
@@ -112,18 +105,19 @@ public final class FarMenus {
 
     /** In a host's {@code writeClientSideData}, after the position: whether {@code menu} was opened from afar. */
     public static void write(AbstractContainerMenu menu, FriendlyByteBuf buffer) {
-        buffer.writeBoolean(menu instanceof Menu far && far.far() != null);
+        buffer.writeBoolean(menu instanceof FarScreenMenu far && far.far() != null);
     }
 
     /** Whether {@code menu} was opened from afar: then it takes no slot click and moves nothing. */
     public static boolean far(AbstractContainerMenu menu) {
-        return menu instanceof Menu far && far.far() != null;
+        return menu instanceof FarScreenMenu far && far.far() != null;
     }
 
     /**
      * Opens the screen of the machine at {@code place} for {@code player} from wherever they are. It must be on their list, loaded or
      * loadable (a machine aboard a ship only while that ship is loaded: its chunks are the ship's), in {@code #void_reclaimer:far_screens},
-     * a {@link Host}, and reached by the network. Returns why it did not open, or null when it did.
+     * a {@link FarScreenHost}, and reached by the network; and its menu must have read {@link #opening} and hold none of the body's slots.
+     * Returns why it did not open, or null when it did.
      */
     @Nullable
     public static Component open(ServerPlayer player, GlobalPos place) {
@@ -152,7 +146,7 @@ public final class FarMenus {
             hold(level, pos);
             level.getChunk(pos);
         }
-        if (!level.getBlockState(pos).is(ModBlocks.FAR_SCREENS) || !(level.getBlockEntity(pos) instanceof Host host)) {
+        if (!level.getBlockState(pos).is(ModBlocks.FAR_SCREENS) || !(level.getBlockEntity(pos) instanceof FarScreenHost host)) {
             return Component.translatable("message.void_reclaimer.far_screen.cannot_open");
         }
         Component refusal = host.farRefusal();
@@ -165,11 +159,14 @@ public final class FarMenus {
         } finally {
             OPENING.remove();
         }
-        if (far(player.containerMenu)) {
+        AbstractContainerMenu menu = player.containerMenu;
+        // Controls only, held here for every host: a far menu that kept the body's slots (an addon's that copied its hand open) is not
+        // left open (the review of 2026-11-17).
+        if (far(menu) && menu.slots.stream().noneMatch(slot -> slot.container == player.getInventory())) {
             return null;
         }
-        // A host whose menu did not read {@link #opening} opened one by hand, with the body's slots: not left open.
-        if (player.containerMenu != player.inventoryMenu) {
+        // A host whose menu did not read {@link #opening} opened one by hand, with the body's slots: not left open either.
+        if (menu != player.inventoryMenu) {
             player.closeContainer();
         }
         return Component.translatable("message.void_reclaimer.far_screen.cannot_open");

@@ -5,7 +5,8 @@ Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never co
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
 their bullets to those sections of PROGRESS.md, less a bare "- None.", "None." or "- None new." (and a fold drops any
 such line already in the list); every other section goes in before "## Phases".
-Files fold in name order.
+Files fold in name order. A list written as a lower heading ("### Ideas for the owner") is refused, naming the file, before anything
+is folded or deleted: under "###" its bullets would stay inside the entry.
 
 A line "Closes: <id>" (or "- Closes: <id>, <id>") in a note's entry takes out of "Ideas for the owner" each idea whose first line
 carries that short id in brackets, as "- (n1116z-batch-fuzz) ..." or "(i113, i150)", and puts it word for word under the Closes
@@ -22,12 +23,18 @@ LISTS = ("## Ideas for the owner", "## Decisions pending (for the owner)")
 NONE = ("- None.", "- None", "None.", "None", "- None new.", "- None new", "None new.", "None new")
 CLOSES = re.compile(r"^(\s*)(?:- )?Closes:\s*(.+?)\s*\.?$")
 IDEAS = LISTS[0]
+# The two lists written as a lower heading ("### Ideas for the owner"): the fold would take it for a line of the entry and leave
+# its bullets there, not in PROGRESS.md's two lists at the top (found 2026-11-17 in eight notes; `progress-fold-guard`).
+LOWER_LIST = re.compile(r"^#{3,}\s+(Ideas for the owner|Decisions pending)\b", re.IGNORECASE)
 
 
 def sections(text):
     """Splits a fragment into (heading, body lines) pairs; text before the first heading is an error."""
     found = []
     for line in text.strip().splitlines():
+        if LOWER_LIST.match(line):
+            raise ValueError(f"\"{line.strip()}\" is a list under a lower heading: the two lists are \"## \" sections, and under \"###\" "
+                             "their bullets would stay inside the entry, not go to the lists at the top of PROGRESS.md")
         if line.startswith("## "):
             found.append((line.strip(), []))
         elif found:
@@ -123,7 +130,14 @@ def main(argv=None, root=None):
         print("nothing to fold")
         return 0
     target = root / "PROGRESS.md"
-    target.write_text(fold(target.read_text(), [f.read_text() for f in files]))
+    texts = [f.read_text() for f in files]
+    for f, text in zip(files, texts):
+        try:
+            sections(text)
+        except ValueError as e:
+            print(f"progress_fold: {f.name}: {e}. Nothing was folded.", file=sys.stderr)
+            return 1
+    target.write_text(fold(target.read_text(), texts))
     for f in files:
         f.unlink()
     print(f"folded {len(files)} files into PROGRESS.md")
