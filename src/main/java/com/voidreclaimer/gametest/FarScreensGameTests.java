@@ -355,7 +355,7 @@ public final class FarScreensGameTests {
                     net.minecraft.world.inventory.AbstractContainerMenu client = pos == core
                             ? new com.voidreclaimer.station.StationCoreMenu(menu.containerId, player.getInventory(), written)
                             : new com.voidreclaimer.station.StationAnchorMenu(menu.containerId, player.getInventory(), written);
-                    helper.assertTrue(client.slots.size() == menu.slots.size() && written.readableBytes() == 0 && ((FarMenus.Menu) client).far() != null,
+                    helper.assertTrue(client.slots.size() == menu.slots.size() && written.readableBytes() == 0 && ((com.voidreclaimer.api.link.FarScreenMenu) client).far() != null,
                             what + "'s client menu has " + client.slots.size() + " slots, " + written.readableBytes() + " bytes unread");
 
                     host.chest().setStackInSlot(0, new ItemStack(Items.STONE, 5));

@@ -22,7 +22,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * so a far client with no copy of the block reads them), its tributes and archive shown but taking no click, no body inventory, and the
  * Climate Shield's button, which acts on the Monolith's own world.
  */
-public class MonolithMenu extends AbstractContainerMenu implements com.voidreclaimer.link.FarMenus.Menu {
+public class MonolithMenu extends AbstractContainerMenu implements com.voidreclaimer.api.link.FarScreenMenu {
     public static final int POWER = 0;
     public static final int TRUST = 1;
     public static final int HOUSES = 2;

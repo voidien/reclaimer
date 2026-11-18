@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
  * ({@link ArtificialMassReadings}), so a screen opened from afar ({@link com.voidreclaimer.link.FarMenus}) shows it too, and a press comes back as a menu
  * button, so the server checks the player still may use the block.
  */
-public class ArtificialMassMenu extends AbstractContainerMenu implements ArtificialMassReadings, com.voidreclaimer.link.FarMenus.Menu {
+public class ArtificialMassMenu extends AbstractContainerMenu implements ArtificialMassReadings, com.voidreclaimer.api.link.FarScreenMenu {
     /** The numbers the client gets, each in 16 bits: the mass in ten-thousandths, no face as -1, the big ones in two halves. */
     private static final int D_MASS = 0;
     private static final int D_LIT = 1;

@@ -38,7 +38,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** What a Probe Launcher holds and knows: one payload, a stack of casings, its coils, its Forge Energy, and where it is aimed. */
-public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, com.voidreclaimer.link.FarMenus.Host, MachineGoggles.Readout, net.minecraft.world.Clearable {
+public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, com.voidreclaimer.api.link.FarScreenHost, MachineGoggles.Readout, net.minecraft.world.Clearable {
     public static final int COIL_SLOTS = 12;
     private static final String PAYLOAD = "payload";
     private static final String CASINGS = "casings";
