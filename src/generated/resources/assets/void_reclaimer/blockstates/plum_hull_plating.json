@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "wear=0": {
       "model": "void_reclaimer:block/plum_hull_plating"
+    },
+    "wear=1": {
+      "model": "void_reclaimer:block/plum_hull_plating_wear_1"
+    },
+    "wear=2": {
+      "model": "void_reclaimer:block/plum_hull_plating_wear_2"
+    },
+    "wear=3": {
+      "model": "void_reclaimer:block/plum_hull_plating_wear_3"
     }
   }
 }
