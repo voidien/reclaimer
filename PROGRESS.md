@@ -10646,6 +10646,53 @@ Block wear PR 4 (`docs/design/plans.md`, "Block wear and repair") is the crack o
 
 Client look (headless client, 2026-11-17, with Sodium and the other three): rows of the hazard plating, the hull plating, the gondola hull and the viewport, set at stages 0 to 3 with `setblock ...[wear=N]`. Whole looks as before; each stage shows its crack on every face, a few lines at worn and many at failing; no black around the crack and no flicker between the block and its crack. Not looked at: the deck grating and the truss (the same model path).
 
+## 2026-11-18: a far Fabricator job uses your milestones, and never a body's dust
+As the owner answered (Running row `n1117h-far-fab-computer`, "Use my milestones from afar, still paying from the storage"), a job queued or a tree planned at a Fabricator's screen from afar no longer follows a computer's rules in two ways:
+- **Milestones and known recipes are the opener's**, not the placer's. A Fabricator with no placer saved (placed before 2026-11-14, or by a deployer, schematicannon or command) now takes every milestone recipe from afar that the player could queue at the block, and so does one in a world that limits crafting to known recipes. A computer at the same Fabricator still uses the placer's.
+- **Dust comes from the dust blocks alone** (`DustLinks.blocksAround`): a placer standing within `fabricator.bodyDustRange` of their own Fabricator while using its far screen no longer pays its dust from their body. The far screen is told only the blocks' dust (`FabricatorMenu.dustAround`), so it counts recipes the same way.
+- Still as a computer's: paid from the storage and the Fabricator's own Forge Energy, a cancel gives back into the storage and the output, and addons are asked with NeoForge's fake player.
+
+Code: `fabricator/StorageCrafting` (`craft` and `queueTree` take the opener, null for a computer), `network/FabricatorActionPayload` passes the player from afar, `fabricator/FabricatorMenu.dustAround`.
+GameTest: `FarScreensFabricatorGameTests.aFarFabricatorUsesTheOpenersMilestonesAndNoBodysDust` (178_580).
+Checks: 128 of 128 GameTests (`FarScreens,Fabricator`); faults 5 of 5 caught: a far queue and a far tree passed as a computer's (the placer's milestones), a far job's dust from every source, whose milestones always the placer's, and the far screen told the body's dust.
+Docs: `docs/design/replicator-and-tools.md` ("Payload"), `docs/design/plans.md` (far screens 2d), `docs/design/ui.md` (the Fabricator from afar).
+Not seen in a client: server rules only; the far screen's dust count changes only when the placer stands beside it.
+
+## 2026-11-18: a crash wears over a wider band of speeds (block wear)
+As the owner answered (Running row `n1117k-crash-step`, "About 0.5, measured first"), `blockWear.crashStageStep` goes from 0.1 to 0.5: a crash that would break a block that wears wears it a stage, and one stage more for each further half (it was a tenth) of the block's hardness the hit passes it by, and breaks it from two and a half times its hardness.
+- In speed past the safe speed that band is the square root: about 58% wide where it was about 14%. For the test deck against gondola hull, 10.13 to 13.11 blocks a second where it was 10.13 to 10.85, so most crashes into a hull wear it rather than break it, and only a hard one breaks.
+- A world's `void_reclaimer-common.toml` written before keeps its 0.1 (a config file keeps a value it has), as `veinRicherMost` kept 2.0; a new one gets 0.5.
+- GameTest `ShipCrashGameTests.aCrashTwiceAsHardAsAHullTakesWearsItAndBreaksNone`: a deck flown at 12.26 blocks a second into a wall of gondola hull, a hit about 3.0 hard against the hull's 1.5, leaves the nine blocks it met damaged and none broken (the wall read `0022222222200`); at 0.1 the same crash broke all nine (`00xxxxxxxxx00`). Unit test `BlockWearTest.atAHalfAWholeBlockWearsOverAboutThreeFifthsMoreSpeed`.
+- Two checks of `BlockWearGameTests.aCrashWearsABlockItWouldBreak` were written for 0.1 and now read 0.5: three stages take a hit of 3.3, not 1.9; and a worn hull hit again the next tick at 1.55 wears on to damaged, where at 0.1 it broke.
+- Docs: `docs/design/plans.md` ("Block wear and repair": cause (a), PR 2, and PR 5 now says a damaged or failing block mined by hand drops scrap or a plate, the owner's answer `n1117k-wear-free-repair`), `docs/design/extension-points.md` (`ShipCrashEvent`).
+- Measured at 0.5 before the change (`n1117k-crash-step`, "measured first"): the main suite's crash, block wear and weather tests (48) and the Aeronautics suite's crash tests (6) pass; only the two checks above read the step. Fault: the default put back to 0.1, caught by the new test.
+Not seen in a client: crash numbers only.
+
+## 2026-11-18: `vr_ship_crash` says how many blocks wore (block wear)
+As the owner answered (Running row `n1117k-crash-worn-count`, "Add a third value: the worn count"), the CC event `vr_ship_crash` has a third value: of the blocks the hit reached that tick, how many wore a stage and stayed rather than broke. A script can tell a wear from a break (reached less worn is how many broke), and an old script that reads two values still works.
+- `compat/cc/CCEventBridge.onBlockWear` hears `BlockWearEvent` last and uncancelled: a crash's (cause `void_reclaimer:crash`), on a ship that crashed this tick, for a block still the one asked about, whose stages leave it short of breaking (`BlockWear.after`), which is what `BlockWear.wear` then does. A wear past failing is a break, and a storm's wear or a body's ram with no ship crash this tick counts nowhere.
+- GameTest `AeronauticsGameTests.aListeningComputerHearsItsShip`: the test ship's last hull block is a Gondola Hull; one tick's crash reaches three blocks and wears one (5.0, 3, 1), with a wear past failing, a cancelled wear and a storm's wear not counted; a later tick's reads (2.5, 1, 0).
+- Checks: `aListeningComputerHearsItsShip` (aero suite) and `CCPeripheralGameTests.aHelmsComputerHearsItsShipCrashIntoAWall` (a real crash, iron and glass, so none worn) pass; faults 5 of 5 caught: no worn count kept, a wear past failing counted, a storm's wear counted, the third value left off, a cancelled wear counted.
+- Docs: `docs/CC_PERIPHERALS.md` (the event's values), `docs/design/ships-and-stations.md` (the events table).
+Not seen in a client: a CC event's values only.
+
+## 2026-11-17: a worn viewport pane shows its crack (block wear PR 4d, half: `wear-look-pane`)
+Half of block wear PR 4d (`docs/design/plans.md`, "Block wear and repair"), client only. Built at the end of the 11-17b stretch.
+
+- `datagen/ModBlockStateProvider.wearingPaneCracks`: the pane's own nine multipart parts stay. At each stage the same nine shapes are added again as parts, with the stage's crack as both textures (`block/wear_pane_crack_<stage>_post`, `_side`, `_side_alt`, `_noside`, `_noside_alt`, cut out). Each crack part has its own part's side condition and also `wear=<stage>`.
+- Unit test in `blockwear/WearLookModelsTest`: 36 parts; each crack part matches its own part's condition, shape and turn, is cut out and uses the stage's crack. It passes. Fault checks (`tools/fault.py`, on the generated files): a crack side model not cut out, and the failing post shown at damaged. Both were caught, and nothing else failed.
+- Left for the rest of 4d: the stairs.
+
+Client look (headless client, 2026-11-17, with Sodium and the other three): a pane wall at eye level, three panes whole and three failing, joined east and west. The failing ones show the crack lines over the glass and its frame; the whole ones look as before; no black around the crack.
+
+## 2026-11-18: worn stairs show their crack (block wear PR 4d, the rest)
+The hull plating's eight stairs show a crack at each stage of wear, as the full blocks, slabs, hull frame and viewport pane already do. With this, block wear PR 4 (the crack overlays, client only) is done.
+- `datagen/ModBlockStateProvider.wearingStairs`: a stairs' block state is a multipart now. Its own 40 parts (four facings, two halves, five shapes) are turned exactly as `stairsBlock` turned its variants, and each is followed by the same shape in each stage's crack (`block/wear_stairs_crack_<stage>`, `_inner` and `_outer`: vanilla's stairs shapes with the crack as every texture, cut out), asking for that stage too and turned the same way. A multipart, as the pane's, because a variant draws one model and the crack has to keep the stairs' shape, not a cube's. The nine crack models are shared by every stairs.
+- Unit test `WearLookModelsTest.eachStairsDrawsItsShapeAgainInTheCrackAtEachStage`; the stairs' turns were checked against the old variants file for all 40 states before it was replaced.
+- Checks: `WearLookModelsTest` passes; faults 4 of 4 caught on the generated files (a crack part turned another way, a crack part asking for no stage, a crack model drawn solid, a crack model's side the plate's texture).
+- Seen in the headless client with Sodium (2026-11-18): the hull plating's stairs straight at stages 0 to 3 side by side, the crack growing with the stage and none at 0; upside-down straight, an outer and an inner corner, and the armored plating's upside-down outer corner, each cracked in its own shape and turn; no z-fighting, and no black around the cracks.
+- Docs: `docs/design/plans.md` ("Block wear and repair": PR 4d done, PRs 1 to 4 built), `HANDOFF.md` (next is PR 5, wear-swarm).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
