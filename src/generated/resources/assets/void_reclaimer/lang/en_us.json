@@ -2905,6 +2905,8 @@
   "void_reclaimer.configuration.repairCostFraction.tooltip": "Repairing a section from 0%% costs this fraction of its recipe's dust (less when less worn).\nDefault: 0.2",
   "void_reclaimer.configuration.repairShare": "Repair share",
   "void_reclaimer.configuration.repairShare.tooltip": "What the Nanite Swarm takes to mend a worn block one stage, as a share of what one of the block is worth in dust alone by its cheapest recipe: at 0.2, a fifth, as a body section's repair. Paid from the body's dust, with the Swarm's energy.\nDefault: 0.2",
+  "void_reclaimer.configuration.repairTicks": "Repair ticks",
+  "void_reclaimer.configuration.repairTicks.tooltip": "Ticks a repair drone works on a block before it mends it a stage or puts it back.\nDefault: 20",
   "void_reclaimer.configuration.replicator": "Replicator",
   "void_reclaimer.configuration.replicator.tooltip": "Replicator and tools. Recipe costs and times are data-driven (datapack recipes).",
   "void_reclaimer.configuration.replicatorRawItems": "Replicator raw items",

@@ -1,0 +1,319 @@
+package com.voidreclaimer.helper;
+
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.simibubi.create.foundation.utility.BlockHelper;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.api.dust.DustSource;
+import com.voidreclaimer.blockwear.Ghosts;
+import com.voidreclaimer.blockwear.SwarmMend;
+import com.voidreclaimer.fabricator.DustLinks;
+import com.voidreclaimer.fabricator.DustPay;
+import com.voidreclaimer.fabricator.StorageLinks;
+import com.voidreclaimer.replicator.DustCost;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.items.IItemHandler;
+
+/**
+ * A repair drone's work (block wear PR 7b, the owner's answers of 2026-11-18): the worn blocks and the ghosts of broken blocks on the vessels
+ * within {@code helper.homeRange} of its Charging Pad, each mended a stage or put back while the drone hovers beside it. It is paid from the
+ * pad's storage as a Fabricator reads its own, as it works, and nothing is carried: a block from the containers touching the pad, joined to it
+ * by Storage Link Cable, or aboard its ship or station ({@link StorageLinks}); dust from the Dust Tanks so placed ({@link DustLinks#blocksAround}),
+ * a fifth of the block's worth a stage as the Swarm takes ({@link SwarmMend#cost}). It pays first and gives back what a refused repair took,
+ * so a source that refuses part-way, or a mod that refuses the repair, never leaves a repair unpaid or a payment for nothing. Work the storage
+ * can't pay for is passed over. It never loads a chunk to look ({@code helper/CLAUDE.md}): a vessel's blocks are read only in its loaded plot
+ * chunks, a ghost only where its place is loaded.
+ */
+public final class RepairWork {
+    private RepairWork() {}
+
+    /** A place to work on: the block there is mended a stage, or, for a ghost, put back. */
+    public record Job(BlockPos pos, boolean ghost) {}
+
+    /** How long a vessel's worn blocks are remembered, in ticks, before it is looked through again: not every drone's look reads a big ship. */
+    static final int SCAN_TICKS = 100;
+    /** How long a drone leaves a place it could not work on (refused, or no way to it), in ticks, before it may take it again. */
+    public static final int SKIP_TICKS = 600;
+    private static final Map<ServerSubLevel, Scan> WORN = new WeakHashMap<>();
+
+    private record Scan(long tick, List<BlockPos> worn) {}
+
+    /**
+     * The nearest work to {@code from} on the vessels within reach of the pad at {@code pad} that the pad's storage can pay for now, leaving
+     * out the places {@code skipped} says. The storage is read once for the whole look.
+     */
+    public static Optional<Job> next(ServerLevel level, BlockPos pad, Vec3 from, Predicate<BlockPos> skipped) {
+        Vec3 padAt = Ships.worldCentre(level, pad);
+        if (padAt == null) {
+            return Optional.empty(); // a pad in a ship's plot with no ship there
+        }
+        double range = Config.HELPER_HOME_RANGE.get();
+        List<Job> near = new ArrayList<>();
+        Map<Job, Double> away = new HashMap<>();
+        // Only the vessels whose bounds come within reach of the pad: not every sub-level of the dimension.
+        for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(padAt, padAt).inflate(range)))) {
+            if (!(access instanceof ServerSubLevel ship) || ship.isRemoved()) {
+                continue;
+            }
+            for (BlockPos pos : worn(level, ship)) {
+                consider(ship, new Job(pos, false), padAt, range, from, skipped, near, away);
+            }
+            for (BlockPos place : Ghosts.places(level, ship.getUniqueId())) {
+                if (level.isLoaded(place)) {
+                    consider(ship, new Job(place, true), padAt, range, from, skipped, near, away);
+                }
+            }
+        }
+        if (near.isEmpty()) {
+            return Optional.empty();
+        }
+        near.sort(Comparator.comparingDouble(away::get));
+        Storage storage = new Storage(level, pad);
+        for (Job job : near) {
+            if (stillToDo(level, storage, job)) {
+                return Optional.of(job);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static void consider(ServerSubLevel ship, Job job, Vec3 padAt, double range, Vec3 from, Predicate<BlockPos> skipped, List<Job> near,
+                                 Map<Job, Double> away) {
+        Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(job.pos()));
+        if (at.distanceToSqr(padAt) <= range * range && !skipped.test(job.pos())) {
+            near.add(job);
+            away.put(job, at.distanceToSqr(from));
+        }
+    }
+
+    /** The worn blocks of {@code ship}, in its loaded plot chunks, as looked through at most {@link #SCAN_TICKS} ago. */
+    static List<BlockPos> worn(ServerLevel level, ServerSubLevel ship) {
+        long now = level.getGameTime();
+        Scan scan = WORN.get(ship);
+        if (scan == null || now - scan.tick() >= SCAN_TICKS || now < scan.tick()) {
+            List<BlockPos> worn = new ArrayList<>();
+            for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
+                if (SwarmMend.worn(level.getBlockState(pos))) {
+                    worn.add(pos);
+                }
+            }
+            scan = new Scan(now, List.copyOf(worn));
+            WORN.put(ship, scan);
+        }
+        return scan.worn();
+    }
+
+    /** Whether {@code job} still wants doing and the pad's storage can pay for it now. Reads nothing in a chunk that is not loaded. */
+    public static boolean stillToDo(ServerLevel level, BlockPos pad, Job job) {
+        return stillToDo(level, new Storage(level, pad), job);
+    }
+
+    private static boolean stillToDo(ServerLevel level, Storage storage, Job job) {
+        if (!level.isLoaded(job.pos())) {
+            return false;
+        }
+        if (job.ghost()) {
+            Optional<BlockState> ghost = Ghosts.fillable(level, job.pos());
+            return ghost.isPresent() && storage.holds(ItemRequirement.of(ghost.get(), null)) && !aPlayerIn(level, job.pos(), ghost.get());
+        }
+        BlockState state = level.getBlockState(job.pos());
+        return SwarmMend.worn(state) && DustPay.canPay(storage.dust(), SwarmMend.cost(level, state));
+    }
+
+    /**
+     * Mends the block at {@code pos} a stage, paid first from the pad's dust, and given back when the mend is refused ({@code BlockMendEvent},
+     * cause {@code void_reclaimer:drone}). Whether it did.
+     */
+    public static boolean mend(ServerLevel level, BlockPos pad, BlockPos pos) {
+        if (!level.isLoaded(pos)) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!SwarmMend.worn(state)) {
+            return false;
+        }
+        DustCost cost = SwarmMend.cost(level, state);
+        List<DustSource> sources = DustLinks.blocksAround(level, pad);
+        List<Map<ResourceLocation, Float>> paid = DustPay.pay(sources, cost);
+        if (paid == null) {
+            return false;
+        }
+        if (BlockWearStage.mend(level, pos, 1, BlockWearStage.DRONE) == BlockWearStage.NOT_WORN) {
+            DustPay.unpay(sources, paid);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Puts back the ghost at {@code place} with a block taken first from the pad's storage, placed as Swarm printing places one (Create's item
+     * requirement; NeoForge's place event by {@code by}). Refused, or short of what it needs, it puts back what it took. Whether it did.
+     */
+    public static boolean fill(ServerLevel level, BlockPos pad, BlockPos place, @Nullable Entity by) {
+        if (!level.isLoaded(place)) {
+            return false;
+        }
+        Optional<BlockState> ghost = Ghosts.fillable(level, place);
+        if (ghost.isEmpty()) {
+            return false;
+        }
+        BlockState want = ghost.get();
+        ItemRequirement needs = ItemRequirement.of(want, null);
+        if (!new Storage(level, pad).holds(needs) || aPlayerIn(level, place, want)) {
+            return false;
+        }
+        List<ItemStack> taken = new ArrayList<>();
+        for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
+            ItemStack got = StorageLinks.take(level, pad, one.stack, one.stack.getCount());
+            if (!got.isEmpty()) {
+                taken.add(got);
+            }
+            if (got.getCount() < one.stack.getCount()) {
+                giveBack(level, pad, taken); // a handler gave less than it showed
+                return false;
+            }
+        }
+        UUID vessel = Ships.idAt(level, place);
+        BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, place);
+        ItemStack used = taken.isEmpty() ? ItemStack.EMPTY : taken.get(0).copyWithCount(1);
+        BlockHelper.placeSchematicBlock(level, want, place, used, null);
+        if (level.getBlockState(place).isAir()) {
+            giveBack(level, pad, taken);
+            return false;
+        }
+        if (EventHooks.onBlockPlace(by, snapshot, Direction.UP)) {
+            snapshot.restore();
+            giveBack(level, pad, taken);
+            return false;
+        }
+        Ghosts.fill(level, vessel, place);
+        return true;
+    }
+
+    /** Puts what a refused fill took back in the pad's storage; what no longer fits is dropped at the pad, never lost. */
+    private static void giveBack(ServerLevel level, BlockPos pad, List<ItemStack> taken) {
+        for (ItemStack stack : taken) {
+            ItemStack left = StorageLinks.put(level, pad, stack);
+            if (!left.isEmpty()) {
+                Vec3 at = Ships.worldCentre(level, pad);
+                if (at != null) {
+                    level.addFreshEntity(new ItemEntity(level, at.x, at.y + 1.0, at.z, left));
+                }
+            }
+        }
+    }
+
+    /** Whether a player stands where the block would go, measured in its vessel's frame: it waits until they move. */
+    private static boolean aPlayerIn(ServerLevel level, BlockPos place, BlockState want) {
+        VoxelShape shape = want.getCollisionShape(level, place);
+        Vec3 at = Ships.worldCentre(level, place);
+        if (shape.isEmpty() || at == null) {
+            return false;
+        }
+        for (ServerPlayer player : level.players()) {
+            if (player.position().distanceToSqr(at) > 64.0) {
+                continue;
+            }
+            for (AABB box : com.voidreclaimer.nanite.GhostPrint.bodyFor(player, place)) {
+                for (AABB part : shape.move(place.getX(), place.getY(), place.getZ()).toAabbs()) {
+                    if (part.intersects(box)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The pad's storage, read once for a whole look: its item handlers (and how many of each item they hold, counted as asked) and its dust
+     * sources, so a look over many places walks the cables and slots once, not once a place.
+     */
+    private static final class Storage {
+        private final ServerLevel level;
+        private final BlockPos pad;
+        @Nullable
+        private List<IItemHandler> handlers;
+        @Nullable
+        private List<DustSource> dust;
+        private final List<ItemStack> counted = new ArrayList<>();
+        private final List<Long> counts = new ArrayList<>();
+
+        Storage(ServerLevel level, BlockPos pad) {
+            this.level = level;
+            this.pad = pad;
+        }
+
+        List<DustSource> dust() {
+            if (dust == null) {
+                dust = DustLinks.blocksAround(level, pad);
+            }
+            return dust;
+        }
+
+        /** Whether the storage holds what {@code needs} takes. A block Create can't place from an item, or one that only wears a tool, is not put back. */
+        boolean holds(ItemRequirement needs) {
+            if (needs.isInvalid()) {
+                return false;
+            }
+            for (ItemRequirement.StackRequirement one : needs.getRequiredItems()) {
+                if (one.usage != ItemRequirement.ItemUseType.CONSUME || count(one.stack) < one.stack.getCount()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private long count(ItemStack like) {
+            for (int i = 0; i < counted.size(); i++) {
+                if (ItemStack.isSameItemSameComponents(counted.get(i), like)) {
+                    return counts.get(i);
+                }
+            }
+            if (handlers == null) {
+                handlers = StorageLinks.around(level, pad);
+            }
+            long total = 0;
+            for (IItemHandler handler : handlers) {
+                for (int slot = 0; slot < handler.getSlots(); slot++) {
+                    ItemStack stack = handler.getStackInSlot(slot);
+                    if (!stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, like)) {
+                        total += stack.getCount();
+                    }
+                }
+            }
+            counted.add(like.copy());
+            counts.add(total);
+            return total;
+        }
+    }
+}
