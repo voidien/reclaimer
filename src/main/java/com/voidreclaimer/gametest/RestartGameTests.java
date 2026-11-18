@@ -188,6 +188,32 @@ public final class RestartGameTests {
         helper.succeed();
     }
 
+    private static final UUID GHOST_VESSEL = new UUID(0x6405L, 0x7E55E1L);
+    private static final BlockPos GHOST_SPOT = new BlockPos(185_600, 90, 400);
+
+    /**
+     * Ghosts (block wear PR 6a) are the level's saved data: one left before a real stop is there after it, with its place and block. It
+     * is read as saved, with no look that would drop it (it has no vessel here).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aGhostOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.blockwear.Ghosts.forget(space, GHOST_VESSEL);
+        com.voidreclaimer.blockwear.Ghosts.leave(space, GHOST_VESSEL, GHOST_SPOT, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
+        helper.assertTrue(com.voidreclaimer.blockwear.Ghosts.counts(space).get(GHOST_VESSEL) == 1, "the ghost was not kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aGhostOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var kept = com.voidreclaimer.blockwear.Ghosts.raw(space, GHOST_VESSEL);
+        com.voidreclaimer.blockwear.Ghosts.forget(space, GHOST_VESSEL);
+        helper.assertTrue(kept.size() == 1 && kept.containsKey(GHOST_SPOT) && kept.get(GHOST_SPOT).getString("Name").equals("minecraft:glass"),
+                "after the restart the vessel's ghosts are " + kept);
+        helper.succeed();
+    }
+
     private static final UUID FAR_SCREENS_PLAYER = new UUID(0xFA2L, 0x5C2EL);
     private static final BlockPos FAR_SCREEN_SPOT = new BlockPos(75_800, 80, 0);
 

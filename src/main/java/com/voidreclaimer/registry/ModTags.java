@@ -130,6 +130,13 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.level.block.Block> TORN_BY_BLACK_HOLES =
             net.minecraft.tags.BlockTags.create(VoidReclaimer.id("torn_by_black_holes"));
+    /**
+     * Blocks that leave no ghost when broken aboard a vessel (block wear PR 6a, {@code blockwear/Ghosts}): asteroid rock
+     * ({@code #void_reclaimer:asteroid_blocks}) by default, so a rock fragment or a towed rock rammed apart leaves nothing to refill. A
+     * block that can be replaced (fire, plants, snow) leaves none either. A pack adds its own.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> LEAVES_NO_GHOST =
+            net.minecraft.tags.BlockTags.create(VoidReclaimer.id("leaves_no_ghost"));
     /** Entities that aren't alive which feel G-force (helper drones); living things always do (flight/GForceMeter). */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> FEELS_G_FORCE =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("feels_g_force"));

@@ -922,6 +922,10 @@ public final class ModCommands {
                                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.wear(ctx.getSource(),
                                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                                                 IntegerArgumentType.getInteger(ctx, "stages")))))))
+                        .then(Commands.literal("ghosts")
+                                .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
+                                .then(Commands.literal("clear")
+                                        .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.clearGhosts(ctx.getSource()))))
                         .then(Commands.literal("mass")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());

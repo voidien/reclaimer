@@ -144,14 +144,14 @@ public class DebrisRock extends Entity implements ItemSupplier {
                 if (hardness >= 0f && hardness <= FALL_HARDEST && !level.getBlockState(pos).isAir() && !level.getBlockState(pos).is(com.voidreclaimer.registry.ModBlocks.CRASH_PROOF)) {
                     // A block that wears wears a stage instead (block wear, cause (b)).
                     if (!wore(level, pos)) {
-                        level.destroyBlock(pos, false);
+                        com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, pos.immutable(), false, null);
                     }
                 }
             }
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.7f, 1.2f);
         } else if (BodyCrash.canBreak(level, block.getBlockPos(), CrashRules.hardness(speed(), MASS, Config.CRASH_SAFE_SPEED.get()))
                 && !wore(level, block.getBlockPos())) {
-            level.destroyBlock(block.getBlockPos(), true);
+            com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, block.getBlockPos(), true, null);
         }
         end(level);
     }

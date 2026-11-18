@@ -180,6 +180,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_CRASH_STEP;
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_WEATHER_CHANCE;
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_REPAIR_SHARE;
+    public static final ModConfigSpec.IntValue BLOCK_WEAR_MOST_GHOSTS;
     public static final ModConfigSpec.DoubleValue WEAR_PER_THRUST_MINUTE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_TOOL_USE;
     public static final ModConfigSpec.DoubleValue REPAIR_COST_FRACTION;
@@ -839,6 +840,8 @@ public final class Config {
                 .defineInRange("weatherChance", 0.05, 0.0, 1.0);
         BLOCK_WEAR_REPAIR_SHARE = BUILDER.comment("What the Nanite Swarm takes to mend a worn block one stage, as a share of what one of the block is worth in dust alone by its cheapest recipe: at 0.2, a fifth, as a body section's repair. Paid from the body's dust, with the Swarm's energy.")
                 .defineInRange("repairShare", 0.2, 0.0, 10.0);
+        BLOCK_WEAR_MOST_GHOSTS = BUILDER.comment("How many ghosts a vessel keeps at most: the places of blocks a crash, a debris rock or wear broke aboard it, to be put back. Past this the oldest goes first.")
+                .defineInRange("mostGhosts", 2048, 0, 65536);
         BUILDER.pop();
 
         BUILDER.comment("Backup Cores.").push("backupCore");

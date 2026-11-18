@@ -147,7 +147,8 @@ public final class BlockWear {
             return BlockWearStage.NOT_WORN;
         }
         if (next == BlockWearStage.BROKEN) {
-            level.destroyBlock(pos, true, by);
+            // Aboard a vessel it leaves its ghost, whole, to be put back (PR 6a).
+            Ghosts.breakLeaving(level, pos, true, by);
             return BlockWearStage.BROKEN;
         }
         level.setBlock(pos, state.setValue(BlockWearStage.STAGE, next), Block.UPDATE_ALL);

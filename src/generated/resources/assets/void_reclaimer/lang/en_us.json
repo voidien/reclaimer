@@ -2744,6 +2744,8 @@
   "void_reclaimer.configuration.morePast.tooltip": "Past this speed, in blocks a second, a vessel's hit breaks more than mostBlocks, in step with its speed: twice as fast, twice as many. The owner's 150.\nDefault: 150.0",
   "void_reclaimer.configuration.mostBlocks": "Most blocks",
   "void_reclaimer.configuration.mostBlocks.tooltip": "The most blocks one hit can break.\nDefault: 32",
+  "void_reclaimer.configuration.mostGhosts": "Most ghosts",
+  "void_reclaimer.configuration.mostGhosts.tooltip": "How many ghosts a vessel keeps at most: the places of blocks a crash, a debris rock or wear broke aboard it, to be put back. Past this the oldest goes first.\nDefault: 2048",
   "void_reclaimer.configuration.mostPieces": "Most pieces",
   "void_reclaimer.configuration.mostPieces.tooltip": "The most loose pieces in a level at once: past this rocks stop splitting, so vessels stay few.\nDefault: 12",
   "void_reclaimer.configuration.motion": "Motion",
