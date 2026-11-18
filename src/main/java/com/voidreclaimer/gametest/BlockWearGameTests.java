@@ -188,6 +188,11 @@ public final class BlockWearGameTests {
                 int off = BlockWearStage.wear(level, at, 3, BlockWearStage.COMMAND);
                 helper.assertTrue(off == BlockWearStage.NOT_WORN && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN,
                         "with wear off a wear of three went to " + off + ", " + level.getBlockState(at));
+                // And a crash breaks a block that would wear, as before block wear, at its own hardness, not softened.
+                helper.assertTrue(com.voidreclaimer.blockwear.BlockWear.crashHardness(level.getBlockState(at), 1.5f) == 1.5,
+                        "with wear off a worn hull is softer to a crash");
+                com.voidreclaimer.ship.ShipCrash.hit(level, at, 10.0, 1.55);
+                helper.assertTrue(level.getBlockState(at).isAir(), "with wear off a crash left " + level.getBlockState(at));
                 helper.succeed();
             } finally {
                 com.voidreclaimer.Config.BLOCK_WEAR_ENABLED.set(true);
@@ -282,7 +287,30 @@ public final class BlockWearGameTests {
                 helper.assertTrue(com.voidreclaimer.body.BodyCrash.canBreak(level, failing, 1.0)
                         && !com.voidreclaimer.body.BodyCrash.canBreak(level, refused, 1.0),
                         "a body's hit of 1.0 should reach a failing hull and not a whole one");
-                helper.succeed();
+
+                // A body's crash wears the same way: a hull it would break is worn, not broken.
+                level.setBlock(at, whole, 3);
+                com.voidreclaimer.body.BodyCrash.hitBlock(level, at, 1.6, null);
+                helper.assertTrue(BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN, "a body's hit of 1.6 left " + level.getBlockState(at));
+
+                // Two ships that meet both find the same blocks in one tick: a ship's crash hits a block once a tick, the next tick again.
+                level.setBlock(at, whole, 3);
+                helper.assertTrue(com.voidreclaimer.ship.ShipCrash.hitOnce(level, at, 10.0, 1.55)
+                        && !com.voidreclaimer.ship.ShipCrash.hitOnce(level, at, 10.0, 1.55)
+                        && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN,
+                        "two crash hits in one tick left " + level.getBlockState(at));
+                // The next tick (the test's own cleanup has run by then, so it sets the worn hull again) it is hit, softer, and breaks.
+                helper.runAfterDelay(1, () -> {
+                    try {
+                        level.setBlock(at, whole.setValue(BlockWearStage.STAGE, BlockWearStage.WORN), 3);
+                        helper.assertTrue(com.voidreclaimer.ship.ShipCrash.hitOnce(level, at, 10.0, 1.55) && level.getBlockState(at).isAir(),
+                                "a worn hull hit again the next tick, softer, left " + level.getBlockState(at));
+                        helper.succeed();
+                    } finally {
+                        level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(4)).forEach(ItemEntity::discard);
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                });
             } finally {
                 TestEventListeners.WEAR_REFUSED.remove(refused);
                 level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(4)).forEach(ItemEntity::discard);

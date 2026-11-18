@@ -38,6 +38,7 @@ class BlockWearTest {
         assertEquals(2, BlockWear.crashStages(1.66, 1.5, 0.1));
         assertEquals(3, BlockWear.crashStages(1.9, 1.5, 0.1));
         assertEquals(BlockWearStage.FAILING + 1, BlockWear.crashStages(3.0, 1.5, 0.1));
+        assertEquals(BlockWearStage.FAILING + 1, BlockWear.crashStages(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, 0.1));
         assertEquals(BlockWearStage.FAILING + 1, BlockWear.crashStages(Double.POSITIVE_INFINITY, 1.5, 0.1));
         assertEquals(BlockWearStage.FAILING + 1, BlockWear.crashStages(0.1, 0.0, 0.1));
         assertEquals(0, BlockWear.crashStages(5.0, -1.0, 0.1));

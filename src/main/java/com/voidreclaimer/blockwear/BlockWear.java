@@ -48,7 +48,8 @@ public final class BlockWear {
             return 0;
         }
         int most = BlockWearStage.FAILING + 1;
-        if (hardness == 0.0) {
+        // A hit with no limit breaks anything, even a block as hard as that (infinity over infinity would be no number).
+        if (hardness == 0.0 || hardest == Double.POSITIVE_INFINITY) {
             return most;
         }
         double further = Math.floor((hardest - hardness) / (Math.max(step, 1e-6) * hardness));
