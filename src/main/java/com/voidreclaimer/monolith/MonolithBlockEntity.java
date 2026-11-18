@@ -36,7 +36,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** A Data Monolith. It runs on Forge Energy from any energy mod and goes dark without it, and its slots hold tributes for a funnel to empty. */
-public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised, net.minecraft.world.Clearable, com.voidreclaimer.link.FarMenus.Host {
+public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised, net.minecraft.world.Clearable, com.voidreclaimer.api.link.FarScreenHost {
     public static final int SLOTS = 9;
     private static final String ENERGY = "energy";
     private static final String TRIBUTES = "tributes";

@@ -161,7 +161,7 @@ public final class FarScreensGravityGameTests {
         var written = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
         host.writeClientSideData(player.containerMenu, written);
         AbstractContainerMenu read = client.apply(written);
-        boolean readFar = read instanceof FarMenus.Menu menu && menu.far() != null;
+        boolean readFar = read instanceof com.voidreclaimer.api.link.FarScreenMenu menu && menu.far() != null;
         helper.assertTrue(read.slots.size() == player.containerMenu.slots.size() && written.readableBytes() == 0 && readFar == far,
                 "the client's menu has " + read.slots.size() + " slots against the server's " + player.containerMenu.slots.size() + ", "
                         + written.readableBytes() + " bytes unread, far " + readFar + ", want " + far);

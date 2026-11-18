@@ -1,0 +1,203 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.link.FarScreenCheck;
+import com.voidreclaimer.api.link.FarScreenHost;
+import com.voidreclaimer.api.link.FarScreenMenu;
+import com.voidreclaimer.link.FarMenus;
+import com.voidreclaimer.link.FarScreenPlaces;
+import com.voidreclaimer.link.FarScreens;
+import com.voidreclaimer.link.RelayList;
+import com.voidreclaimer.link.Relays;
+import com.voidreclaimer.link.Signal;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModMenus;
+import com.voidreclaimer.space.ModDimensions;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The extension point {@code api.link} (far machine screens, the plan's last step): an addon's block entity and menu that know only
+ * {@link FarScreenHost} and {@link FarScreenMenu} open from afar as ours do.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class FarScreensApiGameTests {
+    private static final String BATCH = "far_screens_api";
+    private static final UUID NEAR_ROW = new UUID(178_700L, 1L);
+    private static final UUID FAR_ROW = new UUID(178_700L, 2L);
+
+    private FarScreensApiGameTests() {}
+
+    @AfterBatch(batch = BATCH)
+    public static void after(ServerLevel level) {
+        ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
+        if (space != null) {
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW));
+        }
+    }
+
+    /**
+     * An addon's machine, written against the api alone, in a Fabricator's place (the block is in {@code #void_reclaimer:far_screens}):
+     * its refusal is what the far open says; with none it opens over the relays, its menu made with the check {@link
+     * FarScreenMenu#opening} gave, and the client's menu reads the far flag back from the host's bytes; a menu made by hand gets no
+     * check and writes none; and the check closes the screen when the block goes. It all runs within one tick, before the borrowed
+     * block's own ticker could meet a block entity of another class.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void anAddonsMachineOpensFromAfarThroughTheApi(GameTestHelper helper) {
+        BlockPos at = new BlockPos(178_700, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(at).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(178_700, 80, 900_000);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            Relays.note(level, new RelayList.Entry(NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+            Relays.note(level, new RelayList.Entry(FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+            try {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+                TestHost host = new TestHost(at);
+                level.setBlockEntity(host);
+                helper.assertTrue(level.getBlockEntity(at) == host, "the addon's block entity did not take the block's place");
+
+                GlobalPos place = GlobalPos.of(level.dimension(), at);
+                FarScreenPlaces.note(player, place);
+                host.refusal = Component.literal("warming up");
+                Component refused = FarMenus.open(player, place);
+                helper.assertTrue(refused == host.refusal && !(player.containerMenu instanceof TestMenu),
+                        "the addon's refusal was not what the far open said: " + (refused == null ? "it opened" : refused.getString()));
+
+                host.refusal = null;
+                Component refusal = FarMenus.open(player, place);
+                helper.assertTrue(refusal == null && player.containerMenu instanceof TestMenu, "the addon's machine did not open from afar: "
+                        + (refusal == null ? player.containerMenu : refusal.getString()));
+                var menu = (TestMenu) player.containerMenu;
+                helper.assertTrue(menu.far() != null && menu.host == host, "the addon's menu got no far check from FarScreenMenu.opening");
+
+                var written = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                host.writeClientSideData(menu, written);
+                var client = new TestMenu(menu.containerId, written);
+                helper.assertTrue(client.far() != null && client.pos.equals(at) && written.readableBytes() == 0,
+                        "the addon's client menu read no far flag, or left " + written.readableBytes() + " bytes");
+
+                var byHand = new TestMenu(menu.containerId + 1, player, host);
+                var handWritten = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                host.writeClientSideData(byHand, handWritten);
+                helper.assertTrue(byHand.far() == null && new TestMenu(byHand.containerId, handWritten).far() == null,
+                        "a menu made by hand, outside a far open, was taken as far");
+
+                helper.assertTrue(menu.stillValid(player), "the addon's far screen closed at once");
+                level.removeBlock(at, false);
+                helper.assertTrue(!menu.stillValid(player), "the addon's far screen stayed open with its block gone");
+                player.closeContainer();
+                helper.succeed();
+            } finally {
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(NEAR_ROW).without(FAR_ROW));
+                level.removeBlock(at, false);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** An addon's machine: a block entity that knows the api and nothing else of ours (its type borrowed, as an addon registers its own). */
+    private static final class TestHost extends BlockEntity implements FarScreenHost {
+        @Nullable
+        private Component refusal;
+
+        private TestHost(BlockPos pos) {
+            super(ModBlockEntities.FABRICATOR.get(), pos, ModBlocks.FABRICATOR.get().defaultBlockState());
+        }
+
+        @Nullable
+        @Override
+        public Component farRefusal() {
+            return refusal;
+        }
+
+        @Override
+        public Component getDisplayName() {
+            return Component.literal("An addon's machine");
+        }
+
+        @Override
+        public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+            return new TestMenu(id, player, this);
+        }
+
+        @Override
+        public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+            buffer.writeBlockPos(getBlockPos());
+            FarScreenMenu.write(menu, buffer);
+        }
+    }
+
+    /** That machine's menu: no slots, so nothing to move; open by hand while near, from afar while the check says so. */
+    private static final class TestMenu extends AbstractContainerMenu implements FarScreenMenu {
+        @Nullable
+        private final TestHost host;
+        private final BlockPos pos;
+        @Nullable
+        private final FarScreenCheck far;
+
+        /** On the server. */
+        private TestMenu(int id, Player player, TestHost host) {
+            super(ModMenus.FABRICATOR.get(), id);
+            this.host = host;
+            this.pos = host.getBlockPos();
+            this.far = FarScreenMenu.opening(player);
+        }
+
+        /** On the client, from what the host wrote. */
+        private TestMenu(int id, FriendlyByteBuf buffer) {
+            super(ModMenus.FABRICATOR.get(), id);
+            this.host = null;
+            this.pos = buffer.readBlockPos();
+            this.far = FarScreenMenu.read(buffer);
+        }
+
+        @Nullable
+        @Override
+        public FarScreenCheck far() {
+            return far;
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            if (far != null) {
+                return far.stillValid(player, found -> host != null && found == host && !host.isRemoved());
+            }
+            return player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64.0;
+        }
+    }
+}

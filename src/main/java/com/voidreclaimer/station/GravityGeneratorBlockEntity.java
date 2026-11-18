@@ -28,7 +28,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  */
 public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
         com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.GravitySource,
-        GravityGeneratorSettings, com.voidreclaimer.link.FarMenus.Host {
+        GravityGeneratorSettings, com.voidreclaimer.api.link.FarScreenHost {
     public static final int DEFAULT_RADIUS = 16;
     private static final String ENERGY = "energy";
     private static final String MODE = "mode";
