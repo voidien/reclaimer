@@ -3,6 +3,27 @@
   "pools": [
     {
       "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:any_of",
+          "terms": [
+            {
+              "block": "void_reclaimer:pale_hull_plating_slab",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "wear": "0"
+              }
+            },
+            {
+              "block": "void_reclaimer:pale_hull_plating_slab",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "wear": "1"
+              }
+            }
+          ]
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",
@@ -26,6 +47,99 @@
             }
           ],
           "name": "void_reclaimer:pale_hull_plating_slab"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:any_of",
+          "terms": [
+            {
+              "block": "void_reclaimer:pale_hull_plating_slab",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "wear": "2"
+              }
+            },
+            {
+              "block": "void_reclaimer:pale_hull_plating_slab",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "wear": "3"
+              }
+            }
+          ]
+        },
+        {
+          "chance": 0.125,
+          "condition": "minecraft:random_chance"
+        },
+        {
+          "condition": "minecraft:inverted",
+          "term": {
+            "block": "void_reclaimer:pale_hull_plating_slab",
+            "condition": "minecraft:block_state_property",
+            "properties": {
+              "type": "double"
+            }
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "void_reclaimer:plate"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:any_of",
+          "terms": [
+            {
+              "block": "void_reclaimer:pale_hull_plating_slab",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "wear": "2"
+              }
+            },
+            {
+              "block": "void_reclaimer:pale_hull_plating_slab",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "wear": "3"
+              }
+            }
+          ]
+        },
+        {
+          "chance": 0.25,
+          "condition": "minecraft:random_chance"
+        },
+        {
+          "block": "void_reclaimer:pale_hull_plating_slab",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "type": "double"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "void_reclaimer:plate"
         }
       ],
       "rolls": 1.0

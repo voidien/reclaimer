@@ -1,11 +1,25 @@
 package com.voidreclaimer.datagen;
 
+import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModMaterials;
 import java.util.Set;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.predicates.InvertedLootItemCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 /** Block drops when broken without the Salvage Tool (which refunds dust instead). */
 public final class ModBlockLootProvider extends BlockLootSubProvider {
@@ -17,7 +31,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
     protected void generate() {
         dropSelf(ModBlocks.SCAFFOLD.get());
         dropSelf(ModBlocks.AIRSHIP_ENVELOPE.get());
-        dropSelf(ModBlocks.GONDOLA_HULL.get());
+        // A block that wears drops itself whole or worn, and damaged or failing a plate by its share of one (wearing, below).
+        wearing(ModBlocks.GONDOLA_HULL.get(), 0f);
         dropSelf(ModBlocks.AIRSHIP_PROPELLER.get());
         dropSelf(ModBlocks.BIO_ENGINE.get());
         dropSelf(ModBlocks.ASHEN_SLAG.get());
@@ -44,17 +59,22 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         // Not its dust: broken, the tank lets that out where it stood (dust/DustSpills). Copied here too, an explosion or a drill, which make
         // the loot before the block goes, would give it twice.
         dropSelf(ModBlocks.DUST_TANK.get());
+        // Each grade and paint: a quarter of a plate a block (eight from two plates, four from an iron sheet, or from hull plating with a
+        // dye, alloy or ingots); a slab half that (two cut from a block); stairs the same (one cut from a block).
         ModBlocks.HULL.values().forEach(set -> {
-            dropSelf(set.block().get());
-            add(set.slab().get(), createSlabItemTable(set.slab().get()));
-            dropSelf(set.stairs().get());
+            wearing(set.block().get(), 0.25f);
+            wearingSlab(set.slab().get(), 0.125f);
+            wearing(set.stairs().get(), 0.25f);
         });
-        dropSelf(ModBlocks.VIEWPORT.get());
-        dropSelf(ModBlocks.VIEWPORT_PANE.get());
-        dropSelf(ModBlocks.DECK_GRATING.get());
-        add(ModBlocks.DECK_GRATING_SLAB.get(), createSlabItemTable(ModBlocks.DECK_GRATING_SLAB.get()));
-        dropSelf(ModBlocks.HULL_FRAME.get());
-        dropSelf(ModBlocks.HULL_TRUSS.get());
+        // A viewport four from one hull plating and glass; a pane sixteen from six viewports.
+        wearing(ModBlocks.VIEWPORT.get(), 0.0625f);
+        wearing(ModBlocks.VIEWPORT_PANE.get(), 0.0234375f);
+        // Grating eight from a plate, or two cut from a hull plating; its slab two cut from one.
+        wearing(ModBlocks.DECK_GRATING.get(), 0.125f);
+        wearingSlab(ModBlocks.DECK_GRATING_SLAB.get(), 0.0625f);
+        // A frame six from three hull plating; a truss two cut from a frame.
+        wearing(ModBlocks.HULL_FRAME.get(), 0.125f);
+        wearing(ModBlocks.HULL_TRUSS.get(), 0.0625f);
         add(ModBlocks.HULL_DOOR.get(), createDoorTable(ModBlocks.HULL_DOOR.get()));
         dropSelf(ModBlocks.HULL_HATCH.get());
         dropSelf(ModBlocks.SLIDING_HATCH.get());
@@ -131,6 +151,52 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RICH_ASTEROID_CARBON.get());
         dropSelf(ModBlocks.RICH_ASTEROID_METALLIC.get());
         dropSelf(ModBlocks.DENSE_CORE.get());
+    }
+
+    /**
+     * The drops of a block that wears (block wear PR 5a, the owner's answers of 2026-11-18: {@code n1117k-wear-free-repair}, and asked
+     * after it, "a 1-in-4 chance of a plate"): whole or worn it drops itself; damaged or failing it drops no block, and one plate by the
+     * chance {@code plates}, its share of a plate by its cheapest recipe ({@code WornDropsTest} works each one out again from the recipes).
+     * Breaking a worn block and placing it again is then no free repair, and a plate's worth is never more than the block held. A block
+     * made with no plate (the gondola hull) drops nothing damaged or failing.
+     */
+    private void wearing(Block block, float plates) {
+        LootTable.Builder table = LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1f)).add(LootItem.lootTableItem(block)).when(stages(block, BlockWearStage.WHOLE, BlockWearStage.WORN))));
+        if (plates > 0f) {
+            table.withPool(plate(block, plates, null));
+        }
+        add(block, table);
+    }
+
+    /** {@link #wearing} for a slab: a double slab drops two whole or worn, and has twice a half's chance of a plate damaged or failing. */
+    private void wearingSlab(SlabBlock block, float plates) {
+        var isDouble = LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(SlabBlock.TYPE, SlabType.DOUBLE));
+        add(block, LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
+                        .add(applyExplosionDecay(block, LootItem.lootTableItem(block).apply(SetItemCountFunction.setCount(ConstantValue.exactly(2f)).when(isDouble))))
+                        .when(stages(block, BlockWearStage.WHOLE, BlockWearStage.WORN)))
+                .withPool(plate(block, plates, InvertedLootItemCondition.invert(isDouble)))
+                .withPool(plate(block, Math.min(1f, 2f * plates), isDouble)));
+    }
+
+    /** One plate by the chance {@code chance}, from a damaged or failing {@code block}, when {@code also} holds too (null: always). */
+    private LootPool.Builder plate(Block block, float chance, @javax.annotation.Nullable LootItemCondition.Builder also) {
+        LootPool.Builder pool = LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).add(LootItem.lootTableItem(ModMaterials.PLATE.get()))
+                .when(stages(block, BlockWearStage.DAMAGED, BlockWearStage.FAILING)).when(LootItemRandomChanceCondition.randomChance(chance));
+        if (also != null) {
+            pool.when(also);
+        }
+        return applyExplosionCondition(block, pool);
+    }
+
+    /** {@code block} at stage {@code one} or {@code other}. */
+    private static LootItemCondition.Builder stages(Block block, int one, int other) {
+        return LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(BlockWearStage.STAGE, one))
+                .or(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                        .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(BlockWearStage.STAGE, other)));
     }
 
     @Override

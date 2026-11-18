@@ -41,7 +41,7 @@ public final class BlockWeatherGameTests {
 
     /**
      * Cause (b): a storm's fastest rock, which breaks a light alloy plate (docs: "light alloy goes to fast debris"), wears it a stage
-     * instead; a failing one it breaks, dropping itself.
+     * instead; a failing one it breaks, and it does not drop itself (a failing block drops a plate at most, block wear PR 5a).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDebrisRockWearsAPlateItWouldBreak(GameTestHelper helper) {
@@ -62,8 +62,8 @@ public final class BlockWeatherGameTests {
                 space.setBlock(at, plate.defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 3);
                 flyUntilItEnds(DebrisRock.launch(space, from, new Vec3(0.0, 0.0, 1.5)));
                 helper.assertTrue(space.getBlockState(at).isAir(), "a fast rock left a failing plate as " + space.getBlockState(at));
-                helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, around).stream().anyMatch(item -> item.getItem().is(plate.asItem())),
-                        "the failing plate the rock broke dropped nothing");
+                helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, around).stream().noneMatch(item -> item.getItem().is(plate.asItem())),
+                        "the failing plate the rock broke dropped itself");
                 helper.succeed();
             } finally {
                 space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
