@@ -79,6 +79,8 @@ public final class CCRealComputerGameTests {
     private static final int BURN_COMPUTER = 5_226_011;
     private static final int FORMATION_COMPUTER = 5_226_012;
     private static final int ROTA_COMPUTER = 5_226_013;
+    private static final int STOWAGE_FOUND_COMPUTER = 5_226_014;
+    private static final int STOWAGE_MENDED_COMPUTER = 5_226_015;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -1140,6 +1142,64 @@ public final class CCRealComputerGameTests {
                         "the drone's job is not the ferry between the two chests: " + seen);
                 drone.discard();
                 for (BlockPos at : new BlockPos[] {computerAt, padAt, from, to}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /** A real chest at {@code at} holding stone and diamonds in its first two slots and seeds in its last one, nothing else (the unit test's three stacks). */
+    private static void stowageChest(ServerLevel level, BlockPos at) {
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(at);
+        fill(level, at, new ItemStack(Items.STONE, 64), new ItemStack(Items.DIAMOND, 3));
+        chest.setItem(chest.getContainerSize() - 1, new ItemStack(Items.WHEAT_SEEDS, 8));
+    }
+
+    /**
+     * The found script {@code stowage}, broken on purpose (ship log 7), run by two real computers, each beside a real chest holding the same three
+     * stacks, one of them in the chest's last slot. CC's own {@code inventory} peripheral gives the program the chest's {@code size()} and
+     * {@code list()}: the file as found leaves the seeds in the last slot off the count (2 of 27 slots, 67 items), and the same file with its one
+     * line mended, {@code size - 1} to {@code size}, counts them (3 of 27, 75 items). That is the break and the mend the unit test runs on CC's VM,
+     * here on CC's real one with a real peripheral, so the shipped file is known to be broken the way the player will find it and mendable by
+     * the one edit the header points at.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_stowage")
+    public static void aRealComputerRunsStowageAsFoundAndMendedBesideARealChestAndOnlyTheMendedOneCountsTheLastSlot(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(431_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            stowageChest(level, foundAt.east());
+            stowageChest(level, mendedAt.east());
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + STOWAGE_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/7/stowage.lua");
+                String broken = "for slot = 1, size - 1 do";
+                String text = read(before, "stowage.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "stowage.lua", text.replace(broken, "for slot = 1, size do"));
+                found = startComputerWith(helper, level, foundAt, STOWAGE_FOUND_COMPUTER, startup("stowage"), "void_reclaimer/ship/7/stowage.lua");
+                mended = startComputerWith(helper, level, mendedAt, STOWAGE_MENDED_COMPUTER, startup("stowage"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> counted = printed(helper, mended);
+                helper.assertTrue(asFound.size() == 3 && asFound.get(0).matches("\\w+: 2 of 27 slots in use, 67 items\\.")
+                        && asFound.subList(1, 3).equals(List.of("  64 minecraft:stone", "  3 minecraft:diamond")),
+                        "the file as found did not leave the seeds in the last slot off the count: " + asFound);
+                helper.assertTrue(counted.size() == 4 && counted.get(0).matches("\\w+: 3 of 27 slots in use, 75 items\\.")
+                        && counted.subList(1, 4).equals(List.of("  64 minecraft:stone", "  8 minecraft:wheat_seeds", "  3 minecraft:diamond")),
+                        "the mended file did not count every slot: " + counted);
+                for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 }
             });
