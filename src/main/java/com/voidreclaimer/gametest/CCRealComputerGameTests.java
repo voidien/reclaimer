@@ -81,6 +81,8 @@ public final class CCRealComputerGameTests {
     private static final int ROTA_COMPUTER = 5_226_013;
     private static final int STOWAGE_FOUND_COMPUTER = 5_226_014;
     private static final int STOWAGE_MENDED_COMPUTER = 5_226_015;
+    private static final int WEATHER_FOUND_COMPUTER = 5_226_016;
+    private static final int WEATHER_MENDED_COMPUTER = 5_226_017;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -1201,6 +1203,57 @@ public final class CCRealComputerGameTests {
                         "the mended file did not count every slot: " + counted);
                 for (BlockPos at : new BlockPos[] {foundAt, foundAt.east(), mendedAt, mendedAt.east()}) {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            });
+        });
+    }
+
+    /**
+     * The found script {@code weather-note}, broken on purpose (ship log 4, "The Rain"), run by two real computers, each beside a real Sky Sensor
+     * under a calm sky. The file as found looks for a peripheral called {@code void_reclaimer:sky-sensor}, and CC's real peripheral type is
+     * {@code void_reclaimer:sky_sensor}: it says no Sky Sensor is found with one standing against it, as the header says it does. The same file
+     * with the one name mended finds the real sensor, asks it for the weather through CC's own call and says the sky is calm. That is the break and
+     * the mend the unit test runs on CC's VM with a stand-in sensor, here with the real type name, so the shipped file is known to be broken the
+     * way the player will find it, and to be mended by the one letter the header points at. The test has a batch of its own: it sets the level's
+     * weather, which belongs to the level and to every test of a batch.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "cc_real_weather_note")
+    public static void aRealComputerRunsWeatherNoteAsFoundAndMendedBesideARealSkySensorAndOnlyTheMendedOneFindsIt(GameTestHelper helper) {
+        BlockPos foundAt = new BlockPos(432_000, 80, 0);
+        BlockPos mendedAt = foundAt.south(6);
+        NaniteGameTests.inLoadedArea(helper, foundAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+            for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                level.setBlock(computerAt.east(), ModBlocks.SKY_SENSOR.get().defaultBlockState(), 3);
+            }
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + WEATHER_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(level, before, "void_reclaimer/ship/4/weather-note.lua");
+                String broken = "peripheral.find(\"void_reclaimer:sky-sensor\")";
+                String text = read(before, "weather-note.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "weather-note.lua", text.replace(broken, "peripheral.find(\"void_reclaimer:sky_sensor\")"));
+                found = startComputerWith(helper, level, foundAt, WEATHER_FOUND_COMPUTER, startup("weather-note"), "void_reclaimer/ship/4/weather-note.lua");
+                mended = startComputerWith(helper, level, mendedAt, WEATHER_MENDED_COMPUTER, startup("weather-note"));
+            } catch (IOException e) {
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> noted = printed(helper, mended);
+                helper.assertTrue(asFound.equals(List.of("weather-note: no Sky Sensor found. Put this computer beside one, or on its wired network.")),
+                        "the file as found did not say there is no Sky Sensor beside a real one: " + asFound);
+                helper.assertTrue(noted.equals(List.of("Calm: nothing in the sky.")), "the mended file did not find the real sensor and say the sky is calm: " + noted);
+                level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+                for (BlockPos computerAt : new BlockPos[] {foundAt, mendedAt}) {
+                    level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(computerAt.east(), Blocks.AIR.defaultBlockState(), 3);
                 }
             });
         });
