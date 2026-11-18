@@ -239,9 +239,12 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
         return now;
     }
 
-    /** What the dust sources a job at {@code pos} is paid from hold together, kind by kind ({@link DustLinks#around}): what {@link StorageCrafting#craft} pays a far job's dust from. */
+    /**
+     * What the dust blocks a far job at {@code pos} is paid from hold together, kind by kind ({@link DustLinks#blocksAround}): what
+     * {@link StorageCrafting#craft} pays a far job's dust from, never a body's.
+     */
     static com.voidreclaimer.dust.DustData dustAround(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
-        List<com.voidreclaimer.api.dust.DustSource> sources = DustLinks.around(level, pos);
+        List<com.voidreclaimer.api.dust.DustSource> sources = DustLinks.blocksAround(level, pos);
         java.util.Map<ResourceLocation, Float> held = new java.util.HashMap<>();
         for (ResourceLocation kind : level.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.DUST_KIND).keySet()) {
             float total = 0f;
