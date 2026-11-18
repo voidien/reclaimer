@@ -29,6 +29,10 @@ class WearLookModelsTest {
             "plum_hull_plating_slab", "cyan_hull_plating_slab", "pale_hull_plating_slab", "dark_hull_plating_slab", "hazard_plating_slab",
             "deck_grating_slab");
 
+    /** Every stairs that wears: the hull plating's eight (block wear PR 4d). */
+    private static final List<String> STAIRS = List.of("light_alloy_plating_stairs", "hull_plating_stairs", "armored_plating_stairs",
+            "plum_hull_plating_stairs", "cyan_hull_plating_stairs", "pale_hull_plating_stairs", "dark_hull_plating_stairs", "hazard_plating_stairs");
+
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
         while (!Files.exists(path.resolve("CLAUDE.md"))) {
@@ -205,6 +209,50 @@ class WearLookModelsTest {
                 JsonObject model = read("models/block/" + crackModel.substring("void_reclaimer:block/".length()) + ".json");
                 assertEquals("minecraft:cutout", model.has("render_type") ? model.get("render_type").getAsString() : "none (solid)", crackModel);
                 assertEquals("void_reclaimer:block/wear_crack_" + stage, model.getAsJsonObject("textures").get("pane").getAsString(), crackModel);
+            }
+        }
+    }
+
+    /**
+     * Each stairs' own 40 parts (four facings, two halves, five shapes), turned as before, each followed by the same shape in each stage's
+     * crack, cut out, asking for that stage too and turned the same way.
+     */
+    @Test
+    void eachStairsDrawsItsShapeAgainInTheCrackAtEachStage() throws IOException {
+        for (String stairs : STAIRS) {
+            var parts = read("blockstates/" + stairs + ".json").getAsJsonArray("multipart");
+            assertEquals(160, parts.size(), stairs + ": 40 parts of its own, each with a crack part for each stage");
+            for (int i = 0; i < parts.size(); i += 4) {
+                JsonObject own = parts.get(i).getAsJsonObject();
+                JsonObject when = own.getAsJsonObject("when");
+                assertTrue(!when.has("wear") && when.has("facing") && when.has("half") && when.has("shape"), stairs + " part " + i + ": " + when);
+                String model = own.getAsJsonObject("apply").get("model").getAsString();
+                String shape = model.endsWith("_inner") ? "_inner" : model.endsWith("_outer") ? "_outer" : "";
+                assertEquals("void_reclaimer:block/" + stairs + shape, model, stairs + " part " + i);
+                for (int stage = 1; stage <= 3; stage++) {
+                    JsonObject part = parts.get(i + stage).getAsJsonObject();
+                    JsonObject asks = part.getAsJsonObject("when");
+                    assertEquals(String.valueOf(stage), asks.has("wear") ? asks.get("wear").getAsString() : "every stage", stairs + " crack part " + (i + stage));
+                    for (String key : when.keySet()) {
+                        assertEquals(when.get(key), part.getAsJsonObject("when").get(key), stairs + " crack part " + (i + stage) + " shows with its stairs");
+                    }
+                    assertEquals("void_reclaimer:block/wear_stairs_crack_" + stage + shape, part.getAsJsonObject("apply").get("model").getAsString(),
+                            stairs + " crack part " + (i + stage) + " is the stairs' own shape");
+                    for (String turn : List.of("x", "y", "uvlock")) {
+                        assertEquals(own.getAsJsonObject("apply").get(turn), part.getAsJsonObject("apply").get(turn), stairs + " crack part " + (i + stage) + "'s " + turn);
+                    }
+                }
+            }
+        }
+        for (int stage = 1; stage <= 3; stage++) {
+            for (String shape : List.of("", "_inner", "_outer")) {
+                String name = "wear_stairs_crack_" + stage + shape;
+                JsonObject model = read("models/block/" + name + ".json");
+                assertEquals("minecraft:block/" + (shape.isEmpty() ? "stairs" : shape.substring(1) + "_stairs"), model.get("parent").getAsString(), name);
+                assertEquals("minecraft:cutout", model.has("render_type") ? model.get("render_type").getAsString() : "none (solid)", name);
+                for (String texture : List.of("bottom", "top", "side")) {
+                    assertEquals("void_reclaimer:block/wear_crack_" + stage, model.getAsJsonObject("textures").get(texture).getAsString(), name + " " + texture);
+                }
             }
         }
     }

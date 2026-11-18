@@ -63,6 +63,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
      * stage model ({@link #wearingCube}) (block wear PR 4b).
      */
     private net.neoforged.neoforge.client.model.generators.ModelFile[] wearSlabParents;
+    /** The stairs' three shapes in each stage's crack, shared by every stairs that wears: [stage - 1][straight, inner, outer]. */
+    private net.neoforged.neoforge.client.model.generators.ModelFile[][] wearStairsCracks;
 
     private void wearingSlab(net.minecraft.world.level.block.SlabBlock block, net.neoforged.neoforge.client.model.generators.ModelFile bottom,
             net.neoforged.neoforge.client.model.generators.ModelFile top, String full, net.minecraft.resources.ResourceLocation texture) {
@@ -126,6 +128,55 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .texture("particle", "#crack").texture("crack", modLoc("block/wear_crack_" + stage)).renderType("cutout");
             crack.element().from(0, 0, 0).to(16, 16, 16).allFaces((direction, face) -> face.texture("#crack").cullface(direction)).end();
             parts.part().modelFile(crack).addModel().condition(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE, stage).end();
+        }
+    }
+
+    /**
+     * Stairs that wear (the hull plating's): its three shapes, turned as {@code stairsBlock} turns them, and at each stage the same shape
+     * again with the stage's crack as every texture, cut out, a part of its own that also asks for that stage (block wear PR 4d). A
+     * multipart, as the pane's, because a variant draws one model and the crack must keep the stairs' own shape, not a cube's.
+     */
+    private void wearingStairs(net.minecraft.world.level.block.StairBlock block, net.minecraft.resources.ResourceLocation texture) {
+        String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getPath();
+        if (wearStairsCracks == null) {
+            wearStairsCracks = new net.neoforged.neoforge.client.model.generators.ModelFile[3][];
+            for (int stage = 1; stage <= 3; stage++) {
+                var crack = modLoc("block/wear_crack_" + stage);
+                String base = "wear_stairs_crack_" + stage;
+                wearStairsCracks[stage - 1] = new net.neoforged.neoforge.client.model.generators.ModelFile[] {
+                        models().stairs(base, crack, crack, crack).renderType("cutout"),
+                        models().stairsInner(base + "_inner", crack, crack, crack).renderType("cutout"),
+                        models().stairsOuter(base + "_outer", crack, crack, crack).renderType("cutout")};
+            }
+        }
+        var own = new net.neoforged.neoforge.client.model.generators.ModelFile[] {models().stairs(name, texture, texture, texture),
+                models().stairsInner(name + "_inner", texture, texture, texture), models().stairsOuter(name + "_outer", texture, texture, texture)};
+        var parts = getMultipartBuilder(block);
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            for (net.minecraft.world.level.block.state.properties.Half half : net.minecraft.world.level.block.state.properties.Half.values()) {
+                for (net.minecraft.world.level.block.state.properties.StairsShape shape : net.minecraft.world.level.block.state.properties.StairsShape.values()) {
+                    // As stairsBlock turns them: the model faces east, a left corner is a quarter turn back, an upside-down corner a quarter on.
+                    int yRot = (int) facing.getClockWise().toYRot();
+                    boolean left = shape == net.minecraft.world.level.block.state.properties.StairsShape.INNER_LEFT
+                            || shape == net.minecraft.world.level.block.state.properties.StairsShape.OUTER_LEFT;
+                    boolean straight = shape == net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT;
+                    boolean top = half == net.minecraft.world.level.block.state.properties.Half.TOP;
+                    yRot = (yRot + (left ? 270 : 0) + (!straight && top ? 90 : 0)) % 360;
+                    int which = straight ? 0 : shape == net.minecraft.world.level.block.state.properties.StairsShape.INNER_LEFT
+                            || shape == net.minecraft.world.level.block.state.properties.StairsShape.INNER_RIGHT ? 1 : 2;
+                    for (int stage = 0; stage <= 3; stage++) {
+                        var part = parts.part().modelFile(stage == 0 ? own[which] : wearStairsCracks[stage - 1][which]).rotationX(top ? 180 : 0)
+                                .rotationY(yRot).uvLock(yRot != 0 || top).addModel()
+                                .condition(net.minecraft.world.level.block.StairBlock.FACING, facing)
+                                .condition(net.minecraft.world.level.block.StairBlock.HALF, half)
+                                .condition(net.minecraft.world.level.block.StairBlock.SHAPE, shape);
+                        if (stage > 0) {
+                            part.condition(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE, stage);
+                        }
+                        part.end();
+                    }
+                }
+            }
         }
     }
 
@@ -337,7 +388,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             wearingSlab(set.slab().get(), models().slab(slab, texture, texture, texture), models().slabTop(slab + "_top", texture, texture, texture),
                     set.grade().name(), texture);
             simpleBlockItem(set.slab().get(), models().getExistingFile(modLoc("block/" + set.grade().slab())));
-            stairsBlock(set.stairs().get(), texture);
+            wearingStairs(set.stairs().get(), texture);
             simpleBlockItem(set.stairs().get(), models().getExistingFile(modLoc("block/" + set.grade().stairs())));
         });
         // Viewports and grating: see-through, drawn cut out.

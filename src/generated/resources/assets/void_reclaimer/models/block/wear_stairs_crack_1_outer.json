@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "bottom": "void_reclaimer:block/wear_crack_1",
+    "side": "void_reclaimer:block/wear_crack_1",
+    "top": "void_reclaimer:block/wear_crack_1"
+  }
+}
