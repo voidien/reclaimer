@@ -118,8 +118,9 @@ public record FabricatorActionPayload(BlockPos pos, Action action, Optional<Reso
     }
 
     static void handle(FabricatorActionPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
-            payload.apply(player);
+        // A screen opened from afar is told of the change at once, not at the next look a second on.
+        if (context.player() instanceof ServerPlayer player && payload.apply(player) && player.containerMenu instanceof FabricatorMenu menu) {
+            menu.refreshFar();
         }
     }
 

@@ -2019,6 +2019,7 @@
   "screen.void_reclaimer.fabricator.storage": "Storage",
   "screen.void_reclaimer.fabricator.storage.count": "%s in storage",
   "screen.void_reclaimer.fabricator.storage.empty": "No storage touches this Fabricator, or it is empty",
+  "screen.void_reclaimer.fabricator.storage.far": "From afar the storage is shown only: take and put at the Fabricator",
   "screen.void_reclaimer.fabricator.storage.more": "%s more kinds are not shown",
   "screen.void_reclaimer.fabricator.storage.put": "Click with an item held: put it in",
   "screen.void_reclaimer.fabricator.storage.take": "Click: take a stack",

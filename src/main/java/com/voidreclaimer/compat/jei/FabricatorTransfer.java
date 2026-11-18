@@ -79,8 +79,19 @@ final class FabricatorTransfer<R extends RecipeHolder<?>> implements IRecipeTran
     /** Null when "+" may queue it (and, on {@code doTransfer}, has); else why not. */
     @Nullable
     private IRecipeTransferError transfer(FabricatorMenu menu, R recipe, IRecipeSlotsView slots, Player player, boolean maxTransfer, boolean doTransfer) {
-        if (!(player.level().getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator)) {
+        // From afar the client level has no block there (or another one): the menu holds what the server sent of it.
+        FabricatorBlockEntity fabricator = menu.far() != null ? menu.farBlock()
+                : player.level().getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity found ? found : null;
+        if (fabricator == null) {
             return helper.createInternalError();
+        }
+        // A job from afar is paid as a computer's (StorageCrafting): the Fabricator's own Forge Energy and its placer's milestones, which
+        // the client can't foresee, so "+" asks and the server says what came of it.
+        if (menu.far() != null) {
+            if (doTransfer) {
+                PacketDistributor.sendToServer(FabricatorActionPayload.queue(menu.pos(), recipe.id(), maxTransfer ? Config.FABRICATOR_QUEUE.get() : 1));
+            }
+            return null;
         }
         PayFrom pay = fabricator.pay();
         FabricatorRules.Result result = Fabricator.predict(player, holder -> known(player, holder), fabricator.jobs().size(), recipe.id(), menu.storage(), pay);
