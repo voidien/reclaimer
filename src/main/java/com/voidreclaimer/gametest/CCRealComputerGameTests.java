@@ -3,8 +3,12 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.BlackHoleFoundEvent;
 import com.voidreclaimer.blackhole.BlackHoles;
+import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
 import com.voidreclaimer.compat.cc.ListeningComputers;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
+import com.voidreclaimer.helper.ChargingPadBlockEntity;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.hull.HullDoors;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
@@ -24,6 +28,7 @@ import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,6 +46,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -72,6 +78,7 @@ public final class CCRealComputerGameTests {
     private static final int FURNACES_COMPUTER = 5_226_007;
     private static final int BURN_COMPUTER = 5_226_011;
     private static final int FORMATION_COMPUTER = 5_226_012;
+    private static final int ROTA_COMPUTER = 5_226_013;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -1073,6 +1080,68 @@ public final class CCRealComputerGameTests {
                         "vr survey e => {}",
                         "mine iron 20 w => {\"est \"}")), "the shell completed " + lines);
                 level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    /** Whether a table a real pad gives a script ({@code x}, {@code y}, {@code z}, whole numbers) is the block at {@code pos}. */
+    private static boolean isAt(Object table, BlockPos pos) {
+        return table instanceof Map<?, ?> map && ((Number) map.get("x")).intValue() == pos.getX() && ((Number) map.get("y")).intValue() == pos.getY()
+                && ((Number) map.get("z")).intValue() == pos.getZ();
+    }
+
+    /**
+     * The found script {@code rota} (the ship kind's last log, "Manifest", beside {@code manifest}), run as shipped by a real computer beside a real
+     * Charging Pad with a real helper drone in reach and two real chests. The plan file holds one ferry. The program reads the real pad's drone table
+     * through CC's own conversion, gives the idle drone the ferry through the pad's real {@code setFerry}, says so, and looks again every second:
+     * the drone's own links now name the job, so it must not be given again (the test lets it look at least twice more). The pad then says the
+     * drone's job is a ferry between the two chests, and the program printed exactly the order and nothing else.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_rota")
+    public static void aRealComputerRunsRotaBesideARealChargingPadAndGivesARealDroneItsFerry(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(430_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.getEntitiesOfClass(HelperDrone.class, new AABB(computerAt).inflate(60)).forEach(HelperDrone::discard);
+            BlockPos padAt = computerAt.east();
+            BlockPos from = padAt.east(3);
+            BlockPos to = padAt.east(6);
+            level.setBlock(padAt, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            helper.assertTrue(level.getBlockEntity(padAt) instanceof ChargingPadBlockEntity, "the Charging Pad has no block entity");
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(padAt);
+            for (BlockPos at : new BlockPos[] {from, to}) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+            }
+            fill(level, from, new ItemStack(Items.STONE, 20));
+            fill(level, to);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(padAt.above(2)), HelperLinks.EMPTY, null);
+            String id = drone.getUUID().toString().substring(0, 8);
+            String places = "%d %d %d to %d %d %d".formatted(from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+            WritableMount folder;
+            try {
+                write(ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + ROTA_COMPUTER, 1_000_000L), "rota.txt", "# one ferry, written by the test\nferry " + places + "\n");
+                folder = startComputerWith(helper, level, computerAt, ROTA_COMPUTER, startupUntil("rota rota.txt 1", "heldFor(60, shows(': ferry '))"), "void_reclaimer/ship/7/rota.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> lines = printed(helper, folder);
+                helper.assertTrue(lines.equals(List.of(
+                        "Rota: 1 job in rota.txt, 1 drone in reach.",
+                        "Watching. Hold Ctrl+T to stop.",
+                        id + ": ferry " + places + ".")), "rota printed " + lines + ": the one order, once, and nothing at the later looks");
+                Map<String, Object> seen = lua.getDrones(pad).stream().filter(row -> drone.getUUID().toString().equals(row.get("id"))).findFirst().orElse(null);
+                helper.assertTrue(seen != null, "the pad does not list the drone");
+                helper.assertTrue("ferry".equals(seen.get("job")) && isAt(seen.get("source"), from) && isAt(seen.get("destination"), to),
+                        "the drone's job is not the ferry between the two chests: " + seen);
+                drone.discard();
+                for (BlockPos at : new BlockPos[] {computerAt, padAt, from, to}) {
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
             });
         });
     }

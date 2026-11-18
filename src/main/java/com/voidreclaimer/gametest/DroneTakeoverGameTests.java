@@ -132,6 +132,10 @@ public final class DroneTakeoverGameTests {
             helper.assertTrue(Math.abs(Handling.of(player).maxSpeed() - droneSpeed) < 1e-6 && player.getData(ModAttachments.DRONE_SPEED) == (float) droneSpeed,
                     "the drone body's top speed is " + Handling.of(player).maxSpeed() + " (its own " + own + "), the client was sent "
                             + player.getData(ModAttachments.DRONE_SPEED) + ", not helper.speed " + droneSpeed);
+            // The body panel's line (PR 4): the drone's top speed too.
+            helper.assertTrue(Math.abs(Handling.unburned(player).maxSpeed() - droneSpeed) < 1e-6 && InventoryLock.openSlots(player) == 1,
+                    "the body panel shows a top speed of " + Handling.unburned(player).maxSpeed() + ", not helper.speed " + droneSpeed + ", and "
+                            + InventoryLock.openSlots(player) + " open slots, not 1");
             EnergyData energy = player.getData(ModAttachments.ENERGY);
             helper.assertTrue(energy.capacity() > 0f && Math.abs(energy.energy() - 0.5f * energy.capacity()) < 0.01f * energy.capacity(),
                     "the body's energy is " + energy.energy() + " of " + energy.capacity() + ", not the battery's half");
@@ -158,6 +162,10 @@ public final class DroneTakeoverGameTests {
             helper.assertTrue(change.equals(Map.of("minecraft:iron_ingot", 2)), "the main body changed by " + change);
             helper.assertTrue(Handling.of(player).maxSpeed() == Bodies.stats(player).flight().maxSpeed(),
                     "the main body is still capped at " + Handling.of(player).maxSpeed() + ", not its own " + Bodies.stats(player).flight().maxSpeed());
+            helper.assertTrue(Handling.unburned(player).maxSpeed() == Bodies.stats(player).flight().maxSpeed()
+                            && InventoryLock.openSlots(player) == Bodies.stats(player).inventorySlots(),
+                    "the body panel still shows the main body capped at " + Handling.unburned(player).maxSpeed() + ", or with "
+                            + InventoryLock.openSlots(player) + " open slots");
             helper.assertTrue(events(player).equals(List.of("started", "ended LEFT")), "reported " + events(player));
             done(helper, player, origin);
         });
