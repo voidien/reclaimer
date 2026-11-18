@@ -368,6 +368,82 @@ public final class BlockWearGameTests {
     }
 
     /**
+     * Ghosts (block wear PR 6a): a vessel of two iron blocks, a failing gondola hull and glass at the end. The glass broken by a crash
+     * leaves its ghost, at its place in the vessel's own blocks; a world block broken the same way leaves none; the gondola hull worn past
+     * failing leaves its ghost whole, and the glass's ghost stays, reaching the iron through it; a block put in the gondola hull's place
+     * fills it; a ghost that reaches no block of the vessel (as a split off part's would) goes at the next look; and the vessel removed
+     * for good takes its ghosts with it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBlockBrokenAboardAVesselLeavesAGhostUntilFilled(GameTestHelper helper) {
+        BlockPos at = new BlockPos(185_600, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
+            ServerSubLevel ship = null;
+            BlockPos world = at.south(4);
+            try {
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(at.east(), Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(at.east(2), ModBlocks.GONDOLA_HULL.get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 2);
+                space.setBlock(at.east(3), Blocks.GLASS.defaultBlockState(), 2);
+                space.setBlock(world, Blocks.GLASS.defaultBlockState(), 2);
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+                ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "the vessel was not made");
+                java.util.UUID vessel = ship.getUniqueId();
+                BlockPos glass = null;
+                BlockPos hull = null;
+                for (BlockPos pos : StationAssembly.blocksOf(space, ship)) {
+                    if (space.getBlockState(pos).is(Blocks.GLASS)) {
+                        glass = pos.immutable();
+                    } else if (space.getBlockState(pos).is(ModBlocks.GONDOLA_HULL.get())) {
+                        hull = pos.immutable();
+                    }
+                }
+                helper.assertTrue(glass != null && hull != null, "the vessel has no glass or gondola hull aboard: " + glass + ", " + hull);
+
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, glass, 10.0);
+                var ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
+                helper.assertTrue(space.getBlockState(glass).isAir() && ghosts.size() == 1 && ghosts.get(glass) != null && ghosts.get(glass).is(Blocks.GLASS),
+                        "the glass a crash broke aboard left " + ghosts);
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, world, 10.0);
+                helper.assertTrue(space.getBlockState(world).isAir() && com.voidreclaimer.blockwear.Ghosts.counts(space).equals(java.util.Map.of(vessel, 1)),
+                        "a world block broken left a ghost: " + com.voidreclaimer.blockwear.Ghosts.counts(space));
+
+                helper.assertTrue(BlockWearStage.wear(space, hull, 1, BlockWearStage.COMMAND) == BlockWearStage.BROKEN, "the failing hull did not break");
+                ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
+                helper.assertTrue(ghosts.size() == 2 && ghosts.get(hull) != null && ghosts.get(hull).is(ModBlocks.GONDOLA_HULL.get())
+                                && BlockWearStage.of(ghosts.get(hull)) == BlockWearStage.WHOLE && ghosts.get(glass) != null,
+                        "worn past failing, the hull left " + ghosts + " (the glass's ghost should stay, reaching the iron through the hull's)");
+
+                space.setBlock(hull, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
+                helper.assertTrue(ghosts.size() == 1 && ghosts.containsKey(glass), "after the hull's place was filled the ghosts are " + ghosts);
+
+                // A ghost reaching no block of the vessel, as a split off part's would: it goes at the next look.
+                com.voidreclaimer.blockwear.Ghosts.leave(space, vessel, glass.east(3), Blocks.GLASS.defaultBlockState());
+                helper.assertTrue(com.voidreclaimer.blockwear.Ghosts.counts(space).get(vessel) == 2, "a ghost left by hand was not kept");
+                ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
+                helper.assertTrue(ghosts.size() == 1 && ghosts.containsKey(glass) && com.voidreclaimer.blockwear.Ghosts.counts(space).get(vessel) == 1,
+                        "a ghost cut off from the vessel stayed: " + ghosts);
+                SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                helper.assertTrue(!com.voidreclaimer.blockwear.Ghosts.counts(space).containsKey(vessel), "a vessel removed for good kept its ghosts");
+                space.getEntitiesOfClass(ItemEntity.class, new AABB(glass).inflate(8)).forEach(ItemEntity::discard);
+                helper.succeed();
+            } finally {
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                for (int x = 0; x <= 3; x++) {
+                    space.setBlock(at.east(x), Blocks.AIR.defaultBlockState(), 2);
+                }
+                space.setBlock(world, Blocks.AIR.defaultBlockState(), 2);
+                space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(16)).forEach(ItemEntity::discard);
+            }
+        });
+    }
+
+    /**
      * Why wear is in the block's state: a damaged gondola hull built into a vessel is still damaged aboard (Sable moves blocks with their
      * states), and wears on there through the same call, at its place in the vessel's own blocks; a blueprint of the vessel saves it
      * whole.

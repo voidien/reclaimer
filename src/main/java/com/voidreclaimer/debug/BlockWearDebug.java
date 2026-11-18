@@ -71,4 +71,37 @@ public final class BlockWearDebug {
     private static String named(BlockState state, BlockPos pos) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()) + " at " + pos.toShortString();
     }
+
+    /**
+     * {@code debug ghosts}: each vessel of this level that keeps ghosts (block wear PR 6a), by the first eight characters of its id, with
+     * how many and, for those standing, the first few places and blocks. Looking drops the ghosts whose place is filled or that no
+     * longer reach a block of their vessel, as any look does.
+     */
+    public static int ghosts(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        var counts = com.voidreclaimer.blockwear.Ghosts.counts(level);
+        if (counts.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("No ghosts in " + level.dimension().location()), false);
+            return 0;
+        }
+        int all = 0;
+        for (var vessel : counts.keySet()) {
+            var standing = com.voidreclaimer.blockwear.Ghosts.of(level, vessel);
+            all += standing.size();
+            StringBuilder line = new StringBuilder("ship " + vessel.toString().substring(0, 8) + ": " + standing.size() + " ghosts (" + counts.get(vessel) + " kept)");
+            standing.entrySet().stream().limit(4).forEach(ghost -> line.append(", ").append(ghost.getKey().toShortString()).append(' ')
+                    .append(BuiltInRegistries.BLOCK.getKey(ghost.getValue().getBlock())));
+            source.sendSuccess(() -> Component.literal(line.toString()), false);
+        }
+        return all;
+    }
+
+    /** {@code debug ghosts clear}: forgets every ghost of every vessel in this level. */
+    public static int clearGhosts(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        var vessels = java.util.List.copyOf(com.voidreclaimer.blockwear.Ghosts.counts(level).keySet());
+        vessels.forEach(vessel -> com.voidreclaimer.blockwear.Ghosts.forget(level, vessel));
+        source.sendSuccess(() -> Component.literal("Forgot the ghosts of " + vessels.size() + " ships"), true);
+        return vessels.size();
+    }
 }

@@ -139,7 +139,7 @@ public final class BodyCrash {
      */
     public static void hitBlock(ServerLevel level, BlockPos pos, double hardest, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
         if (!com.voidreclaimer.blockwear.BlockWear.crash(level, pos, hardest, by)) {
-            level.destroyBlock(pos, true, by);
+            com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, pos, true, by);
         }
     }
 

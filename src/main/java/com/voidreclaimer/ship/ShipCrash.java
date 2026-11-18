@@ -508,7 +508,7 @@ public final class ShipCrash {
         ShipCrashEvent asked = com.voidreclaimer.ship.motion.ShipEvents.ask(new ShipCrashEvent(level, pos, speed),
                 "the block is hit as if no addon had answered");
         if ((asked == null || !asked.isCanceled()) && !BlockWear.crash(level, pos, hardest)) {
-            level.destroyBlock(pos, true);
+            com.voidreclaimer.blockwear.Ghosts.breakLeaving(level, pos, true, null);
         }
     }
 }

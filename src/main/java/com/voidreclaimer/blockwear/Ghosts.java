@@ -1,0 +1,274 @@
+package com.voidreclaimer.blockwear;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+
+/**
+ * Ghosts (block wear PR 6a, {@code docs/design/plans.md}, "Block wear and repair"): a block broken aboard a vessel by a crash, a debris
+ * rock or wear past failing leaves a ghost, its vessel's id, its place in the vessel's own blocks and its state (whole, for a block that
+ * wears), kept in the level's saved data by vessel, so the Swarm (6c) or a drone (7) can put it back. A ghost goes when its place is
+ * filled, when it no longer reaches a block of its vessel, touching one or through other ghosts (the vessel split there: Sable says
+ * nothing of a split), and with its vessel when Sable removes the vessel for good (a vessel merged into another is removed). A vessel keeps at most
+ * {@code blockWear.mostGhosts}, the oldest going first. A state is kept as it was written, so the ghost of a block from a mod that is gone
+ * stays and is read again when the mod is back.
+ */
+public final class Ghosts {
+    private static final String NAME = "void_reclaimer_ghosts";
+    /** Vessels Sable removed for good, by level, forgotten at the next look at that level's ghosts (Sable's observer is no place to write). */
+    private static final Map<ServerLevel, Set<UUID>> REMOVED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private Ghosts() {}
+
+    /** Called when the mod is constructed: Sable says which vessels are removed for good, and which only unload (their ghosts stay). */
+    public static void init() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
+                        if (reason == SubLevelRemovalReason.REMOVED) {
+                            REMOVED.computeIfAbsent(server, key -> ConcurrentHashMap.newKeySet()).add(ship.getUniqueId());
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    /** The level's ghosts: for each vessel, its places (as longs) and the states written there, oldest first. */
+    static final class Data extends SavedData {
+        final Map<UUID, LinkedHashMap<Long, CompoundTag>> byVessel = new HashMap<>();
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            ListTag vessels = new ListTag();
+            byVessel.forEach((vessel, ghosts) -> {
+                if (ghosts.isEmpty()) {
+                    return;
+                }
+                CompoundTag entry = new CompoundTag();
+                entry.putUUID("vessel", vessel);
+                ListTag list = new ListTag();
+                ghosts.forEach((pos, state) -> {
+                    CompoundTag ghost = new CompoundTag();
+                    ghost.putLong("pos", pos);
+                    ghost.put("state", state.copy());
+                    list.add(ghost);
+                });
+                entry.put("ghosts", list);
+                vessels.add(entry);
+            });
+            tag.put("vessels", vessels);
+            return tag;
+        }
+
+        static Data load(CompoundTag tag) {
+            Data data = new Data();
+            for (Tag element : tag.getList("vessels", Tag.TAG_COMPOUND)) {
+                CompoundTag entry = (CompoundTag) element;
+                if (!entry.hasUUID("vessel")) {
+                    continue;
+                }
+                LinkedHashMap<Long, CompoundTag> ghosts = new LinkedHashMap<>();
+                for (Tag one : entry.getList("ghosts", Tag.TAG_COMPOUND)) {
+                    CompoundTag ghost = (CompoundTag) one;
+                    ghosts.put(ghost.getLong("pos"), ghost.getCompound("state"));
+                }
+                data.byVessel.put(entry.getUUID("vessel"), ghosts);
+            }
+            return data;
+        }
+    }
+
+    private static final SavedData.Factory<Data> FACTORY = new SavedData.Factory<>(Data::new, (tag, registries) -> Data.load(tag), null);
+
+    /** The level's ghosts, with the vessels Sable has removed since the last look forgotten. */
+    private static Data data(ServerLevel level) {
+        Data data = level.getDataStorage().computeIfAbsent(FACTORY, NAME);
+        Set<UUID> removed = REMOVED.get(level);
+        if (removed != null && !removed.isEmpty()) {
+            for (Iterator<UUID> it = removed.iterator(); it.hasNext(); ) {
+                if (data.byVessel.remove(it.next()) != null) {
+                    data.setDirty();
+                }
+                it.remove();
+            }
+        }
+        return data;
+    }
+
+    /**
+     * Breaks the block at {@code pos}, as {@code destroyBlock} does (dropping its loot when {@code drop}, by {@code by}), and when it was
+     * aboard a vessel and is gone, leaves its ghost. Every break by a crash, a debris rock or wear past failing goes through here.
+     */
+    public static void breakLeaving(ServerLevel level, BlockPos pos, boolean drop, @Nullable Entity by) {
+        BlockState state = level.getBlockState(pos);
+        UUID vessel = state.isAir() ? null : Ships.idAt(level, pos);
+        level.destroyBlock(pos, drop, by);
+        if (vessel != null && level.getBlockState(pos).isAir()) {
+            leave(level, vessel, pos, BlockWear.whole(state));
+        }
+    }
+
+    /** Leaves the ghost of {@code state} at {@code pos} of {@code vessel}, the newest; a vessel over its most loses its oldest. */
+    public static void leave(ServerLevel level, UUID vessel, BlockPos pos, BlockState state) {
+        Data data = data(level);
+        LinkedHashMap<Long, CompoundTag> ghosts = data.byVessel.computeIfAbsent(vessel, id -> new LinkedHashMap<>());
+        ghosts.remove(pos.asLong());
+        ghosts.put(pos.asLong(), NbtUtils.writeBlockState(state));
+        int most = Config.BLOCK_WEAR_MOST_GHOSTS.get();
+        for (Iterator<Long> it = ghosts.keySet().iterator(); ghosts.size() > most && it.hasNext(); ) {
+            it.next();
+            it.remove();
+        }
+        data.setDirty();
+    }
+
+    /**
+     * The ghosts of {@code vessel} still standing, by place, in the order they were left. A ghost whose place is filled goes; so does one
+     * that no longer reaches a block of the vessel, touching one or through other ghosts that do (a split off part's ghosts, or a hole
+     * left alone when all round it went with nothing to hang from). One in a chunk that isn't loaded is kept and not shown; so is one whose
+     * block can't be read (its mod is gone).
+     */
+    public static Map<BlockPos, BlockState> of(ServerLevel level, UUID vessel) {
+        Data data = data(level);
+        LinkedHashMap<Long, CompoundTag> ghosts = data.byVessel.get(vessel);
+        Map<BlockPos, BlockState> standing = new LinkedHashMap<>();
+        if (ghosts == null) {
+            return standing;
+        }
+        // The open places: loaded, and still empty. A filled place's ghost goes now.
+        Set<Long> open = new java.util.HashSet<>();
+        for (Iterator<Map.Entry<Long, CompoundTag>> it = ghosts.entrySet().iterator(); it.hasNext(); ) {
+            BlockPos pos = BlockPos.of(it.next().getKey());
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+            if (!level.getBlockState(pos).isAir()) {
+                it.remove();
+                data.setDirty();
+            } else {
+                open.add(pos.asLong());
+            }
+        }
+        // Those that reach a block of the vessel: from each one touching a block, on through the open places beside it.
+        Set<Long> reached = new java.util.HashSet<>();
+        java.util.ArrayDeque<Long> next = new java.util.ArrayDeque<>();
+        for (long place : open) {
+            if (touchesABlock(level, BlockPos.of(place))) {
+                reached.add(place);
+                next.add(place);
+            }
+        }
+        while (!next.isEmpty()) {
+            BlockPos pos = BlockPos.of(next.poll());
+            for (Direction side : Direction.values()) {
+                long beside = pos.relative(side).asLong();
+                if (open.contains(beside) && reached.add(beside)) {
+                    next.add(beside);
+                }
+            }
+        }
+        var blocks = level.holderLookup(Registries.BLOCK);
+        for (Iterator<Map.Entry<Long, CompoundTag>> it = ghosts.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Long, CompoundTag> ghost = it.next();
+            if (!open.contains(ghost.getKey())) {
+                continue;
+            }
+            if (!reached.contains(ghost.getKey())) {
+                it.remove();
+                data.setDirty();
+                continue;
+            }
+            BlockState state = NbtUtils.readBlockState(blocks, ghost.getValue());
+            if (!state.isAir()) {
+                standing.put(BlockPos.of(ghost.getKey()), state);
+            }
+        }
+        if (ghosts.isEmpty()) {
+            data.byVessel.remove(vessel);
+        }
+        return standing;
+    }
+
+    /** Whether a block touches {@code pos}: a plot holds one vessel's blocks, so any block beside it is the vessel's. */
+    private static boolean touchesABlock(ServerLevel level, BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            if (!level.getBlockState(pos.relative(side)).isAir()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The ghost still standing at {@code pos}, aboard whatever vessel is there (for the Swarm's refill, 6c). */
+    public static Optional<BlockState> at(ServerLevel level, BlockPos pos) {
+        UUID vessel = Ships.idAt(level, pos);
+        return vessel == null ? Optional.empty() : Optional.ofNullable(of(level, vessel).get(pos.immutable()));
+    }
+
+    /** Drops the ghost at {@code pos} of {@code vessel}, if there is one: it was filled. */
+    public static void fill(ServerLevel level, UUID vessel, BlockPos pos) {
+        Data data = data(level);
+        LinkedHashMap<Long, CompoundTag> ghosts = data.byVessel.get(vessel);
+        if (ghosts != null && ghosts.remove(pos.asLong()) != null) {
+            data.setDirty();
+        }
+    }
+
+    /** How many ghosts each vessel of the level keeps, as saved, none dropped (for {@code debug ghosts} and the tests). */
+    public static Map<UUID, Integer> counts(ServerLevel level) {
+        Map<UUID, Integer> counts = new LinkedHashMap<>();
+        data(level).byVessel.forEach((vessel, ghosts) -> {
+            if (!ghosts.isEmpty()) {
+                counts.put(vessel, ghosts.size());
+            }
+        });
+        return counts;
+    }
+
+    /** The ghosts of {@code vessel} as saved, place and block state tag, none dropped and none read (the restart test). */
+    public static Map<BlockPos, CompoundTag> raw(ServerLevel level, UUID vessel) {
+        Map<BlockPos, CompoundTag> out = new LinkedHashMap<>();
+        LinkedHashMap<Long, CompoundTag> ghosts = data(level).byVessel.get(vessel);
+        if (ghosts != null) {
+            ghosts.forEach((pos, state) -> out.put(BlockPos.of(pos), state.copy()));
+        }
+        return out;
+    }
+
+    /** Forgets every ghost of {@code vessel} ({@code debug ghosts clear}, and the tests). */
+    public static void forget(ServerLevel level, UUID vessel) {
+        Data data = data(level);
+        if (data.byVessel.remove(vessel) != null) {
+            data.setDirty();
+        }
+    }
+}

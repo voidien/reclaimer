@@ -66,6 +66,7 @@ public final class VoidReclaimer {
         com.voidreclaimer.ship.ShipLog.init();
         com.voidreclaimer.space.hold.Holds.init();
         com.voidreclaimer.ship.motion.ShipResume.init();
+        com.voidreclaimer.blockwear.Ghosts.init();
         com.voidreclaimer.asteroid.TowedRocks.init();
         com.voidreclaimer.ship.MagClamps.init();
         com.voidreclaimer.compat.hypertube.HypertubeTrips.init();
