@@ -43,9 +43,54 @@ public final class BlockWearGameTests {
     private BlockWearGameTests() {}
 
     /**
+     * What a block that wears drops (block wear PR 5a, the owner's answers of 2026-11-18), from its live loot table: whole or worn, itself;
+     * damaged or failing, never itself, and a plate by its share of one, a quarter for hull plating, so 400 failing hull plating give about
+     * a hundred; a worn double slab two of itself; and a damaged gondola hull, made with no plate, nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDamagedBlockDropsAPlateByItsShareAndNeverItself(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        var set = ModBlocks.HULL.values().stream().filter(each -> each.grade().name().equals("hull_plating")).findFirst().orElseThrow();
+        BlockState whole = set.block().get().defaultBlockState();
+        net.minecraft.world.item.Item plate = com.voidreclaimer.registry.ModMaterials.PLATE.get();
+        for (int stage : new int[] {BlockWearStage.WHOLE, BlockWearStage.WORN}) {
+            List<net.minecraft.world.item.ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(whole.setValue(BlockWearStage.STAGE, stage), level, at, null);
+            helper.assertTrue(drops.size() == 1 && drops.get(0).is(set.block().get().asItem()) && drops.get(0).getCount() == 1,
+                    "hull plating at stage " + stage + " dropped " + drops);
+        }
+        int plates = 0;
+        int others = 0;
+        for (int roll = 0; roll < 400; roll++) {
+            for (net.minecraft.world.item.ItemStack drop : net.minecraft.world.level.block.Block.getDrops(
+                    whole.setValue(BlockWearStage.STAGE, roll % 2 == 0 ? BlockWearStage.DAMAGED : BlockWearStage.FAILING), level, at, null)) {
+                if (drop.is(plate)) {
+                    plates += drop.getCount();
+                } else {
+                    others += drop.getCount();
+                }
+            }
+        }
+        helper.assertTrue(others == 0 && plates >= 60 && plates <= 140, "400 damaged and failing hull plating gave " + plates + " plates (about 100 wanted) and "
+                + others + " other items");
+        BlockState doubled = set.slab().get().defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.DOUBLE)
+                .setValue(BlockWearStage.STAGE, BlockWearStage.WORN);
+        List<net.minecraft.world.item.ItemStack> slabs = net.minecraft.world.level.block.Block.getDrops(doubled, level, at, null);
+        helper.assertTrue(slabs.size() == 1 && slabs.get(0).is(set.slab().get().asItem()) && slabs.get(0).getCount() == 2, "a worn double slab dropped " + slabs);
+        int gondola = 0;
+        for (int roll = 0; roll < 100; roll++) {
+            gondola += net.minecraft.world.level.block.Block.getDrops(ModBlocks.GONDOLA_HULL.get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.DAMAGED),
+                    level, at, null).size();
+        }
+        helper.assertTrue(gondola == 0, "a damaged gondola hull dropped something " + gondola + " times in 100");
+        helper.succeed();
+    }
+
+    /**
      * A gondola hull is placed whole, keeps its stage through a save, and wears stage by stage through the one call; worn past failing it
-     * breaks and drops one whole block. A wear of no stages changes nothing, stairs keep their shape as they wear, a half added to a failing slab makes a failing double, and stone, which doesn't wear, is
-     * left alone.
+     * breaks and drops nothing: broken from failing, it gives what a failing hull gives, and the gondola hull is made with no plate (PR
+     * 5a). A wear of no stages changes nothing, stairs keep their shape as they wear, a half added to a failing slab makes a failing
+     * double, and stone, which doesn't wear, is left alone.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void wearRaisesTheStageAndPastFailingTheBlockBreaksWhole(GameTestHelper helper) {
@@ -89,9 +134,7 @@ public final class BlockWearGameTests {
                 helper.assertTrue(broke == BlockWearStage.BROKEN && level.getBlockState(at).isAir(),
                         "worn past failing it did not break: " + broke + ", " + level.getBlockState(at));
                 List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, around);
-                int hulls = dropped.stream().filter(item -> item.getItem().is(ModBlocks.GONDOLA_HULL.get().asItem()))
-                        .mapToInt(item -> item.getItem().getCount()).sum();
-                helper.assertTrue(dropped.size() == 1 && hulls == 1, "broken, it dropped " + dropped.stream().map(ItemEntity::getItem).toList());
+                helper.assertTrue(dropped.isEmpty(), "broken from failing, it dropped " + dropped.stream().map(ItemEntity::getItem).toList());
 
                 int stairsWorn = BlockWearStage.wear(level, stairs, 2, BlockWearStage.DEBRIS);
                 BlockState stairsNow = level.getBlockState(stairs);
