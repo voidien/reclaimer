@@ -38,7 +38,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <ul>
  *   <li>right-click in empty space (or sneak + right-click on a block) asks the server to build;</li>
  *   <li>near a ghost or a deployed schematic, a right-click prints it instead, on a block too (sneak still builds by aim);</li>
- *   <li>a plain white outline shows where the block will go;</li>
+ *   <li>aimed at a broken block's ghost aboard a vessel, a right-click puts the block back ({@link GhostAim}, block wear PR 6c);</li>
+ *   <li>a plain white outline shows where the block will go, or which ghost a click puts back;</li>
  *   <li>sneak + scroll changes the build distance.</li>
  * </ul>
  * The outline is drawn through a NeoForge render stage (no chunk rendering changes, so Sodium is unaffected).
@@ -59,7 +60,16 @@ public final class ClientNaniteController {
     /** Where the swarm would build right now, or null when it wouldn't. */
     @Nullable
     static BlockPos ghostTarget(Minecraft mc, LocalPlayer player) {
-        if (!naniteActive(player) || mc.screen != null || Nanites.source(player) == null) {
+        if (!naniteActive(player) || mc.screen != null) {
+            return null;
+        }
+        if (!sneakHeld(mc)) {
+            GhostAim.Target refill = GhostAim.target(mc, player);
+            if (refill != null) {
+                return refill.ghost(); // a plain click puts this ghost back (block wear PR 6c)
+            }
+        }
+        if (Nanites.source(player) == null) {
             return null;
         }
         HitResult hit = mc.hitResult;
@@ -121,16 +131,18 @@ public final class ClientNaniteController {
         if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof com.voidreclaimer.api.body.HandUsable thing && thing.usedByHand(player)) {
             return; // what wants a hand gets it, as a block does
         }
-        boolean onBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
-        if (onBlock && !sneakHeld(mc) && !printing(mc, player) && !mends(mc, player)) {
+        // A ghost aboard a vessel in the look is put back (block wear PR 6c), sent as the face of the vessel's block beside it.
+        GhostAim.Target refill = naniteActive(player) && !sneakHeld(mc) ? GhostAim.target(mc, player) : null;
+        boolean onBlock = refill != null || mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
+        if (refill == null && onBlock && !sneakHeld(mc) && !printing(mc, player) && !mends(mc, player)) {
             return; // a plain right-click on a block uses the block
         }
         event.setCanceled(true);
         if (!player.getCooldowns().isOnCooldown(Bodies.activeTool(player).getItem())) {
             event.setSwingHand(true);
             // The face aimed at goes too: on a fast ship the server's own look misses it (Modules.aim).
-            PacketDistributor.sendToServer(BodyActionPayload.useTool(sneakHeld(mc),
-                    onBlock && mc.hitResult instanceof BlockHitResult aimed ? aimed : null));
+            PacketDistributor.sendToServer(BodyActionPayload.useTool(sneakHeld(mc), refill != null ? refill.face()
+                    : onBlock && mc.hitResult instanceof BlockHitResult aimed ? aimed : null));
         } else {
             event.setSwingHand(false);
         }
