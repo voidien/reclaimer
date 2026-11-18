@@ -1,6 +1,6 @@
 ## 2026-11-17: a plan for block wear and repair (build order step 7)
 A docs-only PR: `docs/design/plans.md`, "Block wear and repair", nine PRs from the owner's "Wear" answers of 2026-11-05, after a survey of the code. Today nothing wears: a crash, a debris rock or a body breaks a block outright or leaves it whole; the only wear is a body section's.
-- The data: a block-state property `void_reclaimer:wear` (whole, worn, damaged, failing) on our hull and ship blocks, since Sable moves a ship's blocks with their states; ghosts for other blocks broken aboard a vessel, kept by vessel; one call and a cancellable event for every cause.
+- The data: a block-state property `wear` (whole, worn, damaged, failing) on our hull and ship blocks, since Sable moves a ship's blocks with their states; ghosts for other blocks broken aboard a vessel, kept by vessel; one call and a cancellable event for every cause.
 - The order: the stage and its event, crashes, debris and Earth's weather, the cracks, the Swarm's repair, ghosts, a repair drone, CC and the holo-display, then G-force (which needs a per-ship reading with spin first).
 - Not seen in a client: docs only.
 
