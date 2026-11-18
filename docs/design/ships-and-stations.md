@@ -87,7 +87,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        | `vr_pylon_charged` | the pylon | `PylonChargedEvent` | none |
        | `vr_monolith_raised`, `vr_house_built`, `vr_villager_arrived`, `vr_tribute` | the Monolith | `MonolithRaisedEvent`, `VillageHouseBuiltEvent`, `VillagerArrivedEvent`, `VillageTributeEvent` (after it, if not cancelled) | house x, y, z and design; none; trust, items |
        | `vr_sector_restored` | every Spire on Earth | `SectorRestoredEvent` | sector, sectors restored |
-       | `vr_ship_hit`, `vr_ship_crash` | every Helm on the ship | `ShipHitEvent`, `ShipCrashEvent` | closing speed, share; speed, blocks broken |
+       | `vr_ship_hit`, `vr_ship_crash` | every Helm on the ship | `ShipHitEvent`, `ShipCrashEvent` | closing speed, share; speed, blocks reached, blocks worn of those |
        | `vr_ship_rested`, `vr_ship_resumed` | every Helm on the ship | `ShipRestedEvent`, `ShipResumeEvent` | none |
        | `vr_pilot_seated`, `vr_pilot_left` | that Helm | `HelmPilotEvent.Seated`, `.Left` (item 2, PR E) | the player's name |
        | `vr_docked`, `vr_undocked` | each Helm of the ship that docked or was let go, kept ten seconds at the Helm's new place for the computer CC starts again there (`CCEventBridge.holdAtHelms`); the clamp's own computers hear them too, with the ship's name | `ShipDockedEvent`, `ShipUndockedEvent` (n1116z-ap-docked-ship-events) | the station's name, or `""` |

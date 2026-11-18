@@ -86,9 +86,11 @@ public final class AeronauticsGameTests {
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         helper.runAfterDelay(5, () -> {
             clearArea(server, space, pos);
-            for (int z = 0; z <= 2; z++) {
+            for (int z = 0; z <= 1; z++) {
                 space.setBlock(pos.south(z), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
             }
+            // The hull's last block wears (block wear), so a crash can wear it rather than break it.
+            space.setBlock(pos.south(2), com.voidreclaimer.registry.ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
             space.setBlock(pos.above(), com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState(), 3);
             helper.runAfterDelay(10, () -> {
                 var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 64, null);
@@ -103,7 +105,9 @@ public final class AeronauticsGameTests {
                 }
                 // The Helm stands on the first block of the hull, and assembly turns nothing.
                 BlockPos hull = helm != null && space.getBlockState(helm.below()).is(net.minecraft.world.level.block.Blocks.IRON_BLOCK) ? helm.below() : null;
-                helper.assertTrue(helm != null && hull != null, "the ship has no Helm or no hull: " + helm + ", " + hull);
+                // The hull's last block, two along from its first, is the one that wears.
+                BlockPos wearing = hull != null && com.voidreclaimer.api.blockwear.BlockWearStage.wears(space.getBlockState(hull.south(2))) ? hull.south(2) : null;
+                helper.assertTrue(helm != null && hull != null && wearing != null, "the ship has no Helm, hull or block that wears: " + helm + ", " + hull + ", " + wearing);
                 // A Helm in the world, on no ship, with a computer listening: it hears nothing of any ship.
                 BlockPos ashore = pos.east(8);
                 space.setBlock(ashore, com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState(), 3);
@@ -129,13 +133,24 @@ public final class AeronauticsGameTests {
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, id, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 3.0, 10.0, Double.POSITIVE_INFINITY, 1.0));
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, id, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 4.0, 30.0, 10.0, 0.25));
                     bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 9.0, 30.0, Double.POSITIVE_INFINITY, 1.0));
-                    // Two blocks of one hit in one tick are one event, told as the tick ends; a block that an addon keeps is none; a block of the world is nobody's.
+                    // Three blocks of one hit in one tick are one event, told as the tick ends; a block that an addon keeps is none; a block of the world is nobody's.
                     var kept = new com.voidreclaimer.api.event.ShipCrashEvent(space, hull, 7.0);
                     kept.setCanceled(true);
                     bus.post(kept);
                     bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, hull, 5.0));
                     bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, helm, 6.0));
                     bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, ashore, 8.0));
+                    // Of them, the block that wears wears one stage and stays: one worn (n1117k-crash-worn-count). Its wear asked past
+                    // failing would break it, a wear an addon cancels leaves it, and a storm's wear is no crash's: none of those count.
+                    bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, wearing, 5.5));
+                    var wearState = space.getBlockState(wearing);
+                    var crashWear = com.voidreclaimer.api.blockwear.BlockWearStage.CRASH;
+                    bus.post(new com.voidreclaimer.api.event.BlockWearEvent(space, wearing, wearState, crashWear, 4));
+                    var cancelledWear = new com.voidreclaimer.api.event.BlockWearEvent(space, wearing, wearState, crashWear, 1);
+                    cancelledWear.setCanceled(true);
+                    bus.post(cancelledWear);
+                    bus.post(new com.voidreclaimer.api.event.BlockWearEvent(space, wearing, wearState, com.voidreclaimer.api.blockwear.BlockWearStage.WEATHER, 1));
+                    bus.post(new com.voidreclaimer.api.event.BlockWearEvent(space, wearing, wearState, crashWear, 1));
 
                     String heard = CCPeripheralGameTests.describe(aboard);
                     helper.assertTrue(aboard.events.size() == 4, "the Helm's computer got " + heard);
@@ -148,8 +163,8 @@ public final class AeronauticsGameTests {
                     helper.assertTrue(Boolean.TRUE.equals(lookup.call(aboard, "stopListening")[0]), "stopListening() did not answer true");
                     bus.post(new com.voidreclaimer.api.event.ShipRestedEvent(space, id, Vec3.ZERO, Vec3.ZERO));
                     helper.assertTrue(aboard.events.size() == 4, "it heard on after it stopped listening");
-                    // As this tick ends the crash is told, once, with the first block's speed and both blocks counted; a later tick's
-                    // crash is told again, with its own count.
+                    // As this tick ends the crash is told, once, with the first block's speed, the three blocks counted and the one worn;
+                    // a later tick's crash is told again, with its own counts.
                     @SuppressWarnings("unchecked")
                     List<Object[]>[] first = new List[1];
                     BlockPos helmAt = helm;
@@ -160,15 +175,15 @@ public final class AeronauticsGameTests {
                         bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, hullAt, 2.5));
                     });
                     helper.runAfterDelay(4, () -> {
-                        boolean once = first[0].size() == 5 && reads(first[0].get(4), "vr_ship_crash", 5.0, 2);
-                        boolean again = aboard.events.size() == 6 && reads(aboard.events.get(5), "vr_ship_crash", 2.5, 1);
+                        boolean once = first[0].size() == 5 && reads(first[0].get(4), "vr_ship_crash", 5.0, 3, 1);
+                        boolean again = aboard.events.size() == 6 && reads(aboard.events.get(5), "vr_ship_crash", 2.5, 1, 0);
                         String onShoreHeard = CCPeripheralGameTests.describe(onShore);
                         boolean quiet = onShore.events.isEmpty();
                         com.voidreclaimer.compat.cc.ListeningComputers.stop(space, helmAt, aboard);
                         com.voidreclaimer.compat.cc.ListeningComputers.stop(space, ashore, onShore);
                         space.setBlock(ashore, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                         removeShip(server, space, pos);
-                        helper.assertTrue(once, "the crash of two blocks in one tick read " + CCPeripheralGameTests.describe(aboard));
+                        helper.assertTrue(once, "the crash of three blocks in one tick, one worn, read " + CCPeripheralGameTests.describe(aboard));
                         helper.assertTrue(again, "a later tick's crash read " + CCPeripheralGameTests.describe(aboard));
                         helper.assertTrue(quiet, "a Helm on no ship heard " + onShoreHeard);
                         helper.succeed();
