@@ -377,7 +377,7 @@ public final class BlockWearGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBlockBrokenAboardAVesselLeavesAGhostUntilFilled(GameTestHelper helper) {
-        BlockPos at = new BlockPos(185_600, 80, 0);
+        BlockPos at = new BlockPos(185_600, 80, 6_000);
         ServerLevel space = TestPlayers.deepSpace(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
             ServerSubLevel ship = null;
@@ -460,6 +460,80 @@ public final class BlockWearGameTests {
                 space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(16)).forEach(ItemEntity::discard);
             }
         });
+    }
+
+    /**
+     * Ghosts told to a client (block wear PR 6b, {@code blockwear/GhostSync}): a player beside a vessel is sent its ghosts once, each place
+     * with its block; not again while nothing changes; again with two when a second block breaks aboard; and an empty list once out of
+     * reach, so the client forgets them. The payload comes back whole over the wire.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPlayerNearAVesselIsToldItsGhostsWhenTheyChange(GameTestHelper helper) {
+        BlockPos at = new BlockPos(186_400, 80, 6_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 4, () -> {
+            ServerSubLevel ship = null;
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 3, at.getZ() + 0.5);
+            try {
+                space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+                space.setBlock(at.east(), Blocks.GLASS.defaultBlockState(), 2);
+                space.setBlock(at.west(), Blocks.TINTED_GLASS.defaultBlockState(), 2);
+                var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+                ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "the vessel was not made");
+                java.util.UUID vessel = ship.getUniqueId();
+                BlockPos glass = null;
+                BlockPos tinted = null;
+                for (BlockPos pos : StationAssembly.blocksOf(space, ship)) {
+                    if (space.getBlockState(pos).is(Blocks.GLASS)) {
+                        glass = pos.immutable();
+                    } else if (space.getBlockState(pos).is(Blocks.TINTED_GLASS)) {
+                        tinted = pos.immutable();
+                    }
+                }
+                helper.assertTrue(glass != null && tinted != null, "the vessel lacks its glass: " + glass + ", " + tinted);
+                com.voidreclaimer.blockwear.GhostSync.forget(player);
+                var sent = TestPlayers.record(player, com.voidreclaimer.network.GhostsPayload.TYPE);
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, glass, 10.0);
+                com.voidreclaimer.blockwear.GhostSync.look(space);
+                java.util.List<com.voidreclaimer.network.GhostsPayload> mine = ofVessel(sent, vessel);
+                helper.assertTrue(mine.size() == 1 && mine.get(0).places().equals(java.util.List.of(glass)) && mine.get(0).states().get(0).is(Blocks.GLASS),
+                        "beside the vessel the player was told " + mine);
+                com.voidreclaimer.blockwear.GhostSync.look(space);
+                helper.assertTrue(ofVessel(sent, vessel).size() == 1, "told again with nothing changed: " + ofVessel(sent, vessel));
+                com.voidreclaimer.ship.ShipCrash.breakBlock(space, tinted, 10.0);
+                com.voidreclaimer.blockwear.GhostSync.look(space);
+                mine = ofVessel(sent, vessel);
+                helper.assertTrue(mine.size() == 2 && mine.get(1).places().size() == 2, "after a second break the player was told " + mine);
+
+                var wire = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), space.registryAccess());
+                com.voidreclaimer.network.GhostsPayload.STREAM_CODEC.encode(wire, mine.get(1));
+                var back = com.voidreclaimer.network.GhostsPayload.STREAM_CODEC.decode(wire);
+                helper.assertTrue(back.equals(mine.get(1)) && wire.readableBytes() == 0, "the ghosts came back over the wire as " + back);
+
+                player.teleportTo(at.getX() + 0.5, at.getY() + 3, at.getZ() + 300.5);
+                com.voidreclaimer.blockwear.GhostSync.look(space);
+                mine = ofVessel(sent, vessel);
+                helper.assertTrue(mine.size() == 3 && mine.get(2).places().isEmpty(), "out of reach the player was told " + mine);
+                TestPlayers.stopRecording(player);
+                helper.succeed();
+            } finally {
+                TestPlayers.stopRecording(player);
+                if (ship != null && !ship.isRemoved()) {
+                    SubLevelContainer.getContainer(space).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                }
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                space.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 2);
+                space.setBlock(at.west(), Blocks.AIR.defaultBlockState(), 2);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    private static java.util.List<com.voidreclaimer.network.GhostsPayload> ofVessel(java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent,
+            java.util.UUID vessel) {
+        return sent.stream().filter(payload -> payload instanceof com.voidreclaimer.network.GhostsPayload ghosts && ghosts.vessel().equals(vessel))
+                .map(com.voidreclaimer.network.GhostsPayload.class::cast).toList();
     }
 
     /**

@@ -20,6 +20,7 @@ public final class ModPayloads {
         registrar.playToClient(FabricatorPatternsPayload.TYPE, FabricatorPatternsPayload.STREAM_CODEC, FabricatorPatternsPayload::handle);
         registrar.playToClient(FabricatorOrdersPayload.TYPE, FabricatorOrdersPayload.STREAM_CODEC, FabricatorOrdersPayload::handle);
         registrar.playToClient(FabricatorFarBlockPayload.TYPE, FabricatorFarBlockPayload.STREAM_CODEC, FabricatorFarBlockPayload::handle);
+        registrar.playToClient(GhostsPayload.TYPE, GhostsPayload.STREAM_CODEC, GhostsPayload::handle);
         registrar.playToServer(ProbeAimPayload.TYPE, ProbeAimPayload.STREAM_CODEC, ProbeAimPayload::handle);
         registrar.playToServer(FabricatorActionPayload.TYPE, FabricatorActionPayload.STREAM_CODEC, FabricatorActionPayload::handle);
         registrar.playToServer(FabricatorStorageActionPayload.TYPE, FabricatorStorageActionPayload.STREAM_CODEC, FabricatorStorageActionPayload::handle);
