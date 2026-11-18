@@ -377,6 +377,19 @@ public final class TestEventListeners {
     /** Wear at a block in this set makes the listener throw, as a broken addon's would. */
     static final java.util.Set<net.minecraft.core.BlockPos> WEAR_THROWS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Who broke a block at a place in this map's keys, as the block-destroy game event names them ("none" for nobody). */
+    static final java.util.Map<net.minecraft.core.BlockPos, String> BROKEN_BY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onGameEvent(net.neoforged.neoforge.event.VanillaGameEvent event) {
+        if (!BROKEN_BY.isEmpty() && event.getVanillaEvent().is(net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY)) {
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(event.getEventPosition());
+            if (BROKEN_BY.containsKey(pos)) {
+                BROKEN_BY.put(pos, event.getCause() == null ? "none" : event.getCause().getType().toShortString());
+            }
+        }
+    }
+
     /** Wear at a block in this set makes the listener break the block to air itself, without cancelling, as an addon's own rule would. */
     static final java.util.Set<net.minecraft.core.BlockPos> WEAR_BREAKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 

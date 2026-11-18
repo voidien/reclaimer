@@ -138,7 +138,7 @@ public final class BodyCrash {
      * past failing (block wear); any other breaks, by {@code by}. Public for the tests.
      */
     public static void hitBlock(ServerLevel level, BlockPos pos, double hardest, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
-        if (!com.voidreclaimer.blockwear.BlockWear.crash(level, pos, hardest)) {
+        if (!com.voidreclaimer.blockwear.BlockWear.crash(level, pos, hardest, by)) {
             level.destroyBlock(pos, true, by);
         }
     }
