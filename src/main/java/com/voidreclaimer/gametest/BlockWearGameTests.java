@@ -196,6 +196,51 @@ public final class BlockWearGameTests {
         });
     }
 
+    /**
+     * A crash at a block that wears (PR 2, wear-crash), called as a ship's hit calls it: a hit that would break a whole gondola hull (1.5)
+     * only just, at 1.6, wears it one stage; at 1.9, three; with no limit it breaks. A listener that cancels the wear keeps the block
+     * whole (the crash event itself is not cancelled). A body's crash rule sees a failing hull, a quarter as hard, broken by a hit of
+     * 1.0, which leaves a whole one be.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrashWearsABlockItWouldBreak(GameTestHelper helper) {
+        BlockPos at = new BlockPos(184_200, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos refused = at.east(2);
+            BlockPos failing = at.west(2);
+            TestEventListeners.WEAR_REFUSED.add(refused);
+            try {
+                BlockState whole = ModBlocks.GONDOLA_HULL.get().defaultBlockState();
+                level.setBlock(at, whole, 3);
+                level.setBlock(refused, whole, 3);
+                level.setBlock(failing, whole.setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 3);
+
+                com.voidreclaimer.ship.ShipCrash.hit(level, at, 10.0, 1.6);
+                helper.assertTrue(BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN, "a hit of 1.6 left " + level.getBlockState(at));
+                level.setBlock(at, whole, 3);
+                com.voidreclaimer.ship.ShipCrash.hit(level, at, 10.0, 1.9);
+                helper.assertTrue(BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.FAILING, "a hit of 1.9 left " + level.getBlockState(at));
+                com.voidreclaimer.ship.ShipCrash.breakBlock(level, at, 10.0);
+                helper.assertTrue(level.getBlockState(at).isAir(), "a hit with no limit left " + level.getBlockState(at));
+
+                com.voidreclaimer.ship.ShipCrash.hit(level, refused, 10.0, 1.9);
+                helper.assertTrue(level.getBlockState(refused) == whole, "a crash wear an addon cancelled left " + level.getBlockState(refused));
+
+                helper.assertTrue(com.voidreclaimer.body.BodyCrash.canBreak(level, failing, 1.0)
+                        && !com.voidreclaimer.body.BodyCrash.canBreak(level, refused, 1.0),
+                        "a body's hit of 1.0 should reach a failing hull and not a whole one");
+                helper.succeed();
+            } finally {
+                TestEventListeners.WEAR_REFUSED.remove(refused);
+                level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(4)).forEach(ItemEntity::discard);
+                for (BlockPos pos : List.of(at, refused, failing)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        });
+    }
+
     /** What a blueprint of {@code ship} saves, its file deleted after. */
     private static CompoundTag blueprint(ServerLevel space, ServerSubLevel ship) {
         try {

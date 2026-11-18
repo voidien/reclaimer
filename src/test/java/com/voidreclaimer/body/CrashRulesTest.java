@@ -16,6 +16,16 @@ class CrashRulesTest {
     }
 
     @Test
+    void speedForIsTheSpeedWhoseHitIsThatHard() {
+        for (double mass : new double[] {10.0, 40.0, 900.0}) {
+            for (double hardness : new double[] {0.3, 1.0, 1.75, 5.0}) {
+                assertEquals(hardness, CrashRules.hardness(CrashRules.speedFor(hardness, mass, SAFE), mass, SAFE), 1e-9, mass + " " + hardness);
+            }
+        }
+        assertEquals(SAFE, CrashRules.speedFor(0.0, 40.0, SAFE), 1e-9);
+    }
+
+    @Test
     void aHeadOnHitAtTopSpeedCanDestroyABody() {
         assertEquals(1.0, CrashRules.healthShare(30.0, 30.0, SAFE, 1.0), 1e-9, "a Ship");
         assertEquals(1.0, CrashRules.healthShare(10.0, 10.0, SAFE, 1.0), 1e-9, "a Drone");

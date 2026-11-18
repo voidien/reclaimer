@@ -2,8 +2,11 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.body.CrashRules;
 import com.voidreclaimer.debug.CrashTrace;
 import com.voidreclaimer.debug.ShipSpeed;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.ShipCrash;
 import com.voidreclaimer.ship.motion.ShipSpeedLimit;
 import java.util.ArrayList;
@@ -14,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -379,6 +383,12 @@ public final class ShipCrashGameTests {
      * past the first whole block clear of it; then {@code then}.
      */
     private static void byAWall(GameTestHelper helper, BlockPos pos, Quaterniond turn, int gap, ByAWall then) {
+        byAWall(helper, pos, turn, gap, dz -> Blocks.GLASS.defaultBlockState(), then);
+    }
+
+    /** The same with a wall of {@code block}, by its place along the wall (-6 to 6). */
+    private static void byAWall(GameTestHelper helper, BlockPos pos, Quaterniond turn, int gap,
+            java.util.function.IntFunction<net.minecraft.world.level.block.state.BlockState> block, ByAWall then) {
         ServerLevel space = ShipSpeedLimitGameTests.space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             clear(space, pos);
@@ -388,7 +398,7 @@ public final class ShipCrashGameTests {
                 List<BlockPos> wall = new ArrayList<>();
                 for (int dz = -6; dz <= 6; dz++) {
                     BlockPos at = new BlockPos(x, pos.getY(), pos.getZ() + dz);
-                    space.setBlock(at, Blocks.GLASS.defaultBlockState(), 2);
+                    space.setBlock(at, block.apply(dz), 2);
                     wall.add(at);
                 }
                 VoidReclaimer.LOGGER.info(String.format(Locale.ROOT, "SHIPCRASH a wall %.3f off a deck of mass %.1f", gap(deck, wall),
@@ -404,6 +414,74 @@ public final class ShipCrashGameTests {
                 space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
             }
         }
+    }
+
+    /**
+     * Block wear (step 7, PR 2): a deck flown into a wall of gondola hull just hard enough to break a whole one wears the wall instead
+     * and breaks none of it (the hit is about 1.75 hard, the hull 1.5: two stages).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aSlowCrashWearsAHullItWouldHaveBroken(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 7_800), new Quaterniond(), 1, dz -> ModBlocks.GONDOLA_HULL.get().defaultBlockState(),
+                (space, deck, wall) -> {
+                    double speed = CrashRules.speedFor(1.75, deck.ship().getMassTracker().getMass(), Config.CRASH_SAFE_SPEED.get());
+                    ShipSpeed.set(deck.ship(), new Vec3(speed, 0, 0));
+                    helper.runAfterDelay(20, () -> {
+                        String facts = hull(space, wall, String.format(Locale.ROOT, "a crash at %.2f", speed));
+                        long gone = wall.stream().filter(at -> !space.getBlockState(at).is(ModBlocks.GONDOLA_HULL.get())).count();
+                        long worn = wall.stream().filter(at -> BlockWearStage.of(space.getBlockState(at)) > BlockWearStage.WHOLE).count();
+                        if (!deck.ship().isRemoved()) {
+                            deck.remove(space);
+                        }
+                        helper.assertTrue(gone == 0 && worn > 0, "a hit just hard enough to break a whole hull did not wear it alone: " + facts);
+                        helper.succeed();
+                    });
+                });
+    }
+
+    /**
+     * A worn block is softer: a wall of gondola hull, every other block failing, hit about 1.0 hard, which a whole one (1.5) shrugs off
+     * and a failing one (a quarter of that) does not. The whole ones stay whole; failing ones break.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aWornHullBreaksAtASpeedAWholeOneSurvives(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 8_200), new Quaterniond(), 1, dz -> ModBlocks.GONDOLA_HULL.get().defaultBlockState()
+                .setValue(BlockWearStage.STAGE, Math.floorMod(dz, 2) == 0 ? BlockWearStage.FAILING : BlockWearStage.WHOLE), (space, deck, wall) -> {
+                    double speed = CrashRules.speedFor(1.0, deck.ship().getMassTracker().getMass(), Config.CRASH_SAFE_SPEED.get());
+                    ShipSpeed.set(deck.ship(), new Vec3(speed, 0, 0));
+                    helper.runAfterDelay(20, () -> {
+                        String facts = hull(space, wall, String.format(Locale.ROOT, "a crash at %.2f", speed));
+                        long failingGone = 0;
+                        boolean wholeKept = true;
+                        for (BlockPos at : wall) {
+                            BlockState now = space.getBlockState(at);
+                            if (Math.floorMod(at.getZ() - wall.get(6).getZ(), 2) == 0) {
+                                failingGone += now.is(ModBlocks.GONDOLA_HULL.get()) ? 0 : 1;
+                            } else {
+                                wholeKept &= now.is(ModBlocks.GONDOLA_HULL.get()) && BlockWearStage.of(now) == BlockWearStage.WHOLE;
+                            }
+                        }
+                        if (!deck.ship().isRemoved()) {
+                            deck.remove(space);
+                        }
+                        helper.assertTrue(wholeKept && failingGone > 0, "whole hull should outlast a hit failing hull does not: " + facts);
+                        helper.succeed();
+                    });
+                });
+    }
+
+    /** The wall of gondola hull after a crash, for the log and a failure: each block's stage, or x where it broke. */
+    private static String hull(ServerLevel space, List<BlockPos> wall, String what) {
+        StringBuilder stages = new StringBuilder();
+        for (BlockPos at : wall) {
+            BlockState now = space.getBlockState(at);
+            stages.append(now.is(ModBlocks.GONDOLA_HULL.get()) ? String.valueOf(BlockWearStage.of(now)) : "x");
+        }
+        String facts = what + ": the wall's stages " + stages;
+        VoidReclaimer.LOGGER.info("SHIPCRASH {}", facts);
+        return facts;
     }
 
     /** Counts the glass broken, takes the deck away, and checks some broke ({@code breaks}) or none did. */

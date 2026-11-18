@@ -127,19 +127,33 @@ public final class BodyCrash {
         Vec3 ahead = lost.normalize().scale(REACH);
         List<BlockPos> hit = BoxCollision.blocksAhead(player, ahead).stream()
                 .filter(pos -> breaks(level, pos, hardest))
-                .sorted(Comparator.comparingDouble((BlockPos pos) -> level.getBlockState(pos).getDestroySpeed(level, pos))
+                .sorted(Comparator.comparingDouble((BlockPos pos) -> hardness(level, pos))
                         .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())))
                 .limit(most).toList();
-        hit.forEach(pos -> level.destroyBlock(pos, true, player));
+        // A block that wears wears instead, and breaks past failing (block wear).
+        hit.forEach(pos -> {
+            if (!com.voidreclaimer.blockwear.BlockWear.crash(level, pos, hardest)) {
+                level.destroyBlock(pos, true, player);
+            }
+        });
     }
 
     private static boolean breaks(ServerLevel level, BlockPos pos, double hardest) {
         BlockState state = level.getBlockState(pos);
         float hardness = state.getDestroySpeed(level, pos);
-        return hardness >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF);
+        return hardness >= 0f && com.voidreclaimer.blockwear.BlockWear.crashHardness(state, hardness) <= hardest && !state.is(ModBlocks.CRASH_PROOF);
     }
 
-    /** Whether something hitting the block at {@code pos} as hard as {@code hardest} breaks it. */
+    /** The block's hardness to a hit: softer the more it is worn (block wear). */
+    private static double hardness(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return com.voidreclaimer.blockwear.BlockWear.crashHardness(state, state.getDestroySpeed(level, pos));
+    }
+
+    /**
+     * Whether something hitting the block at {@code pos} as hard as {@code hardest} breaks it, or wears it for a block that wears (a worn
+     * one is softer).
+     */
     public static boolean canBreak(ServerLevel level, BlockPos pos, double hardest) {
         return !level.getBlockState(pos).isAir() && breaks(level, pos, hardest);
     }

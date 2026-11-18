@@ -176,6 +176,8 @@ public final class Config {
 
     public static final ModConfigSpec.BooleanValue WEAR_ENABLED;
     public static final ModConfigSpec.BooleanValue BLOCK_WEAR_ENABLED;
+    public static final ModConfigSpec.DoubleValue BLOCK_WEAR_SOFTER_PER_STAGE;
+    public static final ModConfigSpec.DoubleValue BLOCK_WEAR_CRASH_STEP;
     public static final ModConfigSpec.DoubleValue WEAR_PER_THRUST_MINUTE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_TOOL_USE;
     public static final ModConfigSpec.DoubleValue REPAIR_COST_FRACTION;
@@ -827,6 +829,10 @@ public final class Config {
 
         BUILDER.comment("Block wear: our hull and vessel blocks wear in stages (worn, damaged, failing) and break past failing (docs/design/plans.md, \"Block wear and repair\"). A body's own wear is the section above.").push("blockWear");
         BLOCK_WEAR_ENABLED = BUILDER.comment("Whether blocks wear at all. Off, nothing wears them and the stages they have stay as they are.").define("enabled", true);
+        BLOCK_WEAR_SOFTER_PER_STAGE = BUILDER.comment("How much softer to a crash a block is at each stage of wear, as a share of its own hardness: at 0.25 a failing block (stage 3) is a quarter as hard as a whole one, so it breaks sooner.")
+                .defineInRange("softerPerStage", 0.25, 0.0, 0.33);
+        BLOCK_WEAR_CRASH_STEP = BUILDER.comment("A crash that would break a block that wears wears it a stage instead, and one stage more for each further share of the block's hardness the hit passes it by: at 0.1, for each further tenth. Worn past failing, it breaks.")
+                .defineInRange("crashStageStep", 0.1, 0.01, 10.0);
         BUILDER.pop();
 
         BUILDER.comment("Backup Cores.").push("backupCore");

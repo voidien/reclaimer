@@ -30,6 +30,56 @@ public final class BlockWear {
         return next > BlockWearStage.FAILING ? BlockWearStage.BROKEN : (int) next;
     }
 
+    /**
+     * A block's hardness to a crash at {@code stage}: each stage takes {@code softerPerStage} of its own hardness away, so a worn block
+     * breaks sooner (a quarter a stage by default). Never below none; a hardness below none (unbreakable) is kept.
+     */
+    public static double softened(double hardness, int stage, double softerPerStage) {
+        return hardness < 0.0 ? hardness : hardness * Math.max(0.0, 1.0 - softerPerStage * Math.max(stage, 0));
+    }
+
+    /**
+     * How many stages a crash as hard as {@code hardest} wears a block as hard as {@code hardness} (softened already): none when the hit
+     * would not break it; else one, and one more for each further {@code step} of the block's hardness the hit passes it by, up to one
+     * past {@link BlockWearStage#FAILING}, which breaks any block.
+     */
+    public static int crashStages(double hardest, double hardness, double step) {
+        if (hardness < 0.0 || hardest < hardness) {
+            return 0;
+        }
+        int most = BlockWearStage.FAILING + 1;
+        if (hardness == 0.0) {
+            return most;
+        }
+        double further = Math.floor((hardest - hardness) / (Math.max(step, 1e-6) * hardness));
+        return (int) Math.min(most, 1.0 + further);
+    }
+
+    /** Whether {@code state} wears now: it has the stage, and block wear is on in the config. */
+    public static boolean wearsNow(BlockState state) {
+        return BlockWearStage.wears(state) && Config.BLOCK_WEAR_ENABLED.get();
+    }
+
+    /** {@code state}'s hardness to a crash: {@link #softened} by its stage when it wears now, its own otherwise. */
+    public static double crashHardness(BlockState state, float hardness) {
+        return wearsNow(state) ? softened(hardness, BlockWearStage.of(state), Config.BLOCK_WEAR_SOFTER_PER_STAGE.get()) : hardness;
+    }
+
+    /**
+     * A crash as hard as {@code hardest} at {@code pos}, which it breaks (the caller has checked): a block that wears now wears instead,
+     * by {@link #crashStages}, as the cause {@link BlockWearStage#CRASH} (and breaks past failing), and this returns true; for any other
+     * block it returns false and the caller breaks it. A wear the event cancels leaves the block as it is.
+     */
+    public static boolean crash(ServerLevel level, BlockPos pos, double hardest) {
+        BlockState state = level.getBlockState(pos);
+        if (!wearsNow(state)) {
+            return false;
+        }
+        double hardness = crashHardness(state, state.getDestroySpeed(level, pos));
+        wear(level, pos, Math.max(1, crashStages(hardest, hardness, Config.BLOCK_WEAR_CRASH_STEP.get())), BlockWearStage.CRASH);
+        return true;
+    }
+
     /** See {@link BlockWearStage#wear}. */
     public static int wear(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause) {
         BlockState state = level.getBlockState(pos);
