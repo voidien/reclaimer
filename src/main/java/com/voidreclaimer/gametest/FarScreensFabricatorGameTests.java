@@ -210,7 +210,7 @@ public final class FarScreensFabricatorGameTests {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(at, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
                 var fabricator = (FabricatorBlockEntity) level.getBlockEntity(at);
-                chestWith(level, at.east(), new ItemStack(Items.OAK_PLANKS, 3));
+                ChestBlockEntity chest = chestWith(level, at.east(), new ItemStack(Items.OAK_PLANKS, 3));
                 level.setBlock(at.west(), Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(at.west(), ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
                 var tank = (com.voidreclaimer.dust.DustTankBlockEntity) level.getBlockEntity(at.west());
@@ -263,6 +263,9 @@ public final class FarScreensFabricatorGameTests {
                 helper.assertTrue(after != null && after.apply(player) && menu.farBlock() == shown && shown.pay() == PayFrom.STORAGE,
                         "the far screen still shows paying from " + shown.pay() + " after the block was set to the storage");
                 player.closeContainer();
+                // Nothing is left to spill when the blocks go: the job's planks back, then the chest and output emptied.
+                fabricator.cancelIntoOutput(0);
+                emptied(chest, fabricator);
                 helper.succeed();
             } finally {
                 level.setData(ModAttachments.RELAYS, Relays.of(level).without(SYNC_NEAR_ROW).without(SYNC_FAR_ROW));
