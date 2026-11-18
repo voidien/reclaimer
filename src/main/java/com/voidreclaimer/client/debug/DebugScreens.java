@@ -18,6 +18,7 @@ import com.voidreclaimer.client.screen.StationAnchorScreen;
 import com.voidreclaimer.client.screen.StationCoreScreen;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.CoreCharging;
+import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.fabricator.FabricatorMenu;
@@ -90,6 +91,7 @@ public final class DebugScreens {
             new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
                     DebugScreens::farScreens),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith),
+            new Entry("monolith_far", "that Monolith opened from afar: its tributes and archive, no body inventory", DebugScreens::monolithFar),
             new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
                     DebugScreens::stationCore),
             new Entry("station_anchor", "the Station Anchor holding, with a nine-digit reserve, a long name and a closed slot that still holds something",
@@ -105,6 +107,8 @@ public final class DebugScreens {
                     mc -> fabricator(mc, false)),
             new Entry("fabricator_grid", "that Fabricator on its Grid: an iron pickaxe laid out in the ghost cells, with what it makes and its Make and Clear buttons",
                     mc -> fabricator(mc, true)),
+            new Entry("fabricator_far", "that Fabricator opened from afar: its output but no body slots, counted from its storage and its dust tanks, the Storage tab shown only",
+                    DebugScreens::fabricatorFar),
             new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
                     mc -> new ReplicatorScreen(ReplicatorScreen.Start.RECIPES)),
             new Entry("journal", "the Codex at its Journal tab, with the logs the player has really read", mc -> new ReplicatorScreen(ReplicatorScreen.Start.JOURNAL)),
@@ -221,7 +225,19 @@ public final class DebugScreens {
             {MonolithMenu.SHARDS, 12}};
 
     private static Screen monolith(Minecraft mc) {
-        MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return monolith(mc, atOrigin());
+    }
+
+    /** That Monolith opened from afar: its tributes and archive, and no body inventory. */
+    private static Screen monolithFar(Minecraft mc) {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        buffer.writeBlockPos(BlockPos.ZERO);
+        buffer.writeBoolean(true);
+        return monolith(mc, buffer);
+    }
+
+    private static Screen monolith(Minecraft mc, FriendlyByteBuf placed) {
+        MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), placed);
         setNumbers(menu, MONOLITH_NUMBERS);
         ItemStack[] tributes = {new ItemStack(Items.EMERALD, 64), new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.BREAD, 16),
                 new ItemStack(Items.IRON_INGOT, 32), new ItemStack(Items.WHEAT, 3)};
@@ -409,6 +425,25 @@ public final class DebugScreens {
             menu.getSlot(slot).set(output[slot].copy());
         }
         return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), fabricatorJobs(), grid);
+    }
+
+    /**
+     * The Fabricator opened from afar: its output slots but none of the body's, and every recipe counted from what its storage and its
+     * dust tanks hold (some iron, wood and redstone, and dust of every built-in kind), as a far job is paid. The block is a stand-in given
+     * as the server sends a far screen one, set to pay from both.
+     */
+    private static Screen fabricatorFar(Minecraft mc) {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        buffer.writeBlockPos(BlockPos.ZERO);
+        buffer.writeBoolean(true);
+        FabricatorMenu menu = new FabricatorMenu(FAKE_ID, mc.player.getInventory(), buffer);
+        setNumbers(menu, FABRICATOR_NUMBERS);
+        menu.getSlot(0).set(new ItemStack(Items.IRON_PICKAXE));
+        menu.getSlot(1).set(new ItemStack(Items.TORCH, 37));
+        menu.setStorage(List.of(new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.OAK_PLANKS, 64), new ItemStack(Items.STICK, 32),
+                new ItemStack(Items.REDSTONE, 24), new ItemStack(Items.COBBLESTONE, 64)));
+        menu.setFarBlock(new CompoundTag(), DustData.of(400f, 250f, 120f, 60f), mc.level.registryAccess());
+        return FabricatorScreen.picture(menu, mc.player.getInventory(), ModBlocks.FABRICATOR.get().getName(), fabricatorPattern(), fabricatorJobs(), false);
     }
 
     private static Screen artificialMass(Minecraft mc) {
