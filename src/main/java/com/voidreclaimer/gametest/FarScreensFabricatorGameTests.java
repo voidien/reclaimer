@@ -50,6 +50,7 @@ public final class FarScreensFabricatorGameTests {
     private static final UUID NEAR_ROW = new UUID(178_500L, 1L);
     private static final UUID FAR_ROW = new UUID(178_500L, 2L);
     private static final ResourceLocation STICK = ResourceLocation.withDefaultNamespace("stick");
+    private static final ResourceLocation CHEST = ResourceLocation.withDefaultNamespace("chest");
 
     private FarScreensFabricatorGameTests() {
     }
@@ -84,7 +85,8 @@ public final class FarScreensFabricatorGameTests {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(at, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
                 var fabricator = (FabricatorBlockEntity) level.getBlockEntity(at);
-                ChestBlockEntity chest = chestWith(level, at.east(), new ItemStack(Items.OAK_PLANKS, 3));
+                // One plank in the chest and four in the body: a stick takes two, which only the body could make up.
+                ChestBlockEntity chest = chestWith(level, at.east(), new ItemStack(Items.OAK_PLANKS, 1));
                 fabricator.setPay(PayFrom.BOTH);
                 fabricator.output().insertItem(0, new ItemStack(Items.STICK, 2), false);
                 player.getInventory().clearContent();
@@ -112,6 +114,12 @@ public final class FarScreensFabricatorGameTests {
                         && fabricator.output().getStackInSlot(0).getCount() == 2, "a click on the far output moved its sticks: carried " + menu.getCarried()
                         + ", body " + held(player.getInventory(), Items.STICK) + ", output " + fabricator.output().getStackInSlot(0));
 
+                // A job at the block would take the second plank from the body, as the Fabricator pays from both; from afar it is short.
+                helper.assertTrue(!FabricatorActionPayload.queue(at, STICK, 1).apply(player) && fabricator.jobs().isEmpty()
+                                && held(chest, Items.OAK_PLANKS) == 1 && held(player.getInventory(), Items.OAK_PLANKS) == 4,
+                        "a far stick job was made up from the body: " + fabricator.jobs().size() + " jobs, chest " + held(chest, Items.OAK_PLANKS) + " planks, body "
+                                + held(player.getInventory(), Items.OAK_PLANKS));
+                chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 3));
                 helper.assertTrue(FabricatorActionPayload.queue(at, STICK, 1).apply(player) && fabricator.jobs().size() == 1,
                         "a stick job was not queued from afar: " + fabricator.jobs().size() + " jobs");
                 helper.assertTrue(held(chest, Items.OAK_PLANKS) == 1 && held(player.getInventory(), Items.OAK_PLANKS) == 4
@@ -138,7 +146,28 @@ public final class FarScreensFabricatorGameTests {
                 helper.assertTrue(inOutput == 2 && held(player.getInventory(), Items.OAK_PLANKS) == 4,
                         "the far cancel's planks went to the output " + inOutput + " and the body " + held(player.getInventory(), Items.OAK_PLANKS) + ", not 2 and 4");
 
+                // A tree from afar is the computer's too: one log in the chest makes four planks, not the chest's eight, and the body's
+                // four logs are not asked; with two in the chest it is queued, the body's logs untouched.
+                chest.clearContent();
+                chest.setItem(0, new ItemStack(Items.OAK_LOG, 1));
+                player.getInventory().add(new ItemStack(Items.OAK_LOG, 4));
+                fabricator.savePattern(ResourceLocation.withDefaultNamespace("oak_planks"), 16);
+                fabricator.savePattern(CHEST, 16);
+                helper.assertTrue(!FabricatorActionPayload.queueTree(at, CHEST, 1).apply(player) && fabricator.jobs().isEmpty()
+                                && held(chest, Items.OAK_LOG) == 1 && held(player.getInventory(), Items.OAK_LOG) == 4,
+                        "a far tree was made up from the body: " + fabricator.jobs().size() + " jobs, chest " + held(chest, Items.OAK_LOG) + " logs, body "
+                                + held(player.getInventory(), Items.OAK_LOG));
+                chest.setItem(0, new ItemStack(Items.OAK_LOG, 2));
+                helper.assertTrue(FabricatorActionPayload.queueTree(at, CHEST, 1).apply(player) && fabricator.jobs().size() == 1
+                                && held(chest, Items.OAK_LOG) == 0 && held(player.getInventory(), Items.OAK_LOG) == 4,
+                        "a far tree was not paid from the chest alone: " + fabricator.jobs().size() + " jobs, chest " + held(chest, Items.OAK_LOG) + " logs, body "
+                                + held(player.getInventory(), Items.OAK_LOG));
+                helper.assertTrue(FabricatorActionPayload.cancel(at, 0, fabricator.jobs().get(0).recipe()).apply(player) && fabricator.jobs().isEmpty(),
+                        "the far tree did not cancel");
+
                 helper.assertTrue(menu.stillValid(player), "the Fabricator's far screen closed at once");
+                // Nothing is left to spill when the blocks go.
+                emptied(chest, fabricator);
                 level.removeBlock(at.east(), false);
                 level.removeBlock(at, false);
                 helper.assertTrue(!menu.stillValid(player), "the Fabricator's far screen stayed open with the block gone");
@@ -146,6 +175,9 @@ public final class FarScreensFabricatorGameTests {
                 helper.succeed();
             } finally {
                 level.setData(ModAttachments.RELAYS, Relays.of(level).without(NEAR_ROW).without(FAR_ROW));
+                if (level.getBlockEntity(at.east()) instanceof ChestBlockEntity chest && level.getBlockEntity(at) instanceof FabricatorBlockEntity fabricator) {
+                    emptied(chest, fabricator);
+                }
                 level.removeBlock(at.east(), false);
                 level.removeBlock(at, false);
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
@@ -161,6 +193,14 @@ public final class FarScreensFabricatorGameTests {
         chest.clearContent();
         chest.setItem(0, stack);
         return chest;
+    }
+
+    /** Empties the chest and the Fabricator's output, so neither spills items into the shared test level when it is removed. */
+    private static void emptied(ChestBlockEntity chest, FabricatorBlockEntity fabricator) {
+        chest.clearContent();
+        for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+            fabricator.output().extractItem(slot, 64, false);
+        }
     }
 
     private static int held(Container container, Item item) {

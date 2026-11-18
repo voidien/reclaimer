@@ -1125,7 +1125,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.not_yours", "Only who queued it can cancel a job that took dust.");
         add("message.void_reclaimer.fabricator.dust_back", "A Fabricator job's dust came back to you.");
         add("message.void_reclaimer.fabricator.no_room_for_dust", "No Dust Tank touching the Fabricator has room for the dust this job took.");
-        add("message.void_reclaimer.fabricator.far_cancel_refused", "Can't cancel from afar: the output has no room for what the job took, or a body's dust paid for it.");
+        add("message.void_reclaimer.fabricator.far_cancel_refused", "Can't cancel from afar: the output has no room for what the job took, a body's dust paid for it, or no Dust Tank has room for its dust.");
         add("message.void_reclaimer.fabricator.tree.queued", "Fabricating %s x %s in %s runs");
         add("message.void_reclaimer.fabricator.tree.no_pattern", "No saved pattern makes %s, and %s are short.");
         add("message.void_reclaimer.fabricator.tree.cycle", "The saved patterns for %s need it to make it.");
