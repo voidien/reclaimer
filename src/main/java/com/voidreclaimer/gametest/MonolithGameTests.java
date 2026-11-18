@@ -44,12 +44,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: all but 8. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: all but 8, and 4 twice, the far screen's test in a batch of its own. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class MonolithGameTests {
     private static final String BATCH = "monolith";
+    /** The far screen's test, in sector 4 as {@link #aListeningComputerHearsItsVillage} is: a batch of its own, so the two never run at once. */
+    private static final String FAR_BATCH = "monolith_far";
     private static final int HEALED = 5;
     private static final int RUINED = 6;
     private static final int Y = 220;
@@ -929,7 +931,7 @@ public final class MonolithGameTests {
      * with its tributes and archive and no body slots, the client's menu read from the same bytes; its numbers read the block; a click or
      * shift-click on a tribute moves nothing; and the screen closes when the block goes.
      */
-    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    @GameTest(template = "empty", timeoutTicks = 200, batch = FAR_BATCH)
     public static void aMonolithFromAfarShowsItsNumbersAndMovesNoItem(GameTestHelper helper) {
         ServerLevel earth = earth(helper);
         BlockPos pos = spot(4, 0);

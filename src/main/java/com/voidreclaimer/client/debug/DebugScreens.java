@@ -222,7 +222,7 @@ public final class DebugScreens {
             {MonolithMenu.SHARDS, 12}};
 
     private static Screen monolith(Minecraft mc) {
-        return monolithOver(mc, atOrigin());
+        return monolith(mc, atOrigin());
     }
 
     /** That Monolith opened from afar: its tributes and archive, and no body inventory. */
@@ -230,10 +230,10 @@ public final class DebugScreens {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBlockPos(BlockPos.ZERO);
         buffer.writeBoolean(true);
-        return monolithOver(mc, buffer);
+        return monolith(mc, buffer);
     }
 
-    private static Screen monolithOver(Minecraft mc, FriendlyByteBuf placed) {
+    private static Screen monolith(Minecraft mc, FriendlyByteBuf placed) {
         MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), placed);
         setNumbers(menu, MONOLITH_NUMBERS);
         ItemStack[] tributes = {new ItemStack(Items.EMERALD, 64), new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.BREAD, 16),
