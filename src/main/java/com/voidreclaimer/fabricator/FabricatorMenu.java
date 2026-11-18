@@ -92,6 +92,18 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
     private List<StockOrders.Standing> orders = List.of();
     /** On the client: how many standing orders the server keeps that can't be read, as it last said: they count against the most. */
     private int unreadOrders;
+    /**
+     * On the client, opened from afar: the block as the server last told it ({@link com.voidreclaimer.network.FabricatorFarBlockPayload}), a
+     * stand-in in no level, since the client has no block there of its own (or another one, in its own dimension); null until told.
+     */
+    @javax.annotation.Nullable
+    private FabricatorBlockEntity farBlock;
+    /** On the client, opened from afar: what the dust sources a job at the block is paid from hold, as the server last said ({@link DustLinks#around}). */
+    private com.voidreclaimer.dust.DustData farDust = com.voidreclaimer.dust.DustData.EMPTY;
+    /** On the server, opened from afar: ticks until the block is looked at again, and what the player was last sent of it. */
+    private int farIn;
+    @javax.annotation.Nullable
+    private com.voidreclaimer.network.FabricatorFarBlockPayload farSent;
 
     /** On the client: the slots and numbers arrive from the server. */
     public FabricatorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
@@ -180,6 +192,67 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
     /** Takes what the server said the storage holds. */
     public void setStorage(List<ItemStack> stacks) {
         this.storage = List.copyOf(stacks);
+    }
+
+    /** On the client, opened from afar: the block as the server last told it, or null until told. At the block it is the level's own. */
+    @javax.annotation.Nullable
+    public FabricatorBlockEntity farBlock() {
+        return farBlock;
+    }
+
+    /** On the client, opened from afar: what the dust sources a job at the block is paid from hold, as the server last said. */
+    public com.voidreclaimer.dust.DustData farDust() {
+        return farDust;
+    }
+
+    /** Takes the block's update tag and the dust around it, as the server sent them to a far screen, into the stand-in block. */
+    public void setFarBlock(net.minecraft.nbt.CompoundTag tag, com.voidreclaimer.dust.DustData dust, net.minecraft.core.HolderLookup.Provider registries) {
+        if (farBlock == null) {
+            farBlock = new FabricatorBlockEntity(pos, com.voidreclaimer.registry.ModBlocks.FABRICATOR.get().defaultBlockState());
+        }
+        // The same load the client's own block takes an update with, so the stand-in reads every field as that one would.
+        farBlock.handleUpdateTag(tag, registries);
+        farDust = dust;
+    }
+
+    /** On the server: look at the block again at the next chance, as a player's click has just changed it. Nothing at the block. */
+    public void refreshFar() {
+        farIn = 0;
+    }
+
+    /**
+     * On the server, opened from afar: the block and the dust around it to tell the player of now, or null when it is not time (every
+     * {@link #STORAGE_TICKS} ticks, the first time at once, or straight after a click) or neither has changed since they were last told.
+     * At the block, always null: the client has the block itself.
+     */
+    @javax.annotation.Nullable
+    public com.voidreclaimer.network.FabricatorFarBlockPayload farUpdate() {
+        if (far == null || fabricator == null || !(fabricator.getLevel() instanceof net.minecraft.server.level.ServerLevel level) || farIn-- > 0) {
+            return null;
+        }
+        farIn = STORAGE_TICKS - 1;
+        var now = new com.voidreclaimer.network.FabricatorFarBlockPayload(pos, fabricator.getUpdateTag(level.registryAccess()), dustAround(level, pos));
+        if (now.equals(farSent)) {
+            return null;
+        }
+        farSent = now;
+        return now;
+    }
+
+    /** What the dust sources a job at {@code pos} is paid from hold together, kind by kind ({@link DustLinks#around}): what {@link StorageCrafting#craft} pays a far job's dust from. */
+    static com.voidreclaimer.dust.DustData dustAround(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        List<com.voidreclaimer.api.dust.DustSource> sources = DustLinks.around(level, pos);
+        java.util.Map<ResourceLocation, Float> held = new java.util.HashMap<>();
+        for (ResourceLocation kind : level.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.DUST_KIND).keySet()) {
+            float total = 0f;
+            for (com.voidreclaimer.api.dust.DustSource source : sources) {
+                total += source.held().get(kind);
+            }
+            if (total > 0f) {
+                held.put(kind, total);
+            }
+        }
+        return new com.voidreclaimer.dust.DustData(held);
     }
 
     /** On the client: every item the storage holds with its count, for the Storage tab. */
@@ -341,6 +414,10 @@ public class FabricatorMenu extends AbstractContainerMenu implements com.voidrec
             com.voidreclaimer.network.FabricatorOrdersPayload ordersNow = ordersUpdate();
             if (ordersNow != null) {
                 PacketDistributor.sendToPlayer(viewer, ordersNow);
+            }
+            com.voidreclaimer.network.FabricatorFarBlockPayload farNow = farUpdate();
+            if (farNow != null) {
+                PacketDistributor.sendToPlayer(viewer, farNow);
             }
         }
     }

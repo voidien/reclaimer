@@ -49,6 +49,8 @@ public final class FarScreensFabricatorGameTests {
     private static final String BATCH = "far_screens_fabricator";
     private static final UUID NEAR_ROW = new UUID(178_500L, 1L);
     private static final UUID FAR_ROW = new UUID(178_500L, 2L);
+    private static final UUID SYNC_NEAR_ROW = new UUID(178_540L, 1L);
+    private static final UUID SYNC_FAR_ROW = new UUID(178_540L, 2L);
     private static final ResourceLocation STICK = ResourceLocation.withDefaultNamespace("stick");
     private static final ResourceLocation CHEST = ResourceLocation.withDefaultNamespace("chest");
 
@@ -59,7 +61,7 @@ public final class FarScreensFabricatorGameTests {
     public static void afterFabricator(ServerLevel level) {
         ServerLevel space = level.getServer().getLevel(ModDimensions.DEEP_SPACE);
         if (space != null) {
-            space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW));
+            space.setData(ModAttachments.RELAYS, Relays.of(space).without(NEAR_ROW).without(FAR_ROW).without(SYNC_NEAR_ROW).without(SYNC_FAR_ROW));
         }
     }
 
@@ -179,6 +181,101 @@ public final class FarScreensFabricatorGameTests {
                     emptied(chest, fabricator);
                 }
                 level.removeBlock(at.east(), false);
+                level.removeBlock(at, false);
+                player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * A far screen has no block of its own on the client, so its menu is sent the block's update tag and the dust a job there is paid
+     * from: at once as it opens, then not again until a second has passed or a click changed something, and only when either differs. The
+     * payload goes over the wire whole and fills the menu's stand-in block. A Fabricator opened by hand is sent none, and a payload for
+     * another place changes nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aFarFabricatorScreenIsSentItsBlockAndItsDust(GameTestHelper helper) {
+        BlockPos at = new BlockPos(178_540, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double r = Signal.relayRange(level.getServer());
+            Vec3 body = Vec3.atCenterOf(at).add(0, 0, -1.5 * r);
+            BlockPos unloaded = new BlockPos(178_540, 80, 900_000);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, body.x, body.y, body.z);
+            player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
+            Relays.note(level, new RelayList.Entry(SYNC_NEAR_ROW, unloaded, body.add(0, 0, 0.4 * r), true, Optional.empty()));
+            Relays.note(level, new RelayList.Entry(SYNC_FAR_ROW, unloaded.east(), body.add(0, 0, 1.1 * r), true, Optional.empty()));
+            try {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+                var fabricator = (FabricatorBlockEntity) level.getBlockEntity(at);
+                ChestBlockEntity chest = chestWith(level, at.east(), new ItemStack(Items.OAK_PLANKS, 3));
+                level.setBlock(at.west(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at.west(), ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+                var tank = (com.voidreclaimer.dust.DustTankBlockEntity) level.getBlockEntity(at.west());
+                tank.dustSource().give(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC, 30f, com.voidreclaimer.dust.DustKinds.ICE, 12f), false);
+                fabricator.setPay(PayFrom.BOTH);
+
+                // By hand at the block: the client has the block itself, so nothing is sent.
+                var byHand = new FabricatorMenu(1, player.getInventory(), fabricator);
+                helper.assertTrue(byHand.far() == null && byHand.farUpdate() == null, "a Fabricator opened by hand was sent its block as if from afar");
+
+                GlobalPos place = GlobalPos.of(level.dimension(), at);
+                FarScreenPlaces.note(player, place);
+                // The first look goes out as the menu opens: vanilla's openMenu broadcasts once as it adds the player's listener.
+                java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> opened =
+                        TestPlayers.record(player, com.voidreclaimer.network.FabricatorFarBlockPayload.TYPE);
+                Component refusal = FarMenus.open(player, place);
+                TestPlayers.stopRecording(player);
+                helper.assertTrue(refusal == null && player.containerMenu instanceof FabricatorMenu, "the Fabricator did not open from afar: " + key(refusal));
+                var menu = (FabricatorMenu) player.containerMenu;
+                helper.assertTrue(opened.size() == 1 && opened.get(0) instanceof com.voidreclaimer.network.FabricatorFarBlockPayload look && look.pos().equals(at),
+                        "the far screen was not sent its block once as it opened: " + opened);
+                var first = (com.voidreclaimer.network.FabricatorFarBlockPayload) opened.get(0);
+                helper.assertTrue(!new com.voidreclaimer.network.FabricatorFarBlockPayload(at.above(), first.tag(), first.dust()).apply(player) && menu.farBlock() == null,
+                        "a far block payload for another place filled the menu");
+                helper.assertTrue(first.apply(player) && menu.farBlock() != null && menu.farBlock().jobs().isEmpty(),
+                        "the far screen's first look did not fill its stand-in block with no job: " + (menu.farBlock() == null ? "none" : menu.farBlock().jobs()));
+                var shown = menu.farBlock();
+                // The next look waits its second, unless a click; and then it is sent only when something differs.
+                helper.assertTrue(menu.farUpdate() == null, "the far screen was sent its block again before a second passed, with nothing changed");
+                menu.refreshFar();
+                helper.assertTrue(menu.farUpdate() == null, "the far screen was sent its block again with nothing changed");
+
+                helper.assertTrue(FabricatorActionPayload.queue(at, STICK, 1).apply(player) && fabricator.jobs().size() == 1,
+                        "a stick job was not queued from afar: " + fabricator.jobs().size() + " jobs");
+                menu.refreshFar();
+                var sent = menu.farUpdate();
+                helper.assertTrue(sent != null && sent.pos().equals(at), "the far screen was not sent its block after a job was queued: " + sent);
+                helper.assertTrue(menu.farUpdate() == null, "the far screen was sent its block twice in a tick");
+
+                var wire = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                com.voidreclaimer.network.FabricatorFarBlockPayload.STREAM_CODEC.encode(wire, sent);
+                var read = com.voidreclaimer.network.FabricatorFarBlockPayload.STREAM_CODEC.decode(wire);
+                helper.assertTrue(read.equals(sent) && wire.readableBytes() == 0, "the far block payload did not come back whole: " + read + ", " + wire.readableBytes() + " bytes left");
+                helper.assertTrue(read.apply(player) && menu.farBlock() == shown, "the far block payload found no far menu, or made a new stand-in");
+                helper.assertTrue(shown.jobs().size() == 1 && shown.jobs().get(0).recipe().equals(STICK) && shown.pay() == PayFrom.BOTH && shown.getBlockPos().equals(at),
+                        "the stand-in block shows " + shown.jobs().size() + " jobs, pays from " + shown.pay() + ", stands at " + shown.getBlockPos());
+                var dust = menu.farDust();
+                helper.assertTrue(Math.abs(dust.get(com.voidreclaimer.dust.DustKinds.METALLIC) - 30f) < 1e-3f && Math.abs(dust.get(com.voidreclaimer.dust.DustKinds.ICE) - 12f) < 1e-3f,
+                        "the far screen was told of " + dust + " dust, not the tank's 30 metallic and 12 ice");
+
+                // A switch thrown at the block reaches the far screen at its next look.
+                fabricator.setPay(PayFrom.STORAGE);
+                menu.refreshFar();
+                var after = menu.farUpdate();
+                helper.assertTrue(after != null && after.apply(player) && menu.farBlock() == shown && shown.pay() == PayFrom.STORAGE,
+                        "the far screen still shows paying from " + shown.pay() + " after the block was set to the storage");
+                player.closeContainer();
+                // Nothing is left to spill when the blocks go: the job's planks back, then the chest and output emptied.
+                fabricator.cancelIntoOutput(0);
+                emptied(chest, fabricator);
+                helper.succeed();
+            } finally {
+                level.setData(ModAttachments.RELAYS, Relays.of(level).without(SYNC_NEAR_ROW).without(SYNC_FAR_ROW));
+                level.removeBlock(at.east(), false);
+                level.removeBlock(at.west(), false);
                 level.removeBlock(at, false);
                 player.setData(ModAttachments.FAR_SCREENS, FarScreens.NONE);
                 TestPlayers.remove(player);
