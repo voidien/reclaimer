@@ -472,6 +472,33 @@ public final class ShipCrashGameTests {
                 });
     }
 
+    /**
+     * The band where a crash wears (the owner's answer of 2026-11-18, {@code n1117k-crash-step}, {@code blockWear.crashStageStep} 0.5): a
+     * deck flown into a wall of gondola hull twice as hard as breaks a whole one (about 3.0 against the hull's 1.5) wears it deep and breaks
+     * none. Measured 2026-11-18 at 12.26 blocks a second: the nine blocks it met all damaged (the hit lands a little under 3.0, two
+     * stages), none broken; at the old step of 0.1 the same crash broke all nine.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aCrashTwiceAsHardAsAHullTakesWearsItAndBreaksNone(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 8_600), new Quaterniond(), 1, dz -> ModBlocks.GONDOLA_HULL.get().defaultBlockState(),
+                (space, deck, wall) -> {
+                    double speed = CrashRules.speedFor(3.0, deck.ship().getMassTracker().getMass(), Config.CRASH_SAFE_SPEED.get());
+                    ShipSpeed.set(deck.ship(), new Vec3(speed, 0, 0));
+                    helper.runAfterDelay(20, () -> {
+                        String facts = hull(space, wall, String.format(Locale.ROOT, "a crash at %.2f, step %.2f", speed, Config.BLOCK_WEAR_CRASH_STEP.get()));
+                        VoidReclaimer.LOGGER.info("WEARBAND {}", facts);
+                        long gone = wall.stream().filter(at -> !space.getBlockState(at).is(ModBlocks.GONDOLA_HULL.get())).count();
+                        long deep = wall.stream().filter(at -> BlockWearStage.of(space.getBlockState(at)) >= BlockWearStage.DAMAGED).count();
+                        if (!deck.ship().isRemoved()) {
+                            deck.remove(space);
+                        }
+                        helper.assertTrue(gone == 0 && deep > 0, "a hit twice as hard as a whole hull takes did not wear it deep and break none: " + facts);
+                        helper.succeed();
+                    });
+                });
+    }
+
     /** The wall of gondola hull after a crash, for the log and a failure: each block's stage, or x where it broke. */
     private static String hull(ServerLevel space, List<BlockPos> wall, String what) {
         StringBuilder stages = new StringBuilder();
