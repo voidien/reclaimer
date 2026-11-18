@@ -332,6 +332,17 @@ public final class BlockWearGameTests {
                 level.setBlock(at, whole, 3);
                 com.voidreclaimer.body.BodyCrash.hitBlock(level, at, 1.6, null);
                 helper.assertTrue(BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN, "a body's hit of 1.6 left " + level.getBlockState(at));
+                // And one it wears past failing it breaks as the body that rammed it, as before block wear (the loot's and the game
+                // event's breaker; a pig stands in for the body, never added to the level).
+                level.setBlock(at, whole.setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 3);
+                TestEventListeners.BROKEN_BY.put(at, "");
+                try {
+                    com.voidreclaimer.body.BodyCrash.hitBlock(level, at, 1.6, net.minecraft.world.entity.EntityType.PIG.create(level));
+                    helper.assertTrue(level.getBlockState(at).isAir() && "pig".equals(TestEventListeners.BROKEN_BY.get(at)),
+                            "a body's hit past failing left " + level.getBlockState(at) + ", broken by " + TestEventListeners.BROKEN_BY.get(at));
+                } finally {
+                    TestEventListeners.BROKEN_BY.remove(at);
+                }
 
                 // Two ships that meet both find the same blocks in one tick: a ship's crash hits a block once a tick, the next tick again.
                 level.setBlock(at, whole, 3);

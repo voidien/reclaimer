@@ -72,12 +72,17 @@ public final class BlockWear {
      * block it returns false and the caller breaks it. A wear the event cancels leaves the block as it is.
      */
     public static boolean crash(ServerLevel level, BlockPos pos, double hardest) {
+        return crash(level, pos, hardest, null);
+    }
+
+    /** {@link #crash(ServerLevel, BlockPos, double)}, by {@code by} (a body that rams it): a block worn past failing is broken by it. */
+    public static boolean crash(ServerLevel level, BlockPos pos, double hardest, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
         BlockState state = level.getBlockState(pos);
         if (!wearsNow(state)) {
             return false;
         }
         double hardness = crashHardness(state, state.getDestroySpeed(level, pos));
-        wear(level, pos, Math.max(1, crashStages(hardest, hardness, Config.BLOCK_WEAR_CRASH_STEP.get())), BlockWearStage.CRASH);
+        wear(level, pos, Math.max(1, crashStages(hardest, hardness, Config.BLOCK_WEAR_CRASH_STEP.get())), BlockWearStage.CRASH, by);
         return true;
     }
 
@@ -88,6 +93,14 @@ public final class BlockWear {
 
     /** See {@link BlockWearStage#wear}. */
     public static int wear(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause) {
+        return wear(level, pos, stages, cause, null);
+    }
+
+    /**
+     * {@link BlockWearStage#wear}, by {@code by}: a block worn past failing is broken by it, as {@code destroyBlock} names a breaker (its
+     * loot's entity and the block-destroy game event's), so a body's crash breaks a block as it did before block wear.
+     */
+    public static int wear(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause, @javax.annotation.Nullable net.minecraft.world.entity.Entity by) {
         // Never loads a chunk: an addon calling this for a far block gets "not worn".
         if (!level.isLoaded(pos)) {
             return BlockWearStage.NOT_WORN;
@@ -108,7 +121,7 @@ public final class BlockWear {
             return BlockWearStage.NOT_WORN;
         }
         if (next == BlockWearStage.BROKEN) {
-            level.destroyBlock(pos, true);
+            level.destroyBlock(pos, true, by);
             return BlockWearStage.BROKEN;
         }
         level.setBlock(pos, state.setValue(BlockWearStage.STAGE, next), Block.UPDATE_ALL);
