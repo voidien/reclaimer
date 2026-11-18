@@ -91,6 +91,7 @@ public final class DebugScreens {
             new Entry("far_screens", "the far screens list: eleven machines over two pages, ready, out of reach, not loaded, an unknown kind and another dimension",
                     DebugScreens::farScreens),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith),
+            new Entry("monolith_far", "that Monolith opened from afar: its tributes and archive, no body inventory", DebugScreens::monolithFar),
             new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
                     DebugScreens::stationCore),
             new Entry("station_anchor", "the Station Anchor holding, with a nine-digit reserve, a long name and a closed slot that still holds something",
@@ -224,7 +225,19 @@ public final class DebugScreens {
             {MonolithMenu.SHARDS, 12}};
 
     private static Screen monolith(Minecraft mc) {
-        MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return monolith(mc, atOrigin());
+    }
+
+    /** That Monolith opened from afar: its tributes and archive, and no body inventory. */
+    private static Screen monolithFar(Minecraft mc) {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        buffer.writeBlockPos(BlockPos.ZERO);
+        buffer.writeBoolean(true);
+        return monolith(mc, buffer);
+    }
+
+    private static Screen monolith(Minecraft mc, FriendlyByteBuf placed) {
+        MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), placed);
         setNumbers(menu, MONOLITH_NUMBERS);
         ItemStack[] tributes = {new ItemStack(Items.EMERALD, 64), new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.BREAD, 16),
                 new ItemStack(Items.IRON_INGOT, 32), new ItemStack(Items.WHEAT, 3)};

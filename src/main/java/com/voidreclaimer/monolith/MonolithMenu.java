@@ -15,8 +15,14 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
-/** The Monolith's screen: its state in a few lines, and its slots, which a player can empty and nothing can fill. */
-public class MonolithMenu extends AbstractContainerMenu {
+/**
+ * The Monolith's screen: its state in a few lines, and its slots, which a player can empty and nothing can fill.
+ *
+ * <p>Opened from afar ({@link com.voidreclaimer.link.FarMenus}) it is the Monolith's controls only: its numbers (sent as the menu's data,
+ * so a far client with no copy of the block reads them), its tributes and archive shown but taking no click, no body inventory, and the
+ * Climate Shield's button, which acts on the Monolith's own world.
+ */
+public class MonolithMenu extends AbstractContainerMenu implements com.voidreclaimer.link.FarMenus.Menu {
     public static final int POWER = 0;
     public static final int TRUST = 1;
     public static final int HOUSES = 2;
@@ -47,7 +53,7 @@ public class MonolithMenu extends AbstractContainerMenu {
     private static final int STEP = 18;
     private static final int COLUMNS = 9;
     private static final int INVENTORY_END = MonolithBlockEntity.SLOTS + 27 + COLUMNS;
-    /** The archive's slot comes after the inventory, so a tribute's index is what it always was. */
+    /** The archive's slot comes after the inventory, so a tribute's index is what it always was. From afar there is no inventory: it follows the tributes. */
     private static final int ARCHIVE_SLOT = INVENTORY_END;
 
     private final BlockPos pos;
@@ -55,23 +61,29 @@ public class MonolithMenu extends AbstractContainerMenu {
     /** On the server, the Monolith it was opened on: a new one put in the same place is not this one, and its slots are not these. */
     @javax.annotation.Nullable
     private final MonolithBlockEntity monolith;
+    /** How it was opened from afar, or null when by hand at the block. */
+    @javax.annotation.Nullable
+    private final com.voidreclaimer.link.FarMenus.Check far;
 
     /** On the client: the slots and numbers arrive from the server. */
     public MonolithMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, new ItemStackHandler(MonolithBlockEntity.SLOTS), new ItemStackHandler(1), new SimpleContainerData(DATA), buffer.readBlockPos(), null);
+        this(id, inventory, new ItemStackHandler(MonolithBlockEntity.SLOTS), new ItemStackHandler(1), new SimpleContainerData(DATA), buffer.readBlockPos(), null,
+                com.voidreclaimer.link.FarMenus.read(buffer));
     }
 
     /** On the server, for {@code monolith}. */
     public MonolithMenu(int id, Inventory inventory, MonolithBlockEntity monolith) {
-        this(id, inventory, monolith.tributes(), monolith.archive(), monolith.menuData(), monolith.getBlockPos(), monolith);
+        this(id, inventory, monolith.tributes(), monolith.archive(), monolith.menuData(), monolith.getBlockPos(), monolith,
+                com.voidreclaimer.link.FarMenus.opening(inventory.player));
     }
 
     private MonolithMenu(int id, Inventory inventory, IItemHandler tributes, IItemHandler archive, ContainerData data, BlockPos pos,
-                         @javax.annotation.Nullable MonolithBlockEntity monolith) {
+                         @javax.annotation.Nullable MonolithBlockEntity monolith, @javax.annotation.Nullable com.voidreclaimer.link.FarMenus.Check far) {
         super(ModMenus.MONOLITH.get(), id);
         this.pos = pos;
         this.monolith = monolith;
         this.data = data;
+        this.far = far;
         for (int slot = 0; slot < MonolithBlockEntity.SLOTS; slot++) {
             addSlot(new SavingSlot(tributes, slot, SLOT_X + slot * STEP, TRIBUTES_Y) {
                 @Override
@@ -80,13 +92,16 @@ public class MonolithMenu extends AbstractContainerMenu {
                 }
             });
         }
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < COLUMNS; col++) {
-                addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, INVENTORY_Y + row * STEP));
+        // From afar the body's own slots are not offered: nothing goes to or from it.
+        if (far == null) {
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < COLUMNS; col++) {
+                    addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, INVENTORY_Y + row * STEP));
+                }
             }
-        }
-        for (int col = 0; col < COLUMNS; col++) {
-            addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
+            for (int col = 0; col < COLUMNS; col++) {
+                addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
+            }
         }
         addSlot(new SavingSlot(archive, 0, ARCHIVE_X, ARCHIVE_Y) {
             @Override
@@ -116,9 +131,25 @@ public class MonolithMenu extends AbstractContainerMenu {
         }
     }
 
+    @javax.annotation.Nullable
+    @Override
+    public com.voidreclaimer.link.FarMenus.Check far() {
+        return far;
+    }
+
+    /** The Shield is raised in the Monolith's own world, which from afar is not the player's; a menu with no block (a test's) uses the player's. */
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        return id == RAISE_SHIELD && player.level() instanceof net.minecraft.server.level.ServerLevel level && com.voidreclaimer.shield.Pylons.raiseBy(level, player);
+        net.minecraft.world.level.Level world = monolith != null && monolith.getLevel() != null ? monolith.getLevel() : player.level();
+        return id == RAISE_SHIELD && world instanceof net.minecraft.server.level.ServerLevel level && com.voidreclaimer.shield.Pylons.raiseBy(level, player);
+    }
+
+    /** From afar a slot takes no click of any kind: tributes and the archive are shown, and wait for a hand at the Monolith. */
+    @Override
+    public void clicked(int slot, int button, net.minecraft.world.inventory.ClickType type, Player player) {
+        if (far == null) {
+            super.clicked(slot, button, type, player);
+        }
     }
 
     public int value(int index) {
@@ -128,6 +159,9 @@ public class MonolithMenu extends AbstractContainerMenu {
     /** A click with shift takes a tribute or what's in the archive, and sends a Data Core or shards to the archive. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (far != null) {
+            return ItemStack.EMPTY;
+        }
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
@@ -152,6 +186,9 @@ public class MonolithMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (far != null) {
+            return far.stillValid(player, found -> monolith != null && found == monolith && !monolith.isRemoved());
+        }
         boolean there = monolith == null ? player.level().getBlockEntity(pos) instanceof MonolithBlockEntity
                 : player.level().getBlockEntity(pos) == monolith && !monolith.isRemoved();
         return there && player.canInteractWithBlock(pos, REACH);
