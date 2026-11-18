@@ -339,8 +339,9 @@ public final class HelperDroneGameTests {
     /** The launch complex takes payloads from a drone like any inventory: the fourth helper job, carrying to the launcher. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aDroneCarriesPayloadsToTheLaunchController(GameTestHelper helper) {
-        // Chunk-local x 8 facing south keeps the 15 x 15 pad in one chunk.
-        BlockPos controllerPos = new BlockPos(90_312, Y, 0);
+        // Chunk-local x 8 facing south keeps the 15 x 15 pad in one chunk. Far from aDroneFerriesIntoAndOutOfAStationAnchorsChest, whose
+        // third chest stood at 90_312: this pad's clearing and drone sweep took that test's chest and drone when the two ran side by side.
+        BlockPos controllerPos = new BlockPos(91_752, Y, 0);
         NaniteGameTests.inEntityTickingArea(helper, controllerPos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             removeDrones(level, controllerPos);
