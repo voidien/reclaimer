@@ -457,7 +457,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             return;
         }
         treeQuote = TreeRecipes.quote(minecraft.level, menu.patterns(), allIds::contains,
-                Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay()), treeItem, treeCount);
+                paying(pay()), treeItem, treeCount);
         treeQueue.active = treeQuote instanceof TreeRecipes.Quote.Ready;
     }
 
@@ -465,7 +465,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @javax.annotation.Nullable
     private RecipeHolder<CraftingRecipe> laidRecipe() {
         // A cell the block keeps unread (a mod gone) makes the pattern run nothing, as on the server.
-        if (shownPattern == null && minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator && fabricator.keepsPatternCells()) {
+        if (shownPattern == null && block() != null && block().keepsPatternCells()) {
             return null;
         }
         List<ItemStack> now = pattern();
@@ -489,17 +489,48 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
     }
 
+    /**
+     * The block, from its last update: the client's own at the block; from afar the stand-in its menu was sent
+     * ({@link FabricatorMenu#farBlock}), never the client level's, which may hold another Fabricator at that place in its own dimension.
+     * Null until known.
+     */
+    @javax.annotation.Nullable
+    private FabricatorBlockEntity block() {
+        if (menu.far() != null) {
+            return menu.farBlock();
+        }
+        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator : null;
+    }
+
+    /**
+     * The row a job is counted over, of what {@code pay} lets the block pay from: the storage and then the body; from afar only the
+     * storage, as a job queued from afar is paid like a computer's ({@link com.voidreclaimer.fabricator.StorageCrafting}).
+     */
+    private List<ItemStack> paying(com.voidreclaimer.fabricator.PayFrom pay) {
+        if (menu.far() != null) {
+            return pay.usesStorage() ? menu.storage() : List.of();
+        }
+        return Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay);
+    }
+
+    /** The dust a job is counted against: the body's; from afar what the dust sources around the block hold, which pay a far job. */
+    private com.voidreclaimer.dust.DustData dust() {
+        return menu.far() != null ? menu.farDust() : minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
+    }
+
     /** The jobs the block has, from its last update. */
     private List<FabricatorJob> jobs() {
         if (shownJobs != null) {
             return shownJobs;
         }
-        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.jobs() : List.of();
+        FabricatorBlockEntity fabricator = block();
+        return fabricator != null ? fabricator.jobs() : List.of();
     }
 
     /** Where the block puts what it makes, from its last update: the output slots until it is known. */
     private com.voidreclaimer.fabricator.OutputTo outputTo() {
-        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.outputTo() : com.voidreclaimer.fabricator.OutputTo.SLOTS;
+        FabricatorBlockEntity fabricator = block();
+        return fabricator != null ? fabricator.outputTo() : com.voidreclaimer.fabricator.OutputTo.SLOTS;
     }
 
     /** The two switches say what the block is set to now, and their tooltips what a click does: made again only when that changes. */
@@ -520,7 +551,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     /** What the block pays its jobs from, from its last update: both until it is known. */
     private com.voidreclaimer.fabricator.PayFrom pay() {
-        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pay() : com.voidreclaimer.fabricator.PayFrom.BOTH;
+        FabricatorBlockEntity fabricator = block();
+        return fabricator != null ? fabricator.pay() : com.voidreclaimer.fabricator.PayFrom.BOTH;
     }
 
     /** How many stacks at the start of the row {@link Fabricator#slots} makes are the storage's, for what the Fabricator pays from. */
@@ -533,7 +565,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         if (shownPattern != null) {
             return shownPattern;
         }
-        return minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pattern() : List.of();
+        FabricatorBlockEntity fabricator = block();
+        return fabricator != null ? fabricator.pattern() : List.of();
     }
 
     /**
@@ -541,8 +574,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
      * and sorts the list again.
      */
     private void recount(boolean force) {
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay());
-        com.voidreclaimer.dust.DustData dust = minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
+        List<ItemStack> inventory = paying(pay());
+        com.voidreclaimer.dust.DustData dust = dust();
         int now = dust.hashCode();
         for (ItemStack stack : inventory) {
             now = 31 * now + (stack.isEmpty() ? 0 : ItemStack.hashItemAndComponents(stack) * 131 + stack.getCount());
@@ -952,10 +985,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             StorageView.Entry entry = storageShown.get(hovered);
             List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, entry.stack()));
             lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.count", String.format(Locale.ROOT, "%,d", entry.count())).withColor(Kit.ACCENT));
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take").withColor(Kit.DIM));
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take_one").withColor(Kit.DIM));
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take_quick").withColor(Kit.DIM));
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.put").withColor(Kit.DIM));
+            if (menu.far() != null) {
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.far").withColor(Kit.DIM));
+            } else {
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take").withColor(Kit.DIM));
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take_one").withColor(Kit.DIM));
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.take_quick").withColor(Kit.DIM));
+                lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.put").withColor(Kit.DIM));
+            }
             if (storageSeen.truncated()) {
                 lines.add(Component.translatable("screen.void_reclaimer.fabricator.storage.more", storageSeen.kinds() - storageSeen.entries().size()).withColor(Kit.CAUTION));
             }
@@ -1034,7 +1071,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         ItemStack result = holder.value().getResultItem(minecraft.level.registryAccess());
         lines.add(result.getCount() > 1 ? Component.translatable("screen.void_reclaimer.fabricator.makes", result.getHoverName(), result.getCount()) : result.getHoverName());
         com.voidreclaimer.fabricator.PayFrom pay = pay();
-        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory(), menu.storage(), pay);
+        List<ItemStack> inventory = paying(pay);
         int storageSlots = storageSlots(pay);
         com.voidreclaimer.fabricator.FabricatingRecipe own = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe fabricating ? fabricating : null;
         List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, storageSlots, own)
@@ -1043,14 +1080,15 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             ItemStack[] items = need.ingredient().getItems();
             Component what = items.length == 0 ? Component.literal("?") : items[0].getHoverName();
             // What the body holds, and what the storage does beside it: "3 (+12 in storage)".
-            Component have = need.inStorage() > 0
+            // From afar the row is the storage's alone: just its count.
+            Component have = need.inStorage() > 0 && menu.far() == null
                     ? Component.translatable("screen.void_reclaimer.fabricator.in_storage", need.inBody(), need.inStorage())
                     : Component.literal(Integer.toString(need.held()));
             lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, have).withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
         }
         if (own != null) {
             var access = minecraft.level.registryAccess();
-            var dust = minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
+            var dust = dust();
             for (var kind : com.voidreclaimer.dust.DustKinds.ordered(access, own.cost().amounts().keySet())) {
                 float amount = own.cost().get(kind);
                 if (amount > 0f) {
@@ -1128,7 +1166,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         // On plates: where the screen is tight, the frame's circuit band reaches in under the labels.
         Kit.label(graphics, font, title, LIST_X, 6, Kit.ACCENT);
         Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.queue", frameJobs.size(), Config.FABRICATOR_QUEUE.get()), QUEUE_X, QUEUE_Y - 10, Kit.TEXT);
-        Kit.label(graphics, font, playerInventoryTitle, FabricatorMenu.INVENTORY_X, inventoryLabelY, Kit.TEXT);
+        // From afar the body's slots are not offered (FabricatorMenu), so neither is their label.
+        if (menu.far() == null) {
+            Kit.label(graphics, font, playerInventoryTitle, FabricatorMenu.INVENTORY_X, inventoryLabelY, Kit.TEXT);
+        }
         Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.output"), FabricatorMenu.OUTPUT_X, inventoryLabelY, Kit.TEXT);
         List<FabricatorJob> jobs = frameJobs;
         Component status;
@@ -1181,6 +1222,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         if (storageOn && !keepOn && inside(mouseX, mouseY, leftPos + LIST_X, topPos + LIST_Y, LIST_WIDTH, ROWS * ROW)) {
             refreshStorage();
+            // From afar the storage is shown, never taken from or put into: the server refuses both.
+            if (menu.far() != null) {
+                return true;
+            }
             if (!menu.getCarried().isEmpty()) {
                 // An item on the cursor goes into the storage, wherever in the tab it is dropped.
                 PacketDistributor.sendToServer(FabricatorStorageActionPayload.put(menu.pos()));
