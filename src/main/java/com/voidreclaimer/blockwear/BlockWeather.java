@@ -26,7 +26,7 @@ public final class BlockWeather {
         return drizzle > 0f && roll < chance * drizzle;
     }
 
-    /** A wearing block's random tick. */
+    /** A wearing block's random tick: anywhere but Ruined Earth it ends at the first check, so a hull in deep space costs next to nothing. */
     public static void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         weather(state, level, pos, random.nextDouble(), Config.BLOCK_WEAR_WEATHER_CHANCE.get());
     }
@@ -37,7 +37,7 @@ public final class BlockWeather {
      * wore.
      */
     public static boolean weather(BlockState state, ServerLevel level, BlockPos pos, double roll, double chance) {
-        if (!BlockWear.wearsNow(state) || !RuinedEarth.is(level) || !Config.EARTH_ACID_DRIZZLE.get() || !level.canSeeSky(pos.above())) {
+        if (!RuinedEarth.is(level) || !BlockWear.wearsNow(state) || !Config.EARTH_ACID_DRIZZLE.get() || !level.canSeeSky(pos.above())) {
             return false;
         }
         Vec3 at = Ships.worldCentre(level, pos);
