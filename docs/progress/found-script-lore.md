@@ -6,9 +6,9 @@ The approved `n1113v` item "the lore comments written for each wreck" (item 11: 
 - **Fault check.** `tools/fault.py` on five faults (a script naming a wrong log, one with a changed word in its third line, a log renumbered in `Milestones`, a log renamed in the lang provider, a script with a wrong first line): all five were caught, each by `FoundScriptsLoreTest` alone (one or two of its tests failing).
 - Not seen in a client: no player text changes.
 
-### Decisions pending (for the owner)
+## Decisions pending (for the owner)
 - **What "lore comments for each wreck" meant.** Default: each script's header is the lore, one per log, and all sixteen have it, so the item was a missing check and not missing writing. If it meant a note for each wreck design (the escape pod, the comms buoy, the cargo section and the code-built shapes), which have no log of their own, that is a different build: a note item or a log in a design's loot. Not built; say if you want it.
 - **No rule that every log must have a script.** Default: the test only checks the scripts that exist, so a new log with no script is allowed (a datapack's logs never have one). A rule that each built-in wreck log carries a script would be one more test.
 
-### Ideas for the owner
+## Ideas for the owner
 - None.
