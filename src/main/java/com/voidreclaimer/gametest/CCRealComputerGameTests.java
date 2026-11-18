@@ -83,6 +83,8 @@ public final class CCRealComputerGameTests {
     private static final int STOWAGE_MENDED_COMPUTER = 5_226_015;
     private static final int WEATHER_FOUND_COMPUTER = 5_226_016;
     private static final int WEATHER_MENDED_COMPUTER = 5_226_017;
+    private static final int FUEL_FOUND_COMPUTER = 5_226_018;
+    private static final int FUEL_MENDED_COMPUTER = 5_226_019;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
     private static final ResourceLocation STORM = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
 
@@ -1255,6 +1257,63 @@ public final class CCRealComputerGameTests {
                     level.setBlock(computerAt, Blocks.AIR.defaultBlockState(), 3);
                     level.setBlock(computerAt.east(), Blocks.AIR.defaultBlockState(), 3);
                 }
+            });
+        });
+    }
+
+    /**
+     * The found script {@code fuel-gauge}, broken on purpose (ship log 6, "Last Burn"), run by two real computers aboard a real vessel, each against
+     * the same real Helm (a held deck at rest, no thruster aboard). The file as found reads the Helm's {@code getSupplies} as if it were a table:
+     * it is a function, a Helm's functions are things you call, and the program stops with an error that names the supplies and the function.
+     * The same file with its one line mended, {@code helm.getSupplies} to {@code helm.getSupplies()}, calls the real Helm through CC's own
+     * conversion, reads its four keys ({@code fuel}, {@code fuelCapacity}, {@code energy} and {@code energyCapacity}) and says that nothing is
+     * aboard to burn or to charge. That is the break and the mend the unit test runs on CC's VM with a stand-in Helm, here with the real Helm
+     * and its real table, so the shipped file is known to be broken the way the player will find it and mended by the one pair of brackets.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "cc_real_fuel_gauge")
+    public static void aRealComputerRunsFuelGaugeAsFoundAndMendedAgainstARealHelmAndOnlyTheMendedOneReadsTheTanks(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(433_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(),
+                    (level, above) -> level.setBlock(above, ModBlocks.HELM.get().defaultBlockState(), 3));
+            BlockPos helmAt = null;
+            for (BlockPos block : Ships.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof HelmBlockEntity) {
+                    helmAt = block.immutable();
+                }
+            }
+            helper.assertTrue(helmAt != null, "no Helm aboard");
+            BlockPos foundAt = helmAt.north();
+            BlockPos mendedAt = helmAt.south();
+            WritableMount found;
+            WritableMount mended;
+            try {
+                // The mended computer's file is mended before the computer is on, so it can never run the file as found.
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(space.getServer(), "computer/" + FUEL_MENDED_COMPUTER, 1_000_000L);
+                copyFoundScript(space, before, "void_reclaimer/ship/6/fuel-gauge.lua");
+                String broken = "local supplies = helm.getSupplies\n";
+                String text = read(before, "fuel-gauge.lua");
+                helper.assertTrue(text.contains(broken), "the shipped file has no line for the test to mend");
+                write(before, "fuel-gauge.lua", text.replace(broken, "local supplies = helm.getSupplies()\n"));
+                found = startComputerWith(helper, space, foundAt, FUEL_FOUND_COMPUTER, startup("fuel-gauge"), "void_reclaimer/ship/6/fuel-gauge.lua");
+                mended = startComputerWith(helper, space, mendedAt, FUEL_MENDED_COMPUTER, startup("fuel-gauge"));
+            } catch (IOException e) {
+                deck.remove(space);
+                helper.fail("setting up the computers: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                pace();
+                List<String> asFound = printed(helper, found);
+                List<String> read = printed(helper, mended);
+                // CC prints the error, then the line of the program it came from.
+                helper.assertTrue(!asFound.isEmpty() && asFound.get(0).matches("/fuel-gauge\\.lua:\\d+: attempt to index local 'supplies' \\(a function value\\)")
+                        && asFound.stream().noneMatch(line -> line.startsWith("Fuel:") || line.startsWith("Energy:")),
+                        "the file as found did not stop with an error naming the supplies and the function, before it said anything of the tanks: " + asFound);
+                helper.assertTrue(read.equals(List.of("Fuel: none aboard.", "Energy: none aboard.")),
+                        "the mended file did not read the real Helm's four keys and say nothing is aboard: " + read);
+                deck.remove(space);
             });
         });
     }
