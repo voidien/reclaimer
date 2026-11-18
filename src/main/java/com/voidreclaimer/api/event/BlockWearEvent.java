@@ -9,8 +9,9 @@ import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * A block that wears ({@code api.blockwear.BlockWearStage}) is about to wear, on the game bus and the server side. Cancel it and the block
- * stays as it is; change {@link #setStages} to wear it more or less (0 or less wears nothing). Worn past failing, it breaks. A handler
- * that throws is logged once and the block wears as if no addon had answered.
+ * stays as it is; change {@link #setStages} to wear it more or less (0 or less wears nothing). Worn past failing, it breaks. A listener
+ * that changes the block itself (breaks it, swaps it) takes over: the wear is then dropped, as if cancelled. A handler that throws is
+ * logged once and the block wears as if no addon had answered.
  */
 public final class BlockWearEvent extends Event implements ICancellableEvent {
     private final ServerLevel level;

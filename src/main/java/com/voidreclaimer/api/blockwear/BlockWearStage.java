@@ -43,8 +43,9 @@ public final class BlockWearStage {
     /**
      * Wears the block at {@code pos} by {@code stages}, as {@code cause}, on the server: it posts a {@link
      * com.voidreclaimer.api.event.BlockWearEvent} first, which may cancel it or change the stages, and a block worn past {@link #FAILING}
-     * breaks, dropping itself whole. Returns its stage after, {@link #BROKEN} when it broke, or {@link #NOT_WORN} when nothing changed (it
-     * doesn't wear, wear is off in the config, the event was cancelled or left no stages).
+     * breaks, dropping what its loot table gives with no tool (ours drop themselves). Returns its stage after, {@link #BROKEN} when it
+     * broke, or {@link #NOT_WORN} when nothing changed (it doesn't wear, its chunk isn't loaded, wear is off in the config, the event was
+     * cancelled or left no stages, or a listener changed the block). It never loads a chunk.
      */
     public static int wear(ServerLevel level, BlockPos pos, int stages, ResourceLocation cause) {
         return com.voidreclaimer.blockwear.BlockWear.wear(level, pos, stages, cause);

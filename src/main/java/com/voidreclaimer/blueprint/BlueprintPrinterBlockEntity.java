@@ -345,7 +345,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
 
     /** Prints the cell at {@code at} when it is still free and it can pay for it; whether it did. */
     private boolean printOne(ServerLevel level, SchematicLevel plan, BlockPos at, List<Held> stores, int cost) {
-        BlockState want = plan.getBlockState(at);
+        BlockState want = com.voidreclaimer.blockwear.BlockWear.whole(plan.getBlockState(at)); // a print is new
         BlockState now = level.getBlockState(at);
         if (now == want || !now.canBeReplaced()) {
             return false; // filled since the pass began

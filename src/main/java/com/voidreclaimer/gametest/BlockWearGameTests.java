@@ -44,7 +44,8 @@ public final class BlockWearGameTests {
 
     /**
      * A gondola hull is placed whole, keeps its stage through a save, and wears stage by stage through the one call; worn past failing it
-     * breaks and drops one whole block. A wear of no stages changes nothing, stairs keep their shape as they wear, and stone, which doesn't wear, is left alone.
+     * breaks and drops one whole block. A wear of no stages changes nothing, stairs keep their shape as they wear, a half added to a failing slab makes a failing double, and stone, which doesn't wear, is
+     * left alone.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void wearRaisesTheStageAndPastFailingTheBlockBreaksWhole(GameTestHelper helper) {
@@ -54,6 +55,7 @@ public final class BlockWearGameTests {
             AABB around = new AABB(at).inflate(4);
             BlockPos stone = at.east(2);
             BlockPos stairs = at.west(2);
+            BlockPos slab = at.north(2);
             level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
             try {
                 level.setBlock(at, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
@@ -97,12 +99,22 @@ public final class BlockWearGameTests {
                         && stairsNow.getValue(StairBlock.FACING) == Direction.EAST && BlockWearStage.of(stairsNow) == BlockWearStage.DAMAGED,
                         "hull stairs worn by two: " + stairsNow);
 
+                // A half added to a failing slab makes a failing double: one block has one stage, and adding a half is no free mend.
+                level.setBlock(slab, hull.slab().get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.FAILING), 3);
+                net.minecraft.world.phys.BlockHitResult top = new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(slab), Direction.UP, slab, false);
+                BlockState doubled = hull.slab().get().getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(level, null,
+                        net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(hull.slab().get()), top));
+                helper.assertTrue(doubled != null && doubled.getValue(net.minecraft.world.level.block.SlabBlock.TYPE)
+                        == net.minecraft.world.level.block.state.properties.SlabType.DOUBLE && BlockWearStage.of(doubled) == BlockWearStage.FAILING,
+                        "a half added to a failing slab made " + doubled);
+
                 helper.assertTrue(BlockWearStage.wear(level, stone, 3, BlockWearStage.COMMAND) == BlockWearStage.NOT_WORN
                         && level.getBlockState(stone).is(Blocks.STONE), "stone, which doesn't wear, was worn: " + level.getBlockState(stone));
                 helper.succeed();
             } finally {
                 level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
-                for (BlockPos pos : List.of(at, stone, stairs)) {
+                for (BlockPos pos : List.of(at, stone, stairs, slab)) {
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 }
             }
@@ -111,19 +123,22 @@ public final class BlockWearGameTests {
 
     /**
      * The extension point {@code BlockWearEvent}: a listener cancels the wear of one block, which stays whole, and doubles another's,
-     * which goes two stages for one; a listener that throws (after changing the stages) is logged and the block wears as asked (the test
-     * listeners act only at these places).
+     * which goes two stages for one; a listener that throws (after changing the stages) is logged and the block wears as asked; a listener
+     * that breaks the block itself takes over, so the old state is not put back worn (the test listeners act only at these places).
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void anAddonCancelsWearOrChangesHowFarItGoes(GameTestHelper helper) {
         BlockPos refused = new BlockPos(183_600, 80, 0);
         BlockPos doubled = refused.east(2);
         BlockPos thrown = refused.west(2);
+        BlockPos broken = refused.north(2);
         NaniteGameTests.inLoadedArea(helper, refused, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             TestEventListeners.WEAR_REFUSED.add(refused);
             TestEventListeners.WEAR_DOUBLED.add(doubled);
             TestEventListeners.WEAR_THROWS.add(thrown);
+            TestEventListeners.WEAR_BREAKS.add(broken);
+            AABB around = new AABB(refused).inflate(4);
             try {
                 level.setBlock(thrown, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
                 level.setBlock(refused, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
@@ -137,16 +152,53 @@ public final class BlockWearGameTests {
                 int asked = BlockWearStage.wear(level, thrown, 1, BlockWearStage.DEBRIS);
                 helper.assertTrue(asked == BlockWearStage.WORN && BlockWearStage.of(level.getBlockState(thrown)) == BlockWearStage.WORN,
                         "with a listener that threw, a wear of one went to " + asked + ", " + level.getBlockState(thrown));
+                level.setBlock(broken, ModBlocks.GONDOLA_HULL.get().defaultBlockState(), 3);
+                int taken = BlockWearStage.wear(level, broken, 1, BlockWearStage.DEBRIS);
+                helper.assertTrue(taken == BlockWearStage.NOT_WORN && level.getBlockState(broken).isAir()
+                        && level.getEntitiesOfClass(ItemEntity.class, around).isEmpty(),
+                        "a listener broke the block, and the wear went on: " + taken + ", " + level.getBlockState(broken) + ", dropped "
+                        + level.getEntitiesOfClass(ItemEntity.class, around).stream().map(ItemEntity::getItem).toList());
                 helper.succeed();
             } finally {
                 TestEventListeners.WEAR_REFUSED.remove(refused);
                 TestEventListeners.WEAR_DOUBLED.remove(doubled);
                 TestEventListeners.WEAR_THROWS.remove(thrown);
+                TestEventListeners.WEAR_BREAKS.remove(broken);
+                level.getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+                level.setBlock(broken, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(thrown, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(refused, Blocks.AIR.defaultBlockState(), 3);
                 level.setBlock(doubled, Blocks.AIR.defaultBlockState(), 3);
             }
         });
+    }
+
+    /**
+     * With {@code blockWear.enabled} off in the config nothing wears a block: the call returns "not worn" and the stage it has stays as it
+     * is (its own batch, so the switch is put back after it whatever happens).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "block_wear_off")
+    public static void withWearOffInTheConfigNothingWears(GameTestHelper helper) {
+        BlockPos at = new BlockPos(184_600, 80, 400);
+        NaniteGameTests.inLoadedArea(helper, at, 1, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            try {
+                level.setBlock(at, ModBlocks.GONDOLA_HULL.get().defaultBlockState().setValue(BlockWearStage.STAGE, BlockWearStage.WORN), 3);
+                com.voidreclaimer.Config.BLOCK_WEAR_ENABLED.set(false);
+                int off = BlockWearStage.wear(level, at, 3, BlockWearStage.COMMAND);
+                helper.assertTrue(off == BlockWearStage.NOT_WORN && BlockWearStage.of(level.getBlockState(at)) == BlockWearStage.WORN,
+                        "with wear off a wear of three went to " + off + ", " + level.getBlockState(at));
+                helper.succeed();
+            } finally {
+                com.voidreclaimer.Config.BLOCK_WEAR_ENABLED.set(true);
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "block_wear_off")
+    public static void afterWearOff(ServerLevel level) {
+        com.voidreclaimer.Config.BLOCK_WEAR_ENABLED.set(true);
     }
 
     /**

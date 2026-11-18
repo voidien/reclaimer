@@ -98,7 +98,8 @@ public final class ShipBlueprints {
     /**
      * Saves every block that wears ({@code BlockWearStage.STAGE}) whole, in every palette of {@code data}: a print is new, by our printer
      * or Create's schematicannon (block wear, {@code docs/design/plans.md}). Another mod's property that happens to be named {@code wear}
-     * is left as it is.
+     * is left as it is. The same test as {@code BlockWearStage.wears} (an equal property), so an addon's block that wears is saved whole
+     * too.
      */
     static void whole(CompoundTag data) {
         for (Tag state : data.getList("palette", Tag.TAG_COMPOUND)) {
@@ -120,7 +121,7 @@ public final class ShipBlueprints {
         net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(state.getString("Name"));
         net.minecraft.world.level.block.Block block = id == null ? null
                 : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
-        if (block != null && block.getStateDefinition().getProperty(wear) == com.voidreclaimer.api.blockwear.BlockWearStage.STAGE) {
+        if (block != null && com.voidreclaimer.api.blockwear.BlockWearStage.STAGE.equals(block.getStateDefinition().getProperty(wear))) {
             properties.putString(wear, String.valueOf(com.voidreclaimer.api.blockwear.BlockWearStage.WHOLE));
         }
     }
