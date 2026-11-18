@@ -3136,6 +3136,8 @@
   "void_reclaimer.configuration.wearsFirst.tooltip": "Whether a crash wears a body's sections and modules before it takes health, as G-force does: its frame first, then its other sections and its modules in a random order, each down to half its condition (gforce.wearPerHarm). Off, a crash takes health at once. A debris rock always takes health.",
   "void_reclaimer.configuration.weather": "Weather",
   "void_reclaimer.configuration.weather.tooltip": "Space weather. Each kind is a datapack file in void_reclaimer/space_weather.",
+  "void_reclaimer.configuration.weatherChance": "Weather chance",
+  "void_reclaimer.configuration.weatherChance.tooltip": "On Ruined Earth, the chance that a block that wears, with nothing over it, wears a stage on each random tick, times how much Acid Drizzle falls there (none over restored ground). A block gets a random tick about once a minute, and only near a player.\nDefault: 0.05",
   "void_reclaimer.configuration.windSpeed": "Wind speed",
   "void_reclaimer.configuration.windSpeed.tooltip": "Top speed of the wind over ruined Earth, in blocks per second; it drifts vessels and the flying body (the dampener holds). 0 switches it off.\nDefault: 1.5",
   "void_reclaimer.configuration.windVesselMass": "Wind vessel mass",

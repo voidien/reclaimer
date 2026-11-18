@@ -178,6 +178,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue BLOCK_WEAR_ENABLED;
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_SOFTER_PER_STAGE;
     public static final ModConfigSpec.DoubleValue BLOCK_WEAR_CRASH_STEP;
+    public static final ModConfigSpec.DoubleValue BLOCK_WEAR_WEATHER_CHANCE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_THRUST_MINUTE;
     public static final ModConfigSpec.DoubleValue WEAR_PER_TOOL_USE;
     public static final ModConfigSpec.DoubleValue REPAIR_COST_FRACTION;
@@ -833,6 +834,8 @@ public final class Config {
                 .defineInRange("softerPerStage", 0.25, 0.0, 0.33);
         BLOCK_WEAR_CRASH_STEP = BUILDER.comment("A crash that would break a block that wears wears it a stage instead, and one stage more for each further share of the block's hardness the hit passes it by: at 0.1, for each further tenth. Worn past failing, it breaks.")
                 .defineInRange("crashStageStep", 0.1, 0.01, 10.0);
+        BLOCK_WEAR_WEATHER_CHANCE = BUILDER.comment("On Ruined Earth, the chance that a block that wears, with nothing over it, wears a stage on each random tick, times how much Acid Drizzle falls there (none over restored ground). A block gets a random tick about once a minute, and only near a player.")
+                .defineInRange("weatherChance", 0.05, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("Backup Cores.").push("backupCore");
