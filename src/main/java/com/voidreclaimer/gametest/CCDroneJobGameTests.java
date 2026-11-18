@@ -173,6 +173,69 @@ public final class CCDroneJobGameTests {
         });
     }
 
+    /**
+     * The repair job's link (block wear PR 7a, the owner's answers of 2026-11-18): a computer at a Charging Pad gives a drone the job of
+     * repairing round that pad, which reads back as {@code repair} with the pad; the link outlives the drone's save; a place with no pad is
+     * refused and the job kept; a sneak-use of a drone item on a pad sets it on the item; the drone flies to the pad and waits there, and with
+     * the pad broken it holds still.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRepairDroneIsLinkedToAPadAndWaitsThere(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(528_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            level.setBlock(pos, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(pos);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(6).above(2)), HelperLinks.EMPTY, null);
+            String id = drone.getUUID().toString();
+            try {
+                lua.setRepair(pad, id);
+            } catch (LuaException e) {
+                helper.fail("setRepair: " + e.getMessage());
+                return;
+            }
+            Map<String, Object> read = only(lua.getDrones(pad), id);
+            helper.assertTrue("repair".equals(read.get("job")) && at(read.get("repair"), pos) && Boolean.TRUE.equals(read.get("complete")),
+                    "a repair job reads back: " + read);
+
+            net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+            drone.saveWithoutId(saved);
+            HelperDrone copy = new HelperDrone(com.voidreclaimer.registry.ModEntities.HELPER_DRONE.get(), level);
+            copy.load(saved);
+            helper.assertTrue(copy.links().repair().equals(Optional.of(pos)) && copy.links().repairing(), "the repair pad did not outlive a save: " + copy.links());
+
+            Optional<String> none = com.voidreclaimer.helper.DroneJobs.repair(level, drone, pos.west(3));
+            helper.assertTrue(none.isPresent() && none.get().contains("no Charging Pad") && drone.links().repair().equals(Optional.of(pos)),
+                    "a place with no pad was taken, or the job lost: " + none + ", " + drone.links());
+
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 2.5);
+            ItemStack item = new ItemStack(com.voidreclaimer.registry.ModItems.HELPER_DRONE.get());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item);
+            player.setShiftKeyDown(true);
+            item.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false)));
+            HelperLinks onItem = com.voidreclaimer.helper.HelperDroneItem.links(item);
+            TestPlayers.remove(player);
+            helper.assertTrue(onItem.repair().equals(Optional.of(pos)) && onItem.source().isEmpty(), "a sneak-use on a pad set " + onItem);
+
+            helper.runAfterDelay(120, () -> {
+                double away = drone.position().distanceTo(Vec3.atCenterOf(pos));
+                boolean waits = drone.repairPhase() == com.voidreclaimer.helper.Repairing.Phase.AT_PAD && drone.mark() == com.voidreclaimer.helper.HelperStatus.WAITING;
+                level.removeBlock(pos, false);
+                helper.runAfterDelay(5, () -> {
+                    com.voidreclaimer.helper.Repairing.Phase gone = drone.repairPhase();
+                    removeDrones(level, pos);
+                    helper.assertTrue(waits && away < 4.0, "the drone did not wait at its pad: " + drone.repairPhase() + ", " + drone.mark() + ", "
+                            + String.format(java.util.Locale.ROOT, "%.1f", away) + " blocks off");
+                    helper.assertTrue(gone == com.voidreclaimer.helper.Repairing.Phase.NO_PAD, "with its pad broken the drone is " + gone);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** The rule of {@code helper/CLAUDE.md}: a link far away is looked at as nothing there, and its chunk is never loaded to look. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aJobPointInAChunkThatIsNotLoadedIsRefusedAndNeverLoadsIt(GameTestHelper helper) {

@@ -44,6 +44,7 @@ public final class LogisticsOverlay {
         links.mine().ifPresent(stops::add);
         links.destination().ifPresent(stops::add);
         links.collect().ifPresent(stops::add);
+        links.repair().ifPresent(stops::add);
         for (int i = 0; i + 1 < stops.size(); i++) {
             shapes.line(Vec3.atCenterOf(stops.get(i)), Vec3.atCenterOf(stops.get(i + 1)), ROUTE);
         }
@@ -53,7 +54,7 @@ public final class LogisticsOverlay {
             shapes.line(leg, waypoint, HEADING);
             leg = waypoint;
         }
-        String job = links.collecting() ? "collecting, " + drone.collectPhase() : links.mining() ? "mining, " + drone.minePhase()
+        String job = links.repairing() ? "repairing, " + drone.repairPhase() : links.collecting() ? "collecting, " + drone.collectPhase() : links.mining() ? "mining, " + drone.minePhase()
                 : links.complete() ? "ferrying, " + drone.phase() : "idle, no links";
         String cargo = drone.carried().isEmpty() ? "" : ", carrying " + drone.carried().getCount() + " " + drone.carried().getHoverName().getString();
         String line = "Drone " + job + cargo + (drone.goingHome() ? ", gone to charge" : "") + (drone.blocked() ? ", blocked" : "") + ", battery " + Math.round(drone.battery() * 100f) + "%";

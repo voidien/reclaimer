@@ -48,6 +48,17 @@ public class HelperDroneItem extends Item {
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
         BlockPos pos = context.getClickedPos();
+        if (player != null && player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity) {
+            // A Charging Pad makes a repair drone (block wear PR 7): it mends and refills the vessels within helper.homeRange of the pad.
+            if (!level.isClientSide) {
+                HelperLinks links = links(stack);
+                boolean stale = !links.fitDimension(level.dimension());
+                stack.set(ModDataComponents.HELPER_LINKS.get(), (stale ? HelperLinks.EMPTY : links).withRepair(pos).madeIn(level.dimension()));
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.repair_set", pos.getX(), pos.getY(), pos.getZ(),
+                        Math.round(com.voidreclaimer.Config.HELPER_HOME_RANGE.get())), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (player != null && player.isShiftKeyDown()) {
             boolean rock = level.getBlockState(pos).is(ModBlocks.ASTEROID_BLOCKS);
             boolean container = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) != null;
@@ -128,6 +139,10 @@ public class HelperDroneItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.void_reclaimer.helper.battery", Math.round(battery(stack) * 100f)).withStyle(ChatFormatting.GRAY));
         HelperLinks links = links(stack);
+        if (links.repairing()) {
+            tooltip.add(link("tooltip.void_reclaimer.helper.repair", links.repair().orElse(null)));
+            return;
+        }
         if (links.collecting()) {
             tooltip.add(link("tooltip.void_reclaimer.helper.collect", links.collect().orElse(null)));
             return;

@@ -878,6 +878,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.helper.destination", "To: %s");
         add("tooltip.void_reclaimer.helper.mine", "Mine near: %s");
         add("tooltip.void_reclaimer.helper.collect", "Collect dust at: %s (brought to you)");
+        add("tooltip.void_reclaimer.helper.repair", "Repairs vessels near the Charging Pad at: %s");
+        add("message.void_reclaimer.helper.repair_set", "Repair job set: the vessels within %4$s blocks of the Charging Pad at %1$s %2$s %3$s, paid from the pad's storage. Release the drone.");
         add("message.void_reclaimer.helper.collect_set", "Collect point set here: %s %s %s. Release the drone; it brings the cloud's dust to you.");
         add("message.void_reclaimer.helper.dust", "%s dust");
         add("message.void_reclaimer.helper.status.to_point", "Flying to its collect point. Holding %s.");
@@ -910,6 +912,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.link.source", "Source");
         add("hud.void_reclaimer.helper.link.mine", "Mine near here");
         add("hud.void_reclaimer.helper.link.collect", "Collect point");
+        add("hud.void_reclaimer.helper.link.repair", "Repairs round this pad");
         add("hud.void_reclaimer.helper.link.destination", "Destination");
         add("hud.void_reclaimer.helper.mark.idle", "Idle: no links");
         add("hud.void_reclaimer.helper.mark.working", "Working");

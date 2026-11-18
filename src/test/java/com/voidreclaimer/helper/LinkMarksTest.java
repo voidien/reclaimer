@@ -101,4 +101,24 @@ class LinkMarksTest {
             assertTrue(status.key().startsWith("hud.void_reclaimer.helper.mark."));
         }
     }
+
+    @Test
+    void aRepairDroneMarksItsPadAndHeadsThereOnlyOnItsWay() {
+        HelperLinks repair = HelperLinks.EMPTY.withRepair(C);
+        assertEquals(List.of(new LinkMarks.Mark(C, "hud.void_reclaimer.helper.link.repair")), LinkMarks.marks(repair));
+        assertTrue(LinkMarks.legs(repair).isEmpty(), "a repair drone has no route between links");
+        assertEquals(Optional.of(C), LinkMarks.heading(repair, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.TO_PAD));
+        assertEquals(Optional.empty(), LinkMarks.heading(repair, Ferry.Phase.TO_SOURCE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.AT_PAD),
+                "a repair drone read the ferry's phase");
+    }
+
+    @Test
+    void theRepairJobGoesToItsPadWaitsThereAndHoldsWithNoPad() {
+        assertEquals(Repairing.Phase.IDLE, Repairing.after(false, true, false));
+        assertEquals(Repairing.Phase.TO_PAD, Repairing.after(true, true, false));
+        assertEquals(Repairing.Phase.AT_PAD, Repairing.after(true, true, true));
+        assertEquals(Repairing.Phase.NO_PAD, Repairing.after(true, false, true), "a drone waited at a pad that is gone");
+        assertTrue(Repairing.moving(Repairing.Phase.TO_PAD) && !Repairing.moving(Repairing.Phase.AT_PAD) && !Repairing.moving(Repairing.Phase.NO_PAD));
+        assertTrue(Repairing.waiting(Repairing.Phase.AT_PAD) && Repairing.waiting(Repairing.Phase.NO_PAD) && !Repairing.waiting(Repairing.Phase.TO_PAD));
+    }
 }

@@ -580,13 +580,14 @@ A pad does nothing but run, and it pays only for the drones it charges. A comput
 | `getRange()` | how far it reaches, in blocks |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick for each drone it charges |
-| `getDrones()` | the drones in reach, the nearest first, each a table: `id` (a text to pass to the functions below), `x`, `y`, `z`, `battery` (0 to 1), `status` (`idle`, `working`, `waiting`, `blocked`, `going_home`, `charging`, `working_low`, `ship_gone`, `ship_fast`), `job` (`ferry`, `mine`, `collect` or `none`), `complete` (it has what it needs to work), `carrying`, `yours` (this pad may give it a job), and the links it has as `source`, `destination`, `mine` and `collect`, each a table of `x`, `y`, `z` |
+| `getDrones()` | the drones in reach, the nearest first, each a table: `id` (a text to pass to the functions below), `x`, `y`, `z`, `battery` (0 to 1), `status` (`idle`, `working`, `waiting`, `blocked`, `going_home`, `charging`, `working_low`, `ship_gone`, `ship_fast`), `job` (`ferry`, `mine`, `collect`, `repair` or `none`), `complete` (it has what it needs to work), `carrying`, `yours` (this pad may give it a job), and the links it has as `source`, `destination`, `mine` and `collect`, each a table of `x`, `y`, `z` |
 | `setFerry(id, sx, sy, sz, dx, dy, dz)` | sets the drone to take from the inventory at the first position to the one at the second; it errors with the reason when it cannot |
 | `setMine(id, mx, my, mz, dx, dy, dz)` | sets the drone to dig the asteroid rock at the first position and bring it to the inventory at the second |
 | `setCollect(id, x, y, z)` | sets the drone to gather cloud dust at the position and bring it to its owner |
+| `setRepair(id)` | sets the drone to repair round this pad (block wear PR 7): it mends and refills the vessels within `helper.homeRange` (128) of the pad, paid from the pad's storage; for now (PR 7a) it flies to the pad and waits there; `getDrones` gives the pad as `repair` |
 | `clearJob(id)` | takes the drone's job away: it stays where it is, with what it carries |
 
-A drone that carries something (or holds dust) refuses a new job, `setFerry`, `setMine` and `setCollect` alike, until it has delivered or its job is cleared: a new job would strand the load. An id that is no drone, a drone out of reach, or one this pad may not direct (`yours` is false), errors too, `clearJob` included.
+A drone that carries something (or holds dust) refuses a new job, `setFerry`, `setMine`, `setCollect` and `setRepair` alike, until it has delivered or its job is cleared: a new job would strand the load. An id that is no drone, a drone out of reach, or one this pad may not direct (`yours` is false), errors too, `clearJob` included.
 
 ## Data Monolith (`MonolithPeripheral`)
 Read-only. Its tributes come out through any inventory peripheral.
