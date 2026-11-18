@@ -40,7 +40,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * {@link Clearable}, so a Sable ship that lifts it (or sets it down) empties the old block before removing it, after copying it: the
  * drops on a break would otherwise come twice.
  */
-public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable, net.minecraft.world.MenuProvider {
+public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable,
+        com.voidreclaimer.link.FarMenus.Host {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     public static final int OUTPUT_SLOTS = 9;
     private static final String JOBS = "jobs";
@@ -804,10 +805,11 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         return player.isSpectator() ? null : new FabricatorMenu(id, inventory, this);
     }
 
-    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    /** Where it is, and whether it was opened from afar, for the client's menu: written here, so every way of opening it sends it. */
     @Override
     public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
+        com.voidreclaimer.link.FarMenus.write(menu, buffer);
     }
 
     net.minecraft.world.inventory.ContainerData menuData() {

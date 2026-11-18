@@ -24,8 +24,12 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  * holds ({@link StorageLinks}) is sent to the player while this is open, when it changes, so the screen and JEI count a job's items as the
  * server will. Jobs are queued and cancelled by {@link com.voidreclaimer.network.FabricatorActionPayload}, which acts only for a player
  * with this menu open on that block.
+ *
+ * <p>Opened from afar ({@link com.voidreclaimer.link.FarMenus}) it is the Fabricator's controls only: its output slots show what waits
+ * there but take no click, the body's inventory is not offered, and a job queued from afar is paid from the storage, as a computer's is
+ * ({@link StorageCrafting}), so no item goes to or from the body.
  */
-public class FabricatorMenu extends AbstractContainerMenu {
+public class FabricatorMenu extends AbstractContainerMenu implements com.voidreclaimer.link.FarMenus.Menu {
     public static final int PROGRESS = 0;
     public static final int TOTAL = 1;
     /** 1 when the job in front is done and waits for room in the output. */
@@ -55,6 +59,9 @@ public class FabricatorMenu extends AbstractContainerMenu {
     /** On the server, who the storage is sent to; null on the client. */
     @javax.annotation.Nullable
     private final ServerPlayer viewer;
+    /** How it was opened from afar, or null when by hand at the block. */
+    @javax.annotation.Nullable
+    private final com.voidreclaimer.link.FarMenus.Check far;
     /** On the server: ticks until the storage is looked at again, and what the player was last sent. */
     private int storageIn;
     @javax.annotation.Nullable
@@ -88,23 +95,34 @@ public class FabricatorMenu extends AbstractContainerMenu {
 
     /** On the client: the slots and numbers arrive from the server. */
     public FabricatorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, new ItemStackHandler(FabricatorBlockEntity.OUTPUT_SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos(), null);
+        this(id, inventory, new ItemStackHandler(FabricatorBlockEntity.OUTPUT_SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos(), null, buffer);
     }
 
     /** On the server, for {@code fabricator}. */
     public FabricatorMenu(int id, Inventory inventory, FabricatorBlockEntity fabricator) {
-        this(id, inventory, fabricator.output(), fabricator.menuData(), fabricator.getBlockPos(), fabricator);
+        this(id, inventory, fabricator.output(), fabricator.menuData(), fabricator.getBlockPos(), fabricator, null);
     }
 
-    private FabricatorMenu(int id, Inventory inventory, IItemHandler output, ContainerData data, BlockPos pos, @javax.annotation.Nullable FabricatorBlockEntity fabricator) {
+    /** {@code buffer}: on the client, the rest of what the block wrote after its position ({@link com.voidreclaimer.link.FarMenus#read}); null on the server. */
+    private FabricatorMenu(int id, Inventory inventory, IItemHandler output, ContainerData data, BlockPos pos, @javax.annotation.Nullable FabricatorBlockEntity fabricator,
+            @javax.annotation.Nullable FriendlyByteBuf buffer) {
         super(ModMenus.FABRICATOR.get(), id);
         this.pos = pos;
         this.data = data;
         this.fabricator = fabricator;
         this.viewer = fabricator != null && inventory.player instanceof ServerPlayer server ? server : null;
+        this.far = buffer != null ? com.voidreclaimer.link.FarMenus.read(buffer) : com.voidreclaimer.link.FarMenus.opening(inventory.player);
         for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
             addSlot(new TakeOnly(output, slot, OUTPUT_X + (slot % OUTPUT_COLUMNS) * STEP, INVENTORY_Y + (slot / OUTPUT_COLUMNS) * STEP));
         }
+        // From afar the body's own slots are not offered: nothing goes to or from it.
+        if (far == null) {
+            addBodySlots(inventory);
+        }
+        addDataSlots(data);
+    }
+
+    private void addBodySlots(Inventory inventory) {
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < COLUMNS; col++) {
                 addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, INVENTORY_X + col * STEP, INVENTORY_Y + row * STEP));
@@ -113,7 +131,18 @@ public class FabricatorMenu extends AbstractContainerMenu {
         for (int col = 0; col < COLUMNS; col++) {
             addSlot(new Slot(inventory, col, INVENTORY_X + col * STEP, HOTBAR_Y));
         }
-        addDataSlots(data);
+    }
+
+    @javax.annotation.Nullable
+    @Override
+    public com.voidreclaimer.link.FarMenus.Check far() {
+        return far;
+    }
+
+    /** On the server, the block it was opened on; null on the client. Payloads act on this one, never on {@code player.level()}'s. */
+    @javax.annotation.Nullable
+    public FabricatorBlockEntity block() {
+        return fabricator;
     }
 
     /**
@@ -327,6 +356,9 @@ public class FabricatorMenu extends AbstractContainerMenu {
      */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (far != null) {
+            return ItemStack.EMPTY;
+        }
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
@@ -361,9 +393,20 @@ public class FabricatorMenu extends AbstractContainerMenu {
         return original;
     }
 
-    /** Open while the very block it was opened on is still there, and in reach. */
+    /** From afar a slot takes no click of any kind: what was made waits in the output, by hand, by key or by drag. */
+    @Override
+    public void clicked(int slot, int button, net.minecraft.world.inventory.ClickType type, Player player) {
+        if (far == null) {
+            super.clicked(slot, button, type, player);
+        }
+    }
+
+    /** Open while the very block it was opened on is still there, and in reach: from afar, while the network reaches it. */
     @Override
     public boolean stillValid(Player player) {
+        if (far != null) {
+            return far.stillValid(player, found -> fabricator != null && found == fabricator && !fabricator.isRemoved());
+        }
         boolean there = fabricator == null ? player.level().getBlockEntity(pos) instanceof FabricatorBlockEntity
                 : player.level().getBlockEntity(pos) == fabricator && !fabricator.isRemoved();
         return there && player.canInteractWithBlock(pos, REACH);
