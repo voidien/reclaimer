@@ -174,7 +174,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Earth (`earth/`, `terraform/`)
 
 - A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
-- A player offline when the first Monolith rises never gets the "Standing" log, and a world that had a Monolith before the change never gives it. (A log when the first Monolith rises, i068, 2026-11-12)
 
 ## UI and HUD
 
