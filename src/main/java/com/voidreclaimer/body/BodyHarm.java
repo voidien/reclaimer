@@ -13,10 +13,12 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -26,6 +28,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * and not by cancelling the hurt: in this NeoForge, a cancelled {@code LivingIncomingDamageEvent} leaves a damage container on the entity's stack for
  * good, and suffocation comes every tick. The Danger list is untouched: a crash, a flare or a rock hurts as {@code fly_into_wall} ({@link BodyCrash}),
  * which is not in the tag, and so do {@code /kill} and the void.
+ *
+ * <p>A body does not breathe either: while drowning is in the tag, its air never runs down under water ({@link LivingBreatheEvent}), so the
+ * bubbles above the hotbar stay full and none burst for a drowning that can't hurt it. A pack that takes drowning out of the tag gets the
+ * air bar back with the damage.
  *
  * <p>A body that is stuck in blocks, and so would suffocate, is moved to the nearest free spot instead, looked for once a second nearby and every fifth second
  * further out. It is left where it is when something else is moving it: carried, seated, held in a ship's frame ({@code space/hold}, whose rules lift a body
@@ -51,6 +57,14 @@ public final class BodyHarm {
     public static void onInvulnerabilityCheck(EntityInvulnerabilityCheckEvent event) {
         if (event.getEntity() instanceof ServerPlayer && event.getSource().is(ModTags.HARMLESS_TO_BODIES)) {
             event.setInvulnerable(true);
+        }
+    }
+
+    /** A body keeps its air while drowning can't hurt it: on both sides, so the client's bubbles never count down between two syncs. */
+    @SubscribeEvent
+    public static void onBreathe(LivingBreatheEvent event) {
+        if (event.getEntity() instanceof Player player && player.level().damageSources().drown().is(ModTags.HARMLESS_TO_BODIES)) {
+            event.setCanBreathe(true);
         }
     }
 
