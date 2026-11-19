@@ -8,7 +8,9 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.ListBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.Registry;
@@ -69,6 +71,32 @@ public final class ModCodecs {
 
             @Override
             public <O> DataResult<O> encode(List<T> input, DynamicOps<O> ops, O prefix) {
+                return whole.encode(input, ops, prefix);
+            }
+        };
+    }
+
+    /**
+     * A map where an entry whose key or value cannot be read costs that entry alone, and says so, as {@link #eachOnItsOwn} does for a
+     * list. Plain {@code unboundedMap} fails the whole map at one bad entry, and with it whatever holds the map.
+     */
+    public static <K, V> Codec<Map<K, V>> eachEntryOnItsOwn(Codec<K> key, Codec<V> value, String what) {
+        Codec<Map<K, V>> whole = Codec.unboundedMap(key, value);
+        return new Codec<>() {
+            @Override
+            public <O> DataResult<Pair<Map<K, V>, O>> decode(DynamicOps<O> ops, O input) {
+                return ops.getMapValues(input).map(entries -> {
+                    Map<K, V> kept = new LinkedHashMap<>();
+                    entries.forEach(entry -> key.parse(ops, entry.getFirst())
+                            .flatMap(k -> value.parse(ops, entry.getSecond()).map(v -> Pair.of(k, v)))
+                            .resultOrPartial(error -> LOGGER.error("{} cannot be read and is dropped: {}", what, error))
+                            .ifPresent(pair -> kept.put(pair.getFirst(), pair.getSecond())));
+                    return Pair.of(Map.copyOf(kept), ops.empty());
+                });
+            }
+
+            @Override
+            public <O> DataResult<O> encode(Map<K, V> input, DynamicOps<O> ops, O prefix) {
                 return whole.encode(input, ops, prefix);
             }
         };

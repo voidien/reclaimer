@@ -134,7 +134,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Machines and materials
 
-- A Fabricator job's `from_players` entry that can't be read (a malformed UUID) makes the whole job unreadable, so it never runs. (Fabricator answers PR 17, 2026-11-14)
 - The two refunds after a failed `pool.take` in `StorageCrafting.craft` and `queueTree` have no test. (The Fabricator Step 3 stretch, 2026-11-14)
 - From afar, a container at the far end of a long Storage Link Cable run may stand outside the chunks the far screen keeps loaded, so it is not counted. Nothing is lost. (Far machine screens, the Fabricator from afar, 2026-11-17)
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
