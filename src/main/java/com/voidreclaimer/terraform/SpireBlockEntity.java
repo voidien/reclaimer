@@ -55,7 +55,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * tower. The tower is drawn from this block entity (GeckoLib, {@code geo/entity/spire_tower.geo.json}).
  *
  * <p>A pulse is paid for. Firing checks the cost and starts a charge, which needs the shaft turning all the way; the cost
- * (catalysts from the one slot, Purified Water and Bio-Nutrient Slurry from the tanks) is taken when the charge ends and
+ * (catalysts from the one slot, Purified Water, Bio-Nutrient Slurry and oxygen from the tanks) is taken when the charge ends and
  * the wave leaves, so nothing is spent on a charge that does not finish. Automation only puts things in ({@link #items()},
  * {@link #fluids()}).
  */
@@ -63,7 +63,9 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     public enum Start {
         STARTED, BUSY, WRONG_WORLD, NOT_ASSEMBLED, OFF_PLANET, SECTOR_RESTORED, NO_PROFILE, NO_CATALYST, NO_WATER, NO_SLURRY, NO_ROTATION,
         /** Another tower in the same sector is charging or pulsing: one tower at work per sector, so one pays for it. */
-        SECTOR_BUSY;
+        SECTOR_BUSY,
+        /** Short of oxygen, the third input (oxygen, 2026-11-19); last, so the earlier keys keep their order. */
+        NO_OXYGEN;
 
         /** The name scripts and lang keys use. */
         public String key() {
@@ -91,6 +93,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     };
     private final FluidTank water = tank(ModTags.SPIRE_WATER);
     private final FluidTank slurry = tank(ModTags.SPIRE_SLURRY);
+    /** Oxygen, any fluid of {@code #void_reclaimer:spire/oxygen} (the Oxygen Calls page, 2026-11-19: the Greenhouse's and the Electrolyzer's alike). */
+    private final FluidTank oxygen = tank(ModTags.SPIRE_OXYGEN);
     private final IItemHandler itemHandler = new ItemHandler();
     private final IFluidHandler fluidHandler = new FluidHandler();
     /** A charge is under way; {@link #charge} counts ticks at the reference speed. */
@@ -255,6 +259,10 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         return slurry;
     }
 
+    public FluidTank oxygenTank() {
+        return oxygen;
+    }
+
     /** Ticks into the running pulse, -1 when idle. */
     public int elapsed() {
         return elapsed;
@@ -350,6 +358,9 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         if (slurry.getFluidAmount() < Config.SPIRE_SLURRY.get()) {
             return Start.NO_SLURRY;
         }
+        if (oxygen.getFluidAmount() < Config.SPIRE_OXYGEN.get()) {
+            return Start.NO_OXYGEN;
+        }
         if (!MachineMath.runs(getSpeed(), Config.SPIRE_MIN_RPM.get())) {
             return Start.NO_ROTATION;
         }
@@ -361,6 +372,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     private int catalystsSeen;
     private int waterSeen;
     private int slurrySeen;
+    private int oxygenSeen;
     /** What the goggles said when the client last heard, see {@link com.voidreclaimer.machine.MachineGoggles#shown}. */
     private int shown;
 
@@ -413,6 +425,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
                 client ? catalystsSeen : catalyst.getStackInSlot(0).getCount(), Config.SPIRE_CATALYSTS.get());
         com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.GRAY, "spire.water", client ? waterSeen : water.getFluidAmount(), Config.SPIRE_WATER.get());
         com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.GRAY, "spire.slurry", client ? slurrySeen : slurry.getFluidAmount(), Config.SPIRE_SLURRY.get());
+        com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.GRAY, "spire.oxygen", client ? oxygenSeen : oxygen.getFluidAmount(), Config.SPIRE_OXYGEN.get());
     }
 
     /** One tick of the charge: stops if the tower fell; waits while the shaft is still or another tower here pulses; pays and fires at the end. */
@@ -450,19 +463,22 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     /** Takes one pulse's cost, all of it or none, as an addon left it ({@link SpirePulseCostEvent}): false if cancelled or short. */
     private boolean pay(ServerLevel server, int sector) {
         SpirePulseCostEvent cost = NeoForge.EVENT_BUS.post(new SpirePulseCostEvent(server, worldPosition, sector,
-                Config.SPIRE_CATALYSTS.get(), Config.SPIRE_WATER.get(), Config.SPIRE_SLURRY.get()));
+                Config.SPIRE_CATALYSTS.get(), Config.SPIRE_WATER.get(), Config.SPIRE_SLURRY.get(), Config.SPIRE_OXYGEN.get()));
         if (cost.isCanceled()) {
             return false;
         }
         int catalysts = cost.getCatalysts();
         int waterCost = cost.getWater();
         int slurryCost = cost.getSlurry();
-        if (catalyst.getStackInSlot(0).getCount() < catalysts || water.getFluidAmount() < waterCost || slurry.getFluidAmount() < slurryCost) {
+        int oxygenCost = cost.getOxygen();
+        if (catalyst.getStackInSlot(0).getCount() < catalysts || water.getFluidAmount() < waterCost || slurry.getFluidAmount() < slurryCost
+                || oxygen.getFluidAmount() < oxygenCost) {
             return false;
         }
         catalyst.extractItem(0, catalysts, false);
         water.drain(waterCost, IFluidHandler.FluidAction.EXECUTE);
         slurry.drain(slurryCost, IFluidHandler.FluidAction.EXECUTE);
+        oxygen.drain(oxygenCost, IFluidHandler.FluidAction.EXECUTE);
         return true;
     }
 
@@ -629,6 +645,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         if (water.getCapacity() != capacity) {
             water.setCapacity(capacity);
             slurry.setCapacity(capacity);
+            oxygen.setCapacity(capacity);
         }
     }
 
@@ -649,11 +666,13 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             tag.putInt("catalysts", catalyst.getStackInSlot(0).getCount());
             tag.putInt("waterAmount", water.getFluidAmount());
             tag.putInt("slurryAmount", slurry.getFluidAmount());
+            tag.putInt("oxygenAmount", oxygen.getFluidAmount());
         }
         if (!clientPacket) {
             tag.put("catalyst", catalyst.serializeNBT(registries));
             tag.put("water", water.writeToNBT(registries, new CompoundTag()));
             tag.put("slurry", slurry.writeToNBT(registries, new CompoundTag()));
+            tag.put("oxygen", oxygen.writeToNBT(registries, new CompoundTag()));
         }
     }
 
@@ -675,6 +694,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             catalystsSeen = tag.getInt("catalysts");
             waterSeen = tag.getInt("waterAmount");
             slurrySeen = tag.getInt("slurryAmount");
+            oxygenSeen = tag.getInt("oxygenAmount");
         }
         if (!clientPacket) {
             if (tag.contains("catalyst")) {
@@ -682,6 +702,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             }
             water.readFromNBT(registries, tag.getCompound("water"));
             slurry.readFromNBT(registries, tag.getCompound("slurry"));
+            // A Spire saved before oxygen has none: its tank starts empty.
+            oxygen.readFromNBT(registries, tag.getCompound("oxygen"));
         }
     }
 
@@ -729,12 +751,12 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
 
     private final class FluidHandler implements IFluidHandler {
         private FluidTank tank(int index) {
-            return index == 0 ? water : slurry;
+            return index == 0 ? water : index == 1 ? slurry : oxygen;
         }
 
         @Override
         public int getTanks() {
-            return 2;
+            return 3;
         }
 
         @Override
@@ -754,7 +776,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            return water.isFluidValid(resource) ? water.fill(resource, action) : slurry.fill(resource, action);
+            return water.isFluidValid(resource) ? water.fill(resource, action) : slurry.isFluidValid(resource) ? slurry.fill(resource, action)
+                    : oxygen.fill(resource, action);
         }
 
         @Override

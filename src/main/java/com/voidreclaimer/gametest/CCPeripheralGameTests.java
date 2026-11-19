@@ -417,7 +417,13 @@ public final class CCPeripheralGameTests {
                         net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
                 spire.slurryTank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), 4000),
                         net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-                helper.assertTrue(lua.getStock(spire).get("catalysts") == 1 && lua.getStock(spire).get("slurry") == 4000, "getStock " + lua.getStock(spire));
+                Object[] noOxygen = lua.pulse(spire).getResult();
+                helper.assertTrue(Boolean.FALSE.equals(noOxygen[0]) && "no_oxygen".equals(noOxygen[1]), "pulse() with no oxygen: " + Arrays.toString(noOxygen));
+                spire.oxygenTank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.OXYGEN_GAS.source().get(),
+                        com.voidreclaimer.Config.SPIRE_OXYGEN.get()), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                helper.assertTrue(lua.getStock(spire).get("catalysts") == 1 && lua.getStock(spire).get("slurry") == 4000
+                        && lua.getStock(spire).get("oxygen").equals(com.voidreclaimer.Config.SPIRE_OXYGEN.get()), "getStock " + lua.getStock(spire));
+                helper.assertTrue(lua.getCost(spire).get("oxygen").equals(com.voidreclaimer.Config.SPIRE_OXYGEN.get()), "getCost " + lua.getCost(spire));
                 Object[] still = lua.pulse(spire).getResult();
                 helper.assertTrue(Boolean.FALSE.equals(still[0]) && "no_rotation".equals(still[1]), "pulse() with no rotation: " + Arrays.toString(still));
                 spire.setSpeed(64f);

@@ -105,8 +105,8 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `isCharging()` | whether the tower is charging for a pulse |
 | `isWaiting()` | whether the charge is full and held while another tower in the same sector pulses; it pays when that pulse ends, or never if that pulse restored the sector |
 | `getCharge()` | how far the charge has come, 0 to 1 (0 when none is under way) |
-| `getCost()` | what one pulse burns: `catalysts`, and `water` and `slurry` in mB |
-| `getStock()` | what is loaded: `catalysts`, and `water` and `slurry` in mB |
+| `getCost()` | what one pulse burns: `catalysts`, and `water`, `slurry` and `oxygen` in mB |
+| `getStock()` | what is loaded: `catalysts`, and `water`, `slurry` and `oxygen` in mB |
 | `isRunning()` | whether a Genesis Pulse is sweeping out from this Spire's tower |
 | `getProgress()` | how far the running pulse has swept, 0 to 1 (0 when idle) |
 | `getPulses()` | pulses finished at this Spire |
