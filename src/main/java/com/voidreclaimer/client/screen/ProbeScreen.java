@@ -27,11 +27,17 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
     /** The stats' two lines, from {@link #STATS_X} to the panel's inner edge. */
     static final int STATS_ROOM = WIDTH - 8 - STATS_X;
     private static final int STATS_STEP = 10;
-    static final int BOX_WIDTH = 38;
-    private static final int BOX_STEP = 40;
-    private static final int BOX_X = 8;
+    /**
+     * The X and Z boxes' width: a box draws its text 4 px in from each side, so this shows eight characters whole, "-9999999", past where the
+     * HUD says a body is too far out (4,000,000).
+     */
+    static final int WIDE_BOX = 59;
+    /** The Y box's width: five characters, "-2032", deep space's floor. */
+    static final int NARROW_BOX = 38;
+    private static final int BOX_GAP = 2;
+    static final int BOX_X = 8;
     private static final int ROW_HEIGHT = 14;
-    private static final int BUTTON_X = 130;
+    static final int BUTTON_X = 130;
     private static final int BUTTON_WIDTH = 38;
     private static final int LONGEST_NUMBER = 9;
     private static final int STATUS_INSET = 3;
@@ -39,10 +45,16 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
     private static final int BLIND_Y = 4;
     private static final int STATUS_WIDTH = BUTTON_X - BOX_X - 4;
     /** Each box's label, the axis and the way it counts up, just above it. */
-    private static final int LABEL_Y = ProbeMenu.AIM_Y - 10;
+    static final int LABEL_Y = ProbeMenu.AIM_Y - 10;
     static final String AXIS = "screen.void_reclaimer.probe.axis.";
     static final String RANGE = "screen.void_reclaimer.probe.range";
     static final String DRIVE = "screen.void_reclaimer.probe.drive";
+
+    /**
+     * The Aim button stands in the button column beside the coils' second row, under Map, so the three boxes have the whole row: in the
+     * boxes' row they had 38 px each, which showed five characters, and a coordinate of six or more lost its sign and front digits.
+     */
+    static final int AIM_BUTTON_Y = ProbeMenu.COILS_Y + ProbeMenu.STEP;
 
     private final List<EditBox> boxes = new ArrayList<>();
     private Button aimButton;
@@ -82,14 +94,14 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
                 : minecraft.level.getBlockEntity(menu.pos()) instanceof ProbeLauncherBlockEntity launcher ? launcher.target() : null;
         int[] aimed = target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()};
         for (int axis = 0; axis < AXES; axis++) {
-            EditBox box = new EditBox(font, leftPos + BOX_X + axis * BOX_STEP, topPos + ProbeMenu.AIM_Y, BOX_WIDTH, ROW_HEIGHT,
+            EditBox box = new EditBox(font, leftPos + boxX(axis), topPos + ProbeMenu.AIM_Y, boxWidth(axis), ROW_HEIGHT,
                     Component.translatable(AXIS + axis));
             box.setMaxLength(LONGEST_NUMBER);
             box.setFilter(text -> text.matches("-?\\d*"));
             box.setValue(typed.size() == AXES ? typed.get(axis) : aimed == null ? "" : Integer.toString(aimed[axis]));
             boxes.add(addRenderableWidget(box));
         }
-        aimButton = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim(), leftPos + BUTTON_X, topPos + ProbeMenu.AIM_Y, BUTTON_WIDTH, ROW_HEIGHT));
+        aimButton = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim(), leftPos + BUTTON_X, topPos + AIM_BUTTON_Y, BUTTON_WIDTH, ROW_HEIGHT));
         addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.map"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.MAP), leftPos + BUTTON_X, topPos + ProbeMenu.COILS_Y, BUTTON_WIDTH, ROW_HEIGHT));
         addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND), leftPos + BUTTON_X, topPos + BLIND_Y, BUTTON_WIDTH, ROW_HEIGHT));
         addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire(), leftPos + BUTTON_X, topPos + ProbeMenu.STATUS_Y, BUTTON_WIDTH, ROW_HEIGHT));
@@ -140,6 +152,19 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
             chart = null;
         }
         return true;
+    }
+
+    /** The box for {@code axis} (0 X, 1 Y, 2 Z): X and Z wide, Y narrow, side by side from {@link #BOX_X} to the panel's inner edge. */
+    static int boxWidth(int axis) {
+        return axis == 1 ? NARROW_BOX : WIDE_BOX;
+    }
+
+    static int boxX(int axis) {
+        int x = BOX_X;
+        for (int before = 0; before < axis; before++) {
+            x += boxWidth(before) + BOX_GAP;
+        }
+        return x;
     }
 
     private boolean blind() {
@@ -220,7 +245,7 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
                     BOX_X, ProbeMenu.AIM_Y + STATUS_INSET, Kit.TEXT, false);
         } else {
             for (int axis = 0; axis < AXES; axis++) {
-                graphics.drawString(font, Component.translatable(AXIS + axis), BOX_X + axis * BOX_STEP, LABEL_Y, Kit.DIM, false);
+                graphics.drawString(font, Component.translatable(AXIS + axis), boxX(axis), LABEL_Y, Kit.DIM, false);
             }
         }
         int status = menu.value(ProbeMenu.STATUS);

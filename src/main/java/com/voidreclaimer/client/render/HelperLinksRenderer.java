@@ -121,7 +121,7 @@ public final class HelperLinksRenderer {
         poses.popPose();
     }
 
-    /** "wants Hull Plating" or "wants Metallic dust", for a repair drone's mark. */
+    /** "for Hull Plate" or "for Metallic dust", after a waiting repair drone's "Waiting" on its mark. */
     private static Component wantsLine(Minecraft mc, RepairWork.Lack lack) {
         if (lack.dust()) {
             return Component.translatable("hud.void_reclaimer.helper.wants_dust", DustKinds.name(mc.level.registryAccess(), lack.id()));

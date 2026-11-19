@@ -450,4 +450,73 @@ public final class HeldWorldGameTests {
         Holds.walk(pig, new Vec3(up.y, -up.x, 0.0).normalize().scale(0.1));
         helper.runAfterDelay(1, () -> leanStep(helper, space, pos, pig, tick + 1));
     }
+
+    /**
+     * A held player moves itself in its frame by the pull its own client was last told: a Gravity Generator turned down to half while the
+     * player stands in its field halves the server's pull, and the player is told the new pull in a word of the mark alone, though its
+     * frame stays. Others who see it learn it from the sync every few ticks; the player itself is left out of that.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_world_pull_told")
+    public static void aHeldPlayerIsToldWhenItsFieldsPullChanges(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 6))) {
+                boolean floor = at.getY() == pos.getY() && Math.abs(at.getX() - pos.getX()) <= 2 && Math.abs(at.getZ() - pos.getZ()) <= 2;
+                space.setBlock(at, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            com.voidreclaimer.station.GravityGeneratorBlockEntity generator = generator(space, pos.offset(-2, 0, -2), Direction.UP,
+                    com.voidreclaimer.space.GravityMode.PLANE, 6);
+            helper.runAfterDelay(5, () -> {
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5);
+                // A Mech on foot, as the lap test's: the rule holds no flying body, and a bare test player is a Drone on its thrusters.
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> told = TestPlayers.record(player,
+                        com.voidreclaimer.network.HeldStatePayload.TYPE);
+                tickThen(helper, player, 40, () -> {
+                    Hold before = Holds.of(player);
+                    double pullBefore = before == null ? Double.NaN : before.pull;
+                    int toldBefore = told.size();
+                    generator.setStrength(0.5);
+                    tickThen(helper, player, 20, () -> {
+                        Hold hold = Holds.of(player);
+                        java.util.List<com.voidreclaimer.network.HeldStatePayload> since = told.subList(toldBefore, told.size()).stream()
+                                .map(com.voidreclaimer.network.HeldStatePayload.class::cast).filter(payload -> payload.entity() == player.getId()).toList();
+                        double pullNow = hold == null ? Double.NaN : hold.pull;
+                        boolean toldNow = since.stream().anyMatch(payload -> payload.held() && payload.markOnly() && Math.abs(payload.pull() - pullNow) < 1.0E-9);
+                        String facts = String.format(Locale.ROOT, "held before %s (pull %.4f), held now %s (pull %.4f, frame %s, up %s), told since: %s",
+                                before != null, pullBefore, hold != null, pullNow, hold == null ? null : hold.ship, hold == null ? null : hold.up, since);
+                        TestPlayers.stopRecording(player);
+                        TestPlayers.remove(player);
+                        com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 0, 2))) {
+                            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        helper.assertTrue(before != null && hold == before && Holds.isWorld(hold.ship) && hold.up == Direction.UP,
+                                "the player was not held on the floor in one frame throughout: " + facts);
+                        helper.assertTrue(Math.abs(pullNow - pullBefore / 2.0) < 1.0E-6, "the generator at half did not halve the server's pull: " + facts);
+                        helper.assertTrue(toldNow, "the player was not told its new pull: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Puts the hold rule's switch back after {@link #aHeldPlayerIsToldWhenItsFieldsPullChanges}, even when it failed. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "held_world_pull_told")
+    public static void afterPullTold(ServerLevel level) {
+        com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+    }
+
+    /** Ticks {@code player} (a test player ticks only when asked) once a tick for {@code ticks} ticks, then runs {@code then}. */
+    private static void tickThen(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable then) {
+        if (ticks <= 0) {
+            then.run();
+            return;
+        }
+        player.doTick();
+        helper.runAfterDelay(1, () -> tickThen(helper, player, ticks - 1, then));
+    }
 }

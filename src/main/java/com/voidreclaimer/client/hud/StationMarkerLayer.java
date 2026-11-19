@@ -42,7 +42,7 @@ public final class StationMarkerLayer {
                 (station, distance) -> Component.translatable("hud.void_reclaimer.station_marker", station.name(), distance), font::width));
         for (EdgeMark station : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), station.at().subtract(eyes).normalize(),
-                    mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
+                    HudFov.current(), width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             MarkerShape.STATION.draw(graphics, point.x(), point.y(), COLOR);
             int textWidth = station.labelWidth();

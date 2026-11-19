@@ -62,6 +62,12 @@ public final class Hold {
      */
     public boolean spin;
     /**
+     * The pull its own client was last told ({@code Holds.sync} to the body itself, {@code Holds.syncMark}). A held player moves itself in
+     * its frame by that pull, so the rule tells it again once the pull in a frame that stays has moved {@code Holds.PULL_TOLD_STEP} from
+     * it. Server side, not saved.
+     */
+    double toldPull;
+    /**
      * The ups its client claimed its box turned to, with its moves, since it was taken: within {@link HoldRule#MOST_SWEPT_OFF} of the
      * server's exact up, over it (refused where its box turns), and the widest a finite one was, in degrees. For {@code debug held}, to
      * see whether 20 degrees is enough near a point field's middle. Not saved.

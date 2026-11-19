@@ -918,8 +918,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.idle", "Idle: no links");
         add("hud.void_reclaimer.helper.mark.working", "Working");
         add("hud.void_reclaimer.helper.mark.waiting", "Waiting");
-        add("hud.void_reclaimer.helper.wants", "wants %s");
-        add("hud.void_reclaimer.helper.wants_dust", "wants %s dust");
+        add("hud.void_reclaimer.helper.wants", "for %s");
+        add("hud.void_reclaimer.helper.wants_dust", "for %s dust");
         add("hud.void_reclaimer.helper.mark.blocked", "Blocked");
         add("hud.void_reclaimer.helper.mark.going_home", "Low: going to charge");
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
@@ -1003,6 +1003,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.respawn.distance", "%s blocks from here");
         add("screen.void_reclaimer.respawn.shell", "Remote Shell %s");
         add("screen.void_reclaimer.respawn.shell.away", "In another dimension");
+        add("screen.void_reclaimer.respawn.shell.out_of_range", "Out of range from the spawn");
         add("screen.void_reclaimer.respawn.more", "+%s more");
         add("screen.void_reclaimer.respawn.back", "Back to the first");
         add("message.void_reclaimer.respawn.shell_failed", "That shell can't be reached. You woke in a new Drone.");
@@ -1416,6 +1417,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.not_found", "the shell is not where it was listed");
         add("link.void_reclaimer.result.timed_out", "the shell's surroundings took too long to load");
         add("link.void_reclaimer.result.waiting", "a link is on its way already");
+        add("link.void_reclaimer.result.waking", "a wake is on its way already");
         add("link.void_reclaimer.result.out_of_range", "the signal does not reach it");
         add("link.void_reclaimer.result.not_at_station", "only a link from a seat at a station can hop, so wake first");
         add("link.void_reclaimer.result.same_shell", "you are in that shell already");

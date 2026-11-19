@@ -109,6 +109,8 @@ public final class Links {
         TIMED_OUT,
         /** A link is on its way already. */
         WAITING,
+        /** A wake is on its way already (a Leave Shell, a lost signal, a lost body), so a hop is refused. */
+        WAKING,
         /** The seat's signal does not reach the shell. */
         OUT_OF_RANGE,
         /** A hop needs a link from a seat that stands at a station (a Station Core, or an Anchor's share). */
@@ -270,7 +272,19 @@ public final class Links {
      * {@code n1117g-drone-death-list}): a tiny body with one slot and no tools, far from home, is a trap; a seat or the Uplink key offers it.
      */
     public static List<ShellRow> deathRows(ServerPlayer player) {
-        return Signal.rows(player).stream().filter(row -> !row.drone() && !ShellRow.WRECK.equals(row.status()) && !row.recoverable()).toList();
+        return Signal.rowsWakingAt(player, shellWakePlace(player)).stream()
+                .filter(row -> !row.drone() && !ShellRow.WRECK.equals(row.status()) && !row.recoverable()).toList();
+    }
+
+    /**
+     * Where a shell chosen on the death screen starts its link from: the deep space spawn the player wakes at with no Backup Core chosen
+     * ({@link SpawnHandler}), their own respawn point there if they have one, else the world's. A shell out of reach from there is not woken
+     * in ({@link #onRespawn}), so the death screen reads each shell's reach from here, not from where the body died.
+     */
+    static LinkState.Place shellWakePlace(ServerPlayer player) {
+        BlockPos own = player.getRespawnPosition();
+        Vec3 at = own != null && player.getRespawnDimension() == ModDimensions.DEEP_SPACE ? Vec3.atBottomCenterOf(own) : SpawnHandler.spawnPosition();
+        return new LinkState.Place(ModDimensions.DEEP_SPACE, at, 0f, 0f);
     }
 
     /**
@@ -724,7 +738,7 @@ public final class Links {
         }
         // A wake waiting behind this move is for the shell the player is in now: a lost body's above all, which must not land on the next one.
         if (MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() == null)) {
-            return Result.WAITING;
+            return Result.WAKING;
         }
         // A drone whose stack can't be read has no slot in a body to put it in, as for a link.
         if (shell != null ? shell.isRemoved() || shell.isDeadOrDying() || shell.role() != HostRole.SHELL || stale(shell)
