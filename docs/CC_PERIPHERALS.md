@@ -705,6 +705,17 @@ Read-only: sunlight sets what it makes.
 | `getFacing()` | how much its top faces the sky, 0 to 1: 1 off a ship, less as its ship turns away |
 | `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
 
+## Greenhouse (`GreenhousePeripheral`)
+Read-only: the sun and its water set what it makes (oxygen, PR 2, 2026-11-19). Once a second it turns water into oxygen for the Spires: config `greenhouse.greenhouseOxygen` (25) mB in full sun, using as much water, less of both in dimmer light, by its vessel's turn, and on Ruined Earth by the sky era (a quarter while ruined, half while healing, all of it restored).
+
+| Function | Returns |
+|---|---|
+| `getOxygenMade()` | millibuckets of oxygen it made in its last second: 0 in the dark, short of water, or with its oxygen tank full |
+| `getRate()` | millibuckets of oxygen it makes each second in full sun |
+| `getSunShare()` | the share of its full output the sun gives it, 0 to 1 |
+| `getWater()`, `getOxygen()` | millibuckets in its water tank and its oxygen tank |
+| `getCapacity()` | the size of each tank, in millibuckets |
+
 ## Steam Turbine (`SteamTurbinePeripheral`)
 Read-only: ice and fuel go in through funnels and hoppers.
 

@@ -955,6 +955,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STEAM_TURBINE.get(), "Steam Turbine");
         add(ModItems.SOLAR_PANEL.get(), "Solar Panel");
         add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
+        add(ModItems.GREENHOUSE.get(), "Greenhouse");
+        add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
         }
@@ -1387,6 +1389,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.solar_panel.sunlight", "Sunlight: %s%% of full, %s FE a tick");
         add("goggles.void_reclaimer.solar_panel.facing", "Facing the sky: %s%% (its vessel is turned)");
         add("goggles.void_reclaimer.solar_panel.dark", "No sunlight reaches it: it makes nothing");
+        add("goggles.void_reclaimer.greenhouse.sunlight", "Sunlight: %s%% of full, %s mB of oxygen a second");
+        add("goggles.void_reclaimer.greenhouse.dark", "No sunlight reaches its top: it makes nothing");
+        add("goggles.void_reclaimer.greenhouse.no_water", "Out of water: it makes nothing");
         add("goggles.void_reclaimer.steam_turbine.water", "Water: %s of %s mB");
         add("goggles.void_reclaimer.steam_turbine.fuel", "Fuel: %s waiting, %s s left on this one");
         add("goggles.void_reclaimer.steam_turbine.dry", "No water: it needs ice to melt");
@@ -2314,6 +2319,7 @@ public final class ModLangProvider extends LanguageProvider {
 
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
+        add("replicator.void_reclaimer.description.greenhouse", "A glass dome over a planted bed: water and sunlight on its top make oxygen for the Spires, 25 mB a second in full sun.");
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");

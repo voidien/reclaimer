@@ -160,6 +160,8 @@ public final class ModTags {
      */
     public static final TagKey<com.voidreclaimer.api.milestone.Milestone> FINDS_BLACK_HOLE =
             TagKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("finds_black_hole"));
+    /** Fluids a Greenhouse takes as its water: plain and Purified Water (oxygen, PR 2, 2026-11-19). */
+    public static final TagKey<Fluid> GREENHOUSE_WATER = FluidTags.create(VoidReclaimer.id("greenhouse/water"));
     /** Fluids a Spire tower takes as its slurry. */
     public static final TagKey<Fluid> SPIRE_SLURRY = FluidTags.create(VoidReclaimer.id("spire/slurry"));
     /** Fluids a Spire tower takes as its oxygen: {@code #c:oxygen} (the Oxygen Calls page, 2026-11-19: any oxygen counts). */

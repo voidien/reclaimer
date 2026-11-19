@@ -254,6 +254,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue STEAM_TURBINE_RPM;
     public static final ModConfigSpec.IntValue SOLAR_PANEL_FE_PER_TICK;
     public static final ModConfigSpec.IntValue SOLAR_PANEL_BUFFER;
+    public static final ModConfigSpec.IntValue GREENHOUSE_OXYGEN;
+    public static final ModConfigSpec.IntValue GREENHOUSE_WATER;
+    public static final ModConfigSpec.IntValue GREENHOUSE_TANK;
+    public static final ModConfigSpec.DoubleValue GREENHOUSE_EARTH_RUINED;
+    public static final ModConfigSpec.DoubleValue GREENHOUSE_EARTH_HEALING;
     public static final ModConfigSpec.DoubleValue STEAM_TURBINE_STRESS;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_TANK;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_WATER;
@@ -933,6 +938,20 @@ public final class Config {
         SOLAR_PANEL_FE_PER_TICK = BUILDER.comment("Forge Energy a Solar Panel makes each tick in full sun (deep space's sun is full); dimmer light makes less in proportion.")
                 .defineInRange("solarPanelFePerTick", 10, 0, 1_000_000);
         SOLAR_PANEL_BUFFER = BUILDER.comment("Forge Energy one Solar Panel holds before it has somewhere to push it.").defineInRange("solarPanelBuffer", 4000, 1, 100_000_000);
+        BUILDER.pop();
+
+        BUILDER.comment("The Greenhouse: oxygen for the Spires from water and sunlight, with nothing else to run it (the Oxygen Calls page, 2026-11-19).")
+                .push("greenhouse");
+        toggle("greenhouse", "Greenhouses turn water and sunlight into oxygen.");
+        GREENHOUSE_OXYGEN = BUILDER.comment("Millibuckets of oxygen a Greenhouse makes each second in full sun (deep space's sun is full); dimmer light makes less in proportion.")
+                .defineInRange("greenhouseOxygen", 25, 0, 100_000);
+        GREENHOUSE_WATER = BUILDER.comment("Millibuckets of water a Greenhouse uses each second in full sun, less in proportion as it makes less; short of it, it makes nothing.")
+                .defineInRange("greenhouseWater", 25, 0, 100_000);
+        GREENHOUSE_TANK = BUILDER.comment("Capacity in mB of each of a Greenhouse's two tanks, water and oxygen.").defineInRange("greenhouseTank", 8000, 250, 1_000_000);
+        GREENHOUSE_EARTH_RUINED = BUILDER.comment("Share of its output a Greenhouse makes on Ruined Earth while no sector is restored (the ruined sky).")
+                .defineInRange("greenhouseEarthRuined", 0.25, 0.0, 1.0);
+        GREENHOUSE_EARTH_HEALING = BUILDER.comment("Share of its output a Greenhouse makes on Ruined Earth while it heals (some sectors restored); all of it once every sector is.")
+                .defineInRange("greenhouseEarthHealing", 0.5, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("The Steam Turbine: rotation from melted ice and burnt fuel (the owner's answers of 2026-11-08). Placeholder numbers.").push("steamTurbine");
