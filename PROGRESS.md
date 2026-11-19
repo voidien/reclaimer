@@ -410,18 +410,26 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (n1118g-ox-seed-vault) **A Seed Vault log as the greenhouse's story hook** (the same agent): the Seed Vault is already an item with its own log ("Schematic: Seed Vault"); the greenhouse could open from that log, or the Vault's words could name it.
 - **`debug screen shell_picker` for a big body** (from the weak-signal look): the seat goes three blocks along the gaze from the eyes, and the picker closes itself when the player's feet are more than eight blocks from it, so with a Titan (or a Shuttle) body the picker shuts the moment it opens, with nothing said. The opener could set the seat by the feet for a body that tall, or say "too far from the seat for this body". The same may hold for other `debug screen` blocks whose screens check reach.
 - **A body that walks off a deck with its thrusters off stops dead** (from the Mag Boots look of 2026-11-19): vanilla's air drag takes its speed in under a second, so a Drone that walked off a hull deck's edge hangs 3.5 blocks past it, going nowhere until X switches its thrusters on. In zero-G it could keep the speed it stepped off with and drift on (Space Engineers' magboots let go with the body's momentum), which would make stepping off a deck feel like space; the risk is a body drifting away from its ship with no way back but its thrusters, which it has.
-- (n1119c-ci-reset-own-pr) **Set the full CI's counter back in a PR of its own as soon as the run is green** (from the 2026-11-19 CI on 10b92163c): the setting back after bbc9bca3f rode in this end-of-stretch PR, so for hours `tools/ship.sh` kept adding to main's old number (it read 32 when the true count was 10), and the tenth merge had to be found from git by hand. A two-line docs PR (the `HANDOFF.md` line and `docs/testing.md`'s record) landed by whoever reads the result keeps the counter true; it could even be a `tools/ci_reset.py HASH SECONDS MACHINE` that writes both lines.
-- (n1119c-debug-held-wish) **`debug held` could say what a held mob means to do** (from the held-jump-nudge look): its move control's wanted speed and whether it is jumping. A held mob goes nowhere, so a look at a held rabbit can show it stood still but not that it tried to hop; with that line a look could show the nudge stopped, not just nothing going wrong.
 - **`GameTestSpotsTest` did not flag the clash.** The two cubes overlap: same batch, 12 blocks apart, 10 each way. The net missed it, and why is still to be found. It may be how it reads one of the two calls. Worth a look so it catches the next one.
 From the reviewer:
 - **A debug readout of a repair drone's work** in the logistics overlay or `debug drone`: the place in hand, mend or put back, ticks worked, and what it passed over and why. Today a stuck or idle repair drone looks the same as one with nothing to do.
 - **Say what a repair drone is short of**, on its mark or in CC ("wants hull plating", "no dust"), as the Swarm's message does. This fits PR 8, the readout.
 - **Balance:** on Ruined Earth, weather wears blocks all the time, so a repair drone with a full tank is a steady dust drain. Blocks no recipe here makes are mended for nothing but battery. Worth a look before PR 9.
-- (n1118c-helm-getg) **The Helm's computer reads its vessel's G-force**: a `getG()` giving the reading, the load and the limit, so an autopilot or docking script can ease off before its blocks wear (CC is a main pillar). Small: `ShipG.of` has it all.
 - (n1118c-hud-ship-g) **The Helm's HUD warns as the vessel's load nears its limit**, as a body's G-force meter warns: a pilot sees the wear coming. Client work, a plan step of its own.
 - (n1118a-ghosts-debug-verdicts) **`debug ghosts` reads without dropping**, with each ghost's verdict (standing, filled, unreachable, not loaded, unreadable) and `prune` as its own word: now a look drops what it finds gone, which makes the reach rule hard to see. (From the reviewer.)
 - (n1118a-ghosts-show) **`debug ghosts show`**: particles at each standing ghost's place in the world, to check 6a in a game before 6b draws them. (From the reviewer.)
 - (n1118a-ghosts-in-vessel) **Keep a vessel's ghosts in the vessel's own saved tag** rather than the level's, so they load, unload, travel through the portal and go with it, with no observer. Splits would need measuring first. (From the reviewer.)
+- (t1119b-anchor-sound) **A sound with the toast an Anchor's owner gets**, at login for what they missed and in play for a low reserve, once there is a place for the mod's own sounds (the old known-issues line also said no sound plays). Not built (rule 10).
+- (n1119j-rock-mark-size) **A bigger rock mark.** The Storm Scanner's and the watch drone's rock mark is a square 3 GUI pixels across, in light orange; at GUI scale 2 in the client look it was hard to find on the screen's edge among the stars. A mark of 5 or 6 pixels with a dark outline, or the marker shapes' size, would read at a glance. Not built (rule 10).
+- (n1119i-near-sender) From the reviewer: `GravitySync` and `SpinSync` are two copies of one per-player sender (who was told what, in which dimension, the first send, logout, stop, the keep band), and a third would come with sending vessel poses (`n1119f-grav-unseen-vessel`). One shared "near-player sync" helper would keep them alike and give a new sender its band and tests for nothing.
+- (n1119i-statics-sent) From the reviewer: `/vrclient statics` calls a count that is not 0 right after joining a leak, but the server's lists (fields, spins) now arrive on joining, so it reports one beside any field or spinning vessel. Marking the server-sent entries there keeps the leak check useful.
+- (n1119i-spin-order) From the reviewer: overlapping spinning vessels (a small centrifuge inside a turning ring) add their pulls in whatever order Sable lists them, capped after each, so the client's and the server's totals can still differ by order. A fixed order by vessel id on both sides, as PR 2 gave the fields, would close it.
+- (n1119f-debug-spins) A client command `/vrphoto spins`, the twin of `/vrphoto fields`: each vessel near you with the spin the server sent beside the one this game reads from the poses, and which the pull goes by. It would show at a glance whether a client's spin gravity is the server's, the check this PR's GameTest can make only on the server.
+- (n1119f-fields-pull) **`/vrphoto fields` prints the pull, not only the lists** (the reviewer's): the pull at the player from the server's list as placed here and from the game's own generators, and their difference in g. A jitter comes from a pull that differs, and a list that differs does not always make one.
+- (n1119f-statics-no-list) **`/vrclient statics` tells "no list yet" from "an empty list"** for the gravity fields and the ship spins from the server (the reviewer's): both read 0 today, and the first is the state the review's main finding lived in.
+- (n1119f-debug-gravsync) **A read-only `debug gravsync`:** for each player, what the server last sent it, on which tick, and how many sends in the last minute, so a field flapping at the edge, and PR 2 and 3, show in the headless client. From the reviewer.
+- (n1119f-overlay-two-colours) **The field overlay in two colours once PR 2 lands:** the server's fields and the client's own, so a mismatch shows as a ghost box rather than a number in chat. From the reviewer.
+- (t1119a-bridge-shows-g) **The `bridge` board could show the vessel's G beside its speed** (`reading` and `load` over `limit`, from the new `getG()`), and `braking` could say when its burn would pull more than the limit. Both are small edits to found scripts; not built without your yes (rule 10).
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -11780,6 +11788,477 @@ The `docs/known-issues.md` line from landing-pull (2026-11-11) was marked "not r
 - **A body faster than drag allows is counted at its full speed.** No drag limit is applied. A player's first claim is capped only at `Handling.maxSpeed() * 1.5`, and a mob's speed isn't capped at all.
 
 Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-19: an Anchor's owner who was away is told at their next login (`n1118g-anchor-offline`)
+Known issue closed: a Station Anchor that runs low or runs out of reserve warns only an owner who is online, so an owner on a multiplayer or LAN server who was away came back to a station that had let go with nothing said. The owner's call (Known Issue Calls page, answered as recommended): remember it and tell them at login.
+
+- **The ledger (saved data).** `station/AnchorMissed` is a record on the overworld, `Map<UUID, List<Line>>` (the owner's UUID and, for each Anchor, its place, its station's name, whether it ran out or was only low, and how full it was last seen), saved as the data attachment `ModAttachments.ANCHOR_MISSED`. It is the overworld's, like the dust owed, because an Anchor in an unloaded chunk cannot be asked at login. `StationAnchorBlockEntity.tellOwner` writes to it when the owner is not online, where it used to say nothing.
+- **A line is taken back** when it no longer holds: the reserve recovers (the reset branch of `warn`), the Anchor is switched off or set down, or its block is broken (`StationAnchorBlock.onRemove` calls `forgetMissed`). A later "low" line never takes the place of an earlier "ran out" one for the same Anchor.
+- **At login** (`AnchorMissed.onLogin`) the owner gets one toast for each Anchor, the ones that ran out first, the first `SHOWN` = 3, and the rest as one line ("and N more Anchors"); the lines leave the ledger.
+- **No sound** plays with the toast, as before; the page's recommended option does not add one (see the idea below).
+- **Tests.** `AnchorMissedTest` (6): one line for an Anchor and a later line taking its place, "ran out" kept over "low", a line taken back and an empty owner leaving nothing, the ledger saved and read back by its codec, the order and the count of the toasts, and few Anchors told with no count. GameTest `AnchorScreenGameTests.anAnchorsOwnerWhoWasAwayIsToldAtLogin` (id X 7 600, `TestPlayers.joinAs`): an Anchor with an owner who is not online writes a low line and an empty line; recovering takes it back; low and empty again, then the owner joins and the lines are told and gone; a second owner away has an Anchor broken before they return and nothing is left.
+- **Faults seen to fail.** 9 of 9, `tools/fault.py` (log `pt-fault.log`). On the GameTest: the offline write in `tellOwner` removed; the erase in `warn`'s reset branch removed; the empty line told as a low one; `forgetMissed` removed from `onRemove`; the login toast not sent; the ledger not cleared at login. On `AnchorMissedTest`: a low line taking the place of one that ran out; the toasts not ordered ran-out first; no count line for the Anchors past `SHOWN`.
+- **Docs.** `docs/design/ships-and-stations.md`: a "Done" bullet after the Ponder one. The line "The Anchor's owner is warned only while online, and no sound plays with the toast" is gone from `docs/known-issues.md` (the sound is the idea below). Text: three toast keys and a title in `ModLangProvider`; `src/generated/.../en_us.json` was edited by hand to what `runData` writes, and the ship's verify checks it.
+- **Saved data.** A new attachment on the overworld, so a full CI runs straight after this merge (rule 8). A save without it reads as an empty ledger.
+- Closes: n1118g-anchor-offline
+- Not seen in a client: the toast text at login (rule: text a player reads is looked at in the test client; a login needs a second account).
+
+## 2026-11-19: the death screen's own line after a black hole death
+**What:** the Known Issue Calls page's row `n1118g-bh-death-line`, taken as recommended by the briefing of 2026-11-19 (https://claude.ai/artifact/Wr9yGgiGqx4TZduyFwVy5f). After crossing a black hole's edge nothing comes back, no wreck and no items, yet the death screen said "Restoring from the last backup" as after any death.
+- Closes the known issue "The death screen's line says "Restoring from the last backup" after a black hole death too".
+
+**Built:**
+- `DeathShellsPayload`, sent just before the death screen, carries `nothingCameBack`: the death was by a damage type in `#void_reclaimer:leaves_no_wreck` (a black hole's edge; a pack can add more) and the body was lost for good. With the game rule that keeps inventories the body is kept, so it is false.
+- The death screen (`DeathScreenCores`) then shows "Nothing came back from beyond the edge. Restoring from the last backup." (`screen.void_reclaimer.respawn.ai_line_gone`); every other death keeps "Signal lost. The body is gone; I am not. Restoring from the last backup." The words are a placeholder the owner may change.
+- Docs: `docs/design/replicator-and-tools.md`, the death screen's line.
+
+**Tests:**
+- GameTest `BlackHoleEdgeGameTests.aBodyTheBlackHoleTakesIsMarkedAtTheBlackHole` now checks the screen is told nothing came back.
+- GameTest `MainWreckGameTests.aDestroyedMainBodyLeavesAWreckWithAllItHad` checks a death that left a wreck is not.
+- `DeathShellsPayloadTest`: the shells and the flag survive the wire.
+
+Seen to fail (`tools/fault.py`, 3 of 3 caught):
+- the flag never set ("a body the black hole took told the screen [... nothingCameBack=false]");
+- the flag set for every death ("a death that left a wreck told the screen [... nothingCameBack=true]");
+- the codec sending false whatever the flag (`DeathShellsPayloadTest`, "a black hole death").
+
+Client look (2026-11-19, the stretch's client pass): after `/damage @s 1000 void_reclaimer:black_hole` the death screen reads "Dev crossed a black hole's edge" and, under the score, "Nothing came back from beyond the edge. Restoring from the last backup."; the cards and Respawn work as before (Core 2 picked, respawned on it, one charge used).
+
+## 2026-11-19: tools/ci_reset.py sets the full CI's count back
+**What:** the approved idea `n1119c-ci-reset-own-pr` (the owner's yes, briefing of 2026-11-19).
+- Closes: n1119c-ci-reset-own-pr
+  - Closed idea, word for word: (n1119c-ci-reset-own-pr) **Set the full CI's counter back in a PR of its own as soon as the run is green** (from the 2026-11-19 CI on 10b92163c): the setting back after bbc9bca3f rode in this end-of-stretch PR, so for hours `tools/ship.sh` kept adding to main's old number (it read 32 when the true count was 10), and the tenth merge had to be found from git by hand. A two-line docs PR (the `HANDOFF.md` line and `docs/testing.md`'s record) landed by whoever reads the result keeps the counter true; it could even be a `tools/ci_reset.py HASH SECONDS MACHINE` that writes both lines.
+
+**Why:** after the full CI on bbc9bca3f went green, setting the counter back rode in the end-of-stretch PR. For hours `tools/ship.sh` kept adding to main's old number (it read 32 when the true count was 10), and the tenth merge had to be found from git by hand.
+
+**Built:**
+- `python3 tools/ci_reset.py HASH SECONDS MACHINE [WHAT]`, run after a green run in a checkout branched from `origin/main`:
+  - rewrites `HANDOFF.md`'s "**Full CI** last ran green on ..." with this run;
+  - sets "Code merges since: N.", N being the game-code merges on main's first-parent line after HASH (`tools/ci_due.py`'s rule: `src/main` and `src/generated`, less the GameTests and their pack), counted from git;
+  - puts the run in front of `docs/testing.md`'s record of runs;
+  - refuses a hash not on `origin/main`, and one the record already starts with.
+- Then the two files ship as a PR of their own; `tools/ci_due.py --land` already keeps a branch's lower count as its own step.
+- Docs: `docs/testing.md` "Setting the count back", `docs/debug-commands.md`. `tools/verify.sh` runs its test when the tool or `ci_due.py` changes.
+
+**Tests:** `tools/test_ci_reset.py` (a throwaway repository): the run written in both places and only game-code merges counted (docs-only and GameTest-only merges are not); a run on main now sets the count to 0; a hash off main and a second run are refused; bad arguments get the usage line.
+
+Seen to fail (by hand, each change put back after): GameTest-only merges counted ("Code merges since: 3", wanted 2); no check that the hash is on main (the off-main hash was taken); no check for a run already recorded (written twice). Counting plain commits as well as merges was not caught, as main's first-parent line is all merges; the tool now counts any game-code commit there, which the rules never make outside a merge.
+
+Not seen in a client: a tool.
+
+## 2026-11-19: the stretch's client looks, and the fold
+**What:** the client looks owed by the 2026-11-19 stretch's notes that said "Not seen in a client", taken in one pass in a test client on main (e418ea424); the fold of the progress notes. Docs only.
+
+**Looked at** (each note's "Not seen in a client" line is now its `Client look:` line): ctrl-enter, nanite-scroll, bh-death-line, death-distance-one, greenhouse, watch-warn and watch-marks. All showed what their tests read; none found a bug. (The death-charges look the same morning found one, fixed in its own PR before it landed.)
+
+**Found:** a saved `options.txt` from before 2026-11-13 keeps the Module Wheel on Left Alt, its old default, beside Free Look and the nanite range scroll. Every checkout's `run/options.txt` had it, the main checkout's too. A line in `docs/known-issues.md` ("UI and HUD"), and the Running page row `n1119j-wheel-alt` asks whether a saved Left Alt should be moved once.
+
+**Also:** `docs/design/plans.md` links the two step 8 pages opened today: Drifting Asteroids and Lightning Calls.
+
+Not seen in a client: docs only, nothing in the game changes.
+
+## 2026-11-19: the GameTest that switches crashes off runs in a batch of its own
+**What:** a flaky-test root cause, found when grav-sync PR 3's verify failed three ship-crash GameTests that pass alone. `ShipCrashGameTests.aSpeedFromBeforeCrashesWentOffIsNotAHit` turns `Config.CRASH_BREAKS_BLOCKS` off for four ticks, and the config is global: in the shared batch `ship_crash_fast`, a deck that met its wall in those ticks broke and wore nothing. In PR 3's verify run (2026-11-19, 12:25) `aSlowRealCrashStillBreaks` ("a crash at 12: 0 of 13 glass broke, the deck going -0.06, -0.006 short of the wall"), `aSlowCrashWearsAHullItWouldHaveBroken` and `aCrashTwiceAsHardAsAHullTakesWearsItAndBreaksNone` failed so; the class run alone on the same tree passed, 14 of 14. The same thing had already moved `CCPeripheralGameTests.aHelmsComputerHearsItsShipCrashIntoAWall` to a batch of its own (`cc_ship_crash`).
+
+**Built:** the test is in batch `ship_crash_off`, whose `@AfterBatch` (`afterCrashesOff`) puts the crash numbers back as `ship_crash_fast`'s does. Test code only; no game code changed.
+
+**Tests:** `tools/gametest.sh main ShipCrashGameTests` passes with the new batch.
+Seen to fail: not faultable, a timing interaction between tests of one batch; the three failures above are the failure it removes.
+Not seen in a client: test code only.
+
+## 2026-11-19: the Replicate key is a binding, named on the Replicate button
+**What:** the Known Issue Calls page's row `n1118g-ctrl-enter`, taken as recommended by the briefing of 2026-11-19 (https://claude.ai/artifact/Wr9yGgiGqx4TZduyFwVy5f): Ctrl+Enter replicated the focused design, but nothing on screen or in the narrator named it, and text may only name a key the player can rebind.
+- Closes the known issue "Ctrl+Enter replicates the focused design, but nothing on screen or in the narrator names the key".
+
+**Built:**
+- A binding, Replicate (on a design) (`key.void_reclaimer.replicate`), Ctrl+Enter at first, in the screen context. On a focused design row in the Replicator it chooses the design and queues it, as before. While it is still Ctrl+Enter, Ctrl and the keypad's Enter work too; once rebound, only the new key does.
+- The Replicate button has a tooltip, which the narrator reads: "Makes the chosen design. On a design in the list, [key] chooses and makes it in one go.", the key as bound. The Codex's Controls page lists the binding with the rest.
+- Docs: `docs/design/ui.md`, the Replicator's recipe rows.
+
+**Tests:** `RecipeRowsTest.theReplicateBindingQueuesAndCtrlKeypadEnterOnlyWhileItIsUnchanged`; `BoundKeysInTextTest` holds the tooltip to a bound key.
+
+Seen to fail (`tools/fault.py`, 2 of 2 caught): only the binding's own press counted ("Ctrl and the keypad's Enter while it is Ctrl+Enter"); the keypad's Enter kept after a rebind ("not once the player bound another key").
+
+Client look (2026-11-19, the stretch's client pass): the Replicate button's tooltip reads "Makes the chosen design. On a design in the list, CTRL + Enter chooses and makes it in one go."; one click on Body Blueprint only chose it (the queue unchanged), Ctrl+Enter then queued it (a second queue row), and the Salvage Tool the same. A row the dust can't pay for (Mechanical Drill, no Carbon) queues nothing.
+
+## 2026-11-19: the death screen shows a core's charges as they change
+**What:** the Known Issue Calls page's row `n1118g-death-charges`, taken as recommended by the briefing of 2026-11-19 (https://claude.ai/artifact/Wr9yGgiGqx4TZduyFwVy5f): the death screen listed core charges as of death, so a core charged while the screen was open showed only after respawn.
+- Closes the known issue "The death screen lists core charges as of death" (its line keeps the respawn spot's half).
+
+**Built:**
+- `DeathScreenCores.onClientTick`: while the death screen is open, when the player's charged cores differ from the ones the cards were built from, the screen's widgets are built again (`ScreenRebuildInvoker`, not `Screen.init`, which would narrate the whole screen again).
+- `network/DeathCoresPayload`: the server sends a dead player their core list on every change (`BackupCores.store`, beside the attachment's sync), and the client sets it on its own player (`DeathScreenCores.onCores`). The client look found that the sync alone never lands while the player lies dead: the client takes a dead player out of its level, where the sync looks for the entity, so the client kept 0 charges and the cards never changed. Alive, the sync carries it as before.
+- A rebuild keeps the chosen card while it can still be chosen (`RespawnCards.kept`), and otherwise falls back to the spawn and tells the server; it keeps the page the list was scrolled to (`RespawnCards.scrolled`), and gives the screen back its tick count (`DeathScreenAccessor`), so buttons already lit are lit again the next tick rather than greyed for a second.
+- Docs: `docs/design/replicator-and-tools.md`, the death screen's cards.
+
+**Tests:** `RespawnCardsTest.aRebuildKeepsTheChoiceWhileItsCardCanStillBeChosen`; `DeathCoresPayloadTest`; GameTest `BackupCoreGameTests.aDeadOwnerIsSentTheirCoresAsOneCharges` (alive, a charge sends no payload; dead, one change sends one list with the new charges). The rebuild itself is client screen code with no GameTest.
+
+**Seen to fail (`tools/fault.py`, 4 of 4):** `RespawnCards.kept` always the fallback: "expected: <core b> but was: <spawn>"; `kept` keeping a choice whose card is gone: "a core that lost its last charge ==> expected: <spawn> but was: <core b>"; the dead owner's send dropped (`if (false)`): "dead, the owner was sent 0 lists for one core's change: []"; the send made unconditional (`if (true)`): "alive, the owner was sent the list besides the sync: [DeathCoresPayload[...]]".
+
+**Client look (2026-11-19, `quick.sh` in this worktree):** a Backup Core placed with 0 charges, `/kill`, `core charge @s` with the death screen open. Before the payload, the cards stayed as at death; a print swapped into the game showed the client's player removed and its list still at 0 charges. With it, a second core placed empty and charged on the open screen showed its card at once ("Core 2, ••• 1 blocks from here") under Core 1, the spawn card still chosen, Respawn and Title Screen lit. No mixin errors for `DeathScreenAccessor` or `ScreenRebuildInvoker` in the log.
+
+**Known issues:** the death screen's distance has no singular, "1 blocks from here" (seen in the client look; a line in `docs/known-issues.md`).
+
+## 2026-11-19: the death screen says "1 block from here"
+**What:** seen in the death-charges client look (2026-11-19): a core one block away read "1 blocks from here".
+- Closes the known issue "The death screen's distance has no singular".
+
+**Built:** `RespawnCards.distanceKey` picks `screen.void_reclaimer.respawn.distance_one` ("%s block from here") for one block and the old key otherwise; `DeathScreenCores` uses it for core and shell cards alike.
+
+**Tests:** `RespawnCardsTest.oneBlockAwayReadsInTheSingular`.
+Seen to fail: `tools/fault.py`, 1 of 1 caught: `distanceKey` always the plural key: "expected: <screen.void_reclaimer.respawn.distance_one> but was: <screen.void_reclaimer.respawn.distance>".
+
+Client look (2026-11-19, the stretch's client pass): dying 1 block above a Backup Core (at 1.5 65.5 0.5, the core at 1 64 0), its card read "1 block from here"; at 1.67 blocks it read "2 blocks from here".
+
+## 2026-11-19: `debug held` says what a held mob means to do
+**What:** the approved idea `n1119c-debug-held-wish` (the owner's yes, briefing of 2026-11-19), from the held-jump-nudge look: a held mob goes where the hold moves it, so a look at a held rabbit showed it stood still but not that it tried to hop.
+- Closes: n1119c-debug-held-wish
+  - Closed idea, word for word: (n1119c-debug-held-wish) **`debug held` could say what a held mob means to do** (from the held-jump-nudge look): its move control's wanted speed and whether it is jumping. A held mob goes nowhere, so a look at a held rabbit can show it stood still but not that it tried to hop; with that line a look could show the nudge stopped, not just nothing going wrong.
+
+**Built:** for a held mob, `debug held` adds a line `wants: speed S, forward F, sideways X, jumping yes|no`, with `, moving to (x, y, z)` while its move control has a target (`HoldReadout.wish`). The speed is what its move control set; forward and sideways are its push this tick; the jump flag is read through `LivingEntityJumpingAccessor`. Docs: `docs/debug-commands.md`, `debug held`.
+
+**Tests:** GameTest `DebugReadoutGameTests.debugHeldReadsAHold` sets the held pig's speed, push and jump just before the read and checks the line.
+
+Seen to fail (`tools/fault.py`, 2 of 2 caught): the wish line left out ("debug held did not say what the held pig means to do"); the jump always read "no" (the same).
+
+Not seen in a client: a server command's text, read by the GameTest.
+
+## 2026-11-19: a body that walks off a deck with its thrusters off drifts on
+**What:** the owner's ask in the briefing of 2026-11-19: a body that walks off a deck with its thrusters off keeps its step-off speed and drifts on in zero-G, Space Engineers' way, instead of vanilla's drag stopping it about 3.5 blocks past the edge; a held-body change with a GameTest, walking speed only.
+
+**Built:**
+- `space/hold/Drift`: `Holds.release` (a real letting go, with its lift: not a handover to another frame, a park or a teleport) starts a drift for a player whose thrusters are switched off, in zero-G with no field's pull. It keeps the frame's speed at its feet whole (`ShipMotion.speedAt`; zero for the world's own blocks) and its own speed over that up to `Drift.MOST_OWN`, 0.3 blocks a tick, a sprint's walk: my reading of "walking speed only", a row on the Running page (`n1119f-drift-cap`).
+- `LivingEntityTravelMixin`: the local player's travel while drifting is `Drift.travel`: it moves by its speed through `BoxCollision.move` (a big body's boxes too) and vanilla's move, with no drag and no push of its own. The drift ends at the first thing it meets (what the move left of its speed then goes to vanilla's drag), a hold, its thrusters coming on, or any field's pull. Vanilla's zeroing of a speed under 0.003 on an axis is skipped while drifting, as under thrusters, so a slow drift beside a slow ship keeps its every axis.
+- Players only: a mob let go off a deck is moved by vanilla as before.
+- A jump off a deck with the thrusters off drifts too, its own speed capped the same way: a jump's 0.42 a tick leaves at 0.3 and keeps it, where before vanilla's drag let it rise about 20 blocks and stop. Either way the thrusters bring it back.
+- Docs: `docs/design/ships-and-stations.md`, the Mag Boots paragraph, "Off a deck".
+
+**Tests:** GameTest `MagBootsGameTests.aBodyThatWalksOffADeckWithItsThrustersOffDriftsOn` (batch `mag_boots`, x 336 800): a Drone with the Mag Boots module and its thrusters off walks east off a three-block iron strip; let go, it drifts at exactly the speed it stepped off with, keeps it through 20 ticks with no drag, and moves 20 times it; a stone wall two blocks ahead ends the drift with its front at the wall; with a movement speed set to 0.4 it steps off faster than the cap and drifts at 0.3 the same way; thrusters switched on end a drift.
+Seen to fail: `tools/fault.py`, 4 of 4 caught: no drift started at the release (`Drift.stop` in its place: "a body let go off the deck with its thrusters off is not drifting"); vanilla's drag of 0.91 put back inside the drift ("drag took the drift from (0.145, -0.176, 0.0) to (0.022, -0.027, …)"); the collision check never ending it (`if (false)`: "the drift went on through 60 ticks at a wall"); the cap gone ("a step-off at (0.825, -0.078, 0.0) drifts at (0.825, -0.078, 0.0)"). The GameTest stands in for the client by calling `Drift.travel` itself, so the mixin's hook is not under test: see the client look.
+Client look: `scene boots`, a full Drone with the Mag Boots fitted (`body fit @s void_reclaimer:mag_boots`; the Drone's full preset has none), held on the hull deck with its thrusters off (X), walked east off the stone strip: it drifted on at about 5 blocks a second, level, at one speed over 20 blocks with no drag, until it met the rolled deck standing as a wall 22 blocks east and stopped against it. Again with X pressed 6 blocks past the edge: the thrusters came on and the dampener stopped it about 4 blocks further, where it hung still at 0.0 b/s.
+
+## 2026-11-19: a drone a Create Deployer releases belongs to whoever placed it, else the nearest player (`n1118g-drone-deployer`)
+Known issue closed: the line said a drone a Create Deployer releases "belongs to the deployer's fake player (`HelperDroneItem` gives it the placer's UUID), so no pad directs it". The owner's call (Known Issue Calls page, answered as recommended): it belongs to whoever placed the Deployer; if the Deployer does not know, to the nearest player.
+
+- **What was found first.** Create 6.0.10 (decompiled, `DeployerBlock.setPlacedBy`) stores the placer in `DeployerBlockEntity.owner`, and `DeployerFakePlayer.getUUID` (and its `DeployerGameProfile.getId`) gives it back, so a Deployer that has a placer already released the placer's drone: the old line was true only of a Deployer with no placer, which reports Create's shared `DeployerFakePlayer.fallbackID`. So the placer case worked already; this PR pins it with a test, and gives the other cases the nearest player.
+- **The change.** `helper/DroneOwner.pick(releaser, fake, placerKnown, nearest)` (pure): a real player's drone is theirs; a fake player's with a known placer is the placer's; a fake player's with none is the nearest real player's, or no one's if there is none. `HelperDroneItem.ownerOf` asks the game for the facts and `release` uses it. "Known" is a `DeployerFakePlayer` whose UUID is not the fallback. Any other `FakePlayer` (a mod's) is taken as having no person behind it. The nearest player is looked for in the same level at any distance (`getNearestPlayer` with no range, no spectators, no fake players): a drone is owned by UUID, and a drone finds its owner through the player list, wherever they are.
+- **Tests.** `DroneOwnerTest` (5): every case of `pick`, including none near. GameTest `HelperDroneGameTests.aDroneACreateDeployerReleasesIsItsPlacersElseTheNearestPlayers` (id X 91 200): a drone released by a `DeployerFakePlayer` made with a placer's UUID is that placer's even with a nearer player; one released by a `DeployerFakePlayer` with no placer is the nearest player's; one released by a real player is theirs. Not tested in the game: "no one near gives no owner", because other tests' players elsewhere in the level are found at any distance (the unit test covers it).
+- **Faults seen to fail.** 6 of 6, `tools/fault.py` (log `cl-fault.log`). On `DroneOwnerTest`: the placer and the nearest player swapped; `fake` read the wrong way round. On the GameTest: no nearest-player fallback; a Deployer's placer never known; the fallback id counted as a placer; no fake player ever taken as fake.
+- **Docs.** `docs/design/plans.md`, a "Done" bullet in the helper drone list. The line is gone from `docs/known-issues.md`.
+- Closes: n1118g-drone-deployer
+- Off-limits files: the Omen allowed `helper/HelperDrone` for this row, and it was not needed; the change is in `HelperDroneItem` (`ownerOf`, two imports) and the new `DroneOwner`.
+- Not seen in a client or with a real running Deployer (the test makes the fake player by hand; Create's own `DeployerFakePlayer` constructor is what a Deployer calls).
+
+## 2026-11-19: gravity sync, PR 3: the server sends each spinning vessel's spin
+**What:** i084, the Gravity Sync Calls page taken as recommended (the owner's briefing of 2026-11-19), PR 3 of 3, the last (`docs/design/plans.md`, "Gravity sync"). A client read a vessel's spin from the poses it had seen over the last 20 ticks, so while a spin changed a body's weight there lagged the server's by up to a second. The server now sends it. Networking: the reviewer read it.
+- Closes the known issue "While a ship's spin changes, a client's reading is up to 20 ticks behind the server's".
+- Closes: i084 (struck in `docs/approved-ideas.md`: gravity sync is built).
+
+**Built:**
+- `space/SpinSync` and `network/ShipSpinsPayload`: each tick the server works out, for each player, the vessels whose bounds come within 64 blocks of it (`SpinSync.NEAR`, as the fields) turning faster than half the spin gravity threshold (`gravity.spinThreshold`, so one spinning up is sent before it pulls), each with its spin as Sable has it and the point it turns on, its centre of mass, in its own blocks. A vessel already sent is kept until it is 8 blocks further off (`SpinSync.KEEP`, as the fields') or turns slower than four tenths of the threshold (`KEPT_SHARE`), so a player on the edge, or a pilot holding a turn near the line, is not sent the list each time it crosses (`SpinSync.sends`). Spin gravity is felt only in deep space, so in any other dimension a player is sent one empty list and no vessel is looked at. It sends them when that set changes, when a spin has moved more than half a percent (at least 0.002 rad/s) or a centre 0.01 blocks from what was sent, on a change of dimension, and once when a player first comes, so its game goes by the server's from the start.
+- `client/ClientShipSpins` keeps the list with the dimension it came for (`forLevel`, installed as `SpinFields.clientSpins`); `SpinFields` on the player's own client pulls by the sent spin about the sent centre placed by its own pose of the vessel (`SpinFields.fromSent`), a vessel not in the list being still. Until the first list for a dimension comes, and in any other client level, it reads the poses as before (`fromPoses`).
+
+**Reviewer (Opus, 2026-11-19):** no correctness bug in the main path (dimension change, logout, server stop, a fresh client, respawn and the fallback centre all checked). Fixed from its findings: the keep band at the edge and the lower share for a vessel already sent (no hysteresis before, the defect PR 1's review fixed for fields); no vessel looked at outside deep space, where a Create airship turning over Earth sent a list nearly every tick for nothing; the GameTest reads the last list only after checking it holds the deck, so a failure there cleans up its player and deck; landed after PR 2 so the i084 strike and the docs are true when it lands, and `ClientShipSpins.forLevel` goes by PR 2's tested `ClientGravityFields.goesBy`. Left: nothing tests that the client installs `SpinFields.clientSpins` (the GameTest server never takes the client branch), as for PR 2's `clientSent`.
+
+**Tests:** unit `SpinSyncTest`: which vessels are sent (from half the threshold, kept down to four tenths and across the edge band), when a spin or centre has moved enough to send again, when a player is sent (the first time, a change of set, of spin, of dimension) and the payload round trip. GameTest `SpinGravityGameTests.aPlayerIsSentTheSpinOfAVesselNearIt` (x 339 200): a player beside a deck at rest is sent one empty list; set turning at 0.6 rad/s it is sent the deck's spin (Sable's) and its centre of mass, and nothing more over 10 steady ticks; a client given that list pulls as the server does (`fromSent` against `SpinFields.pull`); slowed to 0.05 it is sent a list without the deck.
+Seen to fail: `tools/fault.py`, 7 of 7 caught (and `aPlayerIsSentTheSpinOfAVesselNearIt` with `SpinGravityGameTests`, 6 in all, pass, run after main with PR 2 was merged in): no lower share for a vessel already sent (`SpinSyncTest`: "one already sent is kept down to four tenths", "near, slower than half, sent before: kept"); no keep band at the edge ("past the edge, sent last time: kept within the band"); a spin never counted as changed ("it turns faster", "over half a percent"); every spin counted as changed (`aPlayerIsSentTheSpinOfAVesselNearIt`: "set turning, the player was sent" more lists than the one for its steady spin); no first list while none is near ("a player never sent any is sent an empty list, to go by the server's"); the sent centre not placed by the client's pose of the vessel (`aPlayerIsSentTheSpinOfAVesselNearIt`: "a client with the list pulls (-0.048, -0.022, -0.060), the server (0.0023, …)"); the spin's axes swapped in the sent value ("the deck was sent as Spin[… spin=(-0.254, 0.0, 0.544) …]").
+Client look: `scene boots` with `debug holdbodies on`, a full Drone: `/vrclient statics` read "ship spins from the server: 1" from the scene's view, the ring 52 blocks off. Inside the ring on thrusters the HUD read GRAV 0.18 g at hover; thrusters off, the body went out to the rim and was held there "by the ship's spin" at 36% of normal, its client's every up within 20° of the server's. `debug spin 2 z`: held at 80%, its client's ups still all within 20° (472 of 472), and on thrusters again the HUD read GRAV 0.85 g.
+
+## 2026-11-19: gravity sync, PR 2: the client flies by the server's fields
+**What:** i084, the Gravity Sync Calls page taken as recommended (the owner's briefing of 2026-11-19), PR 2 of 3 (`docs/design/plans.md`, "Gravity sync"). The player's own client now flies by the gravity fields the server sends it (PR 1's `GravityFieldsPayload`), so a field reaching in from beyond the view distance, or from a chunk a ticket keeps loaded far off, is felt there as on the server; and `GravityFieldEvent` fires on the server only, its answer reaching the player in the list. Networking and flight: the reviewer read it.
+
+**Built:**
+- `GravityFields.fields(level)` on the player's own client level places each field the server sent by the client's own view of its vessel (`Sent.placed`, `GravityFields.place`: the one place both sides make a field, so the server's from its generators and the client's from the list are the same sum); a field on a vessel the client hasn't got is left out (Running page row `n1119f-grav-unseen-vessel`, a known issue). Until the first list for a dimension comes, and for any other client level (Ponder's, a render world), the client's own loaded generators make the fields, as before.
+- `GravityFields.ORDER`: both sides keep every list in one order, the world's fields first, then by vessel id, middle, facing, mode, reach and strength, so overlapping fields, which `GravityField.add` caps one by one, add up alike (row `n1119f-grav-field-order`). The server's list goes out in that order too.
+- `GravityFields.build` asks addons (`GravityFieldEvent`) on the server only; its javadoc and the extension-points row say so.
+- `client/ClientGravityFields` keeps the list with the dimension it came for (`forLevel`, installed as `GravityFields.clientSent` by `VoidReclaimerClient`) and works the fields out anew when a list comes (`GravityFields.changed`). `/vrphoto fields` sets the server's list beside the one this game's own generators would make (`GravityFields.ownFields`) and says which flight reads.
+- `GravitySync` sends a player its list once when it first comes, an empty one too: until a list comes its game makes the fields from its own generators, which no addon is asked about, so a field an addon cancelled was felt there (PR 1 sent nothing while none were near).
+- `GravitySync.near` takes a list of fields, so the server asks it of its own and the client of its own generators'.
+- Docs: `docs/design/world-and-dust.md` "Gravity sync", `docs/design/plans.md` PR 2 done with the review's (a) to (c) settled, `docs/design/extension-points.md` `GravityFieldEvent`, `docs/debug-commands.md` `fields`, `docs/known-issues.md` two lines.
+
+**Known issues** (in `docs/known-issues.md`):
+- A gravity field on a vessel the client hasn't got is not felt there; the server would have to send the vessel's pose too.
+- Items, XP, falling blocks and cargo crates more than 64 blocks past a field's reach from the player are not pulled on its client, only on the server, which puts them right about once a second.
+
+**Reviewer:** one medium finding, fixed: a player who came with no field near was never sent a list, so its game flew by its own generators with no addon asked for as long as none came near, and a field an addon cancelled was felt there; the server now sends the first list, empty too. The known issue first written for the field overlay was wrong (the overlay draws the server's own fields) and is replaced by the one for far items and crates; the server's sort had no test (now `theServersFieldsComeInOneOrder`), nor had the client's choice of list (now the pure `ClientGravityFields.goesBy`); `GravityFields`' class javadoc, `plans.md`'s (c) and the photo facts' generator line were stale. Found sound: the `place` refactor gives the server the same fields as before, in `ORDER` now; a change of dimension, a respawn and a logout leave no stale list; the statics are touched on the client's main thread only.
+
+**Tests:** unit `GravityFieldsPlaceTest`: a field sent and placed again by the same pose is the field the server made, in the world, a vessel's box and a vessel's sphere (a vessel 1,000 blocks out, turned on two axes); a field on a vessel the client hasn't got is left out and the rest come in `ORDER`; any order in gives one order out, the world's first. Unit `ClientGravityFieldsTest`: only the player's own level in the dimension the list came for goes by it. `GravitySyncTest`: a player never sent any is sent an empty list. GameTest `GravityGameTests.theServersFieldsComeInOneOrder` (x 340 800): six running generators, kept in a hash set, come back in `ORDER`. The other GameTests of `GravityGameTests` run the server's fields through the new `place`. PR 1's GameTest `aPlayerIsSentTheFieldsNearItWhenTheyChange` is changed for the first list: two ticks in, the player has been sent exactly one list, empty; with the Dense Core placed, the second list holds its field; the first teleport sends none; past `KEEP` the third list is empty.
+Seen to fail: `tools/fault.py`, 7 of 7 caught (and the GameTests of `GravityGameTests`, `MassPullGameTests` and `HeldPlayerGameTests`, 74 in all, pass): the client's list not sorted ("the world's field first, the known vessel's placed by its pose, the unseen vessel's left out"); a field on a vessel the client hasn't got placed anyway (the same test); vessels before the world's fields in `ORDER` ("a world field first", two tests); a field's up not turned with its ship (`aFieldTurnsWithItsShip`: "the field is at ... facing (0.0, 1.0, 0.0)"); no first list sent while none is near (`GravitySyncTest`: "a player never sent any, with none near: its game goes by the server's from the start"); the server's fields not sorted (`theServersFieldsComeInOneOrder`: "the server's fields are not in ORDER"); a list kept for the dimension the player left (`ClientGravityFieldsTest`: "a list for the dimension it left").
+Client look: a Dense Core set beside the player in deep space: `/vrphoto fields` read "the server sent 1, your game has 1; only the server's: 0, only yours: 0" and "Flight reads the server's fields."; at `scene frames` (the cube station's generators and the turning 30° deck, each a field on a vessel the client places by its own pose): "the server sent 3, your game has 3; only the server's: 0, only yours: 0", flight reading the server's. No error of ours in the log.
+
+## 2026-11-19: gravity sync, PR 1: the server's fields sent to each player
+**What:** i084, the Gravity Sync Calls page (https://claude.ai/artifact/PxaYdt9GACdfgbTvkKbx9Q) taken as recommended, every row, by the owner's briefing of 2026-11-19. PR 1 of 3 (`docs/design/plans.md`, "Gravity sync").
+
+**Built:**
+- `space/GravitySync`: each server tick, each player's placed sources (Gravity Generators, Dense Cores and any addon's) whose shape comes within `NEAR` (64) blocks of it, as `Sent` (kind, vessel, middle and facing in the vessel's own blocks, reach, strength, a box's sides). Sent (`network/GravityFieldsPayload`, the whole set) when the set differs from the last one sent (compared as sets: the generators sit in a hash set), and on a change of dimension; nothing to a player never sent any while none is near. Forgotten at logout and server stop (and as a warm GameTest run begins, `WarmRuns.SESSION_STATE`).
+- `client/ClientGravityFields`: keeps the list (reset on leaving a world) and `/vrphoto fields` sets it beside the client's own for the same place. Nothing flies by it yet: PR 2.
+- Docs: `docs/design/world-and-dust.md` "Gravity sync", `docs/design/plans.md` the plan, `docs/debug-commands.md` `/vrphoto fields`.
+
+**Tests:** GameTest `GravityGameTests.aPlayerIsSentTheFieldsNearItWhenTheyChange` (x 341 600): a player 4 blocks inside `NEAR` of a Dense Core's reach (past `NEAR` from the block itself) is sent the server's own field once and nothing more for 10 ticks; 4 blocks past that line it is sent nothing (the field is kept); past `KEEP` too it is sent an empty list. A generated rock's source in reach of the spots fails it by name rather than miscounting. `GravitySyncTest`: a vessel's field moved 300 blocks and turned is sent the same, and keeps the source's middle, vessel, facing and box sides; the reach with and without `KEEP`; a send on a changed set or dimension, none on the same set in another order. `GravityFieldsPayloadTest`: a world field and a vessel's box field survive the wire.
+
+**Reviewer (independent review of the diff, networking):** nothing broke play. Fixed here: the GameTest passed with the radius dropped from the reach, `NEAR` shrunk to 31, `Sent.of` taking the world middle, lists compared in place of sets, or the dimension clause gone (now the spots above and `GravitySyncTest`); a body on the line was sent the whole list at each crossing (now `KEEP`); a generated Dense Core near the spots could miscount (now named). For PR 2, written in `docs/design/plans.md`'s plan: a field on a vessel the client hasn't got can't be placed (row `n1119f-grav-unseen-vessel`); overlapping fields add up by their order, which differs between the sides (row `n1119f-grav-field-order`); the field overlay reads far fields, which the server's list doesn't cover.
+
+Seen to fail: `tools/fault.py`, 6 of 6 caught: `Sent.of` taking the world middle ("a flying vessel's field would be sent again every tick"); the dimension clause gone ("the same two in another dimension"); lists compared in place of sets ("the same two in another order"); radius and strength written in swapped order (`GravityFieldsPayloadTest`); the radius dropped from the reach (the GameTest: "the player was sent 0 lists in 10 ticks, not one"); the keep band gone (the GameTest: "a player 4 blocks past NEAR of the field it was sent was sent [GravityFieldsPayload[fields=[]]]").
+
+Not seen in a client: PR 1 changes nothing in play; `/vrphoto fields` is for the client pass of PR 2.
+
+## 2026-11-19: oxygen, PR 2: the Greenhouse
+**What:** the second half of oxygen (build order step 7), from the Oxygen Calls page (https://claude.ai/artifact/UPESsdZeXcHGvdZgzx71pY) taken as recommended by the briefing of 2026-11-19. The plan is in `docs/design/plans.md`, "Oxygen". The Spire burns oxygen since `oxygen-spire`; the Greenhouse is its second source, beside the Electrolyzer.
+
+**Built:**
+- **The block** (`machine/GreenhouseBlock`, `GreenhouseBlockEntity`): a glass dome over a planted bed. Not kinetic, no power.
+- **What it makes,** once a second (`machine/GreenhouseRules`, pure):
+  - 25 mB of Oxygen Gas in full sun (config `greenhouse.greenhouseOxygen`), from 25 mB of water (`greenhouseWater`);
+  - less in proportion in dimmer light, read as a Solar Panel reads it (`machine/Sunlight`), and aboard a ship by how its top faces the sky;
+  - on Ruined Earth a share by the sky era: 0.25 ruined (`greenhouseEarthRuined`), 0.5 healing (`greenhouseEarthHealing`), all of it restored;
+  - nothing with a block on its top, short of water, with its oxygen tank full, or switched off (toggle `greenhouse`).
+- **Tanks:** two of 8 000 mB (`greenhouseTank`). Pipes and buckets fill the water (new fluid tag `#void_reclaimer:greenhouse/water`: plain and Purified Water) and take the oxygen; neither goes the other way. Broken, it keeps both on its item (`void_reclaimer:tanks`).
+- **Reading it:** a right-click says what it made and holds; goggles and Jade show the sun's share and what it makes, or why it makes nothing, then the tanks.
+- **Computers:** `GreenhousePeripheral` (`getOxygenMade`, `getRate`, `getSunShare`, `getWater`, `getOxygen`, `getCapacity`; `docs/CC_PERIPHERALS.md`).
+- **Unlock:** Replicator, Starship, with the Spire. Price 30/20/40/20 dust and a plate, 40 s: a placeholder.
+- **Art:** placeholder top, side and bottom textures (`tools/art/asset_list.py`).
+- Docs: `docs/design/machines-and-materials.md` "Greenhouse", the plan's PR 2 done, the tag row in `docs/design/extension-points.md`, the Starship row of `docs/progression.md`.
+
+**Tests:**
+- `GreenhouseRulesTest`: the sun's share, the sky eras, a second's water and oxygen, short of water, short of room.
+- GameTest `GreenhouseGameTests.aGreenhouseInTheSunTurnsWaterIntoOxygenForAPump` (batch `greenhouse`, x 333 008): in deep space it makes its full 25 mB a second; lava and oxygen are refused and Purified Water taken; a save keeps both tanks; switched off it makes nothing; a real Create pump draws its oxygen into a Fluid Tank and leaves its water.
+- GameTest `GreenhouseGameTests.aGreenhouseWithItsTopCoveredMakesNothing` (x 333 408): a stone on its top, and over 2 s neither tank moves.
+- GameTest `GreenhouseGameTests.aGreenhouseOnRuinedEarthWorksByTheSkyEra` (batch `greenhouse_earth`): in Earth's open sky a quarter under the ruined era, all of it restored.
+- `CCPeripheralGameTests.theGreenhouseIsAPeripheral`.
+
+Seen to fail (`tools/fault.py`, 10 of 10 caught):
+- the light over it not read ("a covered top still sees a share of 1.0");
+- Earth's sky era left out ("under the ruined sky it worked at 1.0 and made 25 mB, wanted 6");
+- the water tank taking any fluid ("it took lava");
+- pipes draining its water, not its oxygen ("the pump drew 1675 mB of Water into its tank");
+- the water saved under another key ("a save kept 0 and 25");
+- the switch ignored ("switched off it made 25 mB");
+- half the rate ("in full sun it made 13 mB at a share of 1.0, wanted 25"), and in `GreenhouseRulesTest`, working short of water;
+- Purified Water missing from the tag's JSON ("it would not take Purified Water");
+- the computer's `getOxygenMade` reading 0 ("getOxygenMade 0").
+
+**Defaults taken alone** (rows on the Running page): the Earth shares 0.25 and 0.5, water used one to one with oxygen, the placeholder price.
+
+Client look (2026-11-19, the stretch's client pass): two set at 0 64 4 and 2 64 4 in deep space, the second with a stone on its top. The placeholder textures draw (glass sides over a planted bed, a leafy top; no missing texture in the log). A right-click reads "Greenhouse: making 0 mB of oxygen a second; water 0 mB, oxygen 0 mB, of 8000 mB each" while dry; with 4,000 mB of water set in, the open one held 125 mB of oxygen about 5 s later (25 mB a second) and the covered one none.
+
+## 2026-11-19: the Helm's computer reads its vessel's G-force, `getG()` (CC track, `n1118c-helm-getg`)
+Block wear by G-force (`blockwear/ShipGWear`) wears a vessel's blocks once its load passes `blockWear.gLimit`, and a script flying the Helm had no way to see it coming. `ShipG.of` already holds the reading and the load of every loaded ship, so the call is small.
+
+- **The call.** `helm.getG()` (`HelmPeripheral`) gives `{ reading, load, limit }`, in g: `reading` is the most any of the vessel's blocks is pulled this tick, `load` is the reading as it builds up and cools down (the number that wears blocks, the one a body's meter shows) and `limit` is the load the blocks hold before they wear (`blockWear.gLimit`, 5 g by default; 0 when `blockWear.enabled` is off or the limit is 0). All three are 0 on no ship and in the tick or two before a loaded vessel has been read. A black hole's pull on every block alike is not felt, as in `debug gforce ship`. The Helm's own readout is untouched: the call reads `ShipG` by the Sable id of the ship the Helm stands in (`Ships.idAt`), as `getWear()` reads the census.
+- **Edit of an off-limits file, by the Omen's word.** The Omen said `compat/cc/HelmPeripheral` may be edited "for this one call only" (2026-11-19, its list for the T14's stretch). Nothing else in the file changed: one import, `getG` and a small pure `g(reading, load, limit)` beside it.
+- **The test.** `AeronauticsGameTests.aScriptReadsTheVesselsGForce` (id X 442 000): a real Helm on a real vessel reads `{0, 0, limit}` at rest; after the vessel is spun at 3 radians a second for 40 ticks `getG()` agrees with `ShipG.of` on the reading (within 5%) and on the load, both above 0, and gives the config's limit. It passes in 66 ticks.
+- **Faults seen to fail.** 4 of 4, `tools/fault.py` on that test: the reading taken from the load; the load taken from the reading; the limit always 0; the ship id never found (everything reads 0).
+- **Docs.** `docs/CC_PERIPHERALS.md`: a `getG()` row in the Helm's table, after `getAcceleration()`. The peripherals-listed test passes.
+- Closes: n1118c-helm-getg
+  - Closed idea, word for word: (n1118c-helm-getg) **The Helm's computer reads its vessel's G-force**: a `getG()` giving the reading, the load and the limit, so an autopilot or docking script can ease off before its blocks wear (CC is a main pillar). Small: `ShipG.of` has it all.
+- Not seen in a client: a number a computer reads; nothing on a screen changes.
+
+## 2026-11-19: the Nanite Swarm's distance gets a key of its own
+**What:** the Known Issue Calls page's row `n1118g-nanite-scroll`, taken as recommended by the briefing of 2026-11-19 (https://claude.ai/artifact/Wr9yGgiGqx4TZduyFwVy5f): Sneak + scroll set the Swarm's build distance, and in flight Shift is the down key, so the body sank while you set it.
+- Closes the known issue "Sneak + scroll for the Nanite range also thrusts down".
+
+**Built:**
+- A binding, Nanite Range (`key.void_reclaimer.nanite_range`), Left Alt at first, in-game context. Held with the Swarm the active tool, the scroll wheel sets the distance; Sneak no longer does.
+- Left Alt is also the body's Free Look and, behind the body, the orbit camera's zoom on the wheel. The Swarm's scroll listener now runs first (high priority) and takes the scroll, so the distance wins. Moving the mouse while Alt is held still swings the view, as Free Look does: a row on the Running page asks the owner whether to keep Left Alt.
+- The Nanite Swarm's tooltip says "Hold [key] and scroll: distance." with the key as bound, in place of "Sneak + scroll: distance.".
+- Docs: `docs/design/replicator-and-tools.md` (Nanite Swarm), `docs/design/ui.md` "Nanite Range".
+
+**Tests:** `BoundKeysInTextTest` holds the new tooltip to a bound key; the scroll itself is client input.
+`KeyDefaultsTest` lists Nanite Range's share of Left Alt with Free Look and the Helm's Free Look, each with its reason.
+
+Seen to fail: `tools/fault.py`, 1 of 1 caught: the tooltip naming Alt in place of the bound key (`BoundKeysInTextTest`: "texts naming a fixed key instead of the bound one: [tooltip.void_reclaimer.nanite_swarm.range ("Hold Alt")]").
+
+Client look (2026-11-19, the stretch's client pass): a Drone with the Swarm fitted as its only tool and an empty hand (hotbar slot 3): Left Alt held and three notches up showed "Nanite build distance: 6" over the hotbar, and the hotbar stayed at slot 3 (the Swarm took the scroll). Free Look's share of Left Alt was not tried. The test world's saved options had the Module Wheel on Left Alt too, an old default (a known issue now, under "UI and HUD").
+
+## 2026-11-19: oxygen, PR 1: the Spire's third input
+**What:** the first half of oxygen (build order step 7). The Oxygen Calls page (https://claude.ai/artifact/UPESsdZeXcHGvdZgzx71pY) was left unanswered, and the briefing of 2026-11-19 said to take every row as recommended; the Running page's row `n1119d-pages-oxygen` lets the owner change that. The plan, two PRs, is in `docs/design/plans.md`, "Oxygen". This one makes oxygen a Spire input; the Greenhouse that makes it comes next. Until then the Electrolyzer is the only source.
+
+**Built:**
+- **The Spire's third input:** every pulse burns 8 buckets of oxygen (config `terraform.oxygen`, 8 000 mB) beside its water and slurry.
+  - It comes from a third tank, the same size as the others (`terraform.tank`).
+  - The tank takes any fluid of `#void_reclaimer:spire/oxygen`, which holds `#c:oxygen`, so the Electrolyzer's Oxygen Gas counts.
+  - Pipes fill it through the Spire's fluid handler, now three tanks, and a bucket fills it by hand.
+  - A Spire short of oxygen does not start (`Start.NO_OXYGEN`): "The Spire's tank needs more oxygen: an Electrolyzer makes it.", goggles "It needs more oxygen" and "Oxygen: n / 8000 mB".
+- **Saving:** the tank is saved as `oxygen`. A Spire saved before it loads with the tank empty.
+- **Addons:** `SpirePulseCostEvent` gains `getOxygen`/`setOxygen`. The old six-value constructor stays and takes no oxygen.
+- **CC:** `getCost` and `getStock` give `oxygen`.
+- **Tags:** new common fluid tags `c:oxygen` (Oxygen Gas) and `c:hydrogen` (Hydrogen Gas, and TFMG's `tfmg:hydrogen` when present).
+- The Spire exhibit's supplies add the oxygen buckets, and the exhibit's "idle and empty" check reads the new tank.
+
+**Tests:** the Spire's GameTests now load and check oxygen:
+- `SpireCostGameTests.aPulseNeedsEveryPartOfItsCost`: no oxygen, then one millibucket short, piped in as Oxygen Gas;
+- `theChargeNeedsRotationAndPaysWhenItEnds`: the oxygen left after a pulse;
+- `anAddonCanRefuseOrChangeAPulsesCost`: the event's oxygen; a refused or free pulse keeps it;
+- `automationOnlyPutsThingsIn`: oxygen goes to its own tank, and hydrogen is refused;
+- `CCPeripheralGameTests`' Spire test: `pulse()` says `no_oxygen`, and `getCost` and `getStock` give it.
+- `aPlayerLoadsItByHand`: a bucket of Oxygen Gas empties into the oxygen tank;
+- `theStockAndTheChargeSurviveAReload`: the oxygen comes back.
+
+Seen to fail (`tools/fault.py`, 6 of 6 caught):
+- the start check for oxygen dropped ("no oxygen"; the computer read `[false, no_rotation]`);
+- the pulse not draining oxygen ("oxygen left 8100");
+- the fluid handler not filling the oxygen tank ("refused oxygen");
+- the tank not saved ("the Spire did not come back whole");
+- `#void_reclaimer:spire/oxygen` naming hydrogen instead of `#c:oxygen`, in the generated tag ("refused oxygen");
+- `getStock` giving no oxygen ("getStock {oxygen=0, ...}").
+
+Not seen in a client: the goggles and refusal lines are text, checked against the lang file by runData; the tank holds what the GameTests read.
+
+## 2026-11-19: a click on a repair drone says what it is doing
+**Found while planning the watch drone:** a right-click on a Helper Drone prints one line about its job, made from the job's phase. The line was picked among the ferry, the miner and the collector only. A repair drone (block wear PR 7) keeps its ferry phase at idle, so a click on one at work, at its pad or with its pad gone read "Idle: set both links and release it again", which is wrong for that job.
+
+**Fixed:** the phase word now comes from `LinkMarks.phaseWord`, a pure function that takes the phase of the job the links name. A repair drone gets words of its own, `repair_` plus its phase, with six new lines (`message.void_reclaimer.helper.status.repair_*`):
+- idle, before its first tick on the job (how to link it to a pad);
+- flying back to its Charging Pad;
+- at its pad with no work the pad's storage can pay for;
+- waiting with no pad where it was linked, or the pad's chunk not loaded;
+- flying to a block to mend or put back;
+- mending or putting back a block.
+The ferry, the miner and the collector say what they said before. `HelperDrone.status()` calls the new function.
+
+**Test:** `LinkMarksTest.aClickOnADroneReadsThePhaseOfItsOwnJobAndEveryLineIsWritten`. It checks the word for each kind of job, and that the generated `en_us.json` has a line for every repair phase.
+
+Seen to fail (`tools/fault.py`, 2 of 2 caught): with the `repair_` prefix dropped ("a repair drone said the ferry's phase: expected repair_at_pad but was at_pad"), and with the repair phase not picked ("expected repair_at_pad but was repair_idle").
+
+Not seen in a client: the words are a chat line under the hotbar, checked by the unit test against the lang file.
+
+## 2026-11-19: no two GameTest computers share an id (`t1118a-unique-computer-ids`)
+CC keeps each computer's files in the world's `computer/<id>` folder. Two real computers, turtles or pocket computers given one id in one world share an `out.txt`, a `stop` file and a startup script, and fail only now and then, as the order of the tests falls. The T14 saw `REAL_DOCK_COMPUTER` and `MANIFEST_COMPUTER` both at 5_226_020 (harmless, as the suites run in separate worlds) and asked for a check.
+
+- **The check.** `GameTestComputerIdsTest` (`src/test`, in `fastTest`, 2 tests) reads every `int *_COMPUTER`, `*_TURTLE` and `*_POCKET` constant of 1,000,000 or more in `src/main/java/com/voidreclaimer/gametest/` and fails with each repeated id and the two constants that hold it. It counts across both suites, which is stricter than "within one suite" and needs no reading of which class is in which suite (a test moved from one suite to the other would bring its id along). It also fails if it finds fewer than 30 distinct ids, so a change in how ids are written cannot make it pass by seeing nothing. A second test gives it a repeat and a tick count in strings and checks that the repeat is found and the tick count is not.
+- **Three clashes, not one.** The check failed on the tree as it was with three: 5_226_020 (`AeronauticsGameTests.REAL_DOCK_COMPUTER` and `CCRealComputerGameTests.MANIFEST_COMPUTER`), and 5_227_000 and 5_227_001, which `CCRelayModemGameTests.PING_COMPUTER` and `PONG_COMPUTER` shared with `CCRealTurtleGameTests.TOLD_TURTLE` and `UNTOLD_TURTLE`: those four are in the main suite, so these two were real clashes in one world, kept apart only by their batches and the order of the run (turtles and computers use one id space in CC).
+- **The fix.** `REAL_DOCK_COMPUTER` is now 5_226_028, `PING_COMPUTER` 5_226_029 and `PONG_COMPUTER` 5_226_030. Every use is through the constant. Nothing else carries those numbers (no doc, no script). `docs/testing.md` has a line with the ranges in use and the next free id, 5_226_031.
+- **Faults seen to fail.** The test itself failed on the three real clashes before the fix (above). Then 6 of 6 by hand, each file put back after (`tools/light.sh ./gradlew fastTest`, as the heavy lock was busy with another ship): each of the three clashes put back; a repeat that needs three holders to count; the size limit dropped so tick counts count as ids; and the scan's pattern broken so it finds nothing.
+- Not seen in a client: a test and ids only.
+
+## 2026-11-19: the watch drone, PR 1: the link
+**What:** the watch drone (build order step 7), a fifth Helper Drone job, from the Watch Drone Calls page (https://claude.ai/artifact/JEev6phxHyMF1nXhgm3RX8). The owner left the page unanswered and the briefing of 2026-11-19 said to take every row as recommended; the Running page's row `n1119d-pages-watch` lets the owner change that. The plan, three PRs, is in `docs/design/plans.md`, "Watch drone". This first one is the link, the phase and the hold at the pad. The drone warns of nothing yet: that is PR 2.
+
+**Built:**
+- **The link:** `HelperLinks.watch`, a Charging Pad, the seventh field, saved as `watch`. Links saved before it load with none. Like the repair pad, it replaces every other link, and any other job's link clears it. The item and the drone sync it (`HelperLinks.STREAM_CODEC` now uses NeoForge's `NeoForgeStreamCodecs.composite`, as vanilla's stops at six fields).
+- **Set two ways:**
+  - sneak-use of the drone's item on a Charging Pad with a Storm Scanner (`#void_reclaimer:modules/storm_scanner`) in the offhand; without the scanner the same use makes a repair link, as before;
+  - `setWatch(id)` from a computer at the pad (`DroneJobs.watch`), which refuses a place with no pad.
+- **The phase:** `helper/Watching` (idle, to the pad, watching, no pad), pure. It is not saved: a drone loaded again flies back to its pad.
+- **The hold:** it flies to the pad, holds still there, and flies back if something pushed it out of reach. With its pad broken or the pad's chunk not loaded it holds still, and never loads the chunk to look (`helper/CLAUDE.md`).
+- **What shows:**
+  - its mark says it works while watching, and waits only with its pad gone;
+  - a click on it says its phase (four lines `message.void_reclaimer.helper.status.watch_*`, through `LinkMarks.phaseWord`);
+  - the item's tooltip names the pad;
+  - the held item's HUD marks the pad ("Watches from this pad") and heads there only on its way;
+  - `debug logistics` shows its pad and "watching, PHASE";
+  - `getDrones` on the pad's computer gives job `watch` and the pad as `watch` (`docs/CC_PERIPHERALS.md`).
+- `Watching.Phase` is listed under "Fixed sets" in `docs/design/extension-points.md`.
+
+**Tests:**
+- `HelperLinksTest.aWatchPadReplacesEveryOtherLinkAndIsSavedAndASaveFromBeforeItStillLoads`;
+- `LinkMarksTest.aWatchDroneMarksItsPadHeadsThereOnlyOnItsWayAndSaysItsOwnPhase`, with a lang line for every phase;
+- `WatchingTest` (the phases, moving and waiting);
+- `DroneJobsTest.aWatchPadIsAWatcher`;
+- GameTest `CCDroneJobGameTests.aWatchDroneIsLinkedToAPadAndWatchesThere`, at x 528 400. It covers `setWatch` and its read-back, a save and load, a place with no pad refused, the item with and without the scanner, the drone watching within 4 blocks of its pad marked as working, and no pad, marked waiting, once the pad is broken. A second drone linked to a pad in a chunk nobody loaded reads no pad, and the chunk stays unloaded.
+
+Seen to fail (`tools/fault.py`, 5 of 5 caught):
+- `withRepair` keeping the watch pad ("another job's link left the watch pad in place");
+- the item's scanner check dropped ("a sneak-use on a pad with no scanner set" a watch);
+- the mark not asking the watch phase ("with its pad broken the drone is NO_PAD, marked WORKING");
+- the tick not running the watch job ("the drone did not watch at its pad: TO_PAD");
+- the pad lookup without its `isLoaded` guard ("a drone watching from a pad in a chunk that is not loaded loaded it").
+
+Not seen in a client: the HUD mark and the click line are the repair drone's, with other words, checked by the unit tests against the lang file.
+
+## 2026-11-19: the watch drone, PR 4: rock marks on the owner's HUD
+**What:** the last of the watch drone's four PRs, from the Watch Drone Calls page taken as recommended (`docs/design/plans.md`, "Watch drone"): the owner sees where the rocks on course for a watched pad are, as a Storm Scanner shows rocks near the body.
+
+**Built:**
+- **Which rocks** (`helper/WatchMarks.onCourse`, common code, entity lookups only, so nothing loads): each debris rock on course for a pad one of the player's own drones is watching from, by the same rule the warnings use (`WatchSight.onCourse`, `helper.watchRange`, 64 blocks). Drones up to 160 blocks off count, as far as the client is sent one.
+- **The marks** (`client/hud/RockMarkerLayer`): those rocks get the scanner's rock mark (colour and shape), with or without a Storm Scanner fitted; with one, the rocks near the body are marked as before. An ion storm blinds both.
+- **The drone's owner is synced** to the client (`HelperDrone.syncedOwner`, set wherever the owner is set and on load). Nothing new is saved.
+- The client counts a rock's life from when it first sees it, so a rock that fades out before it reaches the pad can stay marked for its last moments.
+- Docs: `docs/design/plans.md` PR 4 done, `docs/design/ui.md` "Rock marks".
+
+**Tests:**
+- GameTest `CCDroneJobGameTests.aWatchDronesOwnerIsShownTheRocksOnCourseForItsPad` (x 530 200): a rock passing 8 blocks over the pad is listed for the drone's owner and not for another player beside them; a drone loaded from its save tells its owner; with the pad gone, nothing is listed.
+
+Seen to fail (`tools/fault.py`, 3 of 3 caught): no owner filter ("another player was shown" the rock); no watching check ("with its pad gone the owner was shown" it); the owner not synced ("the owner was shown []").
+
+Client look (2026-11-19, the stretch's client pass): a watch drone at a pad (0 64 -6) and a debris storm (`weather start void_reclaimer:debris_storm`), the player in survival (the weather skips creative players) on a Drone with no Storm Scanner (it would not fit: tier too high): small orange rock marks showed on the screen's left edge and above the hotbar for rocks out of view round the pad. They are the Storm Scanner's own rock mark, 3 GUI pixels across, and easy to miss.
+
+## 2026-11-19: the watch drone, PR 3: the pad's redstone signal
+**What:** a watch drone's Charging Pad now gives a redstone signal while the drone sees something. This was decided on the Watch Drone Calls page, taken as recommended (`docs/design/plans.md`, "Watch drone").
+
+**Built:**
+- **Strength** (`WatchSight.signal`, pure):
+  - 5 while weather forms;
+  - 10 under its warning;
+  - 15 while it is here;
+  - 15 while rocks are on course, and through the 10 s quiet spell after the last one;
+  - 0 when all is calm.
+- **How it gets out:**
+  - Each second it watches, the drone asks its pad for that strength (`ChargingPadBlockEntity.watch`). The pad's own tick then tells its neighbours (`updateNeighborsAt`), so the drone touches no block beyond its pad (the helper chunk rule).
+  - The ask lasts 2 s. When the drone stops watching (unlinked, gone, its chunk unloaded), the signal falls.
+- **Which signal:** weak, on every side (`ChargingPadBlock.isSignalSource`, `getSignal`). The pad is no full block, so it does not pass power through itself.
+- **Not saved.** The pad remembers what it last told as unknown until its first tick, so a pad loaded again tells its neighbours once. No lamp stays lit from before a save.
+- **Follows the weather, not the warnings:** a warning an addon cancelled (`WatchDroneWarningEvent`) still gives the signal.
+- **Computers:** `getWatchSignal()` on the pad's computer (`docs/CC_PERIPHERALS.md`).
+
+**Tests:**
+- `WatchSightTest.thePadsSignalGrowsWithTheWeatherAndRocksAreFull`.
+- GameTest `CCDroneJobGameTests.aWatchDroneTellsEachChangeOfTheWeatherAndRocksOnCourse` now has a redstone lamp beside the pad. At each step it checks the pad's strength (computer and world) and the lamp:
+  - calm: 0, dark;
+  - forming: 5, lit;
+  - warning: 10;
+  - an active storm whose warning was cancelled: 15;
+  - over: 0, dark;
+  - a rock on course: 15, lit;
+  - the drone gone: 0 within 2 s, dark.
+- GameTest `CCDroneJobGameTests.aPadLoadedAgainLetsALampItNoLongerLightsGoDark` (x 529 400): a lit lamp beside a pad put down without telling its neighbours, as a chunk loads one, is dark 10 ticks later.
+- `CCPeripheralGameTests.theChargingPadIsAPeripheral` lists `getWatchSignal`.
+
+Seen to fail (`tools/fault.py`, 8 of 8 caught):
+- the block giving no signal ("the pad gave 5 (the world read 0), the lamp lit false");
+- the pad not telling its neighbours ("the world read 5, the lamp lit false");
+- the ask never lapsing ("with the drone gone the pad gave 15");
+- the told strength starting at 0, not unknown ("a lamp the pad no longer lights stayed lit after the pad was loaded again");
+- a warning at 15, not 10, in the unit test ("expected: <10> but was: <15>") and in the GameTest ("with a warning the pad gave 15");
+- the rocks left out of the strength ("a rock on course gave 0");
+- `getWatchSignal` reading 0 ("the pad gave 0 (the world read 5)").
+
+Not seen in a client: a redstone lamp's state is read in the GameTest.
+
+## 2026-11-19: the watch drone, PR 2: the warnings
+**What:** a watch drone at its Charging Pad now warns, from the Watch Drone Calls page taken as recommended (`docs/design/plans.md`, "Watch drone"). It only warns; it never acts.
+
+**Built:**
+- **What it sees,** once a second while watching (`helper/WatchSight`, pure):
+  - its level's weather by stage, as early as the Storm Scanner sees it: forming (due within 300 s, nothing picked yet), warning, active, and over once a warned or active storm ends. Weather that formed and then never came is no news;
+  - debris rocks whose straight path, for the life they have left, comes within `helper.watchRange` (new config, 64 blocks) of the pad. One already within it counts. `DebrisRock.ticksLeft()` is new.
+- **When it tells:** once per change, never every second. Rocks are told when they come after 10 s with none, so one storm's rocks make one line. A drone that leaves its pad and comes back tells what is going on again; nothing of it is saved.
+- **Who hears** (`helper/WatchWarnings`):
+  - an action-bar line naming the pad (five lines `message.void_reclaimer.helper.watch.*`, the storm by its name);
+  - to anyone within `helper.watchRange` of the pad;
+  - to its owner wherever the relay network reaches them, by the far-screens rule (`Signal.fromBody`: a lit Relay's, a Range Module's or a seat's range).
+- **Computers:** the pad has `listen()` and `stopListening()`, and a listening computer gets `vr_watch` with the kind, the weather's id, the seconds and the rock count (`docs/CC_PERIPHERALS.md`).
+- **Addons:** `api/event/WatchDroneWarningEvent`, cancellable, before each warning. Cancelled, nobody is told, and the change still counts as told. Its `Kind` is under "Fixed sets" (`docs/design/extension-points.md`).
+- The redstone signal from the pad is the next PR (`watch-signal`), then the HUD rock marks.
+
+**Tests:**
+- `WatchSightTest`: the stages and their seconds, news once per change (a storm that never came is not "over"), rocks on course (passing wide, flying away, gone before it gets there, already here), and the rocks' quiet spell.
+- GameTest `CCDroneJobGameTests.aWatchDroneTellsEachChangeOfTheWeatherAndRocksOnCourse` (batch `watch_weather`, x 528 800). A drone watches from a pad, with a player 6 blocks off and its owner 300 blocks off with no relay network:
+  - forming, warning and over are told to the computer and to the near player, in order;
+  - a warning cancelled by a test listener reaches neither;
+  - the storm's end names the storm;
+  - a rock passing 8 blocks over the pad is told with its count;
+  - the owner, out of reach, reads nothing.
+
+Seen to fail (`tools/fault.py`, 6 of 6 caught):
+- weather that formed and never came told as over ("weather that never came was told as over");
+- the rocks' quiet spell dropped ("rocks forgotten after 1 quiet seconds");
+- the range ignored, so everyone in the level hears ("the owner, far off with no relay network, read [...forming, ...]");
+- the event's cancel ignored ("a cancelled warning was told");
+- the rock's course measured too tight ("a rock on course told the computer [vr_watch, top, over, ...]");
+- the storm's name dropped at its end ("the end of the storm told the computer [vr_watch, top, over, null, 0, 0]").
+
+Client look (2026-11-19, the stretch's client pass): a Helper Drone item sneak-used on a Charging Pad with a Storm Scanner in the offhand, then released, flew to the pad and showed "Watches from this pad" and Working; `weather start void_reclaimer:debris_storm` put "Watch drone at 0 64 -6: Debris storm in 30 s, take cover" on the action bar, beside the weather's own line at the top. The rocks' line was not caught in a shot.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
