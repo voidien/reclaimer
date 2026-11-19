@@ -11,7 +11,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## World, flight and dust
 
 - The Dust Sensor's scanner outlines (`client/render/CloudScannerRenderer`) look up the clouds around the camera every frame (`DustField.cloudsAround`); only their shapes are cached. (UI 2.5a, 2026-11-07)
-- Dust Sensor markers use the FOV setting (`mc.options.fov()`), not the dynamic FOV, so they sit slightly off while sprint or speed changes the FOV. (Phases list)
 - Without the starter nebula (the default) a world can spawn far from any Silicate cloud, and Scaffold needs silicate, so the start may mean a long flight. Revisit after play-testing. (Phases list, not rechecked)
 - Thruster trails are drawn only for the local player. (Phases list, not rechecked)
 - A cross-dimension `/tp` that the lock cancels still prints vanilla's "Teleported ..." line. (Phases list, not rechecked)
@@ -133,12 +132,11 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Machines and materials
 
-- A Fabricator job's `from_players` entry that can't be read (a malformed UUID) makes the whole job unreadable, so it never runs. (Fabricator answers PR 17, 2026-11-14)
 - The two refunds after a failed `pool.take` in `StorageCrafting.craft` and `queueTree` have no test. (The Fabricator Step 3 stretch, 2026-11-14)
 - From afar, a container at the far end of a long Storage Link Cable run may stand outside the chunks the far screen keeps loaded, so it is not counted. Nothing is lost. (Far machine screens, the Fabricator from afar, 2026-11-17)
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
 - The Empty Schematic's Fabricator price is a placeholder. (Blueprints PR 2, 2026-11-15)
-- Probe Launcher: the aim boxes (38 px, `ProbeScreen.BOX_WIDTH`) show only the last five characters, so any coordinate of six characters or more loses its sign and front digits (checked). (Probe Launcher screen picture, i072, 2026-11-12)
+- Probe Launcher: the X and Z aim boxes show eight characters whole, so a coordinate past 9,999,999 either way (beyond the HUD's too-far-out line) still loses its sign while not being typed; `/vrphoto screen probe`'s made-up aim, -29,999,999, shows so. (probe-aim-boxes, 2026-11-18)
 - Only the Charging Pad's Ponder scene has a Helper Drone; the Station Core's scene says nothing of drones, and the drones have no scene. (The Charging Pad's Ponder scene, i077, 2026-11-12)
 
 ## Black holes
@@ -233,7 +231,7 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - A real map beside a long storm line (`body fit` into a named mount now allows both). (The top-centre stack, 2026-11-11)
 - JEI's "+" on the Fabricator's own recipe category. (UI 4.6e, 2026-11-07)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
-- The helper drone's nose and the smoke at the barrel's mouth. (Two fixes from the parked client check, 2026-11-13)
+- The helper drone's nose (`scene drones` stands too far off to judge it; the smoke at the barrel's mouth was seen 2026-11-18). (Two fixes from the parked client check, 2026-11-13)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
 - The "Standing" log's words in a running game. (i068, 2026-11-12)
 - The top left corner with a datapack of more dust kinds. (2026-11-15)

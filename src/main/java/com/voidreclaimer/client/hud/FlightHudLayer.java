@@ -66,7 +66,7 @@ public final class FlightHudLayer {
         }
         var nose = com.voidreclaimer.body.BodyBoxes.turn(heading.yaw(), heading.pitch()).transform(new org.joml.Vector3d(0.0, 0.0, -1.0));
         var point = com.voidreclaimer.client.hud.ScreenProjection.project(mc.gameRenderer.getMainCamera(), new net.minecraft.world.phys.Vec3(nose.x, nose.y, nose.z),
-                mc.options.fov().get(), graphics.guiWidth(), graphics.guiHeight(), NOSE_MARGIN, NOSE_MARGIN);
+                HudFov.current(), graphics.guiWidth(), graphics.guiHeight(), NOSE_MARGIN, NOSE_MARGIN);
         int color = 0xFF000000 | COLOR_NORMAL;
         graphics.fill(point.x() - NOSE_SIZE, point.y() - NOSE_SIZE, point.x() + NOSE_SIZE + 1, point.y() - NOSE_SIZE + 1, color);
         graphics.fill(point.x() - NOSE_SIZE, point.y() + NOSE_SIZE, point.x() + NOSE_SIZE + 1, point.y() + NOSE_SIZE + 1, color);

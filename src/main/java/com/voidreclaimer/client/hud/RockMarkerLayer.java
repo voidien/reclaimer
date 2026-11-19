@@ -32,7 +32,7 @@ public final class RockMarkerLayer {
                 .map(Entity::position).toList());
         for (Vec3 rock : rocks) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), rock.subtract(eyes).normalize(),
-                    mc.options.fov().get(), graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
+                    HudFov.current(), graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             MarkerShape.ROCK.draw(graphics, point.x(), point.y(), COLOR);
         }

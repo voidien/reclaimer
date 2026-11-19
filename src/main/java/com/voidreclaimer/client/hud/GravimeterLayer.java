@@ -54,7 +54,7 @@ public final class GravimeterLayer {
         Vec3 eyes = player.getEyePosition();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), read.centre().subtract(eyes).normalize(), mc.options.fov().get(),
+        ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), read.centre().subtract(eyes).normalize(), HudFov.current(),
                 width, height, MARGIN, BOTTOM_MARGIN);
         int colour = BlackHoleMarkLayer.COLOUR;
         if (!read.full()) {
