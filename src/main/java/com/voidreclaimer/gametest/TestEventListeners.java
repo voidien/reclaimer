@@ -412,8 +412,14 @@ public final class TestEventListeners {
     /** Wear at a block in this set makes the listener break the block to air itself, without cancelling, as an addon's own rule would. */
     static final java.util.Set<net.minecraft.core.BlockPos> WEAR_BREAKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** A place put in this map with any value gets the cause of the last wear there, as its {@code BlockWearEvent} said it. */
+    static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.resources.ResourceLocation> WEAR_CAUSES = new java.util.concurrent.ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onBlockWear(com.voidreclaimer.api.event.BlockWearEvent event) {
+        if (WEAR_CAUSES.containsKey(event.getPos())) {
+            WEAR_CAUSES.put(event.getPos().immutable(), event.getCause());
+        }
         if (WEAR_BREAKS.contains(event.getPos())) {
             event.getLevel().setBlock(event.getPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
                     net.minecraft.world.level.block.Block.UPDATE_ALL);

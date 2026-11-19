@@ -165,6 +165,9 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The restart test covers worn blocks in the world, not a vessel's blocks saved by Sable; a vessel taken apart again is not tested. (Block wear PR 1, 2026-11-17)
 - Random ticks aboard a Sable vessel are not tested (whether Sable's plots random-tick is not checked). (Block wear PR 3a, 2026-11-17)
 - Ghosts: a block that pops off when its support breaks (a torch, a door's top half) leaves no ghost; a ship through the Atmospheric Portal is a new vessel, so its ghosts stay behind; whether Sable's split keeps the vessel's id on the main hull is not measured; `Ghosts.of` reads every ghost of a vessel per call. (wear-ghosts, block wear PR 6a, 2026-11-18)
+- `debug shipspeed` sets a vessel's speed in one tick, which reads as G: 200 blocks a second at once is 125 g for a tick, a load of 3.1 g, under `blockWear.gLimit` alone, but two such sets close together wear its blocks. (wear-g, 2026-11-18)
+- G-force wear's "furthest" is from the centre of mass, not the spin's axis: on a spinning vessel a block far along the axis wears before one on the rim that feels more. (wear-g, 2026-11-18, accepted)
+- A vessel's G-force load is not saved: one unloaded mid-turn starts again at none. (wear-g, 2026-11-18)
 
 ## CC: Tweaked
 
