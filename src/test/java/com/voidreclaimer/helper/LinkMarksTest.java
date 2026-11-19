@@ -151,4 +151,34 @@ class LinkMarksTest {
         assertTrue(Repairing.waiting(Repairing.Phase.AT_PAD) && Repairing.waiting(Repairing.Phase.NO_PAD));
         assertFalse(Repairing.waiting(Repairing.Phase.TO_WORK) || Repairing.waiting(Repairing.Phase.WORKING), "a drone at work reads as waiting");
     }
+
+    @Test
+    void aWatchDroneMarksItsPadHeadsThereOnlyOnItsWayAndSaysItsOwnPhase() throws Exception {
+        HelperLinks watch = HelperLinks.EMPTY.withWatch(C);
+        assertEquals(List.of(new LinkMarks.Mark(C, "hud.void_reclaimer.helper.link.watch")), LinkMarks.marks(watch));
+        assertTrue(LinkMarks.legs(watch).isEmpty(), "a watch drone has no route between links");
+        assertEquals(Optional.of(C), LinkMarks.heading(watch, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.IDLE,
+                Watching.Phase.TO_PAD));
+        assertEquals(Optional.empty(), LinkMarks.heading(watch, Ferry.Phase.TO_SOURCE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.TO_PAD,
+                Watching.Phase.WATCHING), "a watch drone read another job's phase");
+        assertEquals("watch_watching", LinkMarks.phaseWord(watch, Ferry.Phase.TO_SOURCE, Mining.Phase.IDLE, Collecting.Phase.IDLE, Repairing.Phase.AT_PAD,
+                Watching.Phase.WATCHING), "a watch drone said another job's phase");
+        com.google.gson.JsonObject lang;
+        try (java.io.Reader in = new java.io.InputStreamReader(LinkMarksTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            lang = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+        }
+        List<String> missing = new java.util.ArrayList<>();
+        for (Watching.Phase phase : Watching.Phase.values()) {
+            String key = "message.void_reclaimer.helper.status." + LinkMarks.phaseWord(watch, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.IDLE,
+                    Repairing.Phase.IDLE, phase);
+            if (!lang.has(key)) {
+                missing.add(key);
+            }
+        }
+        if (!lang.has("hud.void_reclaimer.helper.link.watch")) {
+            missing.add("hud.void_reclaimer.helper.link.watch");
+        }
+        assertEquals(List.of(), missing, "a watch drone would read a raw key");
+    }
 }

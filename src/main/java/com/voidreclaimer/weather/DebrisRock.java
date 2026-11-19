@@ -100,6 +100,11 @@ public class DebrisRock extends Entity implements ItemSupplier {
         launch(level, from, aim.subtract(from).normalize().scale(speed));
     }
 
+    /** The ticks it has left before it is gone, if it hits nothing. */
+    public int ticksLeft() {
+        return Math.max(LIFE_TICKS - tickCount, 0);
+    }
+
     @Override
     public void tick() {
         super.tick();

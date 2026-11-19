@@ -48,6 +48,18 @@ public class HelperDroneItem extends Item {
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
         BlockPos pos = context.getClickedPos();
+        if (player != null && player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity
+                && player.getOffhandItem().is(com.voidreclaimer.registry.ModTags.STORM_SCANNER_MODULES)) {
+            // A Charging Pad with a Storm Scanner in the offhand makes a watch drone (the Watch Drone Calls page, 2026-11-19: no recipe of its
+            // own, the scanner sets it): it watches round the pad.
+            if (!level.isClientSide) {
+                HelperLinks links = links(stack);
+                boolean stale = !links.fitDimension(level.dimension());
+                stack.set(ModDataComponents.HELPER_LINKS.get(), (stale ? HelperLinks.EMPTY : links).withWatch(pos).madeIn(level.dimension()));
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.helper.watch_set", pos.getX(), pos.getY(), pos.getZ()), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (player != null && player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof ChargingPadBlockEntity) {
             // A Charging Pad makes a repair drone (block wear PR 7): it mends and refills the vessels within helper.homeRange of the pad.
             if (!level.isClientSide) {
@@ -139,6 +151,10 @@ public class HelperDroneItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.void_reclaimer.helper.battery", Math.round(battery(stack) * 100f)).withStyle(ChatFormatting.GRAY));
         HelperLinks links = links(stack);
+        if (links.watching()) {
+            tooltip.add(link("tooltip.void_reclaimer.helper.watch", links.watch().orElse(null)));
+            return;
+        }
         if (links.repairing()) {
             tooltip.add(link("tooltip.void_reclaimer.helper.repair", links.repair().orElse(null)));
             return;

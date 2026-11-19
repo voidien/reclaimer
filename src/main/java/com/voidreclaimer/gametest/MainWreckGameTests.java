@@ -61,7 +61,12 @@ public final class MainWreckGameTests {
             player.getInventory().setItem(3, new ItemStack(Items.IRON_INGOT, 5));
             player.getInventory().armor.set(0, new ItemStack(Items.IRON_BOOTS));
             player.getInventory().offhand.set(0, new ItemStack(Items.SHIELD));
+            var told = TestPlayers.record(player, com.voidreclaimer.network.DeathShellsPayload.TYPE);
             destroy(player, space);
+            TestPlayers.stopRecording(player);
+            // The death screen's line is the backup line: something came back (n1118g-bh-death-line).
+            helper.assertTrue(told.size() == 1 && !((com.voidreclaimer.network.DeathShellsPayload) told.get(0)).nothingCameBack(),
+                    "a death that left a wreck told the screen " + told);
             UUID id = TestEventListeners.WRECKS.remove(player.getUUID());
             helper.assertTrue(id != null, "no event said a body was wrecked");
             helper.assertTrue(space.getEntity(id) instanceof BodyHost, "no wreck where the body died");

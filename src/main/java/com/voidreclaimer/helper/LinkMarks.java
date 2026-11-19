@@ -38,6 +38,7 @@ public final class LinkMarks {
         links.mine().ifPresent(pos -> marks.add(new Mark(pos, KEY + "mine")));
         links.collect().ifPresent(pos -> marks.add(new Mark(pos, KEY + "collect")));
         links.repair().ifPresent(pos -> marks.add(new Mark(pos, KEY + "repair")));
+        links.watch().ifPresent(pos -> marks.add(new Mark(pos, KEY + "watch")));
         links.destination().ifPresent(pos -> marks.add(new Mark(pos, KEY + "destination")));
         return marks;
     }
@@ -47,7 +48,7 @@ public final class LinkMarks {
      * owner, who moves, so its route has no leg; a half-linked drone has none either.
      */
     public static List<Leg> legs(HelperLinks links) {
-        if (links.collecting() || links.repairing()) {
+        if (links.collecting() || links.repairing() || links.watching()) {
             return List.of();
         }
         Optional<BlockPos> from = links.source().or(links::mine);
@@ -63,9 +64,15 @@ public final class LinkMarks {
      * idle and read "Idle: set both links" (2026-11-19).
      */
     public static String phaseWord(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting, Repairing.Phase repairing) {
-        Enum<?> phase = links.repairing() ? repairing : links.collecting() ? collecting : links.mining() ? mining : ferry;
+        return phaseWord(links, ferry, mining, collecting, repairing, Watching.Phase.IDLE);
+    }
+
+    /** As the five-phase one, with the watch job's phase too: a watch drone's words are {@code watch_} and its phase. */
+    public static String phaseWord(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting, Repairing.Phase repairing,
+                                   Watching.Phase watching) {
+        Enum<?> phase = links.watching() ? watching : links.repairing() ? repairing : links.collecting() ? collecting : links.mining() ? mining : ferry;
         String word = phase.name().toLowerCase(java.util.Locale.ROOT);
-        return links.repairing() ? "repair_" + word : word;
+        return links.watching() ? "watch_" + word : links.repairing() ? "repair_" + word : word;
     }
 
     /**
@@ -78,6 +85,15 @@ public final class LinkMarks {
 
     /** As the four-phase one, with the repair job's phase too (block wear PR 7): a repair drone flying to its pad shows the pad. */
     public static Optional<BlockPos> heading(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting, Repairing.Phase repairing) {
+        return heading(links, ferry, mining, collecting, repairing, Watching.Phase.IDLE);
+    }
+
+    /** As the five-phase one, with the watch job's phase too: a watch drone flying to its pad shows the pad. */
+    public static Optional<BlockPos> heading(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting, Repairing.Phase repairing,
+                                             Watching.Phase watching) {
+        if (links.watching()) {
+            return watching == Watching.Phase.TO_PAD ? links.watch() : Optional.empty();
+        }
         if (links.repairing()) {
             return repairing == Repairing.Phase.TO_PAD ? links.repair() : Optional.empty();
         }

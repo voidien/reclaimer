@@ -64,6 +64,7 @@ public final class SpireCostGameTests {
         spire.catalyst().setStackInSlot(0, new ItemStack(ModMaterials.ATMOSPHERIC_CATALYST_CORE.get(), 2));
         spire.waterTank().fill(new FluidStack(ModFluids.PURIFIED_WATER.source().get(), Config.SPIRE_WATER.get() + 100), IFluidHandler.FluidAction.EXECUTE);
         spire.slurryTank().fill(new FluidStack(ModFluids.BIO_NUTRIENT_SLURRY.source().get(), Config.SPIRE_SLURRY.get() + 100), IFluidHandler.FluidAction.EXECUTE);
+        spire.oxygenTank().fill(new FluidStack(ModFluids.OXYGEN_GAS.source().get(), Config.SPIRE_OXYGEN.get() + 100), IFluidHandler.FluidAction.EXECUTE);
     }
 
     /** Create drops the speed of a block with no source every so often, so the count is a little short of the ticks asked for. */
@@ -85,6 +86,11 @@ public final class SpireCostGameTests {
             spire.waterTank().fill(new FluidStack(ModFluids.PURIFIED_WATER.source().get(), 1), IFluidHandler.FluidAction.EXECUTE);
             helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.NO_SLURRY, "no slurry");
             spire.slurryTank().fill(new FluidStack(ModFluids.BIO_NUTRIENT_SLURRY.source().get(), Config.SPIRE_SLURRY.get()), IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.NO_OXYGEN, "no oxygen");
+            // The Electrolyzer's oxygen, as a pipe brings it: any fluid of #c:oxygen counts (the Oxygen Calls page, 2026-11-19).
+            spire.fluids().fill(new FluidStack(ModFluids.OXYGEN_GAS.source().get(), Config.SPIRE_OXYGEN.get() - 1), IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.NO_OXYGEN, "one millibucket short of oxygen");
+            spire.fluids().fill(new FluidStack(ModFluids.OXYGEN_GAS.source().get(), 1), IFluidHandler.FluidAction.EXECUTE);
             helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.NO_ROTATION, "no rotation");
             spire.setSpeed(Config.SPIRE_MIN_RPM.get() - 1);
             helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.NO_ROTATION, "too slow");
@@ -117,6 +123,7 @@ public final class SpireCostGameTests {
             helper.assertTrue(spire.catalyst().getStackInSlot(0).getCount() == 2 - Config.SPIRE_CATALYSTS.get(), "catalysts left " + spire.catalyst().getStackInSlot(0));
             helper.assertTrue(spire.waterTank().getFluidAmount() == 100, "water left " + spire.waterTank().getFluidAmount());
             helper.assertTrue(spire.slurryTank().getFluidAmount() == 100, "slurry left " + spire.slurryTank().getFluidAmount());
+            helper.assertTrue(spire.oxygenTank().getFluidAmount() == 100, "oxygen left " + spire.oxygenTank().getFluidAmount());
             helper.succeed();
         });
     }
@@ -142,9 +149,11 @@ public final class SpireCostGameTests {
                 }
                 helper.assertTrue(!spire.charging() && !spire.running(), "a refused pulse: charging " + spire.charging() + ", running " + spire.running());
                 helper.assertTrue(spire.catalyst().getStackInSlot(0).getCount() == 2 && spire.waterTank().getFluidAmount() == Config.SPIRE_WATER.get() + 100
-                        && spire.slurryTank().getFluidAmount() == Config.SPIRE_SLURRY.get() + 100, "a refused pulse took its cost");
+                        && spire.slurryTank().getFluidAmount() == Config.SPIRE_SLURRY.get() + 100 && spire.oxygenTank().getFluidAmount() == Config.SPIRE_OXYGEN.get() + 100,
+                        "a refused pulse took its cost");
                 helper.assertTrue(TestEventListeners.SPIRE_COSTS.size() == 1 && TestEventListeners.SPIRE_COSTS.get(0).getCatalysts() == Config.SPIRE_CATALYSTS.get()
-                        && TestEventListeners.SPIRE_COSTS.get(0).getWater() == Config.SPIRE_WATER.get(), "asked of the cost: " + TestEventListeners.SPIRE_COSTS.size());
+                        && TestEventListeners.SPIRE_COSTS.get(0).getWater() == Config.SPIRE_WATER.get()
+                        && TestEventListeners.SPIRE_COSTS.get(0).getOxygen() == Config.SPIRE_OXYGEN.get(), "asked of the cost: " + TestEventListeners.SPIRE_COSTS.size());
                 TestEventListeners.SPIRE_COST_MODE = "free";
                 helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.STARTED, "did not start again after a refusal");
                 for (int i = 0; i <= ticks && spire.charging(); i++) {
@@ -152,7 +161,8 @@ public final class SpireCostGameTests {
                 }
                 helper.assertTrue(!spire.charging() && spire.running(), "the free pulse did not leave");
                 helper.assertTrue(spire.catalyst().getStackInSlot(0).getCount() == 2 && spire.waterTank().getFluidAmount() == Config.SPIRE_WATER.get() + 100
-                        && spire.slurryTank().getFluidAmount() == Config.SPIRE_SLURRY.get() + 100, "a free pulse took something");
+                        && spire.slurryTank().getFluidAmount() == Config.SPIRE_SLURRY.get() + 100 && spire.oxygenTank().getFluidAmount() == Config.SPIRE_OXYGEN.get() + 100,
+                        "a free pulse took something");
                 helper.assertTrue(TestEventListeners.SPIRE_COSTS.size() == 2, "asked twice: " + TestEventListeners.SPIRE_COSTS.size());
                 helper.succeed();
             } finally {
@@ -190,7 +200,10 @@ public final class SpireCostGameTests {
             helper.assertTrue(fluids.fill(new FluidStack(Fluids.LAVA, 1000), IFluidHandler.FluidAction.EXECUTE) == 0, "took lava");
             helper.assertTrue(fluids.fill(new FluidStack(ModFluids.PURIFIED_WATER.source().get(), 1000), IFluidHandler.FluidAction.EXECUTE) == 1000, "refused water");
             helper.assertTrue(fluids.fill(new FluidStack(ModFluids.BIO_NUTRIENT_SLURRY.source().get(), 1000), IFluidHandler.FluidAction.EXECUTE) == 1000, "refused slurry");
-            helper.assertTrue(spire.waterTank().getFluidAmount() == 1000 && spire.slurryTank().getFluidAmount() == 1000, "the fluids went to the wrong tanks");
+            helper.assertTrue(fluids.fill(new FluidStack(ModFluids.OXYGEN_GAS.source().get(), 1000), IFluidHandler.FluidAction.EXECUTE) == 1000, "refused oxygen");
+            helper.assertTrue(fluids.fill(new FluidStack(ModFluids.HYDROGEN_GAS.source().get(), 1000), IFluidHandler.FluidAction.EXECUTE) == 0, "took hydrogen");
+            helper.assertTrue(spire.waterTank().getFluidAmount() == 1000 && spire.slurryTank().getFluidAmount() == 1000 && spire.oxygenTank().getFluidAmount() == 1000,
+                    "the fluids went to the wrong tanks");
             helper.assertTrue(fluids.drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "gave fluid back");
             helper.succeed();
         });
@@ -222,6 +235,10 @@ public final class SpireCostGameTests {
                 earth.getBlockState(pos).useItemOn(player.getMainHandItem(), earth, player, InteractionHand.MAIN_HAND, hit);
                 helper.assertTrue(spire.waterTank().getFluidAmount() == 1000, "the bucket did not empty: " + spire.waterTank().getFluidAmount());
                 helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "no empty bucket back: " + player.getMainHandItem());
+
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModFluids.OXYGEN_GAS.bucket().get()));
+                earth.getBlockState(pos).useItemOn(player.getMainHandItem(), earth, player, InteractionHand.MAIN_HAND, hit);
+                helper.assertTrue(spire.oxygenTank().getFluidAmount() == 1000, "the oxygen bucket did not empty: " + spire.oxygenTank().getFluidAmount());
                 helper.succeed();
             } finally {
                 TestPlayers.remove(player);
@@ -240,7 +257,9 @@ public final class SpireCostGameTests {
             BlockEntity loaded = BlockEntity.loadStatic(pos, earth.getBlockState(pos), tag, earth.registryAccess());
             helper.assertTrue(loaded instanceof SpireBlockEntity back && back.charging() && back.chargeProgress() == spire.chargeProgress()
                     && back.catalyst().getStackInSlot(0).getCount() == 2 && back.waterTank().getFluidAmount() == spire.waterTank().getFluidAmount()
-                    && back.slurryTank().getFluidAmount() == spire.slurryTank().getFluidAmount(), "the Spire did not come back whole");
+                    && back.slurryTank().getFluidAmount() == spire.slurryTank().getFluidAmount()
+                    && back.oxygenTank().getFluidAmount() == spire.oxygenTank().getFluidAmount() && back.oxygenTank().getFluidAmount() > 0,
+                    "the Spire did not come back whole");
             helper.assertTrue(BlockStressValues.getImpact(ModBlocks.TERRAFORMING_SPIRE.get()) == Config.SPIRE_STRESS.get(), "stress impact");
             helper.succeed();
         });
