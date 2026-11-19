@@ -81,7 +81,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Station Anchor: thrusters firing on a held station burn its reserve a little, and the price changes with the physics steps per tick. (A2 part one, 2026-11-12) (accepted)
 - If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side not read). (A2 part one, 2026-11-12)
 - The Anchor's chest: a pipe, hopper or CC sees all 128 slots (closed ones refuse); a shift-click from the inventory fills only the page shown. The item capability is the whole `chest()`, and `PagedChestMenu.quickMoveStack` moves into the page's slots (checked 2026-11-19). (A2 part two, 2026-11-12)
-- The Anchor's owner is warned only while online, and no sound plays with the toast. (A2 part three; notice toast, 2026-11-12)
 - An Anchor aboard a ship that is not a station reads "Not a station yet" with nothing saying it can't hold this ship: the screen's state 0 is its only line for it (checked 2026-11-19). (Station Anchor: its own station, 2026-11-12)
 - Whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding. (Station Anchor: its own station, 2026-11-12)
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
@@ -115,7 +114,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Replicator jobs: a cancel in flight between a move's target and source (one tick) shifts the move one place too far; two jobs saved with the same id are told apart only by order; the 300 ms pause is shorter than a 500 ms double-click. (Replicator jobs have ids, i186, 2026-11-13)
 - Repair and salvage price from the cheapest recipe (`Wear.repairCost`, `Salvage.refundFor`), so a repriced part repairs for less dust and refunds less; until a Fabricator stands, the component price shown is one a new body can't pay. (Component reprice of the early tiers, 2026-11-16) (accepted)
 - Blocks that keep items they can't read lose them when broken (logged; their goggles don't say so, the Fabricator's do); a Relic Locker given a loot table later writes it over what it kept; no restart test (the tests use `saveCustomOnly`). (Blocks keep the items they can't read, 2026-11-13)
-- The death screen lists core charges as of death; charges gained while it is open show only after respawn (`DeathScreenCores` builds its list when the screen opens). Respawn at a core uses the first free two-block spot next to it (`Tether.freeSpotNear`: above, then the sides, then below) without checking it is dark or enclosed (checked 2026-11-19). (Phases list)
+- Respawn at a core uses the first free two-block spot next to it (`Tether.freeSpotNear`: above, then the sides, then below) without checking it is dark or enclosed (checked 2026-11-19). (Phases list)
 - Once, queueing a kit did nothing (no job, no dust, no message) while single items queued; gone after a restart. Watch for it. (Phases list)
 - The Bio Engine is gated only where the Replicator makes it; its other uses read the block. (First Green, i043, 2026-11-12) (accepted)
 
