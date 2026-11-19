@@ -198,6 +198,7 @@ All start with `/vrphoto`, and they run on the client.
 | `paint all\|base\|accent` | Draws parts with one of their two passes |
 | `time freeze\|step\|slow\|normal` | Drives the server's tick manager |
 | `particles` | Every particle alive by class, in chat and the log: a class names the mod that made it |
+| `fields` | The gravity fields the server sent this client (i084, `space/GravitySync`: the placed sources whose reach comes within 64 blocks of you) beside this game's own list for the same place, and each field only one of them has (its kind, middle in its vessel's own blocks, vessel, facing, reach, strength, box), in chat and the log (`client/ClientGravityFields`). "only the server's" is a field beyond your view distance or on a vessel your game hasn't got yet, or one the server sent you that is still within `KEEP` (8) blocks past that line |
 | `handling`, `handling all` | Mass, speeds, length as drawn, lengths a second, time to top speed and stopping distance, for your body or every built-in one |
 | `scale <0-6>` | The GUI scale, 0 for auto, until the game closes: `options.txt` keeps its own |
 | `shot <name>` | A screenshot and its facts |

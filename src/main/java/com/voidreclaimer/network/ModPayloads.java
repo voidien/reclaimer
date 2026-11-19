@@ -59,6 +59,7 @@ public final class ModPayloads {
         registrar.playToClient(KnownBlackHolesPayload.TYPE, KnownBlackHolesPayload.STREAM_CODEC, KnownBlackHolesPayload::handle);
         registrar.playToClient(BlackHoleSightPayload.TYPE, BlackHoleSightPayload.STREAM_CODEC, BlackHoleSightPayload::handle);
         registrar.playToClient(GravimeterPayload.TYPE, GravimeterPayload.STREAM_CODEC, GravimeterPayload::handle);
+        registrar.playToClient(GravityFieldsPayload.TYPE, GravityFieldsPayload.STREAM_CODEC, GravityFieldsPayload::handle);
         registrar.playToClient(DebugStillPayload.TYPE, DebugStillPayload.STREAM_CODEC, DebugStillPayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);
         registrar.playToClient(SensorEchoPayload.TYPE, SensorEchoPayload.STREAM_CODEC, SensorEchoPayload::handle);
