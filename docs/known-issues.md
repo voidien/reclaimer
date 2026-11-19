@@ -172,7 +172,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - In a crowded middle the placer stacks labels upward, so a label can stand far from its mark (GATE four lines up at 427 x 240). Keeping labels near their marks is a placer change. (`/vrphoto markers`, i160, 2026-11-12)
 - The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
-- The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
+- The flight HUD right of the hotbar overlaps the first-person hand area slightly. Seen 2026-11-19 (`quick.sh hud`, a full Mech and a Drone holding a pickaxe, both with vanilla's first-person hand): only at GUI 480x270 and smaller do the speed and dampener lines reach the held item's handle; they are drawn over it and stay readable. (Phases list)
 - All our sounds are placeholders (vanilla sounds) until the owner's audio, and none was heard in testing (the headless client has no audio): volume and pitch, the weak-signal warning and the Climate Shield's low-power sound want an ear. (Phases list; UI 6.5c, 2026-11-07; i023, 2026-11-12)
 
 ## Extension points and API
