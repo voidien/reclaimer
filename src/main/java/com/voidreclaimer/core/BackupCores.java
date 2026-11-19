@@ -129,7 +129,10 @@ public final class BackupCores {
         return owner != null && list(owner).has(entry(level, core));
     }
 
-    /** Takes the core at {@code pos} off its owner's list, as its block goes: broken, or removed with its ship. */
+    /**
+     * Takes the core at {@code pos} off its owner's list, as its block goes: broken, or removed with its ship. An owner who is offline
+     * has the place written down ({@link #onCoreLeft}) and loses it at their next login.
+     */
     public static void onCoreRemoved(ServerLevel level, BlockPos pos, @Nullable UUID ownerId) {
         ServerPlayer owner = online(level.getServer(), ownerId);
         if (owner != null) {
@@ -137,7 +140,30 @@ public final class BackupCores {
             if (!list(owner).waiting().isEmpty()) {
                 ADMIT_AT.merge(owner.getUUID(), level.getServer().getTickCount() + ADMIT_DELAY_TICKS, Math::max);
             }
+        } else {
+            onCoreLeft(level, pos, ownerId);
         }
+    }
+
+    /**
+     * The core at {@code pos} is gone from there, or will be (a vessel through a portal leaves its plot): for an owner who is offline,
+     * writes the place down so their list drops it at login. Nothing for an owner who is online, whose list the caller keeps or changes
+     * itself, as a core that only moves must keep its place in the list and the player's choice of it.
+     */
+    public static void onCoreLeft(ServerLevel level, BlockPos pos, @Nullable UUID ownerId) {
+        if (ownerId != null && online(level.getServer(), ownerId) == null) {
+            CoresGone.write(level.getServer(), ownerId, at(level, pos));
+        }
+    }
+
+    /** Takes off {@code player}'s list the cores that went while they were away. They are not told: the list just no longer shows them. */
+    static void forgetGone(ServerPlayer player) {
+        BackupCoreList list = list(player);
+        BackupCoreList next = list;
+        for (GlobalPos place : CoresGone.take(player.server, player.getUUID())) {
+            next = next.without(place);
+        }
+        store(player, next);
     }
 
     /** Ticks until the player's waiting cores are next offered a free slot, or -1 with no admit pending. For the debug readout. */
@@ -338,6 +364,8 @@ public final class BackupCores {
     @SubscribeEvent
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            // First the cores that went while the owner was away, which refresh cannot tell from one aboard an unloaded ship.
+            forgetGone(player);
             refresh(player);
         }
     }

@@ -367,6 +367,12 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, BackupCoreList.STREAM_CODEC)
                     .build());
 
+    /** The overworld's: the places of Backup Cores that went while their owners were away, taken off their lists at login (core/CoresGone). Saved, not synced. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.core.CoresGone>> CORES_GONE = ATTACHMENT_TYPES.register("cores_gone",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.core.CoresGone.EMPTY)
+                    .serialize(com.voidreclaimer.core.CoresGone.CODEC)
+                    .build());
+
     /** Per-player last death position, for the HUD marker. Persisted, kept on death, synced to the owner. */
     public static final Supplier<AttachmentType<DeathMarker>> DEATH_MARKER = ATTACHMENT_TYPES.register("death_marker",
             () -> AttachmentType.builder(() -> DeathMarker.NONE)

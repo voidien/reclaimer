@@ -138,7 +138,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A shell whose wake fails stays in the shell inside the edge, and the edge asks again and logs every tick (only on a broken save). (bh-edge-cross, 2026-11-14)
 - The edge is judged at a body's or vessel's middle, so a Titan or a long ship is taken while its far end is still outside. (bh-edge-cross, bh-edge-ships, 2026-11-14)
 - A player logged out aboard is not taken with the vessel: they come back where it was, with no ship. (bh-edge-ships, 2026-11-14)
-- Backup Cores aboard a taken vessel leave the list only for an online owner; `BackupCores.onUnloadedShip` treats a gone ship as unloaded, so entries can stay (also for ships removed by docking or portal travel). (bh-edge-ships, 2026-11-14)
+- A Backup Core aboard a vessel that docks away (joins another ship) while its owner is offline: whether its block goes through `onRemove`, which writes the place down for the owner's next login (`CoresGone`), is not checked (Sable's side), so the entry may stay on the list. An owner who never returns keeps a small `CoresGone` row. (core-gone-offline, 2026-11-19)
 - Railgun crates pass through a black hole (`#void_reclaimer:black_hole_ignores`): taking one needs the railgun's own removal path. (bh-edge-loose, 2026-11-14) (accepted)
 - An entity in a ship's plot that the edge leaves alone has no GameTest (a plot lies where Sable puts it). (bh-edge-loose, 2026-11-14)
 - Sable does split a vessel when a block in its middle breaks (seen in the wear drone test), so the inner band can cut through a hull with a narrow neck facing the hole; the tests tear from one end. No HUD row warns of the band: nothing under `client/` reads the tides (checked 2026-11-19). (A black hole's inner band, 2026-11-14)
