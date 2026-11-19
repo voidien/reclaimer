@@ -177,7 +177,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A label pushed under Jade's box at GUI 427 and 320 wide can land on Create's goggles tooltip, and a mark's label ("WRECK 97269 b") can sit on the goggles readout at small GUIs. (HUD: labels under Jade's box; the top-centre stack, 2026-11-11, not rechecked)
 - In a crowded middle the placer stacks labels upward, so a label can stand far from its mark (GATE four lines up at 427 x 240). Keeping labels near their marks is a placer change. (`/vrphoto markers`, i160, 2026-11-12)
 - The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
-- At a Helm in a gravity field the "GRAV" row is not in `HudSlotsTest`'s piloting stack; at 320 x 240 under a boss bar with every top line showing it would run into them. (G-force 4b, 2026-11-13)
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
 - A seven-digit shell distance would clip its Shell Picker row; scaling long text down in `KitButton` is a design call. (The Shell Picker's rows fit, 2026-11-12) (accepted)

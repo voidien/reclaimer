@@ -93,6 +93,20 @@ public final class HudSlots {
         return Math.max(0, guiWidth - EDGE - rightOfHotbarX(guiWidth));
     }
 
+    /**
+     * At a Helm the stack right of the hotbar has room at its top for one more line on the smallest screen (320 x 240 under a boss bar,
+     * {@code HudSlotsTest}), the Leave Seat line's place. The G-force meter takes it while it shows ({@code gForce}); else the gravity felt
+     * does while the Helm stands in a field ({@code gravity}): the reminder of how to get up can wait. True while the Leave Seat line shows.
+     */
+    public static boolean leaveLineShows(boolean gForce, boolean gravity) {
+        return !gForce && !gravity;
+    }
+
+    /** At a Helm, whether the gravity felt shows: it gives way to the G-force meter ({@link #leaveLineShows}). */
+    public static boolean gravityShowsAtHelm(boolean gForce) {
+        return !gForce;
+    }
+
     /** The tops of pieces {@code heights} tall, stacked upward in order from {@code bottom}: the first is the lowest. */
     public static int[] up(int bottom, int... heights) {
         int[] tops = new int[heights.length];
