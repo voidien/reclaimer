@@ -40,6 +40,14 @@ public final class RespawnCards {
         return Math.max(0, Math.min(first + rows, total - shown));
     }
 
+    /**
+     * The choice to keep when the cards are built again over an open death screen (a core's charges changed): the one chosen while it is
+     * still among the cards that can be chosen, and otherwise {@code fallback} (the spawn).
+     */
+    public static <T> T kept(T chosen, java.util.List<T> choices, T fallback) {
+        return choices.contains(chosen) ? chosen : fallback;
+    }
+
     /** Whole blocks between the death spot and a core, for "123 m away". */
     public static int blocks(double dx, double dy, double dz) {
         return (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
