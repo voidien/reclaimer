@@ -11,4 +11,4 @@
 
 Seen to fail (`tools/fault.py`, 2 of 2 caught): only the binding's own press counted ("Ctrl and the keypad's Enter while it is Ctrl+Enter"); the keypad's Enter kept after a rebind ("not once the player bound another key").
 
-Not seen in a client: client input and a tooltip; to look at in the stretch's client pass (the Replicate button's tooltip, the key in Controls).
+Client look (2026-11-19, the stretch's client pass): the Replicate button's tooltip reads "Makes the chosen design. On a design in the list, CTRL + Enter chooses and makes it in one go."; one click on Body Blueprint only chose it (the queue unchanged), Ctrl+Enter then queued it (a second queue row), and the Salvage Tool the same. A row the dust can't pay for (Mechanical Drill, no Carbon) queues nothing.

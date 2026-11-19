@@ -17,4 +17,4 @@ Seen to fail (`tools/fault.py`, 3 of 3 caught):
 - the flag set for every death ("a death that left a wreck told the screen [... nothingCameBack=true]");
 - the codec sending false whatever the flag (`DeathShellsPayloadTest`, "a black hole death").
 
-Not seen in a client: which line shows is read in the GameTests; the screen draws the chosen key the way it drew the old one.
+Client look (2026-11-19, the stretch's client pass): after `/damage @s 1000 void_reclaimer:black_hole` the death screen reads "Dev crossed a black hole's edge" and, under the score, "Nothing came back from beyond the edge. Restoring from the last backup."; the cards and Respawn work as before (Core 2 picked, respawned on it, one charge used).

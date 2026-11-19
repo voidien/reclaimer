@@ -7,4 +7,4 @@
 **Tests:** `RespawnCardsTest.oneBlockAwayReadsInTheSingular`.
 Seen to fail: `tools/fault.py`, 1 of 1 caught: `distanceKey` always the plural key: "expected: <screen.void_reclaimer.respawn.distance_one> but was: <screen.void_reclaimer.respawn.distance>".
 
-Not seen in a client: a lang key chosen by a tested pure function; the card line itself was seen in the death-charges look.
+Client look (2026-11-19, the stretch's client pass): dying 1 block above a Backup Core (at 1.5 65.5 0.5, the core at 1 64 0), its card read "1 block from here"; at 1.67 blocks it read "2 blocks from here".

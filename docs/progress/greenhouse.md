@@ -35,4 +35,4 @@ Seen to fail (`tools/fault.py`, 10 of 10 caught):
 
 **Defaults taken alone** (rows on the Running page): the Earth shares 0.25 and 0.5, water used one to one with oxygen, the placeholder price.
 
-Not seen in a client: the placeholder textures only; what it makes is read in the GameTests.
+Client look (2026-11-19, the stretch's client pass): two set at 0 64 4 and 2 64 4 in deep space, the second with a stone on its top. The placeholder textures draw (glass sides over a planted bed, a leafy top; no missing texture in the log). A right-click reads "Greenhouse: making 0 mB of oxygen a second; water 0 mB, oxygen 0 mB, of 8000 mB each" while dry; with 4,000 mB of water set in, the open one held 125 mB of oxygen about 5 s later (25 mB a second) and the covered one none.

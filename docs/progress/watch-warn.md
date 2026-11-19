@@ -31,4 +31,4 @@ Seen to fail (`tools/fault.py`, 6 of 6 caught):
 - the rock's course measured too tight ("a rock on course told the computer [vr_watch, top, over, ...]");
 - the storm's name dropped at its end ("the end of the storm told the computer [vr_watch, top, over, null, 0, 0]").
 
-Not seen in a client: the lines are action-bar text, checked by key in the GameTest and against the lang file by runData.
+Client look (2026-11-19, the stretch's client pass): a Helper Drone item sneak-used on a Charging Pad with a Storm Scanner in the offhand, then released, flew to the pad and showed "Watches from this pad" and Working; `weather start void_reclaimer:debris_storm` put "Watch drone at 0 64 -6: Debris storm in 30 s, take cover" on the action bar, beside the weather's own line at the top. The rocks' line was not caught in a shot.

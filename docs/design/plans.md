@@ -162,6 +162,9 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - oxygen, a greenhouse and oxygen as a Spire input (step 7): https://claude.ai/artifact/UPESsdZeXcHGvdZgzx71pY (taken as recommended, every row, at the 2026-11-19 stretch's start by the owner's briefing answer; the row `n1119d-pages-oxygen` on the Running page lets the owner change it; plan: "Oxygen" below)
   - gravity sync (i084, the server's field list sent to clients): https://claude.ai/artifact/PxaYdt9GACdfgbTvkKbx9Q
   - known-issue calls (twelve small lines of `docs/known-issues.md` whose fix changes what a player sees or keeps): https://claude.ai/artifact/Wr9yGgiGqx4TZduyFwVy5f
+- **Open now (2026-11-19), build order step 8, each waiting on its page before code:**
+  - drifting asteroids (small rocks drifting as ships under a cap, the owner's yes of 2026-11-05): https://claude.ai/artifact/5uawkWR2hjKdQvwjxPVWfx (eleven calls, `n1119g-drift-*`)
+  - lightning (strikes tall ships, a rod protects, a storm on Earth, the owner's yes of 2026-11-05, which changes the Earth interview's "wind drift only, no damage"): https://claude.ai/artifact/3pWo7FtXxQsFCckaK3Z8qP (twelve calls, `n1119h-light-*`)
 
 **Owner's answers on components, wear and G-force (2026-11-05, the three pages above, and three follow-ups):**
 - **Components:**

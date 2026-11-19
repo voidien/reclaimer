@@ -13,4 +13,4 @@
 
 Seen to fail (`tools/fault.py`, 3 of 3 caught): no owner filter ("another player was shown" the rock); no watching check ("with its pad gone the owner was shown" it); the owner not synced ("the owner was shown []").
 
-Not seen in a client: HUD marks need a debris storm round a watched pad; to look at in the stretch's client pass.
+Client look (2026-11-19, the stretch's client pass): a watch drone at a pad (0 64 -6) and a debris storm (`weather start void_reclaimer:debris_storm`), the player in survival (the weather skips creative players) on a Drone with no Storm Scanner (it would not fit: tier too high): small orange rock marks showed on the screen's left edge and above the hotbar for rocks out of view round the pad. They are the Storm Scanner's own rock mark, 3 GUI pixels across, and easy to miss.

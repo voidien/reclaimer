@@ -13,4 +13,4 @@
 
 Seen to fail: `tools/fault.py`, 1 of 1 caught: the tooltip naming Alt in place of the bound key (`BoundKeysInTextTest`: "texts naming a fixed key instead of the bound one: [tooltip.void_reclaimer.nanite_swarm.range ("Hold Alt")]").
 
-Not seen in a client: the scroll and the Free Look share are input; the look waits on the stretch's client pass.
+Client look (2026-11-19, the stretch's client pass): a Drone with the Swarm fitted as its only tool and an empty hand (hotbar slot 3): Left Alt held and three notches up showed "Nanite build distance: 6" over the hotbar, and the hotbar stayed at slot 3 (the Swarm took the scroll). Free Look's share of Left Alt was not tried. The test world's saved options had the Module Wheel on Left Alt too, an old default (a known issue now, under "UI and HUD").
