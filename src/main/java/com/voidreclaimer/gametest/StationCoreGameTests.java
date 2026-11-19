@@ -126,4 +126,55 @@ public final class StationCoreGameTests {
             });
         });
     }
+
+    /**
+     * A creative pick-block copy of a Station Core carries the original's station id; placed beside the original it takes a new id (the
+     * owner's answer to {@code n1118g-core-copy}) and the original keeps its own. A copy placed once the original is gone is the same
+     * station put back and keeps its id.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCopiedCoreTakesANewIdBesideItsOriginal(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(66_600, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            BlockPos beside = pos.east(3);
+            BlockPos again = pos.east(6);
+            for (BlockPos at : List.of(pos, beside, again)) {
+                space.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 3);
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            space.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            StationCoreBlockEntity original = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            UUID id = original.id();
+            net.minecraft.nbt.CompoundTag data = original.saveWithoutMetadata(space.registryAccess());
+            // Placing with no player uses the stack up, so each placement gets a copy of its own.
+            java.util.function.Supplier<net.minecraft.world.item.ItemStack> copies = () -> {
+                net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(ModBlocks.STATION_CORE.get());
+                net.minecraft.world.item.BlockItem.setBlockEntityData(stack, original.getType(), data.copy());
+                return stack;
+            };
+            helper.runAfterDelay(3, () -> {
+                // The dispenser's way of placing it: no player, so the owner is not the test.
+                net.minecraft.world.item.ItemStack first = copies.get();
+                var placed = first.useOn(new net.minecraft.world.item.context.UseOnContext(space, null, net.minecraft.world.InteractionHand.MAIN_HAND, first,
+                        new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(beside.below()), net.minecraft.core.Direction.UP, beside.below(), false)));
+                var second = space.getBlockEntity(beside) instanceof StationCoreBlockEntity core ? core : null;
+                UUID secondId = second == null ? null : second.id();
+                UUID originalNow = original.id();
+                // The original goes; the same copy placed again is the station put back.
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(beside, Blocks.AIR.defaultBlockState(), 3);
+                net.minecraft.world.item.ItemStack second2 = copies.get();
+                var again2 = second2.useOn(new net.minecraft.world.item.context.UseOnContext(space, null, net.minecraft.world.InteractionHand.MAIN_HAND, second2,
+                        new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(again.below()), net.minecraft.core.Direction.UP, again.below(), false)));
+                UUID putBack = space.getBlockEntity(again) instanceof StationCoreBlockEntity core ? core.id() : null;
+                space.setBlock(again, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(placed.consumesAction() && second != null, "the copy was not placed beside the original: " + placed);
+                helper.assertTrue(originalNow.equals(id), "the original's id changed: " + id + " now " + originalNow);
+                helper.assertTrue(!secondId.equals(id), "the copy kept the original's station id " + id);
+                helper.assertTrue(again2.consumesAction() && id.equals(putBack), "a copy put back with no original near lost its id: " + again2 + " " + putBack);
+                helper.succeed();
+            });
+        });
+    }
 }
