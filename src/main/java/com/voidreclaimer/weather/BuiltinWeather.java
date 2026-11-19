@@ -33,6 +33,7 @@ public final class BuiltinWeather {
         EFFECTS.register("damage", () -> BuiltinWeather::damage);
         EFFECTS.register("energy", () -> BuiltinWeather::energy);
         EFFECTS.register("rocks", () -> BuiltinWeather::rocks);
+        EFFECTS.register("lightning", () -> com.voidreclaimer.earth.Lightning::second);
     }
 
     private BuiltinWeather() {}

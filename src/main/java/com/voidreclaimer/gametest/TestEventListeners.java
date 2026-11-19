@@ -625,6 +625,19 @@ public final class TestEventListeners {
         }
     }
 
+    /** A strike of lightning near a player with this tag is cancelled. */
+    public static final String NO_LIGHTNING = "vr_test_no_lightning";
+    /** Every strike near a tagged test player, cancelled or not. */
+    public static final List<com.voidreclaimer.api.event.LightningStrikeEvent> LIGHTNING_STRIKES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onLightningStrike(com.voidreclaimer.api.event.LightningStrikeEvent event) {
+        if (event.getNear().getTags().contains(NO_LIGHTNING)) {
+            event.setCanceled(true);
+            LIGHTNING_STRIKES.add(event);
+        }
+    }
+
     /** While set, no rock splits. It is the whole server's, so its test runs alone. */
     static volatile boolean noFractures;
 

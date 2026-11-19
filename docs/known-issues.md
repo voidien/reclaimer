@@ -158,6 +158,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## Earth (`earth/`, `terraform/`)
 
 - A crash can lose a Spire's sector claim: a level attachment saves only at an autosave or stop, so a pulse paid after the last autosave in a chunk that then unloaded has no claim after a crash, and a second tower there pays too. (Spire: a pulse holds its sector by a saved claim, the reviewer's finding 3, 2026-11-12)
+- A body is never struck by lightning yet: a Thunderstorm's strike finds the highest block or ship near its spot (`earth/Lightning`, lightning PR 2), and a body in flight above them is passed over. Lightning PR 3 adds it (a tenth of the struck section and a quarter of its energy, never below the last tenth; the Lightning Calls page, row `n1119h-light-body`).
 
 ## UI and HUD
 
