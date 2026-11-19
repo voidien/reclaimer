@@ -66,7 +66,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
 - Module wear: `Wear`'s gathered wear (`GATHERED`, `GATHERED_MODULES`) is kept per player and never cleared; `Wear.lastThrust` reads section condition only, not a thruster module worn to 0. (Module wear, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
-- A drowning body still empties its air bar and shows bubbles for damage that can't happen; the `LivingBreatheEvent` idea is not built (checked). (i028, 2026-11-12)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
@@ -86,7 +85,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side not read). (A2 part one, 2026-11-12)
 - The Anchor's chest: a pipe, hopper or CC sees all 128 slots (closed ones refuse); a shift-click from the inventory fills only the page shown. (A2 part two, 2026-11-12, not rechecked)
 - The Anchor's owner is warned only while online, and no sound plays with the toast. (A2 part three; notice toast, 2026-11-12)
-- A freshly assembled Anchor with no charge counts as run out, so building the showcase exhibit (or any new Anchor in survival) sends its "reserve empty" notice once. (Showcase: the Station Anchor exhibit, 2026-11-12, not rechecked)
 - An Anchor aboard a ship that is not a station reads "Not a station yet" with nothing saying it can't hold this ship. (Station Anchor: its own station, 2026-11-12, not rechecked)
 - Whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding. (Station Anchor: its own station, 2026-11-12)
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
@@ -135,7 +133,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Machines and materials
 
-- A Fabricator job's `from_players` entry that can't be read (a malformed UUID) makes the whole job unreadable, so it never runs. (Fabricator answers PR 17, 2026-11-14)
 - The two refunds after a failed `pool.take` in `StorageCrafting.craft` and `queueTree` have no test. (The Fabricator Step 3 stretch, 2026-11-14)
 - From afar, a container at the far end of a long Storage Link Cable run may stand outside the chunks the far screen keeps loaded, so it is not counted. Nothing is lost. (Far machine screens, the Fabricator from afar, 2026-11-17)
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
@@ -166,6 +163,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - `debug shipspeed` sets a vessel's speed in one tick, which reads as G: 200 blocks a second at once is 125 g for a tick, a load of 3.1 g, under `blockWear.gLimit` alone, but two such sets close together wear its blocks. (wear-g, 2026-11-18)
 - G-force wear's "furthest" is from the centre of mass, not the spin's axis: on a spinning vessel a block far along the axis wears before one on the rim that feels more. (wear-g, 2026-11-18, accepted)
 - A vessel's G-force load is not saved: one unloaded mid-turn starts again at none. (wear-g, 2026-11-18)
+- The wear readout names a missing block from its id, so a Hull Plate reads "Hull plating": its lines are English made on the server, which knows no block's name (Running row `n1118c-wear-holo-lines`). (drone-waiting-for, 2026-11-18, seen in a client)
 
 ## CC: Tweaked
 
@@ -187,7 +185,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - In a crowded middle the placer stacks labels upward, so a label can stand far from its mark (GATE four lines up at 427 x 240). Keeping labels near their marks is a placer change. (`/vrphoto markers`, i160, 2026-11-12)
 - The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
 - At a Helm in a gravity field the "GRAV" row is not in `HudSlotsTest`'s piloting stack; at 320 x 240 under a boss bar with every top line showing it would run into them. (G-force 4b, 2026-11-13)
-- "GRAV 0.25 g" may wrap onto two rows at GUI 320 wide; `GravityHudLine` has no short form. (GRAV on the HUD, 2026-11-10)
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
 - A seven-digit shell distance would clip its Shell Picker row; scaling long text down in `KitButton` is a design call. (The Shell Picker's rows fit, 2026-11-12) (accepted)

@@ -22,7 +22,7 @@ The second part of PR 9, `wear-g`, on by default (the owner's answer of 2026-11-
 
 Seen to fail (`tools/fault.py`, 5 of 5 caught): the furthest sorted nearest first (the first wear was the middle block); no rest after a wear (a block wore twice within 5 ticks); wear under the limit (the rate came out -1); no cap of 20 (396); the cause `crash` for `g_force` (the GameTest heard `void_reclaimer:crash`).
 
-Not seen in a client: a vessel worn by G-force shows the cracks every worn block shows (block wear PR 4); the new player text is only the two config tooltips.
+Seen in a client on 2026-11-18 (`drone-waiting-for`): a five-block hull spun at 720 degrees a second wore from its ends at 3.6 blocks a second and lost all five in about five seconds.
 
 ## Known issues
 - `debug shipspeed` sets a vessel's speed in one tick, and that reads as G: 200 blocks a second at once is 125 g for a tick, a load of 3.1 g, under the limit alone, but two such sets close together wear its blocks.

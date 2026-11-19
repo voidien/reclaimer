@@ -15,6 +15,14 @@ import org.joml.Vector3dc;
 public final class ShipSpeed {
     private ShipSpeed() {}
 
+    /**
+     * How a debug reply names a vessel: "Vessel" and its name, or with none the first eight characters of its id, as
+     * {@code debug gforce ship} does (Sable leaves an assembled vessel unnamed, which read "Ship null").
+     */
+    public static String vessel(String name, java.util.UUID id) {
+        return "Vessel " + (name == null || name.isBlank() ? id.toString().substring(0, 8) : name);
+    }
+
     /** The ship nearest {@code from} in {@code level}, if it has any. */
     public static Optional<ServerSubLevel> nearest(ServerLevel level, Vec3 from) {
         double best = Double.MAX_VALUE;

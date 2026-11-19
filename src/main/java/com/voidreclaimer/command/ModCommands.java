@@ -210,7 +210,7 @@ public final class ModCommands {
             return 0;
         }
         com.voidreclaimer.debug.ShipSpeed.set(ship.get(), speed);
-        source.sendSuccess(() -> Component.literal("Ship " + ship.get().getName() + " set to " + speed + " blocks a second"), false);
+        source.sendSuccess(() -> Component.literal(com.voidreclaimer.debug.ShipSpeed.vessel(ship.get().getName(), ship.get().getUniqueId()) + " set to " + speed + " blocks a second"), false);
         return 1;
     }
 
@@ -619,7 +619,7 @@ public final class ModCommands {
             return 0;
         }
         com.voidreclaimer.debug.ShipSpeed.spin(ship.get(), degrees);
-        source.sendSuccess(() -> Component.literal("Ship " + ship.get().getName() + " set turning at " + degrees + " degrees a second"), false);
+        source.sendSuccess(() -> Component.literal(com.voidreclaimer.debug.ShipSpeed.vessel(ship.get().getName(), ship.get().getUniqueId()) + " set turning at " + degrees + " degrees a second"), false);
         return 1;
     }
 

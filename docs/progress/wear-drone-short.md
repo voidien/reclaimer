@@ -18,7 +18,7 @@ The third part of PR 8, `wear-readout`, the reviewer's idea the owner took in th
   - Faults, 5 of 5 caught: nothing synced; an item lack told as dust; the lack kept once there is work again; the computer not told; dust kinds not in id order.
 - Lang: `hud.void_reclaimer.helper.wants`, `wants_dust` (runData).
 
-Not seen in a client: the mark's line is looked at with the other text of this stretch in one client check at its end. Not tested: the lack cleared when the drone is given another job.
+Seen in a client on 2026-11-18, and reworded there to "Waiting for Hull Plate" (`drone-waiting-for`). Not tested: the lack cleared when the drone is given another job.
 
 ## Decisions pending (for the owner)
 - **It names what the nearest work lacks, the first kind of dust by id** (Running row `n1118c-drone-wants-which`). One thing to bring is easy to read over a drone. The other ways: everything every waiting job lacks, summed; or the dust kind short by the most.

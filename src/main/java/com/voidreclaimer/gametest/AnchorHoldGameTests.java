@@ -223,6 +223,30 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * A new Anchor with an empty reserve is drifting but has not run out, so it does not tell its owner so; once it has had charge and
+     * the charge runs out, it does ({@code StationAnchorBlockEntity.warn}). Its saved {@code told_empty} says which.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_fresh_quiet")
+    public static void aNewAnchorDoesNotSayItRanOutUntilItHasHadCharge(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(7_400, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            helper.runAfterDelay(10, () -> {
+                boolean toldFresh = anchor.saveWithoutMetadata(space.registryAccess()).getBoolean("told_empty");
+                anchor.energy().receiveEnergy(5 * Math.max(1, anchor.stationUpkeep()), false);
+                helper.runAfterDelay(40, () -> {
+                    int left = anchor.storedEnergy();
+                    boolean toldAfter = anchor.saveWithoutMetadata(space.registryAccess()).getBoolean("told_empty");
+                    deck.remove(space);
+                    helper.assertTrue(!toldFresh, "a new Anchor that never had charge said its reserve ran out");
+                    helper.assertTrue(left == 0, "the charge given did not run out: " + left + " FE left");
+                    helper.assertTrue(toldAfter, "an Anchor whose charge ran out did not say so");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A broken Anchor lets its station go at once ({@code StationAnchorBlock.onRemove}, {@code letGoRemoved}): addons hear
      * {@code ShipLetGoEvent}, not as an empty reserve's, and the station drifts with the next push, held by nothing.
      */
