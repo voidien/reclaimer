@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +51,19 @@ class CoresGoneTest {
         CoresGone ledger = CoresGone.EMPTY.plus(OWNER, at(1)).plus(OWNER, at(2)).plus(OTHER, at(3));
         var json = CoresGone.CODEC.encodeStart(JsonOps.INSTANCE, ledger).getOrThrow();
         assertEquals(ledger, CoresGone.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+    }
+
+    /**
+     * The ledger is an attachment on the overworld: one that fails to read comes back empty and the next save writes it over, so an
+     * owner who is not a UUID or a place that is not a place costs that entry alone. Read through NBT, as the game saves it.
+     */
+    @Test
+    void oneBadEntryCostsThatEntryAndNotTheLedger() {
+        CoresGone good = CoresGone.EMPTY.plus(OWNER, at(1)).plus(OTHER, at(2)).plus(OTHER, at(3));
+        CompoundTag nbt = (CompoundTag) CoresGone.CODEC.encodeStart(NbtOps.INSTANCE, good).getOrThrow();
+        nbt.put("not-a-uuid", nbt.get(OWNER.toString()).copy());
+        ((ListTag) nbt.get(OTHER.toString())).add(new CompoundTag());
+        assertEquals(good, CoresGone.CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow());
     }
 
     @Test

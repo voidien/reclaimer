@@ -2,6 +2,7 @@ package com.voidreclaimer.core;
 
 import com.mojang.serialization.Codec;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,8 +25,13 @@ import net.minecraft.server.MinecraftServer;
 public record CoresGone(Map<UUID, List<GlobalPos>> gone) {
     public static final CoresGone EMPTY = new CoresGone(Map.of());
 
-    public static final Codec<CoresGone> CODEC =
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, GlobalPos.CODEC.listOf()).xmap(CoresGone::new, CoresGone::gone);
+    /**
+     * Read one owner and one place at a time: a ledger is an attachment on the overworld, and one that fails to read comes back empty and
+     * is written over (empty) at the next save, so one bad entry must cost that entry alone.
+     */
+    public static final Codec<CoresGone> CODEC = ModCodecs.eachEntryOnItsOwn(
+            UUIDUtil.STRING_CODEC, ModCodecs.eachOnItsOwn(GlobalPos.CODEC, "a place a Backup Core went from"), "an owner's gone Backup Cores")
+            .xmap(CoresGone::new, CoresGone::gone);
 
     public CoresGone {
         Map<UUID, List<GlobalPos>> copy = new HashMap<>();

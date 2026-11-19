@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.NoticePayload;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,8 +42,13 @@ public record AnchorMissed(Map<UUID, List<Line>> missed) {
                 Codec.INT.fieldOf("percent").forGetter(Line::percent)).apply(instance, Line::new));
     }
 
-    public static final Codec<AnchorMissed> CODEC =
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Line.CODEC.listOf()).xmap(AnchorMissed::new, AnchorMissed::missed);
+    /**
+     * Read one owner and one line at a time: a ledger is an attachment on the overworld, and one that fails to read comes back empty and
+     * is written over (empty) at the next save, so one bad entry must cost that entry alone.
+     */
+    public static final Codec<AnchorMissed> CODEC = ModCodecs.eachEntryOnItsOwn(
+            UUIDUtil.STRING_CODEC, ModCodecs.eachOnItsOwn(Line.CODEC, "a Station Anchor's missed line"), "an owner's Station Anchor lines")
+            .xmap(AnchorMissed::new, AnchorMissed::missed);
 
     /** The most Anchors an owner hears of one by one at login; the others are counted in one more line. */
     public static final int SHOWN = 3;
