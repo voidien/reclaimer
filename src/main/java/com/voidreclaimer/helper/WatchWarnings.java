@@ -26,7 +26,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * A watch drone's second at its pad (the watch drone, PR 2, 2026-11-19, the Watch Drone Calls page as recommended): it looks at its
  * level's weather and at the debris rocks round the place it watches ({@link WatchSight}), and tells each change, once, to whoever hears:
  * its owner where the relay network reaches them (the far-screens rule, {@link Signal#fromBody}), and anyone within its watch. An addon
- * may stop a warning ({@link WatchDroneWarningEvent}); a computer at the pad that listens is told too ({@code vr_watch}). It only warns.
+ * may stop a warning ({@link WatchDroneWarningEvent}); a computer at the pad that listens is told too ({@code vr_watch}), and the pad gives a
+ * redstone signal while there is something to tell ({@link WatchSight#signal}). It only warns.
  */
 public final class WatchWarnings {
     private static final String KEY = "message.void_reclaimer.helper.watch.";
@@ -56,6 +57,10 @@ public final class WatchWarnings {
             warn(level, drone, pad, place, range, Kind.ROCKS, Optional.empty(), 0, onCourse);
         }
         drone.watchRocks(rocks);
+        // The pad's redstone (PR 3): set here, given to its neighbours by the pad's own tick, so the drone never touches a block beyond it.
+        if (level.getBlockEntity(pad) instanceof ChargingPadBlockEntity padEntity) {
+            padEntity.watch(level.getGameTime(), WatchSight.signal(stage, rocks.told()));
+        }
     }
 
     private static void warn(ServerLevel level, HelperDrone drone, BlockPos pad, Vec3 place, double range, Kind kind, Optional<ResourceLocation> weather,
