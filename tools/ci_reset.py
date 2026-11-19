@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Writes a green full CI into the two places that keep it, so the merge counter is set back the moment a run is read
+(n1119c-ci-reset-own-pr, the owner's yes of 2026-11-19).
+
+    python3 tools/ci_reset.py HASH SECONDS MACHINE [WHAT]
+
+    HASH      the main commit the run checked (it must be on origin/main)
+    SECONDS   how long the run took
+    MACHINE   who ran it, as the record says it: "the ThinkPad T14", "the Omen"
+    WHAT      optional: what the run was for, such as "the run owed after greenhouse (a7c645743)"
+
+It rewrites HANDOFF.md's "**Full CI** last ran green on ..." paragraph with this run and "Code merges since: N.", N being
+the game-code merges on main's first-parent line after HASH (tools/ci_due.py's rule: src/main and src/generated, less the
+GameTests and their pack), and puts the run in front of docs/testing.md's record of runs. Then ship the two lines as a PR of
+their own (tools/ship.sh): tools/ci_due.py --land keeps the lower count, as a branch's own step. Before this, the setting back
+rode in an end-of-stretch PR, and for hours tools/ship.sh kept adding to main's old number (it read 32 when the true count was 10).
+
+Run it in a checkout branched from origin/main. It refuses a hash that is not on origin/main, and one the record already holds.
+"""
+import datetime
+import pathlib
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ci_due  # noqa: E402
+
+HANDOFF = pathlib.Path("HANDOFF.md")
+TESTING = pathlib.Path("docs/testing.md")
+LAST = re.compile(r"\*\*Full CI\*\* last ran green on [^\n]*?(?=When it runs, who runs it)")
+COUNT = re.compile(r"Code merges since: \d+\.")
+RECORD_HEAD = "keeps the last run and the count):** "
+RECORD_RUN = "**Full CI** last ran on "
+
+
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def merges_since(commit, main="origin/main"):
+    """The game-code merges on main's first-parent line after commit, by tools/ci_due.py's rule (a commit made on main
+    directly, which the rules never do, counts as one)."""
+    count = 0
+    for merge in git("rev-list", "--first-parent", f"{commit}..{main}").split():
+        files = git("diff", "--name-only", "--no-renames", f"{merge}^1", merge).splitlines()
+        if any(ci_due.GAME.search(f) and not ci_due.TESTS.search(f) for f in files):
+            count += 1
+    return count
+
+
+def handoff_text(text, short, day, machine, seconds, what, count):
+    found = LAST.search(text)
+    if not found:
+        raise SystemExit("HANDOFF.md has no \"**Full CI** last ran green on ... When it runs, who runs it\" paragraph")
+    said = f"**Full CI** last ran green on {short} ({day}, on {machine}, {seconds} s{': ' + what if what else ''}). "
+    text = text[:found.start()] + said + text[found.end():]
+    if not COUNT.search(text):
+        raise SystemExit("HANDOFF.md has no \"Code merges since: N.\"")
+    return COUNT.sub(f"Code merges since: {count}.", text, count=1)
+
+
+def testing_text(text, short, day, machine, seconds, what):
+    at = text.find(RECORD_HEAD)
+    if at < 0 or not text.startswith(RECORD_RUN, at + len(RECORD_HEAD)):
+        raise SystemExit("docs/testing.md has no record of runs starting \"" + RECORD_HEAD + RECORD_RUN + "\"")
+    start = at + len(RECORD_HEAD)
+    if text.startswith(f"{RECORD_RUN}{short},", start):
+        raise SystemExit(f"docs/testing.md already starts its record with {short}")
+    said = f"{RECORD_RUN}{short}, green in {seconds} s ({day}, on {machine}{', ' + what if what else ''}); the run before, on "
+    return text[:start] + said + text[start + len(RECORD_RUN):]
+
+
+def main(argv):
+    if len(argv) not in (3, 4) or not argv[1].isdigit():
+        print("usage: python3 tools/ci_reset.py HASH SECONDS MACHINE [WHAT]", file=sys.stderr)
+        return 2
+    rev, seconds, machine = argv[0], int(argv[1]), argv[2]
+    what = argv[3] if len(argv) == 4 else ""
+    try:
+        full = git("rev-parse", "--verify", f"{rev}^{{commit}}")
+        subprocess.run(["git", "merge-base", "--is-ancestor", full, "origin/main"], check=True)
+    except subprocess.CalledProcessError:
+        print(f"{rev} is not a commit on origin/main: fetch, or check the hash", file=sys.stderr)
+        return 2
+    short = full[:9]
+    day = datetime.date.today().isoformat()
+    count = merges_since(full)
+    handoff = handoff_text(HANDOFF.read_text(), short, day, machine, seconds, what, count)
+    testing = testing_text(TESTING.read_text(), short, day, machine, seconds, what)
+    HANDOFF.write_text(handoff)
+    TESTING.write_text(testing)
+    print(f"Wrote {short}, green in {seconds} s on {machine}; code merges since: {count}. Ship HANDOFF.md and docs/testing.md as a PR of their own.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
