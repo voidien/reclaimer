@@ -5,6 +5,7 @@ import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.blockwear.WearCensus;
 import com.voidreclaimer.compat.cc.HelmPeripheral;
+import com.voidreclaimer.display.ReadoutKinds;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
@@ -97,6 +98,60 @@ public final class WearReadoutGameTests {
                     helper.assertTrue(later != null && counts(later, 1, 0, 2, 1, 1), "a second later the vessel read " + later);
                     helper.succeed();
                 });
+            });
+        });
+    }
+
+    /**
+     * A holo projector built into a vessel, showing the {@code wear} readout (block wear PR 8b), gives its condition: two hull plating
+     * blocks, one whole and one damaged, read 67% (four stages left of six), and a broken one is missing. Off any vessel it says so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aHoloProjectorAboardShowsItsVesselsCondition(GameTestHelper helper) {
+        BlockPos at = new BlockPos(531_000, 80, 40);
+        BlockPos alone = at.offset(0, 0, 4);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            Block hullBlock = hullPlating();
+            BlockState hull = hullBlock.defaultBlockState();
+            space.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(at.above(), ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+            space.setBlock(at.east(), hull, 2);
+            space.setBlock(at.west(), hull.setValue(BlockWearStage.STAGE, BlockWearStage.DAMAGED), 2);
+            space.setBlock(at.north(), hull, 2);
+            space.setBlock(alone, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+            List<String> off = ReadoutKinds.WEAR.get().lines(space, alone);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
+            ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());
+            helper.assertTrue(ship != null, "the vessel was not made");
+            ship.setName("vr_test_wear_holo");
+            BlockPos projector = null;
+            BlockPos iron = null;
+            for (BlockPos pos : StationAssembly.blocksOf(space, ship)) {
+                BlockState state = space.getBlockState(pos);
+                if (state.is(ModBlocks.HOLO_PROJECTOR.get())) {
+                    projector = pos.immutable();
+                } else if (state.is(Blocks.IRON_BLOCK)) {
+                    iron = pos.immutable();
+                }
+            }
+            BlockPos shown = projector;
+            BlockPos ironPos = iron;
+            if (shown == null || ironPos == null || !space.getBlockState(ironPos.north()).is(hullBlock)) {
+                clean(space, ship);
+                space.setBlock(alone, Blocks.AIR.defaultBlockState(), 3);
+                helper.fail("the vessel lacks its projector or hulls: " + shown + ", " + ironPos);
+                return;
+            }
+            Ghosts.breakLeaving(space, ironPos.north(), false, null);
+            helper.runAfterDelay(2, () -> {
+                List<String> aboard = ReadoutKinds.WEAR.get().lines(space, shown);
+                clean(space, ship);
+                space.setBlock(alone, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(List.of("CONDITION", "Not aboard a vessel").equals(off), "off any vessel it showed " + off);
+                helper.assertTrue(List.of("CONDITION", "Condition 67%", "Whole 1  Worn 0", "Damaged 1  Failing 0", "Missing 1 block",
+                        "  Hull plating x1").equals(aboard), "aboard it showed " + aboard);
+                helper.succeed();
             });
         });
     }

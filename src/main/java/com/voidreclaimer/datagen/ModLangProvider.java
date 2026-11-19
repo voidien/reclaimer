@@ -649,6 +649,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("holo_readout.void_reclaimer.player", "Nearest body");
         add("holo_readout.void_reclaimer.cloud", "Dust cloud");
         add("holo_readout.void_reclaimer.device", "Device beside it");
+        add("holo_readout.void_reclaimer.wear", "Vessel condition");
         add("message.void_reclaimer.station.assembled", "Station %s assembled.");
         add("message.void_reclaimer.station.disassembled", "Station %s set down.");
         add("message.void_reclaimer.station.already_assembled", "This is already a station.");
