@@ -62,6 +62,20 @@ class FabricatorJobTest {
         assertEquals(5f, read.dust().get(DustKinds.METALLIC));
     }
 
+    /** A share whose player id can't be read costs that share alone: the job and the other players' shares read, and the job runs. */
+    @Test
+    void aShareThatCannotBeReadCostsThatShareAlone() {
+        var saved = JsonParser.parseString("{\"recipe\": \"minecraft:stick\", \"dust\": {\"void_reclaimer:metallic\": 5.0}, \"total\": 40, \"from_players\": {"
+                + "\"not-a-player\": {\"void_reclaimer:metallic\": 1.0}, \"" + ANA + "\": {\"void_reclaimer:metallic\": 2.0}}}");
+        var read = FabricatorJob.CODEC.parse(JsonOps.INSTANCE, saved);
+        assertTrue(read.result().isPresent(), "one bad share made the whole job unreadable: " + read.error().map(e -> e.message()).orElse(""));
+        FabricatorJob job = read.result().get();
+        assertEquals(Map.of(ANA, DustCost.of(2, 0, 0, 0)), job.fromPlayers(), "the readable share is kept, the bad one left out");
+        assertEquals(5f, job.dust().get(DustKinds.METALLIC), "the job's own dust stays whole: the left-out share goes back with the blocks'");
+        assertEquals(job, FabricatorJob.CODEC.parse(NbtOps.INSTANCE, FabricatorJob.CODEC.encodeStart(NbtOps.INSTANCE, job).getOrThrow()).getOrThrow(),
+                "and it saves and reads back as it now is");
+    }
+
     @Test
     void theClientIsNotSentWhoPaid() {
         FabricatorJob job = job(Map.of(ANA, DustCost.of(2, 0, 0, 0)));

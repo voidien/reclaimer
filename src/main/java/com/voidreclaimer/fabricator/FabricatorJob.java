@@ -54,7 +54,9 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
             ModCodecs.eachOnItsOwn(ItemStack.CODEC, "an item the storage paid a Fabricator job (its note only: the item stays in the job's paid list)")
                     .optionalFieldOf("from_storage", List.of()).forGetter(FabricatorJob::fromStorage),
             // Who paid how much of the dust, so a refund gives each player their own back; absent in a save from before players paid, which reads as none.
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, com.voidreclaimer.replicator.DustCost.CODEC)
+            // Only a note too: an entry that can't be read (a malformed player id) is left out, and says so, so its share goes back into a block
+            // with the rest of the blocks' share; the job itself still runs.
+            ModCodecs.eachEntryOnItsOwn(UUIDUtil.STRING_CODEC, com.voidreclaimer.replicator.DustCost.CODEC, "a player's share of a Fabricator job's dust")
                     .optionalFieldOf("from_players", Map.of()).forGetter(FabricatorJob::fromPlayers)
     ).apply(instance, (recipe, results, paid, owner, dust, progress, total, fromStorage, fromPlayers) -> new FabricatorJob(recipe, results.read(), paid.read(), owner, dust,
             progress, total, results.unread(), paid.unread(), fromStorage, fromPlayers)));
