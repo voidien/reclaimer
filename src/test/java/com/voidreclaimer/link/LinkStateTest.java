@@ -244,4 +244,37 @@ class LinkStateTest {
         assertTrue(old.outbox(drone).orElseThrow().drone().isEmpty(), "an outbox from before the field holds a drone");
         assertTrue(new LinkState.Link(SHELL, 1L, body(1), PLACE).drone().isEmpty() && new LinkState.Outbox(SHELL, 1L, body(1), PLACE, false).drone().isEmpty());
     }
+
+    @Test
+    void aBodyLeftOnAShipKeepsItsShipAndSpotThroughASaveAndEveryChangeAndASaveFromBeforeHasNone() {
+        UUID seat = new UUID(7L, 8L);
+        LinkState.Aboard aboard = new LinkState.Aboard(new UUID(3L, 4L), new Vec3(2.5, 1.0, -0.5));
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(seat), 1234L).withAboard(Optional.of(aboard));
+        LinkState state = LinkState.NONE.withLink(link);
+        LinkState back = throughASave(state);
+        assertEquals(state, back);
+        assertEquals(Optional.of(aboard), back.link().orElseThrow().aboard());
+        LinkState.Link changed = link.carriedTo(new Vec3(1, 2, 3)).withShielded(true).withSeatEnd(5L).withShell(new UUID(9L, 9L), 2L, body(2), Optional.empty());
+        assertEquals(Optional.of(aboard), changed.aboard(), "a carry, a shield change, a seat's loss or a hop lost the ship the body rides");
+        assertEquals(new Vec3(1, 2, 3), link.carriedTo(new Vec3(1, 2, 3)).from().position(), "a carry did not move the body");
+        assertTrue(link.withAboard(Optional.empty()).aboard().isEmpty());
+        CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        assertTrue(saved.getCompound("link").contains("aboard"), "the field is written");
+        saved.getCompound("link").remove("aboard");
+        LinkState.Link old = LinkState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().link().orElseThrow();
+        assertTrue(old.aboard().isEmpty(), "a link from before the field rides a ship");
+        assertEquals(link.withAboard(Optional.empty()), old, "a link from before the field lost something else");
+        assertTrue(new LinkState.Link(SHELL, 1L, body(1), PLACE).aboard().isEmpty(), "a new link rides a ship");
+    }
+
+    /** A ship and spot that can't be read cost only the ride: the link, which holds the main body, still loads. */
+    @Test
+    void aShipAndSpotThatCantBeReadLeaveTheLinkWhole() {
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(new UUID(7L, 8L)), 1234L)
+                .withAboard(Optional.of(new LinkState.Aboard(new UUID(3L, 4L), new Vec3(2.5, 1.0, -0.5))));
+        CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, LinkState.NONE.withLink(link)).getOrThrow();
+        saved.getCompound("link").putString("aboard", "not a ship");
+        LinkState back = LinkState.CODEC.parse(NbtOps.INSTANCE, saved).result().orElse(LinkState.NONE);
+        assertEquals(Optional.of(link.withAboard(Optional.empty())), back.link(), "a ship and spot that can't be read lost the link");
+    }
 }

@@ -997,6 +997,12 @@ public final class Links {
         state.link().ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.carriedTo(position))));
     }
 
+    /** The main body was left on a ship through its own Uplink, at {@code aboard}: from now on the ship carries it ({@link BodyUplink}). */
+    static void leftAboard(ServerPlayer player, LinkState.Aboard aboard) {
+        LinkState state = state(player);
+        state.link().ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.withAboard(Optional.of(aboard)))));
+    }
+
     /** Whether an addon refuses this link. One that throws refuses it: nothing has changed yet, so that costs nothing. */
     private static boolean refused(ServerPlayer player, UUID shell) {
         try {

@@ -1,12 +1,15 @@
 package com.voidreclaimer.link;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blackhole.BlackHolePull;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.api.event.ShellLinkEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import com.voidreclaimer.ship.motion.ShipKinematics;
 import com.voidreclaimer.space.hold.Hold;
@@ -20,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -27,6 +31,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -37,11 +42,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * A seat a body carries, from any module in {@code void_reclaimer:uplink_modules}. It is a seat in all but the block: the player's own id
  * stands for the seat, so a link from it has a signal and a charge like any other, and reaches a seat's range from where the body was left.
  * The body stays there as a mirror, as it does at a seat. Nothing in the world holds it, so the mirror is rebuilt when its chunk is loaded,
- * and never saved.
+ * and never saved. Left on a parked ship, the body rides it ({@link LinkState.Aboard}): when the ship moves later, the link's place and the
+ * mirror move with it, as a seat aboard carries its body.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BodyUplink {
     private static final int CHECK_TICKS = 20;
+    /** How far the body's spot on a ship must move, in blocks, before the link and the mirror are carried after it. */
+    private static final double CARRIED = 1.0e-3;
     /**
      * Under this speed where the body stands, in blocks a second, its ship is parked and a link from it is allowed: Sable's own rest
      * line ({@link ShipKinematics#HELD_SPEED}), under which a held ship comes to rest and sleeps.
@@ -123,12 +131,106 @@ public final class BodyUplink {
         if (!free(player)) {
             return false;
         }
+        SubLevel under = shipUnder(player);
+        UUID ship = under == null ? null : under.getUniqueId();
         Links.requestLink(player, shell, player.getUUID(), result -> {
             if (result != Links.Result.LINKED) {
                 player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.text()), true);
+            } else if (ship != null) {
+                leftOn(player, ship);
             }
         });
         return true;
+    }
+
+    /** The ship {@code player} stands on: the one held to (a hold among the world's own blocks is on none), else the one Sable carries it on. */
+    @Nullable
+    private static SubLevel shipUnder(ServerPlayer player) {
+        Hold hold = Holds.of(player);
+        if (hold != null && !Holds.WORLD.equals(hold.ship)) {
+            return Holds.ship(player.serverLevel(), hold.ship);
+        }
+        return Sable.HELPER.getTrackingSubLevel(player);
+    }
+
+    /**
+     * The link from this body's own seat is made, and the body was left on {@code ship}: where it stands in the ship's frame is kept with
+     * the link, so the ship carries it from now on ({@link #ride}), and after a restart too. Only if it still stands on that ship: a far
+     * shell's link can wait a few seconds for its chunks, and a body that stepped off meanwhile was left where it went, on no ship.
+     */
+    private static void leftOn(ServerPlayer player, UUID ship) {
+        Links.state(player).link().filter(link -> link.seat().filter(player.getUUID()::equals).isPresent()).ifPresent(link -> {
+            ServerLevel level = player.server.getLevel(link.from().dimension());
+            SubLevel found = level == null ? null : Holds.ship(level, ship);
+            Vec3 local = found == null ? null : found.logicalPose().transformPositionInverse(link.from().position());
+            if (local != null && standsOn(level, found, local)) {
+                Links.leftAboard(player, new LinkState.Aboard(ship, local));
+            }
+        });
+    }
+
+    /**
+     * Whether a block of {@code ship} is at or just under {@code local}, a body's feet in the ship's own coordinates (where its blocks are
+     * kept): within a block across and two down, which a body standing or held on its deck always has.
+     */
+    public static boolean standsOn(ServerLevel level, SubLevel ship, Vec3 local) {
+        BlockPos feet = BlockPos.containing(local);
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-1, -2, -1), feet.offset(1, 0, 1))) {
+            SubLevel at = level.getBlockState(pos).isAir() ? null : Ships.shipAt(level, pos);
+            if (at != null && at.getUniqueId().equals(ship.getUniqueId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code at} is within the pull of a black hole, which may take a ship there whole: a body left aboard waits outside it, since
+     * where the edge took the ship it would be lost on waking ({@link #ride}; Running page row {@code n1119n-uplink-black-hole}).
+     */
+    public static boolean inPull(ServerLevel level, Vec3 at) {
+        BlackHoles.Hole hole = BlackHolePull.nearest(level, at.x, at.z);
+        return hole != null && at.distanceTo(hole.centre()) <= hole.reach();
+    }
+
+    /**
+     * The body left on a ship goes where its spot on the deck goes, and its mirror with it, as a seat aboard carries its body
+     * ({@code UplinkSeatBlockEntity}): a ship parked when the body was left can move later. A ship that isn't loaded doesn't move, so the
+     * body stays where it was last carried to; one that is gone for good leaves it there too. A spot within a black hole's pull is not
+     * followed ({@link #inPull}): the body waits at the last spot outside and rides on when the ship comes out. Ahead of the link's own
+     * tick ({@link #onRide}), so a wake this tick lands on the spot as it is now.
+     */
+    private static void ride(ServerPlayer player) {
+        UUID id = player.getUUID();
+        LinkState.Link link = Links.state(player).link().orElse(null);
+        if (link == null || link.aboard().isEmpty() || link.seat().filter(id::equals).isEmpty()) {
+            return;
+        }
+        LinkState.Aboard aboard = link.aboard().get();
+        ServerLevel level = player.server.getLevel(link.from().dimension());
+        SubLevel ship = level == null ? null : Holds.ship(level, aboard.ship());
+        if (ship == null) {
+            return;
+        }
+        Vec3 at = ship.logicalPose().transformPosition(aboard.local());
+        if (inPull(level, at)) {
+            return;
+        }
+        if (at.distanceToSqr(link.from().position()) > CARRIED * CARRIED) {
+            Links.homeCarriedTo(player, at);
+        }
+        BodyHost mirror = MIRRORS.get(id);
+        if (mirror != null && !mirror.isRemoved() && mirror.position().distanceToSqr(at) > CARRIED * CARRIED) {
+            mirror.teleportTo(at.x, at.y, at.z);
+        }
+    }
+
+    /** Every tick, ahead of the link's own ({@code Links.onServerTick}), which may wake a body this tick. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void onRide(ServerTickEvent.Post event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            ride(player);
+        }
     }
 
     @SubscribeEvent

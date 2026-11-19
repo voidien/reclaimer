@@ -1,7 +1,9 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
@@ -16,6 +18,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /** A body with an Uplink Module is its own seat. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -137,6 +141,146 @@ public final class UplinkModuleGameTests {
                         .thenSucceed();
             });
         });
+    }
+
+    /**
+     * A body left on a parked ship rides it: when the ship moves later (here 20 blocks and a quarter turn), the link's place and the
+     * same mirror go where the body's spot on the deck went, and waking puts the player there, not where the deck was (the known issue
+     * "A parked ship that moves after an Uplink link", fixed 2026-11-19).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyLeftOnAParkedShipRidesItWhenItMoves(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(183_200, 300, 2_000);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 spot = deck.local(1.5, 0.2, 1.5);
+                Vec3 left = deck.world(spot);
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, left.x, left.y, left.z);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(player), new ItemStack(ModItems.UPLINK_MODULE.get())));
+                UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(pos).add(0.0, 0.0, -12.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
+                        player.getUUID()).getUUID();
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                UUID[] mirror = new UUID[1];
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(!BodyUplink.onMovingShip(player), "the parked deck counted as moving"))
+                        .thenExecute(() -> helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck"))
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link from a parked ship's deck"))
+                        .thenExecute(() -> helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard)
+                                .filter(aboard -> aboard.ship().equals(deck.ship().getUniqueId())).isPresent(), "the link does not know the ship the body was left on"))
+                        .thenExecute(() -> {
+                            helper.assertTrue(BodyUplink.standsOn(space, deck.ship(), spot), "a body on the deck does not stand on it");
+                            helper.assertTrue(!BodyUplink.standsOn(space, deck.ship(), spot.add(0.0, 6.0, 0.0)), "a body six blocks over the deck stands on it");
+                        })
+                        .thenWaitUntil(() -> {
+                            BodyHost shown = mirrorNear(space, left);
+                            helper.assertTrue(shown != null, "the body is not shown where it was left");
+                            mirror[0] = shown.getUUID();
+                        })
+                        .thenExecute(() -> RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(deck.ship().logicalPose().position()).add(20.0, 0.0, 0.0),
+                                new Quaterniond().rotateY(Math.PI / 2)))
+                        .thenWaitUntil(() -> {
+                            Vec3 now = deck.world(spot);
+                            helper.assertTrue(now.distanceTo(left) > 15.0, "the deck has not moved yet");
+                            Vec3 from = Links.state(player).link().orElseThrow().from().position();
+                            helper.assertTrue(from.distanceTo(now) < 0.01, "the body stayed at " + from + " and its spot on the deck is at " + now);
+                            helper.assertTrue(space.getEntity(mirror[0]) instanceof BodyHost shown && !shown.isRemoved() && shown.position().distanceTo(now) < 0.01,
+                                    "the mirror did not go with the deck to " + now);
+                        })
+                        .thenExecute(() -> {
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
+                            Vec3 now = deck.world(spot);
+                            helper.assertTrue(player.position().distanceTo(now) < 1.0, "it woke at " + player.position() + ", not on the deck at " + now);
+                            helper.assertTrue(mirrorNear(space, now) == null, "the mirror stayed under the body");
+                            Holds.release(player);
+                            space.getEntity(shell).discard();
+                            player.setData(ModAttachments.LINK, LinkState.NONE);
+                            TestPlayers.remove(player);
+                            deck.remove(space);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * A body left on a parked deck does not follow it into a black hole's pull, where the edge may take the ship whole and a body put
+     * where it was taken would be lost on waking: it waits at its last spot outside, and rides on once the deck comes out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyLeftAboardWaitsOutsideABlackHolesPull(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlackHoles.Hole hole = BlackHoles.nearest(space, new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5), 3);
+        helper.assertTrue(hole != null, "no black hole within three regions of spawn");
+        double inner = Math.max(hole.edge(), hole.innerBand());
+        helper.assertTrue(hole.reach() > inner + 20.0, "the black hole's pull reaches only " + hole.reach() + " past its inner band at " + inner);
+        BlockPos pos = BlockPos.containing(hole.centre().add(0.0, 0.0, -(hole.reach() + 40.0)));
+        Vec3 inside = hole.centre().add(0.0, 0.0, -(inner + hole.reach()) / 2.0);
+        // Both ends loaded, as for the black hole's own tests: a ship moved into chunks nobody keeps is unloaded, and would stand still
+        // for that reason alone.
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(inside), 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 spot = deck.local(1.5, 0.2, 1.5);
+                Vec3 left = deck.world(spot);
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, left.x, left.y, left.z);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(player), new ItemStack(ModItems.UPLINK_MODULE.get())));
+                UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(pos).add(0.0, 0.0, -12.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
+                        player.getUUID()).getUUID();
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(!BodyUplink.onMovingShip(player), "the parked deck counted as moving"))
+                        .thenExecute(() -> helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck"))
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().flatMap(LinkState.Link::aboard).isPresent(), "no link aboard the deck"))
+                        .thenExecute(() -> {
+                            helper.assertTrue(!BodyUplink.inPull(space, left), "the deck was parked in the black hole's pull");
+                            helper.assertTrue(BodyUplink.inPull(space, inside), "the spot the deck goes to is not in the pull");
+                            moveBy(deck, inside.subtract(left));
+                        })
+                        .thenIdle(10)
+                        .thenExecute(() -> {
+                            helper.assertTrue(Holds.ship(space, deck.ship().getUniqueId()) != null, "the deck in the pull is not loaded");
+                            helper.assertTrue(deck.world(spot).distanceTo(left) > 30.0, "the deck did not go into the pull");
+                            Vec3 from = Links.state(player).link().orElseThrow().from().position();
+                            helper.assertTrue(from.distanceTo(left) < 0.01, "the body followed the deck into the pull, to " + from);
+                            helper.assertTrue(mirrorNear(space, left) != null, "the mirror left the spot outside the pull");
+                            moveBy(deck, left.add(20.0, 0.0, 0.0).subtract(deck.world(spot)));
+                            // Still again: the test looks before the tick's carry, so a deck still drifting from the pull would leave the body a
+                            // tick behind it.
+                            ShipSpeed.set(deck.ship(), Vec3.ZERO);
+                            ShipSpeed.spin(deck.ship(), Vec3.ZERO);
+                        })
+                        .thenWaitUntil(() -> {
+                            Vec3 now = deck.world(spot);
+                            Vec3 from = Links.state(player).link().orElseThrow().from().position();
+                            helper.assertTrue(from.distanceTo(now) < 0.01 && now.distanceTo(left) > 15.0, "the body did not ride on once the deck came out: it is at " + from + ", its spot at " + now + ", left at " + left + ", "
+                                    + now.distanceTo(hole.centre()) + " from the hole, reach " + hole.reach() + ", in the pull " + BodyUplink.inPull(space, now));
+                        })
+                        .thenExecute(() -> {
+                            Holds.release(player);
+                            if (space.getEntity(shell) instanceof BodyHost host) {
+                                host.discard();
+                            }
+                            player.setData(ModAttachments.LINK, LinkState.NONE);
+                            TestPlayers.remove(player);
+                            deck.remove(space);
+                        })
+                        .thenSucceed();
+            });
+        }));
+    }
+
+    /** Moves {@code deck}'s ship by {@code by}, keeping its turn. */
+    private static void moveBy(HeldDecks.Deck deck, Vec3 by) {
+        RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(deck.ship().logicalPose().position()).add(by.x, by.y, by.z),
+                new Quaterniond(deck.ship().logicalPose().orientation()));
+    }
+
+    private static BodyHost mirrorNear(ServerLevel level, Vec3 at) {
+        return level.getEntitiesOfClass(BodyHost.class, new AABB(at, at).inflate(2.0), host -> host.role() == HostRole.MIRROR).stream().findFirst().orElse(null);
     }
 
     /** The mirror is nobody's to keep while its player is away, and it is back when they are. */
