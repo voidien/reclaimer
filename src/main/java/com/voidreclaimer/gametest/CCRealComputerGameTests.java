@@ -10,6 +10,7 @@ import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.hull.HullBatteryBlockEntity;
 import com.voidreclaimer.hull.HullDoors;
 import com.voidreclaimer.machine.CloudSiphonBlockEntity;
 import com.voidreclaimer.railgun.CargoCrate;
@@ -35,6 +36,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -94,6 +96,7 @@ public final class CCRealComputerGameTests {
     private static final int FUEL_FOUND_COMPUTER = 5_226_018;
     private static final int FUEL_MENDED_COMPUTER = 5_226_019;
     private static final int MANIFEST_COMPUTER = 5_226_020;
+    private static final int SQUARE_COMPUTER = 5_226_021;
     private static final int DISPATCH_COMPUTER = 5_226_022;
     private static final int DISPATCH_KNOCK_COMPUTER = 5_226_023;
     /** The GameTest pack's storm: two seconds of warning, then three of storm. */
@@ -1413,6 +1416,125 @@ public final class CCRealComputerGameTests {
                     .thenExecute(() -> {
                         drone.discard();
                         for (BlockPos at : new BlockPos[] {computerAt, padAt, from, to}) {
+                            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A number as {@code square} writes it, with a comma between thousands. */
+    private static String grouped(int n) {
+        return String.format(java.util.Locale.ROOT, "%,d", n);
+    }
+
+    /**
+     * The found script {@code square} (ship log 5, "The Lots"), run as shipped by a real computer with all four of its real neighbours around it: a
+     * Hull Battery (CC's {@code energy_storage}), a Charging Pad with a real helper drone in reach, a Sky Sensor, and a Holo Projector that takes the
+     * board. The program's stand-ins in the unit tests say a store gives {@code getEnergy}, the pad's drones have a {@code status} of {@code "working"} and
+     * the sky's table has {@code state}, {@code id} and {@code secondsLeft}; here each comes from the real block through CC's own call. The store is a
+     * battery because it holds a number still: a Relay spends its charge as it burns and a Heater superheats on 40 FE a tick. The pad is an energy store too
+     * (it charges its drones), so the board adds its capacity to the battery's. The test reads the board off the real projector and changes one thing at a
+     * time: the battery's charge, then a ferry for the drone (a drone at work), then a storm on the level. Each must come to the board in its own line, and nothing else on it may move. The program is stopped by a file the test
+     * drops into the computer's folder once the last change has shown, not by seconds. The test has a batch of its own: it sets the level's weather.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_square")
+    public static void aRealComputerRunsSquareBesideARealBatteryPadAndSkySensorAndWritesTheBoardOnARealProjectorAgainWhenEachOneChanges(GameTestHelper helper) {
+        BlockPos computerAt = new BlockPos(435_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, computerAt, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.getEntitiesOfClass(HelperDrone.class, new AABB(computerAt).inflate(60)).forEach(HelperDrone::discard);
+            level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+            BlockPos batteryAt = computerAt.east();
+            BlockPos padAt = computerAt.north();
+            BlockPos skyAt = computerAt.west();
+            BlockPos projectorAt = computerAt.south();
+            BlockPos from = padAt.north(3);
+            BlockPos to = padAt.north(6);
+            level.setBlock(batteryAt, ModBlocks.HULL_BATTERY.get().defaultBlockState(), 3);
+            level.setBlock(padAt, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            level.setBlock(skyAt, ModBlocks.SKY_SENSOR.get().defaultBlockState(), 3);
+            HoloProjectorBlockEntity projector = HoloGameTests.place(level, projectorAt);
+            helper.assertTrue(level.getBlockEntity(batteryAt) instanceof HullBatteryBlockEntity, "the Hull Battery has no block entity");
+            helper.assertTrue(level.getBlockEntity(padAt) instanceof ChargingPadBlockEntity, "the Charging Pad has no block entity");
+            HullBatteryBlockEntity battery = (HullBatteryBlockEntity) level.getBlockEntity(batteryAt);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(padAt);
+            for (BlockPos at : new BlockPos[] {from, to}) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+            }
+            // A full chest to take from, so the drone has work for longer than the board is read.
+            ItemStack[] stone = new ItemStack[27];
+            java.util.Arrays.fill(stone, new ItemStack(Items.STONE, 64));
+            fill(level, from, stone);
+            fill(level, to);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(padAt.above(2)), HelperLinks.EMPTY, null);
+            String id = drone.getUUID().toString();
+            // The pad is an energy store too (it charges its drones), so CC lists it beside the battery and the board adds the two.
+            String capacity = grouped(battery.energyCapacity() + pad.energyCapacity());
+            List<String> first = List.of("THE SQUARE", "Power  0 of " + capacity + " FE", "Drones 1 in reach, 0 working", "Sky    calm");
+            WritableMount folder;
+            try {
+                WritableMount before = ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + SQUARE_COMPUTER, 1_000_000L);
+                if (before.exists("stop")) {
+                    before.delete("stop");
+                }
+                folder = startComputerWith(helper, level, computerAt, SQUARE_COMPUTER, startupUntil("square 1", "fs.exists('stop')"), "void_reclaimer/ship/5/square.lua");
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> board = projector.display().texts();
+                        helper.assertTrue(board.equals(first), "the first board is " + board + ", not " + first);
+                    })
+                    .thenExecute(() -> battery.changeStored(1_234))
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> board = projector.display().texts();
+                        helper.assertTrue(board.equals(List.of("THE SQUARE", "Power  1,234 of " + capacity + " FE", first.get(2), first.get(3))),
+                                "the battery's charge is not the only line that changed on the board: " + board);
+                    })
+                    .thenExecute(() -> {
+                        try {
+                            lua.setFerry(pad, id, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
+                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                            helper.fail("setFerry: " + e.getMessage());
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> board = projector.display().texts();
+                        helper.assertTrue(board.equals(List.of("THE SQUARE", "Power  1,234 of " + capacity + " FE", "Drones 1 in reach, 1 working", first.get(3))),
+                                "a drone at work is not the only line that changed on the board: " + board);
+                    })
+                    .thenExecute(() -> level.setData(ModAttachments.WEATHER, new WeatherState(Optional.of(STORM), 0, 110, 0.5f, -1)))
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> board = projector.display().texts();
+                        helper.assertTrue(board.size() == 4 && board.get(3).equals("Sky    test storm active, 1 minute left") && board.get(0).equals("THE SQUARE")
+                                && board.get(1).equals("Power  1,234 of " + capacity + " FE") && board.get(2).startsWith("Drones 1 in reach, "),
+                                "a storm is not the only line that changed on the board: " + board);
+                    })
+                    .thenExecute(() -> {
+                        try {
+                            write(folder, "stop", "");
+                        } catch (IOException e) {
+                            helper.fail("writing the stop file: " + e);
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        pace();
+                        List<String> lines = printed(helper, folder);
+                        helper.assertTrue(lines.equals(List.of("Writing the board every 1 second. Hold Ctrl+T to stop.")), "square printed " + lines);
+                    })
+                    .thenExecute(() -> {
+                        drone.discard();
+                        level.setData(ModAttachments.WEATHER, WeatherState.NONE);
+                        for (BlockPos at : new BlockPos[] {computerAt, batteryAt, padAt, skyAt, projectorAt, from, to}) {
                             level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         }
                     })

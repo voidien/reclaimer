@@ -39,17 +39,21 @@ public final class BlackHolePull {
 
     private BlackHolePull() {}
 
-    /** A step of the ship layer: the pull of the black hole nearest {@code ship}, if it is in reach, over the step's {@code seconds}. */
-    public static void pull(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
+    /**
+     * A step of the ship layer: the pull of the black hole nearest {@code ship}, if it is in reach, over the step's {@code seconds}. Gives
+     * the change in speed it made, in blocks a second, which the ship's blocks don't feel ({@code ship/motion/ShipG}).
+     */
+    public static Vec3 pull(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
         Vector3d at = ship.logicalPose().position();
         BlackHoles.Hole hole = nearest(level, at.x, at.z);
         if (hole == null) {
-            return;
+            return Vec3.ZERO;
         }
         Vec3 change = change(hole, new Vec3(at.x, at.y, at.z), seconds);
         if (change != Vec3.ZERO) {
             handle.addLinearAndAngularVelocity(new Vector3d(change.x, change.y, change.z), new Vector3d());
         }
+        return change;
     }
 
     /** The change in speed {@code hole} gives something at {@code at} over {@code seconds}: none beyond its reach, nor inside its edge. */
