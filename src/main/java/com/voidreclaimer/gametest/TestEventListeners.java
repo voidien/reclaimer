@@ -191,6 +191,15 @@ public final class TestEventListeners {
 
     /** A ship this player saves as a blueprint is refused. */
     public static final String REFUSE_BLUEPRINT = "vr_test_refuse_blueprint";
+    /** A watch drone with this tag is never heard: its warnings are cancelled ({@code WatchDroneWarningEvent}). */
+    public static final String QUIET_WATCH = "vr_test_quiet_watch";
+
+    @SubscribeEvent
+    static void quietWatch(com.voidreclaimer.api.event.WatchDroneWarningEvent event) {
+        if (event.getDrone().getTags().contains(QUIET_WATCH)) {
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     static void refuseBlueprint(com.voidreclaimer.api.event.BlueprintSaveEvent event) {
@@ -1000,6 +1009,7 @@ public final class TestEventListeners {
             event.setCatalysts(0);
             event.setWater(0);
             event.setSlurry(0);
+            event.setOxygen(0);
         }
     }
 

@@ -111,8 +111,13 @@ final class TestPlayers {
      * #stopRecording}. Everything else a test player is sent is still dropped.
      */
     static List<CustomPacketPayload> record(ServerPlayer player, CustomPacketPayload.Type<?>... types) {
+        return record(player.getUUID(), types);
+    }
+
+    /** The same for an account that has not joined yet: what it is sent as it logs in ({@link #joinAs}) is kept too. */
+    static List<CustomPacketPayload> record(UUID account, CustomPacketPayload.Type<?>... types) {
         Recording recording = new Recording(Set.of(types), new CopyOnWriteArrayList<>());
-        RECORDINGS.put(player.getUUID(), recording);
+        RECORDINGS.put(account, recording);
         return recording.got();
     }
 
@@ -132,8 +137,12 @@ final class TestPlayers {
     }
 
     static void stopRecording(ServerPlayer player) {
-        RECORDINGS.remove(player.getUUID());
-        PACKET_RECORDINGS.remove(player.getUUID());
+        stopRecording(player.getUUID());
+    }
+
+    static void stopRecording(UUID account) {
+        RECORDINGS.remove(account);
+        PACKET_RECORDINGS.remove(account);
     }
 
     private static void noteSent(UUID player, Object message) {

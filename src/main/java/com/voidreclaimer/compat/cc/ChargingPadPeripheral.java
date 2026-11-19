@@ -7,6 +7,7 @@ import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -59,6 +60,15 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     }
 
     /**
+     * The redstone strength the pad gives now, 0 to 15: what a watch drone at it sees (5 forming, 10 warning, 15 here or rocks on course;
+     * the watch drone, PR 3, 2026-11-19), 0 without one.
+     */
+    @LuaFunction(mainThread = true)
+    public final int getWatchSignal(ChargingPadBlockEntity pad) {
+        return pad.watchSignal();
+    }
+
+    /**
      * The drones in reach of the pad, the nearest first, each a table: {@code id} (give it to the functions below), {@code x}, {@code y}, {@code z},
      * {@code battery} (0 to 1), {@code status} (what its mark says: {@code working}, {@code waiting}, {@code charging}...), {@code job}
      * ({@code ferry}, {@code mine}, {@code collect}, {@code repair}, {@code watch} or {@code none}), {@code complete} (it has what it needs to work),
@@ -108,6 +118,21 @@ public final class ChargingPadPeripheral implements GenericPeripheral {
     public final void setRepair(ChargingPadBlockEntity pad, String id) throws LuaException {
         ServerLevel level = level(pad);
         refuse(DroneJobs.repair(level, drone(level, pad, id), pad.getBlockPos()));
+    }
+
+    /**
+     * Asks for this pad's events on the calling computer: {@code vr_watch}, a watch drone's warning ({@link CCEventBridge#WATCH}). False if
+     * it was listening already. Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(ChargingPadBlockEntity pad, IComputerAccess computer) {
+        return ListeningComputers.listen(pad, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(ChargingPadBlockEntity pad, IComputerAccess computer) {
+        return ListeningComputers.stop(pad, computer);
     }
 
     /** Sets the drone to watch from this pad (the watch drone, 2026-11-19): it flies to the pad and watches round it. */

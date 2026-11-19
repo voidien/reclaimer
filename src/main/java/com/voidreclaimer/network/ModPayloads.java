@@ -59,6 +59,7 @@ public final class ModPayloads {
         registrar.playToClient(KnownBlackHolesPayload.TYPE, KnownBlackHolesPayload.STREAM_CODEC, KnownBlackHolesPayload::handle);
         registrar.playToClient(BlackHoleSightPayload.TYPE, BlackHoleSightPayload.STREAM_CODEC, BlackHoleSightPayload::handle);
         registrar.playToClient(GravimeterPayload.TYPE, GravimeterPayload.STREAM_CODEC, GravimeterPayload::handle);
+        registrar.playToClient(GravityFieldsPayload.TYPE, GravityFieldsPayload.STREAM_CODEC, GravityFieldsPayload::handle);
         registrar.playToClient(DebugStillPayload.TYPE, DebugStillPayload.STREAM_CODEC, DebugStillPayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);
         registrar.playToClient(SensorEchoPayload.TYPE, SensorEchoPayload.STREAM_CODEC, SensorEchoPayload::handle);
@@ -73,6 +74,7 @@ public final class ModPayloads {
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(FarScreenListPayload.TYPE, FarScreenListPayload.STREAM_CODEC, FarScreenListPayload::handle);
         registrar.playToClient(DeathShellsPayload.TYPE, DeathShellsPayload.STREAM_CODEC, DeathShellsPayload::handle);
+        registrar.playToClient(DeathCoresPayload.TYPE, DeathCoresPayload.STREAM_CODEC, DeathCoresPayload::handle);
         registrar.playToServer(BlueprintFilePayload.TYPE, BlueprintFilePayload.STREAM_CODEC, BlueprintFilePayload::handle);
         registrar.playToClient(BlueprintFilePayload.Data.TYPE, BlueprintFilePayload.Data.STREAM_CODEC, BlueprintFilePayload.Data::handle);
     }

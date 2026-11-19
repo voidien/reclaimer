@@ -31,6 +31,13 @@ public final class ModKeyMappings {
 
     public static final KeyMapping REPLICATOR = new KeyMapping("key.void_reclaimer.replicator",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+    /**
+     * In the Replicator, on a focused design row: chooses it and queues it, as Enter and then the Replicate button do (i173; the owner's
+     * call {@code n1118g-ctrl-enter}, taken as recommended, 2026-11-19: a binding, Ctrl+Enter at first, named in the Replicate button's
+     * tooltip). While it is Ctrl+Enter the keypad's Enter works too ({@code RecipeRows.replicateKey}).
+     */
+    public static final KeyMapping REPLICATE = new KeyMapping("key.void_reclaimer.replicate",
+            KeyConflictContext.GUI, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_ENTER, CATEGORY);
 
     public static final KeyMapping RECALL = new KeyMapping("key.void_reclaimer.recall",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
@@ -134,6 +141,14 @@ public final class ModKeyMappings {
     public static final KeyMapping FLY_FREE_LOOK = new KeyMapping("key.void_reclaimer.fly_free_look",
             SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
+    /**
+     * Held while scrolling, sets the Nanite Swarm's build distance (the owner's call {@code n1118g-nanite-scroll}, taken as recommended,
+     * 2026-11-19: a key of its own, Left Alt at first, so Sneak stays thrust down). Left Alt is also the body's Free Look: with the Swarm
+     * active the scroll goes to the distance, not the camera's zoom ({@code ClientNaniteController.onScroll}).
+     */
+    public static final KeyMapping NANITE_RANGE = new KeyMapping("key.void_reclaimer.nanite_range",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+
     /** The Helm's rotation axes; its translation axes are the movement keys. */
     public static final KeyMapping ROLL_LEFT = new KeyMapping("key.void_reclaimer.roll_left",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
@@ -155,10 +170,12 @@ public final class ModKeyMappings {
         event.register(TOGGLE_CREATIVE_THRUSTERS);
         event.register(SENSOR_PULSE);
         event.register(REPLICATOR);
+        event.register(REPLICATE);
         event.register(INVENTORY);
         event.register(FLY_ROLL_LEFT);
         event.register(FLY_ROLL_RIGHT);
         event.register(FLY_FREE_LOOK);
+        event.register(NANITE_RANGE);
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);

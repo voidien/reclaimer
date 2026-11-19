@@ -38,8 +38,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CCRelayModemGameTests {
     private CCRelayModemGameTests() {}
 
-    private static final int PING_COMPUTER = 5_227_000;
-    private static final int PONG_COMPUTER = 5_227_001;
+    private static final int PING_COMPUTER = 5_226_029;
+    private static final int PONG_COMPUTER = 5_226_030;
 
     /** What a {@code RelayPeripheral} function does, which may throw what a script sees as a Lua error. */
     private interface LuaCall {
