@@ -206,6 +206,51 @@ public final class UplinkModuleGameTests {
     }
 
     /**
+     * The ship a body is left on is the one it still stands on when the link is made, which is at the end of the tick at the soonest
+     * and can wait a few seconds for a far shell's chunks: a body that went off the deck meanwhile was left where it went, on no ship
+     * ({@link BodyUplink#standsOn} through the link's own callback, not by itself).
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyOffTheDeckWhenTheLinkIsMadeIsLeftOnNoShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(183_200, 300, 2_600);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 spot = deck.local(1.5, 0.2, 1.5);
+                Vec3 left = deck.world(spot);
+                Vec3 off = left.add(0.0, 8.0, 0.0);
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, left.x, left.y, left.z);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+                Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(player), new ItemStack(ModItems.UPLINK_MODULE.get())));
+                UUID shell = BodyHost.spawn(space, Vec3.atBottomCenterOf(pos).add(0.0, 0.0, -12.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE),
+                        player.getUUID()).getUUID();
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(!BodyUplink.onMovingShip(player), "the parked deck counted as moving"))
+                        .thenExecute(() -> {
+                            helper.assertTrue(BodyUplink.connect(player, shell), "the Uplink refused a parked ship's deck");
+                            // Off the deck in the same tick, before the link is made.
+                            Holds.release(player);
+                            player.teleportTo(off.x, off.y, off.z);
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(Links.state(player).linked(), "no link"))
+                        .thenExecute(() -> {
+                            LinkState.Link link = Links.state(player).link().orElseThrow();
+                            helper.assertTrue(link.from().position().distanceTo(off) < 0.5, "the link was made from " + link.from().position() + ", not " + off);
+                            helper.assertTrue(link.aboard().isEmpty(), "a body that went off the deck before the link was made was left on the ship: " + link.aboard());
+                            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
+                            space.getEntity(shell).discard();
+                            player.setData(ModAttachments.LINK, LinkState.NONE);
+                            TestPlayers.remove(player);
+                            deck.remove(space);
+                        })
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /**
      * A body left on a parked deck does not follow it into a black hole's pull, where the edge may take the ship whole and a body put
      * where it was taken would be lost on waking: it waits at its last spot outside, and rides on once the deck comes out.
      */
