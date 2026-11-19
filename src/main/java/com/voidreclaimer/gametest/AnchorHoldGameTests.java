@@ -437,6 +437,50 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * Two Anchors on one station read one size of it (the count is kept per station, {@code StationCounts}): a second Anchor set down
+     * after the station grew reads the count the first took, not a fresh one of its own, so the two upkeeps agree for as long as the
+     * count is kept. Its own batch: it sets a config value every Anchor reads, and puts it back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "anchor_one_size")
+    public static void twoAnchorsReadOneSizeOfAStationThatGrows(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(7_800, 230, 0), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            int was = Config.ANCHOR_MAX_BLOCKS.get();
+            Config.ANCHOR_MAX_BLOCKS.set(2);
+            int base = Config.ANCHOR_FE_UPKEEP.get();
+            double drain = Config.ANCHOR_OVER_DRAIN.get();
+            int blocks = StationAssembly.blocksOf(space, deck.ship()).size();
+            // The first Anchor takes the count of the station as it is.
+            int first = anchor.stationUpkeep();
+            for (int i = 2; i <= 6; i++) {
+                space.setBlock(anchor.getBlockPos().east(i), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            }
+            BlockPos beside = anchor.getBlockPos().east();
+            space.setBlock(beside, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            if (!(space.getBlockEntity(beside) instanceof StationAnchorBlockEntity second)) {
+                Config.ANCHOR_MAX_BLOCKS.set(was);
+                deck.remove(space);
+                helper.fail("no second Station Anchor aboard the deck");
+                return;
+            }
+            int grown = StationAssembly.blocksOf(space, deck.ship()).size();
+            int again = anchor.stationUpkeep();
+            int other = second.stationUpkeep();
+            int old = AnchorRules.upkeep(base, blocks, 2, drain);
+            int now = AnchorRules.upkeep(base, grown, 2, drain);
+            Config.ANCHOR_MAX_BLOCKS.set(was);
+            deck.remove(space);
+            String facts = String.format(Locale.ROOT, "the station had %d blocks and grew to %d: the first Anchor read upkeep %d, then %d; the second read %d (%d for the old size, %d for the new)",
+                    blocks, grown, first, again, other, old, now);
+            helper.assertTrue(grown > blocks && now > old, "the station did not grow enough to cost more: " + facts);
+            helper.assertTrue(first == old, "the first Anchor did not read the station's size as it was: " + facts);
+            helper.assertTrue(again == first, "the station was counted again inside the time its count is kept: " + facts);
+            helper.assertTrue(again == other, "two Anchors on one station read two sizes of it: " + facts);
+            helper.succeed();
+        });
+    }
+
+    /**
      * {@code debug anchor} (p1116-debug-batch): an empty Anchor on its station reads empty and drifting, with no stop paid for; charged,
      * it reads holding with a full reserve; after a hit it reads the stop it paid for, what it paid in the last second and how far the
      * station shifted; a second later the last second's payments are gone but the last stop stays; switched to drift, not holding.

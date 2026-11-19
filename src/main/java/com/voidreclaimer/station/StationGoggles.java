@@ -68,31 +68,24 @@ public final class StationGoggles {
     /** What the goggles said when the client was last told (server), and what it was told (client). */
     private int shown;
     private State seen = State.NONE;
-    /** The station's block count, and the game time it was counted; -1 while not counted. */
-    private int counted = -1;
-    private long countedAt;
+    /** Each station's block count, kept {@code COUNT_TICKS}: one for all the hearts on a station, so two Anchors never read two sizes. */
+    private static final StationCounts<ServerSubLevel> COUNTS = new StationCounts<>(COUNT_TICKS);
 
     /** The lines for {@code heart}: on the server as it is, on a client as it was told. */
     public void lines(StationHeart heart, List<Component> lines) {
         state(heart).lines(lines);
     }
 
-    /** The station's block count on the server, 0 while the heart sits in the world: counted at most once in {@code COUNT_TICKS}. */
+    /** The station's block count on the server, 0 while the heart sits in the world: counted at most once in {@code COUNT_TICKS}, for all its hearts. */
     int blocks(StationHeart heart) {
         if (!(heart.getLevel() instanceof ServerLevel server)) {
             return seen.blocks();
         }
         ServerSubLevel ship = heart.ship();
         if (ship == null) {
-            counted = -1;
             return 0;
         }
-        long now = server.getGameTime();
-        if (counted < 0 || now - countedAt >= COUNT_TICKS) {
-            counted = StationAssembly.blocksOf(server, ship).size();
-            countedAt = now;
-        }
-        return counted;
+        return COUNTS.get(ship, server.getGameTime(), s -> StationAssembly.blocksOf(server, s).size());
     }
 
     State state(StationHeart heart) {
