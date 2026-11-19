@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
@@ -89,7 +90,7 @@ public class BodyHarmGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aBodyUnderWaterKeepsItsAir(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(268_150, 80, 0);
+        BlockPos pos = new BlockPos(268_450, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
@@ -102,7 +103,7 @@ public class BodyHarmGameTests {
                 for (int tick = 0; tick < 20; tick++) {
                     player.doTick();
                 }
-                helper.assertTrue(player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER), "the body's eyes are under water: it is at " + player.position());
+                helper.assertTrue(player.isEyeInFluid(FluidTags.WATER), "the body's eyes are under water: it is at " + player.position());
                 helper.assertTrue(player.getAirSupply() > start, "a second under water fills its air instead of using it: " + start + " to " + player.getAirSupply());
             } finally {
                 pool.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
