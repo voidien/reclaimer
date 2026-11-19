@@ -103,9 +103,17 @@ public final class TestEventListeners {
     /** A ship by this name is given back a spin that isn't a number, by a broken addon: it must get its own back. */
     public static final String BAD_BACK = "vr_test_bad_back";
 
+    /** A ship by this name is only watched: what the keeper gives it back is kept for a test, and nothing is changed. */
+    public static final String WATCH_BACK = "vr_test_watch_back";
+    /** What the keeper gave ships named {@link #WATCH_BACK} back, each its drift then its spin, in order, for the tests to read. */
+    public static final java.util.List<net.minecraft.world.phys.Vec3[]> GIVEN_BACK = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     @SubscribeEvent
     static void letRest(com.voidreclaimer.api.event.ShipKeepMovingEvent event) {
         var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        if (ship != null && WATCH_BACK.equals(ship.getName())) {
+            GIVEN_BACK.add(new net.minecraft.world.phys.Vec3[] {event.getLinear(), event.getAngular()});
+        }
         if (ship != null && LET_REST.equals(ship.getName())) {
             event.setCanceled(true);
         }
