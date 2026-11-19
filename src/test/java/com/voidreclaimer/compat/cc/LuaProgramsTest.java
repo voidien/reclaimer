@@ -1574,6 +1574,40 @@ class LuaProgramsTest {
     }
 
     @Test
+    void dispatchSaysAgainThatAGunIsReloadingWhenItHasFiredInBetween() throws IOException {
+        // A gun reloads after every shot: "it is reloading" before the shot is one thing and after it another, so a shot clears what was said.
+        LuaRun.Result result = dispatch("""
+                local script = { { false, "reloading" }, { true }, { false, "reloading" } }
+                local asked = 0
+                peripheral.wrap("gun_a").canFire = function()
+                  asked = asked + 1
+                  return script[asked][1], script[asked][2]
+                end
+                local slept = 0
+                function sleep(seconds)
+                  __out[#__out + 1] = "sleep " .. seconds
+                  slept = slept + 1
+                  if slept >= 2 then error("Terminated", 0) end
+                end
+                __events = { { "vr_railgun_arrived", "catcher_1", true } }
+                """);
+        assertNull(result.error());
+        assertEquals(List.of(
+                "Dispatching from 2 guns to 1 catcher. Hold Ctrl+T to stop.",
+                "listen catcher_1",
+                "gun_a waits: it is reloading.",
+                "gun_b waits: it has no energy.",
+                "sleep 5",
+                "fire gun_a",
+                "gun_a fired at 10, 20, -30.",
+                "catcher_1 caught it. 1 sent, 1 caught.",
+                "gun_a waits: it is reloading.",
+                "sleep 5",
+                "stop catcher_1",
+                "Stopped. 1 sent, 1 caught."), result.out(), "the second reloading is said again after a shot; gun_b, stuck all along, said it once");
+    }
+
+    @Test
     void dispatchIgnoresATimerThatIsNotItsOwnWhileItWaitsForACrate() throws IOException {
         LuaRun.Result result = dispatch("""
                 __holds.gun_a = 1

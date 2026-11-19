@@ -85,6 +85,9 @@ local function dispatch(name)
     waits(name, why)
     return false
   end
+  -- Asked before the shot, not after: a call to a block waits for the next tick, and an event that comes while it waits is lost,
+  -- which a crate fired at a Catcher a few blocks away does.
+  local target = gun.getTarget()
   local fired, refusal = gun.fire()
   if not fired then
     waits(name, refusal)
@@ -92,7 +95,6 @@ local function dispatch(name)
   end
   said[name] = nil
   sent = sent + 1
-  local target = gun.getTarget()
   print(("%s fired at %s."):format(name, target and ("%d, %d, %d"):format(target.x, target.y, target.z) or "its Catcher"))
   local where, whole = landing()
   if where == nil then

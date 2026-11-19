@@ -439,6 +439,21 @@ class FoundScriptsShippedTest {
     }
 
     @Test
+    void dispatchAsksTheGunItsTargetBeforeTheShotNotBetweenTheShotAndTheWaitForTheCrate() throws IOException {
+        String program = read(SCRIPTS + "void_reclaimer/ship/7/dispatch.lua");
+        // A call to a block waits for the next tick, and CC drops an event that comes while it waits: a crate that lands within a tick or two
+        // of the shot (a Catcher a few blocks off) was never heard when the target was asked after the shot (found by a real computer, dispatch-gt).
+        int target = program.indexOf("gun.getTarget()");
+        int fire = program.indexOf("gun.fire()");
+        int waiting = program.indexOf("landing()", fire);
+        assertTrue(target >= 0 && fire >= 0 && waiting >= 0, "the pattern still finds the target, the shot and the wait");
+        assertTrue(target < fire, "the target is asked after the shot");
+        String between = program.substring(fire + "gun.fire()".length(), waiting);
+        assertTrue(!between.contains("gun.") && !between.contains("peripheral.") && !between.contains("sleep("),
+                "a call to a block or a sleep stands between the shot and the wait: " + between);
+    }
+
+    @Test
     void dispatchKnowsEveryReasonAGunGivesAndReadsOnlyTheTargetKeysItHas() throws IOException {
         String program = read(SCRIPTS + "void_reclaimer/ship/7/dispatch.lua");
         Set<String> reasons = all(Pattern.compile("(?m)^  (\\w+) = \""), program);
