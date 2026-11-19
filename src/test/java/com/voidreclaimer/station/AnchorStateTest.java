@@ -17,6 +17,33 @@ class AnchorStateTest {
     }
 
     @Test
+    void anAnchorBuiltIntoAVesselThatIsNotItsStationSaysSoAndTheOtherNumbersKeepTheirMeaning() {
+        // n1118g-anchor-not-station: aboard and not a station is its own state, appended after the four others.
+        assertEquals(AnchorRules.NOT_ITS_STATION, AnchorRules.state(true, false, true, 500));
+        assertEquals(AnchorRules.NOT_ITS_STATION, AnchorRules.state(true, false, false, 0));
+        assertEquals(AnchorRules.NOT_A_STATION, AnchorRules.state(false, false, true, 500), "in the world as plain blocks it is not a station yet");
+        assertEquals(AnchorRules.HOLDING, AnchorRules.state(true, true, true, 1), "an Anchor that is its station reads as it did");
+        assertEquals(AnchorRules.SWITCHED_OFF, AnchorRules.state(true, true, false, 500));
+        assertEquals(AnchorRules.EMPTY, AnchorRules.state(true, true, true, 0));
+        assertEquals(new int[] {0, 1, 2, 3, 4}.length, java.util.Set.of(AnchorRules.NOT_A_STATION, AnchorRules.HOLDING, AnchorRules.SWITCHED_OFF,
+                AnchorRules.EMPTY, AnchorRules.NOT_ITS_STATION).size());
+        assertEquals(0, AnchorRules.NOT_A_STATION);
+        assertEquals(1, AnchorRules.HOLDING);
+        assertEquals(2, AnchorRules.SWITCHED_OFF);
+        assertEquals(3, AnchorRules.EMPTY);
+        assertEquals(4, AnchorRules.NOT_ITS_STATION);
+    }
+
+    @Test
+    void usingAnAnchorSaysWhichOfThreeThingsItIs() {
+        assertEquals("message.void_reclaimer.station_anchor.status_not_its_station", AnchorRules.statusKey(AnchorRules.NOT_ITS_STATION));
+        assertEquals("message.void_reclaimer.station_anchor.status_unassembled", AnchorRules.statusKey(AnchorRules.NOT_A_STATION));
+        for (int state : new int[] {AnchorRules.HOLDING, AnchorRules.SWITCHED_OFF, AnchorRules.EMPTY}) {
+            assertEquals("message.void_reclaimer.station_anchor.status_assembled", AnchorRules.statusKey(state), "a station reads as assembled in state " + state);
+        }
+    }
+
+    @Test
     void thePercentIsNeverZeroWhileSomethingIsLeft() {
         assertEquals(0, AnchorRules.percent(0, 100_000));
         assertEquals(1, AnchorRules.percent(1, 100_000));

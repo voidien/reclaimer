@@ -226,7 +226,10 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
 
     /** What it is doing ({@link AnchorRules#state}): on the server as it is, on a client as it was told. */
     public int state() {
-        return level != null && level.isClientSide() ? seenState : AnchorRules.state(station() != null, hold, stored);
+        if (level != null && level.isClientSide()) {
+            return seenState;
+        }
+        return AnchorRules.state(!isRemoved() && ship() != null, station() != null, hold, stored);
     }
 
     /** Its reserve as a whole percent: on the server as it is, on a client as it was told. */

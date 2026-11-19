@@ -50,10 +50,21 @@ public final class AnchorRules {
     public static final int HOLDING = 1;
     public static final int SWITCHED_OFF = 2;
     public static final int EMPTY = 3;
+    /** Built into a vessel that is not its station (one assembled some other way, a Helm's ship): it can hold nothing. Last, so the four above keep their numbers. */
+    public static final int NOT_ITS_STATION = 4;
 
     /** What an Anchor is doing: nothing in the world, off by its switch, drifting on an empty reserve, or holding. */
     public static int state(boolean assembled, boolean holdSwitch, int stored) {
-        return !assembled ? NOT_A_STATION : !holdSwitch ? SWITCHED_OFF : stored <= 0 ? EMPTY : HOLDING;
+        return state(false, assembled, holdSwitch, stored);
+    }
+
+    /**
+     * What an Anchor is doing, as {@link #state(boolean, boolean, int)} says it but for an Anchor built into a vessel that is not a station
+     * ({@code aboard} and not {@code assembled}): that one is {@link #NOT_ITS_STATION}, not "not a station yet", as nothing it does can
+     * make that vessel a station (n1118g-anchor-not-station).
+     */
+    public static int state(boolean aboard, boolean assembled, boolean holdSwitch, int stored) {
+        return !assembled ? (aboard ? NOT_ITS_STATION : NOT_A_STATION) : !holdSwitch ? SWITCHED_OFF : stored <= 0 ? EMPTY : HOLDING;
     }
 
     /** The reserve as a whole percent, rounded down but never 0 while anything is left. */
@@ -135,5 +146,11 @@ public final class AnchorRules {
             return 0.0;
         }
         return Math.sqrt(1.0 - Math.max(0L, paid) / (double) cost);
+    }
+
+    /** The lang key of the line using an Anchor says for {@code state}: assembled (the default, and every state of a station), not a station yet, or not its station. */
+    public static String statusKey(int state) {
+        return state == NOT_ITS_STATION ? "message.void_reclaimer.station_anchor.status_not_its_station"
+                : state == NOT_A_STATION ? "message.void_reclaimer.station_anchor.status_unassembled" : "message.void_reclaimer.station_anchor.status_assembled";
     }
 }
