@@ -111,7 +111,11 @@ public class StationAnchorBlock extends BaseEntityBlock {
 
     /** How to assemble the station or set it down, as the Anchor's screen says it: its name and the most blocks it takes. */
     public static Component status(boolean assembled, Component name, int maxBlocks) {
-        String key = assembled ? "message.void_reclaimer.station_anchor.status_assembled" : "message.void_reclaimer.station_anchor.status_unassembled";
-        return Component.translatable(key, name, maxBlocks, Component.keybind("key.sneak"), Component.keybind("key.use"));
+        return status(assembled ? com.voidreclaimer.station.AnchorRules.HOLDING : com.voidreclaimer.station.AnchorRules.NOT_A_STATION, name, maxBlocks);
+    }
+
+    /** The same for the state {@link AnchorRules#state} gives: an Anchor built into a vessel that is not its station says so, and how to make one. */
+    public static Component status(int state, Component name, int maxBlocks) {
+        return Component.translatable(AnchorRules.statusKey(state), name, maxBlocks, Component.keybind("key.sneak"), Component.keybind("key.use"));
     }
 }

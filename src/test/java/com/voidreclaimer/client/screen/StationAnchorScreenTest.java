@@ -16,6 +16,8 @@ class StationAnchorScreenTest {
         assertEquals(Kit.CAUTION, StationAnchorScreen.colour(AnchorRules.HOLDING, 400, 1000, 0.5), "a world whose config warns at half is low at 40%");
         assertEquals(Kit.OK, StationAnchorScreen.colour(AnchorRules.HOLDING, 1, 1000, 0.0), "0 never warns, so the bar is never amber");
         assertEquals(Kit.CRITICAL, StationAnchorScreen.colour(AnchorRules.EMPTY, 0, 1000, 0.25));
+        assertEquals(Kit.CAUTION, StationAnchorScreen.colour(AnchorRules.NOT_ITS_STATION, 0, 1000, 0.25), "an Anchor that can't hold its vessel is amber, not dim");
+        assertEquals(Kit.DIM, StationAnchorScreen.colour(AnchorRules.NOT_A_STATION, 0, 1000, 0.25));
     }
 
     @Test

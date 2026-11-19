@@ -147,7 +147,7 @@ public final class AnchorHoldGameTests {
 
     /**
      * An Anchor holds only a station (the owner's answers of 2026-11-12): charged and switched to hold aboard a ship built another
-     * way, it reads "Not a station yet", holds nothing, tells nothing and uses no energy, and the ship drifts. Once the ship is a
+     * way, it reads "Can't hold: this vessel isn't its station", holds nothing, tells nothing and uses no energy, and the ship drifts. Once the ship is a
      * station, the same Anchor stops it, though another heart assembled it: a Station Core, or an Anchor no longer aboard.
      */
     @GameTest(template = "empty", timeoutTicks = 500, batch = "anchor_own_station")
@@ -161,7 +161,7 @@ public final class AnchorHoldGameTests {
                         speed(deck), anchor.holds(), anchor.state(), anchor.storedEnergy(), anchor.energyCapacity(), eventsOf(deck));
                 try {
                     helper.assertTrue(speed(deck) > 0.9 && !anchor.holds() && !anchor.holding() && eventsOf(deck).isEmpty(), "an Anchor held a ship it did not assemble: " + facts);
-                    helper.assertTrue(anchor.state() == AnchorRules.NOT_A_STATION && anchor.storedEnergy() == anchor.energyCapacity(), "it read as a station or used energy: " + facts);
+                    helper.assertTrue(anchor.state() == AnchorRules.NOT_ITS_STATION && anchor.storedEnergy() == anchor.energyCapacity(), "it read as a station or used energy: " + facts);
                 } catch (RuntimeException failed) {
                     deck.remove(space);
                     throw failed;

@@ -199,6 +199,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.station_anchor.state.1", "Holding");
         add("screen.void_reclaimer.station_anchor.state.2", "Hold off: drifting");
         add("screen.void_reclaimer.station_anchor.state.3", "Reserve empty: drifting");
+        add("screen.void_reclaimer.station_anchor.state.4", "Can't hold: this vessel isn't its station");
         add("screen.void_reclaimer.station_anchor.use", "%1$s FE/t, %2$s");
         add("screen.void_reclaimer.station_anchor.free", "no upkeep");
         add("screen.void_reclaimer.station_anchor.seconds", "%1$s s left");
@@ -208,6 +209,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.station_anchor.state.1", "Holding, reserve %1$s%%");
         add("goggles.void_reclaimer.station_anchor.state.2", "Hold off, reserve %1$s%%");
         add("goggles.void_reclaimer.station_anchor.state.3", "Drifting: reserve empty");
+        add("goggles.void_reclaimer.station_anchor.state.4", "Can't hold: not its station, reserve %1$s%%");
         add("toast.void_reclaimer.station_anchor.low", "Anchor reserve at %1$s%%: about %2$s of holding left. Feed it Forge Energy or the station drifts.");
         // The time left in the warning, said as the screen says it (AnchorRules.timeUnit).
         add("toast.void_reclaimer.station_anchor.seconds", "%1$s s");
@@ -635,6 +637,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("station.void_reclaimer.name.station.before", "%s Station");
         add("station.void_reclaimer.name.station.after", "Station %s");
         add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %1$s: sits in the world. %3$s + %4$s shows what would become the station, up to %2$s blocks; %3$s + %4$s again assembles it.");
+        add("message.void_reclaimer.station_anchor.status_not_its_station", "Station Anchor of %1$s: built into a vessel that was not assembled as a station (a Helm's vessel, say), so it can't hold it. Set the Anchor in the world and %3$s + %4$s it to assemble a station of its own, up to %2$s blocks.");
         add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %1$s: assembled (up to %2$s blocks). %3$s + %4$s shows where it would land; %3$s + %4$s again sets it down.");
         add("hud.void_reclaimer.station_marker", "%s %s b");
         add("message.void_reclaimer.holo.source", "Showing: %s");

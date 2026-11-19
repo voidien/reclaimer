@@ -67,8 +67,7 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
         int x = mouseX - leftPos;
         int y = mouseY - topPos;
         if (x >= StationAnchorMenu.SLOT_X && x < WIDTH - StationAnchorMenu.SLOT_X && y >= STATE_Y - 1 && y < STATE_Y + 9) {
-            boolean assembled = menu.state() != AnchorRules.NOT_A_STATION;
-            graphics.renderTooltip(font, font.split(StationAnchorBlock.status(assembled, title, menu.maxBlocks()), 190), mouseX, mouseY);
+            graphics.renderTooltip(font, font.split(StationAnchorBlock.status(menu.state(), title, menu.maxBlocks()), 190), mouseX, mouseY);
         }
         nameTooltip(graphics, font, title, nameRoom(), x, y, mouseX, mouseY);
     }
@@ -106,6 +105,9 @@ public class StationAnchorScreen extends AbstractContainerScreen<StationAnchorMe
     static int colour(int state, int reserve, int capacity, double lowShare) {
         if (state == AnchorRules.EMPTY) {
             return Kit.CRITICAL;
+        }
+        if (state == AnchorRules.NOT_ITS_STATION) {
+            return Kit.CAUTION;
         }
         if (state != AnchorRules.HOLDING) {
             return Kit.DIM;
