@@ -23,7 +23,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 - Where an addon cancels `BodyHoldEvent.Enter`, a Mech resting on such a wall counts as disengaged but is not held; untested in the game. (Held bodies 2.9c, 2026-11-08)
 - Held mobs and shells keep their world yaw, so on a spinning deck they do not turn with it; `Holds` sets only a player's yaw. (Held bodies 2.6, 2026-11-08, not rechecked)
-- Photo mode drops a held body through its deck; `quick.sh photo` also leaves photo mode on. (Held bodies 2.6, 2026-11-08, not rechecked)
+- Photo mode drops a held body through its deck. (Held bodies 2.6, 2026-11-08, not rechecked)
 - A grounded held player slid on the client once (an "outside" push folded into the frame's velocity); not reproduced. If it comes back, the logging mixin on `Entity.setDeltaMovement` in that entry finds the writer. (Held bodies 2.6, 2026-11-08)
 - While orbiting in a frame, the roll is worked out from whichever yaw the event had when `HeldCamera` ran; the order against `OrbitCamera` is not fixed. (Held bodies 2.3, 2026-11-08, not rechecked)
 - `getEyeY()` is not hooked (a turned frame has no single y); the eyes and box use `logicalPose`, not the client's `renderPose`, so the crosshair is a fraction of a tick behind on a fast-turning deck; entities that override `makeBoundingBox` (shulkers, interaction entities, wind charges) keep an upright box when held. (Held bodies 2.5, 2026-11-08, not rechecked)
@@ -63,7 +63,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force: a hurt that something refuses is lost; owed health has no cap and can land in one hurt after a grace. Health a crash owes waits out vanilla's grace and is lost if the game stops then (the `G_FORCE` attachment is not saved). (G-force 3a and 3c, 2026-11-13)
 - Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
-- Module wear: `Wear`'s gathered wear (`GATHERED`, `GATHERED_MODULES`) is kept per player and never cleared; `Wear.lastThrust` reads section condition only, not a thruster module worn to 0. (Module wear, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
@@ -93,7 +92,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
 - A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id. (core-chest-512, 2026-11-12)
 - While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)
-- The Artificial Mass block's goggles and Jade energy line is ungrouped ("15000 / 20000 FE"). (mass-energy-fit, 2026-11-15)
 - Ship lights: whether a lamp saved on a ship before the dye change loads white is unknown (Sable's block storage not read); a dye in the off hand never applies; a showcase rebuilt turns dyed lights white; the colour handler has no test. (Ship lights take a dye, i008, 2026-11-12)
 - A Hull Battery low on charge fills its run of plates only to its own share (5% charge holds the plates at 5%). (Hull Battery, 2026-11-14) (accepted)
 - Sunlight: the ray stops at the first block, so a world block between a panel and a hull (a glass roof) hides the hull; the body's charging has the same rule. (A ship overhead shades panels, 2026-11-08)
@@ -135,7 +133,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)
 - The Empty Schematic's Fabricator price is a placeholder. (Blueprints PR 2, 2026-11-15)
 - Probe Launcher: the X and Z aim boxes show eight characters whole, so a coordinate past 9,999,999 either way (beyond the HUD's too-far-out line) still loses its sign while not being typed; `/vrphoto screen probe`'s made-up aim, -29,999,999, shows so. (probe-aim-boxes, 2026-11-18)
-- Only the Charging Pad's Ponder scene has a Helper Drone; the Station Core's scene says nothing of drones, and the drones have no scene. (The Charging Pad's Ponder scene, i077, 2026-11-12)
 
 ## Black holes
 
@@ -165,6 +162,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## CC: Tweaked
 
 - `aLostScriptsCommandIsToldAsEnded`'s lost computer never listened, so "it hears nothing" is not checked. (CC: every end is told, n1112l, 2026-11-12)
+- An idle Helm (no pilot, script or parking hold) looks at no thruster, so `getThrusterCount`, `getTranslation`, `getRotation` and `getSupplies` read 0 until something flies it (a `fuel-gauge` beside an empty chair says none aboard); `getAcceleration` works its number out when asked, and velocity and spin are read each tick. (idle-helm-velocity, 2026-11-19)
 - A docked vessel's kept `docked` end goes to the first computer listening at the Helm's new place (one on a wired modem could take it); a vessel let go again within 10 s leaves it to lapse unheard. (CC: a docked vessel hears `vr_autopilot_done`, 2026-11-12)
 - `approachDock()`: a vessel that hangs more than a block from its waiting spot for good is never counted and waits without end. (CC: approachDock gives up after 30 s, 2026-11-12)
 - The Ore Prospector's facing on a turned vessel (a turtle aboard) has no GameTest. (The Ore Prospector says which way a turtle faces, 2026-11-16)
@@ -180,7 +178,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A label pushed under Jade's box at GUI 427 and 320 wide can land on Create's goggles tooltip, and a mark's label ("WRECK 97269 b") can sit on the goggles readout at small GUIs. (HUD: labels under Jade's box; the top-centre stack, 2026-11-11, not rechecked)
 - In a crowded middle the placer stacks labels upward, so a label can stand far from its mark (GATE four lines up at 427 x 240). Keeping labels near their marks is a placer change. (`/vrphoto markers`, i160, 2026-11-12)
 - The goggles readout's real size is not known, so a short readout shrinks on a small GUI as a long one does; Jade's own auto scale multiplies with ours. (HUD: goggles and Jade shrink, 2026-11-11)
-- At a Helm in a gravity field the "GRAV" row is not in `HudSlotsTest`'s piloting stack; at 320 x 240 under a boss bar with every top line showing it would run into them. (G-force 4b, 2026-11-13)
 - At 320 x 240 vanilla's one-row action bar meets the docking block under the crosshair near a clamp; `HudSlotsTest` allows that one row. (The action bar keeps off the HUD, 2026-11-14)
 - The flight HUD right of the hotbar overlaps the first-person hand area slightly. (Phases list, not rechecked)
 - A seven-digit shell distance would clip its Shell Picker row; scaling long text down in `KitButton` is a design call. (The Shell Picker's rows fit, 2026-11-12) (accepted)
@@ -224,13 +221,9 @@ Not bugs: things built and tested but never seen, felt or heard in a client. Eac
 - A parked Shuttle (the park rule) in a client. (6.1b part two, 2026-11-11)
 - Two Anchors sharing one upkeep. (2026-11-12)
 - The weak-signal warning at a real range edge, with the static, at other GUI sizes. (i023, 2026-11-12)
-- The Body tab's 18 px slots at the other seven GUI sizes, a grid wide enough to wrap, the accent rim on the mount in use. (i074, 2026-11-12)
-- A real map beside a long storm line (`body fit` into a named mount now allows both). (The top-centre stack, 2026-11-11)
-- JEI's "+" on the Fabricator's own recipe category. (UI 4.6e, 2026-11-07)
 - A crew member standing on a hull through the portal lands on loose blocks under Earth's gravity. (A ship the far side can't assemble, 2026-11-11)
 - The helper drone's nose (`scene drones` stands too far off to judge it; the smoke at the barrel's mouth was seen 2026-11-18). (Two fixes from the parked client check, 2026-11-13)
 - How long a 512-stress pylon takes to charge a world's first Receiver. (i009, 2026-11-12)
-- The "Standing" log's words in a running game. (i068, 2026-11-12)
 - The top left corner with a datapack of more dust kinds. (2026-11-15)
 - A body stuck in a Sable ship's own blocks, a Hypertube trip, and a lava pool by a stuck body. (i028, 2026-11-12)
 - A dyed light on a Sable ship or a Create contraption. (i008, 2026-11-12)
