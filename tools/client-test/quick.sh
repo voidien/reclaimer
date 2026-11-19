@@ -7,7 +7,7 @@
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
 #   tools/client-test/quick.sh cmd "/command"  run a command or say something, with any screen open, and print what came back in chat
-#   tools/client-test/quick.sh photo NAME [d]  four views (see PhotoScript) joined into build/client-shots/NAME.png, facts printed
+#   tools/client-test/quick.sh photo NAME [d]  four views (see PhotoScript) joined into build/client-shots/NAME.png, facts printed; leaves photo mode
 #   tools/client-test/quick.sh ponder ITEM [s] [n]  play an item's Ponder scene, a shot every s seconds (3), n of them (12), on one sheet
 #   tools/client-test/quick.sh compare A B     how two shots differ: changed pixels, where, and a picture marking them (build/client-shots/compare.png)
 #   tools/client-test/quick.sh crop NAME WxH+X+Y [OUT]  a part of a shot, to read at a fraction of the whole one's cost (build/client-shots/OUT.png, NAME-crop by default)
@@ -116,6 +116,37 @@ wait_world() {
     echo "the world did not settle in 150 s, going on" >&2
 }
 
+# A copied world can have been saved with its player dead (a look on 2026-11-19 lost every shot to the death screen): press Respawn.
+# The server says whether the player is dead. The death screen opens seconds after the world shows (after "Loading terrain", then a
+# while with no screen at all), so wait for it; F6 twice writes the open screen's buttons to run/debug/gui.txt (GuiDebug).
+respawn_if_dead() {
+    local report=run/debug/gui.txt mark health head width x y w h
+    mark=$(stat -c %s "$LOG")
+    send "/data get entity @s Health" || return 0
+    sleep 1
+    health=$(tail -c +"$((mark + 1))" "$LOG" | grep -a 'has the following entity data: ' | tail -1 | sed -E 's/.*entity data: ([0-9.]+).*/\1/')
+    awk "BEGIN { exit !(${health:-1} <= 0) }" || return 0
+    for _ in $(seq 1 60); do
+        rm -f "$report"
+        $XT key F6; sleep 0.15; $XT key F6; sleep 0.3
+        head=$(head -1 "$report" 2>/dev/null)
+        [[ $head == DeathScreen* ]] && break
+        sleep 1
+    done
+    [[ $head == DeathScreen* ]] || { echo "the player is dead and the death screen never opened" >&2; return 0; }
+    width=$(sed -E 's/.* in a ([0-9]+) x .*/\1/' <<< "$head")
+    read -r x y w h <<< "$(grep -m1 -E ' Respawn$' "$report" | awk '{print $1, $2, $3, $5}')"
+    # A press that fell while no screen was open leaves the outlines on: one press now, and a second if that one turned them on.
+    rm -f "$report"; $XT key F6; sleep 0.3
+    [ ! -e "$report" ] || { $XT key F6; sleep 0.15; }
+    [ -n "$x" ] && [ "${width:-0}" -gt 0 ] || { echo "the player is dead and no Respawn button was found" >&2; return 0; }
+    # The window is 1280 wide, so its pixels per GUI unit are 1280 over the GUI's width; the buttons wake a second after the screen opens.
+    sleep 1
+    $XT click $(((x + w / 2) * 1280 / width)) $(((y + h / 2) * 1280 / width))
+    sleep 2
+    echo "the world's player was dead: pressed Respawn"
+}
+
 case "${1:-}" in
 idle)
     idle
@@ -133,7 +164,7 @@ start)
     hashes > "$STAMP"
     SECONDS=0
     nohup ./gradlew runClient -PquickPlay="$world" -PclientSize=1280x720 -PhotSwap >> "$LOG" 2>&1 &
-    wait_world && echo "in the world after ${SECONDS}s"
+    wait_world && echo "in the world after ${SECONDS}s" && respawn_if_dead
     ;;
 window)
     world=${2:-vrtest}
@@ -221,6 +252,8 @@ photo)
     for _ in $(seq 1 100); do [ "$shots/$2_top.txt" -nt build/client-photo.stamp ] && break; sleep 0.2; done
     [ "$shots/$2_top.txt" -nt build/client-photo.stamp ] || { echo "no sheet appeared" >&2; exit 1; }
     sleep 0.4
+    # Out of photo mode again: left on, it dropped a held body through its deck and kept the free camera for the next shot.
+    send "/vrphoto exit" || exit 1
     montage "$shots/$2_front.png" "$shots/$2_side.png" "$shots/$2_three_quarter.png" "$shots/$2_top.png" -tile 2x2 -geometry 640x360+1+1 "$SHOTS/$2.png"
     echo "$ROOT/$SHOTS/$2.png"
     cut -c1-400 "$shots/$2_front.txt"
