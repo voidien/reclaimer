@@ -109,7 +109,7 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
             ShipTickets.hold(level, ship, id);
             BlockPos spot = Tether.freeSpotNear(level, worldPosition);
             if (spot != null) {
-                Links.homeCarriedTo(player.get(), ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(spot)));
+                Links.homeCarriedTo(player.get(), level.dimension(), ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(spot)));
             }
         } else if (check) {
             ShipTickets.release(level, ship, id);

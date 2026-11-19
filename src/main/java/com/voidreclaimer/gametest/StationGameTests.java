@@ -2130,15 +2130,19 @@ public final class StationGameTests {
                         helper.assertTrue(state.linked(), "the seat made no link");
                         // A real client's reply tells the chunk map a player has moved. A test player's does not, so it still holds the ship.
                         space.getChunkSource().move(player);
-                        // The ship has not moved, so this stands in for it having moved: the seat must put the place right.
+                        // The ship has not moved, so this stands in for it having moved, through the Atmospheric Portal as well: the seat
+                        // must put the place right, its level too.
                         var link = state.link().orElseThrow();
-                        var wrong = new com.voidreclaimer.link.LinkState.Place(link.from().dimension(), far, 0f, 0f);
+                        var wrong = new com.voidreclaimer.link.LinkState.Place(com.voidreclaimer.earth.RuinedEarth.DIMENSION, far, 0f, 0f);
                         player.setData(com.voidreclaimer.registry.ModAttachments.LINK, state.withLink(
                                 new com.voidreclaimer.link.LinkState.Link(link.shell(), link.epoch(), link.home(), wrong, link.seat())));
                         space.setChunkForced(chunkX, chunkZ, false);
                         helper.runAfterDelay(100, () -> {
                             helper.assertTrue(shipNamed(space, name) != null, "the seat did not hold its ship");
+                            var left = com.voidreclaimer.link.Links.state(player).link().orElseThrow().from().dimension();
+                            helper.assertTrue(left == space.dimension(), "the seat left the body in the wrong level: " + left.location());
                             helper.assertTrue(com.voidreclaimer.link.Links.wake(player) == com.voidreclaimer.link.Links.Result.WOKEN, "no wake");
+                            helper.assertTrue(player.level() == space, "woke in another level: " + player.level().dimension().location());
                             Vec3 woke = player.position();
                             space.getEntity(id).discard();
                             space.setChunkForced(farX, farZ, false);

@@ -29,6 +29,20 @@ class LinkStateTest {
         return LinkState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
     }
 
+    /** A seat aboard a ship through the Atmospheric Portal carries the body to the other level; a carry by position alone keeps the level. */
+    @Test
+    void aCarryToAnotherLevelMovesTheBodyThere() {
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(new UUID(7L, 8L)), 1234L, true, 55L);
+        LinkState.Link carried = link.carriedTo(Level.OVERWORLD, new Vec3(4, 5, 6));
+        assertEquals(new LinkState.Place(Level.OVERWORLD, new Vec3(4, 5, 6), PLACE.yaw(), PLACE.pitch()), carried.from(),
+                "the carry did not take the body to the other level, facing as it was");
+        assertEquals(link.seat(), carried.seat());
+        assertEquals(link.since(), carried.since());
+        assertEquals(link.seatEnd(), carried.seatEnd());
+        assertTrue(carried.shielded());
+        assertEquals(PLACE.dimension(), link.carriedTo(new Vec3(4, 5, 6)).from().dimension(), "a carry by position changed the level");
+    }
+
     @Test
     void nobodyIsLinkedAtFirst() {
         assertFalse(LinkState.NONE.linked());
