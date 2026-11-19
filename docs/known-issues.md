@@ -11,7 +11,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 ## World, flight and dust
 
 - The Dust Sensor's scanner outlines (`client/render/CloudScannerRenderer`) look up the clouds around the camera every frame (`DustField.cloudsAround`); only their shapes are cached. (UI 2.5a, 2026-11-07)
-- Dust Sensor markers use the FOV setting (`mc.options.fov()`), not the dynamic FOV, so they sit slightly off while sprint or speed changes the FOV. (Phases list)
 - Without the starter nebula (the default) a world can spawn far from any Silicate cloud, and Scaffold needs silicate, so the start may mean a long flight. Revisit after play-testing. (Phases list, not rechecked)
 - Thruster trails are drawn only for the local player. (Phases list, not rechecked)
 - A cross-dimension `/tp` that the lock cancels still prints vanilla's "Teleported ..." line. (Phases list, not rechecked)
@@ -67,7 +66,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
 - Module wear: `Wear`'s gathered wear (`GATHERED`, `GATHERED_MODULES`) is kept per player and never cleared; `Wear.lastThrust` reads section condition only, not a thruster module worn to 0. (Module wear, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
-- A drowning body still empties its air bar and shows bubbles for damage that can't happen; the `LivingBreatheEvent` idea is not built (checked). (i028, 2026-11-12)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
 
@@ -87,7 +85,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side not read). (A2 part one, 2026-11-12)
 - The Anchor's chest: a pipe, hopper or CC sees all 128 slots (closed ones refuse); a shift-click from the inventory fills only the page shown. (A2 part two, 2026-11-12, not rechecked)
 - The Anchor's owner is warned only while online, and no sound plays with the toast. (A2 part three; notice toast, 2026-11-12)
-- A freshly assembled Anchor with no charge counts as run out, so building the showcase exhibit (or any new Anchor in survival) sends its "reserve empty" notice once. (Showcase: the Station Anchor exhibit, 2026-11-12, not rechecked)
 - An Anchor aboard a ship that is not a station reads "Not a station yet" with nothing saying it can't hold this ship. (Station Anchor: its own station, 2026-11-12, not rechecked)
 - Whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding. (Station Anchor: its own station, 2026-11-12)
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
@@ -136,7 +133,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 
 ## Machines and materials
 
-- A Fabricator job's `from_players` entry that can't be read (a malformed UUID) makes the whole job unreadable, so it never runs. (Fabricator answers PR 17, 2026-11-14)
 - The two refunds after a failed `pool.take` in `StorageCrafting.craft` and `queueTree` have no test. (The Fabricator Step 3 stretch, 2026-11-14)
 - From afar, a container at the far end of a long Storage Link Cable run may stand outside the chunks the far screen keeps loaded, so it is not counted. Nothing is lost. (Far machine screens, the Fabricator from afar, 2026-11-17)
 - The Storage Link Cable is not waterloggable (checked), and the containers on it are not exposed to CC (a computer uses the Fabricator's `getStorage()`). (Storage Link Cable, 2026-11-16)

@@ -57,7 +57,7 @@ public final class RelicScannerLayer {
                 (mark, distance) -> Component.translatable("hud.void_reclaimer.relic_scanner", Component.translatable("hud.void_reclaimer.relic_scanner." + size(mark)), distance),
                 mc.font::width));
         for (EdgeMark mark : shown) {
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), mc.options.fov().get(),
+            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), HudFov.current(),
                     graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
             MarkerShape.RELIC.draw(graphics, point.x(), point.y(), COLOUR);
