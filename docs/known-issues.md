@@ -86,7 +86,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side not read). (A2 part one, 2026-11-12)
 - The Anchor's chest: a pipe, hopper or CC sees all 128 slots (closed ones refuse); a shift-click from the inventory fills only the page shown. (A2 part two, 2026-11-12, not rechecked)
 - The Anchor's owner is warned only while online, and no sound plays with the toast. (A2 part three; notice toast, 2026-11-12)
-- A freshly assembled Anchor with no charge counts as run out, so building the showcase exhibit (or any new Anchor in survival) sends its "reserve empty" notice once. (Showcase: the Station Anchor exhibit, 2026-11-12, not rechecked)
 - An Anchor aboard a ship that is not a station reads "Not a station yet" with nothing saying it can't hold this ship. (Station Anchor: its own station, 2026-11-12, not rechecked)
 - Whether a piece Sable splits off a station keeps the station's user data is not checked; if not, an Anchor on the piece stops holding. (Station Anchor: its own station, 2026-11-12)
 - Shared upkeep: an Anchor that runs empty stops sharing at its next tick, and each Anchor counts blocks on its own 10 s clock, so for up to 10 s two Anchors can split two different upkeeps. (Two Anchors share one upkeep, 2026-11-12)
