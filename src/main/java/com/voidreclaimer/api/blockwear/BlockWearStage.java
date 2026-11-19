@@ -31,6 +31,8 @@ public final class BlockWearStage {
     public static final ResourceLocation SWARM = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "swarm");
     /** What mended it: a helper drone's repair job (block wear PR 7b). */
     public static final ResourceLocation DRONE = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "drone");
+    /** What mended it: a Repair Arm aimed at it (i045). */
+    public static final ResourceLocation REPAIR_ARM = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "repair_arm");
 
     private BlockWearStage() {}
 
