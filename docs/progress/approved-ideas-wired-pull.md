@@ -1,0 +1,2 @@
+## 2026-11-18: `approved-ideas.md` no longer lists the Wired pull as left (docs only)
+`docs/approved-ideas.md`, the CC track's item (`n1113v`), still listed "the Wired plate and Conduit pull as well as push" under what is left. It was built on 2026-11-16 (`wired-pull`, merged as `6e8deab4b`, `docs/progress/wired-pull.md`, answering Running page row `n1115g-wired-pull` as recommended). The sentence now names it under **Built**, with its row, and the list of what is left ends at the drone scheduler's registry. One line of one doc: no code, no test, no other file.
