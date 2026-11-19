@@ -926,6 +926,8 @@ public final class ModCommands {
                                 .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.ghosts(ctx.getSource()))
                                 .then(Commands.literal("clear")
                                         .executes(ctx -> com.voidreclaimer.debug.BlockWearDebug.clearGhosts(ctx.getSource()))))
+                        .then(Commands.literal("drone")
+                                .executes(ctx -> com.voidreclaimer.debug.DroneDebug.show(ctx.getSource())))
                         .then(Commands.literal("mass")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());
