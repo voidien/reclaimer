@@ -890,16 +890,78 @@ class LuaProgramsTest {
     /**
      * Two Relays (one lit and shielded, one dark) and a chest, each call that changes something noted in the output; and two Uplink Seats
      * ({@code __seats}, which a test changes through an event's {@code act}) that a test lists in {@code peripheral.getNames} when it wants them.
+     *
+     * <p>A seat's calls, and a Relay's reads of itself (not its {@code listen}), are calls into the game, answered on its next tick, as on a real computer, where an event that comes meanwhile is lost to a
+     * program that waits for the answer in its own thread (2026-11-19, the real-computer test of two Relays that change in one tick). The stand-in
+     * has a queue of events, {@code parallel.waitForAny} that gives each thread only the events its filter asks for, as CC's does, and
+     * {@code os.queueEvent}. The events in {@code __events} come one tick each; an entry with {@code same = true} comes in the tick of the one before.
+     * A seat call made in a parallel thread waits behind the events already queued, which the other threads hear; one made outside of one
+     * loses them.
      */
     private static final String ROLL_CALL = """
+            local queue, inside = {}, false
+            local pullOutside = os.pullEvent
+            os.queueEvent = function(...) queue[#queue + 1] = { ... } end
+            local function nextEvent()
+              if #queue == 0 then
+                local event = table.remove(__events, 1)
+                if not event then return { "terminate" } end
+                queue[1] = event
+                while __events[1] and __events[1].same do queue[#queue + 1] = table.remove(__events, 1) end
+              end
+              -- An event may carry an act: something that changes in the world as it arrives.
+              local event = table.remove(queue, 1)
+              if event.act then event.act() end
+              return event
+            end
+            os.pullEvent = function(filter)
+              if not inside then
+                local event = nextEvent()
+                if event[1] == "terminate" then error("Terminated", 0) end
+                return unpack(event)
+              end
+              local event = { coroutine.yield(filter) }
+              if event[1] == "terminate" then error("Terminated", 0) end
+              return unpack(event)
+            end
+            parallel = {
+              waitForAny = function(...)
+                local routines, filters = {}, {}
+                for i, f in ipairs({ ... }) do routines[i] = coroutine.create(f) end
+                inside = true
+                local event = {}
+                while true do
+                  for i, routine in ipairs(routines) do
+                    if filters[i] == nil or filters[i] == event[1] or event[1] == "terminate" then
+                      local ok, param = coroutine.resume(routine, unpack(event))
+                      if not ok then inside = false; error(param, 0) end
+                      if coroutine.status(routine) == "dead" then inside = false; return i end
+                      filters[i] = param
+                    end
+                  end
+                  event = nextEvent()
+                end
+              end,
+            }
+            local function game(call)
+              return function(...)
+                if inside then
+                  queue[#queue + 1] = { "task_complete" }
+                  coroutine.yield("task_complete")
+                else
+                  queue = {}
+                end
+                return call(...)
+              end
+            end
             local function relay(name, id, on, range, shielded, energy)
               local r = {}
-              function r.isOnline() return on end
-              function r.getRelayId() return id end
-              function r.getRange() return range end
-              function r.isShielded() return shielded end
-              function r.getEnergy() return energy end
-              function r.getEnergyCapacity() return 10000 end
+              r.isOnline = game(function() return on end)
+              r.getRelayId = game(function() return id end)
+              r.getRange = game(function() return range end)
+              r.isShielded = game(function() return shielded end)
+              r.getEnergy = game(function() return energy end)
+              r.getEnergyCapacity = game(function() return 10000 end)
               function r.listen() __out[#__out + 1] = "listen " .. name end
               function r.stopListening() __out[#__out + 1] = "stop " .. name end
               return r
@@ -911,11 +973,11 @@ class LuaProgramsTest {
             local function seat(name)
               local s = __seats[name]
               local o = {}
-              function o.getSeatId() return s.id end
-              function o.isOccupied() return s.who ~= "" end
-              function o.getOccupant() return s.who end
-              function o.getRange() return s.range end
-              function o.isShielded() return s.shielded end
+              o.getSeatId = game(function() return s.id end)
+              o.isOccupied = game(function() return s.who ~= "" end)
+              o.getOccupant = game(function() return s.who end)
+              o.getRange = game(function() return s.range end)
+              o.isShielded = game(function() return s.shielded end)
               return o
             end
             local devices = {
@@ -929,13 +991,6 @@ class LuaProgramsTest {
               relay_a = "void_reclaimer:relay", relay_b = "void_reclaimer:relay", chest_1 = "minecraft:chest",
               seat_a = "void_reclaimer:uplink_seat", seat_b = "void_reclaimer:uplink_seat",
             }
-            -- An event may carry an act: something that changes in the world as it arrives.
-            os.pullEvent = function()
-              local event = table.remove(__events, 1)
-              if not event then error("Terminated", 0) end
-              if event.act then event.act() end
-              return unpack(event)
-            end
             peripheral.getNames = function() return { "relay_b", "chest_1", "relay_a" } end
             peripheral.getType = function(name) return types[name] end
             peripheral.hasType = function(name, kind) return types[name] == kind end
@@ -1011,6 +1066,35 @@ class LuaProgramsTest {
                 "seat_a (cccccccc): linked to Bo, reaches 0 blocks, shielded",
                 "stop relay_a", "stop relay_b"), result.out(),
                 "a seat is called once, said again only when a relay's change finds it changed, and a change nobody saw is said at the next one");
+    }
+
+    @Test
+    void rollCallHearsTwoRelaysThatChangeInOneTickThoughItCallsASeatForEach() throws IOException {
+        LuaRun.Result result = rollCall("""
+                peripheral.getNames = function() return { "seat_a", "relay_b", "relay_a" } end
+                __events = {
+                  { "vr_relay_offline", "relay_a", "unpowered" },
+                  { "vr_relay_online", "relay_b", same = true },
+                  { "vr_relay_offline", "relay_b", "out of fuel" },
+                  { "vr_relay_online", "relay_a", same = true },
+                }
+                """);
+        assertNull(result.error(), "Ctrl+T ends it quietly");
+        assertEquals(List.of(
+                "Roll call: 2 relays.",
+                "relay_a (aaaaaaaa): lit, reaches 512 blocks, shielded, 4000 of 10000 FE",
+                "relay_b (bbbbbbbb): dark, unshielded, 0 of 10000 FE",
+                "1 of 2 answer.",
+                "1 Uplink Seat on the network:",
+                "seat_a (cccccccc): free, reaches 512 blocks, shielded",
+                "listen relay_a", "listen relay_b",
+                "Listening. Hold Ctrl+T to stop.",
+                "relay_a went dark (unpowered). 0 of 2 answer.",
+                "relay_b answers again. 1 of 2 answer.",
+                "relay_b went dark (out of fuel). 0 of 2 answer.",
+                "relay_a answers again. 1 of 2 answer.",
+                "stop relay_a", "stop relay_b"), result.out(),
+                "the second event of a tick is not lost to the call a seat's answer waits for after the first");
     }
 
     @Test

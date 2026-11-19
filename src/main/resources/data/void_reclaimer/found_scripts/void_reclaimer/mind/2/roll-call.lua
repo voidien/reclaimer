@@ -91,25 +91,44 @@ if #seats > 0 then
   callSeats()
 end
 
-local function watch()
+-- A call to a seat is a call into the game, and the game answers on its next tick. An event that comes while a program waits for that answer
+-- is lost to it, so two relays that go dark in the same breath would be heard as one. So one thread of this program only listens, and writes down
+-- what it hears, and the other keeps the roll and makes the calls.
+local heard = {}
+
+local function hear()
   while true do
     local event, name, reason = os.pullEvent()
-    if lit[name] ~= nil then
-      if event == "vr_relay_offline" and lit[name] then
-        lit[name] = false
-        print(("%s went dark (%s). %d of %d answer."):format(name, tostring(reason), answering(), #relays))
-        callSeats()
-      elseif event == "vr_relay_online" and not lit[name] then
-        lit[name] = true
-        print(("%s answers again. %d of %d answer."):format(name, answering(), #relays))
-        callSeats()
+    if event == "vr_relay_offline" or event == "vr_relay_online" then
+      heard[#heard + 1] = { event = event, name = name, reason = reason }
+      os.queueEvent("roll_call_heard")
+    end
+  end
+end
+
+local function watch()
+  while true do
+    while #heard > 0 do
+      local news = table.remove(heard, 1)
+      local name = news.name
+      if lit[name] ~= nil then
+        if news.event == "vr_relay_offline" and lit[name] then
+          lit[name] = false
+          print(("%s went dark (%s). %d of %d answer."):format(name, tostring(news.reason), answering(), #relays))
+          callSeats()
+        elseif news.event == "vr_relay_online" and not lit[name] then
+          lit[name] = true
+          print(("%s answers again. %d of %d answer."):format(name, answering(), #relays))
+          callSeats()
+        end
       end
     end
+    os.pullEvent("roll_call_heard")
   end
 end
 
 for _, name in ipairs(relays) do peripheral.wrap(name).listen() end
 print("Listening. Hold Ctrl+T to stop.")
-local ok, err = pcall(watch)
+local ok, err = pcall(parallel.waitForAny, hear, watch)
 for _, name in ipairs(relays) do pcall(function() peripheral.wrap(name).stopListening() end) end
 if not ok and err ~= "Terminated" then error(err, 0) end
