@@ -22,7 +22,7 @@ Last updated 2026-11-19.
 
 **Playable?** On paper, yes, since the Solar Tracker (2026-11-08; `docs/reachability.md`). Nobody has played a survival run to Starship, and the four power sources have not been looked at in a client.
 
-**Full CI** last ran green on fee916413 (2026-11-19, on the Omen, 1324 s: the run owed after uplink-rides-ship (8d54bfa2e) and hop-restart-wait (e0166b37d)). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 1.
+**Full CI** last ran green on 126b99468 (2026-11-19, on the Omen, 1347 s: full CI after ledger-bad-entry (126b99468)). When it runs, who runs it, how the count moves and the record of runs: `docs/testing.md`, "CI". `tools/ship.sh` moves the count below itself (`tools/ci_due.py`; never by hand). Code merges since: 0.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc. The state of 2026-11-08 this replaced: `git show 17ac0bc0:HANDOFF.md`.
 
