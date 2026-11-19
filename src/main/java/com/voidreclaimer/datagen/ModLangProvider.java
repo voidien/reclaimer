@@ -1033,6 +1033,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.respawn.shell_failed", "That shell can't be reached. You woke in a new Drone.");
         add("message.void_reclaimer.respawn.shell_out_of_range", "That shell is out of the network's range from here. You woke in a new Drone.");
         add("screen.void_reclaimer.respawn.ai_line", "Signal lost. The body is gone; I am not. Restoring from the last backup.");
+        add("screen.void_reclaimer.respawn.ai_line_gone", "Nothing came back from beyond the edge. Restoring from the last backup.");
         add("hud.void_reclaimer.weather.warning", "%s in %s s: take cover");
         add("hud.void_reclaimer.weather.active", "%s, %s s left");
         add("hud.void_reclaimer.weather.unnamed", "Storm");
@@ -1081,6 +1082,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.salvage_tool.tooltip", "Tool module: with an empty hand, quickly dismantles things you built and recovers part of their dust.");
 
         add("key.void_reclaimer.replicator", "Open Replicator");
+        add("key.void_reclaimer.replicate", "Replicate (on a design)");
         add("key.void_reclaimer.inventory", "Open Inventory");
         add("key.void_reclaimer.fly_roll_left", "Flight: Roll Left");
         add("key.void_reclaimer.fly_roll_right", "Flight: Roll Right");
@@ -1123,6 +1125,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.codex.key.jump", "Thrust up");
         add("replicator.void_reclaimer.codex.key.sneak", "Thrust down");
         add("replicator.void_reclaimer.replicate", "Replicate");
+        add("replicator.void_reclaimer.replicate.tooltip", "Makes the chosen design. On a design in the list, %s chooses and makes it in one go.");
         add("replicator.void_reclaimer.collect", "Collect output");
         add("commands.void_reclaimer.link.census", "Carried: %s items. Nearby, lying or in a Fabricator: %s items.");
         add("commands.void_reclaimer.link.census.changed", "Changed since the last count: %s");
