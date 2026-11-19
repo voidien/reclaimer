@@ -15,7 +15,8 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Thruster trails are drawn only for the local player: only `ClientBodyController.spawnTrail(LocalPlayer)` makes them (checked 2026-11-19). (Phases list)
 - A cross-dimension `/tp` that the lock cancels still prints vanilla's "Teleported ..." line: `DimensionLock` cancels `EntityTravelToDimensionEvent`, and vanilla's `TeleportCommand` sends its line whatever `teleportTo` returned (checked 2026-11-19; a fix needs a mixin into the command). (Phases list)
 - Opening a world shows vanilla's "Worlds using Experimental Settings" warning (the datapack dimension); no mixin hides it. Harmless. (Phases list)
-- Pointed dripstone, and modded falling blocks that don't extend `FallingBlock`, still detach; the falling entity floats and drops as an item after 30 s. `FallingBlockMixin` holds only `FallingBlock.tick`, and `PointedDripstoneBlock` is no `FallingBlock` (checked 2026-11-19). (Phases list)
+- Modded falling blocks that don't extend `FallingBlock` still detach; the falling entity floats and drops as an item after 30 s. `FallingBlockMixin` holds only `FallingBlock.tick` (checked 2026-11-19). (Phases list)
+- A stalactite held in zero-G (`PointedDripstoneMixin`) does not fall when a Gravity Generator lights under it later: `HeldFalling` keeps only falling blocks. It falls when its roof is next disturbed under gravity. (dripstone-zero-g, 2026-11-19)
 - Free Look turns about the world's up, so with a rolled view it swings at an angle to the screen; it also works on foot and on a deck, which may want narrowing. (Camera: Free Look, 2026-11-09, not rechecked)
 - In a big body the roll keys add to the mouse's turn, so rolling and turning together can reach the three-tick lead, where the mouse waits for the body. (Flight: the mouse turns a big body, 2026-11-09, not rechecked)
 
