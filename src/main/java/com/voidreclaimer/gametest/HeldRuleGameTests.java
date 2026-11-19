@@ -713,6 +713,62 @@ public final class HeldRuleGameTests {
         helper.runAfterDelay(1, () -> watchHops(helper, deck, hoppers, from, seen, left - 1, then));
     }
 
+    /**
+     * A held rabbit and a held sniffer that mean to move stay where they stand when they jump (the known issue of held-slime-hop,
+     * 2026-11-19): their own {@code jumpFromGround}s call the cancelled one and then nudged them 0.1 along their world facing, which the
+     * frame took in as a push. Each is held on a deck turned 30°, given a far place to go, and jumps once; 30 ticks later its feet are
+     * where they were.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_jump_nudge")
+    public static void aHeldRabbitIsNotNudgedByItsJump(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(344_800, 230, 9_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(30)), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                Mob[] jumpers = {spawn(space, deck, EntityType.RABBIT.create(space), deck.local(-2.0, 0.05, 0.0)),
+                        spawn(space, deck, EntityType.SNIFFER.create(space), deck.local(2.0, 0.05, 0.0))};
+                for (Mob each : jumpers) {
+                    Holds.hold(each, deck.ship(), Direction.UP, HeldDecks.PULL);
+                }
+                helper.runAfterDelay(30, () -> {
+                    Vec3[] from = new Vec3[jumpers.length];
+                    boolean stood = true;
+                    for (int i = 0; i < jumpers.length; i++) {
+                        Hold hold = Holds.of(jumpers[i]);
+                        stood &= hold != null && hold.grounded;
+                        from[i] = hold == null ? Vec3.ZERO : hold.feet;
+                        Vec3 far = deck.world(deck.local(i == 0 ? -40.0 : 40.0, 0.0, 40.0));
+                        jumpers[i].getMoveControl().setWantedPosition(far.x, far.y, far.z, 1.0);
+                        jumpers[i].jumpFromGround();
+                    }
+                    boolean settled = stood;
+                    helper.runAfterDelay(30, () -> {
+                        double[] went = new double[jumpers.length];
+                        boolean held = true;
+                        for (int i = 0; i < jumpers.length; i++) {
+                            Hold hold = Holds.of(jumpers[i]);
+                            held &= hold != null;
+                            Vec3 moved = hold == null ? Vec3.ZERO : hold.feet.subtract(from[i]);
+                            went[i] = Math.sqrt(moved.x * moved.x + moved.z * moved.z);
+                        }
+                        String facts = String.format(Locale.ROOT, "on a deck at 30°, 30 ticks after one jump toward a far place: the rabbit went %.3f "
+                                + "across, the sniffer %.3f; both stood first %s, still held %s", went[0], went[1], settled, held);
+                        VoidReclaimer.LOGGER.info("HOLD jump nudge: {}", facts);
+                        for (Mob each : jumpers) {
+                            Holds.release(each);
+                            each.discard();
+                        }
+                        deck.remove(space);
+                        helper.assertTrue(settled && held, "a jumper did not stand on its deck, so the test shows nothing: " + facts);
+                        helper.assertTrue(went[0] < 0.01 && went[1] < 0.01, "a held jumper was nudged across its deck: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Glass walls {@code high} blocks high round a square {@code half} blocks from the deck's middle: for {@link HeldDecks#build}'s {@code extra}. */
     private static void cage(ServerLevel level, BlockPos top, int half, int high) {
         for (int y = 0; y < high; y++) {

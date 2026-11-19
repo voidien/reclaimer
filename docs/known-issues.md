@@ -51,7 +51,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - A 500-block rock and a giant pull with the same flat strength. (Natural gravity 3.4 part two, 2026-11-10, not rechecked)
 - `GravityFields.fields(level)` still builds every field each tick; only the asking is by place. (Held bodies 3.4 part one, 2026-11-10, not rechecked)
 - Mob landings: items, helper drones and armour stands push no deck; an addon listener written before 2026-11-11 that calls `getPlayer()` without a null check throws in a mob's tick; a landing pushes at full strength on slime or hay; a rider's mass is not counted. (Ships: a mob's hard landing pushes the deck, 2026-11-11)
-- A held rabbit's or sniffer's jump is cancelled with the rest (`HeldLivingEntityMixin`), but its own `jumpFromGround` then nudges it 0.1 along its world facing when it means to move and stands nearly still (`moveRelative`), and that push goes into its speed in the frame; read from the code, not seen in a test. (held-slime-hop, 2026-11-19)
 - A hold made again in mid-air on the same ship counts the speed gained under its first field as brought in, so two fields with a gap (or a deck field beside a wall field) are a ledge drive again; a body faster than drag allows is counted at its full speed. (landing-pull, 2026-11-11, not rechecked)
 - A held body whose eyes in its frame are in a block gets vanilla's in-a-block screen only where vanilla's world-upright eyes are in one too (`Holds.hidesBlockScreen` only hides it); with those clear it sees no screen. (held-ceiling-screen, 2026-11-19)
 
