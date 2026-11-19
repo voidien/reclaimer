@@ -109,6 +109,8 @@ public final class Links {
         TIMED_OUT,
         /** A link is on its way already. */
         WAITING,
+        /** A wake is on its way already (a Leave Shell, a lost signal, a lost body), so a hop is refused. */
+        WAKING,
         /** The seat's signal does not reach the shell. */
         OUT_OF_RANGE,
         /** A hop needs a link from a seat that stands at a station (a Station Core, or an Anchor's share). */
@@ -724,7 +726,7 @@ public final class Links {
         }
         // A wake waiting behind this move is for the shell the player is in now: a lost body's above all, which must not land on the next one.
         if (MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() == null)) {
-            return Result.WAITING;
+            return Result.WAKING;
         }
         // A drone whose stack can't be read has no slot in a body to put it in, as for a link.
         if (shell != null ? shell.isRemoved() || shell.isDeadOrDying() || shell.role() != HostRole.SHELL || stale(shell)
