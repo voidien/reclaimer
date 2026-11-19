@@ -92,10 +92,10 @@ public class ShipLightBlock extends BaseEntityBlock {
      */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        DyeColor dye = DyeColor.getColor(stack);
-        if (dye == null || dye == state.getValue(COLOR) || !player.mayBuild()) {
+        if (!takesDye(state, stack, player)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        DyeColor dye = DyeColor.getColor(stack);
         if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(COLOR, dye), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -104,8 +104,19 @@ public class ShipLightBlock extends BaseEntityBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
+    /** Whether {@code stack} is a dye of another colour than this light's, and {@code player} may build here: a use with it dyes the light. */
+    private static boolean takesDye(BlockState state, ItemStack stack, Player player) {
+        DyeColor dye = DyeColor.getColor(stack);
+        return dye != null && dye != state.getValue(COLOR) && player.mayBuild();
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        // An empty main hand with a dye in the off hand: the game tries the off hand only when the main hand's click passes, so the
+        // readout waits and the dye goes on.
+        if (takesDye(state, player.getOffhandItem(), player)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ShipLightBlockEntity light) {
             player.displayClientMessage(light.readout(), true);
         }

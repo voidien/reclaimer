@@ -89,7 +89,7 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - Station Core chest: a spectator sees only page 1. (core-spectator-pages, 2026-11-15) (accepted)
 - A save from this build opened by an older build loses what a Core holds past slot 27. (Station Core: its chest grows, 2026-11-12) (accepted)
 - While an item's components are collected the Core hands out a copy of its first 256 slots; whether Sable or Aeronautics collect components off the server thread is not checked. (core-chest-512, 2026-11-12)
-- Ship lights: whether a lamp saved on a ship before the dye change loads white is unknown (Sable's block storage not read); a dye in the off hand never applies; a showcase rebuilt turns dyed lights white; the colour handler has no test. (Ship lights take a dye, i008, 2026-11-12)
+- Ship lights: whether a lamp saved on a ship before the dye change loads white is unknown (Sable's block storage not read); a showcase rebuilt turns dyed lights white; the colour handler has no test. (Ship lights take a dye, i008, 2026-11-12)
 - A Hull Battery low on charge fills its run of plates only to its own share (5% charge holds the plates at 5%). (Hull Battery, 2026-11-14) (accepted)
 - Sunlight: the ray stops at the first block, so a world block between a panel and a hull (a glass roof) hides the hull; the body's charging has the same rule. (A ship overhead shades panels, 2026-11-08)
 - Blueprints: the file is saved in Create's `schematics/uploaded/<player>/`, so Create's Schematic Table (which lists the client's `schematics/`) does not show it; the server sends it to the client's memory only. Create's `maxSchematics` and `maxTotalSchematicSize` are not applied. (Blueprints PR 1, 2026-11-15; blueprint-hologram, 2026-11-16)
