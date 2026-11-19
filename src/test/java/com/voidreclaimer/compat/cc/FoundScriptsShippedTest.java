@@ -550,7 +550,7 @@ class FoundScriptsShippedTest {
         assertTrue(program.contains("peripheral.find(\"void_reclaimer:holo_projector\")") && read(CC + "HoloPeripheral.java").contains("VoidReclaimer.id(\"holo_projector\").toString()"), "the Holo Projector's type");
         Set<String> called = all(Pattern.compile("\\bhelm\\.(\\w+)"), program);
         assertTrue(called.containsAll(Set.of("isOnShip", "isDocked", "getDockedTo", "getPilot", "getInput", "isHoldingAfterScriptLoss", "isParked", "getVesselName",
-                        "getVelocity", "getAttitude", "getThrusterCount", "getSupplies", "getAutopilot", "getBlackHoles", "getOrbit", "getApproach")),
+                        "getVelocity", "getAttitude", "getThrusterCount", "getSupplies", "getG", "getAutopilot", "getBlackHoles", "getOrbit", "getApproach")),
                 "the pattern still finds the program's Helm calls: " + called);
         assertSubset(called, offered(CC + "HelmPeripheral.java"), "bridge.lua calls what a Helm lacks");
         assertTrue(called.stream().allMatch(name -> name.startsWith("get") || name.startsWith("is")),
@@ -566,6 +566,8 @@ class FoundScriptsShippedTest {
         Set<String> given = all(Pattern.compile("(?:out|row)\\.put\\(\"(\\w+)\""), read(CC + "HelmPeripheral.java"));
         given.addAll(all(Pattern.compile("out\\.put\\(\"(\\w+)\""), read(CC + "OrbitReadings.java")));
         given.addAll(all(Pattern.compile("\\{\"pitch\", \"roll\", \"(heading)\"\\}"), read(CC + "HelmPeripheral.java"))); // getAttitude names its keys in an array
+        assertTrue(read(CC + "HelmPeripheral.java").contains("new String[] {\"reading\", \"load\", \"limit\"}"), "getG names its three keys in an array");
+        given.addAll(Set.of("reading", "load", "limit")); // getG too
         Map<String, Set<String>> keys = Map.of(
                 "speed", Set.of("speed"),
                 "attitude", Set.of("heading"),
@@ -573,7 +575,8 @@ class FoundScriptsShippedTest {
                 "command", Set.of("command", "x", "y", "z"),
                 "hole", Set.of("distance", "kind", "reach"),
                 "now", Set.of("bound", "period", "radialSpeed", "periapsis", "edge"),
-                "way", Set.of("station", "distance", "ready", "powered", "faceClear"));
+                "way", Set.of("station", "distance", "ready", "powered", "faceClear"),
+                "g", Set.of("reading", "load", "limit"));
         for (Map.Entry<String, Set<String>> table : keys.entrySet()) {
             assertEquals(table.getValue(), all(Pattern.compile("\\b" + table.getKey() + "\\.(\\w+)"), program), "the pattern still finds the keys bridge.lua reads from " + table.getKey());
             assertSubset(table.getValue(), given, "bridge.lua reads keys a Helm's " + table.getKey() + " table lacks");
