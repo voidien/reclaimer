@@ -2144,6 +2144,7 @@
   "screen.void_reclaimer.probe.range": "Range: %s blocks",
   "screen.void_reclaimer.probe.ready": "Ready: %s s away",
   "screen.void_reclaimer.respawn.ai_line": "Signal lost. The body is gone; I am not. Restoring from the last backup.",
+  "screen.void_reclaimer.respawn.ai_line_gone": "Nothing came back from beyond the edge. Restoring from the last backup.",
   "screen.void_reclaimer.respawn.back": "Back to the first",
   "screen.void_reclaimer.respawn.core": "%s (%s)",
   "screen.void_reclaimer.respawn.distance": "%s blocks from here",

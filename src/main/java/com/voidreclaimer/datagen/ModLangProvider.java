@@ -1033,6 +1033,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.respawn.shell_failed", "That shell can't be reached. You woke in a new Drone.");
         add("message.void_reclaimer.respawn.shell_out_of_range", "That shell is out of the network's range from here. You woke in a new Drone.");
         add("screen.void_reclaimer.respawn.ai_line", "Signal lost. The body is gone; I am not. Restoring from the last backup.");
+        add("screen.void_reclaimer.respawn.ai_line_gone", "Nothing came back from beyond the edge. Restoring from the last backup.");
         add("hud.void_reclaimer.weather.warning", "%s in %s s: take cover");
         add("hud.void_reclaimer.weather.active", "%s, %s s left");
         add("hud.void_reclaimer.weather.unnamed", "Storm");
