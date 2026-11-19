@@ -63,7 +63,6 @@ The open known issues of Void Reclaimer, by area. One line per issue.
 - G-force: a hurt that something refuses is lost; owed health has no cap and can land in one hurt after a grace. Health a crash owes waits out vanilla's grace and is lost if the game stops then (the `G_FORCE` attachment is not saved). (G-force 3a and 3c, 2026-11-13)
 - Any bump over 2.4 b/s now wears a body a little (the owner's 30 g); a winch pull may now wear one too (unverified). Neither tried in the game. (G-force 3c, 2026-11-13)
 - G-force on mobs: horses, donkeys, mules, llamas and camels get no landing cover (they skip `LivingFallEvent`); a mount a player steers feels none; a mob landing on a Sable deck may read as G-force. (G-force 3b, 2026-11-13, not rechecked)
-- Module wear: `Wear`'s gathered wear (`GATHERED`, `GATHERED_MODULES`) is kept per player and never cleared; `Wear.lastThrust` reads section condition only, not a thruster module worn to 0. (Module wear, 2026-11-13)
 - A big body stuck in a block placed on it is not moved out (unharmed, but stuck). (A body takes no melee, drowning or suffocation, i028, 2026-11-12)
 
 ## Ships and stations (Sable, Aeronautics, the ship layer)
