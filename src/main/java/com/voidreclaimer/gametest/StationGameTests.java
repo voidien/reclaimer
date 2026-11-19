@@ -2727,11 +2727,13 @@ public final class StationGameTests {
     /**
      * A break that cuts a station in two: Sable splits a vessel by itself, within a tick, and only the vessel that stays the original keeps
      * its user data (measured on Sable 2.0.6, 2026-11-19), so it is still a station; the piece that breaks off is a new vessel with none.
-     * Which part stays the original is Sable's choice (not the larger part), so the bar has an Anchor at each end: whichever way it goes,
-     * the Anchor on the original part still holds the station, and the one on the piece says it is not its station.
+     * Which part stays the original is Sable's choice (not the larger part), so the bar has an Anchor at each end, the west one the heart that
+     * assembled it. Whichever way it goes, the part with the west Anchor is the station within the next refresh of the station lists (the
+     * owner's answer of 2026-11-19, {@code t1119d-station-split-heart}: the heart's part stays the station): if it is the piece it is marked as
+     * one, and its Anchor holds; the other part's Anchor reads as it did, holding if its vessel kept the data and "not its station" if not.
      */
-    @GameTest(template = "empty", timeoutTicks = 300, batch = "station_split")
-    public static void aPieceSableSplitsOffAStationIsNoStationSoItsAnchorSaysSo(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "station_split")
+    public static void aHeartOnAPieceSableSplitsOffStillHasItsStation(GameTestHelper helper) {
         BlockPos pos = new BlockPos(100_900, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
@@ -2761,25 +2763,48 @@ public final class StationGameTests {
                 }
                 StationAssembly.mark(ship, west);
                 space.setBlock(blocks.get(4), Blocks.AIR.defaultBlockState(), 3);
+                java.util.UUID heart = west.id();
                 waitForSplit(helper, space, was, 0, () -> {
                     List<dev.ryanhcode.sable.sublevel.ServerSubLevel> pieces = AeronauticsGameTests.madeSince(space, was);
-                    try {
-                        helper.assertTrue(pieces.size() == 2 && !ship.isRemoved(), "the cut made " + pieces.size() + " vessels, the first " + (ship.isRemoved() ? "removed" : "kept"));
-                        dev.ryanhcode.sable.sublevel.ServerSubLevel piece = pieces.get(0) == ship ? pieces.get(1) : pieces.get(0);
-                        helper.assertTrue(StationAssembly.isStation(ship) && west.id().equals(StationAssembly.heartOf(ship)), "the original lost its station data: " + ship.getUserDataTag());
-                        helper.assertTrue(!StationAssembly.isStation(piece), "the piece that broke off is a station: " + piece.getUserDataTag());
-                        StationAnchorBlockEntity onKept = anchorOn(space, ship);
-                        StationAnchorBlockEntity onPiece = anchorOn(space, piece);
-                        helper.assertTrue(onKept != null && onPiece != null, "each part has an Anchor: " + (onKept != null) + " " + (onPiece != null));
-                        helper.assertTrue(onKept.state() != AnchorRules.NOT_ITS_STATION && onKept.state() != AnchorRules.NOT_A_STATION, "the Anchor on the original reads state " + onKept.state());
-                        helper.assertTrue(onPiece.state() == AnchorRules.NOT_ITS_STATION, "the Anchor on the piece reads state " + onPiece.state());
-                    } finally {
+                    if (pieces.size() != 2 || ship.isRemoved()) {
                         AeronauticsGameTests.removeAll(space, pieces);
+                        helper.fail("the cut made " + pieces.size() + " vessels, the first " + (ship.isRemoved() ? "removed" : "kept"));
+                        return;
                     }
-                    helper.succeed();
+                    dev.ryanhcode.sable.sublevel.ServerSubLevel piece = pieces.get(0) == ship ? pieces.get(1) : pieces.get(0);
+                    StationAnchorBlockEntity onShip = anchorOn(space, ship);
+                    boolean heartOnOriginal = onShip != null && heart.equals(onShip.id());
+                    com.voidreclaimer.VoidReclaimer.LOGGER.info("Station split: the heart is on the {}", heartOnOriginal ? "original vessel" : "piece");
+                    waitForHeartsPart(helper, space, heartOnOriginal ? ship : piece, heartOnOriginal ? piece : ship, heart, pieces, 0);
                 });
             });
         });
+    }
+
+    /**
+     * Waits up to 80 ticks (the station lists refresh every 20) for the part with the heart to be a station of its id, then checks it and the
+     * other part, takes the pieces away and passes the test.
+     */
+    private static void waitForHeartsPart(GameTestHelper helper, ServerLevel space, dev.ryanhcode.sable.sublevel.ServerSubLevel heartsPart,
+            dev.ryanhcode.sable.sublevel.ServerSubLevel other, java.util.UUID heart, List<dev.ryanhcode.sable.sublevel.ServerSubLevel> pieces, int waited) {
+        boolean ready = StationAssembly.isStation(heartsPart) && heart.equals(StationAssembly.heartOf(heartsPart));
+        if (!ready && waited < 80) {
+            helper.runAfterDelay(1, () -> waitForHeartsPart(helper, space, heartsPart, other, heart, pieces, waited + 1));
+            return;
+        }
+        try {
+            helper.assertTrue(ready, "the part with the heart is no station of the heart's id " + waited + " ticks after the split: " + heartsPart.getUserDataTag());
+            StationAnchorBlockEntity onHearts = anchorOn(space, heartsPart);
+            StationAnchorBlockEntity onOther = anchorOn(space, other);
+            helper.assertTrue(onHearts != null && onOther != null, "each part has an Anchor: " + (onHearts != null) + " " + (onOther != null));
+            helper.assertTrue(onHearts.state() != AnchorRules.NOT_ITS_STATION && onHearts.state() != AnchorRules.NOT_A_STATION, "the heart's Anchor reads state " + onHearts.state());
+            boolean otherStation = StationAssembly.isStation(other);
+            helper.assertTrue(otherStation ? onOther.state() != AnchorRules.NOT_ITS_STATION : onOther.state() == AnchorRules.NOT_ITS_STATION,
+                    "the other part is " + (otherStation ? "" : "no ") + "station and its Anchor reads state " + onOther.state());
+        } finally {
+            AeronauticsGameTests.removeAll(space, pieces);
+        }
+        helper.succeed();
     }
 
     /** Waits up to 60 ticks for the cut to make a second vessel, then five more for it to settle, and runs {@code then}. */
