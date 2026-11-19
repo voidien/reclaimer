@@ -907,10 +907,10 @@ public final class CCRealComputerGameTests {
      * the Helm by the type a real computer lists. The test pins the numbers as the script works them out: the push as the Helm's acceleration
      * over twenty (the step the log tells the player to find), the time and the distance from that push.
      *
-     * <p>The computer takes the Helm first ({@code setDampener(false)} makes it the Helm's script without touching an axis, so the vessel coasts):
-     * a Helm nobody pilots and no script drives reads a zero velocity (it looks at the vessel with a zero velocity, and works the acceleration out
-     * only when asked), so {@code braking} would say "At rest" of a drifting vessel. Making an idle Helm read its vessel's velocity is the game's
-     * to mend, not this test's ({@code docs/progress/braking-gt.md}); a scripted Helm reads it either way.
+     * <p>The Helm is idle: nobody pilots it, no script drives it and no parking hold holds it, so its readout is the one an idle Helm makes. Until
+     * {@code idle-helm-velocity} that readout carried a zero velocity, {@code braking} said "At rest" of a drifting vessel, and this test had the
+     * computer take the Helm first ({@code setDampener(false)}) to read a speed; now the idle Helm reads the vessel's real velocity and the computer
+     * only waits a few ticks for the Helm to look (the readout is a field set on its own tick).
      *
      * <p>The vessel flies by game time while the computer runs on its own thread in real time, so each tick of the test's wait is held to a
      * twentieth of a second ({@link #paceRealTime}), and the test has a batch of its own, as the formation and burn tests do.
@@ -945,7 +945,6 @@ public final class CCRealComputerGameTests {
                 forgetFlag(ComputerCraftAPI.createSaveDirMount(server, "computer/" + BRAKING_COMPUTER, 1_000_000L), "rest.txt");
                 folder = startComputerWith(helper, space, computerAt, BRAKING_COMPUTER, wrapped("""
                         local function brake()
-                          peripheral.find("void_reclaimer:helm").setDampener(false)
                           sleep(0.3)
                           shell.run("braking")
                         end
