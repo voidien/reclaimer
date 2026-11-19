@@ -7,6 +7,7 @@ import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.PilotAxes;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.motion.ShipG;
 import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
@@ -571,6 +572,29 @@ public final class HelmPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final double getAcceleration(HelmBlockEntity helm) {
         return helm.acceleration();
+    }
+
+    /**
+     * The G-force the vessel's blocks feel, in g (n1118c-helm-getg): {@code reading} is what its furthest block is pulled this tick,
+     * {@code load} the reading as it builds up and cools down (the number that wears the blocks, and the pilot's meter) and {@code limit}
+     * the load they can hold before they wear (the config {@code blockWear.gLimit}), so a script can ease off before they do. A black
+     * hole's pull on every block alike is not felt, as in the debug command. All 0 on no ship, or before the vessel has been read (a tick
+     * or two after it loads), and {@code limit} is 0 when G-force wear is off.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Double> getG(HelmBlockEntity helm) {
+        ShipG.Reading read = null;
+        if (helm.getLevel() instanceof ServerLevel server) {
+            java.util.UUID ship = Ships.idAt(server, helm.getBlockPos());
+            read = ship == null ? null : ShipG.of(server, ship);
+        }
+        return g(read == null ? 0.0 : read.reading(), read == null ? 0.0 : read.load(),
+                com.voidreclaimer.Config.BLOCK_WEAR_ENABLED.get() ? com.voidreclaimer.Config.BLOCK_WEAR_G_LIMIT.get() : 0.0);
+    }
+
+    /** What {@link #getG} gives for a reading, a load and a limit, all in g. */
+    static Map<String, Double> g(double reading, double load, double limit) {
+        return named(new String[] {"reading", "load", "limit"}, new double[] {reading, load, limit});
     }
 
     /** The ship's turning rate, degrees per second, as the pilot reads it: roll right, nose up, yaw right. */
